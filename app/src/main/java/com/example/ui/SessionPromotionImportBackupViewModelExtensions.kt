@@ -1,6 +1,5 @@
 package com.example.ui
 
-import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import com.example.data.cloud.CloudOrgSettings
@@ -341,7 +340,6 @@ fun SchoolViewModel.rollbackIncompleteTransition(
 }
 
 fun SchoolViewModel.generatePromotionRegisterPdfFile(
-    context: Context,
     fromSession: String,
     toSession: String,
     className: String,
@@ -354,20 +352,22 @@ fun SchoolViewModel.generatePromotionRegisterPdfFile(
         ?: state.currentMember?.name.orEmpty()
     val confirmedAt = records.maxOfOrNull { it.confirmedAtMs } ?: System.currentTimeMillis()
     viewModelScope.launch {
-        val res = withContext(Dispatchers.IO) {
-            runCatching {
-                SessionPromotionAndImportPdfGenerator.generatePromotionRegisterPdf(
-                    context = context,
-                    bundle = PromotionRegisterPdfBundle(
-                        school = school,
-                        fromSession = fromSession,
-                        toSession = toSession,
-                        className = className,
-                        records = records,
-                        confirmedByName = confirmer,
-                        confirmedAtMs = confirmedAt
+        val res = feedbackController.withLoading("Generating Promotion Register PDF…") {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    SessionPromotionAndImportPdfGenerator.generatePromotionRegisterPdf(
+                        context = appContext,
+                        bundle = PromotionRegisterPdfBundle(
+                            school = school,
+                            fromSession = fromSession,
+                            toSession = toSession,
+                            className = className,
+                            records = records,
+                            confirmedByName = confirmer,
+                            confirmedAtMs = confirmedAt
+                        )
                     )
-                )
+                }
             }
         }
         onResult(res)
@@ -379,7 +379,6 @@ fun SchoolViewModel.generatePromotionRegisterPdfFile(
 // =============================================================================
 
 fun SchoolViewModel.parseStudentImportFileUri(
-    context: Context,
     uri: Uri,
     displayName: String,
     onResult: (Result<ParsedTabularFile>) -> Unit
@@ -392,19 +391,21 @@ fun SchoolViewModel.parseStudentImportFileUri(
         return
     }
     viewModelScope.launch {
-        val res = withContext(Dispatchers.IO) {
-            runCatching {
-                val lower = displayName.lowercase(Locale.US)
-                val mime = context.contentResolver.getType(uri)?.lowercase(Locale.US).orEmpty()
-                val isXlsx = lower.endsWith(".xlsx") || mime.contains("spreadsheetml")
-                context.contentResolver.openInputStream(uri)?.use { stream ->
-                    if (isXlsx) {
-                        BulkStudentImportEngine.parseXlsxStream(stream, displayName).getOrThrow()
-                    } else {
-                        val text = stream.bufferedReader(Charsets.UTF_8).readText()
-                        BulkStudentImportEngine.parseCsvText(text, displayName).getOrThrow()
-                    }
-                } ?: throw IllegalArgumentException("Could not open the selected file.")
+        val res = feedbackController.withLoading("Reading student import file…") {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val lower = displayName.lowercase(Locale.US)
+                    val mime = appContext.contentResolver.getType(uri)?.lowercase(Locale.US).orEmpty()
+                    val isXlsx = lower.endsWith(".xlsx") || mime.contains("spreadsheetml")
+                    appContext.contentResolver.openInputStream(uri)?.use { stream ->
+                        if (isXlsx) {
+                            BulkStudentImportEngine.parseXlsxStream(stream, displayName).getOrThrow()
+                        } else {
+                            val text = stream.bufferedReader(Charsets.UTF_8).readText()
+                            BulkStudentImportEngine.parseCsvText(text, displayName).getOrThrow()
+                        }
+                    } ?: throw IllegalArgumentException("Could not open the selected file.")
+                }
             }
         }
         onResult(res)
@@ -461,13 +462,14 @@ fun SchoolViewModel.commitBulkStudentImportRows(
 }
 
 fun SchoolViewModel.generateBulkImportReportPdfFile(
-    context: Context,
     report: BulkImportExecutionReport,
     onResult: (Result<File>) -> Unit
 ) {
     viewModelScope.launch {
-        val res = withContext(Dispatchers.IO) {
-            runCatching { SessionPromotionAndImportPdfGenerator.generateBulkImportReportPdf(context, report) }
+        val res = feedbackController.withLoading("Generating Import Report PDF…") {
+            withContext(Dispatchers.IO) {
+                runCatching { SessionPromotionAndImportPdfGenerator.generateBulkImportReportPdf(appContext, report) }
+            }
         }
         onResult(res)
     }
@@ -490,80 +492,82 @@ fun SchoolViewModel.buildBackupExportZip(
     }
 
     viewModelScope.launch {
-        withModuleDemandAndReady(
-            ModuleKey.SESSION_BACKUP,
-            ModuleKey.CERTIFICATES,
-            ModuleKey.SALARY,
-            ModuleKey.CO_SCHOLASTIC_TERM
-        ) {
-            awaitFullSessionStudentAttendanceLoaded(uiState.value.filter.session)
-            val state = uiState.value
-            val activeSchoolId = state.activeSchool.id
-            val activeSchoolDocId = state.activeSchoolDocId
-            val selectedSchools = if (scope == BackupExportScope.ORGANISATION) {
-                state.schools
-            } else {
-                state.schools.filter { it.id == activeSchoolId }
-            }
-            val selectedSchoolIds = selectedSchools.map { it.id }.toSet()
-            val selectedSchoolDocIds = selectedSchools.mapNotNull { state.schoolDocIdByLongId[it.id] }.toSet()
+        feedbackController.withLoading("Building Backup ZIP…") {
+            withModuleDemandAndReady(
+                ModuleKey.SESSION_BACKUP,
+                ModuleKey.CERTIFICATES,
+                ModuleKey.SALARY,
+                ModuleKey.CO_SCHOLASTIC_TERM
+            ) {
+                awaitFullSessionStudentAttendanceLoaded(uiState.value.filter.session)
+                val state = uiState.value
+                val activeSchoolId = state.activeSchool.id
+                val activeSchoolDocId = state.activeSchoolDocId
+                val selectedSchools = if (scope == BackupExportScope.ORGANISATION) {
+                    state.schools
+                } else {
+                    state.schools.filter { it.id == activeSchoolId }
+                }
+                val selectedSchoolIds = selectedSchools.map { it.id }.toSet()
+                val selectedSchoolDocIds = selectedSchools.mapNotNull { state.schoolDocIdByLongId[it.id] }.toSet()
 
-            val studentsPairs = state.allStudents
-                .filter { it.schoolId in selectedSchoolIds }
-                .map { st -> (state.studentDocIdByLongId[st.id] ?: "stu_${st.id}") to st }
-            val selectedStudentLongIds = studentsPairs.map { it.second.id }.toSet()
+                val studentsPairs = state.allStudents
+                    .filter { it.schoolId in selectedSchoolIds }
+                    .map { st -> (state.studentDocIdByLongId[st.id] ?: "stu_${st.id}") to st }
+                val selectedStudentLongIds = studentsPairs.map { it.second.id }.toSet()
 
-            val includeSalary = SessionBackupAccessEvaluator.canIncludeSalaryInBackup(state.accessProfile)
+                val includeSalary = SessionBackupAccessEvaluator.canIncludeSalaryInBackup(state.accessProfile)
 
-            val dataset = BackupExportDataset(
-                orgName = state.activeOrg?.name ?: state.activeSchool.name,
-                scope = scope,
-                schools = selectedSchools,
-                schoolDocIdByStableId = state.schoolDocIdByLongId,
-                classGroups = state.classGroups.filter { it.schoolId in selectedSchoolIds },
-                schoolClasses = state.schoolClasses.filter { it.schoolId in selectedSchoolIds },
-                subjects = state.subjects.filter { it.schoolId in selectedSchoolIds },
-                students = studentsPairs,
-                marks = state.allMarks.filter { it.studentId in selectedStudentLongIds },
-                feeStructures = state.effectivePhase14FeeStructures.filter { it.schoolId in selectedSchoolDocIds },
-                feeOverrides = state.effectivePhase14FeeOverrides.filter { it.schoolId in selectedSchoolDocIds },
-                feeReceipts = state.effectivePhase14FeeReceipts.filter { it.schoolId in selectedSchoolDocIds },
-                attendanceSheets = state.studentAttendanceSheets.filter { it.schoolId in selectedSchoolDocIds },
-                teachers = state.effectivePhase12Teachers.filter { t ->
-                    t.schoolIds.isEmpty() || t.schoolIds.any { it in selectedSchoolDocIds }
-                },
-                cashBookEntries = state.cashBookEntries.filter { it.schoolId in selectedSchoolDocIds },
-                certificates = state.schoolCertificates.filter { it.schoolId in selectedSchoolDocIds },
-                salaryMonthlyRecords = if (includeSalary) {
-                    state.salaryMonthlyRecords.filter { it.schoolId in selectedSchoolDocIds }
-                } else emptyList(),
-                activeSession = state.filter.session
-            )
-
-            val res = withContext(Dispatchers.IO) {
-                BackupExportZipEngine.buildBackupZip(
-                    dataset = dataset,
-                    actorMember = state.accessProfile
-                )
-            }
-            res.onSuccess { zipRes ->
-                val currentSettings = state.activeOrg?.settings ?: CloudOrgSettings.fromEntity(state.settings)
-                val actorName = state.currentMember?.name?.ifBlank { "Owner" } ?: "Owner"
-                val actorRole = "OWNER"
-                sessionBackupRepo.recordBackupExport(
-                    orgId = orgId,
+                val dataset = BackupExportDataset(
+                    orgName = state.activeOrg?.name ?: state.activeSchool.name,
                     scope = scope,
-                    schoolId = if (scope == BackupExportScope.SCHOOL) activeSchoolDocId else "",
-                    fileName = zipRes.fileName,
-                    includedSalaryCsv = zipRes.includedSalaryCsv,
-                    studentCount = zipRes.studentCount,
-                    receiptCount = zipRes.receiptCount,
-                    actorName = actorName,
-                    actorRole = actorRole,
-                    currentSettings = currentSettings
+                    schools = selectedSchools,
+                    schoolDocIdByStableId = state.schoolDocIdByLongId,
+                    classGroups = state.classGroups.filter { it.schoolId in selectedSchoolIds },
+                    schoolClasses = state.schoolClasses.filter { it.schoolId in selectedSchoolIds },
+                    subjects = state.subjects.filter { it.schoolId in selectedSchoolIds },
+                    students = studentsPairs,
+                    marks = state.allMarks.filter { it.studentId in selectedStudentLongIds },
+                    feeStructures = state.effectivePhase14FeeStructures.filter { it.schoolId in selectedSchoolDocIds },
+                    feeOverrides = state.effectivePhase14FeeOverrides.filter { it.schoolId in selectedSchoolDocIds },
+                    feeReceipts = state.effectivePhase14FeeReceipts.filter { it.schoolId in selectedSchoolDocIds },
+                    attendanceSheets = state.studentAttendanceSheets.filter { it.schoolId in selectedSchoolDocIds },
+                    teachers = state.effectivePhase12Teachers.filter { t ->
+                        t.schoolIds.isEmpty() || t.schoolIds.any { it in selectedSchoolDocIds }
+                    },
+                    cashBookEntries = state.cashBookEntries.filter { it.schoolId in selectedSchoolDocIds },
+                    certificates = state.schoolCertificates.filter { it.schoolId in selectedSchoolDocIds },
+                    salaryMonthlyRecords = if (includeSalary) {
+                        state.salaryMonthlyRecords.filter { it.schoolId in selectedSchoolDocIds }
+                    } else emptyList(),
+                    activeSession = state.filter.session
                 )
+
+                val res = withContext(Dispatchers.IO) {
+                    BackupExportZipEngine.buildBackupZip(
+                        dataset = dataset,
+                        actorMember = state.accessProfile
+                    )
+                }
+                res.onSuccess { zipRes ->
+                    val currentSettings = state.activeOrg?.settings ?: CloudOrgSettings.fromEntity(state.settings)
+                    val actorName = state.currentMember?.name?.ifBlank { "Owner" } ?: "Owner"
+                    val actorRole = "OWNER"
+                    sessionBackupRepo.recordBackupExport(
+                        orgId = orgId,
+                        scope = scope,
+                        schoolId = if (scope == BackupExportScope.SCHOOL) activeSchoolDocId else "",
+                        fileName = zipRes.fileName,
+                        includedSalaryCsv = zipRes.includedSalaryCsv,
+                        studentCount = zipRes.studentCount,
+                        receiptCount = zipRes.receiptCount,
+                        actorName = actorName,
+                        actorRole = actorRole,
+                        currentSettings = currentSettings
+                    )
+                }
+                onResult(res)
             }
-            onResult(res)
         }
     }
 }

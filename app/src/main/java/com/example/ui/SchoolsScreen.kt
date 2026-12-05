@@ -302,7 +302,8 @@ fun SchoolsScreen(
                     deletingSchool = null
                 },
                 dismissLabel = "Close",
-                onDismiss = { deletingSchool = null }
+                onDismiss = { deletingSchool = null },
+                modifier = Modifier.testTag("feedback_dialog")
             ) {
                 Text(
                     text = "'${school.name}' still has $count student(s). Remove its students first or deactivate the school instead.",

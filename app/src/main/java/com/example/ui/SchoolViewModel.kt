@@ -413,6 +413,9 @@ class SchoolViewModel(
     private val _snackbar = MutableSharedFlow<String>(extraBufferCapacity = 12)
     val snackbar: SharedFlow<String> = _snackbar.asSharedFlow()
 
+    val feedbackController: com.example.ui.feedback.FeedbackController =
+        com.example.ui.feedback.FeedbackController(scope = viewModelScope)
+
     internal val _pendingImportBackup = MutableStateFlow<FullBackupData?>(null)
     val pendingImportBackup: StateFlow<FullBackupData?> = _pendingImportBackup.asStateFlow()
 
@@ -982,6 +985,7 @@ class SchoolViewModel(
 
     internal fun emitMessage(message: String) {
         _snackbar.tryEmit(message)
+        feedbackController.showSmartMessage(message)
     }
 
     internal fun activeSchoolRecord(schoolId: Long = uiState.value.activeSchool.id): CloudSchoolRecord? =

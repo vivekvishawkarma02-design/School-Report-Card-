@@ -101,6 +101,7 @@ fun SchoolViewModel.generatePdfReport(
             reportType = reportType,
             batchScope = batchWholeClass
         )
+        feedbackController.showLoading("Generating ${reportType.label} PDF…")
         try {
             val result = withModuleDemandAndReady(ModuleKey.SIGNATURE, ModuleKey.CO_SCHOLASTIC_TERM) {
                 awaitFullSessionStudentAttendanceLoaded(uiState.value.filter.session)
@@ -146,6 +147,8 @@ fun SchoolViewModel.generatePdfReport(
                 error = e.message ?: "Failed to generate PDF"
             )
             emitMessage("PDF error: ${e.message}")
+        } finally {
+            feedbackController.hideLoading()
         }
     }
 }
@@ -169,6 +172,7 @@ fun SchoolViewModel.generateBatchClassZip(
             progressCurrent = 0,
             progressTotal = targets.size
         )
+        feedbackController.showLoading("Packing Class ZIP (1 PDF per student)…")
         try {
             val zipFile = withModuleDemandAndReady(ModuleKey.SIGNATURE, ModuleKey.CO_SCHOLASTIC_TERM) {
                 awaitFullSessionStudentAttendanceLoaded(uiState.value.filter.session)
@@ -199,6 +203,8 @@ fun SchoolViewModel.generateBatchClassZip(
         } catch (e: Exception) {
             _pdfState.value = _pdfState.value.copy(isGenerating = false)
             emitMessage("ZIP error: ${e.message}")
+        } finally {
+            feedbackController.hideLoading()
         }
     }
 }
@@ -259,38 +265,42 @@ private fun SchoolViewModel.buildCurrentCloudBackupSnapshot(allSchools: Boolean)
 fun SchoolViewModel.exportBackupToUri(destinationUri: Uri, allSchools: Boolean = true) {
     val state = uiState.value
     viewModelScope.launch {
-        val ok = withModuleDemandAndReady(ModuleKey.CO_SCHOLASTIC_TERM) {
-            withContext(Dispatchers.IO) {
-                val snapshot = buildCurrentCloudBackupSnapshot(allSchools)
-                val json = BackupAndCsvManager.serializeBackupToJson(snapshot)
-                PdfExportHelper.writeTextToUri(appContext, json, destinationUri)
+        feedbackController.withLoading("Preparing backup…") {
+            val ok = withModuleDemandAndReady(ModuleKey.CO_SCHOLASTIC_TERM) {
+                withContext(Dispatchers.IO) {
+                    val snapshot = buildCurrentCloudBackupSnapshot(allSchools)
+                    val json = BackupAndCsvManager.serializeBackupToJson(snapshot)
+                    PdfExportHelper.writeTextToUri(appContext, json, destinationUri)
+                }
             }
-        }
-        if (ok) {
-            _deleteOrgBackupExported.value = true
-            if (state.canEdit(AppModule.SETTINGS)) {
-                academicRepo.updateOrgSettings(
-                    orgId,
-                    state.settings.copy(lastBackupEpochMs = System.currentTimeMillis())
-                )
+            if (ok) {
+                _deleteOrgBackupExported.value = true
+                if (state.canEdit(AppModule.SETTINGS)) {
+                    academicRepo.updateOrgSettings(
+                        orgId,
+                        state.settings.copy(lastBackupEpochMs = System.currentTimeMillis())
+                    )
+                }
             }
+            val scopeText = if (allSchools) "All schools" else state.activeSchool.name
+            emitMessage(if (ok) "JSON backup saved ($scopeText)" else "Failed to export backup")
         }
-        val scopeText = if (allSchools) "All schools" else state.activeSchool.name
-        emitMessage(if (ok) "JSON backup saved ($scopeText)" else "Failed to export backup")
     }
 }
 
 fun SchoolViewModel.createShareableBackupFile(allSchools: Boolean = true, onReady: (File) -> Unit) {
     val state = uiState.value
     viewModelScope.launch {
-        val file = withModuleDemandAndReady(ModuleKey.CO_SCHOLASTIC_TERM) {
-            withContext(Dispatchers.IO) {
-                val snapshot = buildCurrentCloudBackupSnapshot(allSchools)
-                val json = BackupAndCsvManager.serializeBackupToJson(snapshot)
-                val dir = File(appContext.cacheDir, "backups").apply { mkdirs() }
-                val out = File(dir, suggestedBackupFileName(allSchools))
-                out.writeText(json, Charsets.UTF_8)
-                out
+        val file = feedbackController.withLoading("Preparing backup…") {
+            withModuleDemandAndReady(ModuleKey.CO_SCHOLASTIC_TERM) {
+                withContext(Dispatchers.IO) {
+                    val snapshot = buildCurrentCloudBackupSnapshot(allSchools)
+                    val json = BackupAndCsvManager.serializeBackupToJson(snapshot)
+                    val dir = File(appContext.cacheDir, "backups").apply { mkdirs() }
+                    val out = File(dir, suggestedBackupFileName(allSchools))
+                    out.writeText(json, Charsets.UTF_8)
+                    out
+                }
             }
         }
         _deleteOrgBackupExported.value = true
@@ -310,10 +320,12 @@ fun SchoolViewModel.prepareBackupImportFromUri(uri: Uri) {
         return
     }
     viewModelScope.launch {
-        val parsed = withContext(Dispatchers.IO) {
-            val text = PdfExportHelper.readTextFromUri(appContext, uri)
-                ?: return@withContext Result.failure<ParsedBackupResult>(IllegalArgumentException("Could not read file"))
-            BackupAndCsvManager.deserializeBackupJson(text)
+        val parsed = feedbackController.withLoading("Reading backup file…") {
+            withContext(Dispatchers.IO) {
+                val text = PdfExportHelper.readTextFromUri(appContext, uri)
+                    ?: return@withContext Result.failure<ParsedBackupResult>(IllegalArgumentException("Could not read file"))
+                BackupAndCsvManager.deserializeBackupJson(text)
+            }
         }
         parsed.onSuccess { result ->
             when (result) {
@@ -334,16 +346,18 @@ fun SchoolViewModel.confirmBackupImport(@Suppress("UNUSED_PARAMETER") replaceAll
     val data = _pendingImportBackup.value ?: return
     _pendingImportBackup.value = null
     viewModelScope.launch {
-        val res = academicRepo.uploadLocalBackupToOrganisation(
-            orgId = orgId,
-            snapshot = data,
-            existingSchoolDocIds = schoolRecordsByLongId.values.map { it.docId }.toSet(),
-            existingStudentDocIds = studentDocIdByLongId.values.map { it.first }.toSet(),
-            existingMarkDocIds = existingMarkDocIds,
-            existingCoDocIds = existingCoDocIds,
-            existingTermInfoDocIds = existingTermInfoDocIds,
-            onProgress = { _, _, _ -> }
-        )
+        val res = feedbackController.withLoading("Restoring backup…") {
+            academicRepo.uploadLocalBackupToOrganisation(
+                orgId = orgId,
+                snapshot = data,
+                existingSchoolDocIds = schoolRecordsByLongId.values.map { it.docId }.toSet(),
+                existingStudentDocIds = studentDocIdByLongId.values.map { it.first }.toSet(),
+                existingMarkDocIds = existingMarkDocIds,
+                existingCoDocIds = existingCoDocIds,
+                existingTermInfoDocIds = existingTermInfoDocIds,
+                onProgress = { _, _, _ -> }
+            )
+        }
         res.onSuccess { summary ->
             emitMessage(summary)
         }.onFailure { err ->
@@ -360,25 +374,27 @@ fun SchoolViewModel.confirmLegacyBackupImport(target: LegacyImportTarget) {
     val payload = _pendingLegacyBackup.value ?: return
     _pendingLegacyBackup.value = null
     viewModelScope.launch {
-        // Stage legacy backup through local Room converter and enqueue cleanly to Firestore cache
-        val converted = withContext(Dispatchers.IO) {
-            val targetSchoolId = localRepo.importLegacyBackup(payload, target).getOrNull() ?: return@withContext null
-            localRepo.getFullBackupSnapshot(schoolIdFilter = targetSchoolId)
+        feedbackController.withLoading("Importing legacy backup…") {
+            // Stage legacy backup through local Room converter and enqueue cleanly to Firestore cache
+            val converted = withContext(Dispatchers.IO) {
+                val targetSchoolId = localRepo.importLegacyBackup(payload, target).getOrNull() ?: return@withContext null
+                localRepo.getFullBackupSnapshot(schoolIdFilter = targetSchoolId)
+            }
+            if (converted == null) {
+                emitMessage("Could not parse legacy backup.")
+                return@withLoading
+            }
+            academicRepo.uploadLocalBackupToOrganisation(
+                orgId = orgId,
+                snapshot = converted,
+                existingSchoolDocIds = schoolRecordsByLongId.values.map { it.docId }.toSet(),
+                existingStudentDocIds = studentDocIdByLongId.values.map { it.first }.toSet(),
+                existingMarkDocIds = existingMarkDocIds,
+                existingCoDocIds = existingCoDocIds,
+                existingTermInfoDocIds = existingTermInfoDocIds
+            ) { _, _, _ -> }
+                .onSuccess { emitMessage("Imported legacy backup (${payload.students.size} student(s))") }
+                .onFailure { emitMessage(friendlyFirestoreErrorMessage(it, "Legacy backup import failed.")) }
         }
-        if (converted == null) {
-            emitMessage("Could not parse legacy backup.")
-            return@launch
-        }
-        academicRepo.uploadLocalBackupToOrganisation(
-            orgId = orgId,
-            snapshot = converted,
-            existingSchoolDocIds = schoolRecordsByLongId.values.map { it.docId }.toSet(),
-            existingStudentDocIds = studentDocIdByLongId.values.map { it.first }.toSet(),
-            existingMarkDocIds = existingMarkDocIds,
-            existingCoDocIds = existingCoDocIds,
-            existingTermInfoDocIds = existingTermInfoDocIds
-        ) { _, _, _ -> }
-            .onSuccess { emitMessage("Imported legacy backup (${payload.students.size} student(s))") }
-            .onFailure { emitMessage(friendlyFirestoreErrorMessage(it, "Legacy backup import failed.")) }
     }
 }

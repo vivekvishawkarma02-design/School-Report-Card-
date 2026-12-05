@@ -1,7 +1,7 @@
 package com.example.ui
 
-import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
+import com.example.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -430,11 +430,9 @@ internal fun StudentRemarksMainTab(
                         onClick = {
                             val st = selectedStudent
                             if (st == null) {
-                                Toast.makeText(
-                                    context,
-                                    p10Label(hi, "कृपया छात्र चुनें", "Please select a student"),
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                viewModel.feedbackController.showError(
+                                    if (hi) R.string.feedback_select_student_hi else R.string.feedback_select_student_en
+                                )
                                 return@GlassButton
                             }
                             viewModel.addStudentRemark(
@@ -446,7 +444,7 @@ internal fun StudentRemarksMainTab(
                                 note = remarkNote,
                                 followUpDateIso = followUpDateIso
                             ) { ok, msg ->
-                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                viewModel.feedbackController.showResult(ok, msg)
                                 if (ok) {
                                     remarkNote = ""
                                     followUpDateIso = ""

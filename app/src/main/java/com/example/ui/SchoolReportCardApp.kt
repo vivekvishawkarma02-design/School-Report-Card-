@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -242,7 +240,9 @@ private fun AuthenticatedSessionHost(
     )
     val sessionState by sessionViewModel.state.collectAsStateWithLifecycle()
     val sessionAdsUiState by sessionViewModel.adsUiState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
+    val sessionFeedbackController = remember(sessionViewModel) {
+        com.example.ui.feedback.FeedbackController(scope = scope)
+    }
     val hostActivity = remember(context) { context.findActivityOrNull() }
 
     LaunchedEffect(sessionState.isOnline, sessionAdsUiState.effectiveSubscription.suppressesAllAds) {
@@ -263,7 +263,7 @@ private fun AuthenticatedSessionHost(
 
     LaunchedEffect(Unit) {
         sessionViewModel.snackbar.collect { msg ->
-            snackbarHostState.showSnackbar(msg)
+            sessionFeedbackController.showSmartMessage(msg)
         }
     }
 
@@ -281,10 +281,12 @@ private fun AuthenticatedSessionHost(
 
     val selectedOrgId = sessionState.selectedOrgId
     if (selectedOrgId == null) {
-        Scaffold(
-            contentWindowInsets = WindowInsets.safeDrawing,
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
-        ) { innerPadding ->
+        com.example.ui.feedback.AppFeedbackHost(
+            controller = sessionFeedbackController
+        ) {
+            Scaffold(
+                contentWindowInsets = WindowInsets.safeDrawing
+            ) { innerPadding ->
             when (subScreen) {
                 OnboardingSubScreen.PICKER -> {
                     OrgPickerAndOnboardingScreen(
@@ -368,6 +370,7 @@ private fun AuthenticatedSessionHost(
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
+            }
             }
         }
     } else {

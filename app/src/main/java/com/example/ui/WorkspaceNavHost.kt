@@ -1,14 +1,12 @@
 package com.example.ui
 
 import android.app.Activity
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.example.R
 import com.example.data.cloud.LocalMigrationSummary
 import com.example.domain.AppModule
 import com.example.domain.FeeRegisterDatePreset
@@ -19,7 +17,6 @@ import com.example.ui.theme.calmScreenExitTransition
 import com.example.ui.theme.calmScreenPopEnterTransition
 import com.example.ui.theme.calmScreenPopExitTransition
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun WorkspaceNavHost(
@@ -31,7 +28,6 @@ internal fun WorkspaceNavHost(
     workspaceBillingStateState: State<PlayBillingUiSnapshot>,
     dismissedLapsedNoticeMarkerState: State<Long>,
     workspaceActivity: Activity?,
-    snackbarHostState: SnackbarHostState,
     appScope: CoroutineScope,
     localMigrationSummary: LocalMigrationSummary,
     onSwitchOrganisation: (String?) -> Unit,
@@ -272,21 +268,13 @@ internal fun WorkspaceNavHost(
                 onSkipFirstTimeGuide = {
                     viewModel.setFirstTimeGuideSkipped(true)
                     val isHi = uiState.phase10HindiLabels
-                    appScope.launch {
-                        snackbarHostState.currentSnackbarData?.dismiss()
-                        val result = snackbarHostState.showSnackbar(
-                            message = p10Label(
-                                isHi,
-                                "सेटअप गाइड छुपा दी गई। ऊपर से कभी भी फिर खोलें।",
-                                "Setup guide hidden. Reopen anytime from the header."
-                            ),
-                            actionLabel = p10Label(isHi, "वापस लाएँ", "Undo"),
-                            duration = SnackbarDuration.Short
-                        )
-                        if (result == SnackbarResult.ActionPerformed) {
+                    viewModel.feedbackController.showInfo(
+                        resId = if (isHi) R.string.feedback_setup_guide_hidden_hi else R.string.feedback_setup_guide_hidden_en,
+                        actionLabelResId = if (isHi) R.string.feedback_undo_label_hi else R.string.feedback_undo_label_en,
+                        onAction = {
                             viewModel.setFirstTimeGuideSkipped(false)
                         }
-                    }
+                    )
                 },
                 onReopenFirstTimeGuide = {
                     viewModel.setFirstTimeGuideSkipped(false)

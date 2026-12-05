@@ -2,8 +2,8 @@ package com.example.ui
 
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import com.example.R
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -285,17 +285,13 @@ fun ClassDiaryScreen(
             val encoded = ImageUtils.encodeUriToBase64Under150Kb(context, uri)
             if (!encoded.isNullOrBlank()) {
                 photoBase64 = encoded
-                Toast.makeText(
-                    context,
-                    p10Label(hi, "ब्लैकबोर्ड/होमवर्क फोटो जुड़ गया", "Blackboard/homework photo attached"),
-                    Toast.LENGTH_SHORT
-                ).show()
+                viewModel.feedbackController.showSuccess(
+                    if (hi) R.string.feedback_diary_photo_attached_hi else R.string.feedback_diary_photo_attached_en
+                )
             } else {
-                Toast.makeText(
-                    context,
-                    p10Label(hi, "फोटो लोड नहीं हो सका", "Could not load photo"),
-                    Toast.LENGTH_SHORT
-                ).show()
+                viewModel.feedbackController.showError(
+                    if (hi) R.string.feedback_diary_photo_failed_hi else R.string.feedback_diary_photo_failed_en
+                )
             }
         }
     }
@@ -740,7 +736,7 @@ fun ClassDiaryScreen(
                                                 photoBase64 = photoBase64,
                                                 existingEntryId = editingEntryId
                                             ) { ok, msg ->
-                                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                                viewModel.feedbackController.showResult(ok, msg)
                                                 if (ok) {
                                                     val nextSubj = availableSubjects.firstOrNull { cand ->
                                                         !cand.equals(selectedSubject, ignoreCase = true) &&
@@ -794,11 +790,9 @@ fun ClassDiaryScreen(
                                             testTag = "diary_copy_message_btn",
                                             onClick = {
                                                 clipboard.setText(AnnotatedString(shareTextForDay))
-                                                Toast.makeText(
-                                                    context,
-                                                    p10Label(hi, "डायरी संदेश कॉपी किया गया", "Class diary message copied"),
-                                                    Toast.LENGTH_SHORT
-                                                ).show()
+                                                viewModel.feedbackController.showSuccess(
+                                                    if (hi) R.string.feedback_diary_message_copied_hi else R.string.feedback_diary_message_copied_en
+                                                )
                                             }
                                         ),
                                         AdaptiveActionItem(
@@ -1343,7 +1337,6 @@ fun ClassDiaryScreen(
         DiaryDeleteEntryDialog(
             entry = entry,
             hi = hi,
-            context = context,
             viewModel = viewModel,
             onDismiss = { entryPendingDelete = null }
         )

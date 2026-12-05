@@ -603,7 +603,8 @@ fun ConfirmDangerDialog(
         dismissLabel = "Cancel",
         onDismiss = onDismiss,
         isDestructiveConfirm = true,
-        confirmTestTag = "confirm_danger_button"
+        confirmTestTag = "confirm_danger_button",
+        modifier = Modifier.testTag("feedback_dialog")
     ) {
         Text(
             text = message,

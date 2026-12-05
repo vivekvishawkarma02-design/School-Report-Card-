@@ -49,7 +49,7 @@ var SemanticsPropertyReceiver.glassLiquidEnabled by GlassLiquidEnabledKey
 fun isGlassBlurActive(
     glassStyle: GlassStyleConfig,
     sdkInt: Int = Build.VERSION.SDK_INT
-): Boolean = glassStyle.glassEnabled && glassStyle.blurSupportedByDevice && sdkInt >= Build.VERSION_CODES.S
+): Boolean = GlassCapability.isBlurActive(glassStyle, sdkInt)
 
 /**
  * Ambient neutral + deep-blue/teal gradient backdrop designed to sit softly behind glass surfaces.

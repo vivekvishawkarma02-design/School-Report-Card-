@@ -1,6 +1,5 @@
 package com.example.ui
 
-import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -43,7 +41,6 @@ internal fun CancelRemarkDialog(
     viewModel: SchoolViewModel,
     onDismiss: () -> Unit
 ) {
-    val context = LocalContext.current
     val colors = AppTheme.colors
     var cancelReasonText by remember(remark.id) { mutableStateOf("") }
     val resolvedRemarkStu = entityLookup.resolveStudent(
@@ -68,7 +65,7 @@ internal fun CancelRemarkDialog(
         dismissLabel = p10Label(hi, "वापस", "Close"),
         onConfirm = {
             viewModel.cancelStudentRemark(remark, cancelReasonText) { ok, msg ->
-                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                viewModel.feedbackController.showResult(ok, msg)
                 if (ok) {
                     onDismiss()
                 }
@@ -110,7 +107,6 @@ internal fun FollowUpDoneDialog(
     viewModel: SchoolViewModel,
     onDismiss: () -> Unit
 ) {
-    val context = LocalContext.current
     val colors = AppTheme.colors
     var followUpDoneNoteText by remember(remark.id) { mutableStateOf(remark.followUpCompletedNote) }
     val nextDone = !remark.followUpCompleted
@@ -137,8 +133,8 @@ internal fun FollowUpDoneDialog(
                 remark = remark,
                 completed = nextDone,
                 completionNote = followUpDoneNoteText
-            ) { _, msg ->
-                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            ) { ok, msg ->
+                viewModel.feedbackController.showResult(ok, msg)
                 onDismiss()
             }
         }
@@ -173,7 +169,6 @@ internal fun RemarkCategoriesConfigDialog(
     viewModel: SchoolViewModel,
     onDismiss: () -> Unit
 ) {
-    val context = LocalContext.current
     val colors = AppTheme.colors
     var customCatText by remember(categoryConfig) {
         mutableStateOf(
@@ -202,8 +197,8 @@ internal fun RemarkCategoriesConfigDialog(
                     categories = merged,
                     hideSummaryPdfFromNonAdmins = hidePdfFromNonAdmins
                 )
-            ) { _, msg ->
-                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            ) { ok, msg ->
+                viewModel.feedbackController.showResult(ok, msg)
                 onDismiss()
             }
         }
@@ -273,7 +268,6 @@ internal fun PtmOutcomeEditDialog(
     viewModel: SchoolViewModel,
     onDismiss: () -> Unit
 ) {
-    val context = LocalContext.current
     val spacing = AppTheme.spacing
     val resolvedStu = entityLookup.resolveStudent(
         studentIdOrKey = entry.studentId,
@@ -300,8 +294,8 @@ internal fun PtmOutcomeEditDialog(
                 status = status,
                 discussionNote = discussionText,
                 decision = decisionText
-            ) { _, msg ->
-                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            ) { ok, msg ->
+                viewModel.feedbackController.showResult(ok, msg)
                 onDismiss()
             }
         }

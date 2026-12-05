@@ -1,8 +1,8 @@
 package com.example.ui
 
 import android.content.Intent
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import com.example.R
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -651,11 +651,9 @@ fun ResultAnalysisScreen(
                         onSelectStudent = { selectedProgressStudentId = it },
                         onCopyMessage = { msg ->
                             clipboard.setText(androidx.compose.ui.text.AnnotatedString(msg))
-                            Toast.makeText(
-                                context,
-                                p10Label(hi, "संदेश कॉपी हो गया", "Message copied"),
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            viewModel.feedbackController.showSuccess(
+                                if (hi) R.string.feedback_message_copied_hi else R.string.feedback_message_copied_en
+                            )
                         },
                         onShareMessage = { msg ->
                             val intent = Intent(Intent.ACTION_SEND).apply {

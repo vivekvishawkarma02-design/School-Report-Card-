@@ -1,8 +1,8 @@
 package com.example.ui
 
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import com.example.R
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -859,11 +859,9 @@ private fun IssueEarlyLeavePassTab(
                         onClick = {
                             val st = selectedStudent
                             if (st == null) {
-                                Toast.makeText(
-                                    context,
-                                    p10Label(hi, "कृपया छात्र चुनें", "Please select a student"),
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                viewModel.feedbackController.showError(
+                                    if (hi) R.string.feedback_select_student_hi else R.string.feedback_select_student_en
+                                )
                                 return@GlassButton
                             }
                             viewModel.issueEarlyLeaveGatePass(
@@ -884,7 +882,7 @@ private fun IssueEarlyLeavePassTab(
                                 markHalfDayAttendance = markHalfDayAttendance,
                                 autoPreviewPdf = true
                             ) { ok, msg, _ ->
-                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                viewModel.feedbackController.showResult(ok, msg)
                                 if (ok) {
                                     leaveReason = ""
                                     oneTimeNote = ""
@@ -928,7 +926,7 @@ private fun IssueEarlyLeavePassTab(
                     mobile = pMob,
                     photoBase64 = pPhoto
                 ) { ok, msg ->
-                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                    viewModel.feedbackController.showResult(ok, msg)
                     if (ok) {
                         useAuthorizedList = true
                         showAddAuthorizedPickupDialog = false
@@ -1524,7 +1522,7 @@ private fun VisitorRegisterTab(
                                 timeIn = timeInLabel,
                                 photoBase64 = visitorPhotoBase64
                             ) { ok, msg ->
-                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                viewModel.feedbackController.showResult(ok, msg)
                                 if (ok) {
                                     visitorName = ""
                                     visitorMobile = ""
@@ -1662,8 +1660,8 @@ private fun VisitorRegisterTab(
                         GlassButton(
                             text = p10Label(hi, "बाहर गए (Sign Out)", "Sign Out"),
                             onClick = {
-                                viewModel.signOutVisitorEntry(visitor) { _, msg ->
-                                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                viewModel.signOutVisitorEntry(visitor) { ok, msg ->
+                                    viewModel.feedbackController.showResult(ok, msg)
                                 }
                             },
                             variant = GlassButtonVariant.Secondary,

@@ -1,7 +1,6 @@
 package com.example.ui
 
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -26,14 +25,14 @@ import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassDialog
 import com.example.ui.theme.AppTheme
 import com.example.util.BirthdayCardRenderBundle
-import com.example.util.ImageUtils
 import com.example.util.DiaryAndBirthdayPdfGenerator
+import com.example.util.ImageUtils
+import com.example.util.PdfExportHelper
 
 @Composable
 internal fun DiaryDeleteEntryDialog(
     entry: ClassDiaryEntryRecord,
     hi: Boolean,
-    context: Context,
     viewModel: SchoolViewModel,
     onDismiss: () -> Unit
 ) {
@@ -45,9 +44,10 @@ internal fun DiaryDeleteEntryDialog(
         isDestructiveConfirm = true,
         confirmTestTag = "diary_confirm_delete_btn",
         dismissLabel = p10Label(hi, "रद्द करें", "Cancel"),
+        modifier = Modifier.testTag("feedback_dialog"),
         onConfirm = {
-            viewModel.deleteClassDiaryEntry(entry) { _, msg ->
-                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            viewModel.deleteClassDiaryEntry(entry) { ok, msg ->
+                viewModel.feedbackController.showResult(ok, msg)
             }
             onDismiss()
         }
@@ -122,7 +122,14 @@ internal fun BirthdayCardPreviewDialog(
         onConfirm = {
             onDismiss()
             viewModel.markBirthdayPersonWished(item, "CARD")
-            viewModel.shareBirthdayCardPng(context, item, item.formattedWishMessage)
+            viewModel.shareBirthdayCardPng(item, item.formattedWishMessage) { pngFile ->
+                PdfExportHelper.shareFile(
+                    context = context,
+                    file = pngFile,
+                    mimeType = "image/png",
+                    chooserTitle = "Share Birthday Card for ${item.name}"
+                )
+            }
         }
     ) {
         Image(

@@ -2,8 +2,8 @@ package com.example.ui
 
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import com.example.R
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -397,11 +397,9 @@ fun BirthdaysScreen(
                                                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                                     }
                                                     runCatching { context.startActivity(intent) }.onFailure {
-                                                        Toast.makeText(
-                                                            context,
-                                                            p10Label(hi, "व्हाट्सएप नहीं खुल सका", "Could not open WhatsApp link"),
-                                                            Toast.LENGTH_SHORT
-                                                        ).show()
+                                                        viewModel.feedbackController.showError(
+                                                            if (hi) R.string.feedback_whatsapp_open_failed_hi else R.string.feedback_whatsapp_open_failed_en
+                                                        )
                                                     }
                                                 } else {
                                                     val sendIntent = Intent(Intent.ACTION_SEND).apply {
@@ -419,11 +417,9 @@ fun BirthdaysScreen(
                                             },
                                             onCopyMessage = {
                                                 clipboard.setText(AnnotatedString(resolvedDisplayItem.formattedWishMessage))
-                                                Toast.makeText(
-                                                    context,
-                                                    p10Label(hi, "शुभकामना संदेश कॉपी किया गया", "Birthday wish message copied"),
-                                                    Toast.LENGTH_SHORT
-                                                ).show()
+                                                viewModel.feedbackController.showSuccess(
+                                                    if (hi) R.string.feedback_birthday_wish_copied_hi else R.string.feedback_birthday_wish_copied_en
+                                                )
                                             },
                                             onOpenCardDialog = { cardDialogItem = resolvedDisplayItem },
                                             onToggleWished = {
@@ -829,8 +825,8 @@ private fun BirthdaySettingsAndExclusionsSection(
                             templateEn = templateEn.ifBlank { DiaryAndBirthdayEngine.DEFAULT_BIRTHDAY_TEMPLATE_EN },
                             templateHi = templateHi.ifBlank { DiaryAndBirthdayEngine.DEFAULT_BIRTHDAY_TEMPLATE_HI }
                         )
-                    ) { _, msg ->
-                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                    ) { ok, msg ->
+                        viewModel.feedbackController.showResult(ok, msg)
                     }
                 },
                 leadingIcon = Icons.Default.Save,
@@ -890,7 +886,10 @@ private fun BirthdaySettingsAndExclusionsSection(
                                     text = p10Label(hi, "सेव", "Save"),
                                     onClick = {
                                         viewModel.setTeacherBirthdayDob(t.id, dobDraft)
-                                        Toast.makeText(context, "Saved DOB for ${t.name}", Toast.LENGTH_SHORT).show()
+                                        viewModel.feedbackController.showSuccess(
+                                            if (hi) R.string.feedback_teacher_dob_saved_hi else R.string.feedback_teacher_dob_saved_en,
+                                            t.name
+                                        )
                                     },
                                     variant = GlassButtonVariant.Secondary
                                 )

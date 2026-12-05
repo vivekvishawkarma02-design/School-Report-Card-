@@ -501,6 +501,55 @@ class ArchitectureSafetyNetsTest {
         )
     }
 
+    @Test
+    fun noToastMakeTextOrShowSnackbarOrViewModelContextInMainSources() {
+        val repoRoot = resolveRepoRoot()
+        val mainJavaDir = File(repoRoot, "app/src/main/java")
+        val ktFiles = mainJavaDir.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .sortedBy { it.path }
+            .toList()
+
+        val toastOrSnackbarOffenders = mutableListOf<String>()
+        val viewModelAndroidUiOffenders = mutableListOf<String>()
+
+        for (file in ktFiles) {
+            val relPath = file.relativeTo(repoRoot).path.replace('\\', '/')
+            val lines = file.readLines()
+            val isViewModelFile = file.name.contains("ViewModel")
+
+            lines.forEachIndexed { idx, line ->
+                val trimmed = line.trim()
+                if (
+                    !trimmed.startsWith("//") &&
+                    !trimmed.startsWith("*") &&
+                    (trimmed.contains("Toast.makeText") || trimmed.contains("showSnackbar"))
+                ) {
+                    toastOrSnackbarOffenders += "$relPath:${idx + 1} -> $trimmed"
+                }
+                if (
+                    isViewModelFile &&
+                    (trimmed.startsWith("import android.widget.Toast") ||
+                        trimmed.startsWith("import android.content.Context"))
+                ) {
+                    viewModelAndroidUiOffenders += "$relPath:${idx + 1} -> $trimmed"
+                }
+            }
+        }
+
+        assertTrue(
+            "Found direct Toast.makeText or showSnackbar usage in app/src/main (must use FeedbackController / AppFeedbackHost):\n" +
+                toastOrSnackbarOffenders.joinToString("\n"),
+            toastOrSnackbarOffenders.isEmpty()
+        )
+
+        assertTrue(
+            "Found android.widget.Toast or android.content.Context import in ViewModel file(s) under app/src/main:\n" +
+                viewModelAndroidUiOffenders.joinToString("\n"),
+            viewModelAndroidUiOffenders.isEmpty()
+        )
+    }
+
 
     private fun stripCommentsAndStrings(src: String): String {
         val sb = StringBuilder(src.length)

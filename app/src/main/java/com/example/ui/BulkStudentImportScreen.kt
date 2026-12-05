@@ -122,7 +122,7 @@ fun BulkStudentImportScreen(
         }.getOrNull() ?: "students.csv"
         parseError = null
         executionReport = null
-        viewModel.parseStudentImportFileUri(context, uri, displayName) { res ->
+        viewModel.parseStudentImportFileUri(uri, displayName) { res ->
             res.onSuccess { parsed ->
                 parsedFile = parsed
                 columnMapping = BulkStudentImportEngine.autoMapColumns(parsed.headers)
@@ -309,7 +309,7 @@ fun BulkStudentImportScreen(
                                             icon = Icons.Default.PictureAsPdf,
                                             variant = GlassButtonVariant.Primary,
                                             onClick = {
-                                                viewModel.generateBulkImportReportPdfFile(context, rep) { pdfRes ->
+                                                viewModel.generateBulkImportReportPdfFile(rep) { pdfRes ->
                                                     pdfRes.onSuccess { file ->
                                                         PdfExportHelper.shareFile(context, file, "application/pdf", "Share Import Report PDF")
                                                     }.onFailure { viewModel.emitMessage(it.message ?: "PDF error") }

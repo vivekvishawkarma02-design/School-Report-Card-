@@ -1,6 +1,5 @@
 package com.example.ui
 
-import android.content.Context
 import androidx.lifecycle.viewModelScope
 import com.example.data.StudentEntity
 import com.example.domain.BirthdayOccurrenceItem
@@ -17,6 +16,7 @@ import com.example.util.BirthdayCardRenderBundle
 import com.example.util.DiaryAndBirthdayPdfGenerator
 import com.example.util.PdfExportHelper
 import com.example.util.WeeklyDiaryPdfRequest
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -461,10 +461,10 @@ fun SchoolViewModel.previewBirthdayCardPdf(
 }
 
 fun SchoolViewModel.shareBirthdayCardPng(
-    context: Context,
     item: BirthdayOccurrenceItem,
     wishMessage: String,
-    schoolDocId: String = uiState.value.activeSchoolDocId
+    schoolDocId: String = uiState.value.activeSchoolDocId,
+    onReady: (File) -> Unit = {}
 ) {
     val state = uiState.value
     val school = state.schoolRecordsByDocId[schoolDocId]?.toSchoolEntity() ?: state.activeSchool
@@ -476,16 +476,13 @@ fun SchoolViewModel.shareBirthdayCardPng(
     )
     viewModelScope.launch {
         runCatching {
-            withContext(Dispatchers.IO) {
-                DiaryAndBirthdayPdfGenerator.generateBirthdayCardPng(appContext, bundle)
+            feedbackController.withLoading("Preparing Birthday Card…") {
+                withContext(Dispatchers.IO) {
+                    DiaryAndBirthdayPdfGenerator.generateBirthdayCardPng(appContext, bundle)
+                }
             }
         }.onSuccess { pngFile ->
-            PdfExportHelper.shareFile(
-                context = context,
-                file = pngFile,
-                mimeType = "image/png",
-                chooserTitle = "Share Birthday Card for ${item.name}"
-            )
+            onReady(pngFile)
         }.onFailure { err ->
             emitMessage(err.message ?: "Could not generate Birthday Card image.")
         }

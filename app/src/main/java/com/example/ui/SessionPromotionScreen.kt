@@ -824,7 +824,6 @@ fun SessionPromotionScreen(
                                                     variant = GlassButtonVariant.Primary,
                                                     onClick = {
                                                         viewModel.generatePromotionRegisterPdfFile(
-                                                            context = context,
                                                             fromSession = first.fromSession,
                                                             toSession = first.toSession,
                                                             className = first.fromClassName,
@@ -842,7 +841,6 @@ fun SessionPromotionScreen(
                                                     variant = GlassButtonVariant.Secondary,
                                                     onClick = {
                                                         viewModel.generatePromotionRegisterPdfFile(
-                                                            context = context,
                                                             fromSession = first.fromSession,
                                                             toSession = first.toSession,
                                                             className = first.fromClassName,

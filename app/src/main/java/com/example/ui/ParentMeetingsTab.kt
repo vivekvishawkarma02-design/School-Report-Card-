@@ -2,8 +2,8 @@ package com.example.ui
 
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.foundation.clickable
+import com.example.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -440,11 +440,9 @@ internal fun ParentMeetingsPtmTab(
                         onClick = {
                             val chosenStudents = classStudentsForPtm.filter { uiState.resolveStudentDocKey(it) in selectedStudentIdsForNewPtm }
                             if (chosenStudents.isEmpty()) {
-                                Toast.makeText(
-                                    context,
-                                    p10Label(hi, "कृपया कम से कम एक छात्र चुनें", "Please pick at least one student to call"),
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                viewModel.feedbackController.showError(
+                                    if (hi) R.string.feedback_ptm_select_at_least_one_student_hi else R.string.feedback_ptm_select_at_least_one_student_en
+                                )
                                 return@GlassButton
                             }
                             val sugByStudent = ptmSuggestions.associateBy { it.studentId }
@@ -482,7 +480,7 @@ internal fun ParentMeetingsPtmTab(
                                 createdByName = uiState.currentMember?.name?.ifBlank { "Teacher" } ?: "Teacher"
                             )
                             viewModel.saveParentMeeting(newMeeting) { ok, msg ->
-                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                viewModel.feedbackController.showResult(ok, msg)
                                 if (ok) {
                                     selectedMeetingId = newMeeting.id
                                     showCreatePtmCard = false
@@ -669,11 +667,9 @@ internal fun ParentMeetingsPtmTab(
                                         )
                                     }.onFailure {
                                         clipboard.setText(AnnotatedString(inviteText))
-                                        Toast.makeText(
-                                            context,
-                                            p10Label(hi, "आमंत्रण संदेश कॉपी किया गया", "Invitation copied to clipboard"),
-                                            Toast.LENGTH_SHORT
-                                        ).show()
+                                        viewModel.feedbackController.showInfo(
+                                            if (hi) R.string.feedback_ptm_invitation_copied_clipboard_hi else R.string.feedback_ptm_invitation_copied_clipboard_en
+                                        )
                                     }
                                 }
                             ),
@@ -683,11 +679,9 @@ internal fun ParentMeetingsPtmTab(
                                 icon = Icons.Default.ContentCopy,
                                 onClick = {
                                     clipboard.setText(AnnotatedString(inviteText))
-                                    Toast.makeText(
-                                        context,
-                                        p10Label(hi, "आमंत्रण कॉपी किया गया", "Invitation text copied"),
-                                        Toast.LENGTH_SHORT
-                                    ).show()
+                                    viewModel.feedbackController.showSuccess(
+                                        if (hi) R.string.feedback_ptm_invitation_text_copied_hi else R.string.feedback_ptm_invitation_text_copied_en
+                                    )
                                 }
                             )
                         ),
