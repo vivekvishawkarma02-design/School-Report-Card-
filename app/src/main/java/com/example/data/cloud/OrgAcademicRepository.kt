@@ -46,6 +46,7 @@ data class CloudSchoolAcademicSnapshot(
     val coScholastic: List<CloudCoScholasticRecord> = emptyList(),
     val termInfos: List<CloudTermInfoRecord> = emptyList(),
     val markEditLogs: List<CloudMarkEditLog> = emptyList(),
+    val hasMoreMarkEditLogs: Boolean = false,
     val hasPendingWrites: Boolean = false,
     val pendingWriteCount: Int = 0,
     val isFromCache: Boolean = false
@@ -157,9 +158,28 @@ class OrgAcademicRepository(
         orgId: String,
         schoolDocId: String,
         member: MemberAccessProfile,
-        isClassTeacher: Boolean = false
+        isClassTeacher: Boolean = false,
+        includeCoScholasticAndTermInfo: Boolean = true,
+        includeMarkEditLogs: Boolean = true
     ): Flow<CloudSchoolAcademicSnapshot> =
-        studentsAndMarksDelegate.observeSchoolAcademicData(orgId, schoolDocId, member, isClassTeacher)
+        studentsAndMarksDelegate.observeSchoolAcademicData(
+            orgId = orgId,
+            schoolDocId = schoolDocId,
+            member = member,
+            isClassTeacher = isClassTeacher,
+            includeCoScholasticAndTermInfo = includeCoScholasticAndTermInfo,
+            includeMarkEditLogs = includeMarkEditLogs
+        )
+
+    suspend fun fetchNextMarkEditLogsPage(
+        orgId: String,
+        schoolDocId: String,
+        limit: Int = CollectionQueryLimits.MARK_EDIT_LOG_PAGE_SIZE
+    ): Result<CollectionQueryLimits.CursorPageResult<CloudMarkEditLog>> =
+        studentsAndMarksDelegate.fetchNextMarkEditLogsPage(orgId, schoolDocId, limit)
+
+    fun resetMarkEditLogsPagination(orgId: String? = null, schoolDocId: String? = null) =
+        studentsAndMarksDelegate.resetMarkEditLogsPagination(orgId, schoolDocId)
 
     fun observeMultiSchoolPendingBundles(
         orgId: String,

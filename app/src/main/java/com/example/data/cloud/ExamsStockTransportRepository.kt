@@ -436,7 +436,8 @@ class ExamsStockTransportRepository(
         } else flowOf(CampusOpsSlice(emptyList()))
 
         val canFullCashBook = com.example.domain.OfficeOpsAccessEvaluator.canViewCashBook(member)
-        val transportCashEntriesFlow: Flow<CampusOpsSlice<List<CashBookEntryRecord>>> = if (canTransport) {
+        val transportCashEntriesFlow: Flow<CampusOpsSlice<List<CashBookEntryRecord>>> =
+            if (canTransport && (canFullCashBook || includeTransportDetail)) {
             val rawFlow = if (canFullCashBook) {
                 SharedCollectionListeners.observeOrgCollection(db, orgId, "cashBookEntries")
             } else {

@@ -145,6 +145,10 @@ fun RemarksAndPtmScreen(
     val session = uiState.filter.session
     val todayIso = remember { LeaveSubDateUtils.todayIso() }
 
+    LaunchedEffect(session) {
+        viewModel.ensureFullSessionStudentAttendanceLoaded(session)
+    }
+
     val categoryConfig = remember(uiState.remarkCategoryConfigs, activeSchoolDocId) {
         uiState.remarkCategoryConfigForSchool(activeSchoolDocId)
     }

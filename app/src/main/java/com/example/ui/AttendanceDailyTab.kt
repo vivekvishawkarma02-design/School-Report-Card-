@@ -170,6 +170,10 @@ fun DailyAttendanceTab(
         if (effectiveSection.isNotBlank() && effectiveSection != selectedSection) onSelectSection(effectiveSection)
     }
 
+    LaunchedEffect(selectedDateIso.take(7)) {
+        viewModel?.ensureStudentAttendanceMonthLoaded(selectedDateIso.take(7))
+    }
+
     val sectionStudents: List<Pair<String, StudentEntity>> = remember(
         schoolStudents,
         effectiveClass,
@@ -988,6 +992,17 @@ fun DailyAttendanceTab(
                             text = log.summary,
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary
+                        )
+                    }
+                }
+                if (uiState.hasMoreStudentAttendanceEditLogs) {
+                    item(key = "attendance_edit_logs_load_more") {
+                        GlassButton(
+                            text = if (uiState.isLoadingMoreStudentAttendanceEditLogs) "Loading..." else "Load more",
+                            onClick = { viewModel?.loadMoreStudentAttendanceEditLogs() },
+                            enabled = !uiState.isLoadingMoreStudentAttendanceEditLogs,
+                            variant = GlassButtonVariant.Secondary,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }

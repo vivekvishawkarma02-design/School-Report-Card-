@@ -19,9 +19,11 @@ import com.google.android.gms.tasks.Task
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -31,6 +33,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.tasks.await
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -38,6 +41,7 @@ data class CloudStudentAttendanceSnapshot(
     val schoolCalendars: List<SchoolCalendarConfig> = emptyList(),
     val studentAttendanceSheets: List<StudentAttendanceSheet> = emptyList(),
     val attendanceEditLogs: List<StudentAttendanceEditLog> = emptyList(),
+    val hasMoreEditLogs: Boolean = false,
     val pendingWriteCount: Int = 0,
     val isFromCache: Boolean = false
 )
@@ -78,6 +82,8 @@ class StudentAttendanceRepository(
     val conflictNotices: StateFlow<List<AttendanceConflictNotice>> = _conflictNotices.asStateFlow()
 
     private val recentLocalEdits = ConcurrentHashMap<String, LocalAttendanceEditTracker>()
+    private val editLogLiveTailByOrg = ConcurrentHashMap<String, DocumentSnapshot>()
+    private val editLogPagedCursorByOrg = ConcurrentHashMap<String, DocumentSnapshot>()
 
     @Volatile
     private var lastRetryAction: (() -> Unit)? = null
@@ -133,7 +139,9 @@ class StudentAttendanceRepository(
         orgId: String,
         member: MemberAccessProfile,
         teacherScope: TeacherAccessScope?,
-        currentUid: String
+        currentUid: String,
+        includeEditLogs: Boolean = true,
+        currentMonthYearMonth: String = CollectionQueryLimits.currentYearMonth()
     ): Flow<CloudStudentAttendanceSnapshot> {
         if (!OrgAccessEvaluator.isActive(member) || currentUid.isBlank()) {
             return flowOf(CloudStudentAttendanceSnapshot())
@@ -172,10 +180,49 @@ class StudentAttendanceRepository(
             ?.filter { (sch, _, _) -> OrgAccessEvaluator.canAccessSchool(member, sch) }
             .orEmpty()
 
+        val monthRange = CollectionQueryLimits.monthDateRangeFor(currentMonthYearMonth)
         val sheetsFlow: Flow<StudentAttendanceSlice<List<StudentAttendanceSheet>>> = if (hasBroadRead) {
-            orgRef.collection("studentAttendance")
-                .snapshots(MetadataChanges.INCLUDE)
-                .map { snap ->
+            SharedCollectionListeners.observeQuery(
+                orgId = orgId,
+                collectionPath = "organisations/$orgId/studentAttendance",
+                queryKey = "month=${monthRange.yearMonth}",
+                includeMetadataChanges = true
+            ) {
+                orgRef.collection("studentAttendance")
+                    .whereGreaterThanOrEqualTo("date", monthRange.startDateIso)
+                    .whereLessThanOrEqualTo("date", monthRange.endDateIso)
+            }.map { snap ->
+                val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
+                val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
+                val items = snap.documents.mapNotNull { doc ->
+                    StudentAttendanceSheet.fromMap(
+                        docId = doc.id,
+                        data = doc.data,
+                        hasPendingWrites = doc.metadata.hasPendingWrites(),
+                        isFromCache = doc.metadata.isFromCache()
+                    )
+                }.filter { sheet -> OrgAccessEvaluator.canAccessSchool(member, sheet.schoolId) }
+
+                processSheetConflicts(items, snap.metadata.hasPendingWrites(), currentUid)
+                StudentAttendanceSlice(
+                    value = items,
+                    pendingCount = if (hasPending) pCount.coerceAtLeast(1) else 0,
+                    isFromCache = snap.metadata.isFromCache()
+                )
+            }
+        } else if (ownSections.isNotEmpty()) {
+            val sectionFlows = ownSections.map { (schId, clsName, sec) ->
+                SharedCollectionListeners.observeQuery(
+                    orgId = orgId,
+                    collectionPath = "organisations/$orgId/studentAttendance",
+                    queryKey = "section=$schId|$clsName|$sec",
+                    includeMetadataChanges = true
+                ) {
+                    orgRef.collection("studentAttendance")
+                        .whereEqualTo("schoolId", schId)
+                        .whereEqualTo("className", clsName)
+                        .whereEqualTo("section", sec)
+                }.map { snap ->
                     val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                     val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
                     val items = snap.documents.mapNotNull { doc ->
@@ -185,8 +232,7 @@ class StudentAttendanceRepository(
                             hasPendingWrites = doc.metadata.hasPendingWrites(),
                             isFromCache = doc.metadata.isFromCache()
                         )
-                    }.filter { sheet -> OrgAccessEvaluator.canAccessSchool(member, sheet.schoolId) }
-
+                    }
                     processSheetConflicts(items, snap.metadata.hasPendingWrites(), currentUid)
                     StudentAttendanceSlice(
                         value = items,
@@ -194,31 +240,6 @@ class StudentAttendanceRepository(
                         isFromCache = snap.metadata.isFromCache()
                     )
                 }
-        } else if (ownSections.isNotEmpty()) {
-            val sectionFlows = ownSections.map { (schId, clsName, sec) ->
-                orgRef.collection("studentAttendance")
-                    .whereEqualTo("schoolId", schId)
-                    .whereEqualTo("className", clsName)
-                    .whereEqualTo("section", sec)
-                    .snapshots(MetadataChanges.INCLUDE)
-                    .map { snap ->
-                        val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
-                        val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
-                        val items = snap.documents.mapNotNull { doc ->
-                            StudentAttendanceSheet.fromMap(
-                                docId = doc.id,
-                                data = doc.data,
-                                hasPendingWrites = doc.metadata.hasPendingWrites(),
-                                isFromCache = doc.metadata.isFromCache()
-                            )
-                        }
-                        processSheetConflicts(items, snap.metadata.hasPendingWrites(), currentUid)
-                        StudentAttendanceSlice(
-                            value = items,
-                            pendingCount = if (hasPending) pCount.coerceAtLeast(1) else 0,
-                            isFromCache = snap.metadata.isFromCache()
-                        )
-                    }
             }
             combine(sectionFlows) { slices ->
                 StudentAttendanceSlice(
@@ -231,14 +252,30 @@ class StudentAttendanceRepository(
             flowOf(StudentAttendanceSlice(emptyList(), 0, false))
         }
 
-        val logsFlow: Flow<StudentAttendanceSlice<List<StudentAttendanceEditLog>>> = if (!canAccessAttendance) {
-            flowOf(StudentAttendanceSlice(emptyList(), 0, false))
-        } else if (OrgAccessEvaluator.canViewModule(member, AppModule.ATTENDANCE)) {
-            orgRef.collection("studentAttendanceEditLogs")
-                .snapshots(MetadataChanges.INCLUDE)
-                .map { snap ->
+        val editLogLimit = CollectionQueryLimits.STUDENT_ATTENDANCE_EDIT_LOG_PAGE_SIZE
+        val isBroadEditLogRead = OrgAccessEvaluator.canViewModule(member, AppModule.ATTENDANCE)
+        val logsFlow: Flow<StudentAttendanceSlice<List<StudentAttendanceEditLog>>> =
+            if (!canAccessAttendance || !includeEditLogs) {
+                flowOf(StudentAttendanceSlice(emptyList(), 0, false))
+            } else if (isBroadEditLogRead) {
+                SharedCollectionListeners.observeQuery(
+                    orgId = orgId,
+                    collectionPath = "organisations/$orgId/studentAttendanceEditLogs",
+                    queryKey = "latest_$editLogLimit",
+                    includeMetadataChanges = true
+                ) {
+                    orgRef.collection("studentAttendanceEditLogs")
+                        .orderBy("clientEditedAtMs", Query.Direction.DESCENDING)
+                        .limit(editLogLimit.toLong())
+                }.map { snap ->
                     val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                     val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
+                    val lastDoc = snap.documents.lastOrNull()
+                    if (lastDoc != null) {
+                        editLogLiveTailByOrg[orgId] = lastDoc
+                    } else {
+                        editLogLiveTailByOrg.remove(orgId)
+                    }
                     val items = snap.documents.mapNotNull { doc ->
                         StudentAttendanceEditLog.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites())
                     }.filter { log -> OrgAccessEvaluator.canAccessSchool(member, log.schoolId) }
@@ -249,14 +286,19 @@ class StudentAttendanceRepository(
                         isFromCache = snap.metadata.isFromCache()
                     )
                 }
-        } else if (ownSections.isNotEmpty()) {
-            val logFlows = ownSections.map { (schId, clsName, sec) ->
-                orgRef.collection("studentAttendanceEditLogs")
-                    .whereEqualTo("schoolId", schId)
-                    .whereEqualTo("className", clsName)
-                    .whereEqualTo("section", sec)
-                    .snapshots(MetadataChanges.INCLUDE)
-                    .map { snap ->
+            } else if (ownSections.isNotEmpty()) {
+                val logFlows = ownSections.map { (schId, clsName, sec) ->
+                    SharedCollectionListeners.observeQuery(
+                        orgId = orgId,
+                        collectionPath = "organisations/$orgId/studentAttendanceEditLogs",
+                        queryKey = "section=$schId|$clsName|$sec",
+                        includeMetadataChanges = true
+                    ) {
+                        orgRef.collection("studentAttendanceEditLogs")
+                            .whereEqualTo("schoolId", schId)
+                            .whereEqualTo("className", clsName)
+                            .whereEqualTo("section", sec)
+                    }.map { snap ->
                         val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                         val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
                         val items = snap.documents.mapNotNull { doc ->
@@ -268,26 +310,151 @@ class StudentAttendanceRepository(
                             isFromCache = snap.metadata.isFromCache()
                         )
                     }
+                }
+                combine(logFlows) { slices ->
+                    StudentAttendanceSlice(
+                        value = slices.flatMap { it.value }.distinctBy { it.id }.sortedByDescending { it.clientEditedAtMs },
+                        pendingCount = slices.sumOf { it.pendingCount },
+                        isFromCache = slices.all { it.isFromCache }
+                    )
+                }
+            } else {
+                flowOf(StudentAttendanceSlice(emptyList(), 0, false))
             }
-            combine(logFlows) { slices ->
-                StudentAttendanceSlice(
-                    value = slices.flatMap { it.value }.distinctBy { it.id }.sortedByDescending { it.clientEditedAtMs },
-                    pendingCount = slices.sumOf { it.pendingCount },
-                    isFromCache = slices.all { it.isFromCache }
-                )
-            }
-        } else {
-            flowOf(StudentAttendanceSlice(emptyList(), 0, false))
-        }
 
         return combine(calendarsFlow, sheetsFlow, logsFlow) { cals, sheets, logs ->
             CloudStudentAttendanceSnapshot(
                 schoolCalendars = cals.value,
                 studentAttendanceSheets = sheets.value,
                 attendanceEditLogs = logs.value,
+                hasMoreEditLogs = includeEditLogs && isBroadEditLogRead && logs.value.size >= editLogLimit,
                 pendingWriteCount = cals.pendingCount + sheets.pendingCount + logs.pendingCount,
                 isFromCache = cals.isFromCache && sheets.isFromCache
             )
+        }
+    }
+
+    suspend fun fetchStudentAttendanceForMonth(
+        orgId: String,
+        member: MemberAccessProfile,
+        yearMonth: String
+    ): Result<List<StudentAttendanceSheet>> {
+        val hasBroadRead = OrgAccessEvaluator.canViewModule(member, AppModule.ATTENDANCE) ||
+            OrgAccessEvaluator.canViewModule(member, AppModule.REPORTS) ||
+            OrgAccessEvaluator.canViewModule(member, AppModule.CO_SCHOLASTIC)
+        if (!hasBroadRead || !CollectionQueryLimits.isValidYearMonth(yearMonth)) {
+            return Result.success(emptyList())
+        }
+        val range = CollectionQueryLimits.monthDateRangeFor(yearMonth)
+        val path = "organisations/$orgId/studentAttendance"
+        return try {
+            val snap = db.collection("organisations").document(orgId)
+                .collection("studentAttendance")
+                .whereGreaterThanOrEqualTo("date", range.startDateIso)
+                .whereLessThanOrEqualTo("date", range.endDateIso)
+                .get()
+                .await()
+            ReadMeter.recordOneShotGet(path, snap.size())
+            val items = snap.documents.mapNotNull { doc ->
+                StudentAttendanceSheet.fromMap(
+                    docId = doc.id,
+                    data = doc.data,
+                    hasPendingWrites = doc.metadata.hasPendingWrites(),
+                    isFromCache = doc.metadata.isFromCache()
+                )
+            }.filter { sheet -> OrgAccessEvaluator.canAccessSchool(member, sheet.schoolId) }
+            Result.success(items)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun fetchAllStudentAttendanceForSession(
+        orgId: String,
+        member: MemberAccessProfile,
+        session: String
+    ): Result<List<StudentAttendanceSheet>> {
+        val hasBroadRead = OrgAccessEvaluator.canViewModule(member, AppModule.ATTENDANCE) ||
+            OrgAccessEvaluator.canViewModule(member, AppModule.REPORTS) ||
+            OrgAccessEvaluator.canViewModule(member, AppModule.CO_SCHOLASTIC)
+        val cleanSession = session.trim()
+        if (!hasBroadRead || cleanSession.isBlank()) {
+            return Result.success(emptyList())
+        }
+        val path = "organisations/$orgId/studentAttendance"
+        return try {
+            val snap = db.collection("organisations").document(orgId)
+                .collection("studentAttendance")
+                .whereEqualTo("session", cleanSession)
+                .get()
+                .await()
+            ReadMeter.recordOneShotGet(path, snap.size())
+            val items = snap.documents.mapNotNull { doc ->
+                StudentAttendanceSheet.fromMap(
+                    docId = doc.id,
+                    data = doc.data,
+                    hasPendingWrites = doc.metadata.hasPendingWrites(),
+                    isFromCache = doc.metadata.isFromCache()
+                )
+            }.filter { sheet -> OrgAccessEvaluator.canAccessSchool(member, sheet.schoolId) }
+            Result.success(items)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun fetchNextAttendanceEditLogsPage(
+        orgId: String,
+        member: MemberAccessProfile,
+        limit: Int = CollectionQueryLimits.STUDENT_ATTENDANCE_EDIT_LOG_PAGE_SIZE
+    ): Result<CollectionQueryLimits.CursorPageResult<StudentAttendanceEditLog>> {
+        if (!OrgAccessEvaluator.canViewModule(member, AppModule.ATTENDANCE)) {
+            return Result.success(CollectionQueryLimits.CursorPageResult(emptyList(), hasMore = false))
+        }
+        val cursor = editLogPagedCursorByOrg[orgId] ?: editLogLiveTailByOrg[orgId]
+            ?: return Result.success(CollectionQueryLimits.CursorPageResult(emptyList(), hasMore = false))
+        val path = "organisations/$orgId/studentAttendanceEditLogs"
+        return try {
+            val snap = db.collection("organisations").document(orgId)
+                .collection("studentAttendanceEditLogs")
+                .orderBy("clientEditedAtMs", Query.Direction.DESCENDING)
+                .startAfter(cursor)
+                .limit(limit.toLong())
+                .get()
+                .await()
+            ReadMeter.recordOneShotGet(path, snap.size())
+            val docs = snap.documents
+            docs.lastOrNull()?.let { editLogPagedCursorByOrg[orgId] = it }
+            val items = docs.mapNotNull { doc ->
+                StudentAttendanceEditLog.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites())
+            }.filter { log -> OrgAccessEvaluator.canAccessSchool(member, log.schoolId) }
+            Result.success(
+                CollectionQueryLimits.CursorPageResult(
+                    items = items,
+                    hasMore = docs.size >= limit
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, path)
+            Result.failure(e)
+        }
+    }
+
+    fun resetEditLogPagination(orgId: String? = null) {
+        if (orgId.isNullOrBlank()) {
+            editLogLiveTailByOrg.clear()
+            editLogPagedCursorByOrg.clear()
+        } else {
+            editLogLiveTailByOrg.remove(orgId)
+            editLogPagedCursorByOrg.remove(orgId)
         }
     }
 

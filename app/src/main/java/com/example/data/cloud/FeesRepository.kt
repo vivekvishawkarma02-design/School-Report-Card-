@@ -19,11 +19,11 @@ import com.google.android.gms.tasks.Task
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
-import com.google.firebase.firestore.MetadataChanges
-import com.google.firebase.firestore.snapshots
+import com.google.firebase.firestore.Query
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,7 +33,9 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.tasks.await
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 data class CloudFeesSnapshot(
     val feeStructures: List<FeeStructureConfig> = emptyList(),
@@ -42,6 +44,8 @@ data class CloudFeesSnapshot(
     val messageSentLogs: List<FeeMessageSentLog> = emptyList(),
     val schoolNotices: List<SchoolNoticeRecord> = emptyList(),
     val feeAuditLogs: List<FeeAuditLogRecord> = emptyList(),
+    val hasMoreMessageSentLogs: Boolean = false,
+    val hasMoreFeeAuditLogs: Boolean = false,
     val pendingWriteCount: Int = 0,
     val isFromCache: Boolean = false
 )
@@ -70,6 +74,11 @@ class FeesRepository(
 
     private val _syncError = MutableStateFlow<String?>(null)
     val syncError: StateFlow<String?> = _syncError.asStateFlow()
+
+    private val feeAuditLiveTailByOrg = ConcurrentHashMap<String, DocumentSnapshot>()
+    private val feeAuditPagedCursorByOrg = ConcurrentHashMap<String, DocumentSnapshot>()
+    private val sentLogLiveTailByOrg = ConcurrentHashMap<String, DocumentSnapshot>()
+    private val sentLogPagedCursorByOrg = ConcurrentHashMap<String, DocumentSnapshot>()
 
     @Volatile
     private var lastRetryAction: (() -> Unit)? = null
@@ -178,12 +187,27 @@ class FeesRepository(
                 emit(FeesSnapshotSlice(emptyList()))
             }
 
-        val sentLogsFlow: Flow<FeesSnapshotSlice<List<FeeMessageSentLog>>> = orgRef
-            .collection("feeMessageSentLogs")
-            .snapshots(MetadataChanges.INCLUDE)
+        val sentLogLimit = CollectionQueryLimits.FEE_MESSAGE_SENT_LOG_PAGE_SIZE
+        val sentLogsFlow: Flow<FeesSnapshotSlice<List<FeeMessageSentLog>>> = SharedCollectionListeners
+            .observeQuery(
+                orgId = orgId,
+                collectionPath = "organisations/$orgId/feeMessageSentLogs",
+                queryKey = "latest_$sentLogLimit",
+                includeMetadataChanges = true
+            ) {
+                orgRef.collection("feeMessageSentLogs")
+                    .orderBy("sentAtMs", Query.Direction.DESCENDING)
+                    .limit(sentLogLimit.toLong())
+            }
             .map { snap ->
                 val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                 val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
+                val lastDoc = snap.documents.lastOrNull()
+                if (lastDoc != null) {
+                    sentLogLiveTailByOrg[orgId] = lastDoc
+                } else {
+                    sentLogLiveTailByOrg.remove(orgId)
+                }
                 val items = snap.documents.mapNotNull { doc ->
                     FeeMessageSentLog.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites())
                 }.filter { OrgAccessEvaluator.canAccessSchool(member, it.schoolId) }
@@ -196,9 +220,8 @@ class FeesRepository(
             }
 
         val noticesFlow: Flow<FeesSnapshotSlice<List<SchoolNoticeRecord>>> = if (includeNoticesAndAuditLogs) {
-            orgRef
-                .collection("schoolNotices")
-                .snapshots(MetadataChanges.INCLUDE)
+            SharedCollectionListeners
+                .observeOrgCollection(db, orgId, "schoolNotices")
                 .map { snap ->
                     val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                     val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
@@ -216,13 +239,28 @@ class FeesRepository(
             flowOf(FeesSnapshotSlice(emptyList()))
         }
 
+        val feeAuditLimit = CollectionQueryLimits.FEE_AUDIT_LOG_PAGE_SIZE
         val auditLogsFlow: Flow<FeesSnapshotSlice<List<FeeAuditLogRecord>>> = if (includeNoticesAndAuditLogs) {
-            orgRef
-                .collection("feeAuditLogs")
-                .snapshots(MetadataChanges.INCLUDE)
+            SharedCollectionListeners
+                .observeQuery(
+                    orgId = orgId,
+                    collectionPath = "organisations/$orgId/feeAuditLogs",
+                    queryKey = "latest_$feeAuditLimit",
+                    includeMetadataChanges = true
+                ) {
+                    orgRef.collection("feeAuditLogs")
+                        .orderBy("clientCreatedAtMs", Query.Direction.DESCENDING)
+                        .limit(feeAuditLimit.toLong())
+                }
                 .map { snap ->
                     val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                     val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
+                    val lastDoc = snap.documents.lastOrNull()
+                    if (lastDoc != null) {
+                        feeAuditLiveTailByOrg[orgId] = lastDoc
+                    } else {
+                        feeAuditLiveTailByOrg.remove(orgId)
+                    }
                     val items = snap.documents.mapNotNull { doc ->
                         FeeAuditLogRecord.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites())
                     }.filter { OrgAccessEvaluator.canAccessSchool(member, it.schoolId) }
@@ -251,9 +289,103 @@ class FeesRepository(
                 messageSentLogs = msg.value,
                 schoolNotices = not.value,
                 feeAuditLogs = aud.value,
+                hasMoreMessageSentLogs = msg.value.size >= sentLogLimit,
+                hasMoreFeeAuditLogs = includeNoticesAndAuditLogs && aud.value.size >= feeAuditLimit,
                 pendingWriteCount = totalPending,
                 isFromCache = fromCache
             )
+        }
+    }
+
+    suspend fun fetchNextFeeAuditLogsPage(
+        orgId: String,
+        member: MemberAccessProfile,
+        limit: Int = CollectionQueryLimits.FEE_AUDIT_LOG_PAGE_SIZE
+    ): Result<CollectionQueryLimits.CursorPageResult<FeeAuditLogRecord>> {
+        if (!FeeAccessEvaluator.canViewFees(member)) {
+            return Result.success(CollectionQueryLimits.CursorPageResult(emptyList(), hasMore = false))
+        }
+        val cursor = feeAuditPagedCursorByOrg[orgId] ?: feeAuditLiveTailByOrg[orgId]
+            ?: return Result.success(CollectionQueryLimits.CursorPageResult(emptyList(), hasMore = false))
+        val path = "organisations/$orgId/feeAuditLogs"
+        return try {
+            val snap = db.collection("organisations").document(orgId)
+                .collection("feeAuditLogs")
+                .orderBy("clientCreatedAtMs", Query.Direction.DESCENDING)
+                .startAfter(cursor)
+                .limit(limit.toLong())
+                .get()
+                .await()
+            ReadMeter.recordOneShotGet(path, snap.size())
+            val docs = snap.documents
+            docs.lastOrNull()?.let { feeAuditPagedCursorByOrg[orgId] = it }
+            val items = docs.mapNotNull { doc ->
+                FeeAuditLogRecord.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites())
+            }.filter { OrgAccessEvaluator.canAccessSchool(member, it.schoolId) }
+            Result.success(
+                CollectionQueryLimits.CursorPageResult(
+                    items = items,
+                    hasMore = docs.size >= limit
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun fetchNextFeeMessageSentLogsPage(
+        orgId: String,
+        member: MemberAccessProfile,
+        limit: Int = CollectionQueryLimits.FEE_MESSAGE_SENT_LOG_PAGE_SIZE
+    ): Result<CollectionQueryLimits.CursorPageResult<FeeMessageSentLog>> {
+        if (!FeeAccessEvaluator.canViewFees(member)) {
+            return Result.success(CollectionQueryLimits.CursorPageResult(emptyList(), hasMore = false))
+        }
+        val cursor = sentLogPagedCursorByOrg[orgId] ?: sentLogLiveTailByOrg[orgId]
+            ?: return Result.success(CollectionQueryLimits.CursorPageResult(emptyList(), hasMore = false))
+        val path = "organisations/$orgId/feeMessageSentLogs"
+        return try {
+            val snap = db.collection("organisations").document(orgId)
+                .collection("feeMessageSentLogs")
+                .orderBy("sentAtMs", Query.Direction.DESCENDING)
+                .startAfter(cursor)
+                .limit(limit.toLong())
+                .get()
+                .await()
+            ReadMeter.recordOneShotGet(path, snap.size())
+            val docs = snap.documents
+            docs.lastOrNull()?.let { sentLogPagedCursorByOrg[orgId] = it }
+            val items = docs.mapNotNull { doc ->
+                FeeMessageSentLog.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites())
+            }.filter { OrgAccessEvaluator.canAccessSchool(member, it.schoolId) }
+            Result.success(
+                CollectionQueryLimits.CursorPageResult(
+                    items = items,
+                    hasMore = docs.size >= limit
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, path)
+            Result.failure(e)
+        }
+    }
+
+    fun resetFeePagination(orgId: String? = null) {
+        if (orgId.isNullOrBlank()) {
+            feeAuditLiveTailByOrg.clear()
+            feeAuditPagedCursorByOrg.clear()
+            sentLogLiveTailByOrg.clear()
+            sentLogPagedCursorByOrg.clear()
+        } else {
+            feeAuditLiveTailByOrg.remove(orgId)
+            feeAuditPagedCursorByOrg.remove(orgId)
+            sentLogLiveTailByOrg.remove(orgId)
+            sentLogPagedCursorByOrg.remove(orgId)
         }
     }
 

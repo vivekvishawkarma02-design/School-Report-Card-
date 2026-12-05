@@ -157,7 +157,8 @@ class SalaryRepository(
     fun observeSalaryData(
         orgId: String,
         member: MemberAccessProfile?,
-        includeFullSalaryModule: Boolean = true
+        includeFullSalaryModule: Boolean = true,
+        currentMonthYearMonth: String = CollectionQueryLimits.currentYearMonth()
     ): Flow<CloudSalarySnapshot> {
         if (orgId.isBlank() || member == null || !OrgAccessEvaluator.isActive(member)) {
             return flowOf(CloudSalarySnapshot())
@@ -331,8 +332,18 @@ class SalaryRepository(
                         emit(SalaryRepoSlice(emptyList()))
                     }
 
+            val monthRange = CollectionQueryLimits.monthDateRangeFor(currentMonthYearMonth)
             val attendanceFlow: Flow<SalaryRepoSlice<List<TeacherAttendanceRecord>>> =
-                SharedCollectionListeners.observeOrgCollection(db, orgId, "teacherAttendance")
+                SharedCollectionListeners.observeQuery(
+                    orgId = orgId,
+                    collectionPath = "organisations/$orgId/teacherAttendance",
+                    queryKey = "month=${monthRange.yearMonth}",
+                    includeMetadataChanges = true
+                ) {
+                    orgDoc(orgId).collection("teacherAttendance")
+                        .whereGreaterThanOrEqualTo("date", monthRange.startDateIso)
+                        .whereLessThanOrEqualTo("date", monthRange.endDateIso)
+                }
                     .map { snap ->
                         val docs = filterSchoolScopedDocs(snap.documents, member)
                         val list = docs.mapNotNull { doc ->

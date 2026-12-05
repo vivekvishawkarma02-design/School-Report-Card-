@@ -26,8 +26,6 @@ import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.MetadataChanges
-import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -119,7 +117,11 @@ class TeachersAndSetupRepository(
     // =========================================================================
     // 1. REAL-TIME OBSERVERS (Only active when member can view 'teachers')
     // =========================================================================
-    fun observeTeachersSetupData(orgId: String, member: MemberAccessProfile): Flow<CloudTeachersSetupSnapshot> {
+    fun observeTeachersSetupData(
+        orgId: String,
+        member: MemberAccessProfile,
+        includeSubjectRules: Boolean = true
+    ): Flow<CloudTeachersSetupSnapshot> {
         val canReadFullSetup = OrgAccessEvaluator.canViewModule(member, AppModule.TEACHERS) ||
             OrgAccessEvaluator.canEditModule(member, AppModule.TIMETABLE)
         val canReadTeachersAndAssignments = canReadFullSetup ||
@@ -128,7 +130,6 @@ class TeachersAndSetupRepository(
         if (!canReadTeachersAndAssignments) {
             return flowOf(CloudTeachersSetupSnapshot())
         }
-        val orgRef = db.collection("organisations").document(orgId)
 
         val teachersFlow: Flow<TeachersSetupSlice<TeacherProfile>> = SharedCollectionListeners
             .observeOrgCollection(db, orgId, "teachers")
@@ -143,9 +144,8 @@ class TeachersAndSetupRepository(
             }
 
         val periodFlow: Flow<TeachersSetupSlice<SchoolPeriodStructure>> = if (canReadFullSetup) {
-            orgRef
-                .collection("periodStructures")
-                .snapshots(MetadataChanges.INCLUDE)
+            SharedCollectionListeners
+                .observeOrgCollection(db, orgId, "periodStructures")
                 .map { snap ->
                     val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                     val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
@@ -159,9 +159,8 @@ class TeachersAndSetupRepository(
             flowOf(TeachersSetupSlice())
         }
 
-        val assignmentsFlow: Flow<TeachersSetupSlice<ClassSectionAssignment>> = orgRef
-            .collection("classAssignments")
-            .snapshots(MetadataChanges.INCLUDE)
+        val assignmentsFlow: Flow<TeachersSetupSlice<ClassSectionAssignment>> = SharedCollectionListeners
+            .observeOrgCollection(db, orgId, "classAssignments")
             .map { snap ->
                 val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                 val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
@@ -172,10 +171,9 @@ class TeachersAndSetupRepository(
                 )
             }
 
-        val rulesFlow: Flow<TeachersSetupSlice<SubjectRule>> = if (canReadFullSetup) {
-            orgRef
-                .collection("subjectRules")
-                .snapshots(MetadataChanges.INCLUDE)
+        val rulesFlow: Flow<TeachersSetupSlice<SubjectRule>> = if (canReadFullSetup && includeSubjectRules) {
+            SharedCollectionListeners
+                .observeOrgCollection(db, orgId, "subjectRules")
                 .map { snap ->
                     val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                     val hasPending = snap.metadata.hasPendingWrites() || pCount > 0

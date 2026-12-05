@@ -442,6 +442,66 @@ class ArchitectureSafetyNetsTest {
         )
     }
 
+    @Test
+    fun batch2LazyObserversAndBoundedQueriesSafetyNet() {
+        val repoRoot = resolveRepoRoot()
+        val observersFile = File(repoRoot, "app/src/main/java/com/example/ui/SchoolViewModelObservers.kt")
+        val limitsFile = File(repoRoot, "app/src/main/java/com/example/data/cloud/CollectionQueryLimits.kt")
+        val paginationFile = File(repoRoot, "app/src/main/java/com/example/ui/SchoolViewModelPaginationAndHistory.kt")
+        val indexesFile = File(repoRoot, "firestore.indexes.json")
+        val rulesFile = File(repoRoot, "firestore.rules")
+
+        assertTrue("CollectionQueryLimits.kt must exist", limitsFile.isFile)
+        assertTrue("SchoolViewModelPaginationAndHistory.kt must exist", paginationFile.isFile)
+        assertTrue("firestore.indexes.json must exist", indexesFile.isFile)
+        assertTrue("firestore.rules must exist", rulesFile.isFile)
+
+        val observersSrc = observersFile.readText()
+        val batch2Keys = listOf(
+            "ModuleKey.MEMBERS_ADMIN",
+            "ModuleKey.DELETED_USERS",
+            "ModuleKey.CO_SCHOLASTIC_TERM",
+            "ModuleKey.MARK_EDIT_LOGS",
+            "ModuleKey.TIMETABLE_ADMIN",
+            "ModuleKey.TEACHER_ATTENDANCE",
+            "ModuleKey.STUDENT_ATTENDANCE_LOGS"
+        )
+        val missingBatch2Keys = batch2Keys.filterNot { observersSrc.contains(it) }
+        assertTrue(
+            "SchoolViewModelObservers.kt must gate all batch-2 lazy modules via ModuleDemandRegistry; missing: $missingBatch2Keys",
+            missingBatch2Keys.isEmpty()
+        )
+
+        val repoLimitChecks = listOf(
+            "app/src/main/java/com/example/data/cloud/OrgMembersAndRolesRepository.kt" to "AUDIT_LOG_PAGE_SIZE",
+            "app/src/main/java/com/example/data/cloud/FeesRepository.kt" to "FEE_AUDIT_LOG_PAGE_SIZE",
+            "app/src/main/java/com/example/data/cloud/FeesRepository.kt" to "FEE_MESSAGE_SENT_LOG_PAGE_SIZE",
+            "app/src/main/java/com/example/data/cloud/StudentsAndMarksCloudRepository.kt" to "MARK_EDIT_LOG_PAGE_SIZE",
+            "app/src/main/java/com/example/data/cloud/StudentAttendanceRepository.kt" to "STUDENT_ATTENDANCE_EDIT_LOG_PAGE_SIZE",
+            "app/src/main/java/com/example/data/cloud/StudentAttendanceRepository.kt" to "monthDateRangeFor",
+            "app/src/main/java/com/example/data/cloud/TeacherAttendanceAndScopeRepository.kt" to "monthDateRangeFor",
+            "app/src/main/java/com/example/data/cloud/SalaryRepository.kt" to "monthDateRangeFor"
+        )
+        val missingRepoBounds = repoLimitChecks.filterNot { (path, symbol) ->
+            File(repoRoot, path).readText().contains(symbol)
+        }
+        assertTrue(
+            "All bounded heavy-collection repositories must reference CollectionQueryLimits; missing: $missingRepoBounds",
+            missingRepoBounds.isEmpty()
+        )
+
+        val indexesContent = indexesFile.readText().replace(Regex("\\s+"), "")
+        assertTrue(
+            "firestore.indexes.json must remain empty (zero composite indexes required by N9-b2 queries)",
+            indexesContent.contains("\"indexes\":[]")
+        )
+        assertTrue(
+            "firestore.rules must remain untouched (147556 bytes), actual=${rulesFile.length()}",
+            rulesFile.length() == 147556L
+        )
+    }
+
+
     private fun stripCommentsAndStrings(src: String): String {
         val sb = StringBuilder(src.length)
         var i = 0

@@ -40,6 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -783,6 +784,10 @@ fun TermAttendanceSummaryTab(
     var confirmSectionRecalc by remember { mutableStateOf(false) }
     var confirmStudentRecalc by remember { mutableStateOf<StudentEntity?>(null) }
 
+    LaunchedEffect(uiState.filter.session) {
+        viewModel.ensureFullSessionStudentAttendanceLoaded(uiState.filter.session)
+    }
+
     val schoolRec = uiState.schoolRecordsByDocId[selectedSchoolDocId]
     val schLongId = schoolRec?.stableId ?: uiState.activeSchool.id
     val autoFillOn = schoolRec?.autoFillReportAttendance ?: false
@@ -1075,6 +1080,10 @@ fun AttendanceReportsTab(
     val normSec = selectedSection.trim().uppercase().ifBlank { "A" }
     val cal = uiState.calendarForSchool(selectedSchoolDocId, uiState.filter.session)
     val todayParts = selectedDateIso.split("-")
+
+    LaunchedEffect(uiState.filter.session) {
+        viewModel.ensureFullSessionStudentAttendanceLoaded(uiState.filter.session)
+    }
     var selectedYear by remember(selectedDateIso) { mutableIntStateOf(todayParts.getOrNull(0)?.toIntOrNull() ?: 2026) }
     var selectedMonth by remember(selectedDateIso) { mutableIntStateOf(todayParts.getOrNull(1)?.toIntOrNull()?.coerceIn(1, 12) ?: 4) }
 

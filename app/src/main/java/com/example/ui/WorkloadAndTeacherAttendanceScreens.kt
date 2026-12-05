@@ -606,6 +606,14 @@ fun TeacherAttendanceScreen(
     var selectedYear by remember { mutableIntStateOf(todayCal.get(Calendar.YEAR)) }
     var selectedMonth by remember { mutableIntStateOf(todayCal.get(Calendar.MONTH) + 1) }
 
+    LaunchedEffect(selectedDateIso.take(7)) {
+        viewModel.ensureTeacherAttendanceMonthLoaded(selectedDateIso.take(7))
+    }
+    LaunchedEffect(selectedYear, selectedMonth) {
+        val ym = String.format(Locale.US, "%04d-%02d", selectedYear, selectedMonth)
+        viewModel.ensureTeacherAttendanceMonthLoaded(ym)
+    }
+
     val monthLabel = remember(selectedYear, selectedMonth) {
         val cal = GregorianCalendar(selectedYear, (selectedMonth - 1).coerceIn(0, 11), 1)
         SimpleDateFormat("MMMM yyyy", Locale.US).format(cal.time)

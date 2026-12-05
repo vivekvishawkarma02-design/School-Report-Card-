@@ -93,8 +93,19 @@ fun SettingsGroupDetailScreen(
     onDeleteAccountClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    if (group == SettingsGroupId.SCHOOL_PROFILE && viewModel != null) {
-        RequireModuleDemand(viewModel, ModuleKey.SIGNATURE)
+    if (viewModel != null) {
+        when (group) {
+            SettingsGroupId.SCHOOL_PROFILE -> RequireModuleDemand(viewModel, ModuleKey.SIGNATURE)
+            SettingsGroupId.MEMBERS_PERMISSIONS -> RequireModuleDemand(
+                viewModel,
+                ModuleKey.MEMBERS_ADMIN,
+                ModuleKey.DELETED_USERS
+            )
+            SettingsGroupId.CLASSES_SUBJECTS -> RequireModuleDemand(viewModel, ModuleKey.TIMETABLE_ADMIN)
+            SettingsGroupId.ACADEMIC_YEAR,
+            SettingsGroupId.EXAMS_ATTENDANCE_REPORTS -> RequireModuleDemand(viewModel, ModuleKey.CO_SCHOLASTIC_TERM)
+            else -> Unit
+        }
     }
 
     var showingSignaturesAndSeal by remember(group, initialOpenSignaturesAndSeal) {

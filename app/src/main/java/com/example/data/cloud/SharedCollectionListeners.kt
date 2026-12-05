@@ -59,6 +59,8 @@ object ReadMeter {
 
     private val docsPerCollection = ConcurrentHashMap<String, AtomicLong>()
     private val snapshotsPerCollection = ConcurrentHashMap<String, AtomicLong>()
+    private val oneShotDocsPerCollection = ConcurrentHashMap<String, AtomicLong>()
+    private val oneShotCallsPerCollection = ConcurrentHashMap<String, AtomicLong>()
     private val periodicLoggerStarted = AtomicBoolean(false)
     private var loggerScope: CoroutineScope? = null
 
@@ -70,33 +72,81 @@ object ReadMeter {
         ensurePeriodicLoggerRunning()
     }
 
+    fun recordOneShotGet(collectionPath: String, documentCount: Int) {
+        if (!BuildConfig.DEBUG) return
+        val label = normalizeCollectionLabel(collectionPath)
+        oneShotDocsPerCollection.getOrPut(label) { AtomicLong(0L) }.addAndGet(documentCount.coerceAtLeast(0).toLong())
+        oneShotCallsPerCollection.getOrPut(label) { AtomicLong(0L) }.incrementAndGet()
+        ensurePeriodicLoggerRunning()
+    }
+
     fun snapshotCountsForDebug(): Map<String, Long> {
         if (!BuildConfig.DEBUG) return emptyMap()
         return docsPerCollection.entries.associate { (k, v) -> k to v.get() }
+    }
+
+    fun oneShotCountsForDebug(): Map<String, Long> {
+        if (!BuildConfig.DEBUG) return emptyMap()
+        return oneShotDocsPerCollection.entries.associate { (k, v) -> k to v.get() }
     }
 
     fun resetForDebug() {
         if (!BuildConfig.DEBUG) return
         docsPerCollection.clear()
         snapshotsPerCollection.clear()
+        oneShotDocsPerCollection.clear()
+        oneShotCallsPerCollection.clear()
     }
 
-    internal fun buildSummaryLine(): String {
+    fun logSummaryNow(reason: String = "") {
+        if (!BuildConfig.DEBUG) return
+        val prefix = if (reason.isBlank()) "" else "[$reason] "
+        try {
+            Log.d(TAG, "$prefix${buildSummaryLine()}")
+        } catch (_: Throwable) {
+            // Ignore Logcat stubs in local JVM unit tests
+        }
+    }
+
+    internal fun buildSummaryLine(activeListeners: Int = SharedCollectionListeners.activeListenerCount()): String {
         if (!BuildConfig.DEBUG) return ""
-        val entries = docsPerCollection.entries
-            .map { (col, docs) ->
+        val allCollections = (docsPerCollection.keys + oneShotDocsPerCollection.keys).toSet()
+        val entries = allCollections
+            .map { col ->
+                val liveDocs = docsPerCollection[col]?.get() ?: 0L
                 val snaps = snapshotsPerCollection[col]?.get() ?: 0L
-                Triple(col, docs.get(), snaps)
+                val getDocs = oneShotDocsPerCollection[col]?.get() ?: 0L
+                val gets = oneShotCallsPerCollection[col]?.get() ?: 0L
+                CollectionMeterRow(col, liveDocs, snaps, getDocs, gets)
             }
-            .sortedByDescending { it.second }
-        val totalDocs = entries.sumOf { it.second }
-        val totalSnaps = entries.sumOf { it.third }
+            .sortedByDescending { it.totalDocs }
+        val totalLiveDocs = entries.sumOf { it.liveDocs }
+        val totalOneShotDocs = entries.sumOf { it.oneShotDocs }
+        val totalDocs = totalLiveDocs + totalOneShotDocs
+        val totalSnaps = entries.sumOf { it.snapshots }
+        val totalGets = entries.sumOf { it.oneShotCalls }
         val breakdown = if (entries.isEmpty()) {
             "none"
         } else {
-            entries.joinToString(", ") { (col, docs, snaps) -> "$col=$docs docs (${snaps}x)" }
+            entries.joinToString(", ") { row ->
+                if (row.oneShotCalls > 0L) {
+                    "${row.collection}=${row.totalDocs} docs (${row.snapshots}x live, ${row.oneShotCalls}x get)"
+                } else {
+                    "${row.collection}=${row.liveDocs} docs (${row.snapshots}x)"
+                }
+            }
         }
-        return "Session snapshot reads: totalDocs=$totalDocs, totalSnapshots=$totalSnaps | [$breakdown]"
+        return "Session snapshot reads: activeListeners=$activeListeners, totalDocs=$totalDocs (live=$totalLiveDocs, get=$totalOneShotDocs), totalSnapshots=$totalSnaps, totalGets=$totalGets | [$breakdown]"
+    }
+
+    private data class CollectionMeterRow(
+        val collection: String,
+        val liveDocs: Long,
+        val snapshots: Long,
+        val oneShotDocs: Long,
+        val oneShotCalls: Long
+    ) {
+        val totalDocs: Long get() = liveDocs + oneShotDocs
     }
 
     private fun ensurePeriodicLoggerRunning() {
@@ -107,7 +157,7 @@ object ReadMeter {
             scope.launch {
                 while (isActive) {
                     delay(LOG_INTERVAL_MS)
-                    if (docsPerCollection.isNotEmpty()) {
+                    if (docsPerCollection.isNotEmpty() || oneShotDocsPerCollection.isNotEmpty()) {
                         try {
                             Log.d(TAG, buildSummaryLine())
                         } catch (_: Throwable) {
@@ -331,6 +381,11 @@ object SharedCollectionListeners {
             queryProvider().snapshots(metadataChanges)
         }
     }
+
+    /**
+     * Returns the number of currently active/cached shared Firestore listener keys.
+     */
+    fun activeListenerCount(): Int = cache.activeKeyCount()
 
     /**
      * Closes and removes all cached listeners for a specific [orgId].

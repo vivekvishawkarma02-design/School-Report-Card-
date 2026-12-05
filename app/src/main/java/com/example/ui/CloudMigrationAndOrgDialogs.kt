@@ -419,6 +419,9 @@ fun StudentMarksHistoryDialog(
     conflicts: List<MarkConflictNotice> = emptyList(),
     deletedUserUids: Set<String> = emptySet(),
     entityLookup: com.example.domain.EntityLookup = com.example.domain.EntityLookup.EMPTY,
+    hasMore: Boolean = false,
+    isLoadingMore: Boolean = false,
+    onLoadMore: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val dateFormat = remember { SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.US) }
@@ -574,6 +577,15 @@ fun StudentMarksHistoryDialog(
                         }
                     }
                 }
+            }
+            if (hasMore && onLoadMore != null) {
+                GlassButton(
+                    text = if (isLoadingMore) "Loading..." else "Load more",
+                    onClick = onLoadMore,
+                    enabled = !isLoadingMore,
+                    variant = GlassButtonVariant.Secondary,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
     }

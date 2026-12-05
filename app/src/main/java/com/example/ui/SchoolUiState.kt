@@ -324,7 +324,18 @@ data class SchoolUiState(
     val schoolSignatures: List<SchoolSignatureVersion> = emptyList(),
     val schoolSignaturePrintConfigs: List<SchoolSignaturePrintConfig> = emptyList(),
     // FIX-P3: Centered step-aware error dialog state for Members & Access screen
-    val membersActionErrorDialog: MembersActionErrorDialogState? = null
+    val membersActionErrorDialog: MembersActionErrorDialogState? = null,
+    // Task N9-b2: Cursor pagination (`startAfter`) flags for bounded heavy log collections
+    val hasMoreAuditLogs: Boolean = false,
+    val isLoadingMoreAuditLogs: Boolean = false,
+    val hasMoreFeeAuditLogs: Boolean = false,
+    val isLoadingMoreFeeAuditLogs: Boolean = false,
+    val hasMoreFeeMessageSentLogs: Boolean = false,
+    val isLoadingMoreFeeMessageSentLogs: Boolean = false,
+    val hasMoreMarkEditLogs: Boolean = false,
+    val isLoadingMoreMarkEditLogs: Boolean = false,
+    val hasMoreStudentAttendanceEditLogs: Boolean = false,
+    val isLoadingMoreStudentAttendanceEditLogs: Boolean = false
 ) {
     val canViewFees: Boolean
         get() = activeOrg == null || FeeAccessEvaluator.canViewFees(accessProfile)

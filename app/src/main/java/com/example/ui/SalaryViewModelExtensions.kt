@@ -202,64 +202,68 @@ fun SchoolViewModel.pullAttendanceAndComputeMonthlySalarySheet(
         return
     }
 
-    val ruleConfig = state.salaryRuleConfigForSchool(schoolDocId)
-    val periodStructure = state.periodStructureForSchool(schoolDocId)
-    val existingByStaffId = state.salaryMonthlyRecords
-        .filter { it.schoolId == schoolDocId && it.yearMonth == yearMonth }
-        .associateBy { it.staffId }
-    val activeAdvances = state.staffSalaryAdvances.filter { it.schoolId == schoolDocId }
+    viewModelScope.launch {
+        awaitTeacherAttendanceMonthLoaded(yearMonth)
+        val freshState = uiState.value
+        val ruleConfig = freshState.salaryRuleConfigForSchool(schoolDocId)
+        val periodStructure = freshState.periodStructureForSchool(schoolDocId)
+        val existingByStaffId = freshState.salaryMonthlyRecords
+            .filter { it.schoolId == schoolDocId && it.yearMonth == yearMonth }
+            .associateBy { it.staffId }
+        val activeAdvances = freshState.staffSalaryAdvances.filter { it.schoolId == schoolDocId }
 
-    val computedRecords = profiles.map { prof ->
-        val existing = existingByStaffId[prof.staffId]
-        val pulledCounts = StaffSalaryEngine.pullMonthlyAttendanceCounts(
-            schoolId = schoolDocId,
-            yearMonth = yearMonth,
-            staffId = prof.staffId,
-            staffName = prof.staffName,
-            periodStructure = periodStructure,
-            attendanceRecords = state.effectivePhase12TeacherAttendance,
-            approvedLeaves = state.effectivePhase12TeacherLeaves
-        )
-        // If non-teaching staff has no teacher attendance rows marked yet, default presentDays to workingDays
-        // unless existing record already has attendance edited
-        val totalMarked = pulledCounts.presentDays + pulledCounts.absentDays + pulledCounts.onLeaveDays + pulledCounts.halfDays
-        val effectiveCounts = when {
-            totalMarked > 0 -> pulledCounts
-            existing != null -> PulledStaffAttendanceCounts(
-                workingDaysInMonth = pulledCounts.workingDaysInMonth,
-                presentDays = existing.presentDays,
-                absentDays = existing.absentDays,
-                onLeaveDays = existing.onLeaveDays,
-                halfDays = existing.halfDays,
-                lateDays = existing.lateDays
+        val computedRecords = profiles.map { prof ->
+            val existing = existingByStaffId[prof.staffId]
+            val pulledCounts = StaffSalaryEngine.pullMonthlyAttendanceCounts(
+                schoolId = schoolDocId,
+                yearMonth = yearMonth,
+                staffId = prof.staffId,
+                staffName = prof.staffName,
+                periodStructure = periodStructure,
+                attendanceRecords = freshState.effectivePhase12TeacherAttendance,
+                approvedLeaves = freshState.effectivePhase12TeacherLeaves
             )
-            !prof.isTeachingStaff -> pulledCounts.copy(presentDays = pulledCounts.workingDaysInMonth)
-            else -> pulledCounts
+            // If non-teaching staff has no teacher attendance rows marked yet, default presentDays to workingDays
+            // unless existing record already has attendance edited
+            val totalMarked = pulledCounts.presentDays + pulledCounts.absentDays + pulledCounts.onLeaveDays + pulledCounts.halfDays
+            val effectiveCounts = when {
+                totalMarked > 0 -> pulledCounts
+                existing != null -> PulledStaffAttendanceCounts(
+                    workingDaysInMonth = pulledCounts.workingDaysInMonth,
+                    presentDays = existing.presentDays,
+                    absentDays = existing.absentDays,
+                    onLeaveDays = existing.onLeaveDays,
+                    halfDays = existing.halfDays,
+                    lateDays = existing.lateDays
+                )
+                !prof.isTeachingStaff -> pulledCounts.copy(presentDays = pulledCounts.workingDaysInMonth)
+                else -> pulledCounts
+            }
+
+            StaffSalaryEngine.computeMonthlySalary(
+                schoolId = schoolDocId,
+                yearMonth = yearMonth,
+                profile = prof,
+                ruleConfig = ruleConfig,
+                attendanceCounts = effectiveCounts,
+                activeAdvances = activeAdvances,
+                overrideAdvanceDeductionRs = existing?.advanceDeductionRs,
+                manualAdjustmentRs = existing?.manualAdjustmentRs ?: 0,
+                adjustmentRemark = existing?.adjustmentRemark.orEmpty(),
+                existingRecord = existing
+            ).record
         }
 
-        StaffSalaryEngine.computeMonthlySalary(
-            schoolId = schoolDocId,
-            yearMonth = yearMonth,
-            profile = prof,
-            ruleConfig = ruleConfig,
-            attendanceCounts = effectiveCounts,
-            activeAdvances = activeAdvances,
-            overrideAdvanceDeductionRs = existing?.advanceDeductionRs,
-            manualAdjustmentRs = existing?.manualAdjustmentRs ?: 0,
-            adjustmentRemark = existing?.adjustmentRemark.orEmpty(),
-            existingRecord = existing
-        ).record
+        salaryRepo.saveSalaryMonthlyRecordsBatch(
+            orgId = orgId,
+            records = computedRecords,
+            isMonthLocked = isLocked,
+            lockOverrideReason = lockOverrideReason,
+            auditAction = "SHEET_COMPUTED"
+        )
+        emitMessage("Computed monthly salary sheet for ${computedRecords.size} staff member(s) ($yearMonth).")
+        onResult(true, "Computed ${computedRecords.size} records")
     }
-
-    salaryRepo.saveSalaryMonthlyRecordsBatch(
-        orgId = orgId,
-        records = computedRecords,
-        isMonthLocked = isLocked,
-        lockOverrideReason = lockOverrideReason,
-        auditAction = "SHEET_COMPUTED"
-    )
-    emitMessage("Computed monthly salary sheet for ${computedRecords.size} staff member(s) ($yearMonth).")
-    onResult(true, "Computed ${computedRecords.size} records")
 }
 
 /**

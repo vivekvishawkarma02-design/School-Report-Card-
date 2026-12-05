@@ -129,6 +129,10 @@ fun ReportsScreen(
         )
     }
 
+    LaunchedEffect(uiState.filter.session) {
+        viewModel.ensureFullSessionStudentAttendanceLoaded(uiState.filter.session)
+    }
+
     LaunchedEffect(pdfState.previewPages.size) {
         currentPageIndex = 0
     }

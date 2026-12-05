@@ -610,6 +610,9 @@ fun MarksEntryScreen(
             conflicts = uiState.markConflicts,
             deletedUserUids = uiState.deletedUserUids,
             entityLookup = rememberEntityLookup(uiState),
+            hasMore = uiState.hasMoreMarkEditLogs,
+            isLoadingMore = uiState.isLoadingMoreMarkEditLogs,
+            onLoadMore = { viewModel?.loadMoreMarkEditLogs() },
             onDismiss = { showMarksHistoryDialog = false }
         )
     }

@@ -40,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -200,6 +201,10 @@ fun UnifiedStudentProfileScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val isHindi = uiState.phase10HindiLabels
+
+    LaunchedEffect(uiState.filter.session) {
+        viewModel?.ensureFullSessionStudentAttendanceLoaded(uiState.filter.session)
+    }
 
     if (viewModel != null) {
         val pdfState by viewModel.timetablePdfState.collectAsStateWithLifecycle()

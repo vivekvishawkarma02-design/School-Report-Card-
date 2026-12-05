@@ -49,6 +49,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -102,6 +103,10 @@ fun SchoolsScreen(
     modifier: Modifier = Modifier
 ) {
     BackHandler(onBack = onBack)
+
+    LaunchedEffect(uiState.filter.session) {
+        viewModel.ensureFullSessionStudentAttendanceLoaded(uiState.filter.session)
+    }
 
     var showAddEditDialog by remember { mutableStateOf(false) }
     var editingSchool by remember { mutableStateOf<SchoolEntity?>(null) }

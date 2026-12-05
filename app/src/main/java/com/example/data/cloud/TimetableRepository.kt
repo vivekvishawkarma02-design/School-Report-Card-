@@ -20,8 +20,6 @@ import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.MetadataChanges
-import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -113,15 +111,17 @@ class TimetableRepository(
     // =========================================================================
     // 1. REAL-TIME OBSERVERS (Strictly gated by AppModule.TIMETABLE)
     // =========================================================================
-    fun observeTimetable(orgId: String, member: MemberAccessProfile): Flow<CloudTimetableSnapshot> {
+    fun observeTimetable(
+        orgId: String,
+        member: MemberAccessProfile,
+        includeLayouts: Boolean = true
+    ): Flow<CloudTimetableSnapshot> {
         if (!OrgAccessEvaluator.canViewModule(member, AppModule.TIMETABLE)) {
             return flowOf(CloudTimetableSnapshot())
         }
-        val orgRef = db.collection("organisations").document(orgId)
 
-        val cellsFlow: Flow<TimetableSlice<TimetableCell>> = orgRef
-            .collection("timetableCells")
-            .snapshots(MetadataChanges.INCLUDE)
+        val cellsFlow: Flow<TimetableSlice<TimetableCell>> = SharedCollectionListeners
+            .observeOrgCollection(db, orgId, "timetableCells")
             .map { snap ->
                 val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                 val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
@@ -134,18 +134,21 @@ class TimetableRepository(
                 )
             }
 
-        val layoutsFlow: Flow<TimetableSlice<SchoolPeriodStructure>> = orgRef
-            .collection("timetableLayouts")
-            .snapshots(MetadataChanges.INCLUDE)
-            .map { snap ->
-                val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
-                val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
-                TimetableSlice(
-                    items = snap.documents.map { parseLayout(it) },
-                    pendingCount = if (hasPending) pCount.coerceAtLeast(1) else 0,
-                    isFromCache = snap.metadata.isFromCache()
-                )
-            }
+        val layoutsFlow: Flow<TimetableSlice<SchoolPeriodStructure>> = if (includeLayouts) {
+            SharedCollectionListeners
+                .observeOrgCollection(db, orgId, "timetableLayouts")
+                .map { snap ->
+                    val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
+                    val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
+                    TimetableSlice(
+                        items = snap.documents.map { parseLayout(it) },
+                        pendingCount = if (hasPending) pCount.coerceAtLeast(1) else 0,
+                        isFromCache = snap.metadata.isFromCache()
+                    )
+                }
+        } else {
+            flowOf(TimetableSlice())
+        }
 
         return combine(cellsFlow, layoutsFlow) { cells, layouts ->
             CloudTimetableSnapshot(

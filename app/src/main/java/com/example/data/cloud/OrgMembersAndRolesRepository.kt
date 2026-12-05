@@ -15,11 +15,11 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
-import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
+import java.util.concurrent.ConcurrentHashMap
 
 internal class OrgMembersAndRolesRepository(
     private val dbProvider: () -> FirebaseFirestore,
@@ -28,15 +28,15 @@ internal class OrgMembersAndRolesRepository(
     private val authHelper: OrgAuthAndMembershipRepository
 ) {
     private val db: FirebaseFirestore get() = dbProvider()
+    private val auditLiveTailByOrg = ConcurrentHashMap<String, DocumentSnapshot>()
+    private val auditPagedCursorByOrg = ConcurrentHashMap<String, DocumentSnapshot>()
 
     fun observeOrgMembers(orgId: String): Flow<List<CloudMember>> =
         SharedCollectionListeners.observeOrgCollection(db, orgId, "members")
             .map { snap -> snap.documents.map { parseCloudMember(it) }.sortedBy { it.name.lowercase() } }
 
     fun observeJoinRequests(orgId: String): Flow<List<CloudJoinRequest>> =
-        db.collection("organisations").document(orgId)
-            .collection("joinRequests")
-            .snapshots()
+        SharedCollectionListeners.observeOrgCollection(db, orgId, "joinRequests", includeMetadataChanges = false)
             .map { snap ->
                 snap.documents.map { doc ->
                     CloudJoinRequest(
@@ -57,9 +57,7 @@ internal class OrgMembersAndRolesRepository(
             }
 
     fun observeSavedRoles(orgId: String): Flow<List<CloudSavedRole>> =
-        db.collection("organisations").document(orgId)
-            .collection("savedRoles")
-            .snapshots()
+        SharedCollectionListeners.observeOrgCollection(db, orgId, "savedRoles", includeMetadataChanges = false)
             .map { snap ->
                 snap.documents.map { doc ->
                     CloudSavedRole(
@@ -75,9 +73,7 @@ internal class OrgMembersAndRolesRepository(
             }
 
     fun observeInviteCodes(orgId: String): Flow<List<CloudInviteCode>> =
-        db.collection("organisations").document(orgId)
-            .collection("inviteCodes")
-            .snapshots()
+        SharedCollectionListeners.observeOrgCollection(db, orgId, "inviteCodes", includeMetadataChanges = false)
             .map { snap ->
                 snap.documents.map { doc ->
                     CloudInviteCode(
@@ -98,27 +94,84 @@ internal class OrgMembersAndRolesRepository(
                 }.sortedByDescending { it.createdAt?.toDate()?.time ?: 0L }
             }
 
-    fun observeAuditLogs(orgId: String): Flow<List<CloudAuditLog>> =
-        db.collection("organisations").document(orgId)
-            .collection("auditLog")
-            .orderBy("createdAt", Query.Direction.DESCENDING)
-            .limit(120)
-            .snapshots()
-            .map { snap ->
-                snap.documents.map { doc ->
-                    CloudAuditLog(
-                        id = doc.id,
-                        actorUid = doc.getString("actorUid").orEmpty(),
-                        actorName = doc.getString("actorName").orEmpty(),
-                        action = doc.getString("action").orEmpty(),
-                        targetType = doc.getString("targetType").orEmpty(),
-                        targetId = doc.getString("targetId").orEmpty(),
-                        summary = doc.getString("summary").orEmpty(),
-                        schoolId = doc.getString("schoolId"),
-                        createdAt = doc.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                    )
-                }
+    fun observeAuditLogs(
+        orgId: String,
+        limit: Int = CollectionQueryLimits.AUDIT_LOG_PAGE_SIZE
+    ): Flow<List<CloudAuditLog>> =
+        SharedCollectionListeners.observeQuery(
+            orgId = orgId,
+            collectionPath = "organisations/$orgId/auditLog",
+            queryKey = "latest_$limit",
+            includeMetadataChanges = false
+        ) {
+            db.collection("organisations").document(orgId)
+                .collection("auditLog")
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .limit(limit.toLong())
+        }.map { snap ->
+            val lastDoc = snap.documents.lastOrNull()
+            if (lastDoc != null) {
+                auditLiveTailByOrg[orgId] = lastDoc
+            } else {
+                auditLiveTailByOrg.remove(orgId)
             }
+            snap.documents.map { parseAuditLog(it) }
+        }
+
+    suspend fun fetchNextAuditLogsPage(
+        orgId: String,
+        limit: Int = CollectionQueryLimits.AUDIT_LOG_PAGE_SIZE
+    ): Result<CollectionQueryLimits.CursorPageResult<CloudAuditLog>> {
+        val cursor = auditPagedCursorByOrg[orgId] ?: auditLiveTailByOrg[orgId]
+            ?: return Result.success(CollectionQueryLimits.CursorPageResult(emptyList(), hasMore = false))
+        val path = "organisations/$orgId/auditLog"
+        return try {
+            val snap = db.collection("organisations").document(orgId)
+                .collection("auditLog")
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .startAfter(cursor)
+                .limit(limit.toLong())
+                .get()
+                .await()
+            ReadMeter.recordOneShotGet(path, snap.size())
+            val docs = snap.documents
+            docs.lastOrNull()?.let { auditPagedCursorByOrg[orgId] = it }
+            Result.success(
+                CollectionQueryLimits.CursorPageResult(
+                    items = docs.map { parseAuditLog(it) },
+                    hasMore = docs.size >= limit
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, path)
+            Result.failure(e)
+        }
+    }
+
+    fun resetAuditLogPagination(orgId: String? = null) {
+        if (orgId.isNullOrBlank()) {
+            auditLiveTailByOrg.clear()
+            auditPagedCursorByOrg.clear()
+        } else {
+            auditLiveTailByOrg.remove(orgId)
+            auditPagedCursorByOrg.remove(orgId)
+        }
+    }
+
+    private fun parseAuditLog(doc: DocumentSnapshot): CloudAuditLog =
+        CloudAuditLog(
+            id = doc.id,
+            actorUid = doc.getString("actorUid").orEmpty(),
+            actorName = doc.getString("actorName").orEmpty(),
+            action = doc.getString("action").orEmpty(),
+            targetType = doc.getString("targetType").orEmpty(),
+            targetId = doc.getString("targetId").orEmpty(),
+            summary = doc.getString("summary").orEmpty(),
+            schoolId = doc.getString("schoolId"),
+            createdAt = doc.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+        )
 
     suspend fun approveJoinRequest(
         orgId: String,
@@ -906,8 +959,6 @@ internal class OrgMembersAndRolesRepository(
     }
 
     fun observeDeletedUserUids(orgId: String): Flow<Set<String>> =
-        db.collection("organisations").document(orgId)
-            .collection("deletedUsers")
-            .snapshots()
+        SharedCollectionListeners.observeOrgCollection(db, orgId, "deletedUsers", includeMetadataChanges = false)
             .map { snap -> snap.documents.map { it.id }.toSet() }
 }

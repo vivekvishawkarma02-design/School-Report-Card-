@@ -477,6 +477,10 @@ class SchoolViewModel(
     internal val _savedRoles = MutableStateFlow<List<CloudSavedRole>>(emptyList())
     internal val _auditLogs = MutableStateFlow<List<CloudAuditLog>>(emptyList())
     internal val _deletedUserUids = MutableStateFlow<Set<String>>(emptySet())
+    internal val _paginationAndHistory = MutableStateFlow(PaginationAndHistoryState())
+    internal val inFlightStudentAttendanceMonths: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    internal val inFlightStudentAttendanceSessions: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    internal val inFlightTeacherAttendanceMonths: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     internal val _isOnline = MutableStateFlow(connectivityMonitor.isCurrentlyOnline())
 
     // Phase 16A/16B: Ads with Ad-Free Time & School Subscription (isolated StateFlows; zero disruption to SchoolUiState)
@@ -663,9 +667,17 @@ class SchoolViewModel(
         _markConflicts,
         _isInitialized,
         _membershipRevoked,
-        _deletedUserUids
-    ) { errTs, conflicts, init, rev, deletedUids ->
-        SyncExtrasBundle(errTs.first, errTs.second, conflicts, init, rev, deletedUids)
+        combine(_deletedUserUids, _paginationAndHistory) { deleted, paged -> deleted to paged }
+    ) { errTs, conflicts, init, rev, deletedAndPaged ->
+        SyncExtrasBundle(
+            syncError = errTs.first,
+            lastSyncedAtMs = errTs.second,
+            conflicts = conflicts,
+            isInitialized = init,
+            membershipRevoked = rev,
+            deletedUserUids = deletedAndPaged.first,
+            paginationAndHistory = deletedAndPaged.second
+        )
     }
 
     private val adminCollectionsFlow = combine(
@@ -757,6 +769,51 @@ class SchoolViewModel(
             lastSyncedAtMs = extras.lastSyncedAtMs
         )
 
+        val paged = extras.paginationAndHistory
+        val schoolDocIdByLongIdMap = schoolsRecords.associate { it.stableId to it.docId }
+        val activeSchoolDocIdForLogs = schoolDocIdByLongIdMap[resolvedSchoolId].orEmpty()
+
+        val mergedAuditLogs = com.example.data.cloud.CollectionQueryLimits.mergePagedById(
+            liveItems = admin.auditLogs,
+            pagedItems = paged.pagedAuditLogs,
+            idSelector = { it.id },
+            sortKeySelector = { it.createdAt?.toDate()?.time ?: 0L }
+        )
+        val mergedMarkEditLogs = com.example.data.cloud.CollectionQueryLimits.mergePagedById(
+            liveItems = core.academicSnap.markEditLogs,
+            pagedItems = paged.pagedMarkEditLogsBySchool[activeSchoolDocIdForLogs].orEmpty(),
+            idSelector = { it.id },
+            sortKeySelector = { it.clientEditedAtMs.takeIf { ms -> ms > 0L } ?: (it.createdAt?.toDate()?.time ?: 0L) }
+        )
+        val mergedTeacherAttendance = com.example.data.cloud.CollectionQueryLimits.mergeLiveWithHistoricalById(
+            liveItems = admin.teacherAttendance.teacherAttendanceRecords,
+            historicalItems = paged.historicalTeacherAttendanceRecords,
+            idSelector = { it.id }
+        )
+        val mergedStudentAttendanceSheets = com.example.data.cloud.CollectionQueryLimits.mergeLiveWithHistoricalById(
+            liveItems = admin.studentAttendance.studentAttendanceSheets,
+            historicalItems = paged.historicalStudentAttendanceSheets,
+            idSelector = { it.id }
+        )
+        val mergedStudentAttendanceEditLogs = com.example.data.cloud.CollectionQueryLimits.mergePagedById(
+            liveItems = admin.studentAttendance.attendanceEditLogs,
+            pagedItems = paged.pagedStudentAttendanceEditLogs,
+            idSelector = { it.id },
+            sortKeySelector = { it.clientEditedAtMs }
+        )
+        val mergedFeeMessageSentLogs = com.example.data.cloud.CollectionQueryLimits.mergePagedById(
+            liveItems = admin.phase9.messageSentLogs,
+            pagedItems = paged.pagedFeeMessageSentLogs,
+            idSelector = { it.id },
+            sortKeySelector = { it.sentAtMs }
+        )
+        val mergedFeeAuditLogs = com.example.data.cloud.CollectionQueryLimits.mergePagedById(
+            liveItems = admin.phase9.feeAuditLogs,
+            pagedItems = paged.pagedFeeAuditLogs,
+            idSelector = { it.id },
+            sortKeySelector = { it.clientCreatedAtMs }
+        )
+
         SchoolUiState(
             isInitialized = extras.isInitialized,
             schools = schools,
@@ -781,14 +838,14 @@ class SchoolViewModel(
             joinRequests = admin.joinRequests,
             inviteCodes = admin.inviteCodes,
             savedRoles = admin.savedRoles,
-            auditLogs = admin.auditLogs,
+            auditLogs = mergedAuditLogs,
             syncStatus = syncUi.status,
             syncUiState = syncUi,
             isOnline = core.isOnline,
-            markEditLogs = core.academicSnap.markEditLogs,
+            markEditLogs = mergedMarkEditLogs,
             markConflicts = extras.conflicts,
             membershipRevoked = extras.membershipRevoked,
-            schoolDocIdByLongId = schoolsRecords.associate { it.stableId to it.docId },
+            schoolDocIdByLongId = schoolDocIdByLongIdMap,
             teachers = admin.teachersSetup.teachers,
             periodStructuresBySchool = admin.teachersSetup.periodStructuresBySchool,
             classAssignments = admin.teachersSetup.classAssignments,
@@ -803,12 +860,12 @@ class SchoolViewModel(
             leaveSubConflicts = admin.leaveSubConflicts,
             ownTeacherScope = admin.teacherAttendance.ownTeacherScope,
             allTeacherScopes = admin.teacherAttendance.allTeacherScopes,
-            teacherAttendanceRecords = admin.teacherAttendance.teacherAttendanceRecords,
+            teacherAttendanceRecords = mergedTeacherAttendance,
             multiSchoolPendingBundles = admin.multiSchoolPendingBundles,
             schoolRecordsByDocId = schoolsRecords.associateBy { it.docId },
             schoolCalendars = admin.studentAttendance.schoolCalendars,
-            studentAttendanceSheets = admin.studentAttendance.studentAttendanceSheets,
-            studentAttendanceEditLogs = admin.studentAttendance.attendanceEditLogs,
+            studentAttendanceSheets = mergedStudentAttendanceSheets,
+            studentAttendanceEditLogs = mergedStudentAttendanceEditLogs,
             attendanceConflictNotices = admin.attendanceConflicts,
             termInfoManualOverrideByStudentTerm = core.academicSnap.termInfos.associate {
                 (it.entity.studentId to it.entity.termNo) to it.attendanceManualOverride
@@ -817,9 +874,9 @@ class SchoolViewModel(
             feeStructures = admin.phase9.feeStructures,
             studentFeeOverrides = admin.phase9.studentFeeOverrides,
             feeReceipts = admin.phase9.feeReceipts,
-            feeMessageSentLogs = admin.phase9.messageSentLogs,
+            feeMessageSentLogs = mergedFeeMessageSentLogs,
             schoolNotices = admin.phase9.schoolNotices,
-            feeAuditLogs = admin.phase9.feeAuditLogs,
+            feeAuditLogs = mergedFeeAuditLogs,
             deviceNodeCode = offlinePrefs.getOrCreateDeviceNodeCode(currentUserId),
             schoolCertificates = admin.phase10.certificates,
             cashBookSettingsList = admin.phase10.cashBookSettings,
@@ -883,7 +940,21 @@ class SchoolViewModel(
             gatePasses = admin.phase19.gatePasses,
             visitorEntries = admin.phase19.visitorEntries,
             schoolSignatures = admin.signatures.signatures,
-            schoolSignaturePrintConfigs = admin.signatures.printConfigs
+            schoolSignaturePrintConfigs = admin.signatures.printConfigs,
+            hasMoreAuditLogs = !paged.auditLogsExhausted &&
+                admin.auditLogs.size >= com.example.data.cloud.CollectionQueryLimits.AUDIT_LOG_PAGE_SIZE,
+            isLoadingMoreAuditLogs = paged.isLoadingMoreAuditLogs,
+            hasMoreFeeAuditLogs = !paged.feeAuditLogsExhausted && admin.phase9.hasMoreFeeAuditLogs,
+            isLoadingMoreFeeAuditLogs = paged.isLoadingMoreFeeAuditLogs,
+            hasMoreFeeMessageSentLogs = !paged.feeMessageSentLogsExhausted && admin.phase9.hasMoreMessageSentLogs,
+            isLoadingMoreFeeMessageSentLogs = paged.isLoadingMoreFeeMessageSentLogs,
+            hasMoreMarkEditLogs = activeSchoolDocIdForLogs.isNotBlank() &&
+                activeSchoolDocIdForLogs !in paged.markEditLogsExhaustedSchools &&
+                core.academicSnap.hasMoreMarkEditLogs,
+            isLoadingMoreMarkEditLogs = paged.isLoadingMoreMarkEditLogs,
+            hasMoreStudentAttendanceEditLogs = !paged.studentAttendanceEditLogsExhausted &&
+                admin.studentAttendance.hasMoreEditLogs,
+            isLoadingMoreStudentAttendanceEditLogs = paged.isLoadingMoreStudentAttendanceEditLogs
         )
     }
 
@@ -928,6 +999,7 @@ class SchoolViewModel(
 
     override fun onCleared() {
         moduleDemandRegistry.clear()
+        resetPaginationAndHistoryCache()
         playBillingManager?.destroy()
         playBillingManager = null
         super.onCleared()
@@ -1072,7 +1144,8 @@ private data class SyncExtrasBundle(
     val conflicts: List<MarkConflictNotice>,
     val isInitialized: Boolean,
     val membershipRevoked: Boolean,
-    val deletedUserUids: Set<String>
+    val deletedUserUids: Set<String>,
+    val paginationAndHistory: PaginationAndHistoryState
 )
 
 private data class AdsControlSnapshot(

@@ -418,6 +418,17 @@ fun MembersScreen(
                                     modifier = Modifier.calmEnterOnce(index = idx)
                                 )
                             }
+                            if (uiState.hasMoreAuditLogs) {
+                                item(key = "audit_logs_load_more") {
+                                    GlassButton(
+                                        text = if (uiState.isLoadingMoreAuditLogs) "Loading..." else "Load more",
+                                        onClick = { viewModel.loadMoreAuditLogs() },
+                                        enabled = !uiState.isLoadingMoreAuditLogs,
+                                        variant = GlassButtonVariant.Secondary,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            }
                         }
                     }
                 }

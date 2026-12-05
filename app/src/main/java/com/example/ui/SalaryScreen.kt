@@ -86,6 +86,9 @@ fun SalaryScreen(
     var selectedYearMonth by remember {
         mutableStateOf(LeaveSubDateUtils.todayIso().take(7).ifBlank { "2026-04" })
     }
+    LaunchedEffect(selectedYearMonth) {
+        viewModel.ensureTeacherAttendanceMonthLoaded(selectedYearMonth)
+    }
 
     val ruleConfig = remember(uiState.salaryRuleConfigs, schoolDocId) {
         uiState.salaryRuleConfigForSchool(schoolDocId)

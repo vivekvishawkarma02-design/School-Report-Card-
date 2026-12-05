@@ -130,6 +130,7 @@ fun SchoolViewModel.saveTeacherAttendance(
     )
     teacherAttendanceRepo.saveTeacherAttendance(orgId, record, exists)
         .onSuccess {
+            upsertHistoricalTeacherAttendanceRecord(record)
             emitMessage("${teacher.name}: ${status.label} ($dateIso)")
         }
         .onFailure { err ->
@@ -434,6 +435,7 @@ fun SchoolViewModel.saveDailyStudentAttendance(
         writeEditLog = writeEditLog,
         changes = changes
     ).onSuccess {
+        upsertHistoricalStudentAttendanceSheet(sheet)
         val pTotal = sheet.presentCount + sheet.lateCount
         emitMessage("Saved Class $className-$normSec ($dateIso): $pTotal Present, ${sheet.absentCount} Absent")
         onSaved()

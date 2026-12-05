@@ -102,7 +102,8 @@ fun SchoolViewModel.generatePdfReport(
             batchScope = batchWholeClass
         )
         try {
-            val result = withModuleDemandAndReady(ModuleKey.SIGNATURE) {
+            val result = withModuleDemandAndReady(ModuleKey.SIGNATURE, ModuleKey.CO_SCHOLASTIC_TERM) {
+                awaitFullSessionStudentAttendanceLoaded(uiState.value.filter.session)
                 val freshState = uiState.value
                 withContext(Dispatchers.IO) {
                     val bundles = buildBundles(freshState, targets)
@@ -169,7 +170,8 @@ fun SchoolViewModel.generateBatchClassZip(
             progressTotal = targets.size
         )
         try {
-            val zipFile = withModuleDemandAndReady(ModuleKey.SIGNATURE) {
+            val zipFile = withModuleDemandAndReady(ModuleKey.SIGNATURE, ModuleKey.CO_SCHOLASTIC_TERM) {
+                awaitFullSessionStudentAttendanceLoaded(uiState.value.filter.session)
                 val freshState = uiState.value
                 withContext(Dispatchers.IO) {
                     val bundles = buildBundles(freshState, targets)
@@ -257,10 +259,12 @@ private fun SchoolViewModel.buildCurrentCloudBackupSnapshot(allSchools: Boolean)
 fun SchoolViewModel.exportBackupToUri(destinationUri: Uri, allSchools: Boolean = true) {
     val state = uiState.value
     viewModelScope.launch {
-        val ok = withContext(Dispatchers.IO) {
-            val snapshot = buildCurrentCloudBackupSnapshot(allSchools)
-            val json = BackupAndCsvManager.serializeBackupToJson(snapshot)
-            PdfExportHelper.writeTextToUri(appContext, json, destinationUri)
+        val ok = withModuleDemandAndReady(ModuleKey.CO_SCHOLASTIC_TERM) {
+            withContext(Dispatchers.IO) {
+                val snapshot = buildCurrentCloudBackupSnapshot(allSchools)
+                val json = BackupAndCsvManager.serializeBackupToJson(snapshot)
+                PdfExportHelper.writeTextToUri(appContext, json, destinationUri)
+            }
         }
         if (ok) {
             _deleteOrgBackupExported.value = true
@@ -279,13 +283,15 @@ fun SchoolViewModel.exportBackupToUri(destinationUri: Uri, allSchools: Boolean =
 fun SchoolViewModel.createShareableBackupFile(allSchools: Boolean = true, onReady: (File) -> Unit) {
     val state = uiState.value
     viewModelScope.launch {
-        val file = withContext(Dispatchers.IO) {
-            val snapshot = buildCurrentCloudBackupSnapshot(allSchools)
-            val json = BackupAndCsvManager.serializeBackupToJson(snapshot)
-            val dir = File(appContext.cacheDir, "backups").apply { mkdirs() }
-            val out = File(dir, suggestedBackupFileName(allSchools))
-            out.writeText(json, Charsets.UTF_8)
-            out
+        val file = withModuleDemandAndReady(ModuleKey.CO_SCHOLASTIC_TERM) {
+            withContext(Dispatchers.IO) {
+                val snapshot = buildCurrentCloudBackupSnapshot(allSchools)
+                val json = BackupAndCsvManager.serializeBackupToJson(snapshot)
+                val dir = File(appContext.cacheDir, "backups").apply { mkdirs() }
+                val out = File(dir, suggestedBackupFileName(allSchools))
+                out.writeText(json, Charsets.UTF_8)
+                out
+            }
         }
         _deleteOrgBackupExported.value = true
         if (state.canEdit(AppModule.SETTINGS)) {

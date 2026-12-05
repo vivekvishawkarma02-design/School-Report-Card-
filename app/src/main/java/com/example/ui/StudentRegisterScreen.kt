@@ -95,6 +95,10 @@ fun StudentRegisterScreen(
     ) || uiState.canEditStudentRegister
     val canViewCoScholastic = uiState.canView(AppModule.CO_SCHOLASTIC)
 
+    LaunchedEffect(uiState.filter.session) {
+        viewModel.ensureFullSessionStudentAttendanceLoaded(uiState.filter.session)
+    }
+
     var searchQuery by remember { mutableStateOf("") }
     var statusFilter by remember { mutableStateOf<StudentRegisterStatus?>(StudentRegisterStatus.ACTIVE) }
     var selectedClassFilter by remember { mutableStateOf<String?>(null) }

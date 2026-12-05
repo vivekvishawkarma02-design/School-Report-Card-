@@ -70,12 +70,16 @@ internal fun WorkspaceDialogsHost(
     }
 
     if (navState.showConflictHistoryDialog) {
+        RequireModuleDemand(viewModel, ModuleKey.MARK_EDIT_LOGS, ModuleKey.DELETED_USERS)
         StudentMarksHistoryDialog(
             title = "${uiState.activeSchool.name} — Marks Edit Log",
             logs = uiState.markEditLogs,
             conflicts = uiState.markConflicts,
             deletedUserUids = uiState.deletedUserUids,
             entityLookup = rememberEntityLookup(uiState),
+            hasMore = uiState.hasMoreMarkEditLogs,
+            isLoadingMore = uiState.isLoadingMoreMarkEditLogs,
+            onLoadMore = { viewModel.loadMoreMarkEditLogs() },
             onDismiss = { navState.showConflictHistoryDialog = false }
         )
     }

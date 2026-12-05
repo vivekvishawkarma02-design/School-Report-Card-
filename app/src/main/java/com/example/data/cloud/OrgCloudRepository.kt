@@ -155,8 +155,20 @@ class OrgCloudRepository(
     fun observeInviteCodes(orgId: String): Flow<List<CloudInviteCode>> =
         membersRepo.observeInviteCodes(orgId)
 
-    fun observeAuditLogs(orgId: String): Flow<List<CloudAuditLog>> =
-        membersRepo.observeAuditLogs(orgId)
+    fun observeAuditLogs(
+        orgId: String,
+        limit: Int = CollectionQueryLimits.AUDIT_LOG_PAGE_SIZE
+    ): Flow<List<CloudAuditLog>> =
+        membersRepo.observeAuditLogs(orgId, limit)
+
+    suspend fun fetchNextAuditLogsPage(
+        orgId: String,
+        limit: Int = CollectionQueryLimits.AUDIT_LOG_PAGE_SIZE
+    ): Result<CollectionQueryLimits.CursorPageResult<CloudAuditLog>> =
+        membersRepo.fetchNextAuditLogsPage(orgId, limit)
+
+    fun resetAuditLogPagination(orgId: String? = null) =
+        membersRepo.resetAuditLogPagination(orgId)
 
     // =========================================================================
     // PHASE 16A: REMOTE ADS CONFIG, SERVER CLOCK OFFSET & REWARDED AD-FREE WRITE

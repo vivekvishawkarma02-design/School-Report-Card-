@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.tasks.await
 
 data class CloudTeacherAttendanceSnapshot(
     val ownTeacherScope: TeacherAccessScope? = null,
@@ -113,7 +114,9 @@ class TeacherAttendanceAndScopeRepository(
     fun observeTeacherAttendanceData(
         orgId: String,
         member: MemberAccessProfile,
-        currentUid: String
+        currentUid: String,
+        includeTeacherAttendance: Boolean = true,
+        currentMonthYearMonth: String = CollectionQueryLimits.currentYearMonth()
     ): Flow<CloudTeacherAttendanceSnapshot> {
         if (!OrgAccessEvaluator.isActive(member) || currentUid.isBlank()) {
             return flowOf(CloudTeacherAttendanceSnapshot())
@@ -140,8 +143,8 @@ class TeacherAttendanceAndScopeRepository(
                     OrgAccessEvaluator.canViewModule(member, AppModule.REPORTS)))
 
         val allScopesFlow: Flow<TeacherAttendanceSlice<Map<String, TeacherAccessScope>>> = if (canListAllScopes) {
-            orgRef.collection("teacherScopes")
-                .snapshots(MetadataChanges.INCLUDE)
+            SharedCollectionListeners
+                .observeOrgCollection(db, orgId, "teacherScopes")
                 .map { snap ->
                     val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                     val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
@@ -201,9 +204,19 @@ class TeacherAttendanceAndScopeRepository(
         }
 
         val canReadAttendance = OrgAccessEvaluator.canViewModule(member, AppModule.TIMETABLE)
-        val attendanceFlow: Flow<TeacherAttendanceSlice<List<TeacherAttendanceRecord>>> = if (canReadAttendance) {
-            SharedCollectionListeners.observeOrgCollection(db, orgId, "teacherAttendance")
-                .map { snap ->
+        val monthRange = CollectionQueryLimits.monthDateRangeFor(currentMonthYearMonth)
+        val attendanceFlow: Flow<TeacherAttendanceSlice<List<TeacherAttendanceRecord>>> =
+            if (canReadAttendance && includeTeacherAttendance) {
+                SharedCollectionListeners.observeQuery(
+                    orgId = orgId,
+                    collectionPath = "organisations/$orgId/teacherAttendance",
+                    queryKey = "month=${monthRange.yearMonth}",
+                    includeMetadataChanges = true
+                ) {
+                    orgRef.collection("teacherAttendance")
+                        .whereGreaterThanOrEqualTo("date", monthRange.startDateIso)
+                        .whereLessThanOrEqualTo("date", monthRange.endDateIso)
+                }.map { snap ->
                     val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                     val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
                     val items = snap.documents.mapNotNull { doc ->
@@ -215,9 +228,9 @@ class TeacherAttendanceAndScopeRepository(
                         isFromCache = snap.metadata.isFromCache()
                     )
                 }
-        } else {
-            flowOf(TeacherAttendanceSlice(emptyList(), 0, false))
-        }
+            } else {
+                flowOf(TeacherAttendanceSlice(emptyList(), 0, false))
+            }
 
         return combine(ownScopeFlow, allScopesFlow, ownTeacherFlow, attendanceFlow) { own, all, tchr, att ->
             CloudTeacherAttendanceSnapshot(
@@ -228,6 +241,38 @@ class TeacherAttendanceAndScopeRepository(
                 pendingWriteCount = own.pendingCount + all.pendingCount + att.pendingCount,
                 isFromCache = own.isFromCache && att.isFromCache
             )
+        }
+    }
+
+    suspend fun fetchTeacherAttendanceForMonth(
+        orgId: String,
+        member: MemberAccessProfile,
+        yearMonth: String
+    ): Result<List<TeacherAttendanceRecord>> {
+        val canRead = OrgAccessEvaluator.canViewModule(member, AppModule.TIMETABLE) ||
+            com.example.domain.SalaryAccessEvaluator.canViewSalary(member)
+        if (!canRead || !CollectionQueryLimits.isValidYearMonth(yearMonth)) {
+            return Result.success(emptyList())
+        }
+        val range = CollectionQueryLimits.monthDateRangeFor(yearMonth)
+        val path = "organisations/$orgId/teacherAttendance"
+        return try {
+            val snap = db.collection("organisations").document(orgId)
+                .collection("teacherAttendance")
+                .whereGreaterThanOrEqualTo("date", range.startDateIso)
+                .whereLessThanOrEqualTo("date", range.endDateIso)
+                .get()
+                .await()
+            ReadMeter.recordOneShotGet(path, snap.size())
+            val items = snap.documents.mapNotNull { doc ->
+                TeacherAttendanceRecord.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites())
+            }
+            Result.success(items)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, path)
+            Result.failure(e)
         }
     }
 

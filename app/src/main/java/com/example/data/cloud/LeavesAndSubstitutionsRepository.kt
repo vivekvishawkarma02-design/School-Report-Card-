@@ -21,8 +21,6 @@ import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.MetadataChanges
-import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -118,7 +116,8 @@ class LeavesAndSubstitutionsRepository(
     fun observeLeavesAndSubsData(
         orgId: String,
         member: MemberAccessProfile,
-        currentUid: String
+        currentUid: String,
+        includeUndoSnapshots: Boolean = true
     ): Flow<CloudLeavesSubsSnapshot> {
         if (!OrgAccessEvaluator.canViewModule(member, AppModule.TIMETABLE)) {
             return flowOf(CloudLeavesSubsSnapshot())
@@ -148,9 +147,8 @@ class LeavesAndSubstitutionsRepository(
                 )
             }
 
-        val subsFlow: Flow<LeavesSubsSlice<SubstitutionRecord>> = orgRef
-            .collection("substitutions")
-            .snapshots(MetadataChanges.INCLUDE)
+        val subsFlow: Flow<LeavesSubsSlice<SubstitutionRecord>> = SharedCollectionListeners
+            .observeOrgCollection(db, orgId, "substitutions")
             .map { snap ->
                 val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                 val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
@@ -170,11 +168,11 @@ class LeavesAndSubstitutionsRepository(
                 )
             }
 
-        val undoFlow: Flow<LeavesSubsSlice<TimetableUndoSnapshot>> = if (!canEditTimetable) {
+        val undoFlow: Flow<LeavesSubsSlice<TimetableUndoSnapshot>> = if (!canEditTimetable || !includeUndoSnapshots) {
             flowOf(LeavesSubsSlice())
         } else {
-            orgRef.collection("timetableUndoSnapshots")
-                .snapshots(MetadataChanges.INCLUDE)
+            SharedCollectionListeners
+                .observeOrgCollection(db, orgId, "timetableUndoSnapshots")
                 .map { snap ->
                     val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                     val hasPending = snap.metadata.hasPendingWrites() || pCount > 0

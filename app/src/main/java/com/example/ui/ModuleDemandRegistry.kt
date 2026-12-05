@@ -55,7 +55,30 @@ enum class ModuleKey {
     FEES_DETAIL,
 
     /** Class diary entries (for non-class-teachers) & class diary history (`classDiaryEntries`, `classDiaryHistory`). (Birthdays stay eager for Home.) */
-    DIARY
+    DIARY,
+
+    // --- N9-b2: Remaining lazy listener groups ---
+
+    /** Invite codes & saved custom roles (`inviteCodes`, `savedRoles`). (`members` & `joinRequests` stay eager for Manage badge & Home Needs Attention.) */
+    MEMBERS_ADMIN,
+
+    /** Deleted user tombstones (`deletedUsers`) used to render "deleted user" author labels on detail/audit screens. */
+    DELETED_USERS,
+
+    /** Co-scholastic grades & term attendance/remarks summaries (`schools/{schoolId}/coScholastic`, `schools/{schoolId}/termInfo`). */
+    CO_SCHOLASTIC_TERM,
+
+    /** Mark edit history (`schools/{schoolId}/markEditLogs`, bounded to latest 50 + cursor pagination). */
+    MARK_EDIT_LOGS,
+
+    /** Timetable admin metadata (`subjectRules`, `timetableUndoSnapshots`, and `timetableLayouts` when redundant with `periodStructures`). */
+    TIMETABLE_ADMIN,
+
+    /** Daily teacher attendance (`teacherAttendance`, bounded to current month + one-shot past-month fetch). */
+    TEACHER_ATTENDANCE,
+
+    /** Student attendance edit logs (`studentAttendanceEditLogs`, bounded to latest 50 + cursor pagination on org-wide read). */
+    STUDENT_ATTENDANCE_LOGS
 }
 
 /**

@@ -493,8 +493,10 @@ fun SchoolViewModel.buildBackupExportZip(
         withModuleDemandAndReady(
             ModuleKey.SESSION_BACKUP,
             ModuleKey.CERTIFICATES,
-            ModuleKey.SALARY
+            ModuleKey.SALARY,
+            ModuleKey.CO_SCHOLASTIC_TERM
         ) {
+            awaitFullSessionStudentAttendanceLoaded(uiState.value.filter.session)
             val state = uiState.value
             val activeSchoolId = state.activeSchool.id
             val activeSchoolDocId = state.activeSchoolDocId

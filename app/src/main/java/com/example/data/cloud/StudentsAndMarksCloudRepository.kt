@@ -12,23 +12,31 @@ import com.example.util.OperationType
 import com.example.util.handleFirestoreError
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.MetadataChanges
-import com.google.firebase.firestore.snapshots
+import com.google.firebase.firestore.Query
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.tasks.await
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 internal class StudentsAndMarksCloudRepository(
     private val sync: AcademicSyncContext
 ) {
+    private val markLogsLiveTailBySchool = ConcurrentHashMap<String, DocumentSnapshot>()
+    private val markLogsPagedCursorBySchool = ConcurrentHashMap<String, DocumentSnapshot>()
+
+    private fun schoolCursorKey(orgId: String, schoolDocId: String): String = "$orgId|$schoolDocId"
+
     fun observeSchoolAcademicData(
         orgId: String,
         schoolDocId: String,
         member: MemberAccessProfile,
-        isClassTeacher: Boolean = false
+        isClassTeacher: Boolean = false,
+        includeCoScholasticAndTermInfo: Boolean = true,
+        includeMarkEditLogs: Boolean = true
     ): Flow<CloudSchoolAcademicSnapshot> {
         if (!OrgAccessEvaluator.canAccessSchool(member, schoolDocId)) {
             return flowOf(CloudSchoolAcademicSnapshot())
@@ -94,54 +102,74 @@ internal class StudentsAndMarksCloudRepository(
             flowOf(AcademicCollectionSlice(emptyList(), 0, false))
         }
 
-        val coFlow: Flow<AcademicCollectionSlice<CloudCoScholasticRecord>> = if (canReadCo) {
-            schoolRef.collection("coScholastic").snapshots(MetadataChanges.INCLUDE).map { snap ->
-                val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
-                val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
-                AcademicCollectionSlice(
-                    items = snap.documents.map { parseCoScholastic(it, schoolDocId) },
-                    pendingCount = if (hasPending) pCount.coerceAtLeast(1) else 0,
-                    isFromCache = snap.metadata.isFromCache()
-                )
+        val coFlow: Flow<AcademicCollectionSlice<CloudCoScholasticRecord>> =
+            if (canReadCo && includeCoScholasticAndTermInfo) {
+                SharedCollectionListeners.observeSchoolCollection(sync.db, orgId, schoolDocId, "coScholastic").map { snap ->
+                    val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
+                    val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
+                    AcademicCollectionSlice(
+                        items = snap.documents.map { parseCoScholastic(it, schoolDocId) },
+                        pendingCount = if (hasPending) pCount.coerceAtLeast(1) else 0,
+                        isFromCache = snap.metadata.isFromCache()
+                    )
+                }
+            } else {
+                flowOf(AcademicCollectionSlice(emptyList(), 0, false))
             }
-        } else {
-            flowOf(AcademicCollectionSlice(emptyList(), 0, false))
-        }
 
         val canReadTermInfo = canReadCo ||
             OrgAccessEvaluator.canViewModule(member, AppModule.ATTENDANCE) ||
             isClassTeacher
 
-        val termFlow: Flow<AcademicCollectionSlice<CloudTermInfoRecord>> = if (canReadTermInfo) {
-            schoolRef.collection("termInfo").snapshots(MetadataChanges.INCLUDE).map { snap ->
-                val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
-                val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
-                AcademicCollectionSlice(
-                    items = snap.documents.map { parseTermInfo(it, schoolDocId) },
-                    pendingCount = if (hasPending) pCount.coerceAtLeast(1) else 0,
-                    isFromCache = snap.metadata.isFromCache()
-                )
+        val termFlow: Flow<AcademicCollectionSlice<CloudTermInfoRecord>> =
+            if (canReadTermInfo && includeCoScholasticAndTermInfo) {
+                SharedCollectionListeners.observeSchoolCollection(sync.db, orgId, schoolDocId, "termInfo").map { snap ->
+                    val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
+                    val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
+                    AcademicCollectionSlice(
+                        items = snap.documents.map { parseTermInfo(it, schoolDocId) },
+                        pendingCount = if (hasPending) pCount.coerceAtLeast(1) else 0,
+                        isFromCache = snap.metadata.isFromCache()
+                    )
+                }
+            } else {
+                flowOf(AcademicCollectionSlice(emptyList(), 0, false))
             }
-        } else {
-            flowOf(AcademicCollectionSlice(emptyList(), 0, false))
-        }
 
-        val markLogsFlow: Flow<AcademicCollectionSlice<CloudMarkEditLog>> = if (canReadMarkLogs) {
-            schoolRef.collection("markEditLogs").snapshots(MetadataChanges.INCLUDE).map { snap ->
-                val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
-                val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
-                val logs = snap.documents
-                    .map { parseMarkEditLog(it, schoolDocId) }
-                    .sortedByDescending { it.clientEditedAtMs.takeIf { ms -> ms > 0L } ?: (it.createdAt?.toDate()?.time ?: 0L) }
-                AcademicCollectionSlice(
-                    items = logs,
-                    pendingCount = if (hasPending) pCount.coerceAtLeast(1) else 0,
-                    isFromCache = snap.metadata.isFromCache()
-                )
+        val markLogLimit = CollectionQueryLimits.MARK_EDIT_LOG_PAGE_SIZE
+        val cursorKey = schoolCursorKey(orgId, schoolDocId)
+        val markLogsFlow: Flow<AcademicCollectionSlice<CloudMarkEditLog>> =
+            if (canReadMarkLogs && includeMarkEditLogs) {
+                SharedCollectionListeners.observeQuery(
+                    orgId = orgId,
+                    collectionPath = "organisations/$orgId/schools/$schoolDocId/markEditLogs",
+                    queryKey = "latest_$markLogLimit",
+                    includeMetadataChanges = true
+                ) {
+                    schoolRef.collection("markEditLogs")
+                        .orderBy("clientEditedAtMs", Query.Direction.DESCENDING)
+                        .limit(markLogLimit.toLong())
+                }.map { snap ->
+                    val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
+                    val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
+                    val lastDoc = snap.documents.lastOrNull()
+                    if (lastDoc != null) {
+                        markLogsLiveTailBySchool[cursorKey] = lastDoc
+                    } else {
+                        markLogsLiveTailBySchool.remove(cursorKey)
+                    }
+                    val logs = snap.documents
+                        .map { parseMarkEditLog(it, schoolDocId) }
+                        .sortedByDescending { it.clientEditedAtMs.takeIf { ms -> ms > 0L } ?: (it.createdAt?.toDate()?.time ?: 0L) }
+                    AcademicCollectionSlice(
+                        items = logs,
+                        pendingCount = if (hasPending) pCount.coerceAtLeast(1) else 0,
+                        isFromCache = snap.metadata.isFromCache()
+                    )
+                }
+            } else {
+                flowOf(AcademicCollectionSlice(emptyList(), 0, false))
             }
-        } else {
-            flowOf(AcademicCollectionSlice(emptyList(), 0, false))
-        }
 
         return combine(studentsFlow, marksFlow, coFlow, termFlow, markLogsFlow) { st, mk, co, ti, logs ->
             val totalPending = st.pendingCount + mk.pendingCount + co.pendingCount + ti.pendingCount + logs.pendingCount
@@ -155,10 +183,61 @@ internal class StudentsAndMarksCloudRepository(
                 coScholastic = co.items,
                 termInfos = ti.items,
                 markEditLogs = logs.items,
+                hasMoreMarkEditLogs = includeMarkEditLogs && logs.items.size >= markLogLimit,
                 hasPendingWrites = totalPending > 0,
                 pendingWriteCount = totalPending,
                 isFromCache = fromCache
             )
+        }
+    }
+
+    suspend fun fetchNextMarkEditLogsPage(
+        orgId: String,
+        schoolDocId: String,
+        limit: Int = CollectionQueryLimits.MARK_EDIT_LOG_PAGE_SIZE
+    ): Result<CollectionQueryLimits.CursorPageResult<CloudMarkEditLog>> {
+        val key = schoolCursorKey(orgId, schoolDocId)
+        val cursor = markLogsPagedCursorBySchool[key] ?: markLogsLiveTailBySchool[key]
+            ?: return Result.success(CollectionQueryLimits.CursorPageResult(emptyList(), hasMore = false))
+        val path = "organisations/$orgId/schools/$schoolDocId/markEditLogs"
+        return try {
+            val snap = sync.db.collection("organisations").document(orgId)
+                .collection("schools").document(schoolDocId)
+                .collection("markEditLogs")
+                .orderBy("clientEditedAtMs", Query.Direction.DESCENDING)
+                .startAfter(cursor)
+                .limit(limit.toLong())
+                .get()
+                .await()
+            ReadMeter.recordOneShotGet(path, snap.size())
+            val docs = snap.documents
+            docs.lastOrNull()?.let { markLogsPagedCursorBySchool[key] = it }
+            Result.success(
+                CollectionQueryLimits.CursorPageResult(
+                    items = docs.map { parseMarkEditLog(it, schoolDocId) },
+                    hasMore = docs.size >= limit
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, path)
+            Result.failure(e)
+        }
+    }
+
+    fun resetMarkEditLogsPagination(orgId: String? = null, schoolDocId: String? = null) {
+        if (orgId.isNullOrBlank()) {
+            markLogsLiveTailBySchool.clear()
+            markLogsPagedCursorBySchool.clear()
+        } else if (schoolDocId.isNullOrBlank()) {
+            val prefix = "$orgId|"
+            markLogsLiveTailBySchool.keys.removeIf { it.startsWith(prefix) }
+            markLogsPagedCursorBySchool.keys.removeIf { it.startsWith(prefix) }
+        } else {
+            val key = schoolCursorKey(orgId, schoolDocId)
+            markLogsLiveTailBySchool.remove(key)
+            markLogsPagedCursorBySchool.remove(key)
         }
     }
 

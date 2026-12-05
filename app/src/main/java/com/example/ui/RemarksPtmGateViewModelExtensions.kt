@@ -862,7 +862,9 @@ private fun SchoolViewModel.markStudentHalfDayForGatePass(
         existsInCloud = existingSheet != null,
         writeEditLog = writeEditLog,
         changes = changes
-    )
+    ).onSuccess {
+        upsertHistoricalStudentAttendanceSheet(sheet)
+    }
 }
 
 fun SchoolViewModel.previewGatePassA5Pdf(

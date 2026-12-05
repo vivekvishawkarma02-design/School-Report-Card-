@@ -331,4 +331,55 @@ class ModuleDemandRegistryTest {
 
         registry.clear()
     }
+
+    @Test
+    fun batch2ModuleKeysSupportRefCountingGracePeriodAndClear() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val registryScope = CoroutineScope(SupervisorJob() + dispatcher)
+        val registry = ModuleDemandRegistry(
+            scope = registryScope,
+            gracePeriodMillis = 30_000L
+        )
+
+        val batch2Keys = listOf(
+            ModuleKey.MEMBERS_ADMIN,
+            ModuleKey.DELETED_USERS,
+            ModuleKey.CO_SCHOLASTIC_TERM,
+            ModuleKey.MARK_EDIT_LOGS,
+            ModuleKey.TIMETABLE_ADMIN,
+            ModuleKey.TEACHER_ATTENDANCE,
+            ModuleKey.STUDENT_ATTENDANCE_LOGS
+        )
+
+        batch2Keys.forEach { key ->
+            assertFalse("Batch-2 key $key must start inactive on cold open", registry.isActive(key))
+        }
+
+        registry.acquire(*batch2Keys.toTypedArray())
+        runCurrent()
+        assertEquals(batch2Keys.toSet(), registry.activeModules.value)
+
+        // Release TEACHER_ATTENDANCE and re-acquire inside 30s grace window
+        registry.release(ModuleKey.TEACHER_ATTENDANCE)
+        advanceTimeBy(20_000L)
+        runCurrent()
+        assertTrue(registry.isActive(ModuleKey.TEACHER_ATTENDANCE))
+        registry.acquire(ModuleKey.TEACHER_ATTENDANCE)
+        advanceTimeBy(25_000L)
+        runCurrent()
+        assertTrue(registry.isActive(ModuleKey.TEACHER_ATTENDANCE))
+
+        // Release MEMBERS_ADMIN and verify deactivation after 30s grace window
+        registry.release(ModuleKey.MEMBERS_ADMIN)
+        advanceTimeBy(30_100L)
+        runCurrent()
+        assertFalse(registry.isActive(ModuleKey.MEMBERS_ADMIN))
+        assertTrue(registry.isActive(ModuleKey.CO_SCHOLASTIC_TERM))
+
+        // clear() immediately drops all remaining batch-2 keys
+        registry.clear()
+        runCurrent()
+        assertTrue(registry.activeModules.value.isEmpty())
+    }
 }
+

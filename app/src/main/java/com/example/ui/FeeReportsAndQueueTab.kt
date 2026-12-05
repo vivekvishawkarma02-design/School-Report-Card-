@@ -746,6 +746,15 @@ fun FeeReportsTab(
                                 }
                                 HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.45f))
                             }
+                            if (uiState.hasMoreFeeAuditLogs) {
+                                GlassButton(
+                                    text = if (uiState.isLoadingMoreFeeAuditLogs) "Loading..." else "Load more",
+                                    onClick = { viewModel.loadMoreFeeAuditLogs() },
+                                    enabled = !uiState.isLoadingMoreFeeAuditLogs,
+                                    variant = GlassButtonVariant.Secondary,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
                         }
                     }
                 }
@@ -1289,6 +1298,17 @@ fun FeeSendQueueAndNoticesTab(
                             )
                         }
                     }
+                }
+            }
+            if (uiState.hasMoreFeeMessageSentLogs) {
+                item(key = "fee_message_sent_logs_load_more") {
+                    GlassButton(
+                        text = if (uiState.isLoadingMoreFeeMessageSentLogs) "Loading..." else "Load older sent logs",
+                        onClick = { viewModel.loadMoreFeeMessageSentLogs() },
+                        enabled = !uiState.isLoadingMoreFeeMessageSentLogs,
+                        variant = GlassButtonVariant.Secondary,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         } else {
