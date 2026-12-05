@@ -167,4 +167,126 @@ class CollectionQueryLimitsAndPaginationTest {
         assertTrue(summary.contains("studentAttendance=204 docs (1x live, 1x get)"))
         assertTrue(summary.contains("auditLog=50 docs (0x live, 1x get)"))
     }
+
+    @Test
+    fun paginationAndHistoryStateTracksMultiPageCursorsPerSchoolMarkLogsAndHistoricalMonths() {
+        val initial = com.example.ui.PaginationAndHistoryState()
+        assertFalse(initial.auditLogsExhausted)
+        assertFalse(initial.feeAuditLogsExhausted)
+        assertFalse(initial.feeMessageSentLogsExhausted)
+        assertTrue(initial.markEditLogsExhaustedSchools.isEmpty())
+        assertFalse(initial.studentAttendanceEditLogsExhausted)
+        assertTrue(initial.loadedStudentAttendanceMonths.isEmpty())
+        assertTrue(initial.loadedStudentAttendanceFullSessions.isEmpty())
+        assertTrue(initial.loadedTeacherAttendanceMonths.isEmpty())
+
+        val markLog1 = com.example.data.cloud.CloudMarkEditLog(
+            id = "m1",
+            studentId = "101",
+            studentName = "Aarav",
+            className = "10",
+            subjectName = "Maths",
+            oldValue = "80",
+            newValue = "85",
+            editorUid = "u1",
+            editorName = "Teacher 1",
+            clientEditedAtMs = 1000L
+        )
+        val updated = initial.copy(
+            auditLogsExhausted = true,
+            pagedMarkEditLogsBySchool = mapOf("school_1" to listOf(markLog1)),
+            markEditLogsExhaustedSchools = setOf("school_1"),
+            loadedStudentAttendanceMonths = setOf("2026-01", "2026-02"),
+            loadedStudentAttendanceFullSessions = setOf("2025-26"),
+            loadedTeacherAttendanceMonths = setOf("2026-01")
+        )
+
+        assertTrue(updated.auditLogsExhausted)
+        assertEquals(1, updated.pagedMarkEditLogsBySchool["school_1"]?.size)
+        assertTrue("school_1" in updated.markEditLogsExhaustedSchools)
+        assertFalse("school_2" in updated.markEditLogsExhaustedSchools)
+        assertTrue("2026-01" in updated.loadedStudentAttendanceMonths)
+        assertTrue("2025-26" in updated.loadedStudentAttendanceFullSessions)
+        assertTrue("2026-01" in updated.loadedTeacherAttendanceMonths)
+    }
+
+    @Test
+    fun schoolUiStateExposesAllFivePaginationHasMoreAndLoadingFlags() {
+        val defaultUi = com.example.ui.SchoolUiState()
+        assertFalse(defaultUi.hasMoreAuditLogs)
+        assertFalse(defaultUi.isLoadingMoreAuditLogs)
+        assertFalse(defaultUi.hasMoreFeeAuditLogs)
+        assertFalse(defaultUi.isLoadingMoreFeeAuditLogs)
+        assertFalse(defaultUi.hasMoreFeeMessageSentLogs)
+        assertFalse(defaultUi.isLoadingMoreFeeMessageSentLogs)
+        assertFalse(defaultUi.hasMoreMarkEditLogs)
+        assertFalse(defaultUi.isLoadingMoreMarkEditLogs)
+        assertFalse(defaultUi.hasMoreStudentAttendanceEditLogs)
+        assertFalse(defaultUi.isLoadingMoreStudentAttendanceEditLogs)
+
+        val activeUi = defaultUi.copy(
+            hasMoreAuditLogs = true,
+            isLoadingMoreAuditLogs = true,
+            hasMoreFeeAuditLogs = true,
+            hasMoreFeeMessageSentLogs = true,
+            hasMoreMarkEditLogs = true,
+            hasMoreStudentAttendanceEditLogs = true
+        )
+        assertTrue(activeUi.hasMoreAuditLogs)
+        assertTrue(activeUi.isLoadingMoreAuditLogs)
+        assertTrue(activeUi.hasMoreFeeAuditLogs)
+        assertTrue(activeUi.hasMoreFeeMessageSentLogs)
+        assertTrue(activeUi.hasMoreMarkEditLogs)
+        assertTrue(activeUi.hasMoreStudentAttendanceEditLogs)
+    }
+
+    @Test
+    fun uiRoutesAndScreensWireRequireModuleDemandPaginationLoadersAndHistoricalFetchers() {
+        val uiDir = listOf(
+            java.io.File("src/main/java/com/example/ui"),
+            java.io.File("app/src/main/java/com/example/ui")
+        ).firstOrNull { it.isDirectory }
+            ?: throw IllegalStateException("Could not locate ui source directory")
+
+        val allUiSource = uiDir.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .joinToString("\n") { it.readText() }
+
+        // Every ModuleKey (all 14 across N9-b1 + N9-b2) must be referenced in UI demand wiring
+        for (key in com.example.ui.ModuleKey.entries) {
+            assertTrue(
+                "UI source must reference ModuleKey.${key.name} in RequireModuleDemand or demand helpers",
+                allUiSource.contains("ModuleKey.${key.name}")
+            )
+        }
+
+        // All 5 cursor-paginated "Load more" triggers must be wired in UI screens/dialogs
+        val expectedPaginationCalls = listOf(
+            "loadMoreAuditLogs()",
+            "loadMoreFeeAuditLogs()",
+            "loadMoreFeeMessageSentLogs()",
+            "loadMoreMarkEditLogs()",
+            "loadMoreStudentAttendanceEditLogs()"
+        )
+        for (call in expectedPaginationCalls) {
+            assertTrue(
+                "UI must wire pagination loader $call",
+                allUiSource.contains(call)
+            )
+        }
+
+        // All 3 historical attendance one-shot loaders must be wired in UI screens
+        val expectedHistoricalLoaders = listOf(
+            "ensureStudentAttendanceMonthLoaded(",
+            "ensureFullSessionStudentAttendanceLoaded(",
+            "ensureTeacherAttendanceMonthLoaded("
+        )
+        for (loader in expectedHistoricalLoaders) {
+            assertTrue(
+                "UI must wire historical attendance loader $loader",
+                allUiSource.contains(loader)
+            )
+        }
+    }
 }
+

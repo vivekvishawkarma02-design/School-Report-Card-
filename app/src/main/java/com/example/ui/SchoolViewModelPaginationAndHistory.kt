@@ -11,323 +11,320 @@ import com.example.domain.StudentAttendanceEditLog
 import com.example.domain.StudentAttendanceSheet
 import com.example.domain.TeacherAttendanceRecord
 import com.example.util.friendlyFirestoreErrorMessage
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * In-memory cache of cursor-paginated older log pages (`startAfter`) and one-shot historical
- * month/session attendance sheets fetched on demand (Task N9-b2).
- *
- * Cleared automatically on logout, org switch, and access-revoked/reduced cache wipe.
+ * In-memory state holding cursor-paginated log pages (`startAfter`) and one-shot historical
+ * attendance records loaded on demand for Task N9-b2.
  */
-data class PaginationAndHistoryState(
+internal data class PaginationAndHistoryState(
     val pagedAuditLogs: List<CloudAuditLog> = emptyList(),
     val auditLogsExhausted: Boolean = false,
     val isLoadingMoreAuditLogs: Boolean = false,
+
     val pagedFeeAuditLogs: List<FeeAuditLogRecord> = emptyList(),
     val feeAuditLogsExhausted: Boolean = false,
     val isLoadingMoreFeeAuditLogs: Boolean = false,
+
     val pagedFeeMessageSentLogs: List<FeeMessageSentLog> = emptyList(),
     val feeMessageSentLogsExhausted: Boolean = false,
     val isLoadingMoreFeeMessageSentLogs: Boolean = false,
+
     val pagedMarkEditLogsBySchool: Map<String, List<CloudMarkEditLog>> = emptyMap(),
     val markEditLogsExhaustedSchools: Set<String> = emptySet(),
     val isLoadingMoreMarkEditLogs: Boolean = false,
+
     val pagedStudentAttendanceEditLogs: List<StudentAttendanceEditLog> = emptyList(),
     val studentAttendanceEditLogsExhausted: Boolean = false,
     val isLoadingMoreStudentAttendanceEditLogs: Boolean = false,
+
     val historicalStudentAttendanceSheets: List<StudentAttendanceSheet> = emptyList(),
     val loadedStudentAttendanceMonths: Set<String> = emptySet(),
-    val loadedStudentAttendanceSessions: Set<String> = emptySet(),
+    val loadedStudentAttendanceFullSessions: Set<String> = emptySet(),
+
     val historicalTeacherAttendanceRecords: List<TeacherAttendanceRecord> = emptyList(),
     val loadedTeacherAttendanceMonths: Set<String> = emptySet()
 )
 
 fun SchoolViewModel.loadMoreAuditLogs() {
-    val cur = _paginationAndHistory.value
-    if (cur.isLoadingMoreAuditLogs || cur.auditLogsExhausted) return
+    val current = _paginationAndHistory.value
+    if (current.isLoadingMoreAuditLogs || current.auditLogsExhausted) return
     val profile = _ownMember.value?.toAccessProfile()
     if (!OrgAccessEvaluator.isOwner(profile)) return
 
-    _paginationAndHistory.update { it.copy(isLoadingMoreAuditLogs = true) }
+    _paginationAndHistory.value = current.copy(isLoadingMoreAuditLogs = true)
     viewModelScope.launch {
         orgRepo.fetchNextAuditLogsPage(orgId)
             .onSuccess { page ->
-                _paginationAndHistory.update { state ->
-                    val merged = CollectionQueryLimits.mergePagedById(
-                        liveItems = state.pagedAuditLogs,
-                        pagedItems = page.items,
-                        idSelector = { it.id },
-                        sortKeySelector = { it.createdAt?.toDate()?.time ?: 0L }
-                    )
-                    state.copy(
-                        pagedAuditLogs = merged,
-                        auditLogsExhausted = !page.hasMore,
-                        isLoadingMoreAuditLogs = false
-                    )
-                }
+                val prev = _paginationAndHistory.value
+                val mergedPaged = (prev.pagedAuditLogs + page.items).distinctBy { it.id }
+                _paginationAndHistory.value = prev.copy(
+                    pagedAuditLogs = mergedPaged,
+                    auditLogsExhausted = !page.hasMore,
+                    isLoadingMoreAuditLogs = false
+                )
             }
             .onFailure { err ->
-                _paginationAndHistory.update { it.copy(isLoadingMoreAuditLogs = false) }
-                emitMessage(friendlyFirestoreErrorMessage(err, "Could not load older audit logs."))
+                _paginationAndHistory.value = _paginationAndHistory.value.copy(isLoadingMoreAuditLogs = false)
+                emitMessage(friendlyFirestoreErrorMessage(err, "Unable to load older audit logs."))
             }
     }
 }
 
 fun SchoolViewModel.loadMoreFeeAuditLogs() {
-    val cur = _paginationAndHistory.value
-    if (cur.isLoadingMoreFeeAuditLogs || cur.feeAuditLogsExhausted) return
+    val current = _paginationAndHistory.value
+    if (current.isLoadingMoreFeeAuditLogs || current.feeAuditLogsExhausted) return
     val profile = _ownMember.value?.toAccessProfile() ?: return
 
-    _paginationAndHistory.update { it.copy(isLoadingMoreFeeAuditLogs = true) }
+    _paginationAndHistory.value = current.copy(isLoadingMoreFeeAuditLogs = true)
     viewModelScope.launch {
         phase9Repo.fetchNextFeeAuditLogsPage(orgId, profile)
             .onSuccess { page ->
-                _paginationAndHistory.update { state ->
-                    val merged = CollectionQueryLimits.mergePagedById(
-                        liveItems = state.pagedFeeAuditLogs,
-                        pagedItems = page.items,
-                        idSelector = { it.id },
-                        sortKeySelector = { it.clientCreatedAtMs }
-                    )
-                    state.copy(
-                        pagedFeeAuditLogs = merged,
-                        feeAuditLogsExhausted = !page.hasMore,
-                        isLoadingMoreFeeAuditLogs = false
-                    )
-                }
+                val prev = _paginationAndHistory.value
+                val mergedPaged = (prev.pagedFeeAuditLogs + page.items).distinctBy { it.id }
+                _paginationAndHistory.value = prev.copy(
+                    pagedFeeAuditLogs = mergedPaged,
+                    feeAuditLogsExhausted = !page.hasMore,
+                    isLoadingMoreFeeAuditLogs = false
+                )
             }
             .onFailure { err ->
-                _paginationAndHistory.update { it.copy(isLoadingMoreFeeAuditLogs = false) }
-                emitMessage(friendlyFirestoreErrorMessage(err, "Could not load older fee audit logs."))
+                _paginationAndHistory.value = _paginationAndHistory.value.copy(isLoadingMoreFeeAuditLogs = false)
+                emitMessage(friendlyFirestoreErrorMessage(err, "Unable to load older fee audit logs."))
             }
     }
 }
 
 fun SchoolViewModel.loadMoreFeeMessageSentLogs() {
-    val cur = _paginationAndHistory.value
-    if (cur.isLoadingMoreFeeMessageSentLogs || cur.feeMessageSentLogsExhausted) return
+    val current = _paginationAndHistory.value
+    if (current.isLoadingMoreFeeMessageSentLogs || current.feeMessageSentLogsExhausted) return
     val profile = _ownMember.value?.toAccessProfile() ?: return
 
-    _paginationAndHistory.update { it.copy(isLoadingMoreFeeMessageSentLogs = true) }
+    _paginationAndHistory.value = current.copy(isLoadingMoreFeeMessageSentLogs = true)
     viewModelScope.launch {
         phase9Repo.fetchNextFeeMessageSentLogsPage(orgId, profile)
             .onSuccess { page ->
-                _paginationAndHistory.update { state ->
-                    val merged = CollectionQueryLimits.mergePagedById(
-                        liveItems = state.pagedFeeMessageSentLogs,
-                        pagedItems = page.items,
-                        idSelector = { it.id },
-                        sortKeySelector = { it.sentAtMs }
-                    )
-                    state.copy(
-                        pagedFeeMessageSentLogs = merged,
-                        feeMessageSentLogsExhausted = !page.hasMore,
-                        isLoadingMoreFeeMessageSentLogs = false
-                    )
-                }
+                val prev = _paginationAndHistory.value
+                val mergedPaged = (prev.pagedFeeMessageSentLogs + page.items).distinctBy { it.id }
+                _paginationAndHistory.value = prev.copy(
+                    pagedFeeMessageSentLogs = mergedPaged,
+                    feeMessageSentLogsExhausted = !page.hasMore,
+                    isLoadingMoreFeeMessageSentLogs = false
+                )
             }
             .onFailure { err ->
-                _paginationAndHistory.update { it.copy(isLoadingMoreFeeMessageSentLogs = false) }
-                emitMessage(friendlyFirestoreErrorMessage(err, "Could not load older fee reminder logs."))
+                _paginationAndHistory.value = _paginationAndHistory.value.copy(isLoadingMoreFeeMessageSentLogs = false)
+                emitMessage(friendlyFirestoreErrorMessage(err, "Unable to load older sent fee messages."))
             }
     }
 }
 
-fun SchoolViewModel.loadMoreMarkEditLogs() {
-    val schoolDocId = uiState.value.activeSchoolDocId
+fun SchoolViewModel.loadMoreMarkEditLogs(schoolDocId: String = uiState.value.activeSchoolDocId) {
     if (schoolDocId.isBlank()) return
-    val cur = _paginationAndHistory.value
-    if (cur.isLoadingMoreMarkEditLogs || schoolDocId in cur.markEditLogsExhaustedSchools) return
+    val current = _paginationAndHistory.value
+    if (current.isLoadingMoreMarkEditLogs || schoolDocId in current.markEditLogsExhaustedSchools) return
 
-    _paginationAndHistory.update { it.copy(isLoadingMoreMarkEditLogs = true) }
+    _paginationAndHistory.value = current.copy(isLoadingMoreMarkEditLogs = true)
     viewModelScope.launch {
         academicRepo.fetchNextMarkEditLogsPage(orgId, schoolDocId)
             .onSuccess { page ->
-                _paginationAndHistory.update { state ->
-                    val existing = state.pagedMarkEditLogsBySchool[schoolDocId].orEmpty()
-                    val merged = CollectionQueryLimits.mergePagedById(
-                        liveItems = existing,
-                        pagedItems = page.items,
-                        idSelector = { it.id },
-                        sortKeySelector = { it.clientEditedAtMs.takeIf { ms -> ms > 0L } ?: (it.createdAt?.toDate()?.time ?: 0L) }
-                    )
-                    state.copy(
-                        pagedMarkEditLogsBySchool = state.pagedMarkEditLogsBySchool + (schoolDocId to merged),
-                        markEditLogsExhaustedSchools = if (page.hasMore) {
-                            state.markEditLogsExhaustedSchools
-                        } else {
-                            state.markEditLogsExhaustedSchools + schoolDocId
-                        },
-                        isLoadingMoreMarkEditLogs = false
-                    )
+                val prev = _paginationAndHistory.value
+                val existingForSchool = prev.pagedMarkEditLogsBySchool[schoolDocId].orEmpty()
+                val mergedForSchool = (existingForSchool + page.items).distinctBy { it.id }
+                val updatedMap = prev.pagedMarkEditLogsBySchool + (schoolDocId to mergedForSchool)
+                val updatedExhausted = if (page.hasMore) {
+                    prev.markEditLogsExhaustedSchools
+                } else {
+                    prev.markEditLogsExhaustedSchools + schoolDocId
                 }
+                _paginationAndHistory.value = prev.copy(
+                    pagedMarkEditLogsBySchool = updatedMap,
+                    markEditLogsExhaustedSchools = updatedExhausted,
+                    isLoadingMoreMarkEditLogs = false
+                )
             }
             .onFailure { err ->
-                _paginationAndHistory.update { it.copy(isLoadingMoreMarkEditLogs = false) }
-                emitMessage(friendlyFirestoreErrorMessage(err, "Could not load older mark edit logs."))
+                _paginationAndHistory.value = _paginationAndHistory.value.copy(isLoadingMoreMarkEditLogs = false)
+                emitMessage(friendlyFirestoreErrorMessage(err, "Unable to load older mark edit logs."))
             }
     }
 }
 
 fun SchoolViewModel.loadMoreStudentAttendanceEditLogs() {
-    val cur = _paginationAndHistory.value
-    if (cur.isLoadingMoreStudentAttendanceEditLogs || cur.studentAttendanceEditLogsExhausted) return
+    val current = _paginationAndHistory.value
+    if (current.isLoadingMoreStudentAttendanceEditLogs || current.studentAttendanceEditLogsExhausted) return
     val profile = _ownMember.value?.toAccessProfile() ?: return
 
-    _paginationAndHistory.update { it.copy(isLoadingMoreStudentAttendanceEditLogs = true) }
+    _paginationAndHistory.value = current.copy(isLoadingMoreStudentAttendanceEditLogs = true)
     viewModelScope.launch {
         studentAttendanceRepo.fetchNextAttendanceEditLogsPage(orgId, profile)
             .onSuccess { page ->
-                _paginationAndHistory.update { state ->
-                    val merged = CollectionQueryLimits.mergePagedById(
-                        liveItems = state.pagedStudentAttendanceEditLogs,
-                        pagedItems = page.items,
-                        idSelector = { it.id },
-                        sortKeySelector = { it.clientEditedAtMs }
-                    )
-                    state.copy(
-                        pagedStudentAttendanceEditLogs = merged,
-                        studentAttendanceEditLogsExhausted = !page.hasMore,
-                        isLoadingMoreStudentAttendanceEditLogs = false
-                    )
-                }
+                val prev = _paginationAndHistory.value
+                val mergedPaged = (prev.pagedStudentAttendanceEditLogs + page.items).distinctBy { it.id }
+                _paginationAndHistory.value = prev.copy(
+                    pagedStudentAttendanceEditLogs = mergedPaged,
+                    studentAttendanceEditLogsExhausted = !page.hasMore,
+                    isLoadingMoreStudentAttendanceEditLogs = false
+                )
             }
             .onFailure { err ->
-                _paginationAndHistory.update { it.copy(isLoadingMoreStudentAttendanceEditLogs = false) }
-                emitMessage(friendlyFirestoreErrorMessage(err, "Could not load older attendance edit logs."))
+                _paginationAndHistory.value = _paginationAndHistory.value.copy(isLoadingMoreStudentAttendanceEditLogs = false)
+                emitMessage(friendlyFirestoreErrorMessage(err, "Unable to load older attendance edit logs."))
             }
     }
 }
 
+/**
+ * Ensures student attendance sheets for a specific [yearMonth] (`YYYY-MM`) are loaded in memory.
+ * - If [yearMonth] is the current month, the live listener already covers it.
+ * - If [yearMonth] is a historical month and not yet cached, performs a one-shot `.get()`.
+ */
 fun SchoolViewModel.ensureStudentAttendanceMonthLoaded(yearMonth: String) {
-    val cleanYm = yearMonth.trim().take(7)
-    if (!CollectionQueryLimits.isValidYearMonth(cleanYm)) return
-    if (cleanYm == CollectionQueryLimits.currentYearMonth()) return
-    val state = _paginationAndHistory.value
-    if (cleanYm in state.loadedStudentAttendanceMonths) return
-    val activeSession = _filter.value.session.trim()
-    if (activeSession.isNotBlank() && activeSession in state.loadedStudentAttendanceSessions) return
-    val profile = _ownMember.value?.toAccessProfile() ?: return
-    if (!inFlightStudentAttendanceMonths.add(cleanYm)) return
+    val normalized = yearMonth.trim()
+    if (!CollectionQueryLimits.isValidYearMonth(normalized)) return
+    if (normalized == CollectionQueryLimits.currentYearMonth()) return
+
+    val current = _paginationAndHistory.value
+    val activeSession = uiState.value.filter.session.trim()
+    if (normalized in current.loadedStudentAttendanceMonths) return
+    if (activeSession.isNotBlank() && activeSession in current.loadedStudentAttendanceFullSessions) return
+    if (!inFlightStudentAttendanceMonths.add(normalized)) return
 
     viewModelScope.launch {
         try {
-            studentAttendanceRepo.fetchStudentAttendanceForMonth(orgId, profile, cleanYm)
-                .onSuccess { fetched ->
-                    _paginationAndHistory.update { cur ->
-                        cur.copy(
-                            historicalStudentAttendanceSheets = CollectionQueryLimits.mergeLiveWithHistoricalById(
-                                liveItems = fetched,
-                                historicalItems = cur.historicalStudentAttendanceSheets,
-                                idSelector = { it.id }
-                            ),
-                            loadedStudentAttendanceMonths = cur.loadedStudentAttendanceMonths + cleanYm
-                        )
-                    }
-                }
+            val profile = _ownMember.value?.toAccessProfile() ?: return@launch
+            studentAttendanceRepo.fetchStudentAttendanceForMonth(
+                orgId = orgId,
+                member = profile,
+                yearMonth = normalized
+            ).onSuccess { fetched ->
+                val prev = _paginationAndHistory.value
+                val merged = CollectionQueryLimits.mergeLiveWithHistoricalById(
+                    liveItems = fetched,
+                    historicalItems = prev.historicalStudentAttendanceSheets,
+                    idSelector = { it.id }
+                )
+                _paginationAndHistory.value = prev.copy(
+                    historicalStudentAttendanceSheets = merged,
+                    loadedStudentAttendanceMonths = prev.loadedStudentAttendanceMonths + normalized
+                )
+            }
         } finally {
-            inFlightStudentAttendanceMonths.remove(cleanYm)
+            inFlightStudentAttendanceMonths.remove(normalized)
         }
     }
 }
 
+/**
+ * Ensures all student attendance sheets for [session] are loaded in memory via one-shot `.get()`
+ * when full-session attendance views (Term Summary, Attendance Reports, Unified Student Profile,
+ * Report Cards, Student Register, Safe Rename/Delete) are opened.
+ */
 fun SchoolViewModel.ensureFullSessionStudentAttendanceLoaded(session: String = uiState.value.filter.session) {
-    val cleanSession = session.trim()
-    if (cleanSession.isBlank()) return
-    if (cleanSession in _paginationAndHistory.value.loadedStudentAttendanceSessions) return
+    val normSession = session.trim()
+    if (normSession.isBlank()) return
+    val current = _paginationAndHistory.value
+    if (normSession in current.loadedStudentAttendanceFullSessions) return
+    if (!inFlightStudentAttendanceSessions.add(normSession)) return
+
     viewModelScope.launch {
-        awaitFullSessionStudentAttendanceLoaded(cleanSession)
+        try {
+            awaitFullSessionStudentAttendanceLoaded(normSession)
+        } finally {
+            inFlightStudentAttendanceSessions.remove(normSession)
+        }
     }
 }
 
 internal suspend fun SchoolViewModel.awaitFullSessionStudentAttendanceLoaded(
     session: String = uiState.value.filter.session
 ) {
-    val cleanSession = session.trim()
-    if (cleanSession.isBlank()) return
-    if (cleanSession in _paginationAndHistory.value.loadedStudentAttendanceSessions) return
+    val normSession = session.trim()
+    if (normSession.isBlank()) return
+    val current = _paginationAndHistory.value
+    if (normSession in current.loadedStudentAttendanceFullSessions) return
+
     val profile = _ownMember.value?.toAccessProfile() ?: return
-    if (!inFlightStudentAttendanceSessions.add(cleanSession)) return
-    try {
-        studentAttendanceRepo.fetchAllStudentAttendanceForSession(orgId, profile, cleanSession)
-            .onSuccess { fetched ->
-                _paginationAndHistory.update { cur ->
-                    cur.copy(
-                        historicalStudentAttendanceSheets = CollectionQueryLimits.mergeLiveWithHistoricalById(
-                            liveItems = fetched,
-                            historicalItems = cur.historicalStudentAttendanceSheets,
-                            idSelector = { it.id }
-                        ),
-                        loadedStudentAttendanceSessions = cur.loadedStudentAttendanceSessions + cleanSession
-                    )
-                }
-            }
-    } finally {
-        inFlightStudentAttendanceSessions.remove(cleanSession)
+    studentAttendanceRepo.fetchAllStudentAttendanceForSession(
+        orgId = orgId,
+        member = profile,
+        session = normSession
+    ).onSuccess { fetched ->
+        val prev = _paginationAndHistory.value
+        val merged = CollectionQueryLimits.mergeLiveWithHistoricalById(
+            liveItems = fetched,
+            historicalItems = prev.historicalStudentAttendanceSheets,
+            idSelector = { it.id }
+        )
+        _paginationAndHistory.value = prev.copy(
+            historicalStudentAttendanceSheets = merged,
+            loadedStudentAttendanceFullSessions = prev.loadedStudentAttendanceFullSessions + normSession
+        )
+        kotlinx.coroutines.yield()
     }
 }
 
+/**
+ * Ensures teacher attendance records for a specific [yearMonth] (`YYYY-MM`) are loaded in memory.
+ * - If [yearMonth] is the current month, the lazy live listener (`ModuleKey.TEACHER_ATTENDANCE` /
+ *   `ModuleKey.SALARY`) already covers it.
+ * - If [yearMonth] is a historical month, performs a one-shot `.get()`.
+ */
 fun SchoolViewModel.ensureTeacherAttendanceMonthLoaded(yearMonth: String) {
-    val cleanYm = yearMonth.trim().take(7)
-    if (!CollectionQueryLimits.isValidYearMonth(cleanYm)) return
-    if (cleanYm == CollectionQueryLimits.currentYearMonth()) return
-    if (cleanYm in _paginationAndHistory.value.loadedTeacherAttendanceMonths) return
+    val normalized = yearMonth.trim()
+    if (!CollectionQueryLimits.isValidYearMonth(normalized)) return
+    if (normalized == CollectionQueryLimits.currentYearMonth()) return
+
+    val current = _paginationAndHistory.value
+    if (normalized in current.loadedTeacherAttendanceMonths) return
+    if (!inFlightTeacherAttendanceMonths.add(normalized)) return
+
     viewModelScope.launch {
-        awaitTeacherAttendanceMonthLoaded(cleanYm)
+        try {
+            awaitTeacherAttendanceMonthLoaded(normalized)
+        } finally {
+            inFlightTeacherAttendanceMonths.remove(normalized)
+        }
     }
 }
 
 internal suspend fun SchoolViewModel.awaitTeacherAttendanceMonthLoaded(yearMonth: String) {
-    val cleanYm = yearMonth.trim().take(7)
-    if (!CollectionQueryLimits.isValidYearMonth(cleanYm)) return
-    if (cleanYm == CollectionQueryLimits.currentYearMonth()) return
-    if (cleanYm in _paginationAndHistory.value.loadedTeacherAttendanceMonths) return
+    val normalized = yearMonth.trim()
+    if (!CollectionQueryLimits.isValidYearMonth(normalized)) return
+    if (normalized == CollectionQueryLimits.currentYearMonth()) return
+    val current = _paginationAndHistory.value
+    if (normalized in current.loadedTeacherAttendanceMonths) return
+
     val profile = _ownMember.value?.toAccessProfile() ?: return
-    if (!inFlightTeacherAttendanceMonths.add(cleanYm)) return
-    try {
-        teacherAttendanceRepo.fetchTeacherAttendanceForMonth(orgId, profile, cleanYm)
-            .onSuccess { fetched ->
-                _paginationAndHistory.update { cur ->
-                    cur.copy(
-                        historicalTeacherAttendanceRecords = CollectionQueryLimits.mergeLiveWithHistoricalById(
-                            liveItems = fetched,
-                            historicalItems = cur.historicalTeacherAttendanceRecords,
-                            idSelector = { it.id }
-                        ),
-                        loadedTeacherAttendanceMonths = cur.loadedTeacherAttendanceMonths + cleanYm
-                    )
-                }
-            }
-    } finally {
-        inFlightTeacherAttendanceMonths.remove(cleanYm)
+    teacherAttendanceRepo.fetchTeacherAttendanceForMonth(
+        orgId = orgId,
+        member = profile,
+        yearMonth = normalized
+    ).onSuccess { fetched ->
+        val prev = _paginationAndHistory.value
+        val merged = CollectionQueryLimits.mergeLiveWithHistoricalById(
+            liveItems = fetched,
+            historicalItems = prev.historicalTeacherAttendanceRecords,
+            idSelector = { it.id }
+        )
+        _paginationAndHistory.value = prev.copy(
+            historicalTeacherAttendanceRecords = merged,
+            loadedTeacherAttendanceMonths = prev.loadedTeacherAttendanceMonths + normalized
+        )
+        kotlinx.coroutines.yield()
     }
 }
 
 internal fun SchoolViewModel.upsertHistoricalStudentAttendanceSheet(sheet: StudentAttendanceSheet) {
-    if (sheet.date.take(7) == CollectionQueryLimits.currentYearMonth()) return
-    _paginationAndHistory.update { cur ->
-        cur.copy(
-            historicalStudentAttendanceSheets = CollectionQueryLimits.mergeLiveWithHistoricalById(
-                liveItems = listOf(sheet),
-                historicalItems = cur.historicalStudentAttendanceSheets,
-                idSelector = { it.id }
-            )
-        )
-    }
+    val prev = _paginationAndHistory.value
+    val updated = prev.historicalStudentAttendanceSheets.filterNot { it.id == sheet.id } + sheet
+    _paginationAndHistory.value = prev.copy(historicalStudentAttendanceSheets = updated)
 }
 
 internal fun SchoolViewModel.upsertHistoricalTeacherAttendanceRecord(record: TeacherAttendanceRecord) {
-    if (record.date.take(7) == CollectionQueryLimits.currentYearMonth()) return
-    _paginationAndHistory.update { cur ->
-        cur.copy(
-            historicalTeacherAttendanceRecords = CollectionQueryLimits.mergeLiveWithHistoricalById(
-                liveItems = listOf(record),
-                historicalItems = cur.historicalTeacherAttendanceRecords,
-                idSelector = { it.id }
-            )
-        )
-    }
+    val prev = _paginationAndHistory.value
+    val updated = prev.historicalTeacherAttendanceRecords.filterNot { it.id == record.id } + record
+    _paginationAndHistory.value = prev.copy(historicalTeacherAttendanceRecords = updated)
 }
 
 internal fun SchoolViewModel.resetPaginationAndHistoryCache() {
