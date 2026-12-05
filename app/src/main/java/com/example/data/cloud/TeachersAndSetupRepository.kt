@@ -130,9 +130,8 @@ class TeachersAndSetupRepository(
         }
         val orgRef = db.collection("organisations").document(orgId)
 
-        val teachersFlow: Flow<TeachersSetupSlice<TeacherProfile>> = orgRef
-            .collection("teachers")
-            .snapshots(MetadataChanges.INCLUDE)
+        val teachersFlow: Flow<TeachersSetupSlice<TeacherProfile>> = SharedCollectionListeners
+            .observeOrgCollection(db, orgId, "teachers")
             .map { snap ->
                 val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                 val hasPending = snap.metadata.hasPendingWrites() || pCount > 0

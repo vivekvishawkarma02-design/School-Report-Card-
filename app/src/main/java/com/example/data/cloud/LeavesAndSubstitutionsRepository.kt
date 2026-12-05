@@ -127,9 +127,8 @@ class LeavesAndSubstitutionsRepository(
         val canEditTimetable = OrgAccessEvaluator.canEditModule(member, AppModule.TIMETABLE)
         val canReadAllTeachers = OrgAccessEvaluator.canViewModule(member, AppModule.TEACHERS) || canEditTimetable
 
-        val leavesFlow: Flow<LeavesSubsSlice<TeacherLeaveRecord>> = orgRef
-            .collection("teacherLeaves")
-            .snapshots(MetadataChanges.INCLUDE)
+        val leavesFlow: Flow<LeavesSubsSlice<TeacherLeaveRecord>> = SharedCollectionListeners
+            .observeOrgCollection(db, orgId, "teacherLeaves")
             .map { snap ->
                 val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                 val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
@@ -193,10 +192,13 @@ class LeavesAndSubstitutionsRepository(
         val ownTeacherFlow: Flow<TeacherProfile?> = if (canReadAllTeachers || currentUid.isBlank()) {
             flowOf(null)
         } else {
-            orgRef.collection("teachers")
-                .whereEqualTo("linkedMemberUid", currentUid)
-                .snapshots(MetadataChanges.INCLUDE)
-                .map { snap -> snap.documents.firstOrNull()?.let { parseTeacherDoc(it) } }
+            SharedCollectionListeners.observeQuery(
+                orgId = orgId,
+                collectionPath = "organisations/$orgId/teachers",
+                queryKey = "linkedMemberUid=$currentUid"
+            ) {
+                orgRef.collection("teachers").whereEqualTo("linkedMemberUid", currentUid)
+            }.map { snap -> snap.documents.firstOrNull()?.let { parseTeacherDoc(it) } }
         }
 
         return combine(leavesFlow, subsFlow, undoFlow, ownTeacherFlow) { leaves, subs, undos, ownTeacher ->

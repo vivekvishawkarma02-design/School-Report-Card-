@@ -131,9 +131,8 @@ class FeesRepository(
 
         val orgRef = db.collection("organisations").document(orgId)
 
-        val structuresFlow: Flow<FeesSnapshotSlice<List<FeeStructureConfig>>> = orgRef
-            .collection("feeStructures")
-            .snapshots(MetadataChanges.INCLUDE)
+        val structuresFlow: Flow<FeesSnapshotSlice<List<FeeStructureConfig>>> = SharedCollectionListeners
+            .observeOrgCollection(db, orgId, "feeStructures")
             .map { snap ->
                 val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                 val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
@@ -147,9 +146,8 @@ class FeesRepository(
                 emit(FeesSnapshotSlice(emptyList()))
             }
 
-        val overridesFlow: Flow<FeesSnapshotSlice<List<StudentFeeOverride>>> = orgRef
-            .collection("studentFeeOverrides")
-            .snapshots(MetadataChanges.INCLUDE)
+        val overridesFlow: Flow<FeesSnapshotSlice<List<StudentFeeOverride>>> = SharedCollectionListeners
+            .observeOrgCollection(db, orgId, "studentFeeOverrides")
             .map { snap ->
                 val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                 val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
@@ -163,9 +161,8 @@ class FeesRepository(
                 emit(FeesSnapshotSlice(emptyList()))
             }
 
-        val receiptsFlow: Flow<FeesSnapshotSlice<List<FeeReceiptRecord>>> = orgRef
-            .collection("feeReceipts")
-            .snapshots(MetadataChanges.INCLUDE)
+        val receiptsFlow: Flow<FeesSnapshotSlice<List<FeeReceiptRecord>>> = SharedCollectionListeners
+            .observeOrgCollection(db, orgId, "feeReceipts")
             .map { snap ->
                 val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                 val hasPending = snap.metadata.hasPendingWrites() || pCount > 0

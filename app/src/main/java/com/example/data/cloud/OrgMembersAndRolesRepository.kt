@@ -30,9 +30,7 @@ internal class OrgMembersAndRolesRepository(
     private val db: FirebaseFirestore get() = dbProvider()
 
     fun observeOrgMembers(orgId: String): Flow<List<CloudMember>> =
-        db.collection("organisations").document(orgId)
-            .collection("members")
-            .snapshots()
+        SharedCollectionListeners.observeOrgCollection(db, orgId, "members")
             .map { snap -> snap.documents.map { parseCloudMember(it) }.sortedBy { it.name.lowercase() } }
 
     fun observeJoinRequests(orgId: String): Flow<List<CloudJoinRequest>> =

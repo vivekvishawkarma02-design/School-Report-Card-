@@ -67,7 +67,7 @@ internal class StudentsAndMarksCloudRepository(
             OrgAccessEvaluator.canViewModule(member, AppModule.REPORTS)
 
         val studentsFlow: Flow<AcademicCollectionSlice<CloudStudentRecord>> = if (canReadStudents) {
-            schoolRef.collection("students").snapshots(MetadataChanges.INCLUDE).map { snap ->
+            SharedCollectionListeners.observeSchoolCollection(sync.db, orgId, schoolDocId, "students").map { snap ->
                 val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                 val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
                 AcademicCollectionSlice(
@@ -81,7 +81,7 @@ internal class StudentsAndMarksCloudRepository(
         }
 
         val marksFlow: Flow<AcademicCollectionSlice<CloudMarkRecord>> = if (canReadMarks) {
-            schoolRef.collection("marks").snapshots(MetadataChanges.INCLUDE).map { snap ->
+            SharedCollectionListeners.observeSchoolCollection(sync.db, orgId, schoolDocId, "marks").map { snap ->
                 val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                 val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
                 AcademicCollectionSlice(

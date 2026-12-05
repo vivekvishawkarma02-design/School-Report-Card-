@@ -148,9 +148,8 @@ class StudentAttendanceRepository(
 
         val orgRef = db.collection("organisations").document(orgId)
 
-        val calendarsFlow: Flow<StudentAttendanceSlice<List<SchoolCalendarConfig>>> = orgRef
-            .collection("schoolCalendars")
-            .snapshots(MetadataChanges.INCLUDE)
+        val calendarsFlow: Flow<StudentAttendanceSlice<List<SchoolCalendarConfig>>> = SharedCollectionListeners
+            .observeOrgCollection(db, orgId, "schoolCalendars")
             .map { snap ->
                 val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                 val hasPending = snap.metadata.hasPendingWrites() || pCount > 0

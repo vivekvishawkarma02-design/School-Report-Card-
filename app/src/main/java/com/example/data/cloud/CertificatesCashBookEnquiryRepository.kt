@@ -191,8 +191,8 @@ class CertificatesCashBookEnquiryRepository(
                     emit(OfficeOpsSlice(emptyList()))
                 }
 
-            val cbEntriesFlow = orgRef.collection("cashBookEntries")
-                .snapshots(MetadataChanges.INCLUDE)
+            val cbEntriesFlow = SharedCollectionListeners
+                .observeOrgCollection(db, orgId, "cashBookEntries")
                 .map { snap ->
                     val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                     val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
@@ -221,8 +221,8 @@ class CertificatesCashBookEnquiryRepository(
                     emit(OfficeOpsSlice(emptyList()))
                 }
 
-            val cbAuditFlow = orgRef.collection("cashBookAuditLogs")
-                .snapshots(MetadataChanges.INCLUDE)
+            val cbAuditFlow = SharedCollectionListeners
+                .observeOrgCollection(db, orgId, "cashBookAuditLogs")
                 .map { snap ->
                     val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                     val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
@@ -237,8 +237,8 @@ class CertificatesCashBookEnquiryRepository(
                 }
 
             // Read feeReceipts directly for Cash Book income (works even if user has fees: none)
-            val cbFeeReceiptsFlow = orgRef.collection("feeReceipts")
-                .snapshots(MetadataChanges.INCLUDE)
+            val cbFeeReceiptsFlow = SharedCollectionListeners
+                .observeOrgCollection(db, orgId, "feeReceipts")
                 .map { snap ->
                     val items = snap.documents.mapNotNull { doc ->
                         FeeReceiptRecord.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites())

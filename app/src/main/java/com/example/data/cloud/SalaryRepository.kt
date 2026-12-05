@@ -304,8 +304,7 @@ class SalaryRepository(
             flowOf(SalarySharedAttendanceBundle())
         } else {
             val teachersFlow: Flow<SalaryRepoSlice<List<TeacherProfile>>> =
-                orgDoc(orgId).collection("teachers")
-                    .snapshots(MetadataChanges.INCLUDE)
+                SharedCollectionListeners.observeOrgCollection(db, orgId, "teachers")
                     .map { snap ->
                         val docs = filterSchoolScopedDocs(snap.documents, member)
                         val list = docs.map { parseTeacherDoc(it) }
@@ -317,8 +316,7 @@ class SalaryRepository(
                     }
 
             val attendanceFlow: Flow<SalaryRepoSlice<List<TeacherAttendanceRecord>>> =
-                orgDoc(orgId).collection("teacherAttendance")
-                    .snapshots(MetadataChanges.INCLUDE)
+                SharedCollectionListeners.observeOrgCollection(db, orgId, "teacherAttendance")
                     .map { snap ->
                         val docs = filterSchoolScopedDocs(snap.documents, member)
                         val list = docs.mapNotNull { doc ->
@@ -332,8 +330,7 @@ class SalaryRepository(
                     }
 
             val leavesFlow: Flow<SalaryRepoSlice<List<TeacherLeaveRecord>>> =
-                orgDoc(orgId).collection("teacherLeaves")
-                    .snapshots(MetadataChanges.INCLUDE)
+                SharedCollectionListeners.observeOrgCollection(db, orgId, "teacherLeaves")
                     .map { snap ->
                         val docs = filterSchoolScopedDocs(snap.documents, member)
                         val list = docs.mapNotNull { doc ->

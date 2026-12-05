@@ -266,8 +266,7 @@ class ExamsStockTransportRepository(
         }
 
         val examTeachersFlow: Flow<CampusOpsSlice<List<TeacherProfile>>> = if (canExams) {
-            orgRef.collection("teachers")
-                .snapshots(MetadataChanges.INCLUDE)
+            SharedCollectionListeners.observeOrgCollection(db, orgId, "teachers")
                 .map { snap ->
                     val items = snap.documents.map { parseTeacherDoc(it) }
                     CampusOpsSlice(items, 0, snap.metadata.isFromCache())
@@ -279,8 +278,7 @@ class ExamsStockTransportRepository(
         } else flowOf(CampusOpsSlice(emptyList()))
 
         val examLeavesFlow: Flow<CampusOpsSlice<List<TeacherLeaveRecord>>> = if (canExams) {
-            orgRef.collection("teacherLeaves")
-                .snapshots(MetadataChanges.INCLUDE)
+            SharedCollectionListeners.observeOrgCollection(db, orgId, "teacherLeaves")
                 .map { snap ->
                     val items = snap.documents.mapNotNull { doc ->
                         TeacherLeaveRecord.fromMap(
@@ -332,8 +330,7 @@ class ExamsStockTransportRepository(
 
         val needFeeStructuresAndReceipts = canStock || canExams || canTransport
         val sharedFeeStructuresFlow: Flow<CampusOpsSlice<List<FeeStructureConfig>>> = if (needFeeStructuresAndReceipts) {
-            orgRef.collection("feeStructures")
-                .snapshots(MetadataChanges.INCLUDE)
+            SharedCollectionListeners.observeOrgCollection(db, orgId, "feeStructures")
                 .map { snap ->
                     val items = snap.documents.mapNotNull { doc ->
                         FeeStructureConfig.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites())
@@ -347,8 +344,7 @@ class ExamsStockTransportRepository(
         } else flowOf(CampusOpsSlice(emptyList()))
 
         val sharedFeeReceiptsFlow: Flow<CampusOpsSlice<List<FeeReceiptRecord>>> = if (needFeeStructuresAndReceipts) {
-            orgRef.collection("feeReceipts")
-                .snapshots(MetadataChanges.INCLUDE)
+            SharedCollectionListeners.observeOrgCollection(db, orgId, "feeReceipts")
                 .map { snap ->
                     val items = snap.documents.mapNotNull { doc ->
                         FeeReceiptRecord.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites())
@@ -362,8 +358,7 @@ class ExamsStockTransportRepository(
         } else flowOf(CampusOpsSlice(emptyList()))
 
         val sharedFeeOverridesFlow: Flow<CampusOpsSlice<List<StudentFeeOverride>>> = if (canExams) {
-            orgRef.collection("studentFeeOverrides")
-                .snapshots(MetadataChanges.INCLUDE)
+            SharedCollectionListeners.observeOrgCollection(db, orgId, "studentFeeOverrides")
                 .map { snap ->
                     val items = snap.documents.mapNotNull { doc ->
                         StudentFeeOverride.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites())
@@ -436,14 +431,27 @@ class ExamsStockTransportRepository(
                 }
         } else flowOf(CampusOpsSlice(emptyList()))
 
+        val canFullCashBook = com.example.domain.OfficeOpsAccessEvaluator.canViewCashBook(member)
         val transportCashEntriesFlow: Flow<CampusOpsSlice<List<CashBookEntryRecord>>> = if (canTransport) {
-            orgRef.collection("cashBookEntries")
-                .whereEqualTo("sourceModule", "TRANSPORT")
-                .snapshots(MetadataChanges.INCLUDE)
+            val rawFlow = if (canFullCashBook) {
+                SharedCollectionListeners.observeOrgCollection(db, orgId, "cashBookEntries")
+            } else {
+                SharedCollectionListeners.observeQuery(
+                    orgId = orgId,
+                    collectionPath = "organisations/$orgId/cashBookEntries",
+                    queryKey = "sourceModule=TRANSPORT"
+                ) {
+                    orgRef.collection("cashBookEntries").whereEqualTo("sourceModule", "TRANSPORT")
+                }
+            }
+            rawFlow
                 .map { snap ->
-                    val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
-                    val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
-                    val items = snap.documents.mapNotNull { doc ->
+                    val transportDocs = snap.documents.filter {
+                        it.getString("sourceModule").orEmpty().equals("TRANSPORT", ignoreCase = true)
+                    }
+                    val pCount = transportDocs.count { it.metadata.hasPendingWrites() }
+                    val hasPending = pCount > 0
+                    val items = transportDocs.mapNotNull { doc ->
                         CashBookEntryRecord.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites())
                     }.filter { OrgAccessEvaluator.canAccessSchool(member, it.schoolId) }
                     CampusOpsSlice(items, if (hasPending) pCount.coerceAtLeast(1) else 0, snap.metadata.isFromCache())
@@ -455,11 +463,23 @@ class ExamsStockTransportRepository(
         } else flowOf(CampusOpsSlice(emptyList()))
 
         val transportCashAuditFlow: Flow<CampusOpsSlice<List<CashBookAuditLogRecord>>> = if (canTransport) {
-            orgRef.collection("cashBookAuditLogs")
-                .whereEqualTo("sourceModule", "TRANSPORT")
-                .snapshots(MetadataChanges.INCLUDE)
+            val rawFlow = if (canFullCashBook) {
+                SharedCollectionListeners.observeOrgCollection(db, orgId, "cashBookAuditLogs")
+            } else {
+                SharedCollectionListeners.observeQuery(
+                    orgId = orgId,
+                    collectionPath = "organisations/$orgId/cashBookAuditLogs",
+                    queryKey = "sourceModule=TRANSPORT"
+                ) {
+                    orgRef.collection("cashBookAuditLogs").whereEqualTo("sourceModule", "TRANSPORT")
+                }
+            }
+            rawFlow
                 .map { snap ->
-                    val items = snap.documents.mapNotNull { doc ->
+                    val transportDocs = snap.documents.filter {
+                        it.getString("sourceModule").orEmpty().equals("TRANSPORT", ignoreCase = true)
+                    }
+                    val items = transportDocs.mapNotNull { doc ->
                         CashBookAuditLogRecord.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites())
                     }.filter { OrgAccessEvaluator.canAccessSchool(member, it.schoolId) }
                     CampusOpsSlice(items, 0, snap.metadata.isFromCache())

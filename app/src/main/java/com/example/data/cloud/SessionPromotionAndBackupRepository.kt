@@ -280,8 +280,7 @@ class SessionPromotionAndBackupRepository(
         val sharedFeeStructuresFlow: Flow<SessionBackupSlice<List<FeeStructureConfig>>> = if (!needSharedFees) {
             flowOf(SessionBackupSlice(emptyList()))
         } else {
-            orgDoc(orgId).collection("feeStructures")
-                .snapshots(MetadataChanges.INCLUDE)
+            SharedCollectionListeners.observeOrgCollection(db, orgId, "feeStructures")
                 .map { snap ->
                     val docs = filterSchoolScopedDocs(snap.documents, member)
                     SessionBackupSlice(docs.mapNotNull { d -> FeeStructureConfig.fromMap(d.id, d.data, d.metadata.hasPendingWrites()) })
@@ -292,8 +291,7 @@ class SessionPromotionAndBackupRepository(
         val sharedFeeOverridesFlow: Flow<SessionBackupSlice<List<StudentFeeOverride>>> = if (!needSharedFees) {
             flowOf(SessionBackupSlice(emptyList()))
         } else {
-            orgDoc(orgId).collection("studentFeeOverrides")
-                .snapshots(MetadataChanges.INCLUDE)
+            SharedCollectionListeners.observeOrgCollection(db, orgId, "studentFeeOverrides")
                 .map { snap ->
                     val docs = filterSchoolScopedDocs(snap.documents, member)
                     SessionBackupSlice(docs.mapNotNull { d -> StudentFeeOverride.fromMap(d.id, d.data, d.metadata.hasPendingWrites()) })
@@ -304,8 +302,7 @@ class SessionPromotionAndBackupRepository(
         val sharedFeeReceiptsFlow: Flow<SessionBackupSlice<List<FeeReceiptRecord>>> = if (!needSharedFees) {
             flowOf(SessionBackupSlice(emptyList()))
         } else {
-            orgDoc(orgId).collection("feeReceipts")
-                .snapshots(MetadataChanges.INCLUDE)
+            SharedCollectionListeners.observeOrgCollection(db, orgId, "feeReceipts")
                 .map { snap ->
                     val docs = filterSchoolScopedDocs(snap.documents, member)
                     SessionBackupSlice(docs.mapNotNull { d -> FeeReceiptRecord.fromMap(d.id, d.data, d.metadata.hasPendingWrites()) })
@@ -316,8 +313,7 @@ class SessionPromotionAndBackupRepository(
         val sharedCalendarsFlow: Flow<SessionBackupSlice<List<SchoolCalendarConfig>>> = if (!needSharedCalendars) {
             flowOf(SessionBackupSlice(emptyList()))
         } else {
-            orgDoc(orgId).collection("schoolCalendars")
-                .snapshots(MetadataChanges.INCLUDE)
+            SharedCollectionListeners.observeOrgCollection(db, orgId, "schoolCalendars")
                 .map { snap ->
                     val docs = filterSchoolScopedDocs(snap.documents, member)
                     SessionBackupSlice(docs.mapNotNull { d -> SchoolCalendarConfig.fromMap(d.id, d.data, d.metadata.hasPendingWrites()) })

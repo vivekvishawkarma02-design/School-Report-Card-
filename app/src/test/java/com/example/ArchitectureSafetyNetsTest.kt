@@ -304,6 +304,96 @@ class ArchitectureSafetyNetsTest {
         )
     }
 
+    @Test
+    fun firestoreSnapshotListenersUseSharedCollectionListenersLayer() {
+        val repoRoot = resolveRepoRoot()
+        val mainJavaDir = File(repoRoot, "app/src/main/java")
+        val ktFiles = mainJavaDir.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .sortedBy { it.path }
+            .toList()
+
+        // Files in app/src/main allowed to invoke Firestore `.snapshots(` or `.addSnapshotListener(` directly:
+        // - SharedCollectionListeners.kt: the shared listener layer itself.
+        // - Repositories that contain ONLY single-listener collections, single-document metadata listeners
+        //   (e.g. `members/{uid}`, `teacherScopes/{uid}`, `users/{uid}`, `organisations/{orgId}`, `appConfig/adsConfig`),
+        //   or role-exclusive `.whereEqualTo(...)` queries that never duplicate another listener.
+        val allowlistedDirectSnapshotFiles = setOf(
+            "app/src/main/java/com/example/data/cloud/SharedCollectionListeners.kt",
+            "app/src/main/java/com/example/data/cloud/CertificatesCashBookEnquiryRepository.kt",
+            "app/src/main/java/com/example/data/cloud/DiaryAndBirthdaysRepository.kt",
+            "app/src/main/java/com/example/data/cloud/ExamsStockTransportRepository.kt",
+            "app/src/main/java/com/example/data/cloud/FeesRepository.kt",
+            "app/src/main/java/com/example/data/cloud/LeavesAndSubstitutionsRepository.kt",
+            "app/src/main/java/com/example/data/cloud/OrgAuthAndMembershipRepository.kt",
+            "app/src/main/java/com/example/data/cloud/OrgMembersAndRolesRepository.kt",
+            "app/src/main/java/com/example/data/cloud/RemarksPtmGateRepository.kt",
+            "app/src/main/java/com/example/data/cloud/SalaryRepository.kt",
+            "app/src/main/java/com/example/data/cloud/SchoolsCloudRepository.kt",
+            "app/src/main/java/com/example/data/cloud/SessionPromotionAndBackupRepository.kt",
+            "app/src/main/java/com/example/data/cloud/SignatureRepository.kt",
+            "app/src/main/java/com/example/data/cloud/StudentAttendanceRepository.kt",
+            "app/src/main/java/com/example/data/cloud/StudentsAndMarksCloudRepository.kt",
+            "app/src/main/java/com/example/data/cloud/TeacherAttendanceAndScopeRepository.kt",
+            "app/src/main/java/com/example/data/cloud/TeachersAndSetupRepository.kt",
+            "app/src/main/java/com/example/data/cloud/TimetableRepository.kt"
+        )
+
+        // Collections that were shared in Task N9-a must NEVER use direct `.collection("<name>")...snapshots(`
+        // outside SharedCollectionListeners.kt.
+        val sharedCollectionNames = setOf(
+            "feeReceipts",
+            "feeStructures",
+            "studentFeeOverrides",
+            "teachers",
+            "teacherLeaves",
+            "teacherAttendance",
+            "cashBookEntries",
+            "cashBookAuditLogs",
+            "schoolCalendars",
+            "students",
+            "marks"
+        )
+
+        val unexpectedDirectListenerFiles = mutableListOf<String>()
+        val unsharedDuplicateCollectionCalls = mutableListOf<String>()
+
+        for (file in ktFiles) {
+            val relPath = file.relativeTo(repoRoot).path.replace('\\', '/')
+            val lines = file.readLines()
+            lines.forEachIndexed { idx, line ->
+                if (line.contains(".snapshots(") || line.contains(".addSnapshotListener(")) {
+                    if (relPath !in allowlistedDirectSnapshotFiles) {
+                        unexpectedDirectListenerFiles += "$relPath:${idx + 1} -> ${line.trim()}"
+                    }
+                    if (relPath != "app/src/main/java/com/example/data/cloud/SharedCollectionListeners.kt") {
+                        val windowStart = (idx - 3).coerceAtLeast(0)
+                        val contextWindow = lines.subList(windowStart, idx + 1).joinToString(" ")
+                        for (col in sharedCollectionNames) {
+                            val directColCall = contextWindow.contains(".collection(\"$col\")") &&
+                                !contextWindow.contains(".document(")
+                            if (directColCall) {
+                                unsharedDuplicateCollectionCalls += "$relPath:${idx + 1} ($col) -> ${line.trim()}"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        assertTrue(
+            "Found Firestore snapshot listener(s) outside allowlisted cloud listener files:\n" +
+                unexpectedDirectListenerFiles.joinToString("\n"),
+            unexpectedDirectListenerFiles.isEmpty()
+        )
+
+        assertTrue(
+            "Found direct .snapshots() / .addSnapshotListener() call(s) on shared collections bypassing SharedCollectionListeners:\n" +
+                unsharedDuplicateCollectionCalls.joinToString("\n"),
+            unsharedDuplicateCollectionCalls.isEmpty()
+        )
+    }
+
     private fun stripCommentsAndStrings(src: String): String {
         val sb = StringBuilder(src.length)
         var i = 0

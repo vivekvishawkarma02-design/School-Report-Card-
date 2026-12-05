@@ -158,30 +158,51 @@ class TeacherAttendanceAndScopeRepository(
             flowOf(TeacherAttendanceSlice(emptyMap(), 0, false))
         }
 
-        val canReadOwnTeacher = OrgAccessEvaluator.canViewModule(member, AppModule.TIMETABLE) ||
-            OrgAccessEvaluator.canViewModule(member, AppModule.MARKS) ||
-            OrgAccessEvaluator.canViewModule(member, AppModule.TEACHERS)
+        val canReadAllTeachers = OrgAccessEvaluator.canViewModule(member, AppModule.TEACHERS) ||
+            OrgAccessEvaluator.canViewModule(member, AppModule.EXAMS) ||
+            OrgAccessEvaluator.canViewModule(member, AppModule.RESULT_ANALYSIS) ||
+            OrgAccessEvaluator.canViewModule(member, AppModule.CLASS_DIARY) ||
+            OrgAccessEvaluator.canEditModule(member, AppModule.TIMETABLE) ||
+            com.example.domain.SalaryAccessEvaluator.canViewSalary(member)
 
-        val ownTeacherFlow: Flow<TeacherAttendanceSlice<TeacherProfile?>> = if (canReadOwnTeacher) {
-            orgRef.collection("teachers")
-                .whereEqualTo("linkedMemberUid", currentUid)
-                .snapshots(MetadataChanges.INCLUDE)
+        val canReadOwnTeacher = canReadAllTeachers ||
+            OrgAccessEvaluator.canViewModule(member, AppModule.TIMETABLE) ||
+            OrgAccessEvaluator.canViewModule(member, AppModule.MARKS)
+
+        val ownTeacherFlow: Flow<TeacherAttendanceSlice<TeacherProfile?>> = if (canReadAllTeachers) {
+            SharedCollectionListeners.observeOrgCollection(db, orgId, "teachers")
                 .map { snap ->
-                    val doc = snap.documents.firstOrNull()
+                    val doc = snap.documents.firstOrNull {
+                        it.getString("linkedMemberUid").orEmpty().trim() == currentUid
+                    }
                     TeacherAttendanceSlice(
                         value = doc?.let { parseTeacherDoc(it) },
-                        pendingCount = if (snap.metadata.hasPendingWrites()) 1 else 0,
+                        pendingCount = if (doc?.metadata?.hasPendingWrites() == true) 1 else 0,
                         isFromCache = snap.metadata.isFromCache()
                     )
                 }
+        } else if (canReadOwnTeacher) {
+            SharedCollectionListeners.observeQuery(
+                orgId = orgId,
+                collectionPath = "organisations/$orgId/teachers",
+                queryKey = "linkedMemberUid=$currentUid"
+            ) {
+                orgRef.collection("teachers").whereEqualTo("linkedMemberUid", currentUid)
+            }.map { snap ->
+                val doc = snap.documents.firstOrNull()
+                TeacherAttendanceSlice(
+                    value = doc?.let { parseTeacherDoc(it) },
+                    pendingCount = if (snap.metadata.hasPendingWrites()) 1 else 0,
+                    isFromCache = snap.metadata.isFromCache()
+                )
+            }
         } else {
             flowOf(TeacherAttendanceSlice(null, 0, false))
         }
 
         val canReadAttendance = OrgAccessEvaluator.canViewModule(member, AppModule.TIMETABLE)
         val attendanceFlow: Flow<TeacherAttendanceSlice<List<TeacherAttendanceRecord>>> = if (canReadAttendance) {
-            orgRef.collection("teacherAttendance")
-                .snapshots(MetadataChanges.INCLUDE)
+            SharedCollectionListeners.observeOrgCollection(db, orgId, "teacherAttendance")
                 .map { snap ->
                     val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                     val hasPending = snap.metadata.hasPendingWrites() || pCount > 0

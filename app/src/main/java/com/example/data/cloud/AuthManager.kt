@@ -75,6 +75,7 @@ object FirestoreProvider {
 
     suspend fun clearLocalAccountCache(databaseId: String) {
         try {
+            SharedCollectionListeners.clearAll()
             val db = FirebaseFirestore.getInstance(databaseId)
             db.terminate().await()
             db.clearPersistence().await()

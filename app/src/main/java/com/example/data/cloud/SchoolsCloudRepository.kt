@@ -92,15 +92,23 @@ internal class SchoolsCloudRepository(
         if (allowedSchools.isEmpty()) return flowOf(emptyList())
 
         val schoolFlows = allowedSchools.map { school ->
-            val schoolRef = sync.db.collection("organisations").document(orgId)
-                .collection("schools").document(school.docId)
             val stableSchoolId = StableDocId.toLong(school.docId)
             val subjectsByClass = buildSubjectsByClassMap(school)
 
-            val stFlow = schoolRef.collection("students").snapshots(MetadataChanges.INCLUDE).map { snap ->
+            val stFlow = SharedCollectionListeners.observeSchoolCollection(
+                db = sync.db,
+                orgId = orgId,
+                schoolId = school.docId,
+                collectionName = "students"
+            ).map { snap ->
                 snap.documents.map { studentsAndMarks.parseStudent(it, school.docId, stableSchoolId).entity }
             }
-            val mkFlow = schoolRef.collection("marks").snapshots(MetadataChanges.INCLUDE).map { snap ->
+            val mkFlow = SharedCollectionListeners.observeSchoolCollection(
+                db = sync.db,
+                orgId = orgId,
+                schoolId = school.docId,
+                collectionName = "marks"
+            ).map { snap ->
                 snap.documents.map { studentsAndMarks.parseMark(it, school.docId).entity }
             }
             combine(stFlow, mkFlow) { students, marks ->
