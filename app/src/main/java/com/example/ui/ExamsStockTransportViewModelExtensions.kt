@@ -499,31 +499,31 @@ fun SchoolViewModel.generateClassAdmitCardsPdf(
         emitMessage("No eligible students to print admit cards.")
         return
     }
-    val state = uiState.value
-    val schoolDocId = exam.schoolId.ifBlank { state.activeSchoolDocId }
-    val schoolLongId = state.schoolRecordsByDocId[schoolDocId]?.stableId ?: state.activeSchool.id
-    val school = state.schoolById(schoolLongId) ?: state.activeSchool
     val firstSection = printableStudents.firstOrNull()?.student?.section ?: "A"
     val today = LeaveSubDateUtils.todayIso()
-    val sigSummary = state.resolveDocumentSignaturesForPrint(
-        documentType = SignatureDocumentType.ADMIT_CARD,
-        documentDateIso = today,
-        schoolDocId = schoolDocId,
-        className = className,
-        section = firstSection,
-        printEnabledOverride = printSignaturesOverride,
-        decodeBitmaps = false
-    )
-    launchDocumentPdfJob(
+    launchSignedDocumentPdfJob(
+        requiredModules = arrayOf(ModuleKey.SIGNATURE),
         title = "Admit Cards • ${exam.title} (Class $className, ${printableStudents.size} students)",
         sizeLabel = "A4 Portrait (2/page)",
-        supportsSignatureToggle = true,
-        printSignaturesEnabled = sigSummary.printEnabled,
-        signatureSummaryLine = sigSummary.summaryLine(state.phase10HindiLabels),
         onTogglePrintSignatures = { enabled ->
             generateClassAdmitCardsPdf(exam, className, printableStudents, printSignaturesOverride = enabled)
+        },
+        resolveSignatureSummary = { state ->
+            val schoolDocId = exam.schoolId.ifBlank { state.activeSchoolDocId }
+            state.resolveDocumentSignaturesForPrint(
+                documentType = SignatureDocumentType.ADMIT_CARD,
+                documentDateIso = today,
+                schoolDocId = schoolDocId,
+                className = className,
+                section = firstSection,
+                printEnabledOverride = printSignaturesOverride,
+                decodeBitmaps = false
+            )
         }
-    ) {
+    ) { state ->
+        val schoolDocId = exam.schoolId.ifBlank { state.activeSchoolDocId }
+        val schoolLongId = state.schoolRecordsByDocId[schoolDocId]?.stableId ?: state.activeSchool.id
+        val school = state.schoolById(schoolLongId) ?: state.activeSchool
         val resolvedSigs = state.resolveDocumentSignaturesForPrint(
             documentType = SignatureDocumentType.ADMIT_CARD,
             documentDateIso = today,

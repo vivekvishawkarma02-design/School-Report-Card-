@@ -202,35 +202,35 @@ fun SchoolViewModel.generateCertificateA4Pdf(
     cert: SchoolCertificateRecord,
     printSignaturesOverride: Boolean? = null
 ) {
-    val state = uiState.value
-    val schoolDocId = cert.schoolId.ifBlank { state.activeSchoolDocId }
-    val schoolLongId = state.schoolRecordsByDocId[schoolDocId]?.stableId ?: state.activeSchool.id
-    val school = state.schoolById(schoolLongId) ?: state.activeSchool
     val sigDocType = if (cert.certificateType == CertificateType.TC) {
         SignatureDocumentType.TRANSFER_CERTIFICATE
     } else {
         SignatureDocumentType.CERTIFICATE_GENERAL
     }
     val docDate = cert.issueDateIso.ifBlank { LeaveSubDateUtils.todayIso() }
-    val sigSummary = state.resolveDocumentSignaturesForPrint(
-        documentType = sigDocType,
-        documentDateIso = docDate,
-        schoolDocId = schoolDocId,
-        className = cert.className,
-        section = cert.section,
-        printEnabledOverride = printSignaturesOverride,
-        decodeBitmaps = false
-    )
-    launchDocumentPdfJob(
+    launchSignedDocumentPdfJob(
+        requiredModules = arrayOf(ModuleKey.SIGNATURE),
         title = "${cert.certificateType.englishTitle} • ${cert.certificateNumber}",
         sizeLabel = "A4 Portrait",
-        supportsSignatureToggle = true,
-        printSignaturesEnabled = sigSummary.printEnabled,
-        signatureSummaryLine = sigSummary.summaryLine(state.phase10HindiLabels),
         onTogglePrintSignatures = { enabled ->
             generateCertificateA4Pdf(cert, printSignaturesOverride = enabled)
+        },
+        resolveSignatureSummary = { state ->
+            val schoolDocId = cert.schoolId.ifBlank { state.activeSchoolDocId }
+            state.resolveDocumentSignaturesForPrint(
+                documentType = sigDocType,
+                documentDateIso = docDate,
+                schoolDocId = schoolDocId,
+                className = cert.className,
+                section = cert.section,
+                printEnabledOverride = printSignaturesOverride,
+                decodeBitmaps = false
+            )
         }
-    ) {
+    ) { state ->
+        val schoolDocId = cert.schoolId.ifBlank { state.activeSchoolDocId }
+        val schoolLongId = state.schoolRecordsByDocId[schoolDocId]?.stableId ?: state.activeSchool.id
+        val school = state.schoolById(schoolLongId) ?: state.activeSchool
         val resolvedSigs = state.resolveDocumentSignaturesForPrint(
             documentType = sigDocType,
             documentDateIso = docDate,

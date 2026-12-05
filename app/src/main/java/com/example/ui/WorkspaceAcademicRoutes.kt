@@ -60,6 +60,7 @@ internal fun NavGraphBuilder.addWorkspaceAcademicAndStudentRoutes(
     composable(AppRoutes.ROUTE_REPORTS) {
         val uiState = uiStateState.value
         if (AppNavigationRegistry.canAccessRoute(AppRoutes.ROUTE_REPORTS, uiState)) {
+            RequireModuleDemand(viewModel, ModuleKey.SIGNATURE)
             ReportsScreen(
                 uiState = uiState,
                 viewModel = viewModel,
@@ -90,6 +91,7 @@ internal fun NavGraphBuilder.addWorkspaceAcademicAndStudentRoutes(
     composable(AppRoutes.ROUTE_TEACHERS) {
         val uiState = uiStateState.value
         if (uiState.canView(AppModule.TEACHERS)) {
+            RequireModuleDemand(viewModel, ModuleKey.SALARY)
             TeachersAndAssignmentsScreen(
                 uiState = uiState,
                 viewModel = viewModel,
@@ -219,6 +221,14 @@ internal fun NavGraphBuilder.addWorkspaceAcademicAndStudentRoutes(
         val uiState = uiStateState.value
         val canOpenStudentRegister = uiState.canViewStudentRegister || uiState.canView(AppModule.STUDENTS)
         if (canOpenStudentRegister) {
+            RequireModuleDemand(
+                viewModel,
+                ModuleKey.SESSION_BACKUP,
+                ModuleKey.CERTIFICATES,
+                ModuleKey.REMARKS_PTM,
+                ModuleKey.GATE_VISITOR,
+                ModuleKey.SIGNATURE
+            )
             StudentRegisterScreen(
                 viewModel = viewModel,
                 onBack = {
@@ -267,6 +277,7 @@ internal fun NavGraphBuilder.addWorkspaceAcademicAndStudentRoutes(
     composable(AppRoutes.ROUTE_EXAMS) {
         val uiState = uiStateState.value
         if (uiState.canViewExams) {
+            RequireModuleDemand(viewModel, ModuleKey.EXAMS_DETAIL, ModuleKey.SIGNATURE)
             ExamsScreen(
                 uiState = uiState,
                 viewModel = viewModel,
@@ -282,6 +293,7 @@ internal fun NavGraphBuilder.addWorkspaceAcademicAndStudentRoutes(
     composable(AppRoutes.ROUTE_RESULT_ANALYSIS) {
         val uiState = uiStateState.value
         if (uiState.canViewResultAnalysis) {
+            RequireModuleDemand(viewModel, ModuleKey.SESSION_BACKUP)
             ResultAnalysisScreen(
                 uiState = uiState,
                 viewModel = viewModel,
@@ -297,6 +309,7 @@ internal fun NavGraphBuilder.addWorkspaceAcademicAndStudentRoutes(
     composable(AppRoutes.ROUTE_CLASS_DIARY) {
         val uiState = uiStateState.value
         if (uiState.canViewClassDiary) {
+            RequireModuleDemand(viewModel, ModuleKey.DIARY)
             ClassDiaryScreen(
                 viewModel = viewModel,
                 onBack = { navController.popBackStack() }
@@ -327,6 +340,7 @@ internal fun NavGraphBuilder.addWorkspaceAcademicAndStudentRoutes(
     composable(AppRoutes.ROUTE_STUDENT_REMARKS) {
         val uiState = uiStateState.value
         if (uiState.canOpenStudentRemarksModule) {
+            RequireModuleDemand(viewModel, ModuleKey.REMARKS_PTM)
             RemarksAndPtmScreen(
                 viewModel = viewModel,
                 initialOpenCategoryDialog = navState.remarksOpenCategoriesJump,
@@ -350,6 +364,14 @@ internal fun NavGraphBuilder.addWorkspaceAcademicAndStudentRoutes(
         val targetStudent = uiState.allStudents.firstOrNull { it.id == effectiveStudentId }
             ?: uiState.selectedStudent
         if (uiState.canViewStudentProfile(targetStudent)) {
+            RequireModuleDemand(
+                viewModel,
+                ModuleKey.SESSION_BACKUP,
+                ModuleKey.CERTIFICATES,
+                ModuleKey.REMARKS_PTM,
+                ModuleKey.GATE_VISITOR,
+                ModuleKey.SIGNATURE
+            )
             UnifiedStudentProfileScreen(
                 studentId = effectiveStudentId,
                 uiState = uiState,

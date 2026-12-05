@@ -283,12 +283,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.yield
 import java.io.File
 import java.util.UUID
 
@@ -329,6 +332,47 @@ class SchoolViewModel(
     internal val sessionBackupRepo: SessionPromotionAndBackupRepository get() = phase14Repo
     internal val diaryBirthdaysRepo: DiaryAndBirthdaysRepository get() = phase18Repo
     internal val remarksPtmGateRepo: RemarksPtmGateRepository get() = phase19Repo
+
+    internal val moduleDemandRegistry: ModuleDemandRegistry = ModuleDemandRegistry(scope = viewModelScope)
+    internal val _loadedModules = MutableStateFlow<Set<ModuleKey>>(emptySet())
+
+    fun acquireModules(vararg modules: ModuleKey) {
+        moduleDemandRegistry.acquire(*modules)
+    }
+
+    fun releaseModules(vararg modules: ModuleKey) {
+        moduleDemandRegistry.release(*modules)
+    }
+
+    internal fun markModulesLoaded(vararg modules: ModuleKey) {
+        if (modules.isEmpty()) return
+        val current = _loadedModules.value
+        val next = current + modules
+        if (next.size != current.size) {
+            _loadedModules.value = next
+        }
+    }
+
+    internal suspend fun <T> withModuleDemandAndReady(
+        vararg modules: ModuleKey,
+        timeoutMs: Long = 1_500L,
+        block: suspend () -> T
+    ): T {
+        if (modules.isEmpty()) return block()
+        return moduleDemandRegistry.withDemand(*modules) {
+            if (startCloudObservers && _testUiStateOverride.value == null) {
+                val required = modules.toSet()
+                if (!required.all { it in _loadedModules.value }) {
+                    withTimeoutOrNull(timeoutMs) {
+                        _loadedModules.first { loaded -> required.all { it in loaded } }
+                    }
+                    // Give uiState combine one dispatch turn to reflect the newly collected snapshot
+                    yield()
+                }
+            }
+            block()
+        }
+    }
 
     private val _testUiStateOverride = MutableStateFlow(initialUiStateForTest)
 
@@ -883,6 +927,7 @@ class SchoolViewModel(
 
 
     override fun onCleared() {
+        moduleDemandRegistry.clear()
         playBillingManager?.destroy()
         playBillingManager = null
         super.onCleared()

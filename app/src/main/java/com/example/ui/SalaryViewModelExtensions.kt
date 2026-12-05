@@ -506,34 +506,39 @@ fun SchoolViewModel.generateSalarySlipPdfAndPreview(
     pageSize: SalarySlipPageSize = SalarySlipPageSize.A4,
     printSignaturesOverride: Boolean? = null
 ) {
-    val state = uiState.value
-    val schoolDocId = record.schoolId.ifBlank { state.activeSchoolDocId }
-    val schoolRecord = state.schoolRecordsByDocId[schoolDocId]
-    val schoolEntity = schoolRecord?.toSchoolEntity() ?: state.activeSchool
-    val ruleConfig = state.salaryRuleConfigForSchool(schoolDocId)
-    val remainingAdvance = state.staffSalaryAdvances
-        .filter { it.schoolId == schoolDocId && it.staffId == record.staffId }
-        .sumOf { it.remainingBalanceRs }
     val docDate = record.paidDateIso.trim().takeIf { it.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) }
         ?: "${record.yearMonth.takeIf { it.matches(Regex("\\d{4}-\\d{2}")) } ?: "2026-04"}-28"
+    val requiredModules = if (uiState.value.canViewSalary) {
+        arrayOf(ModuleKey.SIGNATURE, ModuleKey.SALARY)
+    } else {
+        arrayOf(ModuleKey.SIGNATURE)
+    }
 
-    val sigSummary = state.resolveDocumentSignaturesForPrint(
-        documentType = SignatureDocumentType.SALARY_SLIP,
-        documentDateIso = docDate,
-        schoolDocId = schoolDocId,
-        printEnabledOverride = printSignaturesOverride,
-        decodeBitmaps = false
-    )
-    launchDocumentPdfJob(
+    launchSignedDocumentPdfJob(
+        requiredModules = requiredModules,
         title = "${record.staffName} • Salary Slip (${record.yearMonth}, ${pageSize.wireValue})",
         sizeLabel = pageSize.label,
-        supportsSignatureToggle = true,
-        printSignaturesEnabled = sigSummary.printEnabled,
-        signatureSummaryLine = sigSummary.summaryLine(state.phase10HindiLabels),
         onTogglePrintSignatures = { enabled ->
             generateSalarySlipPdfAndPreview(record, pageSize, printSignaturesOverride = enabled)
+        },
+        resolveSignatureSummary = { state ->
+            val schoolDocId = record.schoolId.ifBlank { state.activeSchoolDocId }
+            state.resolveDocumentSignaturesForPrint(
+                documentType = SignatureDocumentType.SALARY_SLIP,
+                documentDateIso = docDate,
+                schoolDocId = schoolDocId,
+                printEnabledOverride = printSignaturesOverride,
+                decodeBitmaps = false
+            )
         }
-    ) {
+    ) { state ->
+        val schoolDocId = record.schoolId.ifBlank { state.activeSchoolDocId }
+        val schoolRecord = state.schoolRecordsByDocId[schoolDocId]
+        val schoolEntity = schoolRecord?.toSchoolEntity() ?: state.activeSchool
+        val ruleConfig = state.salaryRuleConfigForSchool(schoolDocId)
+        val remainingAdvance = state.staffSalaryAdvances
+            .filter { it.schoolId == schoolDocId && it.staffId == record.staffId }
+            .sumOf { it.remainingBalanceRs }
         val resolvedSigs = state.resolveDocumentSignaturesForPrint(
             documentType = SignatureDocumentType.SALARY_SLIP,
             documentDateIso = docDate,

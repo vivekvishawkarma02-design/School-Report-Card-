@@ -120,7 +120,8 @@ class FeesRepository(
     fun observeFeesData(
         orgId: String,
         member: MemberAccessProfile,
-        currentUid: String
+        currentUid: String,
+        includeNoticesAndAuditLogs: Boolean = true
     ): Flow<CloudFeesSnapshot> {
         if (!OrgAccessEvaluator.isActive(member) || currentUid.isBlank()) {
             return flowOf(CloudFeesSnapshot())
@@ -194,39 +195,47 @@ class FeesRepository(
                 emit(FeesSnapshotSlice(emptyList()))
             }
 
-        val noticesFlow: Flow<FeesSnapshotSlice<List<SchoolNoticeRecord>>> = orgRef
-            .collection("schoolNotices")
-            .snapshots(MetadataChanges.INCLUDE)
-            .map { snap ->
-                val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
-                val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
-                val items = snap.documents.mapNotNull { doc ->
-                    SchoolNoticeRecord.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites())
-                }.filter { OrgAccessEvaluator.canAccessSchool(member, it.schoolId) }
-                    .sortedByDescending { it.createdAtMs }
-                FeesSnapshotSlice(items, if (hasPending) pCount.coerceAtLeast(1) else 0, snap.metadata.isFromCache())
-            }
-            .catch { e ->
-                handleFlowError(e, "organisations/$orgId/schoolNotices")
-                emit(FeesSnapshotSlice(emptyList()))
-            }
+        val noticesFlow: Flow<FeesSnapshotSlice<List<SchoolNoticeRecord>>> = if (includeNoticesAndAuditLogs) {
+            orgRef
+                .collection("schoolNotices")
+                .snapshots(MetadataChanges.INCLUDE)
+                .map { snap ->
+                    val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
+                    val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
+                    val items = snap.documents.mapNotNull { doc ->
+                        SchoolNoticeRecord.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites())
+                    }.filter { OrgAccessEvaluator.canAccessSchool(member, it.schoolId) }
+                        .sortedByDescending { it.createdAtMs }
+                    FeesSnapshotSlice(items, if (hasPending) pCount.coerceAtLeast(1) else 0, snap.metadata.isFromCache())
+                }
+                .catch { e ->
+                    handleFlowError(e, "organisations/$orgId/schoolNotices")
+                    emit(FeesSnapshotSlice(emptyList()))
+                }
+        } else {
+            flowOf(FeesSnapshotSlice(emptyList()))
+        }
 
-        val auditLogsFlow: Flow<FeesSnapshotSlice<List<FeeAuditLogRecord>>> = orgRef
-            .collection("feeAuditLogs")
-            .snapshots(MetadataChanges.INCLUDE)
-            .map { snap ->
-                val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
-                val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
-                val items = snap.documents.mapNotNull { doc ->
-                    FeeAuditLogRecord.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites())
-                }.filter { OrgAccessEvaluator.canAccessSchool(member, it.schoolId) }
-                    .sortedByDescending { it.clientCreatedAtMs }
-                FeesSnapshotSlice(items, if (hasPending) pCount.coerceAtLeast(1) else 0, snap.metadata.isFromCache())
-            }
-            .catch { e ->
-                handleFlowError(e, "organisations/$orgId/feeAuditLogs")
-                emit(FeesSnapshotSlice(emptyList()))
-            }
+        val auditLogsFlow: Flow<FeesSnapshotSlice<List<FeeAuditLogRecord>>> = if (includeNoticesAndAuditLogs) {
+            orgRef
+                .collection("feeAuditLogs")
+                .snapshots(MetadataChanges.INCLUDE)
+                .map { snap ->
+                    val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
+                    val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
+                    val items = snap.documents.mapNotNull { doc ->
+                        FeeAuditLogRecord.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites())
+                    }.filter { OrgAccessEvaluator.canAccessSchool(member, it.schoolId) }
+                        .sortedByDescending { it.clientCreatedAtMs }
+                    FeesSnapshotSlice(items, if (hasPending) pCount.coerceAtLeast(1) else 0, snap.metadata.isFromCache())
+                }
+                .catch { e ->
+                    handleFlowError(e, "organisations/$orgId/feeAuditLogs")
+                    emit(FeesSnapshotSlice(emptyList()))
+                }
+        } else {
+            flowOf(FeesSnapshotSlice(emptyList()))
+        }
 
         val leftCombo = combine(structuresFlow, overridesFlow, receiptsFlow) { s, o, r -> Triple(s, o, r) }
         val rightCombo = combine(sentLogsFlow, noticesFlow, auditLogsFlow) { m, n, a -> Triple(m, n, a) }

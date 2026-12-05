@@ -122,7 +122,9 @@ class DiaryAndBirthdaysRepository(
     fun observeDiaryAndBirthdaysData(
         orgId: String,
         member: MemberAccessProfile?,
-        teacherScope: TeacherAccessScope?
+        teacherScope: TeacherAccessScope?,
+        includeDiaryEntries: Boolean = true,
+        includeDiaryHistory: Boolean = true
     ): Flow<CloudDiaryBirthdaysSnapshot> {
         if (orgId.isBlank() || member == null || !OrgAccessEvaluator.isActive(member)) {
             return flowOf(CloudDiaryBirthdaysSnapshot())
@@ -138,7 +140,7 @@ class DiaryAndBirthdaysRepository(
             OrgAccessEvaluator.canViewModule(member, AppModule.TEACHERS) ||
             (teacherScope?.classTeacherSections?.isNotEmpty() == true)
 
-        val diaryEntriesFlow: Flow<DiaryBirthdaysSlice<List<ClassDiaryEntry>>> = if (!canReadDiary) {
+        val diaryEntriesFlow: Flow<DiaryBirthdaysSlice<List<ClassDiaryEntry>>> = if (!canReadDiary || !includeDiaryEntries) {
             flowOf(DiaryBirthdaysSlice(emptyList()))
         } else {
             orgDoc(orgId).collection("classDiaryEntries")
@@ -165,7 +167,7 @@ class DiaryAndBirthdaysRepository(
                 }
         }
 
-        val diaryHistoryFlow: Flow<DiaryBirthdaysSlice<List<ClassDiaryHistoryRecord>>> = if (!canReadDiary) {
+        val diaryHistoryFlow: Flow<DiaryBirthdaysSlice<List<ClassDiaryHistoryRecord>>> = if (!canReadDiary || !includeDiaryHistory) {
             flowOf(DiaryBirthdaysSlice(emptyList()))
         } else {
             orgDoc(orgId).collection("classDiaryHistory")

@@ -142,7 +142,9 @@ class CertificatesCashBookEnquiryRepository(
     fun observeOfficeOpsData(
         orgId: String,
         member: MemberAccessProfile,
-        currentUid: String
+        currentUid: String,
+        includeCertificates: Boolean = true,
+        includeCashBookAuditLogs: Boolean = true
     ): Flow<CloudCertificatesCashBookEnquirySnapshot> {
         if (!OrgAccessEvaluator.isActive(member) || currentUid.isBlank()) {
             return flowOf(CloudCertificatesCashBookEnquirySnapshot())
@@ -156,7 +158,7 @@ class CertificatesCashBookEnquiryRepository(
 
         val orgRef = db.collection("organisations").document(orgId)
 
-        val certsFlow: Flow<OfficeOpsSlice<List<SchoolCertificateRecord>>> = if (canCerts) {
+        val certsFlow: Flow<OfficeOpsSlice<List<SchoolCertificateRecord>>> = if (canCerts && includeCertificates) {
             orgRef.collection("schoolCertificates")
                 .snapshots(MetadataChanges.INCLUDE)
                 .map { snap ->
@@ -221,20 +223,24 @@ class CertificatesCashBookEnquiryRepository(
                     emit(OfficeOpsSlice(emptyList()))
                 }
 
-            val cbAuditFlow = SharedCollectionListeners
-                .observeOrgCollection(db, orgId, "cashBookAuditLogs")
-                .map { snap ->
-                    val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
-                    val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
-                    val items = snap.documents.mapNotNull { doc ->
-                        CashBookAuditLogRecord.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites())
-                    }.filter { OrgAccessEvaluator.canAccessSchool(member, it.schoolId) }
-                    OfficeOpsSlice(items, if (hasPending) pCount.coerceAtLeast(1) else 0, snap.metadata.isFromCache())
-                }
-                .catch { e ->
-                    handleFlowError(e, "organisations/$orgId/cashBookAuditLogs")
-                    emit(OfficeOpsSlice(emptyList()))
-                }
+            val cbAuditFlow = if (includeCashBookAuditLogs) {
+                SharedCollectionListeners
+                    .observeOrgCollection(db, orgId, "cashBookAuditLogs")
+                    .map { snap ->
+                        val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
+                        val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
+                        val items = snap.documents.mapNotNull { doc ->
+                            CashBookAuditLogRecord.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites())
+                        }.filter { OrgAccessEvaluator.canAccessSchool(member, it.schoolId) }
+                        OfficeOpsSlice(items, if (hasPending) pCount.coerceAtLeast(1) else 0, snap.metadata.isFromCache())
+                    }
+                    .catch { e ->
+                        handleFlowError(e, "organisations/$orgId/cashBookAuditLogs")
+                        emit(OfficeOpsSlice(emptyList()))
+                    }
+            } else {
+                flowOf(OfficeOpsSlice(emptyList()))
+            }
 
             // Read feeReceipts directly for Cash Book income (works even if user has fees: none)
             val cbFeeReceiptsFlow = SharedCollectionListeners

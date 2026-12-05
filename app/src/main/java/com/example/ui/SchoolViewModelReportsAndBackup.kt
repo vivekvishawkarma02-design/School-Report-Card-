@@ -102,24 +102,27 @@ fun SchoolViewModel.generatePdfReport(
             batchScope = batchWholeClass
         )
         try {
-            val result = withContext(Dispatchers.IO) {
-                val bundles = buildBundles(state, targets)
-                val pdfFile = PdfReportGenerator.generateReportPdf(
-                    context = appContext,
-                    settings = state.settings,
-                    reportType = reportType,
-                    bundles = bundles,
-                    slipLayoutMode = slipLayoutMode,
-                    onProgress = { cur, tot ->
-                        _pdfState.value = _pdfState.value.copy(
-                            progressCurrent = cur,
-                            progressTotal = tot
-                        )
-                    }
-                )
-                val totalPages = PdfExportHelper.countPdfPages(pdfFile)
-                val bitmaps = PdfExportHelper.renderPdfPages(pdfFile, maxPagesToPreview = 15)
-                Triple(pdfFile, totalPages, bitmaps)
+            val result = withModuleDemandAndReady(ModuleKey.SIGNATURE) {
+                val freshState = uiState.value
+                withContext(Dispatchers.IO) {
+                    val bundles = buildBundles(freshState, targets)
+                    val pdfFile = PdfReportGenerator.generateReportPdf(
+                        context = appContext,
+                        settings = freshState.settings,
+                        reportType = reportType,
+                        bundles = bundles,
+                        slipLayoutMode = slipLayoutMode,
+                        onProgress = { cur, tot ->
+                            _pdfState.value = _pdfState.value.copy(
+                                progressCurrent = cur,
+                                progressTotal = tot
+                            )
+                        }
+                    )
+                    val totalPages = PdfExportHelper.countPdfPages(pdfFile)
+                    val bitmaps = PdfExportHelper.renderPdfPages(pdfFile, maxPagesToPreview = 15)
+                    Triple(pdfFile, totalPages, bitmaps)
+                }
             }
 
             val oldPages = _pdfState.value.previewPages
@@ -166,21 +169,24 @@ fun SchoolViewModel.generateBatchClassZip(
             progressTotal = targets.size
         )
         try {
-            val zipFile = withContext(Dispatchers.IO) {
-                val bundles = buildBundles(state, targets)
-                PdfReportGenerator.generateBatchClassZip(
-                    context = appContext,
-                    settings = state.settings,
-                    reportType = reportType,
-                    bundles = bundles,
-                    slipLayoutMode = slipLayoutMode,
-                    onProgress = { cur, tot ->
-                        _pdfState.value = _pdfState.value.copy(
-                            progressCurrent = cur,
-                            progressTotal = tot
-                        )
-                    }
-                )
+            val zipFile = withModuleDemandAndReady(ModuleKey.SIGNATURE) {
+                val freshState = uiState.value
+                withContext(Dispatchers.IO) {
+                    val bundles = buildBundles(freshState, targets)
+                    PdfReportGenerator.generateBatchClassZip(
+                        context = appContext,
+                        settings = freshState.settings,
+                        reportType = reportType,
+                        bundles = bundles,
+                        slipLayoutMode = slipLayoutMode,
+                        onProgress = { cur, tot ->
+                            _pdfState.value = _pdfState.value.copy(
+                                progressCurrent = cur,
+                                progressTotal = tot
+                            )
+                        }
+                    )
+                }
             }
             _pdfState.value = _pdfState.value.copy(
                 isGenerating = false,

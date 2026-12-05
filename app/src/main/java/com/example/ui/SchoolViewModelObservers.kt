@@ -42,6 +42,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -303,17 +304,32 @@ internal fun SchoolViewModel.startObservers() {
             }
     }
 
-    // 7. Audit Log (Owner ONLY)
+    // 7. Audit Log (Owner ONLY, lazy on ModuleKey.AUDIT_LOG — Members screen only)
     viewModelScope.launch {
-        combine(_observerRestartTick, _ownMember) { tick, member ->
-            tick to OrgAccessEvaluator.isOwner(member?.toAccessProfile())
+        combine(
+            _observerRestartTick,
+            _ownMember.map { OrgAccessEvaluator.isOwner(it?.toAccessProfile()) }.distinctUntilChanged(),
+            moduleDemandRegistry.activeModules.map { ModuleKey.AUDIT_LOG in it }.distinctUntilChanged()
+        ) { tick, isOwner, demanded ->
+            Triple(tick, isOwner, demanded)
         }
             .distinctUntilChanged()
-            .flatMapLatest { (_, isOwner) ->
-                if (!isOwner) flowOf(emptyList())
-                else orgRepo.observeAuditLogs(orgId).catch { handleListenerError(it, "auditLog"); emit(emptyList()) }
+            .flatMapLatest { (_, isOwner, demanded) ->
+                if (!isOwner) {
+                    flowOf(emptyList())
+                } else if (!demanded) {
+                    // Preserve last loaded audit log in memory; detach upstream listener after grace period
+                    emptyFlow()
+                } else {
+                    orgRepo.observeAuditLogs(orgId).catch { handleListenerError(it, "auditLog"); emit(emptyList()) }
+                }
             }
-            .collect { _auditLogs.value = it }
+            .collect {
+                _auditLogs.value = it
+                if (moduleDemandRegistry.isActive(ModuleKey.AUDIT_LOG)) {
+                    markModulesLoaded(ModuleKey.AUDIT_LOG)
+                }
+            }
     }
 
     // 7.5 Phase 15 Deleted Users tombstones (so preserved records render author as "deleted user")
@@ -551,132 +567,243 @@ internal fun SchoolViewModel.startObservers() {
         }
     }
 
-    // 16. Phase 9: Fee structures, overrides, receipts, sent logs, notices & audit logs
+    // 16. Fees: structures, overrides, receipts, sent logs (Home eager) + notices & audit logs (lazy: FEES_DETAIL)
     viewModelScope.launch {
         combine(
             _observerRestartTick,
-            _ownMember.map { it?.toAccessProfile() }
-        ) { tick, profile ->
-            tick to profile
+            _ownMember.map { it?.toAccessProfile() }.distinctUntilChanged(),
+            moduleDemandRegistry.activeModules.map { ModuleKey.FEES_DETAIL in it }.distinctUntilChanged()
+        ) { tick, profile, includeDetail ->
+            Triple(tick, profile, includeDetail)
         }
             .distinctUntilChanged()
-            .flatMapLatest { (_, profile) ->
+            .flatMapLatest { (_, profile, includeDetail) ->
                 if (profile == null || !OrgAccessEvaluator.isActive(profile)) {
-                    flowOf(CloudFeesSnapshot())
+                    flowOf(Pair(false, CloudFeesSnapshot()))
                 } else {
-                    phase9Repo.observeFeesData(orgId, profile, currentUserId)
+                    phase9Repo.observeFeesData(
+                        orgId = orgId,
+                        member = profile,
+                        currentUid = currentUserId,
+                        includeNoticesAndAuditLogs = includeDetail
+                    )
+                        .map { includeDetail to it }
                         .catch { e ->
                             val cause = (e as? FirebaseFirestoreException) ?: (e.cause as? FirebaseFirestoreException)
                             if (cause != null) {
                                 handleFirestoreError(cause, OperationType.LIST, "organisations/$orgId/feeReceipts")
-                                emit(CloudFeesSnapshot())
+                                emit(includeDetail to CloudFeesSnapshot())
                                 return@catch
                             }
                             if (e is CancellationException) throw e
                         }
                 }
             }
-            .collect { snap ->
-                _phase9Snapshot.value = snap
+            .collect { (includeDetail, snap) ->
+                val prev = _phase9Snapshot.value
+                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.isActive(it) } == true
+                _phase9Snapshot.value = if (!includeDetail && isActiveProfile) {
+                    snap.copy(
+                        schoolNotices = prev.schoolNotices,
+                        feeAuditLogs = prev.feeAuditLogs
+                    )
+                } else {
+                    snap
+                }
+                if (includeDetail) markModulesLoaded(ModuleKey.FEES_DETAIL)
             }
     }
 
-    // 17. Phase 10: Certificates, Cash Book & Admission Enquiry
+    // 17. Office Ops: Cash Book & Enquiry (Home eager) + Certificates & Cash Book Audit Logs (lazy)
     viewModelScope.launch {
         combine(
             _observerRestartTick,
-            _ownMember.map { it?.toAccessProfile() }
-        ) { tick, profile ->
-            tick to profile
+            _ownMember.map { it?.toAccessProfile() }.distinctUntilChanged(),
+            moduleDemandRegistry.activeModules
+                .map { (ModuleKey.CERTIFICATES in it) to (ModuleKey.CASH_BOOK_AUDIT in it) }
+                .distinctUntilChanged()
+        ) { tick, profile, (incCerts, incCbAudit) ->
+            OfficeOpsObserverKey(tick, profile, incCerts, incCbAudit)
         }
             .distinctUntilChanged()
-            .flatMapLatest { (_, profile) ->
+            .flatMapLatest { key ->
+                val profile = key.profile
                 if (profile == null || !OrgAccessEvaluator.isActive(profile)) {
-                    flowOf(CloudCertificatesCashBookEnquirySnapshot())
+                    flowOf(Triple(false, false, CloudCertificatesCashBookEnquirySnapshot()))
                 } else {
-                    phase10Repo.observeOfficeOpsData(orgId, profile, currentUserId)
+                    phase10Repo.observeOfficeOpsData(
+                        orgId = orgId,
+                        member = profile,
+                        currentUid = currentUserId,
+                        includeCertificates = key.includeCertificates,
+                        includeCashBookAuditLogs = key.includeCashBookAuditLogs
+                    )
+                        .map { Triple(key.includeCertificates, key.includeCashBookAuditLogs, it) }
                         .catch { e ->
                             val cause = (e as? FirebaseFirestoreException) ?: (e.cause as? FirebaseFirestoreException)
                             if (cause != null) {
                                 handleFirestoreError(cause, OperationType.LIST, "organisations/$orgId/schoolCertificates")
-                                emit(CloudCertificatesCashBookEnquirySnapshot())
+                                emit(Triple(key.includeCertificates, key.includeCashBookAuditLogs, CloudCertificatesCashBookEnquirySnapshot()))
                                 return@catch
                             }
                             if (e is CancellationException) throw e
                         }
                 }
             }
-            .collect { snap ->
-                _phase10Snapshot.value = snap
+            .collect { (incCerts, incCbAudit, snap) ->
+                val prev = _phase10Snapshot.value
+                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.isActive(it) } == true
+                _phase10Snapshot.value = if (isActiveProfile) {
+                    snap.copy(
+                        certificates = if (incCerts) snap.certificates else prev.certificates,
+                        cashBookAuditLogs = if (incCbAudit) snap.cashBookAuditLogs else prev.cashBookAuditLogs
+                    )
+                } else {
+                    snap
+                }
+                if (incCerts) markModulesLoaded(ModuleKey.CERTIFICATES)
+                if (incCbAudit) markModulesLoaded(ModuleKey.CASH_BOOK_AUDIT)
             }
     }
 
-    // 18. Observe Phase 11 (Exams, Stock, Transport & teacher self-duties)
+    // 18. Campus Ops: Exam Schedules/Duties & Transport Routes/Docs (Home eager) + Exam Rooms/Seatings, Stock, Transport Settings/Audit (lazy)
     viewModelScope.launch {
         combine(
             _observerRestartTick,
-            _ownMember.map { it?.toAccessProfile() }
-        ) { tick, profile ->
-            tick to profile
+            _ownMember.map { it?.toAccessProfile() }.distinctUntilChanged(),
+            moduleDemandRegistry.activeModules
+                .map { active ->
+                    CampusOpsDemandFlags(
+                        includeExamsDetail = ModuleKey.EXAMS_DETAIL in active,
+                        includeStock = ModuleKey.STOCK in active,
+                        includeTransportDetail = ModuleKey.TRANSPORT_DETAIL in active,
+                        includeCashBookAuditLogs = ModuleKey.CASH_BOOK_AUDIT in active
+                    )
+                }
+                .distinctUntilChanged()
+        ) { tick, profile, flags ->
+            CampusOpsObserverKey(tick, profile, flags)
         }
             .distinctUntilChanged()
-            .flatMapLatest { (_, profile) ->
+            .flatMapLatest { key ->
+                val profile = key.profile
+                val flags = key.flags
                 if (profile == null || !OrgAccessEvaluator.isActive(profile)) {
-                    flowOf(CloudExamsStockTransportSnapshot())
+                    flowOf(CampusOpsDemandFlags() to CloudExamsStockTransportSnapshot())
                 } else {
-                    phase11Repo.observeCampusOpsData(orgId, profile, currentUserId)
+                    phase11Repo.observeCampusOpsData(
+                        orgId = orgId,
+                        member = profile,
+                        currentUid = currentUserId,
+                        includeExamsDetail = flags.includeExamsDetail,
+                        includeStock = flags.includeStock,
+                        includeTransportDetail = flags.includeTransportDetail,
+                        includeCashBookAuditLogs = flags.includeCashBookAuditLogs
+                    )
+                        .map { flags to it }
                         .catch { e ->
                             val cause = (e as? FirebaseFirestoreException) ?: (e.cause as? FirebaseFirestoreException)
                             if (cause != null) {
                                 handleFirestoreError(cause, OperationType.LIST, "organisations/$orgId/examSchedules")
-                                emit(CloudExamsStockTransportSnapshot())
+                                emit(flags to CloudExamsStockTransportSnapshot())
                                 return@catch
                             }
                             if (e is CancellationException) throw e
                         }
                 }
             }
-            .collect { snap ->
-                _phase11Snapshot.value = snap
+            .collect { (flags, snap) ->
+                val prev = _phase11Snapshot.value
+                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.isActive(it) } == true
+                _phase11Snapshot.value = if (isActiveProfile) {
+                    snap.copy(
+                        examRooms = if (flags.includeExamsDetail) snap.examRooms else prev.examRooms,
+                        examSeatings = if (flags.includeExamsDetail) snap.examSeatings else prev.examSeatings,
+                        stockTransactions = if (flags.includeStock) snap.stockTransactions else prev.stockTransactions,
+                        transportSettings = if (flags.includeTransportDetail) snap.transportSettings else prev.transportSettings,
+                        transportCashBookAuditLogs = if (flags.includeTransportDetail || flags.includeCashBookAuditLogs) {
+                            snap.transportCashBookAuditLogs
+                        } else {
+                            prev.transportCashBookAuditLogs
+                        }
+                    )
+                } else {
+                    snap
+                }
+                if (flags.includeExamsDetail) markModulesLoaded(ModuleKey.EXAMS_DETAIL)
+                if (flags.includeStock) markModulesLoaded(ModuleKey.STOCK)
+                if (flags.includeTransportDetail) markModulesLoaded(ModuleKey.TRANSPORT_DETAIL)
             }
     }
 
-    // 13. Phase 12 Staff Salary (Owner-only by default; explicit grant for Admin; optional self-slips for Teachers)
+    // 19. Staff Salary: monthly records / teacher own slips (Home eager) + full salary setup/advances/locks/audit (lazy: SALARY)
     viewModelScope.launch {
-        combine(_observerRestartTick, _ownMember.map { it?.toAccessProfile() }) { tick, profile ->
-            tick to profile
+        combine(
+            _observerRestartTick,
+            _ownMember.map { it?.toAccessProfile() }.distinctUntilChanged(),
+            moduleDemandRegistry.activeModules.map { ModuleKey.SALARY in it }.distinctUntilChanged()
+        ) { tick, profile, includeFullSalary ->
+            Triple(tick, profile, includeFullSalary)
         }
             .distinctUntilChanged()
-            .flatMapLatest { (_, profile) ->
+            .flatMapLatest { (_, profile, includeFullSalary) ->
                 if (profile == null || !OrgAccessEvaluator.isActive(profile)) {
-                    flowOf(CloudSalarySnapshot())
+                    flowOf(false to CloudSalarySnapshot())
                 } else {
-                    phase12Repo.observeSalaryData(orgId, profile)
+                    phase12Repo.observeSalaryData(
+                        orgId = orgId,
+                        member = profile,
+                        includeFullSalaryModule = includeFullSalary
+                    )
+                        .map { includeFullSalary to it }
                         .catch { e ->
                             val cause = (e as? FirebaseFirestoreException) ?: (e.cause as? FirebaseFirestoreException)
                             if (cause != null) {
                                 handleFirestoreError(cause, OperationType.LIST, "organisations/$orgId/salaryMonthlyRecords")
-                                emit(CloudSalarySnapshot())
+                                emit(includeFullSalary to CloudSalarySnapshot())
                                 return@catch
                             }
                             if (e is CancellationException) throw e
                         }
                 }
             }
-            .collect { snap ->
-                _phase12Snapshot.value = snap
+            .collect { (includeFullSalary, snap) ->
+                val prev = _phase12Snapshot.value
+                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.isActive(it) } == true
+                _phase12Snapshot.value = if (!includeFullSalary && isActiveProfile) {
+                    snap.copy(
+                        salaryRuleConfigs = prev.salaryRuleConfigs,
+                        staffSalaryProfiles = prev.staffSalaryProfiles,
+                        staffSalaryAdvances = prev.staffSalaryAdvances,
+                        salaryMonthLocks = prev.salaryMonthLocks,
+                        salaryAuditLogs = prev.salaryAuditLogs,
+                        sharedTeachers = prev.sharedTeachers,
+                        sharedTeacherAttendance = prev.sharedTeacherAttendance,
+                        sharedTeacherLeaves = prev.sharedTeacherLeaves
+                    )
+                } else {
+                    snap
+                }
+                if (includeFullSalary) markModulesLoaded(ModuleKey.SALARY)
             }
     }
 
-    // 14. Phase 14 New Session & Promotion, Bulk Import Logs, Backup Export Logs
+    // 20. Session Promotion, Bulk Import Logs & Backup Export Logs (100% lazy: SESSION_BACKUP)
     viewModelScope.launch {
-        combine(_observerRestartTick, _ownMember.map { it?.toAccessProfile() }) { tick, profile ->
-            tick to profile
+        combine(
+            _observerRestartTick,
+            _ownMember.map { it?.toAccessProfile() }.distinctUntilChanged(),
+            moduleDemandRegistry.activeModules.map { ModuleKey.SESSION_BACKUP in it }.distinctUntilChanged()
+        ) { tick, profile, demanded ->
+            Triple(tick, profile, demanded)
         }
             .distinctUntilChanged()
-            .flatMapLatest { (_, profile) ->
+            .flatMapLatest { (_, profile, demanded) ->
                 if (profile == null || !OrgAccessEvaluator.isActive(profile)) {
                     flowOf(CloudSessionBackupSnapshot())
+                } else if (!demanded) {
+                    // Preserve previous snapshot in memory so reopening never flashes empty
+                    emptyFlow()
                 } else {
                     phase14Repo.observeSessionBackupData(orgId, profile)
                         .catch { e ->
@@ -692,86 +819,139 @@ internal fun SchoolViewModel.startObservers() {
             }
             .collect { snap ->
                 _phase14Snapshot.value = snap
+                if (moduleDemandRegistry.isActive(ModuleKey.SESSION_BACKUP)) {
+                    markModulesLoaded(ModuleKey.SESSION_BACKUP)
+                }
             }
     }
 
-    // 15. Phase 18 Class Diary & Birthdays
+    // 21. Class Diary & Birthdays: Birthdays (Home eager) + Diary history & non-class-teacher diary entries (lazy: DIARY)
     viewModelScope.launch {
         combine(
             _observerRestartTick,
-            _ownMember.map { it?.toAccessProfile() },
-            _teacherAttendanceSnapshot.map { it.ownTeacherScope }
-        ) { tick, profile, scope ->
-            Triple(tick, profile, scope)
+            _ownMember.map { it?.toAccessProfile() }.distinctUntilChanged(),
+            _teacherAttendanceSnapshot.map { it.ownTeacherScope }.distinctUntilChanged(),
+            moduleDemandRegistry.activeModules.map { ModuleKey.DIARY in it }.distinctUntilChanged()
+        ) { tick, profile, scope, isDiaryDemanded ->
+            val needDiaryEntries = isDiaryDemanded || (scope?.classTeacherSections?.isNotEmpty() == true)
+            DiaryObserverKey(tick, profile, scope, needDiaryEntries, isDiaryDemanded)
         }
             .distinctUntilChanged()
-            .flatMapLatest { (_, profile, scope) ->
+            .flatMapLatest { key ->
+                val profile = key.profile
                 if (profile == null || !OrgAccessEvaluator.isActive(profile)) {
-                    flowOf(CloudDiaryBirthdaysSnapshot())
+                    flowOf(Triple(false, false, CloudDiaryBirthdaysSnapshot()))
                 } else {
-                    phase18Repo.observeDiaryAndBirthdaysData(orgId, profile, scope)
+                    phase18Repo.observeDiaryAndBirthdaysData(
+                        orgId = orgId,
+                        member = profile,
+                        teacherScope = key.scope,
+                        includeDiaryEntries = key.includeDiaryEntries,
+                        includeDiaryHistory = key.includeDiaryHistory
+                    )
+                        .map { Triple(key.includeDiaryEntries, key.includeDiaryHistory, it) }
                         .catch { e ->
                             val cause = (e as? FirebaseFirestoreException) ?: (e.cause as? FirebaseFirestoreException)
                             if (cause != null) {
                                 handleFirestoreError(cause, OperationType.LIST, "organisations/$orgId/classDiaryEntries")
-                                emit(CloudDiaryBirthdaysSnapshot())
+                                emit(Triple(key.includeDiaryEntries, key.includeDiaryHistory, CloudDiaryBirthdaysSnapshot()))
                                 return@catch
                             }
                             if (e is CancellationException) throw e
                         }
                 }
             }
-            .collect { snap ->
-                _phase18Snapshot.value = snap
+            .collect { (incEntries, incHistory, snap) ->
+                val prev = _phase18Snapshot.value
+                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.isActive(it) } == true
+                _phase18Snapshot.value = if (isActiveProfile) {
+                    snap.copy(
+                        diaryEntries = if (incEntries) snap.diaryEntries else prev.diaryEntries,
+                        diaryHistory = if (incHistory) snap.diaryHistory else prev.diaryHistory
+                    )
+                } else {
+                    snap
+                }
+                if (incHistory) markModulesLoaded(ModuleKey.DIARY)
             }
     }
 
-    // 16. Phase 19: Student Remarks, Parent Meetings (PTM), Authorised Pickups, Gate Passes & Visitor Register
+    // 22. Remarks, PTM, Gate & Visitors: PTM (Home eager) + Remarks/Categories (lazy: REMARKS_PTM) + Pickups/Gate/Visitors (lazy: GATE_VISITOR)
     viewModelScope.launch {
         combine(
             _observerRestartTick,
-            _ownMember.map { it?.toAccessProfile() },
-            _teacherAttendanceSnapshot.map { it.ownTeacherScope }
-        ) { tick, profile, scope ->
-            Triple(tick, profile, scope)
+            _ownMember.map { it?.toAccessProfile() }.distinctUntilChanged(),
+            _teacherAttendanceSnapshot.map { it.ownTeacherScope }.distinctUntilChanged(),
+            moduleDemandRegistry.activeModules
+                .map { (ModuleKey.REMARKS_PTM in it) to (ModuleKey.GATE_VISITOR in it) }
+                .distinctUntilChanged()
+        ) { tick, profile, scope, (incRemarks, incGate) ->
+            RemarksGateObserverKey(tick, profile, scope, incRemarks, incGate)
         }
             .distinctUntilChanged()
-            .flatMapLatest { (_, profile, scope) ->
+            .flatMapLatest { key ->
+                val profile = key.profile
                 if (profile == null || !OrgAccessEvaluator.isActive(profile)) {
-                    flowOf(CloudRemarksPtmGateSnapshot())
+                    flowOf(Triple(false, false, CloudRemarksPtmGateSnapshot()))
                 } else {
-                    phase19Repo.observeRemarksPtmGateData(orgId, profile, scope)
+                    phase19Repo.observeRemarksPtmGateData(
+                        orgId = orgId,
+                        member = profile,
+                        teacherScope = key.scope,
+                        includeRemarks = key.includeRemarks,
+                        includeGateAndPickups = key.includeGateAndPickups
+                    )
+                        .map { Triple(key.includeRemarks, key.includeGateAndPickups, it) }
                         .catch { e ->
                             val cause = (e as? FirebaseFirestoreException) ?: (e.cause as? FirebaseFirestoreException)
                             if (cause != null) {
                                 handleFirestoreError(cause, OperationType.LIST, "organisations/$orgId/studentRemarks")
-                                emit(CloudRemarksPtmGateSnapshot())
+                                emit(Triple(key.includeRemarks, key.includeGateAndPickups, CloudRemarksPtmGateSnapshot()))
                                 return@catch
                             }
                             if (e is CancellationException) throw e
                         }
                 }
             }
-            .collect { snap ->
-                _phase19Snapshot.value = snap
+            .collect { (incRemarks, incGate, snap) ->
+                val prev = _phase19Snapshot.value
+                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.isActive(it) } == true
+                _phase19Snapshot.value = if (isActiveProfile) {
+                    snap.copy(
+                        studentRemarks = if (incRemarks) snap.studentRemarks else prev.studentRemarks,
+                        remarkCategoryConfigs = if (incRemarks) snap.remarkCategoryConfigs else prev.remarkCategoryConfigs,
+                        authorizedPickups = if (incGate) snap.authorizedPickups else prev.authorizedPickups,
+                        gatePasses = if (incGate) snap.gatePasses else prev.gatePasses,
+                        visitorEntries = if (incGate) snap.visitorEntries else prev.visitorEntries
+                    )
+                } else {
+                    snap
+                }
+                if (incRemarks) markModulesLoaded(ModuleKey.REMARKS_PTM)
+                if (incGate) markModulesLoaded(ModuleKey.GATE_VISITOR)
             }
     }
 
-    // 19. Phase S1: Signatures and School Seal (cached in memory across all print actions)
+    // 23. Signatures and School Seal (100% lazy: SIGNATURE — cached in memory across print actions & screens)
     viewModelScope.launch {
         combine(
             _observerRestartTick,
-            _ownMember.map { it?.toAccessProfile() },
-            _teacherAttendanceSnapshot.map { it.ownTeacherScope }
-        ) { tick, profile, scope ->
-            Triple(tick, profile, scope)
+            _ownMember.map { it?.toAccessProfile() }.distinctUntilChanged(),
+            _teacherAttendanceSnapshot.map { it.ownTeacherScope }.distinctUntilChanged(),
+            moduleDemandRegistry.activeModules.map { ModuleKey.SIGNATURE in it }.distinctUntilChanged()
+        ) { tick, profile, scope, demanded ->
+            SignatureObserverKey(tick, profile, scope, demanded)
         }
             .distinctUntilChanged()
-            .flatMapLatest { (_, profile, scope) ->
+            .flatMapLatest { key ->
+                val profile = key.profile
                 if (profile == null || !OrgAccessEvaluator.isActive(profile)) {
                     flowOf(CloudSignaturesSnapshot())
+                } else if (!key.demanded) {
+                    // Preserve last loaded signatures in memory; detach upstream listener after grace period
+                    emptyFlow()
                 } else {
-                    signatureRepo.observeSignatureData(orgId, profile, scope)
+                    signatureRepo.observeSignatureData(orgId, profile, key.scope)
                         .catch { e ->
                             val cause = (e as? FirebaseFirestoreException) ?: (e.cause as? FirebaseFirestoreException)
                             if (cause != null) {
@@ -785,6 +965,9 @@ internal fun SchoolViewModel.startObservers() {
             }
             .collect { snap ->
                 _signaturesSnapshot.value = snap
+                if (moduleDemandRegistry.isActive(ModuleKey.SIGNATURE)) {
+                    markModulesLoaded(ModuleKey.SIGNATURE)
+                }
             }
     }
 }
@@ -865,6 +1048,8 @@ private fun SchoolViewModel.evaluateMarkConflicts(
 private fun SchoolViewModel.handleAccessRevokedAndWipeCache() {
     if (_membershipRevoked.value) return
     _membershipRevoked.value = true
+    moduleDemandRegistry.clear()
+    _loadedModules.value = emptySet()
     viewModelScope.launch(Dispatchers.IO) {
         offlinePrefs.clearPendingMarkEditsForOrg(currentUserId, orgId)
         offlinePrefs.clearPendingTimetableEditsForOrg(currentUserId, orgId)
@@ -877,6 +1062,8 @@ private fun SchoolViewModel.handleAccessRevokedAndWipeCache() {
 private fun SchoolViewModel.handleAccessReducedAndWipeCache() {
     if (isResettingCache) return
     isResettingCache = true
+    moduleDemandRegistry.clear()
+    _loadedModules.value = emptySet()
     viewModelScope.launch {
         withContext(Dispatchers.IO) {
             FirestoreProvider.resetLocalCacheAndReinit(appContext)
@@ -887,7 +1074,17 @@ private fun SchoolViewModel.handleAccessReducedAndWipeCache() {
         _timetableSnapshot.value = CloudTimetableSnapshot()
         _leavesSubsSnapshot.value = CloudLeavesSubsSnapshot()
         _teacherAttendanceSnapshot.value = CloudTeacherAttendanceSnapshot()
+        _studentAttendanceSnapshot.value = CloudStudentAttendanceSnapshot()
         _multiSchoolPendingBundles.value = emptyList()
+        _auditLogs.value = emptyList()
+        _phase9Snapshot.value = CloudFeesSnapshot()
+        _phase10Snapshot.value = CloudCertificatesCashBookEnquirySnapshot()
+        _phase11Snapshot.value = CloudExamsStockTransportSnapshot()
+        _phase12Snapshot.value = CloudSalarySnapshot()
+        _phase14Snapshot.value = CloudSessionBackupSnapshot()
+        _phase18Snapshot.value = CloudDiaryBirthdaysSnapshot()
+        _phase19Snapshot.value = CloudRemarksPtmGateSnapshot()
+        _signaturesSnapshot.value = CloudSignaturesSnapshot()
         _observerRestartTick.value += 1
         isResettingCache = false
         emitMessage("Your access was updated by the Owner. Cached data for removed access has been cleared.")
@@ -966,4 +1163,47 @@ private data class AcademicObserverKey(
     val profile: MemberAccessProfile?,
     val schoolDocId: String?,
     val isClassTeacher: Boolean
+)
+
+private data class OfficeOpsObserverKey(
+    val tick: Int,
+    val profile: MemberAccessProfile?,
+    val includeCertificates: Boolean,
+    val includeCashBookAuditLogs: Boolean
+)
+
+private data class CampusOpsDemandFlags(
+    val includeExamsDetail: Boolean = false,
+    val includeStock: Boolean = false,
+    val includeTransportDetail: Boolean = false,
+    val includeCashBookAuditLogs: Boolean = false
+)
+
+private data class CampusOpsObserverKey(
+    val tick: Int,
+    val profile: MemberAccessProfile?,
+    val flags: CampusOpsDemandFlags
+)
+
+private data class DiaryObserverKey(
+    val tick: Int,
+    val profile: MemberAccessProfile?,
+    val scope: com.example.domain.TeacherAccessScope?,
+    val includeDiaryEntries: Boolean,
+    val includeDiaryHistory: Boolean
+)
+
+private data class RemarksGateObserverKey(
+    val tick: Int,
+    val profile: MemberAccessProfile?,
+    val scope: com.example.domain.TeacherAccessScope?,
+    val includeRemarks: Boolean,
+    val includeGateAndPickups: Boolean
+)
+
+private data class SignatureObserverKey(
+    val tick: Int,
+    val profile: MemberAccessProfile?,
+    val scope: com.example.domain.TeacherAccessScope?,
+    val demanded: Boolean
 )

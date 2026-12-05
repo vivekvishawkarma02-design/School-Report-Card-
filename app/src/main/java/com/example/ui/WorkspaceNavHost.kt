@@ -375,6 +375,7 @@ internal fun WorkspaceNavHost(
         composable(AppRoutes.ROUTE_SECTION_STUDENTS) {
             val uiState = uiStateState.value
             if (AppNavigationRegistry.canAccessRoute(AppRoutes.ROUTE_SECTION_STUDENTS, uiState)) {
+                RequireModuleDemand(viewModel, ModuleKey.GATE_VISITOR)
                 SectionHomePage(
                     section = NavSection.STUDENTS,
                     uiState = uiState,

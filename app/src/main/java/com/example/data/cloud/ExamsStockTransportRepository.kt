@@ -171,7 +171,11 @@ class ExamsStockTransportRepository(
     fun observeCampusOpsData(
         orgId: String,
         member: MemberAccessProfile,
-        currentUid: String
+        currentUid: String,
+        includeExamsDetail: Boolean = true,
+        includeStock: Boolean = true,
+        includeTransportDetail: Boolean = true,
+        includeCashBookAuditLogs: Boolean = true
     ): Flow<CloudExamsStockTransportSnapshot> {
         if (!OrgAccessEvaluator.isActive(member) || currentUid.isBlank()) {
             return flowOf(CloudExamsStockTransportSnapshot())
@@ -199,7 +203,7 @@ class ExamsStockTransportRepository(
                 }
         } else flowOf(CampusOpsSlice(emptyList()))
 
-        val examRoomsFlow: Flow<CampusOpsSlice<List<ExamRoomRecord>>> = if (canExams) {
+        val examRoomsFlow: Flow<CampusOpsSlice<List<ExamRoomRecord>>> = if (canExams && includeExamsDetail) {
             orgRef.collection("examRooms")
                 .snapshots(MetadataChanges.INCLUDE)
                 .map { snap ->
@@ -216,7 +220,7 @@ class ExamsStockTransportRepository(
                 }
         } else flowOf(CampusOpsSlice(emptyList()))
 
-        val examSeatingsFlow: Flow<CampusOpsSlice<List<ExamSeatingRecord>>> = if (canExams) {
+        val examSeatingsFlow: Flow<CampusOpsSlice<List<ExamSeatingRecord>>> = if (canExams && includeExamsDetail) {
             orgRef.collection("examSeatings")
                 .snapshots(MetadataChanges.INCLUDE)
                 .map { snap ->
@@ -311,7 +315,7 @@ class ExamsStockTransportRepository(
         }
 
         // --- B. Stock Transactions & Shared Fee Read Slices ---
-        val stockTxFlow: Flow<CampusOpsSlice<List<StockTransactionRecord>>> = if (canStock) {
+        val stockTxFlow: Flow<CampusOpsSlice<List<StockTransactionRecord>>> = if (canStock && includeStock) {
             orgRef.collection("stockTransactions")
                 .snapshots(MetadataChanges.INCLUDE)
                 .map { snap ->
@@ -414,7 +418,7 @@ class ExamsStockTransportRepository(
                 }
         } else flowOf(CampusOpsSlice(emptyList()))
 
-        val transportSettingsFlow: Flow<CampusOpsSlice<List<TransportSettingsConfig>>> = if (canTransport) {
+        val transportSettingsFlow: Flow<CampusOpsSlice<List<TransportSettingsConfig>>> = if (canTransport && includeTransportDetail) {
             orgRef.collection("transportSettings")
                 .snapshots(MetadataChanges.INCLUDE)
                 .map { snap ->
@@ -462,7 +466,7 @@ class ExamsStockTransportRepository(
                 }
         } else flowOf(CampusOpsSlice(emptyList()))
 
-        val transportCashAuditFlow: Flow<CampusOpsSlice<List<CashBookAuditLogRecord>>> = if (canTransport) {
+        val transportCashAuditFlow: Flow<CampusOpsSlice<List<CashBookAuditLogRecord>>> = if (canTransport && (includeTransportDetail || includeCashBookAuditLogs)) {
             val rawFlow = if (canFullCashBook) {
                 SharedCollectionListeners.observeOrgCollection(db, orgId, "cashBookAuditLogs")
             } else {

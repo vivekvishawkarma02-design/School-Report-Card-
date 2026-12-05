@@ -93,6 +93,10 @@ fun SettingsGroupDetailScreen(
     onDeleteAccountClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    if (group == SettingsGroupId.SCHOOL_PROFILE && viewModel != null) {
+        RequireModuleDemand(viewModel, ModuleKey.SIGNATURE)
+    }
+
     var showingSignaturesAndSeal by remember(group, initialOpenSignaturesAndSeal) {
         mutableStateOf(group == SettingsGroupId.SCHOOL_PROFILE && initialOpenSignaturesAndSeal)
     }

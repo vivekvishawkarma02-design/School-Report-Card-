@@ -394,6 +394,54 @@ class ArchitectureSafetyNetsTest {
         )
     }
 
+    @Test
+    fun batch1LazyObserversUseModuleDemandRegistry() {
+        val repoRoot = resolveRepoRoot()
+        val registryFile = File(repoRoot, "app/src/main/java/com/example/ui/ModuleDemandRegistry.kt")
+        val observersFile = File(repoRoot, "app/src/main/java/com/example/ui/SchoolViewModelObservers.kt")
+        val viewModelFile = File(repoRoot, "app/src/main/java/com/example/ui/SchoolViewModel.kt")
+
+        assertTrue("ModuleDemandRegistry.kt must exist", registryFile.isFile)
+        assertTrue("SchoolViewModelObservers.kt must exist", observersFile.isFile)
+        assertTrue("SchoolViewModel.kt must exist", viewModelFile.isFile)
+
+        val observersSrc = observersFile.readText()
+        val viewModelSrc = viewModelFile.readText()
+
+        val requiredModuleKeys = listOf(
+            "ModuleKey.AUDIT_LOG",
+            "ModuleKey.FEES_DETAIL",
+            "ModuleKey.CERTIFICATES",
+            "ModuleKey.CASH_BOOK_AUDIT",
+            "ModuleKey.EXAMS_DETAIL",
+            "ModuleKey.STOCK",
+            "ModuleKey.TRANSPORT_DETAIL",
+            "ModuleKey.SALARY",
+            "ModuleKey.SESSION_BACKUP",
+            "ModuleKey.DIARY",
+            "ModuleKey.REMARKS_PTM",
+            "ModuleKey.GATE_VISITOR",
+            "ModuleKey.SIGNATURE"
+        )
+        val missingKeys = requiredModuleKeys.filterNot { observersSrc.contains(it) }
+        assertTrue(
+            "SchoolViewModelObservers.kt must gate all batch-1 lazy modules via ModuleDemandRegistry; missing: $missingKeys",
+            missingKeys.isEmpty()
+        )
+        assertTrue(
+            "SchoolViewModelObservers.kt must combine with moduleDemandRegistry.activeModules",
+            observersSrc.contains("moduleDemandRegistry.activeModules")
+        )
+        assertTrue(
+            "SchoolViewModelObservers.kt must clear moduleDemandRegistry on access revocation / reduction",
+            observersSrc.contains("moduleDemandRegistry.clear()")
+        )
+        assertTrue(
+            "SchoolViewModel.kt must clear moduleDemandRegistry in onCleared()",
+            viewModelSrc.contains("moduleDemandRegistry.clear()")
+        )
+    }
+
     private fun stripCommentsAndStrings(src: String): String {
         val sb = StringBuilder(src.length)
         var i = 0

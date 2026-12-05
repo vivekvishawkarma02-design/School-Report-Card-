@@ -130,7 +130,9 @@ class RemarksPtmGateRepository(
     fun observeRemarksPtmGateData(
         orgId: String,
         member: MemberAccessProfile?,
-        teacherScope: TeacherAccessScope?
+        teacherScope: TeacherAccessScope?,
+        includeRemarks: Boolean = true,
+        includeGateAndPickups: Boolean = true
     ): Flow<CloudRemarksPtmGateSnapshot> {
         if (orgId.isBlank() || member == null || !OrgAccessEvaluator.isActive(member)) {
             return flowOf(CloudRemarksPtmGateSnapshot())
@@ -208,7 +210,9 @@ class RemarksPtmGateRepository(
         }
 
         // 1. studentRemarks flow (school-scoped broad query for admins/granted users; per-section query for class teachers)
-        val remarksFlow: Flow<RemarksPtmGateSlice<List<StudentRemarkRecord>>> = if (hasBroadRemarkRead) {
+        val remarksFlow: Flow<RemarksPtmGateSlice<List<StudentRemarkRecord>>> = if (!includeRemarks) {
+            flowOf(RemarksPtmGateSlice(emptyList()))
+        } else if (hasBroadRemarkRead) {
             schoolScopedCollectionFlow(
                 collectionName = "studentRemarks",
                 mapper = { d -> StudentRemarkRecord.fromMap(d.id, d.data, d.metadata.hasPendingWrites()) },
@@ -258,7 +262,7 @@ class RemarksPtmGateRepository(
         }
 
         // 2. studentRemarkCategories flow
-        val categoriesFlow: Flow<RemarksPtmGateSlice<List<SchoolRemarkCategoryConfig>>> = if (!canReadAnyRemarks) {
+        val categoriesFlow: Flow<RemarksPtmGateSlice<List<SchoolRemarkCategoryConfig>>> = if (!canReadAnyRemarks || !includeRemarks) {
             flowOf(RemarksPtmGateSlice(emptyList()))
         } else if (isUnrestrictedSchools) {
             orgDoc(orgId).collection("studentRemarkCategories")
@@ -376,7 +380,7 @@ class RemarksPtmGateRepository(
         }
 
         // 4. studentAuthorizedPickups flow
-        val pickupsFlow: Flow<RemarksPtmGateSlice<List<AuthorizedPickupPerson>>> = if (!canReadPickups) {
+        val pickupsFlow: Flow<RemarksPtmGateSlice<List<AuthorizedPickupPerson>>> = if (!canReadPickups || !includeGateAndPickups) {
             flowOf(RemarksPtmGateSlice(emptyList()))
         } else {
             schoolScopedCollectionFlow(
@@ -392,7 +396,7 @@ class RemarksPtmGateRepository(
         }
 
         // 5. gatePasses flow
-        val gatePassesFlow: Flow<RemarksPtmGateSlice<List<GatePassRecord>>> = if (!canReadGate) {
+        val gatePassesFlow: Flow<RemarksPtmGateSlice<List<GatePassRecord>>> = if (!canReadGate || !includeGateAndPickups) {
             flowOf(RemarksPtmGateSlice(emptyList()))
         } else {
             schoolScopedCollectionFlow(
@@ -408,7 +412,7 @@ class RemarksPtmGateRepository(
         }
 
         // 6. visitorEntries flow
-        val visitorsFlow: Flow<RemarksPtmGateSlice<List<VisitorEntryRecord>>> = if (!canReadGate) {
+        val visitorsFlow: Flow<RemarksPtmGateSlice<List<VisitorEntryRecord>>> = if (!canReadGate || !includeGateAndPickups) {
             flowOf(RemarksPtmGateSlice(emptyList()))
         } else {
             schoolScopedCollectionFlow(

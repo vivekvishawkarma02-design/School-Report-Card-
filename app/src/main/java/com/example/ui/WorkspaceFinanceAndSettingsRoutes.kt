@@ -27,6 +27,7 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
     composable(AppRoutes.ROUTE_MEMBERS) {
         val uiState = uiStateState.value
         if (AppNavigationRegistry.canAccessRoute(AppRoutes.ROUTE_MEMBERS, uiState)) {
+            RequireModuleDemand(viewModel, ModuleKey.AUDIT_LOG)
             MembersScreen(
                 uiState = uiState,
                 viewModel = viewModel,
@@ -192,6 +193,7 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
     composable(AppRoutes.ROUTE_FEE_MANAGEMENT) {
         val uiState = uiStateState.value
         if (uiState.canViewFees) {
+            RequireModuleDemand(viewModel, ModuleKey.FEES_DETAIL, ModuleKey.STOCK, ModuleKey.SIGNATURE)
             FeeManagementScreen(
                 viewModel = viewModel,
                 initialTab = navState.feeJumpInitialTab,
@@ -232,6 +234,7 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
     composable(AppRoutes.ROUTE_FEE_REGISTER) {
         val uiState = uiStateState.value
         if (uiState.canViewFees) {
+            RequireModuleDemand(viewModel, ModuleKey.FEES_DETAIL, ModuleKey.SIGNATURE)
             FeeRegisterScreen(
                 uiState = uiState,
                 viewModel = viewModel,
@@ -257,6 +260,7 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
     composable(AppRoutes.ROUTE_CERTIFICATES) {
         val uiState = uiStateState.value
         if (uiState.canViewCertificates) {
+            RequireModuleDemand(viewModel, ModuleKey.CERTIFICATES, ModuleKey.SIGNATURE)
             CertificatesScreen(
                 uiState = uiState,
                 viewModel = viewModel,
@@ -274,6 +278,7 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
     composable(AppRoutes.ROUTE_CASH_BOOK) {
         val uiState = uiStateState.value
         if (uiState.canViewCashBook) {
+            RequireModuleDemand(viewModel, ModuleKey.CASH_BOOK_AUDIT)
             CashBookScreen(
                 uiState = uiState,
                 viewModel = viewModel,
@@ -316,6 +321,7 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
     composable(AppRoutes.ROUTE_STOCK) {
         val uiState = uiStateState.value
         if (uiState.canViewStock) {
+            RequireModuleDemand(viewModel, ModuleKey.STOCK)
             StockScreen(
                 uiState = uiState,
                 viewModel = viewModel,
@@ -331,6 +337,7 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
     composable(AppRoutes.ROUTE_TRANSPORT) {
         val uiState = uiStateState.value
         if (uiState.canViewTransport) {
+            RequireModuleDemand(viewModel, ModuleKey.TRANSPORT_DETAIL, ModuleKey.CASH_BOOK_AUDIT)
             TransportScreen(
                 uiState = uiState,
                 viewModel = viewModel,
@@ -364,6 +371,7 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
     composable(AppRoutes.ROUTE_SALARY) {
         val uiState = uiStateState.value
         if (uiState.canViewSalary) {
+            RequireModuleDemand(viewModel, ModuleKey.SALARY, ModuleKey.SIGNATURE)
             SalaryScreen(
                 uiState = uiState,
                 viewModel = viewModel,
@@ -381,6 +389,7 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
     composable(AppRoutes.ROUTE_SESSION_PROMOTION) {
         val uiState = uiStateState.value
         if (uiState.canViewSessionPromotion) {
+            RequireModuleDemand(viewModel, ModuleKey.SESSION_BACKUP)
             SessionPromotionScreen(
                 uiState = uiState,
                 viewModel = viewModel,
@@ -398,6 +407,7 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
     composable(AppRoutes.ROUTE_BULK_IMPORT) {
         val uiState = uiStateState.value
         if (uiState.canUseBulkStudentImport) {
+            RequireModuleDemand(viewModel, ModuleKey.SESSION_BACKUP)
             BulkStudentImportScreen(
                 uiState = uiState,
                 viewModel = viewModel,
@@ -413,6 +423,7 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
     composable(AppRoutes.ROUTE_BACKUP_EXPORT) {
         val uiState = uiStateState.value
         if (uiState.canUseBackupExport) {
+            RequireModuleDemand(viewModel, ModuleKey.SESSION_BACKUP, ModuleKey.CERTIFICATES, ModuleKey.SALARY)
             BackupExportScreen(
                 uiState = uiState,
                 viewModel = viewModel,
@@ -428,6 +439,7 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
     composable(AppRoutes.ROUTE_GATE_PASS) {
         val uiState = uiStateState.value
         if (uiState.canViewGateModule) {
+            RequireModuleDemand(viewModel, ModuleKey.GATE_VISITOR)
             GateAndVisitorScreen(
                 viewModel = viewModel,
                 onBack = { navController.popBackStack() }

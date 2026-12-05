@@ -203,39 +203,40 @@ fun SchoolViewModel.generateStudentAdmissionFormPdf(
     student: StudentEntity,
     printSignaturesOverride: Boolean? = null
 ) {
-    val state = uiState.value
-    val school = state.schoolById(student.schoolId) ?: state.activeSchool
-    val schoolDocId = state.schoolDocIdByLongId[school.id].orEmpty().ifBlank { state.activeSchoolDocId }
-    val siblingsSummary = if (student.siblingGroupId.isNotBlank()) {
-        state.allStudents.filter {
-            it.id != student.id &&
-                it.schoolId == student.schoolId &&
-                it.siblingGroupId.equals(student.siblingGroupId, ignoreCase = true)
-        }.joinToString(", ") { "${it.name} (${it.className}-${it.section})" }
-    } else {
-        ""
-    }
     val docDate = student.admissionDate.trim().takeIf { it.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) }
         ?: LeaveSubDateUtils.todayIso()
-    val sigSummary = state.resolveDocumentSignaturesForPrint(
-        documentType = SignatureDocumentType.ADMISSION_FORM,
-        documentDateIso = docDate,
-        schoolDocId = schoolDocId,
-        className = student.className,
-        section = student.section,
-        printEnabledOverride = printSignaturesOverride,
-        decodeBitmaps = false
-    )
-    launchDocumentPdfJob(
+    launchSignedDocumentPdfJob(
+        requiredModules = arrayOf(ModuleKey.SIGNATURE),
         title = "Admission Form • ${student.name}",
         sizeLabel = "A4 Portrait",
-        supportsSignatureToggle = true,
-        printSignaturesEnabled = sigSummary.printEnabled,
-        signatureSummaryLine = sigSummary.summaryLine(state.phase10HindiLabels),
         onTogglePrintSignatures = { enabled ->
             generateStudentAdmissionFormPdf(student, printSignaturesOverride = enabled)
+        },
+        resolveSignatureSummary = { state ->
+            val school = state.schoolById(student.schoolId) ?: state.activeSchool
+            val schoolDocId = state.schoolDocIdByLongId[school.id].orEmpty().ifBlank { state.activeSchoolDocId }
+            state.resolveDocumentSignaturesForPrint(
+                documentType = SignatureDocumentType.ADMISSION_FORM,
+                documentDateIso = docDate,
+                schoolDocId = schoolDocId,
+                className = student.className,
+                section = student.section,
+                printEnabledOverride = printSignaturesOverride,
+                decodeBitmaps = false
+            )
         }
-    ) {
+    ) { state ->
+        val school = state.schoolById(student.schoolId) ?: state.activeSchool
+        val schoolDocId = state.schoolDocIdByLongId[school.id].orEmpty().ifBlank { state.activeSchoolDocId }
+        val siblingsSummary = if (student.siblingGroupId.isNotBlank()) {
+            state.allStudents.filter {
+                it.id != student.id &&
+                    it.schoolId == student.schoolId &&
+                    it.siblingGroupId.equals(student.siblingGroupId, ignoreCase = true)
+            }.joinToString(", ") { "${it.name} (${it.className}-${it.section})" }
+        } else {
+            ""
+        }
         val resolvedSigs = state.resolveDocumentSignaturesForPrint(
             documentType = SignatureDocumentType.ADMISSION_FORM,
             documentDateIso = docDate,
@@ -265,27 +266,28 @@ fun SchoolViewModel.generateStudentIdCardsPdf(
         emitMessage("No students selected for ID cards.")
         return
     }
-    val state = uiState.value
-    val school = state.schoolById(students.first().schoolId) ?: state.activeSchool
-    val schoolDocId = state.schoolDocIdByLongId[school.id].orEmpty().ifBlank { state.activeSchoolDocId }
     val today = LeaveSubDateUtils.todayIso()
-    val sigSummary = state.resolveDocumentSignaturesForPrint(
-        documentType = SignatureDocumentType.ID_CARD,
-        documentDateIso = today,
-        schoolDocId = schoolDocId,
-        printEnabledOverride = printSignaturesOverride,
-        decodeBitmaps = false
-    )
-    launchDocumentPdfJob(
+    launchSignedDocumentPdfJob(
+        requiredModules = arrayOf(ModuleKey.SIGNATURE),
         title = "Student ID Cards • $scopeLabel (${students.size})",
         sizeLabel = "A4 Grid (8/page)",
-        supportsSignatureToggle = true,
-        printSignaturesEnabled = sigSummary.printEnabled,
-        signatureSummaryLine = sigSummary.summaryLine(state.phase10HindiLabels),
         onTogglePrintSignatures = { enabled ->
             generateStudentIdCardsPdf(students, scopeLabel, printSignaturesOverride = enabled)
+        },
+        resolveSignatureSummary = { state ->
+            val school = state.schoolById(students.first().schoolId) ?: state.activeSchool
+            val schoolDocId = state.schoolDocIdByLongId[school.id].orEmpty().ifBlank { state.activeSchoolDocId }
+            state.resolveDocumentSignaturesForPrint(
+                documentType = SignatureDocumentType.ID_CARD,
+                documentDateIso = today,
+                schoolDocId = schoolDocId,
+                printEnabledOverride = printSignaturesOverride,
+                decodeBitmaps = false
+            )
         }
-    ) {
+    ) { state ->
+        val school = state.schoolById(students.first().schoolId) ?: state.activeSchool
+        val schoolDocId = state.schoolDocIdByLongId[school.id].orEmpty().ifBlank { state.activeSchoolDocId }
         val resolvedSigs = state.resolveDocumentSignaturesForPrint(
             documentType = SignatureDocumentType.ID_CARD,
             documentDateIso = today,
@@ -635,29 +637,29 @@ fun SchoolViewModel.generateFeeReceiptPdfPreview(
     receipt: FeeReceiptRecord,
     printSignaturesOverride: Boolean? = null
 ) {
-    val state = uiState.value
-    val schoolDocId = receipt.schoolId.ifBlank { state.activeSchoolDocId }
-    val school = state.schoolRecordsByDocId[schoolDocId]?.toSchoolEntity() ?: state.activeSchool
     val docDate = receipt.receiptDateIso.ifBlank { LeaveSubDateUtils.todayIso() }
-    val sigSummary = state.resolveDocumentSignaturesForPrint(
-        documentType = SignatureDocumentType.FEE_RECEIPT,
-        documentDateIso = docDate,
-        schoolDocId = schoolDocId,
-        className = receipt.className,
-        section = receipt.section,
-        printEnabledOverride = printSignaturesOverride,
-        decodeBitmaps = false
-    )
-    launchDocumentPdfJob(
+    launchSignedDocumentPdfJob(
+        requiredModules = arrayOf(ModuleKey.SIGNATURE),
         title = "Fee Receipt • ${receipt.receiptNumber}",
         sizeLabel = "A5 Portrait",
-        supportsSignatureToggle = true,
-        printSignaturesEnabled = sigSummary.printEnabled,
-        signatureSummaryLine = sigSummary.summaryLine(state.phase10HindiLabels),
         onTogglePrintSignatures = { enabled ->
             generateFeeReceiptPdfPreview(receipt, printSignaturesOverride = enabled)
+        },
+        resolveSignatureSummary = { state ->
+            val schoolDocId = receipt.schoolId.ifBlank { state.activeSchoolDocId }
+            state.resolveDocumentSignaturesForPrint(
+                documentType = SignatureDocumentType.FEE_RECEIPT,
+                documentDateIso = docDate,
+                schoolDocId = schoolDocId,
+                className = receipt.className,
+                section = receipt.section,
+                printEnabledOverride = printSignaturesOverride,
+                decodeBitmaps = false
+            )
         }
-    ) {
+    ) { state ->
+        val schoolDocId = receipt.schoolId.ifBlank { state.activeSchoolDocId }
+        val school = state.schoolRecordsByDocId[schoolDocId]?.toSchoolEntity() ?: state.activeSchool
         val resolvedSigs = state.resolveDocumentSignaturesForPrint(
             documentType = SignatureDocumentType.FEE_RECEIPT,
             documentDateIso = docDate,
@@ -1042,6 +1044,64 @@ internal fun SchoolViewModel.launchDocumentPdfJob(
                 isGenerating = false,
                 error = err.message ?: "Failed to generate PDF"
             )
+        }
+    }
+}
+
+internal fun SchoolViewModel.launchSignedDocumentPdfJob(
+    requiredModules: Array<ModuleKey>,
+    title: String,
+    sizeLabel: String,
+    onTogglePrintSignatures: ((Boolean) -> Unit)? = null,
+    resolveSignatureSummary: (SchoolUiState) -> com.example.domain.ResolvedDocumentSignatures,
+    generator: (SchoolUiState) -> File
+) {
+    val initialState = uiState.value
+    val initialSigSummary = resolveSignatureSummary(initialState)
+    _timetablePdfState.value = TimetablePdfPreviewState(
+        isGenerating = true,
+        title = title,
+        statusLabel = "Generating $sizeLabel PDF…",
+        isLandscape = false,
+        supportsSignatureToggle = true,
+        printSignaturesEnabled = initialSigSummary.printEnabled,
+        signatureSummaryLine = initialSigSummary.summaryLine(initialState.phase10HindiLabels),
+        onTogglePrintSignatures = onTogglePrintSignatures
+    )
+    viewModelScope.launch {
+        withModuleDemandAndReady(*requiredModules) {
+            val freshState = uiState.value
+            val sigSummary = resolveSignatureSummary(freshState)
+            val summaryLine = sigSummary.summaryLine(freshState.phase10HindiLabels)
+            _timetablePdfState.value = _timetablePdfState.value.copy(
+                printSignaturesEnabled = sigSummary.printEnabled,
+                signatureSummaryLine = summaryLine
+            )
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    val file = generator(freshState)
+                    val totalPages = PdfExportHelper.countPdfPages(file)
+                    val preview = PdfExportHelper.renderPdfPages(file, maxPagesToPreview = 10)
+                    Triple(file, totalPages, preview)
+                }
+            }.onSuccess { (file, totalPages, preview) ->
+                _timetablePdfState.value = _timetablePdfState.value.copy(
+                    isGenerating = false,
+                    statusLabel = "Ready ($totalPages page(s), $sizeLabel)",
+                    generatedFile = file,
+                    totalPages = totalPages,
+                    previewPages = preview,
+                    supportsSignatureToggle = true,
+                    printSignaturesEnabled = sigSummary.printEnabled,
+                    signatureSummaryLine = summaryLine,
+                    onTogglePrintSignatures = onTogglePrintSignatures
+                )
+            }.onFailure { err ->
+                _timetablePdfState.value = _timetablePdfState.value.copy(
+                    isGenerating = false,
+                    error = err.message ?: "Failed to generate PDF"
+                )
+            }
         }
     }
 }

@@ -156,7 +156,8 @@ class SalaryRepository(
 
     fun observeSalaryData(
         orgId: String,
-        member: MemberAccessProfile?
+        member: MemberAccessProfile?,
+        includeFullSalaryModule: Boolean = true
     ): Flow<CloudSalarySnapshot> {
         if (orgId.isBlank() || member == null || !OrgAccessEvaluator.isActive(member)) {
             return flowOf(CloudSalarySnapshot())
@@ -167,7 +168,9 @@ class SalaryRepository(
         val coreSalaryFlow: Flow<CoreSalaryBundle> = if (!canViewSalary) {
             flowOf(CoreSalaryBundle())
         } else {
-            val rulesFlow: Flow<SalaryRepoSlice<List<SalaryRuleConfig>>> =
+            val rulesFlow: Flow<SalaryRepoSlice<List<SalaryRuleConfig>>> = if (!includeFullSalaryModule) {
+                flowOf(SalaryRepoSlice(emptyList()))
+            } else {
                 orgDoc(orgId).collection("salaryRuleConfigs")
                     .snapshots(MetadataChanges.INCLUDE)
                     .map { snap ->
@@ -185,8 +188,11 @@ class SalaryRepository(
                         if (e is CancellationException) throw e
                         emit(SalaryRepoSlice(emptyList()))
                     }
+            }
 
-            val profilesFlow: Flow<SalaryRepoSlice<List<StaffSalaryProfileRecord>>> =
+            val profilesFlow: Flow<SalaryRepoSlice<List<StaffSalaryProfileRecord>>> = if (!includeFullSalaryModule) {
+                flowOf(SalaryRepoSlice(emptyList()))
+            } else {
                 orgDoc(orgId).collection("staffSalaryProfiles")
                     .snapshots(MetadataChanges.INCLUDE)
                     .map { snap ->
@@ -204,6 +210,7 @@ class SalaryRepository(
                         if (e is CancellationException) throw e
                         emit(SalaryRepoSlice(emptyList()))
                     }
+            }
 
             val monthlyFlow: Flow<SalaryRepoSlice<List<SalaryMonthlyRecord>>> =
                 orgDoc(orgId).collection("salaryMonthlyRecords")
@@ -224,7 +231,9 @@ class SalaryRepository(
                         emit(SalaryRepoSlice(emptyList()))
                     }
 
-            val advancesFlow: Flow<SalaryRepoSlice<List<StaffSalaryAdvanceRecord>>> =
+            val advancesFlow: Flow<SalaryRepoSlice<List<StaffSalaryAdvanceRecord>>> = if (!includeFullSalaryModule) {
+                flowOf(SalaryRepoSlice(emptyList()))
+            } else {
                 orgDoc(orgId).collection("staffSalaryAdvances")
                     .snapshots(MetadataChanges.INCLUDE)
                     .map { snap ->
@@ -242,8 +251,11 @@ class SalaryRepository(
                         if (e is CancellationException) throw e
                         emit(SalaryRepoSlice(emptyList()))
                     }
+            }
 
-            val locksFlow: Flow<SalaryRepoSlice<List<SalaryMonthLockRecord>>> =
+            val locksFlow: Flow<SalaryRepoSlice<List<SalaryMonthLockRecord>>> = if (!includeFullSalaryModule) {
+                flowOf(SalaryRepoSlice(emptyList()))
+            } else {
                 orgDoc(orgId).collection("salaryMonthLocks")
                     .snapshots(MetadataChanges.INCLUDE)
                     .map { snap ->
@@ -261,8 +273,11 @@ class SalaryRepository(
                         if (e is CancellationException) throw e
                         emit(SalaryRepoSlice(emptyList()))
                     }
+            }
 
-            val auditFlow: Flow<SalaryRepoSlice<List<SalaryAuditLogRecord>>> =
+            val auditFlow: Flow<SalaryRepoSlice<List<SalaryAuditLogRecord>>> = if (!includeFullSalaryModule) {
+                flowOf(SalaryRepoSlice(emptyList()))
+            } else {
                 orgDoc(orgId).collection("salaryAuditLogs")
                     .snapshots(MetadataChanges.INCLUDE)
                     .map { snap ->
@@ -280,6 +295,7 @@ class SalaryRepository(
                         if (e is CancellationException) throw e
                         emit(SalaryRepoSlice(emptyList()))
                     }
+            }
 
             val firstThree = combine(rulesFlow, profilesFlow, monthlyFlow) { r, p, m ->
                 Triple(r, p, m)
@@ -300,7 +316,7 @@ class SalaryRepository(
         }
 
         // Cross-module read-only slices for Teacher Attendance when viewer has `salary` view
-        val sharedAttendanceFlow: Flow<SalarySharedAttendanceBundle> = if (!canViewSalary) {
+        val sharedAttendanceFlow: Flow<SalarySharedAttendanceBundle> = if (!canViewSalary || !includeFullSalaryModule) {
             flowOf(SalarySharedAttendanceBundle())
         } else {
             val teachersFlow: Flow<SalaryRepoSlice<List<TeacherProfile>>> =
