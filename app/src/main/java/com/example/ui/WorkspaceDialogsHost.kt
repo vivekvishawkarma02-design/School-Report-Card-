@@ -1,0 +1,82 @@
+package com.example.ui
+
+import androidx.compose.runtime.Composable
+import com.example.data.cloud.LocalMigrationSummary
+import com.example.data.cloud.MigrationProgress
+
+@Composable
+internal fun WorkspaceDialogsHost(
+    uiState: SchoolUiState,
+    viewModel: SchoolViewModel,
+    navState: WorkspaceNavState,
+    localMigrationSummary: LocalMigrationSummary,
+    migrationProgress: MigrationProgress,
+    deleteOrgBackupExported: Boolean,
+    deleteOrgState: DeleteOrgUiState,
+    onDismissAutoMigrationPrompt: () -> Unit,
+    onSwitchOrganisation: (String?) -> Unit
+) {
+    if (navState.showMigrationDialog && localMigrationSummary.hasDataToUpload) {
+        LocalDataMigrationDialog(
+            orgName = uiState.activeOrg?.name.orEmpty(),
+            summary = localMigrationSummary,
+            progress = migrationProgress,
+            onStartUpload = viewModel::uploadLocalRoomDataToCloud,
+            onDismiss = {
+                navState.showMigrationDialog = false
+                onDismissAutoMigrationPrompt()
+            }
+        )
+    }
+
+    val activeOrg = uiState.activeOrg
+    if (navState.showDeleteOrgDialog && activeOrg != null) {
+        val org = activeOrg
+        val triggerDelete: (String) -> Unit = { typedCode ->
+            viewModel.deleteOrganisation(typedCode) {
+                navState.showDeleteOrgDialog = false
+                onSwitchOrganisation(
+                    if (uiState.phase10HindiLabels) "संस्थान '${org.name}' हमेशा के लिए डिलीट हो गया।"
+                    else "Deleted organisation '${org.name}'."
+                )
+            }
+        }
+        DeleteOrganisationDialog(
+            orgName = org.name,
+            orgCode = org.code,
+            backupExported = deleteOrgBackupExported,
+            suggestedBackupFileName = viewModel.suggestedBackupFileName(allSchools = true),
+            onExportBackupToUri = { uri -> viewModel.exportBackupToUri(uri, allSchools = true) },
+            onConfirmDelete = triggerDelete,
+            onDismiss = {
+                viewModel.clearDeleteOrgError()
+                navState.showDeleteOrgDialog = false
+            },
+            isOwner = uiState.isOwner,
+            deleteState = deleteOrgState,
+            isHindi = uiState.phase10HindiLabels,
+            onRetryDelete = triggerDelete
+        )
+    }
+
+    if (navState.showSyncDetailDialog) {
+        SyncStatusDetailDialog(
+            syncUiState = uiState.syncUiState,
+            onRetrySync = viewModel::retrySync,
+            onClearError = viewModel::clearSyncError,
+            onDismiss = { navState.showSyncDetailDialog = false },
+            isHindi = uiState.phase10HindiLabels
+        )
+    }
+
+    if (navState.showConflictHistoryDialog) {
+        StudentMarksHistoryDialog(
+            title = "${uiState.activeSchool.name} — Marks Edit Log",
+            logs = uiState.markEditLogs,
+            conflicts = uiState.markConflicts,
+            deletedUserUids = uiState.deletedUserUids,
+            entityLookup = rememberEntityLookup(uiState),
+            onDismiss = { navState.showConflictHistoryDialog = false }
+        )
+    }
+}

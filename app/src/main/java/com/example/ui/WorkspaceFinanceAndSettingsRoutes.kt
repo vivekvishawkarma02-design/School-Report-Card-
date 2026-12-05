@@ -1,0 +1,441 @@
+package com.example.ui
+
+import android.app.Activity
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import com.example.data.cloud.LocalMigrationSummary
+import com.example.domain.FeeMessageType
+import com.example.domain.PlayBillingUiSnapshot
+
+internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
+    viewModel: SchoolViewModel,
+    navState: WorkspaceNavState,
+    uiStateState: State<SchoolUiState>,
+    workspaceAdsUiStateState: State<AdsUiState>,
+    workspaceBillingStateState: State<PlayBillingUiSnapshot>,
+    workspaceActivity: Activity?,
+    localMigrationSummary: LocalMigrationSummary,
+    onSwitchOrganisation: (String?) -> Unit,
+    onSignOut: () -> Unit,
+    onOpenLegalDoc: (LegalDocType) -> Unit,
+    onDeleteAccountClick: () -> Unit
+) {
+    val navController = navState.navController
+
+    composable(AppRoutes.ROUTE_MEMBERS) {
+        val uiState = uiStateState.value
+        if (AppNavigationRegistry.canAccessRoute(AppRoutes.ROUTE_MEMBERS, uiState)) {
+            MembersScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_SETTINGS) {
+        val uiState = uiStateState.value
+        SettingsScreen(
+            uiState = uiState,
+            viewModel = viewModel,
+            focusBackupSection = navState.focusBackupSection,
+            onBackupFocusConsumed = { navState.focusBackupSection = false },
+            onOpenGroup = { group ->
+                navState.navigateSectionChild(group.route, uiState)
+            },
+            onExecuteJumpAction = { action ->
+                navState.executeSettingsJumpAction(action, uiState)
+            },
+            onManageSchools = { navState.openSchoolsScreen(uiState) },
+            localMigrationSummary = localMigrationSummary,
+            onOpenLocalMigration = {
+                viewModel.resetMigrationProgress()
+                navState.showMigrationDialog = true
+            },
+            onSwitchOrganisation = { onSwitchOrganisation(null) },
+            onLeaveOrganisation = {
+                viewModel.leaveOrganisation { onSwitchOrganisation("Left organisation.") }
+            },
+            onDeleteOrganisationClick = {
+                viewModel.resetDeleteOrgBackupFlag()
+                navState.showDeleteOrgDialog = true
+            },
+            onOpenLegalDoc = onOpenLegalDoc,
+            onOpenSubscriptionScreen = {
+                navState.navigateSectionChild(AppRoutes.ROUTE_SCHOOL_SUBSCRIPTION, uiState)
+            },
+            onOpenZipBackupExport = {
+                if (uiState.canUseBackupExport) {
+                    navState.navigateSectionChild(AppRoutes.ROUTE_BACKUP_EXPORT, uiState)
+                }
+            },
+            onSignOut = onSignOut,
+            onDeleteAccountClick = onDeleteAccountClick,
+            onBack = { navController.popBackStack() }
+        )
+    }
+
+    SettingsGroupId.entries.forEach { settingsGroup ->
+        composable(settingsGroup.route) {
+            val uiState = uiStateState.value
+            if (AppNavigationRegistry.canAccessRoute(settingsGroup.route, uiState)) {
+                SettingsGroupDetailScreen(
+                    group = settingsGroup,
+                    uiState = uiState,
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                    onExecuteAction = { action ->
+                        navState.executeSettingsJumpAction(action, uiState)
+                    },
+                    onManageSchools = { navState.openSchoolsScreen(uiState) },
+                    initialOpenSignaturesAndSeal = settingsGroup == SettingsGroupId.SCHOOL_PROFILE && navState.schoolProfileOpenSignaturesJump,
+                    onInitialSignaturesConsumed = { navState.schoolProfileOpenSignaturesJump = false },
+                    localMigrationSummary = localMigrationSummary,
+                    onOpenLocalMigration = {
+                        viewModel.resetMigrationProgress()
+                        navState.showMigrationDialog = true
+                    },
+                    onSwitchOrganisation = { onSwitchOrganisation(null) },
+                    onLeaveOrganisation = {
+                        viewModel.leaveOrganisation { onSwitchOrganisation("Left organisation.") }
+                    },
+                    onDeleteOrganisationClick = {
+                        viewModel.resetDeleteOrgBackupFlag()
+                        navState.showDeleteOrgDialog = true
+                    },
+                    onOpenLegalDoc = onOpenLegalDoc,
+                    onOpenSubscriptionScreen = {
+                        navState.navigateSectionChild(AppRoutes.ROUTE_SCHOOL_SUBSCRIPTION, uiState)
+                    },
+                    onOpenZipBackupExport = {
+                        if (uiState.canUseBackupExport) {
+                            navState.navigateSectionChild(AppRoutes.ROUTE_BACKUP_EXPORT, uiState)
+                        }
+                    },
+                    onSignOut = onSignOut,
+                    onDeleteAccountClick = onDeleteAccountClick
+                )
+            } else {
+                LaunchedEffect(Unit) {
+                    navController.popBackStack()
+                }
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_SCHOOL_SUBSCRIPTION) {
+        val uiState = uiStateState.value
+        val workspaceAdsUiState = workspaceAdsUiStateState.value
+        val workspaceBillingState = workspaceBillingStateState.value
+        SchoolSubscriptionScreen(
+            orgName = uiState.activeOrg?.name.orEmpty(),
+            isOwner = uiState.isOwner,
+            isHindi = uiState.phase10HindiLabels,
+            isOnline = uiState.isOnline,
+            subscription = workspaceAdsUiState.effectiveSubscription,
+            billingState = workspaceBillingState,
+            onRefreshOffers = viewModel::refreshSubscriptionOffers,
+            onSubscribePlan = { offer ->
+                viewModel.startOwnerSubscriptionPurchase(workspaceActivity, offer)
+            },
+            onRestorePurchase = viewModel::restoreOwnerPurchases,
+            onOpenPrivacyAndTerms = { onOpenLegalDoc(LegalDocType.PRIVACY_POLICY) },
+            onToggleLanguage = viewModel::toggleHindiLabels,
+            onBack = { navController.popBackStack() }
+        )
+    }
+
+    composable(AppRoutes.ROUTE_SCHOOLS) {
+        val uiState = uiStateState.value
+        if (AppNavigationRegistry.canAccessRoute(AppRoutes.ROUTE_SCHOOLS, uiState)) {
+            SchoolsScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_TEACHER_PROFILE) {
+        val uiState = uiStateState.value
+        val member = uiState.currentMember
+        if (member != null && AppNavigationRegistry.canAccessRoute(AppRoutes.ROUTE_TEACHER_PROFILE, uiState)) {
+            TeacherProfileOnboardingScreen(
+                orgName = uiState.activeOrg?.name.orEmpty(),
+                member = member,
+                availableClasses = uiState.schoolClasses.map { it.name }.distinct(),
+                availableSubjects = uiState.subjects.map { it.name }.distinct(),
+                onSaveProfile = { name, mobile, photo, subjects, classes ->
+                    viewModel.completeTeacherProfile(name, mobile, photo, subjects, classes) {
+                        navController.popBackStack()
+                    }
+                },
+                onSwitchOrg = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_FEE_MANAGEMENT) {
+        val uiState = uiStateState.value
+        if (uiState.canViewFees) {
+            FeeManagementScreen(
+                viewModel = viewModel,
+                initialTab = navState.feeJumpInitialTab,
+                preselectedStudent = navState.feeJumpPreselectedStudent,
+                initialQueueMessageType = navState.feeJumpQueueMessageType,
+                initialQueueMonthFilter = navState.feeJumpQueueMonthFilter,
+                initialQueueRouteIdFilter = navState.feeJumpQueueRouteId,
+                initialOpenTemplatesDialog = navState.feeOpenTemplatesJump,
+                initialReportsSubView = navState.feeJumpReportsSubView,
+                onQueueJumpConsumed = {
+                    navState.feeJumpQueueMessageType = null
+                    navState.feeJumpQueueMonthFilter = null
+                    navState.feeJumpQueueRouteId = null
+                    navState.feeOpenTemplatesJump = false
+                    navState.feeJumpReportsSubView = null
+                },
+                onOpenStudentRegister = {
+                    navState.navigateSectionChild(AppRoutes.ROUTE_STUDENT_REGISTER, uiState)
+                },
+                onOpenTransport = {
+                    if (uiState.canViewTransport) {
+                        navState.transportJumpTab = 0
+                        navController.navigate(AppRoutes.ROUTE_TRANSPORT) { launchSingleTop = true }
+                    }
+                },
+                onOpenStudentProfile = { student ->
+                    navState.openStudentProfile(student, uiState, viewModel)
+                },
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_FEE_REGISTER) {
+        val uiState = uiStateState.value
+        if (uiState.canViewFees) {
+            FeeRegisterScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                initialDatePreset = navState.feeRegisterJumpDatePreset,
+                initialStudentIdFilter = navState.feeRegisterJumpStudentId,
+                initialStudentLabel = navState.feeRegisterJumpStudentLabel,
+                initialSearchQuery = navState.feeRegisterJumpSearchQuery,
+                onInitialFilterConsumed = {
+                    navState.feeRegisterJumpDatePreset = null
+                    navState.feeRegisterJumpStudentId = null
+                    navState.feeRegisterJumpStudentLabel = null
+                    navState.feeRegisterJumpSearchQuery = null
+                },
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_CERTIFICATES) {
+        val uiState = uiStateState.value
+        if (uiState.canViewCertificates) {
+            CertificatesScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                initialStudentId = navState.certificateJumpStudentId,
+                onInitialStudentConsumed = { navState.certificateJumpStudentId = null },
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_CASH_BOOK) {
+        val uiState = uiStateState.value
+        if (uiState.canViewCashBook) {
+            CashBookScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                initialTabIndex = navState.cashBookJumpTab,
+                initialDateIso = navState.cashBookJumpDateIso,
+                onInitialJumpConsumed = {
+                    navState.cashBookJumpTab = null
+                    navState.cashBookJumpDateIso = null
+                },
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_ENQUIRY) {
+        val uiState = uiStateState.value
+        if (uiState.canViewEnquiry) {
+            EnquiryScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                initialOpenSettingsDialog = navState.enquiryOpenSettingsJump,
+                initialOpenAddEnquiryDialog = navState.enquiryOpenAddJump,
+                onInitialJumpConsumed = {
+                    navState.enquiryOpenSettingsJump = false
+                    navState.enquiryOpenAddJump = false
+                },
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_STOCK) {
+        val uiState = uiStateState.value
+        if (uiState.canViewStock) {
+            StockScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_TRANSPORT) {
+        val uiState = uiStateState.value
+        if (uiState.canViewTransport) {
+            TransportScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                initialTab = navState.transportJumpTab,
+                initialOpenCategoriesDialog = navState.transportOpenCategoriesJump,
+                onJumpConsumed = {
+                    navState.transportJumpTab = null
+                    navState.transportOpenCategoriesJump = false
+                },
+                onOpenSendQueueForTransportDues = { monthCode, routeId ->
+                    if (uiState.canViewFees) {
+                        navState.feeJumpInitialTab = 3
+                        navState.feeJumpQueueMessageType = FeeMessageType.TRANSPORT_DUE_REMINDER
+                        navState.feeJumpQueueMonthFilter = monthCode
+                        navState.feeJumpQueueRouteId = routeId
+                        navController.navigate(AppRoutes.ROUTE_FEE_MANAGEMENT) { launchSingleTop = true }
+                    }
+                },
+                onOpenStudentProfile = { student ->
+                    navState.openStudentProfile(student, uiState, viewModel)
+                },
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_SALARY) {
+        val uiState = uiStateState.value
+        if (uiState.canViewSalary) {
+            SalaryScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                initialTabIndex = navState.salaryJumpTab,
+                onInitialJumpConsumed = { navState.salaryJumpTab = null },
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_SESSION_PROMOTION) {
+        val uiState = uiStateState.value
+        if (uiState.canViewSessionPromotion) {
+            SessionPromotionScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                initialTabIndex = navState.promotionJumpTab,
+                onInitialJumpConsumed = { navState.promotionJumpTab = null },
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_BULK_IMPORT) {
+        val uiState = uiStateState.value
+        if (uiState.canUseBulkStudentImport) {
+            BulkStudentImportScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_BACKUP_EXPORT) {
+        val uiState = uiStateState.value
+        if (uiState.canUseBackupExport) {
+            BackupExportScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_GATE_PASS) {
+        val uiState = uiStateState.value
+        if (uiState.canViewGateModule) {
+            GateAndVisitorScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+}

@@ -1,0 +1,680 @@
+package com.example.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.FactCheck
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.data.StudentEntity
+import com.example.domain.AppModule
+import com.example.domain.CoScholasticArea
+import com.example.domain.EntityLookup
+import com.example.domain.ExamType
+import com.example.domain.ReportCalculations
+import com.example.domain.ResultStatus
+import com.example.domain.StudentAttendanceStatus
+import com.example.domain.StudentRangeAttendanceSummaryRow
+import com.example.domain.StudentRegisterEngine
+import com.example.ui.designsystem.GlassButton
+import com.example.ui.designsystem.GlassButtonVariant
+import com.example.ui.designsystem.GlassCard
+import com.example.ui.designsystem.SectionHeader
+import com.example.ui.theme.AppTheme
+
+// =============================================================================
+// TAB 1: OVERVIEW (Details, Guardian, Siblings, Authorised Pickups, Edit, PDFs)
+// =============================================================================
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun StudentProfileOverviewTab(
+    student: StudentEntity,
+    stuDocKey: String,
+    schoolDocId: String,
+    schoolStudents: List<StudentEntity>,
+    entityLookup: EntityLookup,
+    uiState: SchoolUiState,
+    viewModel: SchoolViewModel?,
+    isHindi: Boolean,
+    onEditStudent: () -> Unit
+) {
+    val siblings = remember(student, schoolStudents) {
+        StudentRegisterEngine.findSiblingsForStudent(student, schoolStudents)
+    }
+    val authorizedPickups = remember(student, stuDocKey, schoolDocId, uiState.authorizedPickups) {
+        uiState.authorizedPickups.filter { p ->
+            p.schoolId == schoolDocId && (
+                p.studentId == stuDocKey ||
+                    p.studentId == student.id.toString() ||
+                    (student.admNo.isNotBlank() && p.studentAdmNo.equals(student.admNo, ignoreCase = true))
+                )
+        }
+    }
+    var showAllSiblings by rememberSaveable { mutableStateOf(false) }
+    var showAllPickups by rememberSaveable { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(12.dp)
+            .testTag("profile_overview_tab_content"),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // Primary action buttons: Edit Student (if canEditStudentRegister) + PDF actions
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (uiState.canEditStudentRegister) {
+                GlassButton(
+                    text = if (isHindi) "छात्र संपादित करें" else "Edit student",
+                    onClick = onEditStudent,
+                    leadingIcon = Icons.Default.Edit,
+                    variant = GlassButtonVariant.Primary,
+                    modifier = Modifier.testTag("profile_edit_student_btn")
+                )
+            }
+            if (uiState.canViewStudentRegister || uiState.canView(AppModule.STUDENTS)) {
+                GlassButton(
+                    text = if (isHindi) "प्रवेश फॉर्म PDF" else "Admission Form PDF",
+                    onClick = { viewModel?.generateStudentAdmissionFormPdf(student) },
+                    leadingIcon = Icons.Default.Description,
+                    variant = GlassButtonVariant.Secondary,
+                    modifier = Modifier.testTag("profile_admission_pdf_btn")
+                )
+                GlassButton(
+                    text = if (isHindi) "आईडी कार्ड PDF" else "ID Card PDF",
+                    onClick = { viewModel?.generateStudentIdCardsPdf(listOf(student), student.name) },
+                    leadingIcon = Icons.Default.Badge,
+                    variant = GlassButtonVariant.Secondary,
+                    modifier = Modifier.testTag("profile_id_card_pdf_btn")
+                )
+            }
+        }
+
+        // Student & Guardian Details Card
+        GlassCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("profile_overview_details_card")
+        ) {
+            SectionHeader(
+                title = if (isHindi) "छात्र व अभिभावक विवरण" else "Student & Guardian Details"
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            ProfileKeyValueRow(
+                label = if (isHindi) "प्रवेश संख्या (Admission No.)" else "Admission No.",
+                value = student.admNo.ifBlank { "—" }
+            )
+            val resolvedClass = entityLookup.resolveClassForStudent(student)
+            ProfileKeyValueRow(
+                label = if (isHindi) "कक्षा व सेक्शन" else "Class & Section",
+                value = "${resolvedClass.classSectionCompact} (Roll ${student.rollNo})"
+            )
+            ProfileKeyValueRow(
+                label = if (isHindi) "सत्र (Session)" else "Academic Session",
+                value = student.session
+            )
+            ProfileKeyValueRow(
+                label = if (isHindi) "जन्म तिथि (DOB)" else "Date of Birth",
+                value = student.dob.ifBlank { "—" }
+            )
+            ProfileKeyValueRow(
+                label = if (isHindi) "पिता का नाम" else "Father's Name",
+                value = student.fatherName.ifBlank { "—" }
+            )
+            ProfileKeyValueRow(
+                label = if (isHindi) "माता का नाम" else "Mother's Name",
+                value = student.motherName.ifBlank { "—" }
+            )
+            ProfileKeyValueRow(
+                label = if (isHindi) "मोबाइल नंबर" else "Primary Mobile",
+                value = student.mobile.ifBlank { "—" }
+            )
+            if (student.secondMobile.isNotBlank()) {
+                ProfileKeyValueRow(
+                    label = if (isHindi) "दूसरा मोबाइल" else "Second Mobile",
+                    value = student.secondMobile
+                )
+            }
+            ProfileKeyValueRow(
+                label = if (isHindi) "पता (Address)" else "Address",
+                value = student.address.ifBlank { "—" }
+            )
+            ProfileKeyValueRow(
+                label = if (isHindi) "प्रवेश तिथि" else "Admission Date",
+                value = student.admissionDate.ifBlank { "—" }
+            )
+            if (student.previousSchool.isNotBlank()) {
+                ProfileKeyValueRow(
+                    label = if (isHindi) "पिछला स्कूल" else "Previous School",
+                    value = student.previousSchool
+                )
+            }
+            if (!student.isActiveStatus) {
+                ProfileKeyValueRow(
+                    label = if (isHindi) "छोड़ने की तिथि / कारण" else "Left Date / Reason",
+                    value = "${student.leftDate.ifBlank { "—" }} • ${student.leftReason.ifBlank { "—" }}"
+                )
+            }
+        }
+
+        // Siblings Card
+        GlassCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("profile_overview_siblings_card")
+        ) {
+            SectionHeader(
+                title = if (isHindi) "भाई-बहन (${siblings.size})" else "Siblings (${siblings.size})"
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            if (siblings.isEmpty()) {
+                Text(
+                    text = if (isHindi) "इस सत्र में कोई भाई-बहन लिंक नहीं है।" else "No linked siblings found in this session.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                val visibleSiblings = if (showAllSiblings) siblings else siblings.take(5)
+                visibleSiblings.forEach { sib ->
+                    val sibClass = entityLookup.resolveClassForStudent(sib)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = sib.name,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "Class ${sibClass.classSectionCompact} • Roll ${sib.rollNo} • Adm ${sib.admNo.ifBlank { "—" }}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+                if (siblings.size > 5) {
+                    GlassButton(
+                        text = if (showAllSiblings) {
+                            if (isHindi) "कम दिखाएँ" else "Show less"
+                        } else {
+                            if (isHindi) "सभी देखें (${siblings.size})" else "See all (${siblings.size})"
+                        },
+                        onClick = { showAllSiblings = !showAllSiblings },
+                        variant = GlassButtonVariant.Text,
+                        modifier = Modifier.testTag("profile_siblings_see_all_btn")
+                    )
+                }
+            }
+        }
+
+        // Authorised Pickups Card
+        GlassCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("profile_overview_pickups_card")
+        ) {
+            SectionHeader(
+                title = if (isHindi) "अधिकृत पिकअप व्यक्ति (${authorizedPickups.size})" else "Authorised Pickups (${authorizedPickups.size})"
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            if (authorizedPickups.isEmpty()) {
+                Text(
+                    text = if (isHindi) "कोई अधिकृत पिकअप व्यक्ति दर्ज नहीं है।" else "No authorised pickup persons added yet.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                val visiblePickups = if (showAllPickups) authorizedPickups else authorizedPickups.take(5)
+                visiblePickups.forEach { pickup ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "${pickup.personName} (${pickup.relation})",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            if (pickup.mobile.isNotBlank()) {
+                                Text(
+                                    text = pickup.mobile,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+                if (authorizedPickups.size > 5) {
+                    GlassButton(
+                        text = if (showAllPickups) {
+                            if (isHindi) "कम दिखाएँ" else "Show less"
+                        } else {
+                            if (isHindi) "सभी देखें (${authorizedPickups.size})" else "See all (${authorizedPickups.size})"
+                        },
+                        onClick = { showAllPickups = !showAllPickups },
+                        variant = GlassButtonVariant.Text,
+                        modifier = Modifier.testTag("profile_pickups_see_all_btn")
+                    )
+                }
+            }
+        }
+    }
+}
+
+// =============================================================================
+// TAB 3: ATTENDANCE (Current Month, Term Summary, Last 5 Daily Entries)
+// =============================================================================
+@Composable
+internal fun StudentProfileAttendanceTab(
+    student: StudentEntity,
+    stuDocKey: String,
+    schoolDocId: String,
+    currentMonthSummary: StudentRangeAttendanceSummaryRow?,
+    currentMonthMarkedDays: Int,
+    uiState: SchoolUiState,
+    isHindi: Boolean,
+    onOpenAttendanceSheet: () -> Unit
+) {
+    val appColors = AppTheme.colors
+    val term1Comp = remember(student.id, uiState.studentAttendanceSheets, uiState.schoolCalendars, uiState.allTermInfos) {
+        uiState.computeStudentTermAttendance(student.id, 1)
+    }
+    val term2Comp = remember(student.id, uiState.studentAttendanceSheets, uiState.schoolCalendars, uiState.allTermInfos) {
+        uiState.computeStudentTermAttendance(student.id, 2)
+    }
+    val term1Eff = remember(student.id, term1Comp, uiState.allTermInfos) {
+        uiState.effectiveTermAttendanceForStudent(student.id, 1)
+    }
+    val term2Eff = remember(student.id, term2Comp, uiState.allTermInfos) {
+        uiState.effectiveTermAttendanceForStudent(student.id, 2)
+    }
+
+    val dailyHistory = remember(stuDocKey, student, schoolDocId, uiState.studentAttendanceSheets) {
+        uiState.studentAttendanceSheets
+            .filter { sheet ->
+                sheet.schoolId == schoolDocId &&
+                    sheet.session.equals(student.session, ignoreCase = true) &&
+                    sheet.className.equals(student.className, ignoreCase = true) &&
+                    sheet.section.equals(student.section.ifBlank { "A" }, ignoreCase = true)
+            }
+            .mapNotNull { sheet ->
+                val entry = sheet.entries[stuDocKey] ?: sheet.entries[student.id.toString()]
+                if (entry != null) sheet.date to entry else null
+            }
+            .sortedByDescending { it.first }
+    }
+
+    var showAllDailyEntries by rememberSaveable { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(12.dp)
+            .testTag("profile_attendance_tab_content"),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        GlassButton(
+            text = if (isHindi) "उपस्थिति रजिस्टर खोलें" else "Open Attendance Sheet",
+            onClick = onOpenAttendanceSheet,
+            leadingIcon = Icons.Default.FactCheck,
+            variant = GlassButtonVariant.Primary,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("profile_open_attendance_btn")
+        )
+
+        // Current Month Summary Card
+        GlassCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("profile_attendance_month_card")
+        ) {
+            SectionHeader(
+                title = if (isHindi) "इस माह की उपस्थिति" else "This Month Summary"
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            if (currentMonthSummary == null || currentMonthMarkedDays == 0) {
+                Text(
+                    text = if (isHindi) "इस माह में अभी कोई दैनिक उपस्थिति दर्ज नहीं है।" else "No daily attendance marked for this month yet.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                ProfileKeyValueRow(
+                    label = if (isHindi) "उपस्थिति प्रतिशत" else "Attendance %",
+                    value = "${ReportCalculations.formatPercent(currentMonthSummary.attendancePercent)}% ($currentMonthMarkedDays/${currentMonthSummary.totalWorkingDays} days)"
+                )
+                ProfileKeyValueRow(
+                    label = if (isHindi) "उपस्थित (Present / Late)" else "Present / Late",
+                    value = "${currentMonthSummary.presentCount} P • ${currentMonthSummary.lateCount} L"
+                )
+                ProfileKeyValueRow(
+                    label = if (isHindi) "अनुपस्थित / अर्ध-दिवस / छुट्टी" else "Absent / Half-day / Leave",
+                    value = "${currentMonthSummary.absentCount} A • ${currentMonthSummary.halfDayCount} HD • ${currentMonthSummary.leaveCount} LV"
+                )
+            }
+        }
+
+        // Term-I & Term-II Report Card Attendance
+        GlassCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("profile_attendance_terms_card")
+        ) {
+            SectionHeader(
+                title = if (isHindi) "सत्र उपस्थिति (Term-I व Term-II)" else "Term Attendance Summary"
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            ProfileKeyValueRow(
+                label = "Term-I",
+                value = "${term1Eff.daysPresent} / ${term1Eff.workingDays} days" +
+                    if (term1Eff.isManual) " (Manual)" else ""
+            )
+            ProfileKeyValueRow(
+                label = "Term-II",
+                value = "${term2Eff.daysPresent} / ${term2Eff.workingDays} days" +
+                    if (term2Eff.isManual) " (Manual)" else ""
+            )
+        }
+
+        // Last 5 Daily Entries with See All toggle
+        GlassCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("profile_attendance_recent_card")
+        ) {
+            SectionHeader(
+                title = if (isHindi) "हाल की दैनिक उपस्थिति (${dailyHistory.size})" else "Recent Daily Attendance (${dailyHistory.size})"
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            if (dailyHistory.isEmpty()) {
+                Text(
+                    text = if (isHindi) "इस सत्र में कोई दैनिक उपस्थिति प्रविष्टि नहीं है।" else "No daily attendance entries recorded yet.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                val visibleEntries = if (showAllDailyEntries) dailyHistory else dailyHistory.take(5)
+                visibleEntries.forEach { (dateIso, entry) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = dateIso,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                            if (entry.reason.isNotBlank()) {
+                                Text(
+                                    text = entry.reason,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Text(
+                            text = "${entry.status.code} (${entry.status.label})",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = when (entry.status) {
+                                StudentAttendanceStatus.PRESENT, StudentAttendanceStatus.LATE -> appColors.positiveAmount
+                                StudentAttendanceStatus.ABSENT -> MaterialTheme.colorScheme.error
+                                else -> appColors.warningMoneyDue
+                            }
+                        )
+                    }
+                }
+                if (dailyHistory.size > 5) {
+                    GlassButton(
+                        text = if (showAllDailyEntries) {
+                            if (isHindi) "कम दिखाएँ" else "Show less"
+                        } else {
+                            if (isHindi) "सभी देखें (${dailyHistory.size})" else "See all (${dailyHistory.size})"
+                        },
+                        onClick = { showAllDailyEntries = !showAllDailyEntries },
+                        variant = GlassButtonVariant.Text,
+                        modifier = Modifier.testTag("profile_attendance_see_all_btn")
+                    )
+                }
+            }
+        }
+    }
+}
+
+// =============================================================================
+// TAB 4: MARKS (Per-Exam Marks, Co-Scholastic, Open Report Card / Marks Entry)
+// =============================================================================
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun StudentProfileMarksTab(
+    student: StudentEntity,
+    uiState: SchoolUiState,
+    isHindi: Boolean,
+    onOpenMarksEntry: () -> Unit,
+    onOpenReportCard: () -> Unit
+) {
+    val subjects = remember(student.className, student.schoolId, uiState.schoolClasses, uiState.subjects) {
+        uiState.subjectsForClass(student.className, student.schoolId)
+    }
+    val marksMap = remember(student.id, uiState.allMarks) {
+        uiState.marksMapForStudent(student.id)
+    }
+    val passPercent = uiState.settings.passPercent
+    val performance = remember(student.id, subjects, marksMap, passPercent) {
+        ReportCalculations.calculateStudentPerformance(
+            studentId = student.id,
+            subjects = subjects,
+            marksBySubjectAndKey = marksMap,
+            passPercent = passPercent
+        )
+    }
+    val ut1Report = remember(subjects, marksMap, passPercent) {
+        ReportCalculations.calculateSingleExamReport(ExamType.UT1, subjects, marksMap, passPercent)
+    }
+    val ut2Report = remember(subjects, marksMap, passPercent) {
+        ReportCalculations.calculateSingleExamReport(ExamType.UT2, subjects, marksMap, passPercent)
+    }
+    val coScholasticT1 = remember(student.id, uiState.allCoScholastic) {
+        uiState.coScholasticMapForStudent(student.id, 1)
+    }
+    val coScholasticT2 = remember(student.id, uiState.allCoScholastic) {
+        uiState.coScholasticMapForStudent(student.id, 2)
+    }
+
+    var showAllSubjects by rememberSaveable { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(12.dp)
+            .testTag("profile_marks_tab_content"),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (uiState.canView(AppModule.REPORTS)) {
+                GlassButton(
+                    text = if (isHindi) "रिपोर्ट कार्ड खोलें" else "Open Report Card",
+                    onClick = onOpenReportCard,
+                    leadingIcon = Icons.Default.Description,
+                    variant = GlassButtonVariant.Primary,
+                    modifier = Modifier.testTag("profile_open_report_card_btn")
+                )
+            }
+            if (uiState.canView(AppModule.MARKS)) {
+                GlassButton(
+                    text = if (isHindi) "अंक प्रविष्टि खोलें" else "Open Marks Entry",
+                    onClick = onOpenMarksEntry,
+                    leadingIcon = Icons.Default.EditNote,
+                    variant = GlassButtonVariant.Secondary,
+                    modifier = Modifier.testTag("profile_open_marks_entry_btn")
+                )
+            }
+        }
+
+        // Per-Exam Summary Card
+        GlassCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("profile_marks_exams_card")
+        ) {
+            SectionHeader(
+                title = if (isHindi) "परीक्षावार परिणाम सारांश" else "Per-Exam Performance Summary"
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            ProfileKeyValueRow(
+                label = "UT-1 (Max ${ut1Report.totalMax})",
+                value = "${ReportCalculations.formatNumber(ut1Report.totalObtained)} / ${ut1Report.totalMax} (${ReportCalculations.formatPercent(ut1Report.percentage)}% • ${ut1Report.grade})"
+            )
+            ProfileKeyValueRow(
+                label = "Term-I / Half-Yearly (Max ${performance.term1Max})",
+                value = "${ReportCalculations.formatNumber(performance.term1Total)} / ${performance.term1Max} (${ReportCalculations.formatPercent(performance.term1Percentage)}% • ${performance.term1Grade} • ${performance.term1Result.label})"
+            )
+            ProfileKeyValueRow(
+                label = "UT-2 (Max ${ut2Report.totalMax})",
+                value = "${ReportCalculations.formatNumber(ut2Report.totalObtained)} / ${ut2Report.totalMax} (${ReportCalculations.formatPercent(ut2Report.percentage)}% • ${ut2Report.grade})"
+            )
+            ProfileKeyValueRow(
+                label = "Term-II / Annual (Max ${performance.term2Max})",
+                value = "${ReportCalculations.formatNumber(performance.term2Total)} / ${performance.term2Max} (${ReportCalculations.formatPercent(performance.term2Percentage)}% • ${performance.term2Grade} • ${performance.term2Result.label})"
+            )
+            ProfileKeyValueRow(
+                label = if (isHindi) "कुल वार्षिक परिणाम (Grand Total)" else "Overall Grand Total",
+                value = "${ReportCalculations.formatNumber(performance.overallTotal)} / ${performance.overallMax} (${ReportCalculations.formatPercent(performance.overallPercentage)}% • ${performance.overallGrade} • ${performance.overallResult.label})",
+                highlightWarning = performance.overallResult == ResultStatus.FAIL
+            )
+        }
+
+        // Subject-wise Marks Table (capped to 5 with See all)
+        GlassCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("profile_marks_subjects_card")
+        ) {
+            SectionHeader(
+                title = if (isHindi) "विषयवार अंक (${performance.subjects.size})" else "Subject-wise Marks (${performance.subjects.size})"
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            if (performance.subjects.isEmpty()) {
+                Text(
+                    text = if (isHindi) "इस कक्षा के लिए कोई विषय कॉन्फ़िगर नहीं है।" else "No subjects configured for this class.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                val visibleSubjects = if (showAllSubjects) performance.subjects else performance.subjects.take(5)
+                visibleSubjects.forEach { subj ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = subj.subjectName,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "Term-I: ${ReportCalculations.formatNumber(subj.t1Total)}/${subj.t1Max} (${subj.t1Grade}) • Term-II: ${ReportCalculations.formatNumber(subj.t2Total)}/${subj.t2Max} (${subj.t2Grade})",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Text(
+                            text = "${ReportCalculations.formatNumber(subj.grandTotal)}/${subj.grandMax} (${subj.grandGrade})",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+                if (performance.subjects.size > 5) {
+                    GlassButton(
+                        text = if (showAllSubjects) {
+                            if (isHindi) "कम दिखाएँ" else "Show less"
+                        } else {
+                            if (isHindi) "सभी विषय देखें (${performance.subjects.size})" else "See all (${performance.subjects.size})"
+                        },
+                        onClick = { showAllSubjects = !showAllSubjects },
+                        variant = GlassButtonVariant.Text,
+                        modifier = Modifier.testTag("profile_marks_see_all_subjects_btn")
+                    )
+                }
+            }
+        }
+
+        // Co-Scholastic Grades
+        if (coScholasticT1.isNotEmpty() || coScholasticT2.isNotEmpty()) {
+            GlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("profile_marks_coscholastic_card")
+            ) {
+                SectionHeader(
+                    title = if (isHindi) "सह-शैक्षिक ग्रेड (Co-Scholastic)" else "Co-Scholastic Grades"
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                CoScholasticArea.entries.forEach { area ->
+                    val g1 = coScholasticT1[area.code].orEmpty().ifBlank { "—" }
+                    val g2 = coScholasticT2[area.code].orEmpty().ifBlank { "—" }
+                    ProfileKeyValueRow(
+                        label = area.shortLabel,
+                        value = "T1: $g1 • T2: $g2"
+                    )
+                }
+            }
+        }
+    }
+}

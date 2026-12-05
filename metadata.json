@@ -1,0 +1,6 @@
+{
+  "name": "School Report Card",
+  "description": "Offline-first multi-school report card app with per-school logos, custom classes and class groups, unified 10/30/60 marks, A4 Landscape slips, A4 Portrait Annual cards, CSV import, and ZIP/JSON export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

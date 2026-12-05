@@ -1,0 +1,2300 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // PRIMITIVES & COMPACT FIELD HELPERS
+    // =========================================================================
+    function isSignedIn() { return request.auth != null; }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    function strM(v, maxL) { return v is string && v.size() <= maxL; }
+    function strR(v, minL, maxL) { return v is string && v.size() >= minL && v.size() <= maxL; }
+    function int0(v) { return v is int && v >= 0; }
+    function intR(v, minV, maxV) { return v is int && v >= minV && v <= maxV; }
+    function listM(v, maxL) { return v is list && v.size() <= maxL; }
+    function listR(v, minL, maxL) { return v is list && v.size() >= minL && v.size() <= maxL; }
+    function mapM(v, maxL) { return v is map && v.size() <= maxL; }
+
+    function optStr(d, k, m) { return !(k in d) || (d[k] is string && d[k].size() <= m); }
+    function optInt(d, k, a, b) { return !(k in d) || (d[k] is int && d[k] >= a && d[k] <= b); }
+    function optBool(d, k) { return !(k in d) || d[k] is bool; }
+    function optTs(d, k) { return !(k in d) || (d[k] is timestamp && d[k] <= request.time); }
+
+    function hasKeysExact(d, ks) { return d.size() == ks.size() && d.keys().hasAll(ks); }
+    function hasKeysOpt(d, req, opt) { return d.keys().hasAll(req) && d.keys().hasOnly(req.concat(opt)); }
+    function diffOnly(ks) { return incoming().diff(existing()).affectedKeys().hasOnly(ks); }
+
+    function isValidId(id) { return strR(id, 1, 128) && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function okId(id) { return isSignedIn() && isValidId(id); }
+    function isValidOrgCode(code) { return strR(code, 4, 30) && code.matches('^[a-z0-9][a-z0-9\\-]{2,28}[a-z0-9]$'); }
+    function isValidTimestamp(ts) { return ts is timestamp && ts <= request.time; }
+    function hasTs(d) { return isValidTimestamp(d.createdAt) && isValidTimestamp(d.updatedAt); }
+    function isValidIsoDate(val) { return val is string && val.matches('^20[0-9]{2}-[0-1][0-9]-[0-3][0-9]$'); }
+    function isValidYearMonth(ym) { return ym is string && ym.size() == 7 && ym.matches('^\\d{4}-\\d{2}$'); }
+    function isPayMode(v) { return v in ['CASH', 'UPI', 'CHEQUE', 'OTHER']; }
+    function isValidStringList(listVal, maxLen) {
+      return listM(listVal, maxLen) && (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    function isUpdUidMs(d) { return d.updatedByUid == request.auth.uid && int0(d.clientEditedAtMs) && isValidTimestamp(d.updatedAt); }
+    function isUpdSelfStrict(d) { return strR(d.updatedByName, 1, 120) && isUpdUidMs(d); }
+    function isUpdSelfFlex(d) { return strM(d.updatedByName, 120) && isUpdUidMs(d); }
+    function hasCTs(d) { return isUpdSelfStrict(d) && isValidTimestamp(d.createdAt); }
+    function hasFTs(d) { return isUpdSelfFlex(d) && isValidTimestamp(d.createdAt); }
+    function isUpdNameMs(d) { return d.updatedByUid == request.auth.uid && strR(d.updatedByName, 1, 120) && int0(d.updatedAtMs) && isValidTimestamp(d.updatedAt); }
+    function isCreatedBySelf(d) { return d.createdByUid == request.auth.uid && strR(d.createdByName, 1, 120) && int0(d.createdAtMs); }
+    function isActorSelf(d) { return d.actorUid == request.auth.uid && strR(d.actorName, 1, 120); }
+    function isSchSes(d) { return isValidId(d.schoolId) && strR(d.session, 4, 30); }
+    function isClsSec(d, maxS) { return strR(d.className, 1, 40) && strR(d.section, 1, maxS); }
+    function isZeroCancel(d) { return d.cancelledAtMs == 0 && d.cancelledByUid == '' && d.cancelledByName == ''; }
+    function sameCr() { return incoming().createdAt == existing().createdAt; }
+    function sameStu() { return incoming().studentId == existing().studentId; }
+    function sameSchCr() { return incoming().schoolId == existing().schoolId && sameCr(); }
+    function sameSchSesCr() { return sameSchCr() && incoming().session == existing().session; }
+
+    function isValidPermissionsMap(perms) {
+      return perms is map &&
+        perms.size() >= 8 && perms.size() <= 23 &&
+        perms.keys().hasAll(['students', 'marks', 'coScholastic', 'reports', 'timetable', 'teachers', 'settings', 'members']) &&
+        perms.keys().hasOnly([
+          'students', 'marks', 'coScholastic', 'reports', 'timetable', 'teachers', 'settings', 'members',
+          'attendance', 'fees', 'studentRegister', 'certificates', 'cashBook', 'enquiry',
+          'exams', 'stock', 'transport', 'salary', 'sessionPromotion', 'resultAnalysis',
+          'classDiary', 'studentRemarks', 'gate'
+        ]) &&
+        perms.values().hasOnly(['none', 'view', 'edit']);
+    }
+
+    function isValidSettingsMap(s) {
+      return s is map &&
+        hasKeysExact(s, ['currentSession', 'sessionsCsv', 'passPercent', 'showPhotoAndAdmOnAnnual', 'showClassRank', 'lastBackupEpochMs']) &&
+        strR(s.currentSession, 4, 30) && strR(s.sessionsCsv, 4, 500) &&
+        intR(s.passPercent, 1, 100) && s.showPhotoAndAdmOnAnnual is bool && s.showClassRank is bool && int0(s.lastBackupEpochMs);
+    }
+
+    // =========================================================================
+    // PATHS & RBAC HELPERS
+    // =========================================================================
+    function memberPath(orgId, uid) { return /databases/$(database)/documents/organisations/$(orgId)/members/$(uid); }
+    function orgPath(orgId) { return /databases/$(database)/documents/organisations/$(orgId); }
+    function teacherScopePath(orgId, uid) { return /databases/$(database)/documents/organisations/$(orgId)/teacherScopes/$(uid); }
+    function schoolDocPath(orgId, schoolId) { return /databases/$(database)/documents/organisations/$(orgId)/schools/$(schoolId); }
+    function studentDocPath(orgId, schoolId, studentId) { return /databases/$(database)/documents/organisations/$(orgId)/schools/$(schoolId)/students/$(studentId); }
+    function invitePath(orgId, code) { return /databases/$(database)/documents/organisations/$(orgId)/inviteCodes/$(code); }
+    function teacherDocPath(orgId, tid) { return /databases/$(database)/documents/organisations/$(orgId)/teachers/$(tid); }
+    function cashBookSettingsPath(orgId, schoolId) { return /databases/$(database)/documents/organisations/$(orgId)/cashBookSettings/$('cbset_' + schoolId); }
+    function salaryMonthLockPath(orgId, schoolId, ym) { return /databases/$(database)/documents/organisations/$(orgId)/salaryMonthLocks/$('sallock_' + schoolId + '_' + ym); }
+
+    function memberExists(orgId) { return isSignedIn() && exists(memberPath(orgId, request.auth.uid)); }
+    function memberData(orgId) { return get(memberPath(orgId, request.auth.uid)).data; }
+    function isActiveMember(orgId) { return memberExists(orgId) && memberData(orgId).status == 'active'; }
+    function isOrgOwner(orgId) { return memberExists(orgId) && memberData(orgId).status == 'active' && memberData(orgId).role == 'OWNER'; }
+    function isOrgTeardown(orgId) { return isSignedIn() && isOrgOwner(orgId) && !existsAfter(orgPath(orgId)); }
+
+    function mIsOwner(m) { return m.role == 'OWNER'; }
+    function mInSchool(m, schoolId) { return mIsOwner(m) || m.allSchools == true || ('schools' in m && schoolId in m.schools) || ('allowedSchoolIds' in m && schoolId in m.allowedSchoolIds); }
+    function mActSch(m, schoolId) { return m.status == 'active' && mInSchool(m, schoolId); }
+    function mView(m, k) { return k in m.permissions && m.permissions[k] in ['view', 'edit']; }
+    function mEdit(m, k) { return k in m.permissions && m.permissions[k] == 'edit'; }
+
+    function hasModuleView(orgId, k) {
+      let m = memberData(orgId);
+      return memberExists(orgId) && m.status == 'active' && (mIsOwner(m) || mView(m, k));
+    }
+    function hasModuleEdit(orgId, k) {
+      let m = memberData(orgId);
+      return memberExists(orgId) && m.status == 'active' && (mIsOwner(m) || mEdit(m, k));
+    }
+    function hasModuleView2(orgId, k1, k2) {
+      let m = memberData(orgId);
+      return memberExists(orgId) && m.status == 'active' && (mIsOwner(m) || mView(m, k1) || mView(m, k2));
+    }
+    function hasModuleView3(orgId, k1, k2, k3) {
+      let m = memberData(orgId);
+      return memberExists(orgId) && m.status == 'active' && (mIsOwner(m) || mView(m, k1) || mView(m, k2) || mView(m, k3));
+    }
+    function hasModuleView5(orgId, k1, k2, k3, k4, k5) {
+      let m = memberData(orgId);
+      return memberExists(orgId) && m.status == 'active' && (mIsOwner(m) || mView(m, k1) || mView(m, k2) || mView(m, k3) || mView(m, k4) || mView(m, k5));
+    }
+    function hasModuleEdit2(orgId, k1, k2) {
+      let m = memberData(orgId);
+      return memberExists(orgId) && m.status == 'active' && (mIsOwner(m) || mEdit(m, k1) || mEdit(m, k2));
+    }
+    function hasModuleEdit3(orgId, k1, k2, k3) {
+      let m = memberData(orgId);
+      return memberExists(orgId) && m.status == 'active' && (mIsOwner(m) || mEdit(m, k1) || mEdit(m, k2) || mEdit(m, k3));
+    }
+    function canAccessSchool(orgId, schoolId) {
+      let m = memberData(orgId);
+      return memberExists(orgId) && mActSch(m, schoolId);
+    }
+
+    function isActiveOwnerMember(orgId, uid) {
+      let p = memberPath(orgId, uid);
+      return uid != '' && exists(p) && get(p).data.status == 'active' && get(p).data.role == 'OWNER';
+    }
+
+    function hasSalaryView(orgId) {
+      let m = memberData(orgId);
+      return memberExists(orgId) && m.status == 'active' && (m.role == 'OWNER' || mView(m, 'salary'));
+    }
+    function hasSalaryEdit(orgId) {
+      let m = memberData(orgId);
+      return memberExists(orgId) && m.status == 'active' && (m.role == 'OWNER' || mEdit(m, 'salary'));
+    }
+    function salaryPrivilegeNoneOrOwner(orgId, incomingPerms) {
+      return isOrgOwner(orgId) || (!('salary' in incomingPerms) || incomingPerms.salary == 'none');
+    }
+
+    function canModSchoolWrite(orgId, mod, schoolId) {
+      return hasModuleEdit(orgId, mod) && canAccessSchool(orgId, schoolId);
+    }
+
+    function canUpdateStudent(orgId, schoolId) {
+      let m = memberData(orgId);
+      let isOwner = m.role == 'OWNER';
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let canFullEdit = isOwner ||
+        ('students' in m.permissions && m.permissions.students == 'edit') ||
+        ('studentRegister' in m.permissions && m.permissions.studentRegister == 'edit');
+      let touchesArchive = ('status' in request.resource.data && request.resource.data.status == 'ARCHIVED') ||
+        ('status' in resource.data && resource.data.status == 'ARCHIVED');
+      return memberExists(orgId) && m.status == 'active' &&
+        (isOwner || m.allSchools == true || schoolId in m.schools) && (
+        (canFullEdit && (!touchesArchive || isOwner) && changed.hasOnly([
+          'classId', 'session', 'admNo', 'name', 'fatherName', 'motherName',
+          'dob', 'mobile', 'secondMobile', 'address', 'photoBase64', 'className', 'section',
+          'rollNo', 'admissionDate', 'previousSchool', 'siblingGroupId',
+          'usesTransport', 'transportRouteId', 'transportRouteName', 'transportStopId', 'transportStopName',
+          'transportTripType', 'transportMonthlyAmount', 'transportStartMonth', 'transportEndMonth',
+          'transportFeeOverridden', 'transportOverrideRemark', 'transportPriorMonthlyAmount',
+          'transportFeeEffectiveFromMonth', 'status', 'leftDate', 'leftReason', 'sample', 'updatedAt'
+        ])) ||
+        (!canFullEdit && 'certificates' in m.permissions && m.permissions.certificates == 'edit' &&
+          request.resource.data.status == 'LEFT' && changed.hasOnly(['status', 'leftDate', 'leftReason', 'updatedAt'])) ||
+        (!canFullEdit && 'transport' in m.permissions && m.permissions.transport == 'edit' && changed.hasOnly([
+          'usesTransport', 'transportRouteId', 'transportRouteName', 'transportStopId', 'transportStopName',
+          'transportTripType', 'transportMonthlyAmount', 'transportStartMonth', 'transportEndMonth',
+          'transportFeeOverridden', 'transportOverrideRemark', 'transportPriorMonthlyAmount',
+          'transportFeeEffectiveFromMonth', 'updatedAt'
+        ]))
+      );
+    }
+
+    function isExamOpenForTeacher(orgId, schoolId, componentKey) {
+      let sp = schoolDocPath(orgId, schoolId);
+      let s = exists(sp) ? get(sp).data : {};
+      let hasList = 'openExamsForTeachers' in s && s.openExamsForTeachers is list;
+      return !hasList || (
+        (componentKey == 'T1_UT' && ('UT1' in s.openExamsForTeachers || 'HALF_YEARLY' in s.openExamsForTeachers)) ||
+        (componentKey == 'T2_UT' && ('UT2' in s.openExamsForTeachers || 'ANNUAL' in s.openExamsForTeachers)) ||
+        (componentKey in ['T1_IA', 'T1_EXAM'] && 'HALF_YEARLY' in s.openExamsForTeachers) ||
+        (componentKey in ['T2_IA', 'T2_EXAM'] && 'ANNUAL' in s.openExamsForTeachers)
+      );
+    }
+
+    function canEditMarkScope(orgId, schoolId, studentId, className, subjectName, componentKey) {
+      let m = memberData(orgId);
+      let baseAllowed = memberExists(orgId) && mActSch(m, schoolId) && (mIsOwner(m) || m.permissions.marks == 'edit');
+      let isUnrestricted = mIsOwner(m) || m.role != 'TEACHER';
+      let tp = teacherScopePath(orgId, request.auth.uid);
+      let stp = studentDocPath(orgId, schoolId, studentId);
+      let hasScope = exists(tp);
+      let teacherAssignedByScope = hasScope && exists(stp) &&
+        (schoolId + '|' + get(stp).data.className + '|' + get(stp).data.section + '|' + subjectName) in get(tp).data.assignedClassSectionSubjects;
+      let teacherAssignedLegacy = !hasScope && m.assignedClassSubjects.size() > 0 &&
+        (schoolId + '|' + className + '|' + subjectName) in m.assignedClassSubjects;
+      return baseAllowed && (isUnrestricted || (isExamOpenForTeacher(orgId, schoolId, componentKey) && (teacherAssignedByScope || teacherAssignedLegacy)));
+    }
+
+    function hasAnyTeacherSubjectScope(orgId) {
+      let m = memberData(orgId);
+      let tp = teacherScopePath(orgId, request.auth.uid);
+      let hasScope = exists(tp);
+      return (hasScope && get(tp).data.assignedClassSectionSubjects.size() > 0) || (!hasScope && m.assignedClassSubjects.size() > 0);
+    }
+
+    function canTeacherReadMarkByScope(orgId, schoolId, data) {
+      let m = memberData(orgId);
+      let tp = teacherScopePath(orgId, request.auth.uid);
+      let stp = studentDocPath(orgId, schoolId, data.studentId);
+      let hasScope = exists(tp);
+      let hasStudent = exists(stp);
+      let st = hasStudent ? get(stp).data : {};
+      let scopedMatch = hasScope && hasStudent &&
+        (schoolId + '|' + st.className + '|' + st.section + '|' + data.subjectName) in get(tp).data.assignedClassSectionSubjects;
+      let legacyMatch = !hasScope && m.assignedClassSubjects.size() > 0 &&
+        (schoolId + '|' + data.className + '|' + data.subjectName) in m.assignedClassSubjects;
+      return m.role != 'TEACHER' || scopedMatch || legacyMatch;
+    }
+
+    function canReadStudents(orgId, schoolId) {
+      let m = memberData(orgId);
+      let hasStd = mIsOwner(m) || mView(m, 'students') || mView(m, 'studentRegister') ||
+        mView(m, 'fees') || mView(m, 'certificates') || mView(m, 'enquiry') ||
+        mView(m, 'exams') || mView(m, 'transport') || mView(m, 'marks') ||
+        mView(m, 'coScholastic') || mView(m, 'reports') || mView(m, 'attendance') ||
+        mView(m, 'sessionPromotion') || mView(m, 'classDiary') || mView(m, 'studentRemarks') || mView(m, 'gate');
+      let hasResAnalysis = mView(m, 'resultAnalysis') && (m.role != 'TEACHER' || hasAnyTeacherSubjectScope(orgId));
+      return memberExists(orgId) && mActSch(m, schoolId) && (
+        hasStd || hasResAnalysis || hasAnyClassTeacherSection(orgId) || hasAnyTeacherSubjectScope(orgId)
+      );
+    }
+
+    function canGetMark(orgId, schoolId, data) {
+      let m = memberData(orgId);
+      let hasFull = mIsOwner(m) || mView(m, 'marks') || mView(m, 'reports') || mView(m, 'sessionPromotion');
+      let hasScoped = mView(m, 'resultAnalysis') && canTeacherReadMarkByScope(orgId, schoolId, data);
+      return memberExists(orgId) && mActSch(m, schoolId) && (hasFull || hasScoped);
+    }
+
+    function canListMarks(orgId, schoolId) {
+      let m = memberData(orgId);
+      let hasFull = mIsOwner(m) || mView(m, 'marks') || mView(m, 'reports') || mView(m, 'sessionPromotion');
+      let hasScoped = mView(m, 'resultAnalysis') && (m.role != 'TEACHER' || hasAnyTeacherSubjectScope(orgId));
+      return memberExists(orgId) && mActSch(m, schoolId) && (hasFull || hasScoped);
+    }
+
+    function isClassTeacherOfStudent(orgId, schoolId, studentId) {
+      let tp = teacherScopePath(orgId, request.auth.uid);
+      let stp = studentDocPath(orgId, schoolId, studentId);
+      return exists(tp) && exists(stp) &&
+        (schoolId + '|' + get(stp).data.className + '|' + get(stp).data.section) in get(tp).data.classTeacherSections;
+    }
+
+    function canEditCoScholasticScope(orgId, schoolId, studentId) {
+      let m = memberData(orgId);
+      return memberExists(orgId) && mActSch(m, schoolId) && (mIsOwner(m) || m.permissions.coScholastic == 'edit') &&
+        (mIsOwner(m) || m.role != 'TEACHER' || isClassTeacherOfStudent(orgId, schoolId, studentId));
+    }
+
+    function isClassTeacherOfSection(orgId, schoolId, className, section) {
+      let tp = teacherScopePath(orgId, request.auth.uid);
+      return isSignedIn() && exists(tp) && (schoolId + '|' + className + '|' + section) in get(tp).data.classTeacherSections;
+    }
+
+    function hasAnyClassTeacherSection(orgId) {
+      let tp = teacherScopePath(orgId, request.auth.uid);
+      return isSignedIn() && exists(tp) && get(tp).data.classTeacherSections.size() > 0;
+    }
+
+    function canEditSchoolCalendar(orgId, schoolId) {
+      let m = memberData(orgId);
+      return memberExists(orgId) && mActSch(m, schoolId) && (
+        mIsOwner(m) || mEdit(m, 'settings') || mEdit(m, 'sessionPromotion') || (m.role != 'TEACHER' && mEdit(m, 'attendance'))
+      );
+    }
+
+    function canEditStudentAttendance(orgId, schoolId, className, section, dateEpochDay) {
+      let m = memberData(orgId);
+      let isUnlimited = mIsOwner(m) || (m.role != 'TEACHER' && mEdit(m, 'attendance'));
+      let isAllowedTeacher = mEdit(m, 'attendance') || isClassTeacherOfSection(orgId, schoolId, className, section);
+      let sp = schoolDocPath(orgId, schoolId);
+      let hasSchool = exists(sp);
+      let s = hasSchool ? get(sp).data : {};
+      let maxDaysBack = (hasSchool && 'classTeacherAttendanceEditDaysBack' in s && s.classTeacherAttendanceEditDaysBack is int) ? s.classTeacherAttendanceEditDaysBack : 7;
+      let serverEpochDay = int(request.time.toMillis() / 86400000);
+      let withinDateWindow = dateEpochDay <= (serverEpochDay + 1) && dateEpochDay >= (serverEpochDay - maxDaysBack - 1);
+      return memberExists(orgId) && mActSch(m, schoolId) && (isUnlimited || (isAllowedTeacher && withinDateWindow));
+    }
+
+    function canRecalculateTermAttendance(orgId, schoolId, studentId) {
+      let m = memberData(orgId);
+      return memberExists(orgId) && mActSch(m, schoolId) && (
+        mIsOwner(m) || mEdit(m, 'attendance') || isClassTeacherOfStudent(orgId, schoolId, studentId)
+      );
+    }
+
+    function isAppOwner() {
+      return isSignedIn() && (
+        ('appOwner' in request.auth.token && request.auth.token.appOwner == true) ||
+        ('email' in request.auth.token && 'email_verified' in request.auth.token &&
+          request.auth.token.email == 'vivekvishawkarma02@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidOrgSubscriptionMap(sub) {
+      return sub is map &&
+        hasKeysOpt(sub, ['status'], ['plan', 'expiresAt', 'autoRenewing', 'updatedAt', 'purchaseTokenHash']) &&
+        sub.status in ['none', 'active', 'grace', 'on_hold', 'cancelled_active', 'expired', 'revoked'] &&
+        optStr(sub, 'plan', 80) &&
+        (!('expiresAt' in sub) || sub.expiresAt == null || sub.expiresAt is timestamp) &&
+        optBool(sub, 'autoRenewing') &&
+        (!('updatedAt' in sub) || sub.updatedAt == null || sub.updatedAt is timestamp) &&
+        optStr(sub, 'purchaseTokenHash', 128);
+    }
+
+    function isValidAdsWatchedWindow(win) {
+      return win is map &&
+        hasKeysOpt(win, ['windowStartAt', 'countInWindow', 'dailyDateKey', 'dailyCount', 'totalCount', 'lastRewardedAt'], ['verifiedByServer']) &&
+        win.windowStartAt is timestamp && intR(win.countInWindow, 1, 4) &&
+        win.dailyDateKey is string && win.dailyDateKey.size() == 10 &&
+        intR(win.dailyCount, 1, 8) && win.totalCount is int && win.totalCount >= 1 &&
+        win.lastRewardedAt is timestamp && optBool(win, 'verifiedByServer');
+    }
+
+    function isValidRemoteAdsConfig(data) {
+      return data is map &&
+        data.keys().hasOnly([
+          'globalEnabled', 'todayBannerEnabled', 'orgChooserBannerEnabled', 'schoolChooserBannerEnabled',
+          'studentListBannerEnabled', 'teacherListBannerEnabled', 'reportListBannerEnabled', 'timetableViewBannerEnabled',
+          'pdfCloseInterstitialEnabled', 'rewardedAdFreeEnabled', 'requireServerVerifiedRewards',
+          'updatedAt', 'updatedByEmail'
+        ]) &&
+        optBool(data, 'globalEnabled') && optBool(data, 'todayBannerEnabled') &&
+        optBool(data, 'orgChooserBannerEnabled') && optBool(data, 'schoolChooserBannerEnabled') &&
+        optBool(data, 'studentListBannerEnabled') && optBool(data, 'teacherListBannerEnabled') &&
+        optBool(data, 'reportListBannerEnabled') && optBool(data, 'timetableViewBannerEnabled') &&
+        optBool(data, 'pdfCloseInterstitialEnabled') && optBool(data, 'rewardedAdFreeEnabled') &&
+        optBool(data, 'requireServerVerifiedRewards') && optTs(data, 'updatedAt') && optStr(data, 'updatedByEmail', 160);
+    }
+
+    function isValidSelfAdFreeUpdate(inc, ex) {
+      let w = inc.adsWatchedWindow;
+      let ew = ex.adsWatchedWindow;
+      return 'adsWatchedWindow' in inc && isValidAdsWatchedWindow(w) &&
+        'adFreeUntil' in inc && inc.adFreeUntil is timestamp &&
+        inc.adFreeUntil <= request.time + duration.value(24, 'h') &&
+        (!('adFreeUntil' in ex) || inc.adFreeUntil >= ex.adFreeUntil) &&
+        w.lastRewardedAt == request.time && (
+          (!('adsWatchedWindow' in ex) && w.totalCount == 1 && w.countInWindow == 1 && w.dailyCount == 1) ||
+          (('adsWatchedWindow' in ex) && w.totalCount >= ew.totalCount && w.totalCount <= ew.totalCount + 1 &&
+            (w.dailyDateKey > ew.dailyDateKey || (w.dailyDateKey == ew.dailyDateKey && w.dailyCount >= ew.dailyCount)) &&
+            (w.windowStartAt > ew.windowStartAt || (w.windowStartAt == ew.windowStartAt && w.countInWindow >= ew.countInWindow)))
+        );
+    }
+
+    function canInviteRedeemCreate(orgId, memberUid, inc) {
+      let ip = invitePath(orgId, inc.inviteCodeUsed);
+      let inv = get(ip).data;
+      return request.auth.uid == memberUid && inc.role in ['OFFICE_OPERATOR', 'TEACHER', 'OTHER'] && inc.status == 'active' &&
+        'inviteCodeUsed' in inc && isValidId(inc.inviteCodeUsed) &&
+        exists(ip) && inv.usedByUid == '' && inv.expiresAt > request.time &&
+        getAfter(ip).data.usedByUid == request.auth.uid &&
+        inc.role == inv.presetRole && inc.allSchools == inv.allSchools &&
+        inc.schools == inv.schools && inc.permissions == inv.permissions;
+    }
+
+    function canActorUpdateMember(orgId, memberUid, inc, ex, diffKeys, actor) {
+      return actor.status == 'active' && (
+        ((mIsOwner(actor) || mEdit(actor, 'members')) && ex.role != 'OWNER' &&
+          inc.role in ['OFFICE_OPERATOR', 'TEACHER', 'OTHER'] &&
+          (actor.role == 'OWNER' || (('salary' in inc.permissions ? inc.permissions.salary : 'none') == ('salary' in ex.permissions ? ex.permissions.salary : 'none'))) &&
+          diffKeys.hasOnly(['uid', 'name', 'email', 'mobile', 'role', 'status', 'allSchools', 'schools', 'permissions', 'assignedClassSubjects', 'customRoleName', 'savedRoleId', 'updatedAt'])) ||
+        (actor.role == 'OWNER' && inc.status == 'active' &&
+          diffKeys.hasOnly(['role', 'allSchools', 'permissions', 'customRoleName', 'savedRoleId', 'updatedAt']) &&
+          getAfter(orgPath(orgId)).data.ownerUid != request.auth.uid && (
+            (memberUid == getAfter(orgPath(orgId)).data.ownerUid && inc.role == 'OWNER' && inc.allSchools == true) ||
+            (memberUid == request.auth.uid && ex.role == 'OWNER' && inc.role == 'OTHER')
+          ))
+      );
+    }
+
+    function canUpdateMemberDoc(orgId, memberUid) {
+      let inc = incoming();
+      let ex = existing();
+      let diffKeys = inc.diff(ex).affectedKeys();
+      return (request.auth.uid == memberUid && ex.status == 'active' &&
+        diffKeys.hasOnly(['adFreeUntil', 'adsWatchedWindow', 'updatedAt']) &&
+        isValidTimestamp(inc.updatedAt) && isValidSelfAdFreeUpdate(inc, ex)) || (
+        !diffKeys.hasAny(['adFreeUntil', 'adsWatchedWindow']) &&
+        (!('uid' in ex) || inc.uid == ex.uid) && (!('createdAt' in ex) || sameCr()) && (
+          (request.auth.uid == memberUid && ex.status == 'active' &&
+            diffKeys.hasOnly(['name', 'mobile', 'teacherProfileCompleted', 'teacherPhotoBase64', 'requestedSubjects', 'requestedClasses', 'lastActiveAt', 'updatedAt'])) ||
+          (memberExists(orgId) && canActorUpdateMember(orgId, memberUid, inc, ex, diffKeys, memberData(orgId)))
+        ) && isValidMember(inc, memberUid)
+      );
+    }
+
+    function isValidIssuedCancel(inc, ex) {
+      return ex.status == 'ISSUED' && inc.status == 'CANCELLED' &&
+        inc.cancelledByUid == request.auth.uid && strR(inc.cancelledByName, 1, 120) &&
+        inc.cancelledAtMs is int && inc.cancelledAtMs > 0 && strR(inc.cancelReason, 1, 300) &&
+        isValidTimestamp(inc.updatedAt) &&
+        diffOnly(['status', 'cancelledAtMs', 'cancelledByUid', 'cancelledByName', 'cancelReason', 'updatedAt']);
+    }
+
+    // =========================================================================
+    // ENTITY VALIDATORS
+    // =========================================================================
+    function isValidUserAccount(data, uid) {
+      return hasKeysExact(data, ['uid', 'name', 'email', 'memberships', 'pendingRequests', 'createdAt', 'updatedAt']) &&
+        data.uid == uid && strR(data.name, 1, 120) && strM(data.email, 160) &&
+        listM(data.memberships, 30) && listM(data.pendingRequests, 20) && hasTs(data);
+    }
+
+    function isValidOrgCodeReservation(data) {
+      return hasKeysExact(data, ['orgId', 'name', 'ownerUid', 'createdAt']) &&
+        isValidId(data.orgId) && strR(data.name, 2, 120) && strR(data.ownerUid, 1, 128) && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidOrganisation(data) {
+      return hasKeysOpt(data,
+          ['name', 'code', 'ownerUid', 'contactMobile', 'contactEmail', 'settings', 'createdAt', 'updatedAt'], ['subscription']) &&
+        strR(data.name, 2, 120) && isValidOrgCode(data.code) && strR(data.ownerUid, 1, 128) &&
+        strM(data.contactMobile, 40) && strM(data.contactEmail, 160) && isValidSettingsMap(data.settings) &&
+        (!('subscription' in data) || isValidOrgSubscriptionMap(data.subscription)) && hasTs(data);
+    }
+
+    function isValidMember(data, memberUid) {
+      return hasKeysOpt(data,
+          ['name', 'role', 'status', 'allSchools', 'permissions', 'updatedAt'],
+          ['uid', 'email', 'mobile', 'phone', 'schools', 'allowedSchoolIds',
+           'teacherProfileCompleted', 'teacherPhotoBase64', 'requestedSubjects', 'requestedClasses',
+           'assignedClassSubjects', 'lastActiveAt', 'createdAt', 'joinedAt',
+           'inviteCodeUsed', 'adFreeUntil', 'adsWatchedWindow', 'customRoleName', 'savedRoleId']) &&
+        (!('uid' in data) || data.uid == memberUid) &&
+        strR(data.name, 1, 120) && optStr(data, 'email', 160) && optStr(data, 'mobile', 40) && optStr(data, 'phone', 40) &&
+        (data.role in ['OWNER', 'OFFICE_OPERATOR', 'TEACHER', 'OTHER'] ||
+          (resource != null && existing().role == 'ADMIN' && data.role == 'ADMIN')) &&
+        data.status in ['active', 'removed'] && data.allSchools is bool &&
+        (!('schools' in data) || isValidStringList(data.schools, 50)) &&
+        (!('allowedSchoolIds' in data) || isValidStringList(data.allowedSchoolIds, 50)) &&
+        isValidPermissionsMap(data.permissions) &&
+        optBool(data, 'teacherProfileCompleted') && optStr(data, 'teacherPhotoBase64', 220000) &&
+        (!('requestedSubjects' in data) || isValidStringList(data.requestedSubjects, 30)) &&
+        (!('requestedClasses' in data) || isValidStringList(data.requestedClasses, 30)) &&
+        (!('assignedClassSubjects' in data) || isValidStringList(data.assignedClassSubjects, 100)) &&
+        optStr(data, 'customRoleName', 60) && optStr(data, 'savedRoleId', 128) &&
+        (!('inviteCodeUsed' in data) || data.inviteCodeUsed == null || strM(data.inviteCodeUsed, 32)) && optTs(data, 'adFreeUntil') &&
+        (!('adsWatchedWindow' in data) || data.adsWatchedWindow == null || data.adsWatchedWindow is map) &&
+        optTs(data, 'lastActiveAt') && optTs(data, 'createdAt') && optTs(data, 'joinedAt') &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidJoinRequest(data, reqUid) {
+      return hasKeysOpt(data, ['uid', 'name', 'email', 'message', 'requestedRole', 'status', 'createdAt', 'updatedAt'], ['reviewedByUid', 'phone', 'rejectionReason']) &&
+        data.uid == reqUid && strR(data.name, 1, 120) && strM(data.email, 160) && strM(data.message, 400) &&
+        optStr(data, 'phone', 40) && optStr(data, 'rejectionReason', 300) &&
+        data.requestedRole in ['TEACHER', 'OFFICE_OPERATOR', 'OTHER'] &&
+        data.status in ['pending', 'approved', 'rejected'] && optStr(data, 'reviewedByUid', 128) && hasTs(data);
+    }
+
+    function isValidSavedRole(d) {
+      return hasKeysExact(d, ['name', 'permissions', 'createdByUid', 'updatedByUid', 'createdAt', 'updatedAt']) &&
+        strR(d.name, 2, 60) && isValidPermissionsMap(d.permissions) &&
+        strR(d.createdByUid, 1, 128) && strR(d.updatedByUid, 1, 128) && hasTs(d);
+    }
+
+    function isValidInviteCode(data, orgId, codeId) {
+      return hasKeysOpt(data, [
+          'code', 'orgId', 'orgName', 'presetRole', 'allSchools', 'schools', 'permissions', 'createdByUid', 'expiresAt', 'usedByUid', 'createdAt'
+        ], ['usedAt']) &&
+        data.code == codeId && data.orgId == orgId && strR(data.orgName, 2, 120) &&
+        data.presetRole in ['OFFICE_OPERATOR', 'TEACHER', 'OTHER'] && data.allSchools is bool &&
+        isValidStringList(data.schools, 50) && isValidPermissionsMap(data.permissions) &&
+        strR(data.createdByUid, 1, 128) && data.expiresAt is timestamp && strM(data.usedByUid, 128) &&
+        optTs(data, 'usedAt') && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidSchool(data, schoolId) {
+      return hasKeysOpt(data,
+          ['schoolKey', 'name', 'address', 'mobile', 'email', 'logoBase64', 'active', 'classGroups', 'classes', 'createdAt', 'updatedAt'],
+          ['printClassTeacherNameOnReports', 'checkReportCardsReadyBeforeBatch', 'openExamsForTeachers',
+           'classTeacherNamesBySection', 'autoFillReportAttendance', 'classTeacherAttendanceEditDaysBack', 'renameAliases']) &&
+        data.schoolKey == schoolId && strR(data.name, 1, 120) && strM(data.address, 300) &&
+        strM(data.mobile, 40) && strM(data.email, 160) && strM(data.logoBase64, 220000) &&
+        data.active is bool && listM(data.classGroups, 30) && listM(data.classes, 60) &&
+        optBool(data, 'printClassTeacherNameOnReports') && optBool(data, 'checkReportCardsReadyBeforeBatch') &&
+        (!('openExamsForTeachers' in data) || isValidStringList(data.openExamsForTeachers, 4)) &&
+        (!('classTeacherNamesBySection' in data) || mapM(data.classTeacherNamesBySection, 120)) &&
+        (!('renameAliases' in data) || listM(data.renameAliases, 200)) &&
+        optBool(data, 'autoFillReportAttendance') && optInt(data, 'classTeacherAttendanceEditDaysBack', 0, 365) && hasTs(data);
+    }
+
+    function isValidStudent(data, schoolId) {
+      return data.keys().hasAll([
+          'schoolId', 'classId', 'session', 'admNo', 'name', 'fatherName', 'motherName',
+          'dob', 'mobile', 'address', 'photoBase64', 'className', 'section', 'rollNo', 'sample', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'schoolId', 'classId', 'session', 'admNo', 'name', 'fatherName', 'motherName',
+          'dob', 'mobile', 'secondMobile', 'address', 'photoBase64', 'className', 'section', 'rollNo',
+          'admissionDate', 'previousSchool', 'siblingGroupId',
+          'usesTransport', 'transportRouteId', 'transportRouteName', 'transportStopId', 'transportStopName',
+          'transportTripType', 'transportMonthlyAmount', 'transportStartMonth', 'transportEndMonth',
+          'transportFeeOverridden', 'transportOverrideRemark', 'transportPriorMonthlyAmount',
+          'transportFeeEffectiveFromMonth', 'status', 'leftDate', 'leftReason', 'sample', 'createdAt', 'updatedAt'
+        ]) &&
+        data.schoolId == schoolId &&
+        data.classId is string && data.classId.size() <= 128 &&
+        data.session is string && data.session.size() >= 4 && data.session.size() <= 30 &&
+        data.admNo is string && data.admNo.size() >= 1 && data.admNo.size() <= 60 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.fatherName is string && data.fatherName.size() <= 120 &&
+        data.motherName is string && data.motherName.size() <= 120 &&
+        data.dob is string && data.dob.size() <= 40 &&
+        data.mobile is string && data.mobile.size() <= 40 &&
+        (!('secondMobile' in data) || (data.secondMobile is string && data.secondMobile.size() <= 40)) &&
+        data.address is string && data.address.size() <= 300 &&
+        data.photoBase64 is string && data.photoBase64.size() <= 220000 &&
+        data.className is string && data.className.size() >= 1 && data.className.size() <= 40 &&
+        data.section is string && data.section.size() >= 1 && data.section.size() <= 10 &&
+        data.rollNo is int && data.rollNo >= 1 && data.rollNo <= 9999 &&
+        (!('admissionDate' in data) || (data.admissionDate is string && data.admissionDate.size() <= 40)) &&
+        (!('previousSchool' in data) || (data.previousSchool is string && data.previousSchool.size() <= 160)) &&
+        (!('siblingGroupId' in data) || (data.siblingGroupId is string && data.siblingGroupId.size() <= 80)) &&
+        (!('usesTransport' in data) || data.usesTransport is bool) &&
+        (!('transportRouteId' in data) || (data.transportRouteId is string && data.transportRouteId.size() <= 128)) &&
+        (!('transportRouteName' in data) || (data.transportRouteName is string && data.transportRouteName.size() <= 120)) &&
+        (!('transportStopId' in data) || (data.transportStopId is string && data.transportStopId.size() <= 60)) &&
+        (!('transportStopName' in data) || (data.transportStopName is string && data.transportStopName.size() <= 80)) &&
+        (!('transportTripType' in data) || data.transportTripType in ['BOTH_WAYS', 'PICKUP_ONLY', 'DROP_ONLY']) &&
+        (!('transportMonthlyAmount' in data) || (data.transportMonthlyAmount is int && data.transportMonthlyAmount >= 0 && data.transportMonthlyAmount <= 500000)) &&
+        (!('transportStartMonth' in data) || (data.transportStartMonth is string && data.transportStartMonth.size() <= 10)) &&
+        (!('transportEndMonth' in data) || (data.transportEndMonth is string && data.transportEndMonth.size() <= 10)) &&
+        (!('transportFeeOverridden' in data) || data.transportFeeOverridden is bool) &&
+        (!('transportOverrideRemark' in data) || (data.transportOverrideRemark is string && data.transportOverrideRemark.size() <= 240)) &&
+        (!('transportPriorMonthlyAmount' in data) || (data.transportPriorMonthlyAmount is int && data.transportPriorMonthlyAmount >= 0 && data.transportPriorMonthlyAmount <= 500000)) &&
+        (!('transportFeeEffectiveFromMonth' in data) || (data.transportFeeEffectiveFromMonth is string && data.transportFeeEffectiveFromMonth.size() <= 10)) &&
+        (!('status' in data) || data.status in ['ACTIVE', 'LEFT', 'ARCHIVED']) &&
+        (!('leftDate' in data) || (data.leftDate is string && data.leftDate.size() <= 40)) &&
+        (!('leftReason' in data) || (data.leftReason is string && data.leftReason.size() <= 300)) &&
+        data.sample is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMark(data, schoolId) {
+      return hasKeysOpt(data,
+          ['studentId', 'schoolId', 'className', 'subjectName', 'componentKey', 'rawValue', 'updatedByUid', 'createdAt', 'updatedAt'],
+          ['updatedByName', 'clientEditedAtMs']) &&
+        isValidId(data.studentId) && data.schoolId == schoolId &&
+        strR(data.className, 1, 40) && strR(data.subjectName, 1, 80) &&
+        data.componentKey in ['T1_IA', 'T1_UT', 'T1_EXAM', 'T2_IA', 'T2_UT', 'T2_EXAM'] &&
+        strM(data.rawValue, 16) && data.updatedByUid == request.auth.uid &&
+        optStr(data, 'updatedByName', 120) && optInt(data, 'clientEditedAtMs', 0, 999999999999999) && hasTs(data);
+    }
+
+    function isValidMarkEditLog(data, schoolId) {
+      return hasKeysExact(data, [
+          'markDocId', 'studentId', 'studentName', 'schoolId', 'className', 'subjectName',
+          'componentKey', 'oldValue', 'newValue', 'editorUid', 'editorName', 'clientEditedAtMs', 'createdAt'
+        ]) &&
+        isValidId(data.markDocId) && isValidId(data.studentId) && strM(data.studentName, 120) &&
+        data.schoolId == schoolId && strR(data.className, 1, 40) && strR(data.subjectName, 1, 80) &&
+        data.componentKey in ['T1_IA', 'T1_UT', 'T1_EXAM', 'T2_IA', 'T2_UT', 'T2_EXAM'] &&
+        strM(data.oldValue, 16) && strM(data.newValue, 16) &&
+        data.editorUid == request.auth.uid && strR(data.editorName, 1, 120) &&
+        int0(data.clientEditedAtMs) && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidCoScholastic(data, schoolId) {
+      return hasKeysExact(data, ['studentId', 'schoolId', 'termNo', 'areaCode', 'grade', 'updatedByUid', 'createdAt', 'updatedAt']) &&
+        isValidId(data.studentId) && data.schoolId == schoolId && data.termNo in [1, 2] &&
+        strR(data.areaCode, 1, 40) && strM(data.grade, 10) && data.updatedByUid == request.auth.uid && hasTs(data);
+    }
+
+    function isValidTermInfo(data, schoolId) {
+      return hasKeysOpt(data,
+          ['studentId', 'schoolId', 'termNo', 'daysPresent', 'workingDays', 'remarks', 'promotedTo', 'reportDate', 'updatedByUid', 'createdAt', 'updatedAt'],
+          ['attendanceManualOverride']) &&
+        isValidId(data.studentId) && data.schoolId == schoolId && data.termNo in [1, 2] &&
+        intR(data.daysPresent, 0, 366) && intR(data.workingDays, 0, 366) &&
+        strM(data.remarks, 400) && strM(data.promotedTo, 60) && strM(data.reportDate, 40) &&
+        optBool(data, 'attendanceManualOverride') && data.updatedByUid == request.auth.uid && hasTs(data);
+    }
+
+    function isValidAuditEntry(data) {
+      return hasKeysOpt(data, ['actorUid', 'actorName', 'action', 'targetType', 'targetId', 'summary', 'createdAt'], ['schoolId']) &&
+        isActorSelf(data) && strR(data.action, 1, 80) &&
+        data.targetType in [
+          'mark', 'student', 'member', 'access', 'school', 'organisation', 'migration', 'invite',
+          'teacher', 'periodStructure', 'assignment', 'subjectRule', 'timetable', 'leave',
+          'substitution', 'timetableUndo', 'teacherAttendance', 'teacherScope', 'schoolCalendar',
+          'studentAttendance', 'feeStructure', 'feeOverride', 'feeReceipt', 'feeNotice',
+          'sessionTransition', 'promotion', 'bulkImport', 'backupExport',
+          'schoolSignature', 'schoolSignaturePrintConfig', 'savedRole',
+          'transportBatch', 'class', 'section', 'subject', 'examSchedule', 'examSeating',
+          'stockTransaction', 'transportRoute', 'transportVehicleDocument', 'transportSettings',
+          'classDiary', 'studentRemark', 'parentMeeting', 'studentAuthorizedPickup', 'gatePass'
+        ] &&
+        strM(data.targetId, 128) && strR(data.summary, 1, 300) &&
+        optStr(data, 'schoolId', 128) && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidTeacher(data) {
+      return hasKeysOpt(data, [
+          'name', 'mobile', 'email', 'photoBase64', 'subjects', 'schoolIds', 'maxPeriodsPerDay',
+          'maxConsecutivePeriods', 'weeklyOffDays', 'active', 'linkedMemberUid', 'createdAt', 'updatedAt'
+        ], ['dob']) &&
+        strR(data.name, 1, 120) && strM(data.mobile, 40) && strM(data.email, 160) && strM(data.photoBase64, 220000) &&
+        isValidStringList(data.subjects, 40) && isValidStringList(data.schoolIds, 50) &&
+        intR(data.maxPeriodsPerDay, 1, 20) && intR(data.maxConsecutivePeriods, 1, 20) &&
+        isValidStringList(data.weeklyOffDays, 7) && data.active is bool &&
+        strM(data.linkedMemberUid, 128) && optStr(data, 'dob', 40) && hasTs(data);
+    }
+
+    function isValidPeriodStructure(data, schoolId) {
+      return hasKeysExact(data, ['schoolId', 'workingDays', 'slotsByDay', 'updatedByUid', 'createdAt', 'updatedAt']) &&
+        data.schoolId == schoolId && isValidStringList(data.workingDays, 7) && data.workingDays.size() >= 1 &&
+        mapM(data.slotsByDay, 7) && data.updatedByUid == request.auth.uid && hasTs(data);
+    }
+
+    function isValidClassAssignment(data) {
+      return hasKeysExact(data, ['schoolId', 'className', 'section', 'classTeacherId', 'subjectAssignments', 'updatedByUid', 'createdAt', 'updatedAt']) &&
+        isValidId(data.schoolId) && isClsSec(data, 10) &&
+        strM(data.classTeacherId, 128) && listM(data.subjectAssignments, 40) &&
+        data.updatedByUid == request.auth.uid && hasTs(data);
+    }
+
+    function isValidSubjectRule(data) {
+      return hasKeysExact(data, ['schoolId', 'subjectName', 'preferredTimeOfDay', 'allowDoublePeriod', 'maxOncePerDay', 'updatedByUid', 'createdAt', 'updatedAt']) &&
+        isValidId(data.schoolId) && strR(data.subjectName, 1, 80) &&
+        data.preferredTimeOfDay in ['NO_PREFERENCE', 'MORNING', 'AFTERNOON'] &&
+        data.allowDoublePeriod is bool && data.maxOncePerDay is bool &&
+        data.updatedByUid == request.auth.uid && hasTs(data);
+    }
+
+    function isValidTimetableCell(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'session', 'className', 'section', 'day', 'slotId', 'subjectName',
+          'teacherId', 'teacherName', 'locked', 'updatedByUid', 'updatedByName', 'clientEditedAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        isSchSes(data) && isClsSec(data, 10) &&
+        data.day in ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] &&
+        strR(data.slotId, 1, 64) && strR(data.subjectName, 1, 80) &&
+        strM(data.teacherId, 128) && strM(data.teacherName, 120) && data.locked is bool && hasFTs(data);
+    }
+
+    function isValidTeacherLeave(data) {
+      return hasKeysExact(data, [
+          'teacherId', 'teacherName', 'startDate', 'endDate', 'reasonType', 'reasonNote', 'halfDay', 'halfDaySlotIds', 'status',
+          'requestedByUid', 'requestedByName', 'approvedByUid', 'approvedByName', 'approvedAtMs',
+          'updatedByUid', 'updatedByName', 'clientEditedAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.teacherId) && strM(data.teacherName, 120) &&
+        isValidIsoDate(data.startDate) && isValidIsoDate(data.endDate) && data.endDate >= data.startDate &&
+        data.reasonType in ['CASUAL_LEAVE', 'SICK', 'DUTY', 'OTHER'] && strM(data.reasonNote, 240) &&
+        data.halfDay is bool && isValidStringList(data.halfDaySlotIds, 20) &&
+        data.status in ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'] &&
+        strR(data.requestedByUid, 1, 128) && strM(data.requestedByName, 120) &&
+        strM(data.approvedByUid, 128) && strM(data.approvedByName, 120) && int0(data.approvedAtMs) && hasFTs(data);
+    }
+
+    function isValidSubstitution(data) {
+      return hasKeysExact(data, [
+          'date', 'day', 'schoolId', 'session', 'className', 'section', 'slotId', 'slotLabel',
+          'startMinutes', 'endMinutes', 'subjectName', 'absentTeacherId', 'absentTeacherName', 'leaveId',
+          'substituteTeacherId', 'substituteTeacherName', 'overrideUsed', 'overrideReason',
+          'updatedByUid', 'updatedByName', 'clientEditedAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidIsoDate(data.date) && data.day in ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] &&
+        isValidId(data.schoolId) && strR(data.session, 4, 32) && isClsSec(data, 20) &&
+        strR(data.slotId, 1, 64) && strM(data.slotLabel, 40) &&
+        intR(data.startMinutes, 0, 1440) && intR(data.endMinutes, 0, 1440) &&
+        strR(data.subjectName, 1, 80) && strR(data.absentTeacherId, 1, 128) && strM(data.absentTeacherName, 120) &&
+        strM(data.leaveId, 128) && strR(data.substituteTeacherId, 1, 128) && strM(data.substituteTeacherName, 120) &&
+        data.overrideUsed is bool && strM(data.overrideReason, 200) && hasFTs(data);
+    }
+
+    function isValidTimetableUndoSnapshot(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'session', 'scopeLabel', 'classNameFilter', 'sectionFilter',
+          'seedUsed', 'previousCells', 'affectedCellIds',
+          'createdByUid', 'createdByName', 'createdAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.schoolId) && strR(data.session, 4, 32) && strM(data.scopeLabel, 120) &&
+        strM(data.classNameFilter, 40) && strM(data.sectionFilter, 20) && data.seedUsed is int &&
+        listM(data.previousCells, 1500) && listM(data.affectedCellIds, 1800) &&
+        data.createdByUid == request.auth.uid && strM(data.createdByName, 120) && int0(data.createdAtMs) && hasTs(data);
+    }
+
+    function isValidTeacherScope(data, memberUid) {
+      return hasKeysExact(data, ['uid', 'teacherId', 'teacherName', 'assignedClassSectionSubjects', 'classTeacherSections', 'updatedByUid', 'updatedAt']) &&
+        data.uid == memberUid && strM(data.teacherId, 128) && strM(data.teacherName, 120) &&
+        isValidStringList(data.assignedClassSectionSubjects, 200) && isValidStringList(data.classTeacherSections, 50) &&
+        data.updatedByUid == request.auth.uid && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTeacherAttendance(data) {
+      return hasKeysExact(data, [
+          'date', 'schoolId', 'teacherId', 'teacherName', 'status', 'note', 'linkedLeaveId',
+          'updatedByUid', 'updatedByName', 'clientEditedAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidIsoDate(data.date) && isValidId(data.schoolId) && isValidId(data.teacherId) &&
+        strM(data.teacherName, 120) && data.status in ['PRESENT', 'ABSENT', 'ON_LEAVE', 'HALF_DAY'] &&
+        strM(data.note, 240) && strM(data.linkedLeaveId, 120) && hasFTs(data);
+    }
+
+    function isValidSchoolCalendar(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'session', 'workingDays', 'holidays', 'halfWorkingDays', 'workingDayExceptions',
+          'term1StartDate', 'term1EndDate', 'term2StartDate', 'term2EndDate', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isSchSes(data) && isValidStringList(data.workingDays, 7) && data.workingDays.size() >= 1 &&
+        listM(data.holidays, 120) && listM(data.halfWorkingDays, 60) && listM(data.workingDayExceptions, 60) &&
+        isValidIsoDate(data.term1StartDate) && isValidIsoDate(data.term1EndDate) && data.term1EndDate >= data.term1StartDate &&
+        isValidIsoDate(data.term2StartDate) && isValidIsoDate(data.term2EndDate) && data.term2EndDate >= data.term2StartDate &&
+        (data.term1EndDate < data.term2StartDate || data.term2EndDate < data.term1StartDate) &&
+        data.updatedByUid == request.auth.uid && hasTs(data);
+    }
+
+    function isValidStudentAttendance(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'session', 'className', 'section', 'date', 'dateEpochDay',
+          'entries', 'presentCount', 'absentCount', 'leaveCount', 'lateCount', 'halfDayCount', 'totalStudents',
+          'updatedByUid', 'updatedByName', 'clientEditedAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        isSchSes(data) && isClsSec(data, 10) &&
+        isValidIsoDate(data.date) && intR(data.dateEpochDay, 18000, 40000) && mapM(data.entries, 200) &&
+        intR(data.presentCount, 0, 200) && intR(data.absentCount, 0, 200) && intR(data.leaveCount, 0, 200) &&
+        intR(data.lateCount, 0, 200) && intR(data.halfDayCount, 0, 200) && intR(data.totalStudents, 0, 200) && hasFTs(data);
+    }
+
+    function isValidStudentAttendanceEditLog(data) {
+      return hasKeysExact(data, [
+          'attendanceDocId', 'schoolId', 'session', 'className', 'section', 'date',
+          'editorUid', 'editorName', 'summary', 'changes', 'clientEditedAtMs', 'createdAt'
+        ]) &&
+        isValidId(data.attendanceDocId) && isSchSes(data) && isClsSec(data, 10) && isValidIsoDate(data.date) &&
+        data.editorUid == request.auth.uid && strR(data.editorName, 1, 120) &&
+        strR(data.summary, 1, 350) && listR(data.changes, 1, 80) &&
+        int0(data.clientEditedAtMs) && isValidTimestamp(data.createdAt);
+    }
+
+    // =========================================================================
+    // PHASE 9-11 VALIDATORS
+    // =========================================================================
+    function isValidFeeStructure(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'session', 'monthOrder', 'chargedTuitionMonths', 'chargedTransportMonths',
+          'tuitionByClassAndMonth', 'examFees', 'optionalCatalogue', 'frozenPastCellAmountsByClass',
+          'maxConcessionPercentWithoutAdminApproval', 'messageTemplates',
+          'updatedByUid', 'updatedByName', 'clientEditedAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        isSchSes(data) && isValidStringList(data.monthOrder, 12) && data.monthOrder.size() >= 1 &&
+        isValidStringList(data.chargedTuitionMonths, 12) && isValidStringList(data.chargedTransportMonths, 12) &&
+        mapM(data.tuitionByClassAndMonth, 60) && listM(data.examFees, 10) &&
+        listM(data.optionalCatalogue, 150) && mapM(data.frozenPastCellAmountsByClass, 800) &&
+        intR(data.maxConcessionPercentWithoutAdminApproval, 0, 100) && mapM(data.messageTemplates, 10) && hasFTs(data);
+    }
+
+    function isValidStudentFeeOverride(data) {
+      return hasKeysOpt(data, [
+          'schoolId', 'session', 'studentId', 'studentName', 'cellOverrides', 'remark',
+          'updatedByUid', 'updatedByName', 'clientEditedAtMs', 'createdAt', 'updatedAt'
+        ], ['previousSessionDueAmount', 'previousSessionDueLabel']) &&
+        isSchSes(data) && isValidId(data.studentId) &&
+        strM(data.studentName, 120) && mapM(data.cellOverrides, 120) && strR(data.remark, 1, 300) &&
+        optInt(data, 'previousSessionDueAmount', 0, 10000000) && optStr(data, 'previousSessionDueLabel', 120) && hasFTs(data);
+    }
+
+    function isValidFeeReceiptCreate(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'session', 'receiptNumber', 'deviceNodeCode', 'sequenceNo', 'receiptDateIso',
+          'studentId', 'studentName', 'studentAdmNo', 'fatherName', 'className', 'section', 'rollNo',
+          'lineItems', 'totalBeforeConcession', 'concessionMode', 'concessionScope',
+          'concessionTargetLineId', 'concessionInputValue', 'concessionAmount', 'concessionRemark',
+          'concessionGivenByUid', 'concessionGivenByName', 'concessionApprovedByAdminUid', 'concessionApprovedByAdminName',
+          'netPayableAmount', 'amountPaid', 'balanceDueOnReceipt', 'paymentMode', 'paymentNote',
+          'status', 'receivedByUid', 'receivedByName', 'issuedAtMs',
+          'cancelledAtMs', 'cancelledByUid', 'cancelledByName', 'cancelReason', 'createdAt', 'updatedAt'
+        ]) &&
+        isSchSes(data) && strR(data.receiptNumber, 3, 60) &&
+        data.sequenceNo is int && data.sequenceNo >= 1 && isValidIsoDate(data.receiptDateIso) &&
+        isValidId(data.studentId) && strR(data.studentName, 1, 120) &&
+        isClsSec(data, 10) && intR(data.rollNo, 1, 9999) &&
+        listR(data.lineItems, 1, 80) && data.totalBeforeConcession is int && data.totalBeforeConcession > 0 &&
+        data.concessionMode in ['NONE', 'RUPEES', 'PERCENTAGE'] &&
+        data.concessionScope in ['WHOLE_RECEIPT', 'SINGLE_LINE'] &&
+        intR(data.concessionAmount, 0, data.totalBeforeConcession) &&
+        strM(data.concessionRemark, 300) && (data.concessionAmount == 0 || data.concessionRemark.size() >= 1) &&
+        strM(data.concessionApprovedByAdminUid, 128) &&
+        int0(data.netPayableAmount) && data.netPayableAmount == (data.totalBeforeConcession - data.concessionAmount) &&
+        data.amountPaid is int && data.amountPaid > 0 && data.amountPaid <= data.netPayableAmount &&
+        int0(data.balanceDueOnReceipt) && data.balanceDueOnReceipt == (data.netPayableAmount - data.amountPaid) &&
+        isPayMode(data.paymentMode) && data.status == 'ISSUED' &&
+        data.receivedByUid == request.auth.uid && strR(data.receivedByName, 1, 120) && int0(data.issuedAtMs) &&
+        isZeroCancel(data) && data.cancelReason == '' && hasTs(data);
+    }
+
+    function canIssueReceiptWithConcession(orgId, data) {
+      return data.concessionAmount == 0 ||
+        (data.concessionAmount * 100) <= (data.totalBeforeConcession * 20) ||
+        isOrgOwner(orgId) || isActiveOwnerMember(orgId, data.concessionApprovedByAdminUid);
+    }
+
+    function isValidFeeMessageSentLog(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'session', 'studentId', 'studentName', 'className', 'section',
+          'guardianName', 'normalizedMobile', 'messageType', 'contextKey',
+          'messageText', 'channel', 'sentByUid', 'sentByName', 'sentAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        isSchSes(data) && isValidId(data.studentId) &&
+        strM(data.studentName, 120) && isClsSec(data, 10) &&
+        strM(data.guardianName, 120) && strM(data.normalizedMobile, 24) &&
+        data.messageType in ['FEE_DUE_REMINDER', 'FEE_RECEIPT', 'GENERAL', 'TRANSPORT_DUE_REMINDER'] &&
+        strR(data.contextKey, 1, 80) && strR(data.messageText, 1, 600) && data.channel in ['WHATSAPP', 'SMS'] &&
+        data.sentByUid == request.auth.uid && strR(data.sentByName, 1, 120) && int0(data.sentAtMs) && hasTs(data);
+    }
+
+    function isValidSchoolNotice(data) {
+      return hasKeysExact(data, ['schoolId', 'title', 'bodyText', 'noticeDateIso', 'createdByUid', 'createdByName', 'createdAtMs', 'createdAt', 'updatedAt']) &&
+        isValidId(data.schoolId) && strR(data.title, 1, 140) && strR(data.bodyText, 1, 2000) && strM(data.noticeDateIso, 20) &&
+        isCreatedBySelf(data) && hasTs(data);
+    }
+
+    function isValidFeeAuditLog(data) {
+      return hasKeysExact(data, ['schoolId', 'session', 'action', 'targetId', 'studentId', 'studentName', 'summary', 'actorUid', 'actorName', 'clientCreatedAtMs', 'createdAt']) &&
+        isSchSes(data) && strR(data.action, 1, 60) &&
+        strR(data.targetId, 1, 128) && strM(data.studentId, 128) && strM(data.studentName, 120) &&
+        strR(data.summary, 1, 400) && isActorSelf(data) && int0(data.clientCreatedAtMs) && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidSchoolCertificateCreate(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'session', 'certificateType', 'certificateNumber', 'deviceNodeCode', 'sequenceNo',
+          'issueDateIso', 'studentId', 'studentName', 'studentAdmNo', 'fatherName', 'motherName', 'dob',
+          'className', 'section', 'rollNo', 'admissionDate', 'address',
+          'reasonForLeaving', 'lastAttendanceDateIso', 'conduct', 'promotionStatus', 'feeDuesStatus', 'remarks',
+          'status', 'issuedByUid', 'issuedByName', 'issuedAtMs',
+          'cancelledAtMs', 'cancelledByUid', 'cancelledByName', 'cancelReason',
+          'reissuedFromCertId', 'reissuedFromCertNumber', 'createdAt', 'updatedAt'
+        ]) &&
+        isSchSes(data) && data.certificateType in ['TC', 'BONAFIDE', 'CHARACTER'] &&
+        strR(data.certificateNumber, 3, 60) && strR(data.deviceNodeCode, 1, 12) &&
+        data.sequenceNo is int && data.sequenceNo >= 1 && isValidIsoDate(data.issueDateIso) &&
+        strR(data.studentId, 1, 128) && strR(data.studentName, 1, 120) && strM(data.studentAdmNo, 60) &&
+        strM(data.fatherName, 120) && strM(data.motherName, 120) && strM(data.dob, 30) &&
+        isClsSec(data, 10) && intR(data.rollNo, 1, 9999) &&
+        strM(data.admissionDate, 30) && strM(data.address, 300) && strM(data.reasonForLeaving, 300) &&
+        strM(data.lastAttendanceDateIso, 20) && strR(data.conduct, 1, 80) &&
+        strM(data.promotionStatus, 120) && strM(data.feeDuesStatus, 120) && strM(data.remarks, 300) &&
+        data.status == 'ISSUED' && data.issuedByUid == request.auth.uid && strR(data.issuedByName, 1, 120) && int0(data.issuedAtMs) &&
+        isZeroCancel(data) && data.cancelReason == '' &&
+        strM(data.reissuedFromCertId, 128) && strM(data.reissuedFromCertNumber, 60) && hasTs(data);
+    }
+
+    function cashBookApprovalLimit(orgId, schoolId) {
+      let cp = cashBookSettingsPath(orgId, schoolId);
+      let hasCfg = exists(cp);
+      let cfg = hasCfg ? get(cp).data : {};
+      return (hasCfg && 'expenseApprovalLimitRs' in cfg && cfg.expenseApprovalLimitRs is int) ? cfg.expenseApprovalLimitRs : 5000;
+    }
+
+    function canRecordCashBookExpense(orgId, data) {
+      let limit = cashBookApprovalLimit(orgId, data.schoolId);
+      return data.entryType != 'EXPENSE' || limit <= 0 || data.amount <= limit ||
+        isOrgOwner(orgId) || isActiveOwnerMember(orgId, data.approvedByAdminUid);
+    }
+
+    function isValidCashBookSettings(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'expenseCategories', 'otherIncomeCategories', 'expenseApprovalLimitRs', 'defaultOpeningBalanceRs',
+          'updatedByUid', 'updatedByName', 'clientEditedAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.schoolId) &&
+        isValidStringList(data.expenseCategories, 40) && data.expenseCategories.size() >= 1 &&
+        isValidStringList(data.otherIncomeCategories, 30) && data.otherIncomeCategories.size() >= 1 &&
+        intR(data.expenseApprovalLimitRs, 0, 10000000) && intR(data.defaultOpeningBalanceRs, -10000000, 100000000) && hasCTs(data);
+    }
+
+    function isCashBookBodyCore(d) {
+      return strR(d.category, 1, 80) && intR(d.amount, 1, 100000000) && isPayMode(d.paymentMode) &&
+        strM(d.note, 300) && strM(d.billPhotoBase64, 260000) &&
+        optStr(d, 'transportRouteId', 128) && optStr(d, 'vehicleNumber', 40) && optStr(d, 'transportCategory', 80);
+    }
+
+    function isValidCashBookEntryCreate(data) {
+      return hasKeysOpt(data, [
+          'schoolId', 'dateIso', 'entryType', 'category', 'amount', 'paymentMode', 'note', 'billPhotoBase64',
+          'status', 'approvedByAdminUid', 'approvedByAdminName', 'approvalNote',
+          'createdByUid', 'createdByName', 'createdAtMs',
+          'updatedByUid', 'updatedByName', 'lastEditReason', 'clientEditedAtMs',
+          'cancelledAtMs', 'cancelledByUid', 'cancelledByName', 'cancelReason', 'createdAt', 'updatedAt'
+        ], ['sourceModule', 'transportRouteId', 'vehicleNumber', 'transportCategory']) &&
+        isValidId(data.schoolId) && isValidIsoDate(data.dateIso) &&
+        data.entryType in ['EXPENSE', 'OTHER_INCOME'] && isCashBookBodyCore(data) && data.status == 'ACTIVE' &&
+        strM(data.approvedByAdminUid, 128) && strM(data.approvedByAdminName, 120) && strM(data.approvalNote, 200) &&
+        isCreatedBySelf(data) && data.lastEditReason == '' &&
+        isZeroCancel(data) && data.cancelReason == '' &&
+        (!('sourceModule' in data) || data.sourceModule in ['', 'TRANSPORT']) && hasCTs(data);
+    }
+
+    function isValidCashBookDayClosing(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'dateIso', 'openingCashBalance', 'cashInTotal', 'cashOutTotal',
+          'expectedClosingCash', 'countedCash', 'cashDifference', 'nonCashInTotal', 'nonCashOutTotal', 'note',
+          'closedByUid', 'closedByName', 'closedAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.schoolId) && isValidIsoDate(data.dateIso) &&
+        data.openingCashBalance is int && int0(data.cashInTotal) && int0(data.cashOutTotal) &&
+        data.expectedClosingCash is int && data.countedCash is int &&
+        data.cashDifference is int && data.cashDifference == (data.countedCash - data.expectedClosingCash) &&
+        int0(data.nonCashInTotal) && int0(data.nonCashOutTotal) && strM(data.note, 300) &&
+        data.closedByUid == request.auth.uid && strR(data.closedByName, 1, 120) && int0(data.closedAtMs) && hasTs(data);
+    }
+
+    function isValidCashBookAuditLog(data) {
+      return hasKeysOpt(data, [
+          'schoolId', 'action', 'targetId', 'dateIso', 'amount', 'reason', 'summary',
+          'actorUid', 'actorName', 'clientCreatedAtMs', 'createdAt'
+        ], ['sourceModule']) &&
+        isValidId(data.schoolId) && strR(data.action, 1, 60) && strR(data.targetId, 1, 128) &&
+        isValidIsoDate(data.dateIso) && data.amount is int && strM(data.reason, 300) &&
+        strR(data.summary, 1, 400) && isActorSelf(data) && int0(data.clientCreatedAtMs) &&
+        (!('sourceModule' in data) || data.sourceModule in ['', 'TRANSPORT']) && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidEnquirySettings(data) {
+      return hasKeysExact(data, ['schoolId', 'sources', 'whatsappTemplate', 'updatedByUid', 'updatedByName', 'clientEditedAtMs', 'createdAt', 'updatedAt']) &&
+        isValidId(data.schoolId) && isValidStringList(data.sources, 30) && data.sources.size() >= 1 &&
+        strR(data.whatsappTemplate, 1, 500) && hasCTs(data);
+    }
+
+    function isValidAdmissionEnquiry(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'session', 'childName', 'classWanted', 'guardianName', 'mobile', 'source', 'notes',
+          'enquiryDateIso', 'nextFollowUpDateIso', 'status', 'lostReason',
+          'convertedStudentDocId', 'convertedStudentAdmNo', 'convertedAtMs',
+          'createdByUid', 'createdByName', 'createdAtMs',
+          'updatedByUid', 'updatedByName', 'clientEditedAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        isSchSes(data) && strR(data.childName, 1, 120) &&
+        strM(data.classWanted, 40) && strR(data.guardianName, 1, 120) && strM(data.mobile, 24) &&
+        strR(data.source, 1, 60) && strM(data.notes, 400) &&
+        isValidIsoDate(data.enquiryDateIso) && isValidIsoDate(data.nextFollowUpDateIso) &&
+        data.status in ['NEW', 'CONTACTED', 'VISIT_PLANNED', 'ADMITTED', 'LOST'] &&
+        strM(data.lostReason, 240) && (data.status != 'LOST' || data.lostReason.size() >= 1) &&
+        strM(data.convertedStudentDocId, 128) && strM(data.convertedStudentAdmNo, 60) && int0(data.convertedAtMs) &&
+        strR(data.createdByUid, 1, 128) && strR(data.createdByName, 1, 120) && int0(data.createdAtMs) && hasCTs(data);
+    }
+
+    function isValidExamSchedule(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'session', 'examType', 'title', 'entries', 'withholdAdmitCardAboveDuesRs',
+          'admitCardOverrideStudentIds', 'admitCardInstructions',
+          'createdByUid', 'updatedByUid', 'updatedByName', 'clientEditedAtMs', 'updatedAt'
+        ]) &&
+        isSchSes(data) && data.examType in ['UT_I', 'UT_II', 'HALF_YEARLY', 'YEARLY', 'CUSTOM'] &&
+        strR(data.title, 1, 120) && listM(data.entries, 300) &&
+        intR(data.withholdAdmitCardAboveDuesRs, 0, 10000000) &&
+        isValidStringList(data.admitCardOverrideStudentIds, 500) && strM(data.admitCardInstructions, 500) &&
+        strR(data.createdByUid, 1, 128) && isUpdSelfStrict(data);
+    }
+
+    function isValidExamRoom(data) {
+      return hasKeysExact(data, ['schoolId', 'roomName', 'capacity', 'active', 'updatedByUid', 'clientEditedAtMs', 'updatedAt']) &&
+        isValidId(data.schoolId) && strR(data.roomName, 1, 60) && intR(data.capacity, 1, 500) &&
+        data.active is bool && isUpdUidMs(data);
+    }
+
+    function isValidExamSeating(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'session', 'examId', 'allocationMode', 'includedClasses',
+          'roomIds', 'allocations', 'unallocatedStudentIds', 'updatedByUid', 'clientEditedAtMs', 'updatedAt'
+        ]) &&
+        isSchSes(data) && isValidId(data.examId) &&
+        data.allocationMode in ['BY_ROLL_NUMBER', 'MIXED_BY_CLASS'] &&
+        isValidStringList(data.includedClasses, 60) && isValidStringList(data.roomIds, 100) &&
+        listM(data.allocations, 2500) && isValidStringList(data.unallocatedStudentIds, 1000) && isUpdUidMs(data);
+    }
+
+    function isValidExamInvigilatorDuty(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'session', 'examId', 'examTitle', 'dateIso', 'startTime', 'endTime',
+          'roomId', 'roomName', 'teacherId', 'teacherUid', 'teacherName',
+          'assignedManually', 'updatedByUid', 'clientEditedAtMs', 'updatedAt'
+        ]) &&
+        isSchSes(data) && isValidId(data.examId) &&
+        strR(data.examTitle, 1, 120) && isValidIsoDate(data.dateIso) &&
+        strR(data.startTime, 4, 8) && strR(data.endTime, 4, 8) &&
+        isValidId(data.roomId) && strR(data.roomName, 1, 60) && isValidId(data.teacherId) &&
+        strM(data.teacherUid, 128) && strR(data.teacherName, 1, 120) && data.assignedManually is bool && isUpdUidMs(data);
+    }
+
+    function isValidStockTransaction(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'session', 'itemId', 'itemName', 'txType', 'dateIso', 'quantityDelta',
+          'unitCostRs', 'totalCostRs', 'supplier', 'reason', 'createdByUid', 'createdByName', 'createdAtMs', 'createdAt'
+        ]) &&
+        isSchSes(data) && strR(data.itemId, 1, 80) && strR(data.itemName, 1, 100) &&
+        data.txType in ['STOCK_IN', 'ADJUSTMENT'] && isValidIsoDate(data.dateIso) &&
+        data.quantityDelta is int && data.quantityDelta != 0 && (data.txType != 'STOCK_IN' || data.quantityDelta > 0) &&
+        intR(data.unitCostRs, 0, 1000000) && intR(data.totalCostRs, 0, 100000000) &&
+        strM(data.supplier, 120) && strM(data.reason, 300) && (data.txType != 'ADJUSTMENT' || data.reason.size() >= 1) &&
+        isCreatedBySelf(data) && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidTransportRoute(data) {
+      return hasKeysOpt(data, [
+          'schoolId', 'routeName', 'vehicleNumber', 'vehicleType', 'seatCapacity',
+          'driverName', 'driverPhone', 'monthlyFeeRs', 'stops', 'active',
+          'updatedByUid', 'updatedByName', 'clientEditedAtMs', 'updatedAt'
+        ], [
+          'pickupOnlyFeeRs', 'dropOnlyFeeRs', 'vehicleOwnership', 'ownerContractorName',
+          'ownerContractorPhone', 'monthlyRentRs', 'driverLicenceNo', 'driverLicenceExpiryIso',
+          'conductorName', 'conductorPhone'
+        ]) &&
+        isValidId(data.schoolId) && strR(data.routeName, 1, 80) && strM(data.vehicleNumber, 40) &&
+        strR(data.vehicleType, 1, 24) && intR(data.seatCapacity, 1, 200) &&
+        strM(data.driverName, 100) && strM(data.driverPhone, 24) && intR(data.monthlyFeeRs, 0, 500000) &&
+        optInt(data, 'pickupOnlyFeeRs', 0, 500000) && optInt(data, 'dropOnlyFeeRs', 0, 500000) &&
+        (!('vehicleOwnership' in data) || data.vehicleOwnership in ['OWN', 'RENTED']) &&
+        optStr(data, 'ownerContractorName', 100) && optStr(data, 'ownerContractorPhone', 24) &&
+        optInt(data, 'monthlyRentRs', 0, 500000) && optStr(data, 'driverLicenceNo', 48) &&
+        optStr(data, 'driverLicenceExpiryIso', 16) && optStr(data, 'conductorName', 100) && optStr(data, 'conductorPhone', 24) &&
+        listM(data.stops, 60) && data.active is bool && isUpdSelfStrict(data);
+    }
+
+    function isValidTransportVehicleDocument(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'routeId', 'vehicleNumber', 'docType', 'documentNumber',
+          'expiryDateIso', 'photoBase64', 'note', 'updatedByUid', 'updatedByName', 'clientEditedAtMs', 'updatedAt'
+        ]) &&
+        isValidId(data.schoolId) && strM(data.routeId, 128) && strM(data.vehicleNumber, 40) &&
+        data.docType in ['INSURANCE', 'FITNESS', 'PERMIT', 'PUC', 'ROAD_TAX', 'OTHER'] &&
+        strM(data.documentNumber, 64) && isValidIsoDate(data.expiryDateIso) &&
+        strM(data.photoBase64, 260000) && strM(data.note, 240) && isUpdSelfStrict(data);
+    }
+
+    function isValidTransportSettings(data) {
+      return hasKeysExact(data, ['schoolId', 'expenseCategories', 'updatedByUid', 'updatedByName', 'clientEditedAtMs', 'updatedAt']) &&
+        isValidId(data.schoolId) && isValidStringList(data.expenseCategories, 30) && data.expenseCategories.size() >= 1 &&
+        isUpdSelfStrict(data);
+    }
+
+    // =========================================================================
+    // PHASE 12-19 VALIDATORS & HELPERS
+    // =========================================================================
+    function isSalaryMonthLockedInRules(orgId, schoolId, yearMonth) {
+      let lp = salaryMonthLockPath(orgId, schoolId, yearMonth);
+      return exists(lp) && get(lp).data.locked == true;
+    }
+
+    function isValidSalaryRuleConfig(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'perDayBasis', 'freeLeavesPerMonth', 'halfDayAbsenceWeight', 'halfDayConsumesFreeLeave',
+          'lateDaysPerHalfDayPenalty', 'fixedPerAbsentDayDeductionRs', 'defaultAllowances', 'defaultDeductions',
+          'allowTeachersToViewOwnSlips', 'updatedByUid', 'updatedByName', 'clientEditedAtMs', 'updatedAt'
+        ]) &&
+        isValidId(data.schoolId) && data.perDayBasis in ['FIXED_30_DAYS', 'WORKING_DAYS_IN_MONTH'] &&
+        intR(data.freeLeavesPerMonth, 0, 31) &&
+        data.halfDayAbsenceWeight is number && data.halfDayAbsenceWeight >= 0.0 && data.halfDayAbsenceWeight <= 1.0 &&
+        data.halfDayConsumesFreeLeave is bool && intR(data.lateDaysPerHalfDayPenalty, 0, 31) &&
+        intR(data.fixedPerAbsentDayDeductionRs, 0, 500000) &&
+        listM(data.defaultAllowances, 40) && listM(data.defaultDeductions, 40) &&
+        data.allowTeachersToViewOwnSlips is bool && isUpdSelfFlex(data);
+    }
+
+    function isValidStaffSalaryProfile(data) {
+      return hasKeysExact(data, [
+          'staffId', 'staffName', 'designation', 'isTeachingStaff', 'linkedMemberUid',
+          'joiningDateIso', 'allSchools', 'schoolIds', 'primarySchoolId',
+          'basicMonthlySalaryRs', 'allowances', 'fixedDeductions', 'active',
+          'updatedByUid', 'updatedByName', 'clientEditedAtMs', 'updatedAt'
+        ]) &&
+        isValidId(data.staffId) && strR(data.staffName, 1, 120) && strR(data.designation, 1, 80) &&
+        data.isTeachingStaff is bool && strM(data.linkedMemberUid, 128) && strM(data.joiningDateIso, 20) &&
+        data.allSchools is bool && listM(data.schoolIds, 50) && strM(data.primarySchoolId, 128) &&
+        (data.allSchools == true || isValidId(data.primarySchoolId)) &&
+        intR(data.basicMonthlySalaryRs, 0, 10000000) && listM(data.allowances, 40) && listM(data.fixedDeductions, 40) &&
+        data.active is bool && isUpdSelfFlex(data);
+    }
+
+    function isValidSalaryMonthlyRecord(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'yearMonth', 'staffId', 'staffName', 'designation', 'staffUid', 'joiningDateIso',
+          'workingDaysInMonth', 'presentDays', 'absentDays', 'onLeaveDays', 'halfDays', 'lateDays',
+          'freeLeavesApplied', 'unpaidAbsenceDays', 'perDayRateRs',
+          'basicSalaryRs', 'allowances', 'totalAllowancesRs', 'grossEarningsRs',
+          'attendanceDeductionRs', 'fixedDeductions', 'totalFixedDeductionsRs',
+          'advanceDeductionRs', 'linkedAdvanceIds', 'manualAdjustmentRs', 'adjustmentRemark',
+          'netPayableRs', 'status', 'paidDateIso', 'paymentMode', 'paymentReference',
+          'teacherSelfViewEnabled', 'lastLockOverrideReason',
+          'updatedByUid', 'updatedByName', 'clientEditedAtMs', 'updatedAt'
+        ]) &&
+        isValidId(data.schoolId) && isValidYearMonth(data.yearMonth) && isValidId(data.staffId) &&
+        strR(data.staffName, 1, 120) && strM(data.staffUid, 128) &&
+        int0(data.basicSalaryRs) && int0(data.grossEarningsRs) &&
+        int0(data.attendanceDeductionRs) && int0(data.advanceDeductionRs) &&
+        data.manualAdjustmentRs is int && data.adjustmentRemark is string &&
+        (data.manualAdjustmentRs == 0 || data.adjustmentRemark.size() >= 1) &&
+        int0(data.netPayableRs) && data.status in ['PENDING', 'PAID'] && isPayMode(data.paymentMode) &&
+        data.teacherSelfViewEnabled is bool && data.lastLockOverrideReason is string && isUpdUidMs(data);
+    }
+
+    function isValidStaffSalaryAdvance(data) {
+      return data.size() in [17, 18] &&
+        hasKeysOpt(data, [
+          'schoolId', 'staffId', 'staffName', 'staffUid', 'advanceDateIso', 'principalAmountRs',
+          'monthlyInstalmentRs', 'repaidAmountRs', 'repayments', 'paymentMode', 'note',
+          'status', 'createdByUid', 'createdByName', 'updatedByUid', 'clientEditedAtMs', 'updatedAt'
+        ], ['createdAt']) &&
+        isValidId(data.schoolId) && isValidId(data.staffId) && strR(data.staffName, 1, 120) &&
+        strM(data.staffUid, 128) && isValidIsoDate(data.advanceDateIso) &&
+        intR(data.principalAmountRs, 1, 50000000) &&
+        intR(data.monthlyInstalmentRs, 0, data.principalAmountRs) &&
+        intR(data.repaidAmountRs, 0, data.principalAmountRs) &&
+        listM(data.repayments, 240) && isPayMode(data.paymentMode) && strM(data.note, 300) &&
+        data.status in ['ACTIVE', 'CLOSED'] && strR(data.createdByUid, 1, 128) && strM(data.createdByName, 120) &&
+        optTs(data, 'createdAt') && isUpdUidMs(data);
+    }
+
+    function isValidSalaryMonthLock(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'yearMonth', 'locked', 'lockedByUid', 'lockedByName', 'lockedAtMs',
+          'note', 'updatedByUid', 'clientEditedAtMs', 'updatedAt'
+        ]) &&
+        isValidId(data.schoolId) && isValidYearMonth(data.yearMonth) && data.locked is bool &&
+        data.lockedByUid == request.auth.uid && strM(data.lockedByName, 120) && int0(data.lockedAtMs) &&
+        strM(data.note, 300) && isUpdUidMs(data);
+    }
+
+    function isValidSalaryAuditLog(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'yearMonth', 'staffId', 'staffName', 'action',
+          'reason', 'summary', 'amountRs', 'actorUid', 'actorName', 'clientCreatedAtMs', 'createdAt'
+        ]) &&
+        isValidId(data.schoolId) && strM(data.yearMonth, 12) && strM(data.staffId, 128) && strM(data.staffName, 120) &&
+        strR(data.action, 1, 60) && strM(data.reason, 300) && strR(data.summary, 1, 400) &&
+        int0(data.amountRs) && data.actorUid == request.auth.uid && strM(data.actorName, 120) &&
+        int0(data.clientCreatedAtMs) && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidSchoolClassOrder(data, schoolId) {
+      return hasKeysExact(data, ['schoolId', 'orderedClassNames', 'updatedByUid', 'updatedByName', 'clientEditedAtMs', 'updatedAt']) &&
+        data.schoolId == schoolId && isValidStringList(data.orderedClassNames, 40) && data.orderedClassNames.size() >= 1 &&
+        isUpdSelfFlex(data);
+    }
+
+    function isValidSessionTransition(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'fromSession', 'toSession', 'startDateIso', 'endDateIso', 'status',
+          'copyOptions', 'totalStudentsEvaluated', 'promotedCount', 'gracePromotedCount',
+          'detainedCount', 'leftCount', 'passedOutCount', 'totalDuesCarriedForwardRs',
+          'totalBatches', 'completedBatches', 'createdStudentDocIds', 'createdFeeOverrideDocIds',
+          'createdPromotionRecordIds', 'createdFeeStructureDocId', 'createdCalendarDocId',
+          'previousCurrentSession', 'previousSessionsCsv',
+          'appliedByUid', 'appliedByName', 'appliedAtMs', 'undoExpiresAtMs',
+          'undoneByUid', 'undoneByName', 'undoneAtMs', 'updatedAt'
+        ]) &&
+        isValidId(data.schoolId) && strR(data.fromSession, 4, 30) && strR(data.toSession, 4, 30) &&
+        data.fromSession != data.toSession &&
+        isValidIsoDate(data.startDateIso) && isValidIsoDate(data.endDateIso) && data.endDateIso >= data.startDateIso &&
+        data.status in ['IN_PROGRESS', 'COMPLETED', 'ROLLED_BACK', 'UNDONE'] && mapM(data.copyOptions, 12) &&
+        int0(data.totalStudentsEvaluated) && int0(data.promotedCount) && int0(data.gracePromotedCount) &&
+        int0(data.detainedCount) && int0(data.leftCount) && int0(data.passedOutCount) &&
+        int0(data.totalDuesCarriedForwardRs) && int0(data.totalBatches) && int0(data.completedBatches) &&
+        isValidStringList(data.createdStudentDocIds, 3000) &&
+        isValidStringList(data.createdFeeOverrideDocIds, 3000) &&
+        isValidStringList(data.createdPromotionRecordIds, 3000) &&
+        strM(data.createdFeeStructureDocId, 128) && strM(data.createdCalendarDocId, 128) &&
+        strM(data.previousCurrentSession, 30) && strM(data.previousSessionsCsv, 500) &&
+        strR(data.appliedByUid, 1, 128) && strM(data.appliedByName, 120) && int0(data.appliedAtMs) &&
+        int0(data.undoExpiresAtMs) && strM(data.undoneByUid, 128) && strM(data.undoneByName, 120) &&
+        int0(data.undoneAtMs) && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPromotionRecord(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'transitionId', 'fromSession', 'toSession',
+          'oldStudentDocId', 'newStudentDocId', 'admNo', 'studentName', 'fatherName', 'mobile',
+          'fromClassName', 'fromSection', 'fromRollNo', 'toClassName', 'toSection', 'toRollNo',
+          'annualPercent', 'annualResultStatus', 'decision', 'isAlumni',
+          'graceRemark', 'graceApprovedByUid', 'graceApprovedByName',
+          'carriedForwardDueRs', 'confirmedByUid', 'confirmedByName', 'confirmedAtMs', 'updatedAt'
+        ]) &&
+        isValidId(data.schoolId) && isValidId(data.transitionId) &&
+        strR(data.fromSession, 4, 30) && strR(data.toSession, 4, 30) &&
+        isValidId(data.oldStudentDocId) && strM(data.newStudentDocId, 128) && strM(data.admNo, 60) &&
+        strR(data.studentName, 1, 120) && strM(data.fatherName, 120) && strM(data.mobile, 40) &&
+        strR(data.fromClassName, 1, 40) && strR(data.fromSection, 1, 10) && intR(data.fromRollNo, 1, 9999) &&
+        strM(data.toClassName, 40) && strM(data.toSection, 10) && intR(data.toRollNo, 0, 9999) &&
+        data.annualPercent is number && data.annualPercent >= 0 && data.annualPercent <= 100 &&
+        data.annualResultStatus in ['PASS', 'FAIL', 'PENDING'] &&
+        data.decision in ['PROMOTED', 'PROMOTED_BY_GRACE', 'DETAINED', 'LEFT', 'PASSED_OUT'] &&
+        data.isAlumni is bool && strM(data.graceRemark, 300) &&
+        (data.decision != 'PROMOTED_BY_GRACE' || data.graceRemark.size() >= 1) &&
+        strM(data.graceApprovedByUid, 128) && strM(data.graceApprovedByName, 120) &&
+        int0(data.carriedForwardDueRs) && data.confirmedByUid == request.auth.uid &&
+        strR(data.confirmedByName, 1, 120) && int0(data.confirmedAtMs) && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBulkImportLog(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'session', 'fileName', 'totalRows', 'addedCount', 'updatedCount',
+          'skippedCount', 'errorCount', 'updateMatchingEnabled', 'actorUid', 'actorName', 'importedAtMs', 'createdAt'
+        ]) &&
+        isSchSes(data) && strM(data.fileName, 160) &&
+        int0(data.totalRows) && int0(data.addedCount) && int0(data.updatedCount) &&
+        int0(data.skippedCount) && int0(data.errorCount) && data.updateMatchingEnabled is bool &&
+        isActorSelf(data) && int0(data.importedAtMs) && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidBackupExportLog(data) {
+      return hasKeysExact(data, [
+          'scope', 'schoolId', 'fileName', 'includedSalaryCsv', 'studentCount', 'receiptCount',
+          'actorUid', 'actorName', 'actorRole', 'exportedAtMs', 'createdAt'
+        ]) &&
+        data.scope in ['SCHOOL', 'ORGANISATION'] && strM(data.schoolId, 128) && strM(data.fileName, 160) &&
+        data.includedSalaryCsv is bool && int0(data.studentCount) && int0(data.receiptCount) &&
+        isActorSelf(data) && data.actorRole == 'OWNER' && int0(data.exportedAtMs) && isValidTimestamp(data.createdAt);
+    }
+
+    // PHASE 18 & 19 HELPERS & VALIDATORS
+    function canReadClassDiaryForSchool(orgId, schoolId) {
+      let m = memberData(orgId);
+      let tp = teacherScopePath(orgId, request.auth.uid);
+      let hasScope = exists(tp);
+      let ts = hasScope ? get(tp).data : {};
+      let hasTeacherAssignment = (hasScope && (ts.classTeacherSections.size() > 0 || ts.assignedClassSectionSubjects.size() > 0)) ||
+        m.assignedClassSubjects.size() > 0;
+      return memberExists(orgId) && mActSch(m, schoolId) && (mIsOwner(m) || mView(m, 'classDiary') || hasTeacherAssignment);
+    }
+
+    function canWriteClassDiaryEntry(orgId, schoolId, className, section, subjectName) {
+      let m = memberData(orgId);
+      let hasModuleEditPerm = mIsOwner(m) || mEdit(m, 'classDiary');
+      let tp = teacherScopePath(orgId, request.auth.uid);
+      let hasScope = exists(tp);
+      let ts = hasScope ? get(tp).data : {};
+      let isAssignedTeacher = (hasScope && (schoolId + '|' + className + '|' + section) in ts.classTeacherSections) ||
+        (hasScope && (schoolId + '|' + className + '|' + section + '|' + subjectName) in ts.assignedClassSectionSubjects) ||
+        (m.assignedClassSubjects.size() > 0 && (
+          (schoolId + '|' + className + '|' + section + '|' + subjectName) in m.assignedClassSubjects ||
+          (schoolId + '|' + className + '|' + subjectName) in m.assignedClassSubjects
+        ));
+      return memberExists(orgId) && mActSch(m, schoolId) && (
+        mIsOwner(m) || (m.role != 'TEACHER' && hasModuleEditPerm) || isAssignedTeacher ||
+        (hasModuleEditPerm && !hasScope && m.assignedClassSubjects.size() == 0)
+      );
+    }
+
+    function canReadBirthdaysForSchool(orgId, schoolId) {
+      let m = memberData(orgId);
+      return memberExists(orgId) && mActSch(m, schoolId) && (mIsOwner(m) || mView(m, 'students') || mView(m, 'studentRegister') || mView(m, 'teachers'));
+    }
+
+    function canManageBirthdayConfigForSchool(orgId, schoolId) {
+      let m = memberData(orgId);
+      return memberExists(orgId) && mActSch(m, schoolId) && (mIsOwner(m) || mEdit(m, 'students') || mEdit(m, 'studentRegister') || mEdit(m, 'teachers') || mEdit(m, 'settings'));
+    }
+
+    function isValidClassDiaryEntry(data) {
+      return hasKeysOpt(data, [
+          'schoolId', 'session', 'dateIso', 'className', 'section', 'subjectName',
+          'classwork', 'homework', 'note', 'photoBase64', 'authorUid', 'authorName', 'createdAtMs',
+          'updatedByUid', 'updatedByName', 'updatedAtMs', 'editHistory', 'createdAt', 'updatedAt'
+        ], ['lastEditedByUid', 'lastEditedByName']) &&
+        isSchSes(data) && isValidIsoDate(data.dateIso) && isClsSec(data, 10) && strR(data.subjectName, 1, 80) &&
+        strM(data.classwork, 2000) && strM(data.homework, 2000) && strM(data.note, 1000) &&
+        (data.classwork.size() > 0 || data.homework.size() > 0 || data.note.size() > 0) &&
+        strM(data.photoBase64, 260000) && strR(data.authorUid, 1, 128) && strR(data.authorName, 1, 120) &&
+        int0(data.createdAtMs) && isUpdNameMs(data) && listM(data.editHistory, 50) && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidClassDiaryHistory(data) {
+      return hasKeysOpt(data, [
+          'schoolId', 'session', 'entryId', 'dateIso', 'className', 'section', 'subjectName',
+          'action', 'classwork', 'homework', 'note', 'previousClasswork', 'previousHomework', 'previousNote',
+          'actorUid', 'actorName', 'timestampMs', 'createdAt'
+        ], ['classworkSnapshot', 'homeworkSnapshot', 'noteSnapshot', 'authorUid', 'authorName']) &&
+        isSchSes(data) && isValidId(data.entryId) && isValidIsoDate(data.dateIso) &&
+        isClsSec(data, 10) && strR(data.subjectName, 1, 80) &&
+        data.action in ['CREATED', 'EDITED', 'DELETED'] &&
+        strM(data.classwork, 2000) && strM(data.homework, 2000) && strM(data.note, 1000) &&
+        strM(data.previousClasswork, 2000) && strM(data.previousHomework, 2000) && strM(data.previousNote, 1000) &&
+        isActorSelf(data) && int0(data.timestampMs) && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidSchoolBirthdayConfig(data, schoolId) {
+      return hasKeysOpt(data, [
+          'schoolId', 'birthdayWishesEnabled', 'wishTemplateEn', 'wishTemplateHi',
+          'excludedStudentKeys', 'excludedTeacherIds', 'staffDobByTeacherId', 'updatedByUid', 'updatedByName', 'updatedAtMs', 'updatedAt'
+        ], ['templateEn', 'templateHi']) &&
+        data.schoolId == schoolId && data.birthdayWishesEnabled is bool &&
+        strR(data.wishTemplateEn, 1, 600) && strR(data.wishTemplateHi, 1, 600) &&
+        isValidStringList(data.excludedStudentKeys, 500) && isValidStringList(data.excludedTeacherIds, 200) &&
+        mapM(data.staffDobByTeacherId, 200) && isUpdNameMs(data);
+    }
+
+    function isValidBirthdayWish(data) {
+      return hasKeysOpt(data, [
+          'schoolId', 'personType', 'personId', 'personName', 'celebrationDateIso', 'celebrationYear',
+          'wishedByUid', 'wishedByName', 'wishedAtMs', 'channel', 'updatedAt'
+        ], ['className', 'section', 'createdAt']) &&
+        isValidId(data.schoolId) && data.personType in ['STUDENT', 'TEACHER'] &&
+        strR(data.personId, 1, 128) && strR(data.personName, 1, 120) &&
+        isValidIsoDate(data.celebrationDateIso) && intR(data.celebrationYear, 2000, 2100) &&
+        data.wishedByUid == request.auth.uid && strR(data.wishedByName, 1, 120) && int0(data.wishedAtMs) &&
+        data.channel in ['WHATSAPP', 'COPY', 'CARD', 'MANUAL', 'SHARE'] && isValidTimestamp(data.updatedAt);
+    }
+
+    function canReadStudentRemarkForClass(orgId, schoolId, className, section) {
+      let m = memberData(orgId);
+      return memberExists(orgId) && mActSch(m, schoolId) && (mIsOwner(m) || mView(m, 'studentRemarks') || isClassTeacherOfSection(orgId, schoolId, className, section));
+    }
+
+    function canWriteStudentRemarkForClass(orgId, schoolId, className, section) {
+      let m = memberData(orgId);
+      let notViewOnly = !('studentRemarks' in m.permissions) || m.permissions.studentRemarks != 'view';
+      return memberExists(orgId) && mActSch(m, schoolId) && (mIsOwner(m) || mEdit(m, 'studentRemarks') || (notViewOnly && isClassTeacherOfSection(orgId, schoolId, className, section)));
+    }
+
+    function canReadAnyRemarksInSchool(orgId, schoolId) {
+      let m = memberData(orgId);
+      return memberExists(orgId) && mActSch(m, schoolId) && (mIsOwner(m) || mView(m, 'studentRemarks') || hasAnyClassTeacherSection(orgId));
+    }
+
+    function canReadParentMeetingDoc(orgId, schoolId, className, section) {
+      return isOrgOwner(orgId) || (className == 'ALL' ? canReadAnyRemarksInSchool(orgId, schoolId) : canReadStudentRemarkForClass(orgId, schoolId, className, section));
+    }
+
+    function canWriteParentMeetingDoc(orgId, schoolId, className, section) {
+      let m = memberData(orgId);
+      return className == 'ALL'
+        ? (memberExists(orgId) && mActSch(m, schoolId) && (mIsOwner(m) || mEdit(m, 'studentRemarks')))
+        : canWriteStudentRemarkForClass(orgId, schoolId, className, section);
+    }
+
+    function canReadAuthorizedPickups(orgId, schoolId) {
+      let m = memberData(orgId);
+      return memberExists(orgId) && mActSch(m, schoolId) && (mIsOwner(m) || mView(m, 'studentRegister') || mView(m, 'students') || mView(m, 'gate'));
+    }
+
+    function canWriteAuthorizedPickups(orgId, schoolId) {
+      let m = memberData(orgId);
+      return memberExists(orgId) && mActSch(m, schoolId) && (mIsOwner(m) || mEdit(m, 'studentRegister'));
+    }
+
+    function canReadGateForSchool(orgId, schoolId) {
+      let m = memberData(orgId);
+      return memberExists(orgId) && mActSch(m, schoolId) && (mIsOwner(m) || mView(m, 'gate'));
+    }
+
+    function canWriteGateForSchool(orgId, schoolId) {
+      let m = memberData(orgId);
+      return memberExists(orgId) && mActSch(m, schoolId) && (mIsOwner(m) || mEdit(m, 'gate'));
+    }
+
+    function isValidStudentRemarkCreate(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'session', 'studentId', 'studentAdmNo', 'studentName', 'className', 'section', 'rollNo',
+          'dateIso', 'category', 'note', 'followUpDateIso', 'followUpCompleted', 'followUpCompletedNote',
+          'status', 'cancelledReason', 'cancelledByUid', 'cancelledByName', 'cancelledAtMs',
+          'authorUid', 'authorName', 'createdAtMs', 'updatedAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        isSchSes(data) && isValidId(data.studentId) &&
+        strM(data.studentAdmNo, 40) && strR(data.studentName, 1, 120) && isClsSec(data, 16) && int0(data.rollNo) &&
+        isValidIsoDate(data.dateIso) && strR(data.category, 1, 40) && strR(data.note, 2, 1000) &&
+        data.followUpDateIso is string && (data.followUpDateIso == '' || isValidIsoDate(data.followUpDateIso)) &&
+        data.followUpCompleted is bool && strM(data.followUpCompletedNote, 500) &&
+        data.status == 'ACTIVE' && data.cancelledReason == '' && isZeroCancel(data) &&
+        data.authorUid == request.auth.uid && strR(data.authorName, 1, 120) &&
+        int0(data.createdAtMs) && int0(data.updatedAtMs) && hasTs(data);
+    }
+
+    function isValidSchoolRemarkCategoryConfig(data, schoolId) {
+      return hasKeysExact(data, ['schoolId', 'categories', 'hideSummaryPdfFromNonAdmins', 'updatedByUid', 'updatedByName', 'updatedAtMs', 'updatedAt']) &&
+        data.schoolId == schoolId && isValidStringList(data.categories, 30) && data.categories.size() >= 1 &&
+        data.hideSummaryPdfFromNonAdmins is bool && isUpdNameMs(data);
+    }
+
+    function isValidParentMeeting(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'session', 'title', 'dateIso', 'timeLabel', 'className', 'section', 'agenda', 'entries',
+          'createdByUid', 'createdByName', 'createdAtMs', 'updatedAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        isSchSes(data) && strR(data.title, 1, 120) &&
+        isValidIsoDate(data.dateIso) && strR(data.timeLabel, 1, 60) &&
+        isClsSec(data, 16) && strM(data.agenda, 600) && listM(data.entries, 250) &&
+        strR(data.createdByUid, 1, 128) && strR(data.createdByName, 1, 120) &&
+        int0(data.createdAtMs) && int0(data.updatedAtMs) && hasTs(data);
+    }
+
+    function isValidAuthorizedPickup(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'studentId', 'studentAdmNo', 'studentName', 'className', 'section',
+          'personName', 'relation', 'mobile', 'photoBase64', 'updatedByUid', 'updatedByName', 'updatedAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.schoolId) && isValidId(data.studentId) && strM(data.studentAdmNo, 40) &&
+        strR(data.studentName, 1, 120) && isClsSec(data, 16) &&
+        strR(data.personName, 2, 120) && strR(data.relation, 1, 60) && strM(data.mobile, 24) &&
+        strM(data.photoBase64, 260000) && isUpdNameMs(data) && isValidTimestamp(data.createdAt);
+    }
+
+    function isValidGatePass(data) {
+      return hasKeysExact(data, [
+          'passNumber', 'schoolId', 'session', 'dateIso', 'leaveTime',
+          'studentId', 'studentAdmNo', 'studentName', 'className', 'section', 'rollNo',
+          'reason', 'pickupPersonId', 'pickupPersonName', 'pickupRelation', 'pickupMobile',
+          'isOneTimePickup', 'oneTimeNote', 'guardianPhoneConfirmed',
+          'approvedByUid', 'approvedByName', 'markedHalfDayAttendance', 'attendanceNote',
+          'createdByUid', 'createdByName', 'createdAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        strR(data.passNumber, 4, 48) && isSchSes(data) &&
+        isValidIsoDate(data.dateIso) && strR(data.leaveTime, 1, 24) &&
+        isValidId(data.studentId) && strM(data.studentAdmNo, 40) && strR(data.studentName, 1, 120) &&
+        isClsSec(data, 16) && int0(data.rollNo) &&
+        strR(data.reason, 2, 400) && strM(data.pickupPersonId, 128) && strR(data.pickupPersonName, 2, 120) &&
+        strR(data.pickupRelation, 1, 60) && strM(data.pickupMobile, 24) &&
+        data.isOneTimePickup is bool && strM(data.oneTimeNote, 300) && data.guardianPhoneConfirmed is bool &&
+        (!data.isOneTimePickup || data.guardianPhoneConfirmed == true) &&
+        strR(data.approvedByUid, 1, 128) && strR(data.approvedByName, 1, 120) &&
+        data.markedHalfDayAttendance is bool && strM(data.attendanceNote, 240) &&
+        isCreatedBySelf(data) && hasTs(data);
+    }
+
+    function isValidVisitorEntry(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'dateIso', 'visitorName', 'mobile', 'purpose', 'whomToMeet',
+          'timeIn', 'timeOut', 'status', 'photoBase64',
+          'recordedByUid', 'recordedByName', 'signedOutByUid', 'signedOutByName',
+          'createdAtMs', 'updatedAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.schoolId) && isValidIsoDate(data.dateIso) && strR(data.visitorName, 2, 120) &&
+        strM(data.mobile, 24) && strR(data.purpose, 2, 300) && strR(data.whomToMeet, 1, 120) &&
+        strR(data.timeIn, 1, 24) && strM(data.timeOut, 24) && data.status in ['IN', 'OUT'] &&
+        strM(data.photoBase64, 260000) && strR(data.recordedByUid, 1, 128) && strR(data.recordedByName, 1, 120) &&
+        strM(data.signedOutByUid, 128) && strM(data.signedOutByName, 120) &&
+        int0(data.createdAtMs) && int0(data.updatedAtMs) && hasTs(data);
+    }
+
+    function canUpdateCashBookEntry(orgId, entryId) {
+      let inc = incoming();
+      let ex = existing();
+      let diff = inc.diff(ex).affectedKeys();
+      let isTransport = ('sourceModule' in ex && ex.sourceModule == 'TRANSPORT') &&
+        ('sourceModule' in inc && inc.sourceModule == 'TRANSPORT') && ex.entryType == 'EXPENSE';
+      return okId(entryId) &&
+        (hasModuleEdit(orgId, 'cashBook') || (hasModuleEdit(orgId, 'transport') && isTransport)) &&
+        canAccessSchool(orgId, ex.schoolId) && ex.status == 'ACTIVE' &&
+        inc.schoolId == ex.schoolId && inc.dateIso == ex.dateIso && inc.entryType == ex.entryType &&
+        inc.createdByUid == ex.createdByUid && sameCr() &&
+        !('sourceModule' in diff) && isUpdSelfStrict(inc) && (
+          (inc.status == 'ACTIVE' && isCashBookBodyCore(inc) && strR(inc.lastEditReason, 1, 300) &&
+            canRecordCashBookExpense(orgId, inc) &&
+            diff.hasOnly([
+              'category', 'amount', 'paymentMode', 'note', 'billPhotoBase64',
+              'transportRouteId', 'vehicleNumber', 'transportCategory',
+              'approvedByAdminUid', 'approvedByAdminName', 'approvalNote',
+              'updatedByUid', 'updatedByName', 'lastEditReason', 'clientEditedAtMs', 'updatedAt'
+            ])) ||
+          (inc.status == 'CANCELLED' && inc.cancelledByUid == request.auth.uid && strR(inc.cancelledByName, 1, 120) &&
+            inc.cancelledAtMs is int && inc.cancelledAtMs > 0 && strR(inc.cancelReason, 1, 300) &&
+            diff.hasOnly([
+              'status', 'cancelledAtMs', 'cancelledByUid', 'cancelledByName', 'cancelReason',
+              'updatedByUid', 'updatedByName', 'clientEditedAtMs', 'updatedAt'
+            ]))
+        );
+    }
+
+    function isValidSimpleCrudDoc(col, data) {
+      return (col == 'examRooms' && isValidExamRoom(data)) ||
+        (col == 'examSeatings' && isValidExamSeating(data)) ||
+        (col == 'transportVehicleDocuments' && isValidTransportVehicleDocument(data));
+    }
+    function simpleCrudMod(col) { return col == 'transportVehicleDocuments' ? 'transport' : 'exams'; }
+
+    function isValidAppendLogDoc(col, data) {
+      return (col == 'feeAuditLogs' && isValidFeeAuditLog(data)) ||
+        (col == 'stockTransactions' && isValidStockTransaction(data));
+    }
+    function appendLogMod(col) { return col == 'feeAuditLogs' ? 'fees' : 'stock'; }
+
+    // Task S1: Signatures & School Seal (append-only versions + per-school print rules)
+    function canReadSignaturesForSchool(orgId, schoolId) {
+      let m = memberData(orgId);
+      let tp = teacherScopePath(orgId, request.auth.uid);
+      return memberExists(orgId) && mActSch(m, schoolId) && (
+        mIsOwner(m) ||
+        mView(m, 'fees') || mView(m, 'reports') || mView(m, 'certificates') ||
+        mView(m, 'exams') || mView(m, 'students') || mView(m, 'studentRegister') ||
+        mView(m, 'settings') || mView(m, 'marks') || mView(m, 'salary') ||
+        (exists(tp) && get(tp).data.classTeacherSections.size() > 0)
+      );
+    }
+    function isValidSchoolSignatureCreate(d) {
+      let isSeal = d.slot == 'SCHOOL_SEAL';
+      return hasKeysExact(d, ['schoolId', 'slot', 'label', 'teacherId', 'imageBase64', 'widthPx', 'heightPx', 'effectiveFrom', 'active', 'createdBy', 'createdAt']) &&
+        isValidId(d.schoolId) &&
+        d.slot in ['PRINCIPAL', 'DIRECTOR_OWNER', 'EXAM_INCHARGE', 'FEE_CLERK', 'CLASS_TEACHER', 'SCHOOL_SEAL', 'CUSTOM'] &&
+        strR(d.label, 1, 80) &&
+        strM(d.teacherId, 128) && (d.slot == 'CLASS_TEACHER' ? d.teacherId.size() >= 1 : d.teacherId == '') &&
+        strR(d.imageBase64, 16, 109232) &&
+        intR(d.widthPx, 1, isSeal ? 500 : 600) &&
+        intR(d.heightPx, 1, isSeal ? 500 : 240) &&
+        isValidIsoDate(d.effectiveFrom) &&
+        d.active == true &&
+        d.createdBy == request.auth.uid &&
+        isValidTimestamp(d.createdAt);
+    }
+    function isValidSignaturePrintConfig(d, schoolId) {
+      return hasKeysExact(d, ['schoolId', 'configJson', 'updatedBy', 'updatedAt']) &&
+        d.schoolId == schoolId && isValidId(d.schoolId) &&
+        strR(d.configJson, 2, 12000) &&
+        d.updatedBy == request.auth.uid &&
+        isValidTimestamp(d.updatedAt);
+    }
+
+    // =========================================================================
+    // 1. PRIVATE USER ACCOUNT & 2. ORG CODE RESERVATION
+    // =========================================================================
+    match /users/{uid} {
+      allow get: if isSignedIn() && request.auth.uid == uid;
+      allow list: if false;
+      allow create, update: if isSignedIn() && request.auth.uid == uid && isValidUserAccount(incoming(), uid) && (
+        resource == null || (incoming().uid == existing().uid && sameCr() &&
+          diffOnly(['name', 'email', 'memberships', 'pendingRequests', 'updatedAt']))
+      );
+      allow delete: if isSignedIn() && request.auth.uid == uid;
+    }
+
+    match /orgCodes/{code} {
+      allow get: if isSignedIn() && isValidOrgCode(code);
+      allow list: if false;
+      allow create, update: if isSignedIn() && isValidOrgCode(code) && isValidOrgCodeReservation(incoming()) && (
+        resource == null
+          ? (incoming().ownerUid == request.auth.uid && existsAfter(orgPath(incoming().orgId)) &&
+              getAfter(orgPath(incoming().orgId)).data.ownerUid == request.auth.uid &&
+              getAfter(orgPath(incoming().orgId)).data.code == code)
+          : (existing().ownerUid == request.auth.uid && incoming().orgId == existing().orgId &&
+              sameCr() && diffOnly(['name', 'ownerUid']) &&
+              (incoming().ownerUid == existing().ownerUid ||
+                (existsAfter(orgPath(existing().orgId)) &&
+                  getAfter(orgPath(existing().orgId)).data.ownerUid == incoming().ownerUid)))
+      );
+      allow delete: if isSignedIn() && isValidOrgCode(code) && existing().ownerUid == request.auth.uid;
+    }
+
+    // =========================================================================
+    // 3. ORGANISATIONS & MULTI-TENANT SUBCOLLECTIONS
+    // =========================================================================
+    match /organisations/{orgId} {
+      allow get: if okId(orgId) && isActiveMember(orgId);
+      allow list: if false;
+
+      allow create, update: if okId(orgId) && isValidOrganisation(incoming()) && (
+        resource == null
+          ? (!('subscription' in incoming()) && incoming().ownerUid == request.auth.uid &&
+              existsAfter(/databases/$(database)/documents/orgCodes/$(incoming().code)) &&
+              existsAfter(memberPath(orgId, request.auth.uid)) &&
+              getAfter(memberPath(orgId, request.auth.uid)).data.role == 'OWNER' &&
+              getAfter(memberPath(orgId, request.auth.uid)).data.status == 'active')
+          : (!incoming().diff(existing()).affectedKeys().hasAny(['subscription']) &&
+              incoming().code == existing().code && sameCr() && (
+                ((isOrgOwner(orgId) || hasModuleEdit(orgId, 'settings')) && incoming().ownerUid == existing().ownerUid &&
+                  diffOnly(['name', 'contactMobile', 'contactEmail', 'settings', 'updatedAt'])) ||
+                (hasModuleEdit(orgId, 'sessionPromotion') && incoming().ownerUid == existing().ownerUid &&
+                  diffOnly(['settings', 'updatedAt']) &&
+                  incoming().settings.passPercent == existing().settings.passPercent &&
+                  incoming().settings.showPhotoAndAdmOnAnnual == existing().settings.showPhotoAndAdmOnAnnual &&
+                  incoming().settings.showClassRank == existing().settings.showClassRank &&
+                  incoming().settings.lastBackupEpochMs == existing().settings.lastBackupEpochMs) ||
+                (existing().ownerUid == request.auth.uid && isOrgOwner(orgId) &&
+                  incoming().ownerUid != existing().ownerUid &&
+                  exists(memberPath(orgId, incoming().ownerUid)) &&
+                  get(memberPath(orgId, incoming().ownerUid)).data.status == 'active' &&
+                  getAfter(memberPath(orgId, incoming().ownerUid)).data.role == 'OWNER' &&
+                  getAfter(memberPath(orgId, request.auth.uid)).data.role == 'OTHER' &&
+                  existsAfter(/databases/$(database)/documents/orgCodes/$(existing().code)) &&
+                  getAfter(/databases/$(database)/documents/orgCodes/$(existing().code)).data.ownerUid == incoming().ownerUid &&
+                  diffOnly(['ownerUid', 'updatedAt']))
+              ))
+      );
+
+      allow delete: if okId(orgId) && existing().ownerUid == request.auth.uid && isOrgOwner(orgId);
+
+      match /members/{memberUid} {
+        allow get: if okId(memberUid) && (request.auth.uid == memberUid || hasModuleView(orgId, 'members'));
+        allow list: if isSignedIn() && hasModuleView(orgId, 'members');
+        allow create: if okId(memberUid) && isValidMember(incoming(), memberUid) &&
+          !('adFreeUntil' in incoming()) && !('adsWatchedWindow' in incoming()) && (
+            (request.auth.uid == memberUid && incoming().role == 'OWNER' && incoming().status == 'active' &&
+              incoming().allSchools == true && existsAfter(orgPath(orgId)) && getAfter(orgPath(orgId)).data.ownerUid == request.auth.uid) ||
+            (hasModuleEdit(orgId, 'members') && incoming().role in ['OFFICE_OPERATOR', 'TEACHER', 'OTHER'] &&
+              incoming().status == 'active' &&
+              salaryPrivilegeNoneOrOwner(orgId, incoming().permissions)) ||
+            ('inviteCodeUsed' in incoming() && isValidId(incoming().inviteCodeUsed) && canInviteRedeemCreate(orgId, memberUid, incoming()))
+          );
+        allow update: if okId(memberUid) && canUpdateMemberDoc(orgId, memberUid);
+        allow delete: if okId(memberUid) && (
+          (existing().role == 'OWNER' && isOrgOwner(orgId) && !existsAfter(orgPath(orgId))) ||
+          (request.auth.uid == memberUid && existing().role != 'OWNER') ||
+          (isOrgOwner(orgId) && existing().role != 'OWNER')
+        );
+      }
+
+      match /joinRequests/{reqUid} {
+        allow get: if okId(reqUid) && (request.auth.uid == reqUid || hasModuleView(orgId, 'members'));
+        allow list: if isSignedIn() && hasModuleView(orgId, 'members');
+        allow create: if okId(reqUid) && isValidJoinRequest(incoming(), reqUid) &&
+          request.auth.uid == reqUid && incoming().status == 'pending' && exists(orgPath(orgId)) &&
+          (!('rejectionReason' in incoming()) || incoming().rejectionReason == '') &&
+          (!('reviewedByUid' in incoming()) || incoming().reviewedByUid == '');
+        allow update: if okId(reqUid) && isValidTimestamp(incoming().updatedAt) && (!('createdAt' in existing()) || sameCr()) && (
+          (hasModuleEdit(orgId, 'members') && incoming().status in ['approved', 'rejected'] &&
+            optStr(incoming(), 'reviewedByUid', 128) && optStr(incoming(), 'rejectionReason', 300) &&
+            diffOnly(['status', 'reviewedByUid', 'rejectionReason', 'updatedAt'])) ||
+          (request.auth.uid == reqUid && isValidJoinRequest(incoming(), reqUid) &&
+            (!('uid' in existing()) || incoming().uid == existing().uid) &&
+            existing().status in ['pending', 'rejected'] && incoming().status == 'pending' &&
+            (!('rejectionReason' in incoming()) || incoming().rejectionReason == '') &&
+            (!('reviewedByUid' in incoming()) || incoming().reviewedByUid == '') &&
+            diffOnly(['name', 'phone', 'message', 'requestedRole', 'status', 'rejectionReason', 'reviewedByUid', 'updatedAt']))
+        );
+        allow delete: if okId(reqUid) && (request.auth.uid == reqUid || hasModuleEdit(orgId, 'members'));
+      }
+
+      match /inviteCodes/{inviteCode} {
+        allow get: if okId(inviteCode);
+        allow list: if isSignedIn() && hasModuleView(orgId, 'members');
+        allow create, update: if okId(inviteCode) && isValidInviteCode(incoming(), orgId, inviteCode) && (
+          resource == null
+            ? (isOrgOwner(orgId) &&
+                salaryPrivilegeNoneOrOwner(orgId, incoming().permissions) &&
+                incoming().createdByUid == request.auth.uid && incoming().usedByUid == '' && incoming().expiresAt > request.time)
+            : (existing().usedByUid == '' && existing().expiresAt > request.time &&
+                incoming().usedByUid == request.auth.uid && sameCr() &&
+                diffOnly(['usedByUid', 'usedAt']) && existsAfter(memberPath(orgId, request.auth.uid)))
+        );
+        allow delete: if okId(inviteCode) && isOrgOwner(orgId);
+      }
+
+      match /savedRoles/{roleId} {
+        allow get, list: if isSignedIn() && hasModuleView(orgId, 'members');
+        allow create, update: if okId(roleId) && isOrgOwner(orgId) && isValidSavedRole(incoming()) &&
+          incoming().updatedByUid == request.auth.uid && salaryPrivilegeNoneOrOwner(orgId, incoming().permissions) &&
+          (resource == null ? incoming().createdByUid == request.auth.uid : (incoming().createdByUid == existing().createdByUid && sameCr()));
+        allow delete: if okId(roleId) && (isOrgOwner(orgId) || isOrgTeardown(orgId));
+      }
+
+      match /auditLog/{entryId} {
+        allow get, list: if isSignedIn() && isOrgOwner(orgId);
+        allow create: if okId(entryId) && isValidAuditEntry(incoming()) &&
+          (isActiveMember(orgId) || (existsAfter(orgPath(orgId)) && getAfter(orgPath(orgId)).data.ownerUid == request.auth.uid));
+        allow update: if false;
+        allow delete: if isOrgTeardown(orgId);
+      }
+
+      match /deletedUsers/{deletedUid} {
+        allow get, list: if isSignedIn() && isActiveMember(orgId);
+        allow create: if okId(deletedUid) && request.auth.uid == deletedUid && isActiveMember(orgId) &&
+          incoming().keys().hasOnly(['uid', 'deletedAt']) && incoming().uid == deletedUid && isValidTimestamp(incoming().deletedAt);
+        allow update: if false;
+        allow delete: if isOrgTeardown(orgId);
+      }
+
+      match /schools/{schoolId} {
+        allow get: if okId(schoolId) && canAccessSchool(orgId, schoolId);
+        allow list: if isSignedIn() && (isOrgOwner(orgId) || (isActiveMember(orgId) && memberData(orgId).allSchools == true));
+        allow create, update: if okId(schoolId) && isValidSchool(incoming(), schoolId) && (
+          resource == null
+            ? ((existsAfter(orgPath(orgId)) && getAfter(orgPath(orgId)).data.ownerUid == request.auth.uid) || hasModuleEdit(orgId, 'settings'))
+            : (incoming().schoolKey == existing().schoolKey && sameCr() &&
+                canAccessSchool(orgId, schoolId) && (
+                  (isOrgOwner(orgId) && diffOnly(['classGroups', 'classes', 'renameAliases', 'updatedAt'])) ||
+                  (hasModuleEdit(orgId, 'settings') && diffOnly([
+                    'name', 'address', 'mobile', 'email', 'logoBase64', 'active', 'classGroups', 'classes',
+                    'printClassTeacherNameOnReports', 'checkReportCardsReadyBeforeBatch', 'openExamsForTeachers',
+                    'classTeacherNamesBySection', 'autoFillReportAttendance', 'classTeacherAttendanceEditDaysBack', 'updatedAt'
+                  ])) ||
+                  (hasModuleEdit(orgId, 'teachers') && diffOnly(['classTeacherNamesBySection', 'updatedAt']))
+                ))
+        );
+        allow delete: if okId(schoolId) && isOrgOwner(orgId);
+
+        match /students/{studentId} {
+          allow get, list: if isSignedIn() && canReadStudents(orgId, schoolId);
+          allow create, update: if okId(studentId) && (
+            resource == null
+              ? (canAccessSchool(orgId, schoolId) && (hasModuleEdit2(orgId, 'students', 'studentRegister') || hasModuleEdit2(orgId, 'enquiry', 'sessionPromotion')))
+              : (sameSchCr() && canUpdateStudent(orgId, schoolId))
+          ) && isValidStudent(incoming(), schoolId);
+          allow delete: if okId(studentId) && canAccessSchool(orgId, schoolId) &&
+            hasModuleEdit3(orgId, 'students', 'studentRegister', 'sessionPromotion');
+        }
+
+        match /marks/{markId} {
+          allow get: if isSignedIn() && canGetMark(orgId, schoolId, resource.data);
+          allow list: if isSignedIn() && canListMarks(orgId, schoolId);
+          allow create, update: if okId(markId) && isValidMark(incoming(), schoolId) &&
+            canEditMarkScope(orgId, schoolId, incoming().studentId, incoming().className, incoming().subjectName, incoming().componentKey) && (
+              resource == null || (
+                sameStu() && sameSchCr() &&
+                incoming().subjectName == existing().subjectName && incoming().componentKey == existing().componentKey &&
+                diffOnly(['className', 'rawValue', 'updatedByUid', 'updatedByName', 'clientEditedAtMs', 'updatedAt'])
+              )
+            );
+          allow delete: if okId(markId) && canEditMarkScope(orgId, schoolId, existing().studentId, existing().className, existing().subjectName, existing().componentKey);
+        }
+
+        match /markEditLogs/{logId} {
+          allow get, list: if isSignedIn() && canAccessSchool(orgId, schoolId) && hasModuleView(orgId, 'marks');
+          allow create: if okId(logId) && isValidMarkEditLog(incoming(), schoolId) &&
+            canEditMarkScope(orgId, schoolId, incoming().studentId, incoming().className, incoming().subjectName, incoming().componentKey);
+          allow update: if false;
+          allow delete: if isOrgTeardown(orgId);
+        }
+
+        match /coScholastic/{coId} {
+          allow get, list: if isSignedIn() && canAccessSchool(orgId, schoolId) && hasModuleView2(orgId, 'coScholastic', 'reports');
+          allow create, update: if okId(coId) && isValidCoScholastic(incoming(), schoolId) && canEditCoScholasticScope(orgId, schoolId, incoming().studentId) && (
+            resource == null || (
+              sameStu() && sameSchCr() && incoming().termNo == existing().termNo && incoming().areaCode == existing().areaCode &&
+              diffOnly(['grade', 'updatedByUid', 'updatedAt'])
+            )
+          );
+          allow delete: if okId(coId) && canEditCoScholasticScope(orgId, schoolId, existing().studentId);
+        }
+
+        match /termInfo/{termInfoId} {
+          allow get, list: if isSignedIn() && canAccessSchool(orgId, schoolId) && (
+            hasModuleView3(orgId, 'coScholastic', 'reports', 'attendance') || hasAnyClassTeacherSection(orgId)
+          );
+          allow create, update: if okId(termInfoId) && isValidTermInfo(incoming(), schoolId) && (
+            resource == null
+              ? (canEditCoScholasticScope(orgId, schoolId, incoming().studentId) || (
+                  canRecalculateTermAttendance(orgId, schoolId, incoming().studentId) &&
+                  incoming().remarks == '' && incoming().promotedTo == '' && incoming().reportDate == ''
+                ))
+              : (sameStu() && sameSchCr() && incoming().termNo == existing().termNo && (
+                  (canEditCoScholasticScope(orgId, schoolId, incoming().studentId) &&
+                    diffOnly(['daysPresent', 'workingDays', 'remarks', 'promotedTo', 'reportDate', 'attendanceManualOverride', 'updatedByUid', 'updatedAt'])) ||
+                  (canRecalculateTermAttendance(orgId, schoolId, incoming().studentId) &&
+                    diffOnly(['daysPresent', 'workingDays', 'attendanceManualOverride', 'updatedByUid', 'updatedAt']))
+                ))
+          );
+          allow delete: if okId(termInfoId) && canEditCoScholasticScope(orgId, schoolId, existing().studentId);
+        }
+      }
+
+      match /teachers/{teacherId} {
+        allow get, list: if isSignedIn() && (
+          hasModuleView3(orgId, 'teachers', 'exams', 'resultAnalysis') ||
+          hasModuleView(orgId, 'classDiary') || hasModuleEdit(orgId, 'timetable') || hasSalaryView(orgId) ||
+          (hasModuleView2(orgId, 'timetable', 'marks') && resource.data.linkedMemberUid == request.auth.uid)
+        );
+        allow create, update: if okId(teacherId) && isValidTeacher(incoming()) && (
+          resource == null
+            ? (hasModuleEdit(orgId, 'teachers') || (isActiveMember(orgId) && memberData(orgId).role == 'TEACHER' &&
+                teacherId == ('tchr_member_' + request.auth.uid) && incoming().linkedMemberUid == request.auth.uid))
+            : (sameCr() && (
+                hasModuleEdit(orgId, 'teachers') || (isActiveMember(orgId) && memberData(orgId).role == 'TEACHER' &&
+                  teacherId == ('tchr_member_' + request.auth.uid) && existing().linkedMemberUid == request.auth.uid &&
+                  incoming().linkedMemberUid == request.auth.uid &&
+                  diffOnly(['name', 'mobile', 'photoBase64', 'subjects', 'updatedAt']))
+              ))
+        );
+        allow delete: if okId(teacherId) && hasModuleEdit(orgId, 'teachers');
+      }
+
+      match /periodStructures/{schoolId} {
+        allow get, list: if isSignedIn() && (hasModuleView(orgId, 'teachers') || hasModuleEdit(orgId, 'timetable'));
+        allow create, update: if okId(schoolId) && isValidPeriodStructure(incoming(), schoolId) && canModSchoolWrite(orgId, 'teachers', schoolId) && (resource == null || sameSchCr());
+        allow delete: if okId(schoolId) && canModSchoolWrite(orgId, 'teachers', schoolId);
+      }
+
+      match /classAssignments/{assignmentId} {
+        allow get, list: if isSignedIn() && (hasModuleView3(orgId, 'teachers', 'resultAnalysis', 'classDiary') || hasModuleEdit(orgId, 'timetable'));
+        allow create, update: if okId(assignmentId) && isValidClassAssignment(incoming()) && canModSchoolWrite(orgId, 'teachers', incoming().schoolId) && (resource == null || sameSchCr());
+        allow delete: if okId(assignmentId) && canModSchoolWrite(orgId, 'teachers', existing().schoolId);
+      }
+
+      match /subjectRules/{ruleId} {
+        allow get, list: if isSignedIn() && (hasModuleView(orgId, 'teachers') || hasModuleEdit(orgId, 'timetable'));
+        allow create, update: if okId(ruleId) && isValidSubjectRule(incoming()) && canModSchoolWrite(orgId, 'teachers', incoming().schoolId) &&
+          (resource == null || (sameSchCr() && incoming().subjectName == existing().subjectName));
+        allow delete: if okId(ruleId) && canModSchoolWrite(orgId, 'teachers', existing().schoolId);
+      }
+
+      match /timetableCells/{cellId} {
+        allow get, list: if isSignedIn() && hasModuleView(orgId, 'timetable');
+        allow create, update: if okId(cellId) && isValidTimetableCell(incoming()) && canModSchoolWrite(orgId, 'timetable', incoming().schoolId) && (
+          resource == null || (sameSchSesCr() && incoming().className == existing().className &&
+            incoming().section == existing().section && incoming().day == existing().day && incoming().slotId == existing().slotId)
+        );
+        allow delete: if okId(cellId) && canModSchoolWrite(orgId, 'timetable', existing().schoolId);
+      }
+
+      match /timetableLayouts/{schoolId} {
+        allow get, list: if isSignedIn() && hasModuleView(orgId, 'timetable');
+        allow create, update: if okId(schoolId) && isValidPeriodStructure(incoming(), schoolId) &&
+          hasModuleEdit2(orgId, 'teachers', 'timetable') && canAccessSchool(orgId, schoolId) && (resource == null || sameSchCr());
+        allow delete: if okId(schoolId) && hasModuleEdit2(orgId, 'teachers', 'timetable') && canAccessSchool(orgId, schoolId);
+      }
+
+      match /teacherLeaves/{leaveId} {
+        allow get, list: if isSignedIn() && (hasModuleView2(orgId, 'timetable', 'exams') || hasSalaryView(orgId));
+        allow create, update: if okId(leaveId) && isValidTeacherLeave(incoming()) && (
+          resource == null
+            ? (hasModuleEdit(orgId, 'timetable') || (hasModuleView(orgId, 'timetable') && incoming().status == 'PENDING' &&
+                incoming().requestedByUid == request.auth.uid && incoming().approvedByUid == '' && incoming().approvedAtMs == 0 &&
+                exists(teacherDocPath(orgId, incoming().teacherId)) && get(teacherDocPath(orgId, incoming().teacherId)).data.linkedMemberUid == request.auth.uid))
+            : (incoming().teacherId == existing().teacherId && incoming().requestedByUid == existing().requestedByUid &&
+                sameCr() && (
+                  hasModuleEdit(orgId, 'timetable') || (hasModuleView(orgId, 'timetable') && existing().requestedByUid == request.auth.uid &&
+                    existing().status == 'PENDING' && incoming().status in ['PENDING', 'CANCELLED'] &&
+                    incoming().approvedByUid == '' && incoming().approvedAtMs == 0)
+                ))
+        );
+        allow delete: if okId(leaveId) && hasModuleEdit(orgId, 'timetable');
+      }
+
+      match /substitutions/{subId} {
+        allow get, list: if isSignedIn() && hasModuleView(orgId, 'timetable');
+        allow create, update: if okId(subId) && isValidSubstitution(incoming()) && canModSchoolWrite(orgId, 'timetable', incoming().schoolId) && (
+          resource == null || (sameSchSesCr() && incoming().date == existing().date &&
+            incoming().className == existing().className && incoming().section == existing().section && incoming().slotId == existing().slotId)
+        );
+        allow delete: if okId(subId) && canModSchoolWrite(orgId, 'timetable', existing().schoolId);
+      }
+
+      match /timetableUndoSnapshots/{snapId} {
+        allow get, list: if isSignedIn() && hasModuleEdit(orgId, 'timetable');
+        allow create, update: if okId(snapId) && isValidTimetableUndoSnapshot(incoming()) && canModSchoolWrite(orgId, 'timetable', incoming().schoolId);
+        allow delete: if okId(snapId) && canModSchoolWrite(orgId, 'timetable', existing().schoolId);
+      }
+
+      match /teacherScopes/{memberUid} {
+        allow get: if okId(memberUid) && (
+          (request.auth.uid == memberUid && isActiveMember(orgId)) || hasModuleView(orgId, 'teachers') ||
+          (isActiveMember(orgId) && memberData(orgId).role != 'TEACHER' && hasModuleView2(orgId, 'marks', 'reports'))
+        );
+        allow list: if isSignedIn() && (
+          hasModuleView(orgId, 'teachers') ||
+          (isActiveMember(orgId) && memberData(orgId).role != 'TEACHER' && hasModuleView2(orgId, 'marks', 'reports'))
+        );
+        allow create, update: if okId(memberUid) && isValidTeacherScope(incoming(), memberUid) && hasModuleEdit2(orgId, 'teachers', 'members');
+        allow delete: if okId(memberUid) && (hasModuleEdit2(orgId, 'teachers', 'members') || (request.auth.uid == memberUid && !existsAfter(memberPath(orgId, memberUid))));
+      }
+
+      match /teacherAttendance/{attId} {
+        allow get, list: if isSignedIn() && (hasModuleView(orgId, 'timetable') || hasSalaryView(orgId));
+        allow create, update: if okId(attId) && isValidTeacherAttendance(incoming()) && canModSchoolWrite(orgId, 'timetable', incoming().schoolId) &&
+          (resource == null || (sameSchCr() && incoming().date == existing().date && incoming().teacherId == existing().teacherId));
+        allow delete: if okId(attId) && canModSchoolWrite(orgId, 'timetable', existing().schoolId);
+      }
+
+      match /schoolCalendars/{calId} {
+        allow get, list: if isSignedIn() && isActiveMember(orgId) && (
+          hasModuleView5(orgId, 'attendance', 'reports', 'coScholastic', 'settings', 'sessionPromotion') || hasAnyClassTeacherSection(orgId)
+        );
+        allow create, update: if okId(calId) && isValidSchoolCalendar(incoming()) && canEditSchoolCalendar(orgId, incoming().schoolId) &&
+          (resource == null || sameSchSesCr());
+        allow delete: if okId(calId) && isOrgOwner(orgId);
+      }
+
+      match /studentAttendance/{attId} {
+        allow get: if isSignedIn() && isActiveMember(orgId) && canAccessSchool(orgId, resource.data.schoolId) && (
+          hasModuleView3(orgId, 'attendance', 'reports', 'coScholastic') ||
+          isClassTeacherOfSection(orgId, resource.data.schoolId, resource.data.className, resource.data.section)
+        );
+        allow list: if isSignedIn() && isActiveMember(orgId) && (
+          hasModuleView(orgId, 'attendance') ||
+          (canAccessSchool(orgId, resource.data.schoolId) && isClassTeacherOfSection(orgId, resource.data.schoolId, resource.data.className, resource.data.section))
+        );
+        allow create, update: if okId(attId) && isValidStudentAttendance(incoming()) &&
+          canEditStudentAttendance(orgId, incoming().schoolId, incoming().className, incoming().section, incoming().dateEpochDay) && (
+            resource == null || (sameSchSesCr() && incoming().className == existing().className &&
+              incoming().section == existing().section && incoming().date == existing().date &&
+              incoming().dateEpochDay == existing().dateEpochDay &&
+              diffOnly([
+                'entries', 'presentCount', 'absentCount', 'leaveCount', 'lateCount', 'halfDayCount', 'totalStudents',
+                'updatedByUid', 'updatedByName', 'clientEditedAtMs', 'updatedAt'
+              ]))
+          );
+        allow delete: if okId(attId) && isOrgOwner(orgId);
+      }
+
+      match /studentAttendanceEditLogs/{logId} {
+        allow get: if isSignedIn() && isActiveMember(orgId) && canAccessSchool(orgId, resource.data.schoolId) && (
+          hasModuleView(orgId, 'attendance') ||
+          isClassTeacherOfSection(orgId, resource.data.schoolId, resource.data.className, resource.data.section)
+        );
+        allow list: if isSignedIn() && isActiveMember(orgId) && (
+          hasModuleView(orgId, 'attendance') ||
+          (canAccessSchool(orgId, resource.data.schoolId) && isClassTeacherOfSection(orgId, resource.data.schoolId, resource.data.className, resource.data.section))
+        );
+        allow create: if okId(logId) && isValidStudentAttendanceEditLog(incoming()) && (
+          isOrgOwner(orgId) || (canAccessSchool(orgId, incoming().schoolId) && (
+            hasModuleEdit(orgId, 'attendance') || isClassTeacherOfSection(orgId, incoming().schoolId, incoming().className, incoming().section)
+          ))
+        );
+        allow update: if false;
+        allow delete: if isOrgTeardown(orgId);
+      }
+
+      match /feeStructures/{structureId} {
+        allow get, list: if isSignedIn() && hasModuleView5(orgId, 'fees', 'stock', 'exams', 'transport', 'sessionPromotion');
+        allow create, update: if okId(structureId) && isValidFeeStructure(incoming()) && canAccessSchool(orgId, incoming().schoolId) && (
+          resource == null
+            ? hasModuleEdit3(orgId, 'fees', 'stock', 'sessionPromotion')
+            : (sameSchSesCr() && (hasModuleEdit(orgId, 'fees') || (hasModuleEdit(orgId, 'stock') &&
+                diffOnly(['optionalCatalogue', 'updatedByUid', 'updatedByName', 'clientEditedAtMs', 'updatedAt']))))
+        );
+        allow delete: if okId(structureId) && isOrgOwner(orgId);
+      }
+
+      match /studentFeeOverrides/{overrideId} {
+        allow get, list: if isSignedIn() && hasModuleView3(orgId, 'fees', 'exams', 'sessionPromotion');
+        allow create, update: if okId(overrideId) && isValidStudentFeeOverride(incoming()) &&
+          hasModuleEdit2(orgId, 'fees', 'sessionPromotion') && canAccessSchool(orgId, incoming().schoolId) &&
+          (resource == null || (sameSchSesCr() && sameStu()));
+        allow delete: if okId(overrideId) && hasModuleEdit2(orgId, 'fees', 'sessionPromotion') && canAccessSchool(orgId, existing().schoolId);
+      }
+
+      match /feeReceipts/{receiptId} {
+        allow get, list: if isSignedIn() && (hasModuleView5(orgId, 'fees', 'cashBook', 'stock', 'exams', 'transport') || hasModuleView(orgId, 'sessionPromotion'));
+        allow create: if okId(receiptId) && isValidFeeReceiptCreate(incoming()) &&
+          canModSchoolWrite(orgId, 'fees', incoming().schoolId) && canIssueReceiptWithConcession(orgId, incoming());
+        allow update: if okId(receiptId) && canModSchoolWrite(orgId, 'fees', existing().schoolId) && isValidIssuedCancel(incoming(), existing());
+        allow delete: if isOrgTeardown(orgId);
+      }
+
+      match /feeMessageSentLogs/{logId} {
+        allow get, list: if isSignedIn() && hasModuleView(orgId, 'fees');
+        allow create, update: if okId(logId) && isValidFeeMessageSentLog(incoming()) && canModSchoolWrite(orgId, 'fees', incoming().schoolId) &&
+          (resource == null || (sameSchSesCr() && sameStu()));
+        allow delete: if okId(logId) && isOrgOwner(orgId);
+      }
+
+      match /schoolNotices/{noticeId} {
+        allow get, list: if isSignedIn() && hasModuleView(orgId, 'fees');
+        allow create, update: if okId(noticeId) && isValidSchoolNotice(incoming()) && canModSchoolWrite(orgId, 'fees', incoming().schoolId) &&
+          (resource == null || sameSchCr());
+        allow delete: if okId(noticeId) && canModSchoolWrite(orgId, 'fees', existing().schoolId);
+      }
+
+      match /schoolCertificates/{certId} {
+        allow get, list: if isSignedIn() && hasModuleView(orgId, 'certificates');
+        allow create: if okId(certId) && isValidSchoolCertificateCreate(incoming()) && canModSchoolWrite(orgId, 'certificates', incoming().schoolId);
+        allow update: if okId(certId) && canModSchoolWrite(orgId, 'certificates', existing().schoolId) && isValidIssuedCancel(incoming(), existing());
+        allow delete: if isOrgTeardown(orgId);
+      }
+
+      match /cashBookSettings/{settingId} {
+        allow get, list: if isSignedIn() && hasModuleView(orgId, 'cashBook');
+        allow create, update: if okId(settingId) && isValidCashBookSettings(incoming()) && canModSchoolWrite(orgId, 'cashBook', incoming().schoolId) && (
+          resource == null
+            ? (isOrgOwner(orgId) || incoming().expenseApprovalLimitRs == 5000)
+            : (sameSchCr() && (isOrgOwner(orgId) || incoming().expenseApprovalLimitRs == existing().expenseApprovalLimitRs))
+        );
+        allow delete: if isOrgTeardown(orgId);
+      }
+
+      match /cashBookEntries/{entryId} {
+        allow get, list: if isSignedIn() && (hasModuleView(orgId, 'cashBook') || (hasModuleView(orgId, 'transport') && resource.data.sourceModule == 'TRANSPORT'));
+        allow create: if okId(entryId) && isValidCashBookEntryCreate(incoming()) && (
+          hasModuleEdit(orgId, 'cashBook') || (hasModuleEdit(orgId, 'transport') && 'sourceModule' in incoming() && incoming().sourceModule == 'TRANSPORT' &&
+            incoming().entryType == 'EXPENSE' && 'transportCategory' in incoming() && incoming().transportCategory is string && incoming().transportCategory.size() >= 1)
+        ) && canAccessSchool(orgId, incoming().schoolId) && canRecordCashBookExpense(orgId, incoming());
+        allow update: if canUpdateCashBookEntry(orgId, entryId);
+        allow delete: if isOrgTeardown(orgId);
+      }
+
+      match /cashBookDayClosings/{closingId} {
+        allow get, list: if isSignedIn() && hasModuleView(orgId, 'cashBook');
+        allow create, update: if okId(closingId) && isValidCashBookDayClosing(incoming()) && canModSchoolWrite(orgId, 'cashBook', incoming().schoolId) &&
+          (resource == null || (sameSchCr() && incoming().dateIso == existing().dateIso));
+        allow delete: if isOrgTeardown(orgId);
+      }
+
+      match /cashBookAuditLogs/{logId} {
+        allow get, list: if isSignedIn() && (hasModuleView(orgId, 'cashBook') || (hasModuleView(orgId, 'transport') && resource.data.sourceModule == 'TRANSPORT'));
+        allow create: if okId(logId) && isValidCashBookAuditLog(incoming()) && (
+          hasModuleEdit(orgId, 'cashBook') || (hasModuleEdit(orgId, 'transport') && 'sourceModule' in incoming() && incoming().sourceModule == 'TRANSPORT')
+        ) && canAccessSchool(orgId, incoming().schoolId);
+        allow update: if false;
+        allow delete: if isOrgTeardown(orgId);
+      }
+
+      match /enquirySettings/{settingId} {
+        allow get, list: if isSignedIn() && hasModuleView(orgId, 'enquiry');
+        allow create, update: if okId(settingId) && isValidEnquirySettings(incoming()) && canModSchoolWrite(orgId, 'enquiry', incoming().schoolId) &&
+          (resource == null || sameSchCr());
+        allow delete: if isOrgTeardown(orgId);
+      }
+
+      match /admissionEnquiries/{enquiryId} {
+        allow get, list: if isSignedIn() && hasModuleView(orgId, 'enquiry');
+        allow create, update: if okId(enquiryId) && isValidAdmissionEnquiry(incoming()) && canModSchoolWrite(orgId, 'enquiry', incoming().schoolId) && (
+          resource == null
+            ? (incoming().createdByUid == request.auth.uid)
+            : (sameSchCr() && incoming().createdByUid == existing().createdByUid)
+        );
+        allow delete: if okId(enquiryId) && isOrgOwner(orgId);
+      }
+
+      match /examSchedules/{examId} {
+        allow get, list: if isSignedIn() && hasModuleView(orgId, 'exams');
+        allow create, update: if okId(examId) && isValidExamSchedule(incoming()) && canModSchoolWrite(orgId, 'exams', incoming().schoolId) &&
+          (resource == null || incoming().schoolId == existing().schoolId);
+        allow delete: if okId(examId) && canModSchoolWrite(orgId, 'exams', existing().schoolId);
+      }
+
+      match /examInvigilatorDuties/{dutyId} {
+        allow get, list: if isSignedIn() && (hasModuleView(orgId, 'exams') || (isActiveMember(orgId) && resource.data.teacherUid == request.auth.uid));
+        allow create, update: if okId(dutyId) && isValidExamInvigilatorDuty(incoming()) && canModSchoolWrite(orgId, 'exams', incoming().schoolId);
+        allow delete: if okId(dutyId) && canModSchoolWrite(orgId, 'exams', existing().schoolId);
+      }
+
+      match /transportRoutes/{routeId} {
+        allow get, list: if isSignedIn() && hasModuleView3(orgId, 'transport', 'studentRegister', 'fees');
+        allow create, update: if okId(routeId) && isValidTransportRoute(incoming()) && canModSchoolWrite(orgId, 'transport', incoming().schoolId);
+        allow delete: if okId(routeId) && canModSchoolWrite(orgId, 'transport', existing().schoolId);
+      }
+
+      match /transportSettings/{settingId} {
+        allow get, list: if isSignedIn() && hasModuleView(orgId, 'transport');
+        allow create, update: if okId(settingId) && isValidTransportSettings(incoming()) && canModSchoolWrite(orgId, 'transport', incoming().schoolId);
+        allow delete: if isOrgTeardown(orgId);
+      }
+
+      // Merged identical CRUD collections: examRooms, examSeatings, transportVehicleDocuments
+      match /{col}/{docId} {
+        allow get, list: if col in ['examRooms', 'examSeatings', 'transportVehicleDocuments'] && isSignedIn() && hasModuleView(orgId, simpleCrudMod(col));
+        allow create, update: if col in ['examRooms', 'examSeatings', 'transportVehicleDocuments'] && okId(docId) &&
+          isValidSimpleCrudDoc(col, incoming()) && canModSchoolWrite(orgId, simpleCrudMod(col), incoming().schoolId);
+        allow delete: if col in ['examRooms', 'examSeatings', 'transportVehicleDocuments'] && okId(docId) &&
+          canModSchoolWrite(orgId, simpleCrudMod(col), existing().schoolId);
+      }
+
+      // Merged identical append-only teardown logs: feeAuditLogs, stockTransactions
+      match /{col}/{docId} {
+        allow get, list: if col in ['feeAuditLogs', 'stockTransactions'] && isSignedIn() && hasModuleView(orgId, appendLogMod(col));
+        allow create: if col in ['feeAuditLogs', 'stockTransactions'] && okId(docId) &&
+          isValidAppendLogDoc(col, incoming()) && canModSchoolWrite(orgId, appendLogMod(col), incoming().schoolId);
+        allow update: if col in ['feeAuditLogs', 'stockTransactions'] && false;
+        allow delete: if col in ['feeAuditLogs', 'stockTransactions'] && isOrgTeardown(orgId);
+      }
+
+      // PHASE 12: STAFF SALARY ('salary')
+      match /salaryRuleConfigs/{configId} {
+        allow get, list: if isSignedIn() && hasSalaryView(orgId);
+        allow create, update: if okId(configId) && isValidSalaryRuleConfig(incoming()) && hasSalaryEdit(orgId) &&
+          canAccessSchool(orgId, incoming().schoolId) && (
+            resource == null
+              ? (incoming().allowTeachersToViewOwnSlips == false || isOrgOwner(orgId))
+              : (incoming().schoolId == existing().schoolId && (incoming().allowTeachersToViewOwnSlips == existing().allowTeachersToViewOwnSlips || isOrgOwner(orgId)))
+          );
+        allow delete: if okId(configId) && isOrgOwner(orgId);
+      }
+
+      match /staffSalaryProfiles/{profileId} {
+        allow get, list: if isSignedIn() && hasSalaryView(orgId);
+        allow create, update: if okId(profileId) && isValidStaffSalaryProfile(incoming()) &&
+          hasSalaryEdit(orgId) && (incoming().allSchools == true || canAccessSchool(orgId, incoming().primarySchoolId));
+        allow delete: if okId(profileId) && (
+          isOrgOwner(orgId) || (hasSalaryEdit(orgId) && (existing().allSchools == true || canAccessSchool(orgId, existing().primarySchoolId)))
+        );
+      }
+
+      match /salaryMonthlyRecords/{recordId} {
+        allow get, list: if isSignedIn() && (
+          hasSalaryView(orgId) || (isActiveMember(orgId) && resource.data.staffUid == request.auth.uid && resource.data.teacherSelfViewEnabled == true)
+        );
+        allow create, update: if okId(recordId) && isValidSalaryMonthlyRecord(incoming()) &&
+          hasSalaryEdit(orgId) && canAccessSchool(orgId, incoming().schoolId) && (
+            !isSalaryMonthLockedInRules(orgId, incoming().schoolId, incoming().yearMonth) ||
+            (incoming().lastLockOverrideReason is string && incoming().lastLockOverrideReason.size() >= 1) ||
+            (resource != null && isOrgOwner(orgId) &&
+              diffOnly(['teacherSelfViewEnabled', 'updatedByUid', 'updatedByName', 'clientEditedAtMs', 'updatedAt']))
+          );
+        allow delete: if okId(recordId) && isOrgOwner(orgId);
+      }
+
+      match /staffSalaryAdvances/{advanceId} {
+        allow get, list: if isSignedIn() && hasSalaryView(orgId);
+        allow create, update: if okId(advanceId) && isValidStaffSalaryAdvance(incoming()) &&
+          hasSalaryEdit(orgId) && canAccessSchool(orgId, incoming().schoolId);
+        allow delete: if okId(advanceId) && isOrgOwner(orgId);
+      }
+
+      match /salaryMonthLocks/{lockId} {
+        allow get, list: if isSignedIn() && hasSalaryView(orgId);
+        allow create, update: if okId(lockId) && isValidSalaryMonthLock(incoming()) &&
+          isOrgOwner(orgId) && canAccessSchool(orgId, incoming().schoolId);
+        allow delete: if okId(lockId) && isOrgOwner(orgId);
+      }
+
+      match /salaryAuditLogs/{logId} {
+        allow get, list: if isSignedIn() && hasSalaryView(orgId);
+        allow create: if okId(logId) && isValidSalaryAuditLog(incoming()) &&
+          hasSalaryEdit(orgId) && canAccessSchool(orgId, incoming().schoolId);
+        allow update: if false;
+        allow delete: if okId(logId) && isOrgOwner(orgId);
+      }
+
+      // PHASE 14: SESSION & PROMOTION, BULK IMPORT, BACKUP EXPORT
+      match /schoolClassOrders/{schoolId} {
+        allow get, list: if isSignedIn() && hasModuleView(orgId, 'sessionPromotion');
+        allow create, update: if okId(schoolId) && isValidSchoolClassOrder(incoming(), schoolId) && canModSchoolWrite(orgId, 'sessionPromotion', schoolId);
+        allow delete: if okId(schoolId) && isOrgOwner(orgId);
+      }
+
+      match /sessionTransitions/{transitionId} {
+        allow get, list: if isSignedIn() && hasModuleView(orgId, 'sessionPromotion');
+        allow create, update: if okId(transitionId) && isValidSessionTransition(incoming()) && canModSchoolWrite(orgId, 'sessionPromotion', incoming().schoolId) && (
+          resource == null
+            ? (incoming().status in ['IN_PROGRESS', 'COMPLETED'] && incoming().appliedByUid == request.auth.uid)
+            : (incoming().schoolId == existing().schoolId && incoming().fromSession == existing().fromSession &&
+                incoming().toSession == existing().toSession && (
+                  (incoming().status == 'UNDONE' && isOrgOwner(orgId) && incoming().undoneByUid == request.auth.uid) ||
+                  incoming().status in ['IN_PROGRESS', 'COMPLETED', 'ROLLED_BACK']
+                ))
+        );
+        allow delete: if okId(transitionId) && isOrgOwner(orgId);
+      }
+
+      match /promotionRecords/{recordId} {
+        allow get, list: if isSignedIn() && hasModuleView3(orgId, 'sessionPromotion', 'students', 'studentRegister');
+        allow create, update: if okId(recordId) && isValidPromotionRecord(incoming()) && canModSchoolWrite(orgId, 'sessionPromotion', incoming().schoolId);
+        allow delete: if okId(recordId) && (isOrgOwner(orgId) || canModSchoolWrite(orgId, 'sessionPromotion', existing().schoolId));
+      }
+
+      match /{col}/{logId} {
+        allow get, list: if col in ['bulkImportLogs', 'backupExportLogs'] && isSignedIn() && isOrgOwner(orgId);
+        allow create: if col in ['bulkImportLogs', 'backupExportLogs'] && okId(logId) && isOrgOwner(orgId) && (
+          (col == 'bulkImportLogs' && isValidBulkImportLog(incoming())) ||
+          (col == 'backupExportLogs' && isValidBackupExportLog(incoming()))
+        );
+        allow update: if col in ['bulkImportLogs', 'backupExportLogs'] && false;
+        allow delete: if col in ['bulkImportLogs', 'backupExportLogs'] && okId(logId) && isOrgOwner(orgId);
+      }
+
+      // PHASE 18: CLASS DIARY & BIRTHDAYS
+      match /classDiaryEntries/{entryId} {
+        allow get, list: if isSignedIn() && canReadClassDiaryForSchool(orgId, resource.data.schoolId);
+        allow create, update: if okId(entryId) && isValidClassDiaryEntry(incoming()) && (
+          resource == null
+            ? (incoming().authorUid == request.auth.uid && incoming().editHistory.size() == 0 &&
+                canWriteClassDiaryEntry(orgId, incoming().schoolId, incoming().className, incoming().section, incoming().subjectName))
+            : (sameSchSesCr() && incoming().dateIso == existing().dateIso && incoming().className == existing().className &&
+                incoming().section == existing().section && incoming().subjectName == existing().subjectName &&
+                incoming().authorUid == existing().authorUid && incoming().authorName == existing().authorName &&
+                incoming().createdAtMs == existing().createdAtMs && incoming().editHistory.size() >= existing().editHistory.size() && (
+                  isOrgOwner(orgId) || (existing().authorUid == request.auth.uid &&
+                    canWriteClassDiaryEntry(orgId, existing().schoolId, existing().className, existing().section, existing().subjectName))
+                ))
+        );
+        allow delete: if okId(entryId) && (
+          isOrgOwner(orgId) || (existing().authorUid == request.auth.uid &&
+            canWriteClassDiaryEntry(orgId, existing().schoolId, existing().className, existing().section, existing().subjectName))
+        );
+      }
+
+      match /classDiaryHistory/{historyId} {
+        allow get, list: if isSignedIn() && canReadClassDiaryForSchool(orgId, resource.data.schoolId);
+        allow create: if okId(historyId) && isValidClassDiaryHistory(incoming()) &&
+          canWriteClassDiaryEntry(orgId, incoming().schoolId, incoming().className, incoming().section, incoming().subjectName);
+        allow update: if false;
+        allow delete: if okId(historyId) && isOrgOwner(orgId);
+      }
+
+      match /schoolBirthdayConfigs/{schoolId} {
+        allow get, list: if isSignedIn() && canReadBirthdaysForSchool(orgId, schoolId);
+        allow create, update: if okId(schoolId) && isValidSchoolBirthdayConfig(incoming(), schoolId) && canManageBirthdayConfigForSchool(orgId, schoolId);
+        allow delete: if okId(schoolId) && isOrgOwner(orgId);
+      }
+
+      match /birthdayWishes/{wishId} {
+        allow get, list: if isSignedIn() && canReadBirthdaysForSchool(orgId, resource.data.schoolId);
+        allow create, update: if okId(wishId) && isValidBirthdayWish(incoming()) && canReadBirthdaysForSchool(orgId, incoming().schoolId);
+        allow delete: if okId(wishId) && canReadBirthdaysForSchool(orgId, existing().schoolId);
+      }
+
+      // PHASE 19: STUDENT REMARKS, PARENT MEETINGS & GATE
+      match /studentRemarks/{remarkId} {
+        allow get, list: if isSignedIn() &&
+          canReadStudentRemarkForClass(orgId, resource.data.schoolId, resource.data.className, resource.data.section);
+        allow create: if okId(remarkId) && isValidStudentRemarkCreate(incoming()) &&
+          canWriteStudentRemarkForClass(orgId, incoming().schoolId, incoming().className, incoming().section);
+        allow update: if okId(remarkId) && existing().status == 'ACTIVE' &&
+          canWriteStudentRemarkForClass(orgId, existing().schoolId, existing().className, existing().section) &&
+          isValidTimestamp(incoming().updatedAt) && int0(incoming().updatedAtMs) && (
+            (incoming().status == 'CANCELLED' && incoming().cancelledByUid == request.auth.uid &&
+              strR(incoming().cancelledByName, 1, 120) && incoming().cancelledAtMs is int && incoming().cancelledAtMs > 0 &&
+              strR(incoming().cancelledReason, 3, 500) &&
+              diffOnly(['status', 'cancelledReason', 'cancelledByUid', 'cancelledByName', 'cancelledAtMs', 'updatedAtMs', 'updatedAt'])) ||
+            (incoming().status == 'ACTIVE' && incoming().followUpCompleted is bool && strM(incoming().followUpCompletedNote, 500) &&
+              diffOnly(['followUpCompleted', 'followUpCompletedNote', 'updatedAtMs', 'updatedAt']))
+          );
+        allow delete: if isOrgTeardown(orgId);
+      }
+
+      match /studentRemarkCategories/{schoolId} {
+        allow get, list: if isSignedIn() && canReadAnyRemarksInSchool(orgId, schoolId);
+        allow create, update: if okId(schoolId) && isValidSchoolRemarkCategoryConfig(incoming(), schoolId) &&
+          isOrgOwner(orgId) && canAccessSchool(orgId, schoolId);
+        allow delete: if isOrgTeardown(orgId);
+      }
+
+      match /parentMeetings/{meetingId} {
+        allow get, list: if isSignedIn() && canReadParentMeetingDoc(orgId, resource.data.schoolId, resource.data.className, resource.data.section);
+        allow create, update: if okId(meetingId) && isValidParentMeeting(incoming()) &&
+          canWriteParentMeetingDoc(orgId, incoming().schoolId, incoming().className, incoming().section) && (
+            resource == null
+              ? (incoming().createdByUid == request.auth.uid)
+              : (incoming().schoolId == existing().schoolId && incoming().session == existing().session &&
+                  incoming().className == existing().className && incoming().section == existing().section &&
+                  incoming().createdByUid == existing().createdByUid)
+          );
+        allow delete: if okId(meetingId) && isOrgOwner(orgId) && canAccessSchool(orgId, existing().schoolId);
+      }
+
+      match /studentAuthorizedPickups/{pickupId} {
+        allow get, list: if isSignedIn() && canReadAuthorizedPickups(orgId, resource.data.schoolId);
+        allow create, update: if okId(pickupId) && isValidAuthorizedPickup(incoming()) && canWriteAuthorizedPickups(orgId, incoming().schoolId);
+        allow delete: if okId(pickupId) && canWriteAuthorizedPickups(orgId, existing().schoolId);
+      }
+
+      match /gatePasses/{passId} {
+        allow get, list: if isSignedIn() && canReadGateForSchool(orgId, resource.data.schoolId);
+        allow create: if okId(passId) && isValidGatePass(incoming()) && canWriteGateForSchool(orgId, incoming().schoolId);
+        allow update: if false;
+        allow delete: if isOrgTeardown(orgId);
+      }
+
+      match /visitorEntries/{visitorId} {
+        allow get, list: if isSignedIn() && canReadGateForSchool(orgId, resource.data.schoolId);
+        allow create, update: if okId(visitorId) && isValidVisitorEntry(incoming()) && canWriteGateForSchool(orgId, incoming().schoolId) && (
+          resource == null
+            ? (incoming().recordedByUid == request.auth.uid && incoming().status == 'IN')
+            : (incoming().schoolId == existing().schoolId && incoming().dateIso == existing().dateIso &&
+                incoming().visitorName == existing().visitorName && incoming().recordedByUid == existing().recordedByUid &&
+                incoming().status == 'OUT' && incoming().signedOutByUid == request.auth.uid && incoming().timeOut.size() >= 1)
+        );
+        allow delete: if isOrgTeardown(orgId);
+      }
+
+      match /schoolSignatures/{sigId} {
+        allow get, list: if isSignedIn() && canReadSignaturesForSchool(orgId, resource.data.schoolId);
+        allow create: if okId(sigId) && isOrgOwner(orgId) && isValidSchoolSignatureCreate(incoming());
+        allow update: if okId(sigId) && isOrgOwner(orgId) && diffOnly(['active']) &&
+          existing().active == true && incoming().active == false;
+        allow delete: if isOrgTeardown(orgId);
+      }
+
+      match /schoolSignaturePrintConfigs/{schoolId} {
+        allow get: if isSignedIn() && canReadSignaturesForSchool(orgId, schoolId);
+        allow list: if isSignedIn() && canReadSignaturesForSchool(orgId, resource.data.schoolId);
+        allow create, update: if okId(schoolId) && isOrgOwner(orgId) && isValidSignaturePrintConfig(incoming(), schoolId);
+        allow delete: if isOrgTeardown(orgId);
+      }
+    }
+
+    // =========================================================================
+    // 4. REMOTE ADS CONFIG & 5. SERVER-ONLY BILLING / SSV COLLECTIONS
+    // =========================================================================
+    match /appConfig/{configId} {
+      allow get: if isSignedIn() && configId == 'adsConfig';
+      allow list: if false;
+      allow create, update: if isAppOwner() && configId == 'adsConfig' && isValidRemoteAdsConfig(incoming());
+      allow delete: if isAppOwner() && configId == 'adsConfig';
+    }
+
+    match /{col}/{docId} {
+      allow read, write: if col in ['subscriptionPurchaseLocks', 'rewardedAdNonces', 'rewardedAdTransactions'] && false;
+    }
+  }
+}

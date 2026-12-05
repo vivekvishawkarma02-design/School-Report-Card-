@@ -1,0 +1,1027 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private profile and organisation memberships for a signed-in user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID matching the document ID." },
+        "name": { "type": "string", "description": "Display name of the user." },
+        "email": { "type": "string", "description": "Email address of the user." },
+        "memberships": { "type": "array", "description": "Bounded list (<= 30) of organisations the user belongs to." },
+        "pendingRequests": { "type": "array", "description": "Bounded list (<= 20) of pending join requests submitted by the user." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["uid", "name", "email", "memberships", "pendingRequests", "createdAt", "updatedAt"]
+    },
+    "OrgCodeReservation": {
+      "title": "OrgCodeReservation",
+      "description": "Exact-lookup reservation mapping a unique lowercase organisation code to its orgId and public display name only.",
+      "type": "object",
+      "properties": {
+        "orgId": { "type": "string" },
+        "name": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orgId", "name", "ownerUid", "createdAt"]
+    },
+    "Organisation": {
+      "title": "Organisation",
+      "description": "Multi-tenant organisation holding one or more schools, members, settings, and audit logs.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "code": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "contactMobile": { "type": "string" },
+        "contactEmail": { "type": "string" },
+        "settings": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "code", "ownerUid", "contactMobile", "contactEmail", "settings", "createdAt", "updatedAt"]
+    },
+    "OrgMember": {
+      "title": "OrgMember",
+      "description": "Member record with role, allowed schools, 14-module permissions (including Phase 10 Certificates, Cash Book, and Enquiry with backward-compatible missing-key = none), teacher profile fields, and activity timestamp.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "mobile": { "type": "string" },
+        "role": { "type": "string", "enum": ["OWNER", "ADMIN", "OFFICE_OPERATOR", "TEACHER", "OTHER"] },
+        "status": { "type": "string", "enum": ["active", "removed"] },
+        "allSchools": { "type": "boolean" },
+        "schools": { "type": "array" },
+        "permissions": { "type": "object" },
+        "teacherProfileCompleted": { "type": "boolean" },
+        "teacherPhotoBase64": { "type": "string" },
+        "requestedSubjects": { "type": "array" },
+        "requestedClasses": { "type": "array" },
+        "assignedClassSubjects": { "type": "array" },
+        "customRoleName": { "type": "string", "description": "Optional display role name (e.g. Fee Clerk or saved custom role name)." },
+        "savedRoleId": { "type": "string", "description": "Optional ID of the organisation savedRole template applied to this member." },
+        "inviteCodeUsed": { "type": "string" },
+        "lastActiveAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "mobile", "role", "status", "allSchools", "schools", "permissions", "teacherProfileCompleted", "teacherPhotoBase64", "requestedSubjects", "requestedClasses", "assignedClassSubjects", "lastActiveAt", "createdAt", "updatedAt"]
+    },
+    "JoinRequest": {
+      "title": "JoinRequest",
+      "description": "Pending membership request created by a signed-in user knowing only the organisation code.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "message": { "type": "string" },
+        "requestedRole": { "type": "string", "enum": ["TEACHER", "OFFICE_OPERATOR", "OTHER"] },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "reviewedByUid": { "type": "string" },
+        "rejectionReason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "message", "requestedRole", "status", "createdAt", "updatedAt"]
+    },
+    "SavedRole": {
+      "title": "SavedRole",
+      "description": "Reusable organisation-level custom role template (name + per-module permissions map) managed by Owners and Admins.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "permissions": { "type": "object" },
+        "createdByUid": { "type": "string" },
+        "updatedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "permissions", "createdByUid", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "InviteCode": {
+      "title": "InviteCode",
+      "description": "One-time expiring invite code with preset role and access created by an organisation admin.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "orgId": { "type": "string" },
+        "orgName": { "type": "string" },
+        "presetRole": { "type": "string", "enum": ["ADMIN", "OFFICE_OPERATOR", "TEACHER", "OTHER"] },
+        "allSchools": { "type": "boolean" },
+        "schools": { "type": "array" },
+        "permissions": { "type": "object" },
+        "createdByUid": { "type": "string" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "usedByUid": { "type": "string" },
+        "usedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "orgId", "orgName", "presetRole", "allSchools", "schools", "permissions", "createdByUid", "expiresAt", "usedByUid", "createdAt"]
+    },
+    "School": {
+      "title": "School",
+      "description": "School profile inside an organisation including logo (<150 KB), class groups, subjects, and classes.",
+      "type": "object",
+      "properties": {
+        "schoolKey": { "type": "string" },
+        "name": { "type": "string" },
+        "address": { "type": "string" },
+        "mobile": { "type": "string" },
+        "email": { "type": "string" },
+        "logoBase64": { "type": "string" },
+        "active": { "type": "boolean" },
+        "classGroups": { "type": "array" },
+        "classes": { "type": "array" },
+        "printClassTeacherNameOnReports": { "type": "boolean" },
+        "checkReportCardsReadyBeforeBatch": { "type": "boolean" },
+        "openExamsForTeachers": { "type": "array" },
+        "classTeacherNamesBySection": { "type": "object" },
+        "autoFillReportAttendance": { "type": "boolean" },
+        "classTeacherAttendanceEditDaysBack": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolKey", "name", "address", "mobile", "email", "logoBase64", "active", "classGroups", "classes", "createdAt", "updatedAt"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Student record scoped to a single school within an organisation, including Phase 9 Student Register fields (photo, parents, primary & second mobile, address, DOB, admission no & date, previous school, sibling link, transport route & monthly fee, active/left status).",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "classId": { "type": "string" },
+        "session": { "type": "string" },
+        "admNo": { "type": "string" },
+        "name": { "type": "string" },
+        "fatherName": { "type": "string" },
+        "motherName": { "type": "string" },
+        "dob": { "type": "string" },
+        "mobile": { "type": "string" },
+        "secondMobile": { "type": "string" },
+        "address": { "type": "string" },
+        "photoBase64": { "type": "string" },
+        "className": { "type": "string" },
+        "section": { "type": "string" },
+        "rollNo": { "type": "integer" },
+        "admissionDate": { "type": "string" },
+        "previousSchool": { "type": "string" },
+        "siblingGroupId": { "type": "string" },
+        "usesTransport": { "type": "boolean" },
+        "transportRouteName": { "type": "string" },
+        "transportMonthlyAmount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["ACTIVE", "LEFT"] },
+        "leftDate": { "type": "string" },
+        "leftReason": { "type": "string" },
+        "sample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "classId", "session", "admNo", "name", "fatherName", "motherName", "dob", "mobile", "address", "photoBase64", "className", "section", "rollNo", "sample", "createdAt", "updatedAt"]
+    },
+    "Mark": {
+      "title": "Mark",
+      "description": "Subject exam component mark for a student within a school.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "schoolId": { "type": "string" },
+        "className": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "componentKey": { "type": "string" },
+        "rawValue": { "type": "string" },
+        "updatedByUid": { "type": "string" },
+        "updatedByName": { "type": "string" },
+        "clientEditedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "schoolId", "className", "subjectName", "componentKey", "rawValue", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "MarkEditLog": {
+      "title": "MarkEditLog",
+      "description": "Append-only edit history entry per mark change recording who changed what, when, old value, and new value.",
+      "type": "object",
+      "properties": {
+        "markDocId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "schoolId": { "type": "string" },
+        "className": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "componentKey": { "type": "string" },
+        "oldValue": { "type": "string" },
+        "newValue": { "type": "string" },
+        "editorUid": { "type": "string" },
+        "editorName": { "type": "string" },
+        "clientEditedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["markDocId", "studentId", "studentName", "schoolId", "className", "subjectName", "componentKey", "oldValue", "newValue", "editorUid", "editorName", "clientEditedAtMs", "createdAt"]
+    },
+    "CoScholastic": {
+      "title": "CoScholastic",
+      "description": "Co-scholastic area grade for a student and term.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "schoolId": { "type": "string" },
+        "termNo": { "type": "integer" },
+        "areaCode": { "type": "string" },
+        "grade": { "type": "string" },
+        "updatedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "schoolId", "termNo", "areaCode", "grade", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "TermInfo": {
+      "title": "TermInfo",
+      "description": "Attendance, remarks, promotion, and report date per student and term.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "schoolId": { "type": "string" },
+        "termNo": { "type": "integer" },
+        "daysPresent": { "type": "integer" },
+        "workingDays": { "type": "integer" },
+        "remarks": { "type": "string" },
+        "promotedTo": { "type": "string" },
+        "reportDate": { "type": "string" },
+        "attendanceManualOverride": { "type": "boolean" },
+        "updatedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "schoolId", "termNo", "daysPresent", "workingDays", "remarks", "promotedTo", "reportDate", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "AuditLogEntry": {
+      "title": "AuditLogEntry",
+      "description": "Append-only audit trail recording who changed marks, students, members, or access and when.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "actorName": { "type": "string" },
+        "action": { "type": "string" },
+        "targetType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "summary": { "type": "string" },
+        "schoolId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorName", "action", "targetType", "targetId", "summary", "createdAt"]
+    },
+    "Teacher": {
+      "title": "Teacher",
+      "description": "Organisation-level teacher profile (either synced from an approved teacher member or created without a login for timetable setup) supporting multiple schools.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "mobile": { "type": "string" },
+        "email": { "type": "string" },
+        "photoBase64": { "type": "string" },
+        "subjects": { "type": "array" },
+        "schoolIds": { "type": "array" },
+        "maxPeriodsPerDay": { "type": "integer" },
+        "maxConsecutivePeriods": { "type": "integer" },
+        "weeklyOffDays": { "type": "array" },
+        "active": { "type": "boolean" },
+        "linkedMemberUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "mobile", "email", "photoBase64", "subjects", "schoolIds", "maxPeriodsPerDay", "maxConsecutivePeriods", "weeklyOffDays", "active", "linkedMemberUid", "createdAt", "updatedAt"]
+    },
+    "PeriodStructure": {
+      "title": "PeriodStructure",
+      "description": "Per-school editable working days and ordered daily time slots (periods, assembly, short break, lunch).",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "workingDays": { "type": "array" },
+        "slotsByDay": { "type": "object" },
+        "updatedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "workingDays", "slotsByDay", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "ClassAssignment": {
+      "title": "ClassAssignment",
+      "description": "Class-section class teacher and per-subject teacher + periods-per-week assignment.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "className": { "type": "string" },
+        "section": { "type": "string" },
+        "classTeacherId": { "type": "string" },
+        "subjectAssignments": { "type": "array" },
+        "updatedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "className", "section", "classTeacherId", "subjectAssignments", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "SubjectRule": {
+      "title": "SubjectRule",
+      "description": "Optional timetable scheduling preferences per subject in a school (preferred time of day, double period, max once per day).",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "preferredTimeOfDay": { "type": "string", "enum": ["NO_PREFERENCE", "MORNING", "AFTERNOON"] },
+        "allowDoublePeriod": { "type": "boolean" },
+        "maxOncePerDay": { "type": "boolean" },
+        "updatedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "subjectName", "preferredTimeOfDay", "allowDoublePeriod", "maxOncePerDay", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "TimetableCell": {
+      "title": "TimetableCell",
+      "description": "Single scheduled timetable cell with deterministic ID (school + session + class + section + day + slot) controlled by the Timetable module.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "session": { "type": "string" },
+        "className": { "type": "string" },
+        "section": { "type": "string" },
+        "day": { "type": "string", "enum": ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"] },
+        "slotId": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "teacherId": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "locked": { "type": "boolean" },
+        "updatedByUid": { "type": "string" },
+        "updatedByName": { "type": "string" },
+        "clientEditedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "session", "className", "section", "day", "slotId", "subjectName", "teacherId", "teacherName", "locked", "updatedByUid", "updatedByName", "clientEditedAtMs", "createdAt", "updatedAt"]
+    },
+    "TeacherLeave": {
+      "title": "TeacherLeave",
+      "description": "Teacher leave record covering a single date or date range (optional half-day slots), with request/approval workflow.",
+      "type": "object",
+      "properties": {
+        "teacherId": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" },
+        "reasonType": { "type": "string", "enum": ["CASUAL_LEAVE", "SICK", "DUTY", "OTHER"] },
+        "reasonNote": { "type": "string" },
+        "halfDay": { "type": "boolean" },
+        "halfDaySlotIds": { "type": "array" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "CANCELLED"] },
+        "requestedByUid": { "type": "string" },
+        "requestedByName": { "type": "string" },
+        "approvedByUid": { "type": "string" },
+        "approvedByName": { "type": "string" },
+        "approvedAtMs": { "type": "integer" },
+        "updatedByUid": { "type": "string" },
+        "updatedByName": { "type": "string" },
+        "clientEditedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["teacherId", "teacherName", "startDate", "endDate", "reasonType", "reasonNote", "halfDay", "halfDaySlotIds", "status", "requestedByUid", "requestedByName", "approvedByUid", "approvedByName", "approvedAtMs", "updatedByUid", "updatedByName", "clientEditedAtMs", "createdAt", "updatedAt"]
+    },
+    "Substitution": {
+      "title": "Substitution",
+      "description": "Date-scoped substitution assignment keyed deterministically by date, school, class, section, and slot; never alters weekly timetable.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string" },
+        "day": { "type": "string", "enum": ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"] },
+        "schoolId": { "type": "string" },
+        "session": { "type": "string" },
+        "className": { "type": "string" },
+        "section": { "type": "string" },
+        "slotId": { "type": "string" },
+        "slotLabel": { "type": "string" },
+        "startMinutes": { "type": "integer" },
+        "endMinutes": { "type": "integer" },
+        "subjectName": { "type": "string" },
+        "absentTeacherId": { "type": "string" },
+        "absentTeacherName": { "type": "string" },
+        "leaveId": { "type": "string" },
+        "substituteTeacherId": { "type": "string" },
+        "substituteTeacherName": { "type": "string" },
+        "overrideUsed": { "type": "boolean" },
+        "overrideReason": { "type": "string" },
+        "updatedByUid": { "type": "string" },
+        "updatedByName": { "type": "string" },
+        "clientEditedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "day", "schoolId", "session", "className", "section", "slotId", "slotLabel", "startMinutes", "endMinutes", "subjectName", "absentTeacherId", "absentTeacherName", "leaveId", "substituteTeacherId", "substituteTeacherName", "overrideUsed", "overrideReason", "updatedByUid", "updatedByName", "clientEditedAtMs", "createdAt", "updatedAt"]
+    },
+    "TimetableUndoSnapshot": {
+      "title": "TimetableUndoSnapshot",
+      "description": "Latest pre-auto-generate snapshot per school and session allowing one-tap Undo auto-generate.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "session": { "type": "string" },
+        "scopeLabel": { "type": "string" },
+        "classNameFilter": { "type": "string" },
+        "sectionFilter": { "type": "string" },
+        "seedUsed": { "type": "integer" },
+        "previousCells": { "type": "array" },
+        "affectedCellIds": { "type": "array" },
+        "createdByUid": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "session", "scopeLabel", "classNameFilter", "sectionFilter", "seedUsed", "previousCells", "affectedCellIds", "createdByUid", "createdByName", "createdAtMs", "createdAt", "updatedAt"]
+    },
+    "TeacherAccessScope": {
+      "title": "TeacherAccessScope",
+      "description": "Server-verified mirror of a linked teacher member's Phase 4 class-section-subject assignments and class teacher sections enforced in Firestore security rules.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "teacherId": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "assignedClassSectionSubjects": { "type": "array" },
+        "classTeacherSections": { "type": "array" },
+        "updatedByUid": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "teacherId", "teacherName", "assignedClassSectionSubjects", "classTeacherSections", "updatedByUid", "updatedAt"]
+    },
+    "TeacherAttendance": {
+      "title": "TeacherAttendance",
+      "description": "Daily per-school teacher attendance entry (Present, Absent, On Leave, Half-Day) controlled by Timetable module access.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string" },
+        "schoolId": { "type": "string" },
+        "teacherId": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "status": { "type": "string", "enum": ["PRESENT", "ABSENT", "ON_LEAVE", "HALF_DAY"] },
+        "note": { "type": "string" },
+        "linkedLeaveId": { "type": "string" },
+        "updatedByUid": { "type": "string" },
+        "updatedByName": { "type": "string" },
+        "clientEditedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "schoolId", "teacherId", "teacherName", "status", "note", "linkedLeaveId", "updatedByUid", "updatedByName", "clientEditedAtMs", "createdAt", "updatedAt"]
+    },
+    "SchoolCalendar": {
+      "title": "SchoolCalendar",
+      "description": "Per-school and session calendar storing working days of the week, holidays, declared off days, half working days, working day exceptions, and Term-I/Term-II date bounds.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "session": { "type": "string" },
+        "workingDays": { "type": "array" },
+        "holidays": { "type": "array" },
+        "halfWorkingDays": { "type": "array" },
+        "workingDayExceptions": { "type": "array" },
+        "term1StartDate": { "type": "string" },
+        "term1EndDate": { "type": "string" },
+        "term2StartDate": { "type": "string" },
+        "term2EndDate": { "type": "string" },
+        "updatedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "session", "workingDays", "holidays", "halfWorkingDays", "workingDayExceptions", "term1StartDate", "term1EndDate", "term2StartDate", "term2EndDate", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "StudentAttendance": {
+      "title": "StudentAttendance",
+      "description": "Deterministic one-doc-per-section-per-date student attendance sheet storing P/A/L/Lt/H statuses, optional reasons, and summary counts.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "session": { "type": "string" },
+        "className": { "type": "string" },
+        "section": { "type": "string" },
+        "date": { "type": "string" },
+        "dateEpochDay": { "type": "integer" },
+        "entries": { "type": "object" },
+        "presentCount": { "type": "integer" },
+        "absentCount": { "type": "integer" },
+        "leaveCount": { "type": "integer" },
+        "lateCount": { "type": "integer" },
+        "halfDayCount": { "type": "integer" },
+        "totalStudents": { "type": "integer" },
+        "updatedByUid": { "type": "string" },
+        "updatedByName": { "type": "string" },
+        "clientEditedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "session", "className", "section", "date", "dateEpochDay", "entries", "presentCount", "absentCount", "leaveCount", "lateCount", "halfDayCount", "totalStudents", "updatedByUid", "updatedByName", "clientEditedAtMs", "createdAt", "updatedAt"]
+    },
+    "StudentAttendanceEditLog": {
+      "title": "StudentAttendanceEditLog",
+      "description": "Append-only edit history recording who edited a section's student attendance after initial entry, when, and exact per-student diffs.",
+      "type": "object",
+      "properties": {
+        "attendanceDocId": { "type": "string" },
+        "schoolId": { "type": "string" },
+        "session": { "type": "string" },
+        "className": { "type": "string" },
+        "section": { "type": "string" },
+        "date": { "type": "string" },
+        "editorUid": { "type": "string" },
+        "editorName": { "type": "string" },
+        "summary": { "type": "string" },
+        "changes": { "type": "array" },
+        "clientEditedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["attendanceDocId", "schoolId", "session", "className", "section", "date", "editorUid", "editorName", "summary", "changes", "clientEditedAtMs", "createdAt"]
+    },
+    "FeeStructure": {
+      "title": "FeeStructure",
+      "description": "Per-school and session fee structure configuring month order, charged months, monthly tuition per class, exam fees & months, optional items catalogue, concession approval limit, and message templates.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "session": { "type": "string" },
+        "monthOrder": { "type": "array" },
+        "chargedTuitionMonths": { "type": "array" },
+        "chargedTransportMonths": { "type": "array" },
+        "tuitionByClassAndMonth": { "type": "object" },
+        "examFees": { "type": "array" },
+        "optionalCatalogue": { "type": "array" },
+        "frozenPastCellAmountsByClass": { "type": "object" },
+        "maxConcessionPercentWithoutAdminApproval": { "type": "integer" },
+        "messageTemplates": { "type": "object" },
+        "updatedByUid": { "type": "string" },
+        "updatedByName": { "type": "string" },
+        "clientEditedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "session", "monthOrder", "chargedTuitionMonths", "chargedTransportMonths", "tuitionByClassAndMonth", "examFees", "optionalCatalogue", "frozenPastCellAmountsByClass", "maxConcessionPercentWithoutAdminApproval", "messageTemplates", "updatedByUid", "updatedByName", "clientEditedAtMs", "createdAt", "updatedAt"]
+    },
+    "StudentFeeOverride": {
+      "title": "StudentFeeOverride",
+      "description": "Per-student fee amount overrides with mandatory remark.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "session": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "cellOverrides": { "type": "object" },
+        "remark": { "type": "string" },
+        "updatedByUid": { "type": "string" },
+        "updatedByName": { "type": "string" },
+        "clientEditedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "session", "studentId", "studentName", "cellOverrides", "remark", "updatedByUid", "updatedByName", "clientEditedAtMs", "createdAt", "updatedAt"]
+    },
+    "FeeReceipt": {
+      "title": "FeeReceipt",
+      "description": "Immutable fee receipt record with running offline-safe receipt number per school and session. Never deleted or edited after issuance; can only transition from ISSUED to CANCELLED with a mandatory cancelReason.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "session": { "type": "string" },
+        "receiptNumber": { "type": "string" },
+        "deviceNodeCode": { "type": "string" },
+        "sequenceNo": { "type": "integer" },
+        "receiptDateIso": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentAdmNo": { "type": "string" },
+        "fatherName": { "type": "string" },
+        "className": { "type": "string" },
+        "section": { "type": "string" },
+        "rollNo": { "type": "integer" },
+        "lineItems": { "type": "array" },
+        "totalBeforeConcession": { "type": "integer" },
+        "concessionMode": { "type": "string", "enum": ["NONE", "RUPEES", "PERCENTAGE"] },
+        "concessionScope": { "type": "string", "enum": ["WHOLE_RECEIPT", "SINGLE_LINE"] },
+        "concessionTargetLineId": { "type": "string" },
+        "concessionInputValue": { "type": "number" },
+        "concessionAmount": { "type": "integer" },
+        "concessionRemark": { "type": "string" },
+        "concessionGivenByUid": { "type": "string" },
+        "concessionGivenByName": { "type": "string" },
+        "concessionApprovedByAdminUid": { "type": "string" },
+        "concessionApprovedByAdminName": { "type": "string" },
+        "netPayableAmount": { "type": "integer" },
+        "amountPaid": { "type": "integer" },
+        "balanceDueOnReceipt": { "type": "integer" },
+        "paymentMode": { "type": "string", "enum": ["CASH", "UPI", "CHEQUE", "OTHER"] },
+        "paymentNote": { "type": "string" },
+        "status": { "type": "string", "enum": ["ISSUED", "CANCELLED"] },
+        "receivedByUid": { "type": "string" },
+        "receivedByName": { "type": "string" },
+        "issuedAtMs": { "type": "integer" },
+        "cancelledAtMs": { "type": "integer" },
+        "cancelledByUid": { "type": "string" },
+        "cancelledByName": { "type": "string" },
+        "cancelReason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "session", "receiptNumber", "deviceNodeCode", "sequenceNo", "receiptDateIso", "studentId", "studentName", "studentAdmNo", "fatherName", "className", "section", "rollNo", "lineItems", "totalBeforeConcession", "concessionMode", "concessionScope", "concessionTargetLineId", "concessionInputValue", "concessionAmount", "concessionRemark", "concessionGivenByUid", "concessionGivenByName", "concessionApprovedByAdminUid", "concessionApprovedByAdminName", "netPayableAmount", "amountPaid", "balanceDueOnReceipt", "paymentMode", "paymentNote", "status", "receivedByUid", "receivedByName", "issuedAtMs", "cancelledAtMs", "cancelledByUid", "cancelledByName", "cancelReason", "createdAt", "updatedAt"]
+    },
+    "FeeMessageSentLog": {
+      "title": "FeeMessageSentLog",
+      "description": "Deterministic record of a guardian fee message marked as sent via WhatsApp or SMS from the user's phone.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "session": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "className": { "type": "string" },
+        "section": { "type": "string" },
+        "guardianName": { "type": "string" },
+        "normalizedMobile": { "type": "string" },
+        "messageType": { "type": "string", "enum": ["FEE_DUE_REMINDER", "FEE_RECEIPT", "GENERAL", "TRANSPORT_DUE_REMINDER"] },
+        "contextKey": { "type": "string" },
+        "messageText": { "type": "string" },
+        "channel": { "type": "string" },
+        "sentByUid": { "type": "string" },
+        "sentByName": { "type": "string" },
+        "sentAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "session", "studentId", "studentName", "className", "section", "guardianName", "normalizedMobile", "messageType", "contextKey", "messageText", "channel", "sentByUid", "sentByName", "sentAtMs", "createdAt", "updatedAt"]
+    },
+    "SchoolNotice": {
+      "title": "SchoolNotice",
+      "description": "School notice created in the Notice Maker for copying/sharing to class WhatsApp groups.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "title": { "type": "string" },
+        "bodyText": { "type": "string" },
+        "noticeDateIso": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "createdAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "title", "bodyText", "noticeDateIso", "createdByUid", "createdByName", "createdAtMs", "createdAt", "updatedAt"]
+    },
+    "FeeAuditLog": {
+      "title": "FeeAuditLog",
+      "description": "Append-only fee audit trail recording receipt issuance, receipt cancellation, fee structure edits, and per-student overrides.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "session": { "type": "string" },
+        "action": { "type": "string" },
+        "targetId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "summary": { "type": "string" },
+        "actorUid": { "type": "string" },
+        "actorName": { "type": "string" },
+        "clientCreatedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "session", "action", "targetId", "studentId", "studentName", "summary", "actorUid", "actorName", "clientCreatedAtMs", "createdAt"]
+    },
+    "SchoolCertificate": {
+      "title": "SchoolCertificate",
+      "description": "Immutable TC, Bonafide, or Character certificate with offline-safe running number per school, session, type, and device node. Can only transition ISSUED -> CANCELLED with a mandatory reason; never deleted.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "session": { "type": "string" },
+        "certificateType": { "type": "string", "enum": ["TC", "BONAFIDE", "CHARACTER"] },
+        "certificateNumber": { "type": "string" },
+        "deviceNodeCode": { "type": "string" },
+        "sequenceNo": { "type": "integer" },
+        "issueDateIso": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentAdmNo": { "type": "string" },
+        "status": { "type": "string", "enum": ["ISSUED", "CANCELLED"] },
+        "issuedByUid": { "type": "string" },
+        "issuedByName": { "type": "string" },
+        "cancelReason": { "type": "string" },
+        "reissuedFromCertNumber": { "type": "string" }
+      },
+      "required": ["schoolId", "session", "certificateType", "certificateNumber", "deviceNodeCode", "sequenceNo", "issueDateIso", "studentId", "studentName", "status", "issuedByUid", "issuedByName", "createdAt", "updatedAt"]
+    },
+    "CashBookSettings": {
+      "title": "CashBookSettings",
+      "description": "Per-school editable expense/other-income categories, default opening balance, and Admin-only large expense approval limit (default Rs. 5000).",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "expenseCategories": { "type": "array" },
+        "otherIncomeCategories": { "type": "array" },
+        "expenseApprovalLimitRs": { "type": "integer" },
+        "defaultOpeningBalanceRs": { "type": "integer" }
+      },
+      "required": ["schoolId", "expenseCategories", "otherIncomeCategories", "expenseApprovalLimitRs", "defaultOpeningBalanceRs", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "CashBookEntry": {
+      "title": "CashBookEntry",
+      "description": "Daily expense or manual other-income entry with optional bill photo, admin approval for large expenses, edit/cancel with mandatory reason, and no silent delete.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "dateIso": { "type": "string" },
+        "entryType": { "type": "string", "enum": ["EXPENSE", "OTHER_INCOME"] },
+        "category": { "type": "string" },
+        "amount": { "type": "integer" },
+        "paymentMode": { "type": "string", "enum": ["CASH", "UPI", "CHEQUE", "OTHER"] },
+        "status": { "type": "string", "enum": ["ACTIVE", "CANCELLED"] },
+        "approvedByAdminUid": { "type": "string" }
+      },
+      "required": ["schoolId", "dateIso", "entryType", "category", "amount", "paymentMode", "status", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "CashBookDayClosing": {
+      "title": "CashBookDayClosing",
+      "description": "Daily cash reconciliation record storing opening cash, expected closing cash, actual cash counted, and cash difference.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "dateIso": { "type": "string" },
+        "openingCashBalance": { "type": "integer" },
+        "expectedClosingCash": { "type": "integer" },
+        "countedCash": { "type": "integer" },
+        "cashDifference": { "type": "integer" }
+      },
+      "required": ["schoolId", "dateIso", "openingCashBalance", "expectedClosingCash", "countedCash", "cashDifference", "closedByUid", "createdAt", "updatedAt"]
+    },
+    "CashBookAuditLog": {
+      "title": "CashBookAuditLog",
+      "description": "Append-only Cash Book audit log recording every entry add, edit (with reason), cancellation (with reason), day closing, and settings update.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "action": { "type": "string" },
+        "targetId": { "type": "string" },
+        "dateIso": { "type": "string" },
+        "amount": { "type": "integer" },
+        "reason": { "type": "string" },
+        "summary": { "type": "string" }
+      },
+      "required": ["schoolId", "action", "targetId", "dateIso", "amount", "summary", "actorUid", "createdAt"]
+    },
+    "EnquirySettings": {
+      "title": "EnquirySettings",
+      "description": "Per-school editable enquiry sources list and WhatsApp follow-up message template.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "sources": { "type": "array" },
+        "whatsappTemplate": { "type": "string" }
+      },
+      "required": ["schoolId", "sources", "whatsappTemplate", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "AdmissionEnquiry": {
+      "title": "AdmissionEnquiry",
+      "description": "Admission enquiry tracking child, class wanted, guardian, mobile, source, follow-up date, status (NEW/CONTACTED/VISIT_PLANNED/ADMITTED/LOST), and link to converted Student Register record.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "childName": { "type": "string" },
+        "classWanted": { "type": "string" },
+        "guardianName": { "type": "string" },
+        "mobile": { "type": "string" },
+        "source": { "type": "string" },
+        "nextFollowUpDateIso": { "type": "string" },
+        "status": { "type": "string", "enum": ["NEW", "CONTACTED", "VISIT_PLANNED", "ADMITTED", "LOST"] },
+        "convertedStudentDocId": { "type": "string" },
+        "convertedStudentAdmNo": { "type": "string" }
+      },
+      "required": ["schoolId", "session", "childName", "guardianName", "source", "enquiryDateIso", "nextFollowUpDateIso", "status", "createdByUid", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user account and membership index."
+    },
+    "/orgCodes/{code}": {
+      "schema": { "$ref": "#/entities/OrgCodeReservation" },
+      "description": "Exact-code public lookup returning only orgId and organisation name."
+    },
+    "/organisations/{orgId}": {
+      "schema": { "$ref": "#/entities/Organisation" },
+      "description": "Multi-tenant organisation root document."
+    },
+    "/organisations/{orgId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/OrgMember" },
+      "description": "Organisation member access control record."
+    },
+    "/organisations/{orgId}/joinRequests/{reqUid}": {
+      "schema": { "$ref": "#/entities/JoinRequest" },
+      "description": "Pending membership requests awaiting admin approval."
+    },
+    "/organisations/{orgId}/inviteCodes/{inviteCode}": {
+      "schema": { "$ref": "#/entities/InviteCode" },
+      "description": "One-time expiring invite codes with preset roles."
+    },
+    "/organisations/{orgId}/schools/{schoolId}": {
+      "schema": { "$ref": "#/entities/School" },
+      "description": "Schools belonging to an organisation."
+    },
+    "/organisations/{orgId}/schools/{schoolId}/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Students enrolled in a school."
+    },
+    "/organisations/{orgId}/schools/{schoolId}/marks/{markId}": {
+      "schema": { "$ref": "#/entities/Mark" },
+      "description": "Subject exam component marks."
+    },
+    "/organisations/{orgId}/schools/{schoolId}/markEditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/MarkEditLog" },
+      "description": "Append-only per-mark edit history readable by admins and marks viewers."
+    },
+    "/organisations/{orgId}/schools/{schoolId}/coScholastic/{coId}": {
+      "schema": { "$ref": "#/entities/CoScholastic" },
+      "description": "Co-scholastic area grades."
+    },
+    "/organisations/{orgId}/schools/{schoolId}/termInfo/{termInfoId}": {
+      "schema": { "$ref": "#/entities/TermInfo" },
+      "description": "Attendance and term remarks."
+    },
+    "/organisations/{orgId}/auditLog/{entryId}": {
+      "schema": { "$ref": "#/entities/AuditLogEntry" },
+      "description": "Append-only organisation audit log viewable by admins."
+    },
+    "/organisations/{orgId}/teachers/{teacherId}": {
+      "schema": { "$ref": "#/entities/Teacher" },
+      "description": "Organisation teacher profiles controlled by the Teachers and assignments module."
+    },
+    "/organisations/{orgId}/periodStructures/{schoolId}": {
+      "schema": { "$ref": "#/entities/PeriodStructure" },
+      "description": "Per-school editable period structures controlled by the Teachers and assignments module."
+    },
+    "/organisations/{orgId}/classAssignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/ClassAssignment" },
+      "description": "Class-subject-teacher assignments and class teachers controlled by the Teachers and assignments module."
+    },
+    "/organisations/{orgId}/subjectRules/{ruleId}": {
+      "schema": { "$ref": "#/entities/SubjectRule" },
+      "description": "Optional per-school subject rules stored for timetable scheduling in Phases 5 and 6."
+    },
+    "/organisations/{orgId}/timetableCells/{cellId}": {
+      "schema": { "$ref": "#/entities/TimetableCell" },
+      "description": "Timetable cells keyed deterministically by school, session, class, section, day, and slot; controlled by the Timetable module."
+    },
+    "/organisations/{orgId}/timetableLayouts/{schoolId}": {
+      "schema": { "$ref": "#/entities/PeriodStructure" },
+      "description": "Mirrored per-school slot layout readable by Timetable viewers so view-only members render exact school timings."
+    },
+    "/organisations/{orgId}/teacherLeaves/{leaveId}": {
+      "schema": { "$ref": "#/entities/TeacherLeave" },
+      "description": "Teacher leave requests and approvals controlled by the Timetable module."
+    },
+    "/organisations/{orgId}/substitutions/{subId}": {
+      "schema": { "$ref": "#/entities/Substitution" },
+      "description": "Date-scoped daily substitution assignments controlled by the Timetable module."
+    },
+    "/organisations/{orgId}/timetableUndoSnapshots/{snapId}": {
+      "schema": { "$ref": "#/entities/TimetableUndoSnapshot" },
+      "description": "Pre-auto-generate undo snapshots controlled by Timetable edit access."
+    },
+    "/organisations/{orgId}/teacherScopes/{memberUid}": {
+      "schema": { "$ref": "#/entities/TeacherAccessScope" },
+      "description": "Server-verified teacher access scopes synced from Phase 4 assignments by Admins or Teachers-editors."
+    },
+    "/organisations/{orgId}/teacherAttendance/{attId}": {
+      "schema": { "$ref": "#/entities/TeacherAttendance" },
+      "description": "Daily per-school teacher attendance records controlled by the Timetable module."
+    },
+    "/organisations/{orgId}/schoolCalendars/{calId}": {
+      "schema": { "$ref": "#/entities/SchoolCalendar" },
+      "description": "Per-school and session calendar (working days, holidays, half days, working day exceptions, Term-I/Term-II dates)."
+    },
+    "/organisations/{orgId}/studentAttendance/{attId}": {
+      "schema": { "$ref": "#/entities/StudentAttendance" },
+      "description": "Daily student attendance sheet per section per date controlled by the 9th Attendance module and Class Teacher own-section scope."
+    },
+    "/organisations/{orgId}/studentAttendanceEditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/StudentAttendanceEditLog" },
+      "description": "Append-only edit history for post-day/subsequent edits to student attendance."
+    },
+    "/organisations/{orgId}/feeStructures/{structureId}": {
+      "schema": { "$ref": "#/entities/FeeStructure" },
+      "description": "Per-school and session fee structure controlled by the 10th Fees module."
+    },
+    "/organisations/{orgId}/studentFeeOverrides/{overrideId}": {
+      "schema": { "$ref": "#/entities/StudentFeeOverride" },
+      "description": "Per-student fee overrides with mandatory remark controlled by the 10th Fees module."
+    },
+    "/organisations/{orgId}/feeReceipts/{receiptId}": {
+      "schema": { "$ref": "#/entities/FeeReceipt" },
+      "description": "Immutable fee receipts controlled by the 10th Fees module."
+    },
+    "/organisations/{orgId}/feeMessageSentLogs/{logId}": {
+      "schema": { "$ref": "#/entities/FeeMessageSentLog" },
+      "description": "Guardian message sent logs for the Send Queue controlled by the 10th Fees module."
+    },
+    "/organisations/{orgId}/schoolNotices/{noticeId}": {
+      "schema": { "$ref": "#/entities/SchoolNotice" },
+      "description": "School notices created in Notice Maker controlled by the 10th Fees module."
+    },
+    "/organisations/{orgId}/feeAuditLogs/{auditId}": {
+      "schema": { "$ref": "#/entities/FeeAuditLog" },
+      "description": "Append-only fee audit trail controlled by the 10th Fees module."
+    },
+    "/organisations/{orgId}/schoolCertificates/{certId}": {
+      "schema": { "$ref": "#/entities/SchoolCertificate" },
+      "description": "Issued and cancelled TC, Bonafide, and Character certificates controlled by the 12th Certificates module."
+    },
+    "/organisations/{orgId}/cashBookSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/CashBookSettings" },
+      "description": "Per-school Cash Book categories and Admin approval limit controlled by the 13th Cash Book module."
+    },
+    "/organisations/{orgId}/cashBookEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/CashBookEntry" },
+      "description": "Daily Cash Book expenses and manual other-income entries controlled by the 13th Cash Book module."
+    },
+    "/organisations/{orgId}/cashBookDayClosings/{closingId}": {
+      "schema": { "$ref": "#/entities/CashBookDayClosing" },
+      "description": "Daily Cash Book opening/closing cash reconciliation records controlled by the 13th Cash Book module."
+    },
+    "/organisations/{orgId}/cashBookAuditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/CashBookAuditLog" },
+      "description": "Append-only Cash Book audit log controlled by the 13th Cash Book module."
+    },
+    "/organisations/{orgId}/enquirySettings/{settingId}": {
+      "schema": { "$ref": "#/entities/EnquirySettings" },
+      "description": "Per-school Admission Enquiry sources and WhatsApp template controlled by the 14th Enquiry module."
+    },
+    "/organisations/{orgId}/admissionEnquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/AdmissionEnquiry" },
+      "description": "Admission enquiries and Student Register conversion links controlled by the 14th Enquiry module."
+    },
+    "/organisations/{orgId}/examSchedules/{examId}": {
+      "description": "Per-school exam schedules, class papers, and admit card fee-dues threshold controlled by the 15th Exams module."
+    },
+    "/organisations/{orgId}/examRooms/{roomId}": {
+      "description": "Exam rooms with seating capacity controlled by the 15th Exams module."
+    },
+    "/organisations/{orgId}/examSeatings/{seatingId}": {
+      "description": "Auto-allocated and manually adjusted exam seating plans controlled by the 15th Exams module."
+    },
+    "/organisations/{orgId}/examInvigilatorDuties/{dutyId}": {
+      "description": "Invigilator room-slot duties controlled by the 15th Exams module; linked teachers can read their own duties."
+    },
+    "/organisations/{orgId}/stockTransactions/{txId}": {
+      "description": "Append-only stock purchases (STOCK_IN) and reasoned manual adjustments (ADJUSTMENT) controlled by the 16th Stock module."
+    },
+    "/organisations/{orgId}/transportRoutes/{routeId}": {
+      "description": "School transport routes, vehicles (own/rented), drivers, conductors, trip-type fees, stops, and monthly fees controlled by the 17th Transport module."
+    },
+    "/organisations/{orgId}/transportVehicleDocuments/{docId}": {
+      "description": "Vehicle document expiry records (insurance, fitness, permit, PUC, road tax) with optional photo controlled by the 17th Transport module."
+    },
+    "/organisations/{orgId}/transportSettings/{settingId}": {
+      "description": "Per-school editable transport expense categories (Diesel, Repair, Tyre, Insurance, Driver Pay, Rent, Other) controlled by the 17th Transport module."
+    },
+    "/organisations/{orgId}/salaryRuleConfigs/{configId}": {
+      "description": "Per-school attendance deduction rules, free leaves per month, half-day fraction, late penalty, and Owner-controlled allowTeachersToViewOwnSlips toggle controlled by the sensitive 18th Salary module."
+    },
+    "/organisations/{orgId}/staffSalaryProfiles/{profileId}": {
+      "description": "Staff salary profiles (teaching & non-teaching) with basic salary, allowances, fixed deductions, joining date, and per-school or all-school assignment controlled by the 18th Salary module (Owner-only by default; explicit Owner grant required for Admin)."
+    },
+    "/organisations/{orgId}/salaryMonthlyRecords/{recordId}": {
+      "description": "Monthly salary sheet and payslip records with Phase 7 attendance counts, earnings, deductions, advance instalments, hand adjustment with remark, and payment status. Readable by Salary viewers, or by the linked teacher for ONLY their own slip when allowTeachersToViewOwnSlips is enabled by the Owner."
+    },
+    "/organisations/{orgId}/staffSalaryAdvances/{advanceId}": {
+      "description": "Staff salary advances and loans with automatic monthly instalment deductions, manual repayments, and live balance tracking controlled by the 18th Salary module."
+    },
+    "/organisations/{orgId}/salaryMonthLocks/{lockId}": {
+      "description": "Owner-only monthly salary lock records; edits after locking require a mandatory reason and are logged in salaryAuditLogs."
+    },
+    "/organisations/{orgId}/salaryAuditLogs/{logId}": {
+      "description": "Append-only staff salary audit log recording setup changes, sheet calculations, hand adjustments, payments, advances, month locking, and post-lock overrides."
+    },
+    "/organisations/{orgId}/schoolSignatures/{sigId}": {
+      "description": "Append-only versioned school signatures (Principal, Director/Owner, Exam In-Charge, Fee Clerk, Class Teacher per teacherId, Custom) and round School Seal stored as base64 transparent PNG (<= 80 KB). Only OWNER and ADMIN can create or mark active=false; no deletes."
+    },
+    "/organisations/{orgId}/schoolSignaturePrintConfigs/{schoolId}": {
+      "description": "Per-school signature & seal print rules table mapping each document type (Fee Receipt, Report Card, Certificates, TC with seal position/size presets, Admit Card, ID Card, Salary Slip, Admission Form) to its default slots and enabled state. Editable only by OWNER and ADMIN."
+    },
+    "/organisations/{orgId}/savedRoles/{roleId}": {
+      "schema": { "$ref": "#/entities/SavedRole" },
+      "description": "Reusable custom role templates (name + per-module permissions) created, edited, and deleted by Owners and Admins; readable by members with members:view."
+    }
+  }
+}

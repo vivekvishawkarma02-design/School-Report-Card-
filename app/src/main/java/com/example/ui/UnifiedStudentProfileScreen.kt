@@ -1,0 +1,914 @@
+package com.example.ui
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.DirectionsBus
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FactCheck
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.StudentEntity
+import com.example.domain.AppModule
+import com.example.domain.EntityLookup
+import com.example.domain.LeaveSubDateUtils
+import com.example.domain.PhoneNormalizer
+import com.example.domain.RemarksGateAccessEvaluator
+import com.example.domain.PhoneValidationResult
+import com.example.domain.ReportCalculations
+import com.example.domain.SchoolCalendarConfig
+import com.example.domain.StudentAttendanceEngine
+import com.example.domain.StudentFeeAccountSummary
+import com.example.domain.TransportEngine
+import com.example.domain.TransportResolvedDisplay
+import com.example.ui.designsystem.AdaptiveTitleText
+import com.example.ui.designsystem.EmptyState
+import com.example.ui.designsystem.GlassBackdropCanvas
+import com.example.ui.designsystem.GlassCard
+import com.example.ui.designsystem.GlassChip
+import com.example.ui.designsystem.GlassScrollableTabStrip
+import com.example.ui.designsystem.GlassTopBar
+import com.example.ui.designsystem.LoadingState
+import com.example.ui.theme.AppTheme
+import kotlinx.coroutines.launch
+import java.util.Locale
+
+enum class StudentProfileTab(
+    val id: String,
+    val titleEn: String,
+    val titleHi: String
+) {
+    OVERVIEW("OVERVIEW", "Overview", "विवरण"),
+    FEES("FEES", "Fees", "शुल्क"),
+    ATTENDANCE("ATTENDANCE", "Attendance", "उपस्थिति"),
+    MARKS("MARKS", "Marks", "अंक"),
+    TRANSPORT("TRANSPORT", "Transport", "परिवहन"),
+    RECORDS("RECORDS", "Records", "रिकॉर्ड")
+}
+
+fun SchoolUiState.canViewStudentProfile(student: StudentEntity? = null): Boolean {
+    if (canViewStudentRegister || canView(AppModule.STUDENTS)) return true
+    if (canViewFees || canViewTransport || canViewCertificates || canViewBirthdays || canViewEnquiry || canViewSessionPromotion) return true
+    if (canOpenStudentRemarksModule || canViewGateModule || canViewExams) return true
+    if (student != null) {
+        if (canViewSectionAttendance(activeSchoolDocId, student.className, student.section)) return true
+        if (canViewMarksForStudent(student)) return true
+    } else {
+        if (canAccessStudentAttendance || canView(AppModule.MARKS) || canView(AppModule.REPORTS)) return true
+    }
+    return false
+}
+
+private fun SchoolUiState.teacherScopeMatchesStudent(student: StudentEntity): Boolean {
+    val scope = effectiveOwnTeacherScope ?: return true
+    val schDocId = schoolDocIdByLongId[student.schoolId].orEmpty().ifBlank { activeSchoolDocId }
+    val normSec = student.section.trim().uppercase().ifBlank { "A" }
+    if (scope.isClassTeacherOf(schDocId, student.className, normSec)) return true
+    val prefix = "${schDocId.trim()}|${student.className.trim()}|$normSec|"
+    return scope.assignedClassSectionSubjects.any { it.startsWith(prefix, ignoreCase = true) }
+}
+
+fun SchoolUiState.canViewMarksForStudent(student: StudentEntity): Boolean {
+    if (!canView(AppModule.MARKS) && !canView(AppModule.REPORTS) && !canView(AppModule.CO_SCHOLASTIC)) return false
+    return teacherScopeMatchesStudent(student)
+}
+
+fun SchoolUiState.canEditMarksForStudent(student: StudentEntity): Boolean {
+    if (!canEdit(AppModule.MARKS)) return false
+    return teacherScopeMatchesStudent(student)
+}
+
+fun SchoolUiState.canViewAttendanceForStudent(student: StudentEntity): Boolean {
+    return canViewSectionAttendance(activeSchoolDocId, student.className, student.section)
+}
+
+fun SchoolUiState.canViewRemarksForStudent(student: StudentEntity): Boolean {
+    if (activeOrg == null) return true
+    return RemarksGateAccessEvaluator.canViewStudentRemarksForClass(
+        member = accessProfile,
+        teacherScope = effectiveOwnTeacherScope,
+        schoolId = activeSchoolDocId,
+        className = student.className,
+        section = student.section
+    )
+}
+
+fun SchoolUiState.visibleStudentProfileTabs(student: StudentEntity): List<StudentProfileTab> {
+    val tabs = mutableListOf<StudentProfileTab>()
+    if (canViewStudentProfile(student)) {
+        tabs += StudentProfileTab.OVERVIEW
+    }
+    if (canViewFees) {
+        tabs += StudentProfileTab.FEES
+    }
+    if (canViewAttendanceForStudent(student)) {
+        tabs += StudentProfileTab.ATTENDANCE
+    }
+    if (canViewMarksForStudent(student)) {
+        tabs += StudentProfileTab.MARKS
+    }
+    if (canViewTransport) {
+        tabs += StudentProfileTab.TRANSPORT
+    }
+    val canViewAnyRecords = canViewCertificates ||
+        canViewRemarksForStudent(student) ||
+        canViewGateModule ||
+        canViewExams ||
+        canViewBirthdays ||
+        canViewEnquiry ||
+        canViewSessionPromotion ||
+        canViewStudentRegister
+    if (canViewAnyRecords) {
+        tabs += StudentProfileTab.RECORDS
+    }
+    return tabs
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun UnifiedStudentProfileScreen(
+    studentId: Long?,
+    uiState: SchoolUiState,
+    viewModel: SchoolViewModel? = null,
+    onBack: () -> Unit,
+    onOpenFeeManagementForStudent: (StudentEntity) -> Unit = {},
+    onOpenAttendanceForStudent: (StudentEntity) -> Unit = {},
+    onOpenMarksForStudent: (StudentEntity) -> Unit = {},
+    onOpenReportCardForStudent: (StudentEntity) -> Unit = {},
+    onOpenCertificatesForStudent: (StudentEntity) -> Unit = {},
+    onOpenRemarksForStudent: (StudentEntity) -> Unit = {},
+    onOpenGatePassForStudent: (StudentEntity) -> Unit = {},
+    onOpenExamsForStudent: (StudentEntity) -> Unit = {},
+    onOpenBirthdaysForStudent: (StudentEntity) -> Unit = {},
+    onOpenEnquiryForStudent: (StudentEntity) -> Unit = {},
+    onOpenSessionPromotionForStudent: (StudentEntity) -> Unit = {},
+    onOpenFeeRegisterForStudent: (StudentEntity) -> Unit = {},
+    onOpenReceiptPdf: ((com.example.domain.FeeReceiptRecord) -> Unit)? = null,
+    onOpenCertificatePdf: ((com.example.domain.SchoolCertificateRecord) -> Unit)? = null,
+    onEditStudentClick: ((StudentEntity, Boolean) -> Unit)? = null,
+    initialTab: StudentProfileTab? = null
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val isHindi = uiState.phase10HindiLabels
+
+    if (viewModel != null) {
+        val pdfState by viewModel.timetablePdfState.collectAsStateWithLifecycle()
+        if (pdfState.isGenerating || pdfState.generatedFile != null || pdfState.error != null) {
+            TimetablePdfPreviewDialog(
+                pdfState = pdfState,
+                onSavePdfToUri = viewModel::saveTimetablePdfToUri,
+                onSaveZipToUri = viewModel::saveTimetableZipToUri,
+                onDismiss = viewModel::clearTimetablePdfPreview
+            )
+        }
+    }
+
+    // Live single-source-of-truth lookup by studentId
+    val student = remember(studentId, uiState.allStudents, uiState.selectedStudent) {
+        if (studentId != null && studentId != 0L) {
+            uiState.allStudents.firstOrNull { it.id == studentId }
+                ?: uiState.selectedStudent?.takeIf { it.id == studentId }
+        } else {
+            uiState.selectedStudent ?: uiState.allStudents.firstOrNull()
+        }
+    }
+
+    var showEditStudentDialog by rememberSaveable { mutableStateOf(false) }
+    var focusTransportInEditDialog by rememberSaveable { mutableStateOf(false) }
+
+    fun triggerEditStudent(target: StudentEntity, focusTransport: Boolean) {
+        if (onEditStudentClick != null) {
+            onEditStudentClick(target, focusTransport)
+        } else {
+            focusTransportInEditDialog = focusTransport
+            showEditStudentDialog = true
+        }
+    }
+
+    val schoolStudents = remember(uiState.allStudents, student?.schoolId, student?.session, uiState.activeSchool.id, uiState.filter.session) {
+        val targetSchoolId = student?.schoolId ?: uiState.activeSchool.id
+        val targetSession = student?.session ?: uiState.filter.session
+        uiState.allStudents.filter {
+            it.schoolId == targetSchoolId && it.session.equals(targetSession, ignoreCase = true)
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            GlassTopBar(
+                title = student?.name?.ifBlank {
+                    if (isHindi) "छात्र प्रोफाइल" else "Student Profile"
+                } ?: if (isHindi) "छात्र प्रोफाइल" else "Student Profile",
+                subtitle = student?.let {
+                    "Class ${it.className}-${it.section.ifBlank { "A" }} • Roll ${it.rollNo} • Adm ${it.admNo.ifBlank { "—" }}"
+                },
+                navigationIcon = Icons.AutoMirrored.Filled.ArrowBack,
+                navigationContentDescription = if (isHindi) "वापस जाएँ" else "Back",
+                onNavigationClick = onBack,
+                actions = {
+                    if (student != null && uiState.canEditStudentRegister) {
+                        IconButton(
+                            onClick = { triggerEditStudent(student, false) },
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                .testTag("profile_topbar_edit_student_btn")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = if (isHindi) "छात्र संपादित करें" else "Edit Student"
+                            )
+                        }
+                    }
+                }
+            )
+        }
+    ) { innerPadding ->
+        GlassBackdropCanvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .testTag("unified_student_profile_root")
+        ) {
+            if (student == null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    EmptyState(
+                        title = if (isHindi) "छात्र नहीं मिला" else "Student not found",
+                        message = if (isHindi) {
+                            "यह छात्र रिकॉर्ड उपलब्ध नहीं है या हटाया जा चुका है।"
+                        } else {
+                            "This student record could not be found in the current school/session."
+                        },
+                        icon = Icons.Default.Person,
+                        actionLabel = if (isHindi) "वापस जाएँ" else "Go Back",
+                        onAction = onBack,
+                        modifier = Modifier.testTag("student_profile_not_found_empty")
+                    )
+                }
+                return@GlassBackdropCanvas
+            }
+
+            if (!uiState.canViewStudentProfile(student)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    EmptyState(
+                        title = if (isHindi) "अनुमति नहीं है" else "No access to this student profile",
+                        message = if (isHindi) {
+                            "आपके पास इस छात्र की कक्षा या मॉड्यूल देखने की अनुमति नहीं है।"
+                        } else {
+                            "Your role does not have permission to view this student's profile."
+                        },
+                        icon = Icons.Default.WarningAmber,
+                        actionLabel = if (isHindi) "वापस जाएँ" else "Go Back",
+                        onAction = onBack,
+                        modifier = Modifier.testTag("student_profile_no_access_empty")
+                    )
+                }
+                return@GlassBackdropCanvas
+            }
+
+            val visibleTabs = remember(student, uiState) {
+                uiState.visibleStudentProfileTabs(student)
+            }
+            val initialPageIndex = remember(visibleTabs, initialTab) {
+                if (initialTab != null) {
+                    visibleTabs.indexOf(initialTab).coerceAtLeast(0)
+                } else 0
+            }
+            val pagerState = rememberPagerState(
+                initialPage = initialPageIndex,
+                pageCount = { visibleTabs.size.coerceAtLeast(1) }
+            )
+
+            val stuDocKey = remember(student.id, uiState.studentDocIdByLongId) {
+                uiState.studentDocIdFor(student.id).ifBlank { student.id.toString() }
+            }
+            val schoolDocId = uiState.activeSchoolDocId
+            val entityLookup = rememberEntityLookup(
+                uiState = uiState,
+                schoolDocId = schoolDocId,
+                session = student.session.ifBlank { uiState.filter.session }
+            )
+
+            // Header chip computations (reusing existing engines only)
+            val feeAccountSummary: StudentFeeAccountSummary? = remember(
+                student,
+                uiState.canViewFees,
+                uiState.feeStructures,
+                uiState.studentFeeOverrides,
+                uiState.feeReceipts,
+                uiState.transportRoutes
+            ) {
+                if (uiState.canViewFees) {
+                    uiState.computeStudentFeeAccount(student)
+                } else null
+            }
+
+            val todayIso = remember { LeaveSubDateUtils.todayIso() }
+            val monthStartIso = remember(todayIso) { "${todayIso.take(7)}-01" }
+
+            val currentMonthAttendanceSummary = remember(
+                student,
+                stuDocKey,
+                schoolDocId,
+                uiState.studentAttendanceSheets,
+                uiState.schoolCalendars,
+                todayIso
+            ) {
+                if (uiState.canViewAttendanceForStudent(student)) {
+                    val cal = uiState.schoolCalendars.firstOrNull {
+                        it.schoolId == schoolDocId && it.session.equals(student.session, ignoreCase = true)
+                    } ?: SchoolCalendarConfig(schoolId = schoolDocId, session = student.session)
+                    StudentAttendanceEngine.buildSectionRangeSummary(
+                        students = listOf(stuDocKey to student),
+                        schoolId = schoolDocId,
+                        session = student.session,
+                        calendar = cal,
+                        sheets = uiState.studentAttendanceSheets,
+                        startDate = monthStartIso,
+                        endDate = todayIso
+                    ).firstOrNull()
+                } else null
+            }
+
+            val currentMonthMarkedDays = currentMonthAttendanceSummary?.let { row ->
+                row.presentCount + row.lateCount + row.halfDayCount + row.leaveCount + row.absentCount
+            } ?: 0
+
+            val transportDisplay: TransportResolvedDisplay? = remember(
+                student,
+                uiState.canViewTransport,
+                uiState.transportRoutes
+            ) {
+                if (uiState.canViewTransport) {
+                    val schoolRoutes = uiState.transportRoutes.filter { it.schoolId == schoolDocId }
+                    TransportEngine.resolveDisplay(student, schoolRoutes)
+                } else null
+            }
+
+            Column(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                // ==================== 1. HEADER (ALWAYS VISIBLE) ====================
+                StudentProfileAlwaysVisibleHeader(
+                    student = student,
+                    entityLookup = entityLookup,
+                    isHindi = isHindi,
+                    isInitialized = uiState.isInitialized,
+                    isOnline = uiState.isOnline,
+                    canViewFees = uiState.canViewFees,
+                    canViewAttendance = uiState.canViewAttendanceForStudent(student),
+                    canViewTransport = uiState.canViewTransport,
+                    feeAccountSummary = feeAccountSummary,
+                    monthAttendancePercent = currentMonthAttendanceSummary?.attendancePercent,
+                    monthMarkedDays = currentMonthMarkedDays,
+                    transportDisplay = transportDisplay,
+                    onCallMobile = { phone ->
+                        val digits = phone.filter { it.isDigit() }
+                        if (digits.isNotEmpty()) {
+                            runCatching {
+                                val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$digits"))
+                                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                context.startActivity(intent)
+                            }
+                        }
+                    },
+                    onWhatsAppMobile = { phone ->
+                        val waDigits = when (val v = PhoneNormalizer.normalizeIndianMobile(phone)) {
+                            is PhoneValidationResult.Valid -> v.waMeDigits
+                            is PhoneValidationResult.Invalid -> phone.filter { it.isDigit() }
+                        }
+                        if (waDigits.isNotEmpty()) {
+                            val url = PhoneNormalizer.buildWaMeLink(waDigits, "")
+                            runCatching {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                context.startActivity(intent)
+                            }
+                        }
+                    },
+                    onSelectTab = { targetTab ->
+                        val idx = visibleTabs.indexOf(targetTab)
+                        if (idx >= 0) {
+                            scope.launch { pagerState.animateScrollToPage(idx) }
+                        }
+                    }
+                )
+
+                // ==================== 2. 6 SWIPEABLE TABS ====================
+                if (visibleTabs.isNotEmpty()) {
+                    GlassScrollableTabStrip(
+                        selectedTabIndex = pagerState.currentPage.coerceIn(0, visibleTabs.lastIndex),
+                        tabs = visibleTabs.map { tab ->
+                            (if (isHindi) tab.titleHi else tab.titleEn) to "profile_tab_${tab.id}"
+                        },
+                        onSelectTab = { index ->
+                            scope.launch { pagerState.animateScrollToPage(index) }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("student_profile_tab_row")
+                    )
+
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .testTag("student_profile_pager")
+                    ) { pageIndex ->
+                        // Compute each tab's data lazily only when that page is active (or adjacent)
+                        val activeTab = visibleTabs.getOrNull(pageIndex) ?: StudentProfileTab.OVERVIEW
+                        when (activeTab) {
+                            StudentProfileTab.OVERVIEW -> StudentProfileOverviewTab(
+                                student = student,
+                                stuDocKey = stuDocKey,
+                                schoolDocId = schoolDocId,
+                                schoolStudents = schoolStudents,
+                                entityLookup = entityLookup,
+                                uiState = uiState,
+                                viewModel = viewModel,
+                                isHindi = isHindi,
+                                onEditStudent = { triggerEditStudent(student, false) }
+                            )
+
+                            StudentProfileTab.FEES -> StudentProfileFeesViewOnlyTab(
+                                student = student,
+                                stuDocKey = stuDocKey,
+                                schoolDocId = schoolDocId,
+                                feeAccountSummary = feeAccountSummary,
+                                uiState = uiState,
+                                isHindi = isHindi,
+                                onOpenFeeManagement = { onOpenFeeManagementForStudent(student) },
+                                onOpenFeeRegister = { onOpenFeeRegisterForStudent(student) },
+                                onOpenReceiptPdf = { receipt ->
+                                    if (onOpenReceiptPdf != null) {
+                                        onOpenReceiptPdf(receipt)
+                                    } else {
+                                        viewModel?.generateFeeReceiptPdfPreview(receipt)
+                                    }
+                                }
+                            )
+
+                            StudentProfileTab.ATTENDANCE -> StudentProfileAttendanceTab(
+                                student = student,
+                                stuDocKey = stuDocKey,
+                                schoolDocId = schoolDocId,
+                                currentMonthSummary = currentMonthAttendanceSummary,
+                                currentMonthMarkedDays = currentMonthMarkedDays,
+                                uiState = uiState,
+                                isHindi = isHindi,
+                                onOpenAttendanceSheet = { onOpenAttendanceForStudent(student) }
+                            )
+
+                            StudentProfileTab.MARKS -> StudentProfileMarksTab(
+                                student = student,
+                                uiState = uiState,
+                                isHindi = isHindi,
+                                onOpenMarksEntry = { onOpenMarksForStudent(student) },
+                                onOpenReportCard = { onOpenReportCardForStudent(student) }
+                            )
+
+                            StudentProfileTab.TRANSPORT -> StudentProfileTransportTab(
+                                student = student,
+                                transportDisplay = transportDisplay,
+                                feeAccountSummary = feeAccountSummary,
+                                entityLookup = entityLookup,
+                                uiState = uiState,
+                                isHindi = isHindi,
+                                onEditTransport = { triggerEditStudent(student, true) }
+                            )
+
+                            StudentProfileTab.RECORDS -> StudentProfileRecordsTab(
+                                student = student,
+                                stuDocKey = stuDocKey,
+                                schoolDocId = schoolDocId,
+                                todayIso = todayIso,
+                                entityLookup = entityLookup,
+                                uiState = uiState,
+                                isHindi = isHindi,
+                                onOpenCertificates = { onOpenCertificatesForStudent(student) },
+                                onOpenCertificatePdf = { cert ->
+                                    if (onOpenCertificatePdf != null) {
+                                        onOpenCertificatePdf(cert)
+                                    } else {
+                                        viewModel?.generateCertificateA4Pdf(cert)
+                                    }
+                                },
+                                onOpenRemarks = { onOpenRemarksForStudent(student) },
+                                onOpenGatePass = { onOpenGatePassForStudent(student) },
+                                onOpenExams = { onOpenExamsForStudent(student) },
+                                onOpenBirthdays = { onOpenBirthdaysForStudent(student) },
+                                onOpenEnquiry = { onOpenEnquiryForStudent(student) },
+                                onOpenSessionPromotion = { onOpenSessionPromotionForStudent(student) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ==================== ONE EDIT PATH: StudentRegisterAddEditDialog ====================
+    if (showEditStudentDialog && student != null && viewModel != null) {
+        StudentRegisterAddEditDialog(
+            viewModel = viewModel,
+            existingStudent = student,
+            allSchoolStudents = schoolStudents,
+            focusTransportSection = focusTransportInEditDialog,
+            onDismiss = {
+                showEditStudentDialog = false
+                focusTransportInEditDialog = false
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StudentProfileAlwaysVisibleHeader(
+    student: StudentEntity,
+    entityLookup: EntityLookup,
+    isHindi: Boolean,
+    isInitialized: Boolean,
+    isOnline: Boolean,
+    canViewFees: Boolean,
+    canViewAttendance: Boolean,
+    canViewTransport: Boolean,
+    feeAccountSummary: StudentFeeAccountSummary?,
+    monthAttendancePercent: Double?,
+    monthMarkedDays: Int,
+    transportDisplay: TransportResolvedDisplay?,
+    onCallMobile: (String) -> Unit,
+    onWhatsAppMobile: (String) -> Unit,
+    onSelectTab: (StudentProfileTab) -> Unit
+) {
+    val avatarBitmap = remember(student.photoBase64) {
+        decodeBase64Thumbnail(student.photoBase64)
+    }
+    val primaryGuardianName = remember(student.fatherName, student.motherName) {
+        when {
+            student.fatherName.isNotBlank() && student.motherName.isNotBlank() ->
+                "${student.fatherName} / ${student.motherName}"
+            student.fatherName.isNotBlank() -> student.fatherName
+            student.motherName.isNotBlank() -> student.motherName
+            else -> ""
+        }
+    }
+    val primaryMobile = student.mobile.ifBlank { student.secondMobile }
+    val appColors = AppTheme.colors
+
+    GlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .testTag("student_profile_header_card"),
+        contentPadding = PaddingValues(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                if (avatarBitmap != null) {
+                    Image(
+                        bitmap = avatarBitmap.asImageBitmap(),
+                        contentDescription = student.name,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Text(
+                        text = student.name.trim().take(1).uppercase(Locale.US).ifBlank { "S" },
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
+                FlowRow(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    AdaptiveTitleText(
+                        text = student.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = appColors.textPrimary,
+                        modifier = Modifier.testTag("profile_header_student_name")
+                    )
+                    val isActive = student.isActiveStatus
+                    val isArchived = student.isArchived
+                    val badgeBg = when {
+                        isActive -> appColors.positiveAmountContainer
+                        isArchived -> appColors.warningMoneyDue.copy(alpha = 0.16f)
+                        else -> MaterialTheme.colorScheme.errorContainer
+                    }
+                    val badgeFg = when {
+                        isActive -> appColors.positiveAmount
+                        isArchived -> appColors.warningMoneyDue
+                        else -> MaterialTheme.colorScheme.onErrorContainer
+                    }
+                    val badgeLabel = when {
+                        isActive -> if (isHindi) "सक्रिय (Active)" else "Active"
+                        isArchived -> if (isHindi) "संग्रहीत (Archived)" else "Archived"
+                        else -> if (isHindi) "छोड़ दिया (Left)" else "Left"
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(badgeBg)
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = badgeLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = badgeFg,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.testTag("profile_header_status_badge")
+                        )
+                    }
+                }
+
+                val resolvedClass = entityLookup.resolveClassForStudent(student)
+                Text(
+                    text = "Class ${resolvedClass.classSectionCompact} • Roll ${student.rollNo} • Adm ${student.admNo.ifBlank { "—" }}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("profile_header_class_roll_adm")
+                )
+
+                if (!isOnline) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier
+                            .padding(top = 2.dp)
+                            .testTag("profile_offline_indicator")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CloudOff,
+                            contentDescription = "Offline data",
+                            modifier = Modifier.size(13.dp),
+                            tint = appColors.warningMoneyDue
+                        )
+                        Text(
+                            text = if (isHindi) "ऑफ़लाइन कैश्ड डेटा" else "Offline data",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = appColors.warningMoneyDue
+                        )
+                    }
+                }
+            }
+        }
+
+        // Guardian & One-tap Call / WhatsApp row
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (primaryGuardianName.isNotBlank()) {
+                        if (isHindi) "अभिभावक: $primaryGuardianName" else "Guardian: $primaryGuardianName"
+                    } else {
+                        if (isHindi) "अभिभावक: दर्ज नहीं" else "Guardian: Not recorded"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("profile_header_guardian_name")
+                )
+                if (primaryMobile.isNotBlank()) {
+                    Text(
+                        text = primaryMobile,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            if (primaryMobile.isNotBlank()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    IconButton(
+                        onClick = { onCallMobile(primaryMobile) },
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .testTag("profile_header_call_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Call,
+                            contentDescription = if (isHindi) "अभिभावक को कॉल करें" else "Call Guardian",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    IconButton(
+                        onClick = { onWhatsAppMobile(primaryMobile) },
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .testTag("profile_header_whatsapp_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Send,
+                            contentDescription = if (isHindi) "व्हाट्सएप संदेश भेजें" else "WhatsApp Guardian",
+                            tint = appColors.positiveAmount
+                        )
+                    }
+                }
+            }
+        }
+
+        // Three status chips: Dues, Attendance % (this month), Transport
+        Spacer(modifier = Modifier.height(8.dp))
+        if (!isInitialized) {
+            LoadingState(
+                itemCount = 1,
+                showHeaderSkeleton = false,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("profile_chips_loading_skeleton")
+            )
+        } else {
+            val duesLabel = when {
+                !canViewFees -> if (isHindi) "बकाया: —" else "Dues: —"
+                feeAccountSummary != null -> {
+                    val due = feeAccountSummary.totalRemainingDue
+                    if (isHindi) "बकाया: ₹$due" else "Dues: ₹$due"
+                }
+                else -> if (isHindi) "बकाया: ₹0" else "Dues: ₹0"
+            }
+            val hasPositiveDues = canViewFees && (feeAccountSummary?.totalRemainingDue ?: 0) > 0
+
+            val attendanceLabel = when {
+                !canViewAttendance -> if (isHindi) "उपस्थिति: —" else "Att: —"
+                monthMarkedDays > 0 && monthAttendancePercent != null -> {
+                    val pctText = ReportCalculations.formatNumber(monthAttendancePercent)
+                    if (isHindi) "इस माह: $pctText%" else "Att: $pctText%"
+                }
+                else -> if (isHindi) "इस माह: 0%" else "Att: 0%"
+            }
+
+            val transportLabel = when {
+                !canViewTransport -> if (isHindi) "बस: —" else "Bus: —"
+                student.usesTransport -> {
+                    val resolvedTr = entityLookup.resolveStudentTransport(student)
+                    val rName = if (resolvedTr.isRouteRemoved) {
+                        resolvedTr.routeNameWithStatus.takeIf { it.isNotBlank() }
+                    } else {
+                        transportDisplay?.routeName?.ifBlank { student.transportRouteName }?.takeIf { it.isNotBlank() && it != "No Route" }
+                    }
+                    if (rName != null) {
+                        if (isHindi) "बस: हाँ ($rName)" else "Bus: Yes ($rName)"
+                    } else {
+                        if (isHindi) "बस: हाँ" else "Bus: Yes"
+                    }
+                }
+                else -> if (isHindi) "बस: नहीं" else "Bus: No"
+            }
+
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("profile_status_chips_row"),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                GlassChip(
+                    label = duesLabel,
+                    selected = hasPositiveDues,
+                    enabled = canViewFees,
+                    isWarning = hasPositiveDues,
+                    onClick = { if (canViewFees) onSelectTab(StudentProfileTab.FEES) },
+                    leadingIcon = Icons.Default.AccountBalanceWallet,
+                    modifier = Modifier.testTag("profile_chip_dues")
+                )
+                GlassChip(
+                    label = attendanceLabel,
+                    selected = false,
+                    enabled = canViewAttendance,
+                    onClick = { if (canViewAttendance) onSelectTab(StudentProfileTab.ATTENDANCE) },
+                    leadingIcon = Icons.Default.FactCheck,
+                    modifier = Modifier.testTag("profile_chip_attendance")
+                )
+                GlassChip(
+                    label = transportLabel,
+                    selected = canViewTransport && student.usesTransport,
+                    enabled = canViewTransport,
+                    onClick = { if (canViewTransport) onSelectTab(StudentProfileTab.TRANSPORT) },
+                    leadingIcon = Icons.Default.DirectionsBus,
+                    modifier = Modifier.testTag("profile_chip_transport")
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ProfileKeyValueRow(
+    label: String,
+    value: String,
+    highlightWarning: Boolean = false
+) {
+    val appColors = AppTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .weight(0.45f)
+                .padding(end = 8.dp)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
+            color = if (highlightWarning) appColors.warningMoneyDue else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(0.55f)
+        )
+    }
+}

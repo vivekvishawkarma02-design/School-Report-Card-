@@ -1,0 +1,159 @@
+package com.example.ui
+
+import android.content.Context
+import android.widget.Toast
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import com.example.data.SchoolEntity
+import com.example.domain.BirthdayOccurrenceItem
+import com.example.domain.ClassDiaryEntryRecord
+import com.example.ui.designsystem.GlassButton
+import com.example.ui.designsystem.GlassButtonVariant
+import com.example.ui.designsystem.GlassDialog
+import com.example.ui.theme.AppTheme
+import com.example.util.BirthdayCardRenderBundle
+import com.example.util.ImageUtils
+import com.example.util.DiaryAndBirthdayPdfGenerator
+
+@Composable
+internal fun DiaryDeleteEntryDialog(
+    entry: ClassDiaryEntryRecord,
+    hi: Boolean,
+    context: Context,
+    viewModel: SchoolViewModel,
+    onDismiss: () -> Unit
+) {
+    val colors = AppTheme.colors
+    GlassDialog(
+        onDismissRequest = onDismiss,
+        title = p10Label(hi, "डायरी प्रविष्टि हटाएँ?", "Delete Diary Entry?"),
+        confirmLabel = p10Label(hi, "हटाएँ", "Delete"),
+        isDestructiveConfirm = true,
+        confirmTestTag = "diary_confirm_delete_btn",
+        dismissLabel = p10Label(hi, "रद्द करें", "Cancel"),
+        onConfirm = {
+            viewModel.deleteClassDiaryEntry(entry) { _, msg ->
+                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            }
+            onDismiss()
+        }
+    ) {
+        Text(
+            text = p10Label(
+                hi,
+                "क्या आप ${entry.dateIso} (${entry.className}-${entry.section}) की '${entry.subjectName}' डायरी प्रविष्टि हटाना चाहते हैं? इसका रिकॉर्ड इतिहास (History) में सुरक्षित रहेगा।",
+                "Delete '${entry.subjectName}' diary entry for ${entry.className}-${entry.section} (${entry.dateIso})? Its audit history will still be kept."
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.textPrimary
+        )
+    }
+}
+
+@Composable
+internal fun DiaryPhotoZoomDialog(
+    photoBase64: String,
+    hi: Boolean,
+    onDismiss: () -> Unit
+) {
+    val fullBmp = remember(photoBase64) { ImageUtils.decodeBase64ToBitmap(photoBase64) }
+    GlassDialog(
+        onDismissRequest = onDismiss,
+        title = p10Label(hi, "ब्लैकबोर्ड / होमवर्क फोटो", "Blackboard / Homework Photo"),
+        confirmLabel = p10Label(hi, "बंद करें", "Close"),
+        dismissLabel = null,
+        onConfirm = onDismiss
+    ) {
+        if (fullBmp != null) {
+            Image(
+                bitmap = fullBmp.asImageBitmap(),
+                contentDescription = "Zoomed blackboard photo",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 200.dp, max = 420.dp)
+                    .clip(RoundedCornerShape(8.dp))
+            )
+        }
+    }
+}
+
+@Composable
+internal fun BirthdayCardPreviewDialog(
+    item: BirthdayOccurrenceItem,
+    activeSchool: SchoolEntity,
+    hi: Boolean,
+    context: Context,
+    viewModel: SchoolViewModel,
+    onDismiss: () -> Unit
+) {
+    val colors = AppTheme.colors
+    val cardBundle = remember(activeSchool, item, hi) {
+        BirthdayCardRenderBundle(
+            school = activeSchool,
+            item = item,
+            wishMessage = item.formattedWishMessage,
+            hindiLabels = hi
+        )
+    }
+    val previewBmp = remember(cardBundle) {
+        DiaryAndBirthdayPdfGenerator.renderBirthdayCardBitmap(cardBundle)
+    }
+    GlassDialog(
+        onDismissRequest = onDismiss,
+        title = p10Label(hi, "जन्मदिन कार्ड: ${item.name}", "Birthday Card: ${item.name}"),
+        confirmLabel = p10Label(hi, "इमेज शेयर करें", "Share Image"),
+        confirmTestTag = "birthday_card_share_png_btn",
+        dismissLabel = p10Label(hi, "बंद करें", "Close"),
+        onConfirm = {
+            onDismiss()
+            viewModel.markBirthdayPersonWished(item, "CARD")
+            viewModel.shareBirthdayCardPng(context, item, item.formattedWishMessage)
+        }
+    ) {
+        Image(
+            bitmap = previewBmp.asImageBitmap(),
+            contentDescription = "Birthday Card Preview for ${item.name}",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 180.dp, max = 300.dp)
+                .clip(RoundedCornerShape(10.dp))
+        )
+        Text(
+            text = p10Label(
+                hi,
+                "आप इस कार्ड को इमेज (PNG) या A4 PDF के रूप में साझा या प्रिंट कर सकते हैं।",
+                "Share this birthday card as an Image (PNG) to WhatsApp or preview/print as an A4 PDF."
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.textSecondary
+        )
+        GlassButton(
+            text = "A4 PDF",
+            onClick = {
+                onDismiss()
+                viewModel.previewBirthdayCardPdf(item, item.formattedWishMessage)
+            },
+            variant = GlassButtonVariant.Secondary,
+            leadingIcon = Icons.Default.PictureAsPdf,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("birthday_card_pdf_btn")
+        )
+    }
+}

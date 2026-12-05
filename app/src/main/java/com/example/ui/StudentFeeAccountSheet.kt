@@ -1,0 +1,899 @@
+package com.example.ui
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Sms
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.data.StudentEntity
+import com.example.domain.FeeCellState
+import com.example.domain.FeeHeadType
+import com.example.domain.FeeMessageType
+import com.example.domain.FeeReceiptRecord
+import com.example.domain.FeeReceiptStatus
+import com.example.domain.FeeReportsAndQueueEngine
+import com.example.domain.PhoneNormalizer
+import com.example.domain.PhoneValidationResult
+import com.example.domain.SessionMonthCode
+import com.example.domain.StudentFeeAccountSummary
+import com.example.domain.StudentFeeGridCell
+import com.example.domain.TransportEngine
+import com.example.domain.TransportRouteRecord
+import com.example.ui.designsystem.AdaptiveActionItem
+import com.example.ui.designsystem.AdaptiveActionRow
+import com.example.ui.designsystem.AdaptiveTitleText
+import com.example.ui.designsystem.EmptyState
+import com.example.ui.designsystem.GlassButton
+import com.example.ui.designsystem.GlassButtonVariant
+import com.example.ui.designsystem.GlassCard
+import com.example.ui.designsystem.GlassIntensity
+import com.example.ui.designsystem.GlassSurface
+import com.example.ui.designsystem.KeyNumberSummaryCard
+import com.example.ui.designsystem.SummaryDetailMetric
+import com.example.ui.theme.AppTheme
+
+@Composable
+internal fun StudentFeeAccountSummaryCard(
+    currentStudent: StudentEntity,
+    account: StudentFeeAccountSummary,
+    schoolName: String,
+    feeDueTemplate: String,
+    siblings: List<StudentEntity>,
+    transportRoutes: List<TransportRouteRecord>,
+    canViewStudentRegister: Boolean,
+    canViewTransport: Boolean,
+    onOpenStudentRegister: () -> Unit,
+    onOpenTransport: () -> Unit,
+    onOpenStudentProfile: (StudentEntity) -> Unit,
+    onGenerateStudentDuesSlipPdf: (StudentEntity) -> Unit,
+    onEmitMessage: (String) -> Unit,
+    onQueueWhatsAppPrompt: (Triple<String, FeeMessageType, String>) -> Unit
+) {
+    val context = LocalContext.current
+    val colors = AppTheme.colors
+    val spacing = AppTheme.spacing
+    val radii = AppTheme.radii
+
+    val transportHeaderLine = remember(currentStudent, transportRoutes) {
+        if (!currentStudent.usesTransport) {
+            "No Transport"
+        } else {
+            val disp = TransportEngine.resolveDisplay(currentStudent, transportRoutes)
+            val stopTxt = if (disp.stopName.isNotBlank()) " / ${disp.stopName}" else ""
+            val startTxt = if (disp.effectiveStartMonth.isNotBlank()) " • From ${disp.effectiveStartMonth}" else ""
+            val endTxt = if (disp.effectiveEndMonth.isNotBlank()) "–${disp.effectiveEndMonth}" else ""
+            val ovTxt = if (currentStudent.transportFeeOverridden) " [Overridden]" else ""
+            "Transport: ${disp.routeName}$stopTxt • ${disp.tripType.labelEn}$startTxt$endTxt • Rs. ${currentStudent.transportMonthlyAmount}/mo$ovTxt"
+        }
+    }
+
+    val smsMessage = remember(account, schoolName, feeDueTemplate) {
+        FeeReportsAndQueueEngine.fillMessageTemplate(
+            template = feeDueTemplate,
+            guardianName = currentStudent.fatherName.ifBlank { currentStudent.motherName },
+            studentName = currentStudent.name,
+            classSection = "${currentStudent.className}-${currentStudent.section}",
+            amountRs = account.totalRemainingDue,
+            monthsText = account.dueMonthsList.joinToString(", ").ifBlank { "Current Session" },
+            schoolName = schoolName
+        )
+    }
+
+    KeyNumberSummaryCard(
+        title = "${currentStudent.name} • Class ${currentStudent.className}-${currentStudent.section}",
+        subtitle = "Adm ${currentStudent.admNo} • Father: ${currentStudent.fatherName.ifBlank { "—" }} • Mob: ${currentStudent.mobile.ifBlank { "—" }}",
+        leadingIcon = Icons.Default.AccountBalanceWallet,
+        keyLabel = "Total Remaining Due",
+        keyValue = "Rs. ${account.totalRemainingDue}",
+        badgeText = if (account.totalRemainingDue > 0) "Due" else "Settled",
+        isWarning = account.totalRemainingDue > 0,
+        keyColor = if (account.totalRemainingDue > 0) colors.negativeAmount else colors.positiveAmount,
+        details = listOf(
+            SummaryDetailMetric(
+                label = "Paid on Grid",
+                value = "Rs. ${account.totalPaidOnGrid}",
+                accentColor = colors.positiveAmount
+            ),
+            SummaryDetailMetric(
+                label = "Scheduled Fee",
+                value = "Rs. ${account.totalScheduledFee}"
+            )
+        ),
+        extraContent = {
+            Text(
+                text = transportHeaderLine,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+                modifier = Modifier.testTag("fee_student_transport_header_line")
+            )
+            if (siblings.isNotEmpty()) {
+                Text(
+                    text = "Siblings in School: ${siblings.joinToString(", ") { "${it.name} (${it.className})" }}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.secondaryAccent,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            if (currentStudent.usesTransport && account.transportWarnings.isNotEmpty()) {
+                GlassSurface(
+                    shape = RoundedCornerShape(radii.md),
+                    intensity = GlassIntensity.Regular,
+                    tintOverride = colors.warningMoneyDueContainer,
+                    borderOverride = BorderStroke(1.dp, colors.warningMoneyDue.copy(alpha = 0.5f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("fee_transport_warning_banner")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.xs)
+                        ) {
+                            Icon(
+                                Icons.Default.Warning,
+                                contentDescription = "Transport warning",
+                                tint = colors.negativeAmount,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "Transport setup needs attention: ${account.transportWarnings.joinToString(" • ") { it.labelEn }}",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.warningMoneyDue
+                            )
+                        }
+                        AdaptiveActionRow(
+                            actions = buildList {
+                                if (canViewStudentRegister) {
+                                    add(
+                                        AdaptiveActionItem(
+                                            id = "fix_register",
+                                            label = "Fix in Register",
+                                            onClick = onOpenStudentRegister,
+                                            variant = GlassButtonVariant.Secondary,
+                                            testTag = "fee_fix_transport_register_btn"
+                                        )
+                                    )
+                                }
+                                if (canViewTransport) {
+                                    add(
+                                        AdaptiveActionItem(
+                                            id = "fix_transport",
+                                            label = "Open Transport",
+                                            onClick = onOpenTransport,
+                                            variant = GlassButtonVariant.Secondary,
+                                            testTag = "fee_fix_transport_module_btn"
+                                        )
+                                    )
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+
+            AdaptiveActionRow(
+                actions = listOf(
+                    AdaptiveActionItem(
+                        id = "open_profile",
+                        label = "View Profile",
+                        icon = Icons.Default.Person,
+                        onClick = { onOpenStudentProfile(currentStudent) },
+                        variant = GlassButtonVariant.Secondary,
+                        testTag = "fee_student_open_profile_button"
+                    ),
+                    AdaptiveActionItem(
+                        id = "dues_pdf",
+                        label = "Dues Slip (A5 PDF)",
+                        icon = Icons.Default.PictureAsPdf,
+                        onClick = { onGenerateStudentDuesSlipPdf(currentStudent) },
+                        variant = GlassButtonVariant.Secondary,
+                        testTag = "fee_student_dues_slip_pdf_button"
+                    ),
+                    AdaptiveActionItem(
+                        id = "dues_sms",
+                        label = "SMS Dues",
+                        icon = Icons.Default.Sms,
+                        onClick = {
+                            val norm = PhoneNormalizer.normalizeIndianMobile(
+                                currentStudent.mobile.ifBlank { currentStudent.secondMobile }
+                            )
+                            val phoneTarget = (norm as? PhoneValidationResult.Valid)?.e164WithPlus ?: currentStudent.mobile
+                            val smsIntent = Intent(Intent.ACTION_SENDTO).apply {
+                                data = Uri.parse("smsto:${Uri.encode(phoneTarget)}")
+                                putExtra("sms_body", smsMessage)
+                            }
+                            runCatching { context.startActivity(smsIntent) }
+                        },
+                        variant = GlassButtonVariant.Secondary,
+                        testTag = "fee_student_dues_sms_button"
+                    ),
+                    AdaptiveActionItem(
+                        id = "dues_whatsapp",
+                        label = "WhatsApp Dues",
+                        icon = Icons.AutoMirrored.Filled.Send,
+                        onClick = {
+                            when (val norm = PhoneNormalizer.normalizeIndianMobile(
+                                currentStudent.mobile.ifBlank { currentStudent.secondMobile }
+                            )) {
+                                is PhoneValidationResult.Invalid -> {
+                                    onEmitMessage(norm.reason)
+                                }
+                                is PhoneValidationResult.Valid -> {
+                                    val url = PhoneNormalizer.buildWaMeLink(norm.waMeDigits, smsMessage)
+                                    val waIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                    runCatching { context.startActivity(waIntent) }
+                                    onQueueWhatsAppPrompt(Triple(norm.e164WithPlus, FeeMessageType.FEE_DUE_REMINDER, smsMessage))
+                                }
+                            }
+                        },
+                        variant = GlassButtonVariant.Secondary,
+                        testTag = "fee_student_dues_whatsapp_button"
+                    )
+                )
+            )
+        }
+    )
+}
+
+@Composable
+internal fun MonthlyFeeGridCard(
+    currentStudent: StudentEntity,
+    account: StudentFeeAccountSummary,
+    monthOrder: List<String>,
+    tickedCellKeys: List<String>,
+    canEditFees: Boolean,
+    onClearTicked: () -> Unit,
+    onToggleCell: (StudentFeeGridCell) -> Unit
+) {
+    val colors = AppTheme.colors
+    val spacing = AppTheme.spacing
+    val radii = AppTheme.radii
+
+    GlassCard(intensity = GlassIntensity.Regular) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val fontScale = LocalDensity.current.fontScale
+            val useStackedCards = maxWidth < 520.dp || fontScale > 1.15f
+
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        AdaptiveTitleText(
+                            text = "Monthly Fee Grid",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Tick any Due / Partly Paid item to collect. Paid items are locked.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary
+                        )
+                    }
+                    if (tickedCellKeys.isNotEmpty()) {
+                        GlassButton(
+                            text = "Clear (${tickedCellKeys.size})",
+                            onClick = onClearTicked,
+                            variant = GlassButtonVariant.Text
+                        )
+                    }
+                }
+
+                account.previousSessionDueCell?.let { prevCell ->
+                    GlassSurface(
+                        shape = RoundedCornerShape(radii.md),
+                        intensity = GlassIntensity.Subtle,
+                        tintOverride = if (prevCell.remainingDue > 0) colors.warningMoneyDueContainer else colors.positiveAmountContainer,
+                        borderOverride = BorderStroke(
+                            1.dp,
+                            if (prevCell.remainingDue > 0) colors.warningMoneyDue.copy(alpha = 0.45f)
+                            else colors.positiveAmount.copy(alpha = 0.45f)
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("previous_session_dues_row")
+                    ) {
+                        if (useStackedCards) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(spacing.sm),
+                                verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                            ) {
+                                Text(
+                                    text = prevCell.label,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (prevCell.remainingDue > 0) colors.warningMoneyDue else colors.positiveAmount
+                                )
+                                Text(
+                                    text = if (prevCell.remainingDue > 0) {
+                                        "Carried forward unpaid balance • Scheduled ₹${prevCell.scheduledAmount} • Paid ₹${prevCell.paidAmount + prevCell.concessionAllocated}"
+                                    } else {
+                                        "Previous session dues fully cleared (₹${prevCell.scheduledAmount})"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.textSecondary
+                                )
+                                FeeGridTickableCell(
+                                    cell = prevCell,
+                                    isTicked = prevCell.cellKey in tickedCellKeys,
+                                    enabled = canEditFees,
+                                    showLabelPrefix = "Prev. Session Balance",
+                                    onToggle = onToggleCell
+                                )
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(spacing.sm),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(spacing.sm)
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = prevCell.label,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (prevCell.remainingDue > 0) colors.warningMoneyDue else colors.positiveAmount
+                                    )
+                                    Text(
+                                        text = if (prevCell.remainingDue > 0) {
+                                            "Carried forward unpaid balance • Scheduled ₹${prevCell.scheduledAmount} • Paid ₹${prevCell.paidAmount + prevCell.concessionAllocated}"
+                                        } else {
+                                            "Previous session dues fully cleared (₹${prevCell.scheduledAmount})"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.textSecondary
+                                    )
+                                }
+                                Box(modifier = Modifier.width(136.dp)) {
+                                    FeeGridTickableCell(
+                                        cell = prevCell,
+                                        isTicked = prevCell.cellKey in tickedCellKeys,
+                                        enabled = canEditFees,
+                                        onToggle = onToggleCell
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                val cellsByMonth = remember(account.allCells) {
+                    account.allCells.groupBy { it.monthCode }
+                }
+
+                if (useStackedCards) {
+                    // Stacked readable cards for narrow widths / large fonts
+                    monthOrder.forEach { mCode ->
+                        val monthCells = cellsByMonth[mCode].orEmpty()
+                        val tuitionCell = monthCells.firstOrNull { it.headType == FeeHeadType.TUITION }
+                        val transportCell = monthCells.firstOrNull { it.headType == FeeHeadType.TRANSPORT }
+                        val examCells = monthCells.filter { it.headType.isExamHead }
+
+                        if (tuitionCell != null || transportCell != null || examCells.isNotEmpty()) {
+                            GlassSurface(
+                                shape = RoundedCornerShape(radii.md),
+                                intensity = GlassIntensity.Subtle,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(spacing.sm),
+                                    verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                                ) {
+                                    Text(
+                                        text = "${SessionMonthCode.fullLabelFor(mCode)} ($mCode)",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colors.textPrimary
+                                    )
+                                    if (tuitionCell != null) {
+                                        FeeGridTickableCell(
+                                            cell = tuitionCell,
+                                            isTicked = tuitionCell.cellKey in tickedCellKeys,
+                                            enabled = canEditFees,
+                                            showLabelPrefix = "Tuition Fee",
+                                            onToggle = onToggleCell
+                                        )
+                                    }
+                                    if (currentStudent.usesTransport && transportCell != null) {
+                                        FeeGridTickableCell(
+                                            cell = transportCell,
+                                            isTicked = transportCell.cellKey in tickedCellKeys,
+                                            enabled = canEditFees,
+                                            showLabelPrefix = "Transport Fee",
+                                            onToggle = onToggleCell
+                                        )
+                                    }
+                                    examCells.forEach { exCell ->
+                                        FeeGridTickableCell(
+                                            cell = exCell,
+                                            isTicked = exCell.cellKey in tickedCellKeys,
+                                            enabled = canEditFees,
+                                            showLabelPrefix = exCell.headType.shortLabel,
+                                            onToggle = onToggleCell
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    // Wide multi-column table
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(radii.sm))
+                            .padding(horizontal = spacing.sm, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Month",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.width(68.dp)
+                        )
+                        Text(
+                            text = "Tuition Fee",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (currentStudent.usesTransport) {
+                            Text(
+                                text = "Transport",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        Text(
+                            text = "Exam Fee",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    monthOrder.forEach { mCode ->
+                        val monthCells = cellsByMonth[mCode].orEmpty()
+                        val tuitionCell = monthCells.firstOrNull { it.headType == FeeHeadType.TUITION }
+                        val transportCell = monthCells.firstOrNull { it.headType == FeeHeadType.TRANSPORT }
+                        val examCells = monthCells.filter { it.headType.isExamHead }
+
+                        if (tuitionCell != null || transportCell != null || examCells.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Column(modifier = Modifier.width(68.dp)) {
+                                    Text(
+                                        text = mCode,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = SessionMonthCode.fullLabelFor(mCode),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.textSecondary
+                                    )
+                                }
+
+                                Box(modifier = Modifier.weight(1f)) {
+                                    FeeGridTickableCell(
+                                        cell = tuitionCell,
+                                        isTicked = tuitionCell?.cellKey in tickedCellKeys,
+                                        enabled = canEditFees,
+                                        onToggle = onToggleCell
+                                    )
+                                }
+
+                                if (currentStudent.usesTransport) {
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        FeeGridTickableCell(
+                                            cell = transportCell,
+                                            isTicked = transportCell?.cellKey in tickedCellKeys,
+                                            enabled = canEditFees,
+                                            onToggle = onToggleCell
+                                        )
+                                    }
+                                }
+
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    if (examCells.isEmpty()) {
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(min = 48.dp),
+                                            shape = RoundedCornerShape(radii.sm),
+                                            color = colors.solidSubtleSurface.copy(alpha = 0.45f)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Text("—", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
+                                            }
+                                        }
+                                    } else {
+                                        examCells.forEach { exCell ->
+                                            FeeGridTickableCell(
+                                                cell = exCell,
+                                                isTicked = exCell.cellKey in tickedCellKeys,
+                                                enabled = canEditFees,
+                                                showLabelPrefix = exCell.headType.shortLabel,
+                                                onToggle = onToggleCell
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.4f))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun StudentReceiptsHistoryCard(
+    currentStudent: StudentEntity,
+    account: StudentFeeAccountSummary,
+    session: String,
+    schoolName: String,
+    feeReceiptTemplate: String,
+    canEditFees: Boolean,
+    onGenerateFeeReceiptPdf: (FeeReceiptRecord) -> Unit,
+    onEmitMessage: (String) -> Unit,
+    onQueueWhatsAppPrompt: (Triple<String, FeeMessageType, String>) -> Unit,
+    onCancelReceiptClick: (FeeReceiptRecord) -> Unit
+) {
+    val context = LocalContext.current
+    val colors = AppTheme.colors
+    val spacing = AppTheme.spacing
+    val radii = AppTheme.radii
+
+    val issuedReceipts = remember(account.receipts) {
+        account.receipts.filter { !it.isCancelled }
+    }
+    val cancelledReceipts = remember(account.receipts) {
+        account.receipts.filter { it.isCancelled }
+    }
+    val allStudentReceipts = remember(account.receipts) {
+        account.receipts.sortedByDescending { it.issuedAtMs }
+    }
+
+    GlassCard(intensity = GlassIntensity.Regular) {
+        AdaptiveTitleText(
+            text = "Student Receipts History (${issuedReceipts.size} Issued, ${cancelledReceipts.size} Cancelled)",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2
+        )
+        Text(
+            text = "Receipts are never deleted or edited. If a correction is needed, cancel with a mandatory reason and issue a new receipt.",
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.textSecondary
+        )
+
+        if (allStudentReceipts.isEmpty()) {
+            EmptyState(
+                title = "No Receipts Yet",
+                message = "No receipts issued for ${currentStudent.name} in session $session.",
+                icon = Icons.Default.ReceiptLong
+            )
+        } else {
+            allStudentReceipts.forEach { rcp ->
+                val isCancelled = rcp.status == FeeReceiptStatus.CANCELLED
+                GlassSurface(
+                    shape = RoundedCornerShape(radii.md),
+                    intensity = GlassIntensity.Subtle,
+                    tintOverride = if (isCancelled) colors.negativeAmountContainer else null,
+                    borderOverride = if (isCancelled) BorderStroke(1.dp, colors.negativeAmount.copy(alpha = 0.4f)) else null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("fee_receipt_card_${rcp.receiptNumber}")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(spacing.md),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "${rcp.receiptNumber} • ${rcp.receiptDateIso}",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                textDecoration = if (isCancelled) TextDecoration.LineThrough else null,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(radii.pill),
+                                color = if (isCancelled) colors.negativeAmount else colors.positiveAmount
+                            ) {
+                                Text(
+                                    text = if (isCancelled) {
+                                        "CANCELLED"
+                                    } else {
+                                        "Rs. ${rcp.amountPaid} (${rcp.paymentMode.label})"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = spacing.sm, vertical = 3.dp)
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = rcp.lineItems.joinToString(", ") {
+                                "${it.title}: Rs.${it.paidAllocated}"
+                            },
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        if (rcp.concessionAmount > 0) {
+                            Text(
+                                text = "Concession: Rs. ${rcp.concessionAmount} (${rcp.concessionRemark}) by ${rcp.concessionGivenByName}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.positiveAmount
+                            )
+                        }
+                        Text(
+                            text = "Received by: ${rcp.receivedByName}" +
+                                if (rcp.balanceDueOnReceipt > 0) {
+                                    " • Balance remaining on items: Rs. ${rcp.balanceDueOnReceipt}"
+                                } else "",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.textSecondary
+                        )
+                        if (isCancelled) {
+                            Text(
+                                text = "Cancelled by ${rcp.cancelledByName} • Reason: ${rcp.cancelReason}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.negativeAmount
+                            )
+                        }
+
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                            verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                        ) {
+                            GlassButton(
+                                text = "A5 Receipt PDF",
+                                onClick = { onGenerateFeeReceiptPdf(rcp) },
+                                variant = GlassButtonVariant.Secondary,
+                                leadingIcon = Icons.Default.PictureAsPdf,
+                                modifier = Modifier.testTag("fee_receipt_pdf_${rcp.receiptNumber}")
+                            )
+                            if (!isCancelled) {
+                                GlassButton(
+                                    text = "WhatsApp Receipt",
+                                    onClick = {
+                                        val msg = FeeReportsAndQueueEngine.fillMessageTemplate(
+                                            template = feeReceiptTemplate,
+                                            guardianName = rcp.fatherName.ifBlank { currentStudent.fatherName.ifBlank { currentStudent.motherName } },
+                                            studentName = rcp.studentName,
+                                            classSection = "${rcp.className}-${rcp.section}",
+                                            amountRs = rcp.amountPaid,
+                                            monthsText = rcp.paidMonthsSummary(),
+                                            schoolName = schoolName
+                                        )
+                                        when (val norm = PhoneNormalizer.normalizeIndianMobile(
+                                            currentStudent.mobile.ifBlank { currentStudent.secondMobile }
+                                        )) {
+                                            is PhoneValidationResult.Invalid -> onEmitMessage(norm.reason)
+                                            is PhoneValidationResult.Valid -> {
+                                                val url = PhoneNormalizer.buildWaMeLink(norm.waMeDigits, msg)
+                                                runCatching {
+                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                                }
+                                                onQueueWhatsAppPrompt(Triple(norm.e164WithPlus, FeeMessageType.FEE_RECEIPT, msg))
+                                            }
+                                        }
+                                    },
+                                    variant = GlassButtonVariant.Secondary,
+                                    leadingIcon = Icons.AutoMirrored.Filled.Send
+                                )
+                            }
+                            if (!isCancelled && canEditFees) {
+                                GlassButton(
+                                    text = "Cancel Receipt",
+                                    onClick = { onCancelReceiptClick(rcp) },
+                                    variant = GlassButtonVariant.Secondary,
+                                    isDestructive = true,
+                                    leadingIcon = Icons.Default.Cancel,
+                                    modifier = Modifier.testTag("fee_cancel_receipt_${rcp.receiptNumber}")
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun FeeGridTickableCell(
+    cell: StudentFeeGridCell?,
+    isTicked: Boolean,
+    enabled: Boolean,
+    showLabelPrefix: String? = null,
+    onToggle: (StudentFeeGridCell) -> Unit
+) {
+    val colors = AppTheme.colors
+    val radii = AppTheme.radii
+    if (cell == null) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp),
+            shape = RoundedCornerShape(radii.sm),
+            color = colors.solidSubtleSurface.copy(alpha = 0.4f)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text("—", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
+            }
+        }
+        return
+    }
+
+    val isPaid = cell.state == FeeCellState.PAID
+    val isPartlyPaid = cell.state == FeeCellState.PARTLY_PAID
+    val canTick = enabled && cell.isTickable && !isPaid
+
+    val bgColor = when {
+        isPaid -> colors.positiveAmountContainer
+        isTicked -> MaterialTheme.colorScheme.primaryContainer
+        isPartlyPaid -> colors.warningMoneyDueContainer
+        else -> colors.solidSurface
+    }
+    val borderColor = when {
+        isPaid -> colors.positiveAmount.copy(alpha = 0.65f)
+        isTicked -> colors.primaryAccent
+        isPartlyPaid -> colors.warningMoneyDue.copy(alpha = 0.65f)
+        else -> colors.solidBorder
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(radii.sm))
+            .background(bgColor)
+            .border(if (isTicked) 2.dp else 1.dp, borderColor, RoundedCornerShape(radii.sm))
+            .clickable(enabled = canTick) { onToggle(cell) }
+            .padding(horizontal = 8.dp, vertical = 6.dp)
+            .testTag("fee_grid_cell_${cell.cellKey}"),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                if (!showLabelPrefix.isNullOrBlank()) {
+                    Text(
+                        text = showLabelPrefix,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text(
+                    text = if (isPaid) {
+                        "Rs. ${cell.scheduledAmount}"
+                    } else {
+                        "Rs. ${cell.remainingDue}"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Bold,
+                    color = when {
+                        isPaid -> colors.positiveAmount
+                        isPartlyPaid -> colors.warningMoneyDue
+                        else -> colors.textPrimary
+                    }
+                )
+                Text(
+                    text = when (cell.state) {
+                        FeeCellState.PAID -> "Paid"
+                        FeeCellState.PARTLY_PAID -> "Partly (Paid ${cell.paidAmount})"
+                        FeeCellState.DUE -> if (cell.overrideRemark.isNotBlank()) "Due*" else "Due"
+                        FeeCellState.NOT_APPLICABLE -> "N/A"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = when (cell.state) {
+                        FeeCellState.PAID -> colors.positiveAmount
+                        FeeCellState.PARTLY_PAID -> colors.warningMoneyDue
+                        else -> colors.textSecondary
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            if (isPaid) {
+                Icon(
+                    Icons.Default.CheckCircle,
+                    contentDescription = "Paid",
+                    tint = colors.positiveAmount,
+                    modifier = Modifier.size(18.dp)
+                )
+            } else {
+                Checkbox(
+                    checked = isTicked,
+                    enabled = canTick,
+                    onCheckedChange = null,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+}

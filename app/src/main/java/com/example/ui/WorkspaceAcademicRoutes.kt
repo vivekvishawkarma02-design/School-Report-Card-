@@ -1,0 +1,446 @@
+package com.example.ui
+
+import android.app.Activity
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import com.example.domain.AppModule
+import com.example.domain.FeeRegisterDatePreset
+
+internal fun NavGraphBuilder.addWorkspaceAcademicAndStudentRoutes(
+    viewModel: SchoolViewModel,
+    navState: WorkspaceNavState,
+    uiStateState: State<SchoolUiState>,
+    workspaceActivity: Activity?
+) {
+    val navController = navState.navController
+
+    composable(AppRoutes.ROUTE_MY_EXAM_DUTIES) {
+        val uiState = uiStateState.value
+        if (AppNavigationRegistry.canAccessRoute(AppRoutes.ROUTE_MY_EXAM_DUTIES, uiState)) {
+            MyExamDutiesScreen(
+                uiState = uiState,
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_MARKS) {
+        val uiState = uiStateState.value
+        if (AppNavigationRegistry.canAccessRoute(AppRoutes.ROUTE_MARKS, uiState)) {
+            MarksEntryScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onNavigateToStudents = {
+                    navState.navigateSectionChild(AppRoutes.ROUTE_STUDENT_REGISTER, uiState)
+                },
+                onNavigateToPendingMarks = {
+                    navState.navigateSectionChild(AppRoutes.ROUTE_PENDING_MARKS, uiState)
+                },
+                initialJumpExam = navState.pendingMarksJumpTarget?.first,
+                initialJumpSubject = navState.pendingMarksJumpTarget?.second,
+                onJumpConsumed = { navState.pendingMarksJumpTarget = null },
+                onOpenStudentProfile = { student ->
+                    navState.openStudentProfile(student, uiState, viewModel)
+                },
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_REPORTS) {
+        val uiState = uiStateState.value
+        if (AppNavigationRegistry.canAccessRoute(AppRoutes.ROUTE_REPORTS, uiState)) {
+            ReportsScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_COSCHOLASTIC) {
+        val uiState = uiStateState.value
+        if (AppNavigationRegistry.canAccessRoute(AppRoutes.ROUTE_COSCHOLASTIC, uiState)) {
+            CoScholasticScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_TEACHERS) {
+        val uiState = uiStateState.value
+        if (uiState.canView(AppModule.TEACHERS)) {
+            TeachersAndAssignmentsScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                initialTabIndex = navState.teachersJumpTab,
+                onInitialJumpConsumed = { navState.teachersJumpTab = null },
+                onBack = {
+                    navController.popBackStack()
+                    viewModel.onTaskFinishedReturnFromList(workspaceActivity)
+                }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_TIMETABLE) {
+        val uiState = uiStateState.value
+        if (uiState.canView(AppModule.TIMETABLE)) {
+            TimetableScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onBack = {
+                    navController.popBackStack()
+                    viewModel.onTaskFinishedReturnFromList(workspaceActivity)
+                },
+                initialTabIndex = navState.timetableJumpTab,
+                initialSubsDate = navState.timetableJumpSubsDate,
+                onInitialJumpConsumed = {
+                    navState.timetableJumpTab = null
+                    navState.timetableJumpSubsDate = null
+                }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_PENDING_MARKS) {
+        val uiState = uiStateState.value
+        if (uiState.canView(AppModule.MARKS)) {
+            PendingMarksScreen(
+                uiState = uiState,
+                onBack = { navController.popBackStack() },
+                onOpenMarksForItem = { item ->
+                    viewModel.focusSchoolClassSection(item.schoolDocId, item.className, item.section)
+                    navState.pendingMarksJumpTarget = item.exam to item.subjectName
+                    navState.navigateSectionChild(AppRoutes.ROUTE_MARKS, uiState)
+                }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_WORKLOAD_REPORT) {
+        val uiState = uiStateState.value
+        if (uiState.canView(AppModule.TIMETABLE) || uiState.canView(AppModule.TEACHERS)) {
+            WorkloadReportScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_TEACHER_ATTENDANCE) {
+        val uiState = uiStateState.value
+        if (uiState.canView(AppModule.TIMETABLE)) {
+            TeacherAttendanceScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+                onJumpToSubstitutionsForDate = { dateIso ->
+                    navState.timetableJumpTab = 4 // TimetableTab.LEAVE_SUBS
+                    navState.timetableJumpSubsDate = dateIso
+                    navController.navigate(AppRoutes.ROUTE_TIMETABLE) { launchSingleTop = true }
+                }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_STUDENT_ATTENDANCE) {
+        val uiState = uiStateState.value
+        if (uiState.canAccessStudentAttendance) {
+            StudentAttendanceScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+                initialSchoolDocId = navState.attendanceJumpSchoolDocId,
+                initialClassName = navState.attendanceJumpClassName,
+                initialSection = navState.attendanceJumpSection,
+                initialDateIso = navState.attendanceJumpDateIso,
+                initialTabIndex = navState.attendanceJumpTab,
+                onInitialJumpConsumed = {
+                    navState.attendanceJumpSchoolDocId = null
+                    navState.attendanceJumpClassName = null
+                    navState.attendanceJumpSection = null
+                    navState.attendanceJumpDateIso = null
+                    navState.attendanceJumpTab = null
+                },
+                onOpenStudentProfile = { student ->
+                    navState.openStudentProfile(student, uiState, viewModel)
+                }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_STUDENT_REGISTER) {
+        val uiState = uiStateState.value
+        val canOpenStudentRegister = uiState.canViewStudentRegister || uiState.canView(AppModule.STUDENTS)
+        if (canOpenStudentRegister) {
+            StudentRegisterScreen(
+                viewModel = viewModel,
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navState.navigateTopLevel(AppRoutes.ROUTE_DASHBOARD, uiState)
+                    }
+                },
+                onOpenFeeCollectionForStudent = { student ->
+                    if (uiState.canViewFees) {
+                        navState.feeJumpInitialTab = 0
+                        navState.feeJumpPreselectedStudent = student
+                        navController.navigate(AppRoutes.ROUTE_FEE_MANAGEMENT) { launchSingleTop = true }
+                    }
+                },
+                onOpenCertificatesForStudent = { student ->
+                    if (uiState.canViewCertificates) {
+                        navState.certificateJumpStudentId = student.id
+                        navController.navigate(AppRoutes.ROUTE_CERTIFICATES) { launchSingleTop = true }
+                    }
+                },
+                onOpenCoScholasticForStudent = { student ->
+                    if (uiState.canView(AppModule.CO_SCHOLASTIC)) {
+                        viewModel.focusStudent(student)
+                        navController.navigate(AppRoutes.ROUTE_COSCHOLASTIC) { launchSingleTop = true }
+                    }
+                },
+                onNavigateToTransport = {
+                    if (uiState.canViewTransport) {
+                        navState.transportJumpTab = 0
+                        navController.navigate(AppRoutes.ROUTE_TRANSPORT) { launchSingleTop = true }
+                    }
+                },
+                onOpenStudentProfile = { student ->
+                    navState.openStudentProfile(student, uiState, viewModel)
+                },
+                initialOpenAddStudentDialog = navState.studentRegisterOpenAddJump,
+                onInitialJumpConsumed = { navState.studentRegisterOpenAddJump = false }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_EXAMS) {
+        val uiState = uiStateState.value
+        if (uiState.canViewExams) {
+            ExamsScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_RESULT_ANALYSIS) {
+        val uiState = uiStateState.value
+        if (uiState.canViewResultAnalysis) {
+            ResultAnalysisScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_CLASS_DIARY) {
+        val uiState = uiStateState.value
+        if (uiState.canViewClassDiary) {
+            ClassDiaryScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_BIRTHDAYS) {
+        val uiState = uiStateState.value
+        if (uiState.canViewBirthdays) {
+            BirthdaysScreen(
+                viewModel = viewModel,
+                initialTabIndex = navState.birthdaysJumpTab,
+                onInitialJumpConsumed = { navState.birthdaysJumpTab = null },
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_STUDENT_REMARKS) {
+        val uiState = uiStateState.value
+        if (uiState.canOpenStudentRemarksModule) {
+            RemarksAndPtmScreen(
+                viewModel = viewModel,
+                initialOpenCategoryDialog = navState.remarksOpenCategoriesJump,
+                initialTabIndex = navState.remarksJumpTab,
+                onInitialJumpConsumed = {
+                    navState.remarksOpenCategoriesJump = false
+                    navState.remarksJumpTab = null
+                },
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_STUDENT_PROFILE) {
+        val uiState = uiStateState.value
+        val effectiveStudentId = navState.profileStudentId ?: uiState.selectedStudent?.id
+        val targetStudent = uiState.allStudents.firstOrNull { it.id == effectiveStudentId }
+            ?: uiState.selectedStudent
+        if (uiState.canViewStudentProfile(targetStudent)) {
+            UnifiedStudentProfileScreen(
+                studentId = effectiveStudentId,
+                uiState = uiState,
+                viewModel = viewModel,
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navState.navigateTopLevel(AppRoutes.ROUTE_DASHBOARD, uiState)
+                    }
+                },
+                onOpenFeeManagementForStudent = { student ->
+                    if (uiState.canViewFees) {
+                        navState.feeJumpInitialTab = 0
+                        navState.feeJumpPreselectedStudent = student
+                        navController.navigate(AppRoutes.ROUTE_FEE_MANAGEMENT) { launchSingleTop = true }
+                    }
+                },
+                onOpenAttendanceForStudent = { student ->
+                    if (uiState.canViewAttendanceForStudent(student)) {
+                        navState.attendanceJumpSchoolDocId = uiState.activeSchoolDocId
+                        navState.attendanceJumpClassName = student.className
+                        navState.attendanceJumpSection = student.section.ifBlank { "A" }
+                        navState.attendanceJumpDateIso = null
+                        navState.attendanceJumpTab = 0
+                        navController.navigate(AppRoutes.ROUTE_STUDENT_ATTENDANCE) { launchSingleTop = true }
+                    }
+                },
+                onOpenMarksForStudent = { student ->
+                    if (uiState.canView(AppModule.MARKS)) {
+                        viewModel.focusStudent(student)
+                        navController.navigate(AppRoutes.ROUTE_MARKS) { launchSingleTop = true }
+                    }
+                },
+                onOpenReportCardForStudent = { student ->
+                    if (uiState.canView(AppModule.REPORTS)) {
+                        viewModel.focusStudent(student)
+                        navController.navigate(AppRoutes.ROUTE_REPORTS) { launchSingleTop = true }
+                    }
+                },
+                onOpenCertificatesForStudent = { student ->
+                    if (uiState.canViewCertificates) {
+                        navState.certificateJumpStudentId = student.id
+                        navController.navigate(AppRoutes.ROUTE_CERTIFICATES) { launchSingleTop = true }
+                    }
+                },
+                onOpenRemarksForStudent = { student ->
+                    if (uiState.canViewRemarksForStudent(student)) {
+                        viewModel.focusStudent(student)
+                        navController.navigate(AppRoutes.ROUTE_STUDENT_REMARKS) { launchSingleTop = true }
+                    }
+                },
+                onOpenGatePassForStudent = { student ->
+                    if (uiState.canViewGateModule) {
+                        viewModel.focusStudent(student)
+                        navController.navigate(AppRoutes.ROUTE_GATE_PASS) { launchSingleTop = true }
+                    }
+                },
+                onOpenExamsForStudent = { _ ->
+                    if (uiState.canViewExams) {
+                        navController.navigate(AppRoutes.ROUTE_EXAMS) { launchSingleTop = true }
+                    }
+                },
+                onOpenBirthdaysForStudent = { _ ->
+                    if (uiState.canViewBirthdays) {
+                        navController.navigate(AppRoutes.ROUTE_BIRTHDAYS) { launchSingleTop = true }
+                    }
+                },
+                onOpenEnquiryForStudent = { _ ->
+                    if (uiState.canViewEnquiry) {
+                        navController.navigate(AppRoutes.ROUTE_ENQUIRY) { launchSingleTop = true }
+                    }
+                },
+                onOpenSessionPromotionForStudent = { _ ->
+                    if (uiState.canViewSessionPromotion) {
+                        navController.navigate(AppRoutes.ROUTE_SESSION_PROMOTION) { launchSingleTop = true }
+                    }
+                },
+                onOpenFeeRegisterForStudent = { student ->
+                    if (uiState.canViewFees) {
+                        val docKey = uiState.studentDocIdFor(student.id).ifBlank { student.id.toString() }
+                        navState.feeRegisterJumpDatePreset = FeeRegisterDatePreset.ALL_DATES
+                        navState.feeRegisterJumpStudentId = docKey
+                        navState.feeRegisterJumpStudentLabel = "${student.name} (${student.className})"
+                        navState.feeRegisterJumpSearchQuery = null
+                        navController.navigate(AppRoutes.ROUTE_FEE_REGISTER) { launchSingleTop = true }
+                    }
+                }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+}

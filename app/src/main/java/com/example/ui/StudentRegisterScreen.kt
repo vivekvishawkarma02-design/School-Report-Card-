@@ -1,0 +1,794 @@
+package com.example.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DirectionsBus
+import androidx.compose.material.icons.filled.FamilyRestroom
+import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.StudentEntity
+import com.example.domain.AdScreenSurface
+import com.example.domain.AppModule
+import com.example.domain.FeeAccessEvaluator
+import com.example.domain.PromotionEngine
+import com.example.domain.StudentRegisterEngine
+import com.example.domain.StudentRegisterStatus
+import com.example.domain.StudentRegisterStatusFilter
+import com.example.domain.StudentRemarkRecord
+import com.example.domain.StudentTransportFilter
+import com.example.ui.designsystem.GlassBackdropCanvas
+import com.example.ui.designsystem.GlassButton
+import com.example.ui.designsystem.GlassButtonVariant
+import com.example.ui.designsystem.GlassChip
+import com.example.ui.designsystem.GlassDialog
+import com.example.ui.designsystem.GlassIntensity
+import com.example.ui.designsystem.GlassSurface
+import com.example.ui.designsystem.GlassTextField
+import com.example.ui.theme.AppTheme
+import com.example.ui.theme.calmEnterOnce
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun StudentRegisterScreen(
+    viewModel: SchoolViewModel,
+    onBack: () -> Unit,
+    onOpenFeeCollectionForStudent: (StudentEntity) -> Unit = {},
+    onOpenCertificatesForStudent: (StudentEntity) -> Unit = {},
+    onOpenCoScholasticForStudent: (StudentEntity) -> Unit = {},
+    onNavigateToTransport: () -> Unit = {},
+    onOpenStudentProfile: (StudentEntity) -> Unit = {},
+    initialOpenAddStudentDialog: Boolean = false,
+    onInitialJumpConsumed: () -> Unit = {}
+) {
+    BackHandler(onBack = onBack)
+
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val pdfState by viewModel.timetablePdfState.collectAsStateWithLifecycle()
+    val adsUiState by viewModel.adsUiState.collectAsStateWithLifecycle()
+
+    val activeSchool = uiState.activeSchool
+    val activeSchoolDocId = uiState.activeSchoolDocId
+    val canEditRegister = FeeAccessEvaluator.canEditStudentRegister(
+        uiState.accessProfile,
+        activeSchoolDocId
+    ) || uiState.canEditStudentRegister
+    val canViewCoScholastic = uiState.canView(AppModule.CO_SCHOLASTIC)
+
+    var searchQuery by remember { mutableStateOf("") }
+    var statusFilter by remember { mutableStateOf<StudentRegisterStatus?>(StudentRegisterStatus.ACTIVE) }
+    var selectedClassFilter by remember { mutableStateOf<String?>(null) }
+    var selectedSectionFilter by remember { mutableStateOf<String?>(null) }
+    var transportFilter by remember { mutableStateOf<Boolean?>(null) }
+    var siblingGroupFilter by remember { mutableStateOf<String?>(null) }
+
+    var editingStudent by remember { mutableStateOf<StudentEntity?>(null) }
+    var showAddEditDialog by remember { mutableStateOf(initialOpenAddStudentDialog && canEditRegister) }
+    LaunchedEffect(initialOpenAddStudentDialog, canEditRegister) {
+        if (initialOpenAddStudentDialog) {
+            if (canEditRegister) {
+                editingStudent = null
+                showAddEditDialog = true
+            }
+            onInitialJumpConsumed()
+        }
+    }
+    var deletingStudent by remember { mutableStateOf<StudentEntity?>(null) }
+    var classChangeTarget by remember { mutableStateOf<StudentEntity?>(null) }
+    var statusChangeTarget by remember { mutableStateOf<StudentEntity?>(null) }
+    var siblingLinkTarget by remember { mutableStateOf<StudentEntity?>(null) }
+    var historyTarget by remember { mutableStateOf<StudentEntity?>(null) }
+    var pickupTarget by remember { mutableStateOf<StudentEntity?>(null) }
+    var remarksTarget by remember { mutableStateOf<StudentEntity?>(null) }
+
+    val selectedIdsForIdCards = remember { mutableStateListOf<Long>() }
+    var idCardSelectionMode by remember { mutableStateOf(false) }
+
+    val schoolStudents = remember(uiState.allStudents, activeSchool.id, uiState.filter.session) {
+        uiState.allStudents.filter {
+            it.schoolId == activeSchool.id && it.session.equals(uiState.filter.session, ignoreCase = true)
+        }
+    }
+
+    val activeAliasSet = remember(uiState.schoolRecordsByDocId, activeSchoolDocId, uiState.schoolClasses, uiState.subjects) {
+        uiState.aliasSetForSchool(activeSchoolDocId)
+    }
+
+    val filteredStudents = remember(
+        schoolStudents,
+        searchQuery,
+        statusFilter,
+        selectedClassFilter,
+        selectedSectionFilter,
+        transportFilter,
+        siblingGroupFilter,
+        activeAliasSet
+    ) {
+        val base = StudentRegisterEngine.filterStudents(
+            students = schoolStudents,
+            searchQuery = searchQuery,
+            classNameFilter = selectedClassFilter,
+            sectionFilter = selectedSectionFilter,
+            statusFilter = when (statusFilter) {
+                StudentRegisterStatus.ACTIVE -> StudentRegisterStatusFilter.ACTIVE_ONLY
+                StudentRegisterStatus.LEFT -> StudentRegisterStatusFilter.LEFT_ONLY
+                StudentRegisterStatus.ARCHIVED -> StudentRegisterStatusFilter.ARCHIVED_ONLY
+                null -> StudentRegisterStatusFilter.ALL
+            },
+            transportFilter = when (transportFilter) {
+                true -> StudentTransportFilter.TRANSPORT_USERS
+                false -> StudentTransportFilter.NON_TRANSPORT
+                null -> StudentTransportFilter.ALL
+            },
+            siblingGroupIdFilter = siblingGroupFilter,
+            aliasSet = activeAliasSet
+        )
+        if (statusFilter == null) base.filter { !it.isArchived } else base
+    }
+
+    val activeCount = remember(schoolStudents) { schoolStudents.count { it.isActiveStatus } }
+    val leftCount = remember(schoolStudents) { schoolStudents.count { it.isLeft } }
+    val archivedCount = remember(schoolStudents) { schoolStudents.count { it.isArchived } }
+    val nonArchivedCount = activeCount + leftCount
+    val transportCount = remember(schoolStudents) { schoolStudents.count { it.isActiveStatus && it.usesTransport } }
+
+    if (pdfState.isGenerating || pdfState.generatedFile != null || pdfState.error != null) {
+        TimetablePdfPreviewDialog(
+            pdfState = pdfState,
+            onSavePdfToUri = viewModel::saveTimetablePdfToUri,
+            onSaveZipToUri = viewModel::saveTimetableZipToUri,
+            onDismiss = viewModel::clearTimetablePdfPreview
+        )
+    }
+
+    GlassBackdropCanvas(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("phase9_student_register_screen")
+    ) {
+    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+    ) {
+        // Two-row responsive header bar
+        StudentRegisterHeader(
+            schoolName = activeSchool.name,
+            session = uiState.filter.session,
+            canEditRegister = canEditRegister,
+            idCardSelectionMode = idCardSelectionMode,
+            selectedIdCardsCount = selectedIdsForIdCards.size,
+            onBack = onBack,
+            onPrintIdCards = {
+                if (idCardSelectionMode && selectedIdsForIdCards.isNotEmpty()) {
+                    val chosen = filteredStudents.filter { it.id in selectedIdsForIdCards }
+                    viewModel.generateStudentIdCardsPdf(chosen, "Selected (${chosen.size})")
+                } else {
+                    val activeFiltered = filteredStudents.filter { it.isActiveStatus }
+                    viewModel.generateStudentIdCardsPdf(
+                        activeFiltered,
+                        selectedClassFilter?.let { "Class $it" } ?: "All Filtered"
+                    )
+                }
+            },
+            onAddStudent = {
+                editingStudent = null
+                showAddEditDialog = true
+            }
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Summary KPI strip + School Switcher if multi-school
+        if (uiState.schools.size > 1) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                uiState.schools.forEach { sch ->
+                    GlassChip(
+                        label = sch.name,
+                        selected = sch.id == activeSchool.id,
+                        onClick = { viewModel.selectSchool(sch.id) }
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+        }
+
+        // Search box
+        GlassTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            label = "Search students",
+            placeholder = "Search name, admission no., mobile, route",
+            leadingIcon = Icons.Filled.Search,
+            trailingIcon = {
+                if (searchQuery.isNotBlank()) {
+                    IconButton(
+                        onClick = { searchQuery = "" },
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .size(48.dp)
+                            .testTag("register_search_clear_button")
+                    ) {
+                        Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                    }
+                }
+            },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("register_search_input")
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Status, Transport, ID Selection & Family filters (wrapping FlowRow for phone widths)
+        FlowRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("register_filter_chips_flow"),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            GlassChip(
+                label = "Active ($activeCount)",
+                selected = statusFilter == StudentRegisterStatus.ACTIVE,
+                onClick = { statusFilter = StudentRegisterStatus.ACTIVE },
+                modifier = Modifier.testTag("register_filter_active")
+            )
+            GlassChip(
+                label = "Left ($leftCount)",
+                selected = statusFilter == StudentRegisterStatus.LEFT,
+                onClick = { statusFilter = StudentRegisterStatus.LEFT },
+                modifier = Modifier.testTag("register_filter_left")
+            )
+            if (uiState.isAdmin || archivedCount > 0) {
+                GlassChip(
+                    label = "Archived ($archivedCount)",
+                    selected = statusFilter == StudentRegisterStatus.ARCHIVED,
+                    onClick = { statusFilter = StudentRegisterStatus.ARCHIVED },
+                    modifier = Modifier.testTag("register_filter_archived")
+                )
+            }
+            GlassChip(
+                label = "All ($nonArchivedCount)",
+                selected = statusFilter == null,
+                onClick = { statusFilter = null },
+                modifier = Modifier.testTag("register_filter_all")
+            )
+            GlassChip(
+                label = "Transport ($transportCount)",
+                selected = transportFilter == true,
+                leadingIcon = Icons.Filled.DirectionsBus,
+                onClick = { transportFilter = if (transportFilter == true) null else true },
+                modifier = Modifier.testTag("register_filter_transport")
+            )
+            GlassChip(
+                label = if (idCardSelectionMode) "Cancel ID Select" else "Select for ID Cards",
+                selected = idCardSelectionMode,
+                onClick = {
+                    idCardSelectionMode = !idCardSelectionMode
+                    if (!idCardSelectionMode) selectedIdsForIdCards.clear()
+                },
+                modifier = Modifier.testTag("register_filter_select_id_cards")
+            )
+            if (siblingGroupFilter != null) {
+                GlassChip(
+                    label = "Family: $siblingGroupFilter ✕",
+                    selected = true,
+                    leadingIcon = Icons.Filled.FamilyRestroom,
+                    onClick = { siblingGroupFilter = null },
+                    modifier = Modifier.testTag("register_filter_family")
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        // Class filter row
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            GlassChip(
+                label = "All Classes",
+                selected = selectedClassFilter == null,
+                onClick = {
+                    selectedClassFilter = null
+                    selectedSectionFilter = null
+                }
+            )
+            uiState.activeSchoolClassNames.forEach { cls ->
+                GlassChip(
+                    label = cls,
+                    selected = selectedClassFilter.equals(cls, ignoreCase = true),
+                    onClick = {
+                        selectedClassFilter = if (selectedClassFilter.equals(cls, ignoreCase = true)) null else cls
+                        selectedSectionFilter = null
+                    }
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        if (filteredStudents.isEmpty()) {
+            StudentRegisterEmptyState(
+                hasAnyStudentsInSession = schoolStudents.isNotEmpty(),
+                canEditRegister = canEditRegister,
+                onAddFirstStudent = {
+                    editingStudent = null
+                    showAddEditDialog = true
+                }
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(bottom = 84.dp)
+            ) {
+                itemsIndexed(filteredStudents, key = { _, it -> it.id }) { idx, student ->
+                    val siblings = remember(student.id, student.siblingGroupId, schoolStudents) {
+                        StudentRegisterEngine.findSiblingsForStudent(student, schoolStudents)
+                    }
+                    val targetDocKey = uiState.resolveStudentDocKey(student)
+                    val targetLegacyKey = student.id.toString()
+                    val pickupList = remember(uiState.authorizedPickups, activeSchoolDocId, targetDocKey, targetLegacyKey) {
+                        uiState.authorizedPickups.filter {
+                            it.schoolId == activeSchoolDocId &&
+                                (it.studentId == targetDocKey || it.studentId == targetLegacyKey)
+                        }
+                    }
+                    val canViewStudentRemarks = remember(
+                        activeSchoolDocId,
+                        student.className,
+                        student.section,
+                        uiState.accessProfile,
+                        uiState.effectiveOwnTeacherScope
+                    ) {
+                        viewModel.canViewStudentRemarksForClassSection(
+                            schoolDocId = activeSchoolDocId,
+                            className = student.className,
+                            section = student.section
+                        )
+                    }
+                    val studentRemarksCount = remember(
+                        uiState.studentRemarks,
+                        activeSchoolDocId,
+                        targetDocKey,
+                        targetLegacyKey,
+                        canViewStudentRemarks
+                    ) {
+                        if (!canViewStudentRemarks) 0
+                        else uiState.studentRemarks.count {
+                            it.schoolId == activeSchoolDocId &&
+                                (it.studentId == targetDocKey || it.studentId == targetLegacyKey) &&
+                                it.isActive
+                        }
+                    }
+                    StudentRegisterCard(
+                        student = student,
+                        transportRoutes = uiState.transportRoutes.filter { it.schoolId == activeSchoolDocId },
+                        siblings = siblings,
+                        canEditRegister = canEditRegister,
+                        isAdmin = uiState.isAdmin,
+                        canViewFees = uiState.canViewFees,
+                        canViewCoScholastic = canViewCoScholastic,
+                        idCardSelectionMode = idCardSelectionMode,
+                        isSelectedForIdCard = student.id in selectedIdsForIdCards,
+                        onToggleIdCardSelect = {
+                            if (student.id in selectedIdsForIdCards) {
+                                selectedIdsForIdCards.remove(student.id)
+                            } else {
+                                selectedIdsForIdCards.add(student.id)
+                            }
+                        },
+                        onEditStudent = {
+                            editingStudent = student
+                            showAddEditDialog = true
+                        },
+                        onChangeClassSection = { classChangeTarget = student },
+                        onChangeStatus = { statusChangeTarget = student },
+                        onDeleteStudent = { deletingStudent = student },
+                        onRestoreStudent = { viewModel.restoreStudent(student) },
+                        onLinkSiblings = { siblingLinkTarget = student },
+                        onFilterBySiblingGroup = { grp -> siblingGroupFilter = grp },
+                        onPrintAdmissionForm = { viewModel.generateStudentAdmissionFormPdf(student) },
+                        onPrintSingleIdCard = { viewModel.generateStudentIdCardsPdf(listOf(student), student.name) },
+                        onOpenFees = { onOpenFeeCollectionForStudent(student) },
+                        onOpenCoScholastic = { onOpenCoScholasticForStudent(student) },
+                        canViewCertificates = uiState.canViewCertificates,
+                        onOpenCertificates = { onOpenCertificatesForStudent(student) },
+                        onOpenSessionHistory = { historyTarget = student },
+                        authorizedPickupsCount = pickupList.size,
+                        onOpenAuthorizedPickups = { pickupTarget = student },
+                        canViewRemarksForStudent = canViewStudentRemarks,
+                        remarksCount = studentRemarksCount,
+                        onOpenRemarks = { remarksTarget = student },
+                        onOpenProfile = { onOpenStudentProfile(student) },
+                        modifier = Modifier.calmEnterOnce(index = idx)
+                    )
+                }
+            }
+        }
+    }
+
+    // ONE adaptive banner at bottom of the single Student Register list (never during dialogs or open PDFs)
+    val allowStudentListBanner = !showAddEditDialog &&
+        deletingStudent == null &&
+        classChangeTarget == null &&
+        statusChangeTarget == null &&
+        siblingLinkTarget == null &&
+        historyTarget == null &&
+        pickupTarget == null &&
+        remarksTarget == null &&
+        !pdfState.isGenerating &&
+        pdfState.generatedFile == null &&
+        pdfState.generatedZipFile == null
+    if (allowStudentListBanner) {
+        AdaptiveAdBannerSlot(
+            eligibility = adsUiState.bannerEligibility(AdScreenSurface.STUDENT_LIST),
+            canRequestAds = adsUiState.canRequestAdsFromConsent,
+            bannerUnitId = adsUiState.unitIds.bannerId,
+            testTagPrefix = "student_list"
+        )
+    }
+    }
+    }
+
+    if (showAddEditDialog) {
+        StudentRegisterAddEditDialog(
+            viewModel = viewModel,
+            existingStudent = editingStudent,
+            allSchoolStudents = schoolStudents,
+            onNavigateToTransport = {
+                showAddEditDialog = false
+                onNavigateToTransport()
+            },
+            onDismiss = { showAddEditDialog = false }
+        )
+    }
+
+    if (classChangeTarget != null) {
+        StudentClassSectionChangeDialog(
+            viewModel = viewModel,
+            student = classChangeTarget!!,
+            availableClasses = uiState.activeSchoolClassNames,
+            onDismiss = { classChangeTarget = null }
+        )
+    }
+
+    if (statusChangeTarget != null) {
+        StudentStatusChangeDialog(
+            viewModel = viewModel,
+            student = statusChangeTarget!!,
+            onDismiss = { statusChangeTarget = null }
+        )
+    }
+
+    deletingStudent?.let { st ->
+        val summary = remember(st, uiState.allMarks, uiState.feeReceipts, uiState.studentAttendanceSheets, uiState.schoolCertificates, uiState.promotionRecords) {
+            viewModel.previewStudentDeletion(st)
+        }
+        EntitySafeDeleteDialog(
+            summary = summary,
+            isAdmin = uiState.isAdmin,
+            alternativeActionLabel = if (!st.isArchived && !summary.canHardDelete) "Archive Student" else null,
+            onAlternativeAction = if (!st.isArchived && !summary.canHardDelete) {
+                {
+                    viewModel.archiveStudent(st)
+                    deletingStudent = null
+                }
+            } else null,
+            onConfirmHardDelete = {
+                viewModel.confirmHardDeleteStudent(st)
+                deletingStudent = null
+            },
+            onDismiss = { deletingStudent = null }
+        )
+    }
+
+    if (siblingLinkTarget != null) {
+        SiblingLinkDialog(
+            viewModel = viewModel,
+            primaryStudent = siblingLinkTarget!!,
+            allSchoolStudents = schoolStudents,
+            onDismiss = { siblingLinkTarget = null }
+        )
+    }
+
+    if (historyTarget != null) {
+        val target = historyTarget!!
+        val colors = AppTheme.colors
+        val allInSchool = uiState.allStudents.filter { it.schoolId == uiState.activeSchool.id }
+        val promInSchool = uiState.promotionRecords.filter { it.schoolId == uiState.activeSchoolDocId }
+        val entries = remember(target.id, allInSchool.size, promInSchool.size) {
+            PromotionEngine.buildStudentSessionHistory(
+                admNo = target.admNo,
+                studentName = target.name,
+                fatherName = target.fatherName,
+                allStudentsInSchool = allInSchool,
+                promotionRecordsInSchool = promInSchool
+            )
+        }
+        GlassDialog(
+            onDismissRequest = { historyTarget = null },
+            title = "Session History — ${target.name}",
+            subtitle = "Adm No: ${target.admNo.ifBlank { "—" }}",
+            confirmLabel = "Close",
+            onConfirm = { historyTarget = null },
+            dismissLabel = null,
+            onDismiss = null
+        ) {
+            if (entries.isEmpty()) {
+                Text(
+                    "No multi-session records yet.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary
+                )
+            } else {
+                entries.forEach { e ->
+                    Text(
+                        text = "• ${e.session}: ${e.className}${if (e.section.isNotBlank()) "-${e.section}" else ""}${if (e.rollNo > 0) " (Roll #${e.rollNo})" else ""} — ${e.statusLabel}" +
+                            if (e.graceRemark.isNotBlank()) " [${e.graceRemark}]" else "",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textPrimary
+                    )
+                }
+            }
+        }
+    }
+
+    pickupTarget?.let { targetStudent ->
+        val colors = AppTheme.colors
+        val spacing = AppTheme.spacing
+        val radii = AppTheme.radii
+        val targetDocKey = uiState.resolveStudentDocKey(targetStudent)
+        val targetLegacyKey = targetStudent.id.toString()
+        val pickups = uiState.authorizedPickups.filter {
+            it.schoolId == activeSchoolDocId &&
+                (it.studentId == targetDocKey || it.studentId == targetLegacyKey)
+        }
+        var showAddSubDialog by remember { mutableStateOf(false) }
+
+        GlassDialog(
+            onDismissRequest = { pickupTarget = null },
+            title = "Authorised Pickup Persons",
+            subtitle = "${targetStudent.name} • Class ${targetStudent.className}-${targetStudent.section} • Adm No: ${targetStudent.admNo}",
+            confirmLabel = "Close",
+            onConfirm = { pickupTarget = null },
+            dismissLabel = null,
+            onDismiss = null
+        ) {
+            if (pickups.isEmpty()) {
+                Text(
+                    text = "No authorised pickup persons stored for this student yet.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary
+                )
+            } else {
+                pickups.forEach { person ->
+                    GlassSurface(
+                        shape = RoundedCornerShape(radii.md),
+                        intensity = GlassIntensity.Subtle,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(spacing.md),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.sm)
+                        ) {
+                            if (person.photoBase64.isNotBlank()) {
+                                val bmp = remember(person.photoBase64) {
+                                    decodeBase64Thumbnail(person.photoBase64)
+                                }
+                                if (bmp != null) {
+                                    Image(
+                                        bitmap = bmp.asImageBitmap(),
+                                        contentDescription = person.personName,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(RoundedCornerShape(radii.xs))
+                                    )
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "${person.personName} (${person.relation})",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.textPrimary
+                                )
+                                Text(
+                                    text = person.mobile.ifBlank { "No mobile" },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.textSecondary
+                                )
+                            }
+                            if (canEditRegister) {
+                                IconButton(
+                                    onClick = { viewModel.deleteAuthorizedPickupPerson(person) },
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .size(48.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.Delete,
+                                        contentDescription = "Remove pickup person",
+                                        tint = colors.negativeAmount
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (canEditRegister) {
+                GlassButton(
+                    text = "Add Authorised Pickup Person",
+                    leadingIcon = Icons.Default.PersonAdd,
+                    variant = GlassButtonVariant.Secondary,
+                    onClick = { showAddSubDialog = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("register_add_pickup_person_btn")
+                )
+            }
+        }
+
+        if (showAddSubDialog && canEditRegister) {
+            AddAuthorizedPickupPersonDialog(
+                studentName = targetStudent.name,
+                hi = uiState.phase10HindiLabels,
+                onDismiss = { showAddSubDialog = false },
+                onSave = { pName, pRel, pMob, pPhoto ->
+                    viewModel.saveAuthorizedPickupPerson(
+                        schoolDocId = activeSchoolDocId,
+                        student = targetStudent,
+                        personName = pName,
+                        relation = pRel,
+                        mobile = pMob,
+                        photoBase64 = pPhoto
+                    ) { ok, _ ->
+                        if (ok) showAddSubDialog = false
+                    }
+                }
+            )
+        }
+    }
+
+    remarksTarget?.let { targetStudent ->
+        val colors = AppTheme.colors
+        val spacing = AppTheme.spacing
+        val radii = AppTheme.radii
+        val canViewStudentRemarks = viewModel.canViewStudentRemarksForClassSection(
+            schoolDocId = activeSchoolDocId,
+            className = targetStudent.className,
+            section = targetStudent.section
+        )
+        if (canViewStudentRemarks) {
+            val targetDocKey = uiState.resolveStudentDocKey(targetStudent)
+            val targetLegacyKey = targetStudent.id.toString()
+            val studentRemarks = viewModel.visibleStudentRemarksForActiveSchool(activeSchoolDocId)
+                .filter { it.studentId == targetDocKey || it.studentId == targetLegacyKey }
+                .sortedWith(compareByDescending<StudentRemarkRecord> { it.dateIso }.thenByDescending { it.createdAtMs })
+
+            val hasPdf = uiState.canPrintStudentRemarkSummaryPdf && studentRemarks.isNotEmpty()
+            GlassDialog(
+                onDismissRequest = { remarksTarget = null },
+                title = "Remark History",
+                subtitle = "${targetStudent.name} • Class ${targetStudent.className}-${targetStudent.section} • Adm No: ${targetStudent.admNo}",
+                confirmLabel = if (hasPdf) "Print A4 Summary PDF" else "Close",
+                onConfirm = {
+                    if (hasPdf) {
+                        viewModel.previewStudentRemarkSummaryPdf(
+                            schoolDocId = activeSchoolDocId,
+                            session = uiState.filter.session,
+                            student = targetStudent,
+                            classFilterLabel = "${targetStudent.className}-${targetStudent.section}",
+                            remarks = studentRemarks.filter { it.isActive }
+                        )
+                    }
+                    remarksTarget = null
+                },
+                dismissLabel = if (hasPdf) "Close" else null,
+                onDismiss = if (hasPdf) ({ remarksTarget = null }) else null
+            ) {
+                if (studentRemarks.isEmpty()) {
+                    Text(
+                        text = "No remarks recorded for this student yet.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary
+                    )
+                } else {
+                    studentRemarks.forEach { r ->
+                        GlassSurface(
+                            shape = RoundedCornerShape(radii.md),
+                            intensity = GlassIntensity.Subtle,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(spacing.md),
+                                verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                            ) {
+                                Text(
+                                    text = "${r.dateIso} • ${r.category}" +
+                                        if (!r.isActive) " [CANCELLED]" else "",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.textPrimary
+                                )
+                                Text(
+                                    text = r.note,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.textPrimary
+                                )
+                                if (!r.isActive) {
+                                    Text(
+                                        text = "Cancelled Reason: ${r.cancelledReason} (by ${r.cancelledByName})",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.negativeAmount
+                                    )
+                                }
+                                Text(
+                                    text = "By: ${r.authorName}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.textSecondary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
