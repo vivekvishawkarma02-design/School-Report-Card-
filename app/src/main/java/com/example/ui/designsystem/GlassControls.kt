@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -132,6 +133,7 @@ fun GlassButton(
                 borderOverride = border,
                 modifier = modifier
                     .heightIn(min = 48.dp)
+                    .clip(shape)
                     .calmPressFeedback(interactionSource = interactionSource, enabled = enabled)
                     .clickable(
                         interactionSource = interactionSource,
@@ -251,6 +253,7 @@ fun GlassChip(
         border = border,
         modifier = modifier
             .heightIn(min = 48.dp)
+            .clip(shape)
             .calmPressFeedback(interactionSource = interactionSource, enabled = enabled)
             .semantics { this.selected = selected }
             .clickable(

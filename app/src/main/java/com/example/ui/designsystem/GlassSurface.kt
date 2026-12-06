@@ -145,18 +145,19 @@ fun GlassSurface(
         // Dedicated backdrop layer so blur NEVER blurs foreground typography or icons.
         val backdropModifier = Modifier
             .matchParentSize()
+            .clip(shape)
             .then(
                 if (blurActive && blurRadius > 0.dp) {
                     Modifier.blur(
                         radius = blurRadius,
-                        edgeTreatment = BlurredEdgeTreatment.Rectangle
+                        edgeTreatment = BlurredEdgeTreatment(shape)
                     )
                 } else {
                     Modifier
                 }
             )
             .background(
-                if (glass.glassEnabled) {
+                brush = if (glass.glassEnabled) {
                     Brush.verticalGradient(
                         colors = listOf(
                             colors.backdropOrbPrimary.copy(alpha = 0.22f),
@@ -165,7 +166,8 @@ fun GlassSurface(
                     )
                 } else {
                     Brush.verticalGradient(listOf(surfaceFill, surfaceFill))
-                }
+                },
+                shape = shape
             )
 
         Box(modifier = backdropModifier)
@@ -174,13 +176,15 @@ fun GlassSurface(
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .background(surfaceFill)
+                .clip(shape)
+                .background(surfaceFill, shape)
                 .then(
                     if (glass.glassEnabled) {
                         Modifier.background(
-                            Brush.verticalGradient(
+                            brush = Brush.verticalGradient(
                                 colors = listOf(colors.glassHighlight, Color.Transparent)
-                            )
+                            ),
+                            shape = shape
                         )
                     } else {
                         Modifier

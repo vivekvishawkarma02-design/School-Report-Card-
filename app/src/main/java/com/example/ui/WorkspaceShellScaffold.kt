@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -17,7 +19,6 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import com.example.ui.feedback.AppFeedbackHost
 import androidx.compose.runtime.Composable
@@ -45,9 +46,12 @@ import com.example.domain.AppModule
 import com.example.domain.ExamType
 import com.example.domain.FeeMessageType
 import com.example.domain.FeeRegisterDatePreset
+import com.example.ui.designsystem.FloatingBottomBarOverlayBox
 import com.example.ui.designsystem.GlassBackdropCanvas
-import com.example.ui.designsystem.GlassBottomBar
 import com.example.ui.designsystem.LoadingState
+import com.example.ui.designsystem.LocalEnforceStatusBarTopInsetsInGlassTopBar
+import com.example.ui.designsystem.LocalInEdgeToEdgeShell
+import com.example.ui.designsystem.LocalStatusBarTopInsetConsumed
 
 internal class WorkspaceNavState(
     val navController: NavHostController,
@@ -361,18 +365,14 @@ internal fun OrganisationWorkspace(
 
     // Loading state while org + own member profile initialize
     if (!uiState.isInitialized && uiState.currentMember == null) {
-        Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { pad ->
-            GlassBackdropCanvas(
+        GlassBackdropCanvas(modifier = Modifier.fillMaxSize()) {
+            LoadingState(
+                itemCount = 4,
+                message = "Opening organisation…",
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(pad)
-            ) {
-                LoadingState(
-                    itemCount = 4,
-                    message = "Opening organisation…",
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+            )
         }
         return
     }
@@ -383,21 +383,17 @@ internal fun OrganisationWorkspace(
             controller = viewModel.feedbackController,
             isHindi = uiState.phase10HindiLabels
         ) {
-            Scaffold(
-                contentWindowInsets = WindowInsets.safeDrawing
-            ) { pad ->
-                TeacherProfileOnboardingScreen(
-                    orgName = uiState.activeOrg?.name.orEmpty(),
-                    member = uiState.currentMember!!,
-                    availableClasses = uiState.schoolClasses.map { it.name }.distinct(),
-                    availableSubjects = uiState.subjects.map { it.name }.distinct(),
-                    onSaveProfile = { name, mobile, photo, subjects, classes ->
-                        viewModel.completeTeacherProfile(name, mobile, photo, subjects, classes)
-                    },
-                    onSwitchOrg = { onSwitchOrganisation(null) },
-                    modifier = Modifier.padding(pad)
-                )
-            }
+            TeacherProfileOnboardingScreen(
+                orgName = uiState.activeOrg?.name.orEmpty(),
+                member = uiState.currentMember!!,
+                availableClasses = uiState.schoolClasses.map { it.name }.distinct(),
+                availableSubjects = uiState.subjects.map { it.name }.distinct(),
+                onSaveProfile = { name, mobile, photo, subjects, classes ->
+                    viewModel.completeTeacherProfile(name, mobile, photo, subjects, classes)
+                },
+                onSwitchOrg = { onSwitchOrganisation(null) },
+                modifier = Modifier.fillMaxSize()
+            )
         }
         return
     }
@@ -436,37 +432,26 @@ internal fun OrganisationWorkspace(
         CompositionLocalProvider(
             LocalOnFinishedPdfPreviewClosed provides { finishedOk ->
                 viewModel.onFinishedPdfPreviewClosed(workspaceActivity, finishedOk)
-            }
+            },
+            LocalEnforceStatusBarTopInsetsInGlassTopBar provides true,
+            LocalInEdgeToEdgeShell provides true
         ) {
-            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val useRail = maxWidth >= 600.dp
+            GlassBackdropCanvas(modifier = Modifier.fillMaxSize()) {
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    val useRail = maxWidth >= 600.dp
+                    val showSchoolSwitcher = !isSubScreen && currentRoute != AppRoutes.ROUTE_DASHBOARD
 
-                Scaffold(
-                    contentWindowInsets = WindowInsets.safeDrawing,
-                    bottomBar = {
-                        if (!useRail && !isSubScreen) {
-                            GlassBottomBar(
-                                items = navItems,
-                                selectedId = activeSection.route,
-                                onSelect = { item -> navState.navigateTopLevel(item.id, uiState) },
-                                applyNavigationBarInsets = true,
-                                floating = true,
-                                isHindi = uiState.phase10HindiLabels
-                            )
-                        }
-                    }
-                ) { innerPadding ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(innerPadding)
-                    ) {
+                    Row(modifier = Modifier.fillMaxSize()) {
                         if (useRail && !isSubScreen) {
                             NavigationRail(
                                 containerColor = com.example.ui.theme.AppTheme.colors.solidSurface,
                                 modifier = Modifier
                                     .fillMaxHeight()
-                                    .windowInsetsPadding(WindowInsets.navigationBars)
+                                    .windowInsetsPadding(
+                                        WindowInsets.safeDrawing.only(
+                                            WindowInsetsSides.Vertical + WindowInsetsSides.Start
+                                        )
+                                    )
                             ) {
                                 navItems.forEach { item ->
                                     val selected = activeSection.route == item.id
@@ -495,36 +480,57 @@ internal fun OrganisationWorkspace(
                             }
                         }
 
-                        Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                            if (!isSubScreen && currentRoute != AppRoutes.ROUTE_DASHBOARD) {
-                                SchoolSwitcherBar(
-                                    uiState = uiState,
-                                    onSelectSchool = viewModel::selectSchool,
-                                    onManageSchools = { navState.openSchoolsScreen(uiState) },
-                                    onSwitchOrganisation = { onSwitchOrganisation(null) },
-                                    onSyncStatusClick = { navState.showSyncDetailDialog = true },
-                                    onOpenConflictLog = { navState.showConflictHistoryDialog = true },
-                                    onDismissConflicts = viewModel::dismissConflictBanner
-                                )
-                            }
+                        FloatingBottomBarOverlayBox(
+                            items = navItems,
+                            selectedId = activeSection.route,
+                            onSelect = { item -> navState.navigateTopLevel(item.id, uiState) },
+                            showBottomBar = !useRail && !isSubScreen,
+                            floating = true,
+                            applyNavigationBarInsets = true,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        ) {
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                if (showSchoolSwitcher) {
+                                    SchoolSwitcherBar(
+                                        uiState = uiState,
+                                        onSelectSchool = viewModel::selectSchool,
+                                        onManageSchools = { navState.openSchoolsScreen(uiState) },
+                                        onSwitchOrganisation = { onSwitchOrganisation(null) },
+                                        onSyncStatusClick = { navState.showSyncDetailDialog = true },
+                                        onOpenConflictLog = { navState.showConflictHistoryDialog = true },
+                                        onDismissConflicts = viewModel::dismissConflictBanner,
+                                        applyStatusBarInsets = true
+                                    )
+                                }
 
-                            Box(modifier = Modifier.weight(1f)) {
-                                WorkspaceNavHost(
-                                    viewModel = viewModel,
-                                    navState = navState,
-                                    uiStateState = uiStateState,
-                                    homePdfStateState = homePdfStateState,
-                                    workspaceAdsUiStateState = workspaceAdsUiStateState,
-                                    workspaceBillingStateState = workspaceBillingStateState,
-                                    dismissedLapsedNoticeMarkerState = dismissedLapsedNoticeMarkerState,
-                                    workspaceActivity = workspaceActivity,
-                                    appScope = appScope,
-                                    localMigrationSummary = localMigrationSummary,
-                                    onSwitchOrganisation = onSwitchOrganisation,
-                                    onSignOut = onSignOut,
-                                    onOpenLegalDoc = onOpenLegalDoc,
-                                    onDeleteAccountClick = onDeleteAccountClick
-                                )
+                                CompositionLocalProvider(
+                                    LocalStatusBarTopInsetConsumed provides showSchoolSwitcher
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxWidth()
+                                    ) {
+                                        WorkspaceNavHost(
+                                            viewModel = viewModel,
+                                            navState = navState,
+                                            uiStateState = uiStateState,
+                                            homePdfStateState = homePdfStateState,
+                                            workspaceAdsUiStateState = workspaceAdsUiStateState,
+                                            workspaceBillingStateState = workspaceBillingStateState,
+                                            dismissedLapsedNoticeMarkerState = dismissedLapsedNoticeMarkerState,
+                                            workspaceActivity = workspaceActivity,
+                                            appScope = appScope,
+                                            localMigrationSummary = localMigrationSummary,
+                                            onSwitchOrganisation = onSwitchOrganisation,
+                                            onSignOut = onSignOut,
+                                            onOpenLegalDoc = onOpenLegalDoc,
+                                            onDeleteAccountClick = onDeleteAccountClick
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

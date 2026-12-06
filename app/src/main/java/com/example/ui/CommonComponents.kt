@@ -12,12 +12,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -81,6 +88,7 @@ fun SchoolSwitcherBar(
     onSyncStatusClick: () -> Unit = {},
     onOpenConflictLog: () -> Unit = {},
     onDismissConflicts: () -> Unit = {},
+    applyStatusBarInsets: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -101,7 +109,21 @@ fun SchoolSwitcherBar(
         intensity = GlassIntensity.Prominent,
         modifier = modifier.fillMaxWidth()
     ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (applyStatusBarInsets) {
+                        Modifier.windowInsetsPadding(
+                            WindowInsets.statusBars
+                                .union(WindowInsets.displayCutout)
+                                .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
+        ) {
             val isTight = AdaptiveLayoutRules.isTightLayout(maxWidth, fontScale)
 
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -191,6 +213,7 @@ fun SchoolSwitcherBar(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(radii.md))
                                 .minimumInteractiveComponentSize()
                                 .clickable(enabled = switchableSchools.size > 1 || canManageSchools) { expanded = true }
                                 .testTag("top_school_switcher")

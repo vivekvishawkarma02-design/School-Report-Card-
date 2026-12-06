@@ -15,13 +15,21 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -142,9 +150,15 @@ fun MembersScreen(
         }
     }
 
-    val fontScale = LocalDensity.current.fontScale
+    val density = LocalDensity.current
+    val fontScale = density.fontScale
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
+    val floatingClearance = com.example.ui.designsystem.LocalFloatingBottomBarClearance.current
+    val navBottomInset = with(density) {
+        WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).getBottom(this).toDp()
+    }
+    val bottomClearance = maxOf(floatingClearance, navBottomInset)
 
     GlassBackdropCanvas(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -154,7 +168,15 @@ fun MembersScreen(
                 intensity = GlassIntensity.Prominent,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(
+                            WindowInsets.statusBars
+                                .union(WindowInsets.displayCutout)
+                                .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                        )
+                ) {
                     val isTight = AdaptiveLayoutRules.isTightLayout(maxWidth, fontScale)
                     val orgCode = uiState.activeOrg?.code.orEmpty()
                     Column {
@@ -258,7 +280,12 @@ fun MembersScreen(
                     } else {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(spacing.lg),
+                            contentPadding = PaddingValues(
+                                start = spacing.lg,
+                                top = spacing.lg,
+                                end = spacing.lg,
+                                bottom = spacing.lg + bottomClearance
+                            ),
                             verticalArrangement = Arrangement.spacedBy(spacing.md)
                         ) {
                             itemsIndexed(uiState.orgMembers, key = { _, it -> it.uid }) { idx, member ->
@@ -305,7 +332,12 @@ fun MembersScreen(
                     } else {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(spacing.lg),
+                            contentPadding = PaddingValues(
+                                start = spacing.lg,
+                                top = spacing.lg,
+                                end = spacing.lg,
+                                bottom = spacing.lg + bottomClearance
+                            ),
                             verticalArrangement = Arrangement.spacedBy(spacing.md)
                         ) {
                             itemsIndexed(pendingOnly, key = { _, it -> it.uid }) { idx, req ->
@@ -325,7 +357,12 @@ fun MembersScreen(
                     // SAVED CUSTOM ROLES
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(spacing.lg),
+                        contentPadding = PaddingValues(
+                            start = spacing.lg,
+                            top = spacing.lg,
+                            end = spacing.lg,
+                            bottom = spacing.lg + bottomClearance
+                        ),
                         verticalArrangement = Arrangement.spacedBy(spacing.md)
                     ) {
                         item {
@@ -352,7 +389,12 @@ fun MembersScreen(
                     // ONE-TIME INVITE CODES
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(spacing.lg),
+                        contentPadding = PaddingValues(
+                            start = spacing.lg,
+                            top = spacing.lg,
+                            end = spacing.lg,
+                            bottom = spacing.lg + bottomClearance
+                        ),
                         verticalArrangement = Arrangement.spacedBy(spacing.md)
                     ) {
                         if (isAdmin) {
@@ -408,7 +450,12 @@ fun MembersScreen(
                     } else {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(spacing.lg),
+                            contentPadding = PaddingValues(
+                                start = spacing.lg,
+                                top = spacing.lg,
+                                end = spacing.lg,
+                                bottom = spacing.lg + bottomClearance
+                            ),
                             verticalArrangement = Arrangement.spacedBy(spacing.sm)
                         ) {
                             itemsIndexed(uiState.auditLogs, key = { _, it -> it.id }) { idx, log ->

@@ -519,6 +519,7 @@ private fun FirstTimeGuideStepRow(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 50.dp)
+            .clip(RoundedCornerShape(radii.md))
             .clickable(enabled = step.canOpen, onClick = onClick)
             .testTag("guide_step_${step.id.name.lowercase()}")
     ) {
@@ -729,6 +730,7 @@ fun OwnerAdminTodaySection(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 48.dp)
+                                    .clip(RoundedCornerShape(radii.md))
                                     .minimumInteractiveComponentSize()
                                     .clickable { onOpenStudentAttendance(sch.schoolDocId, dateIso) }
                                     .testTag("today_attendance_school_${sch.schoolDocId}")
@@ -805,6 +807,7 @@ fun OwnerAdminTodaySection(
                                         border = BorderStroke(1.dp, AbsentAmber.copy(alpha = 0.5f)),
                                         modifier = Modifier
                                             .heightIn(min = 48.dp)
+                                            .clip(RoundedCornerShape(radii.md))
                                             .minimumInteractiveComponentSize()
                                             .clickable { onTakeAttendanceForSection(sec) }
                                             .testTag("missing_att_${sec.className}_${sec.section}")
@@ -1053,6 +1056,7 @@ private fun TodayMetricTile(
         border = BorderStroke(1.dp, resolvedBorder),
         modifier = modifier
             .heightIn(min = 104.dp)
+            .clip(RoundedCornerShape(radii.lg))
             .minimumInteractiveComponentSize()
             .clickable(onClick = onClick)
     ) {

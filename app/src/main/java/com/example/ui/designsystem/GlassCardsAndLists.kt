@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -58,6 +59,7 @@ fun GlassCard(
     val interactiveModifier = if (onClick != null) {
         Modifier
             .heightIn(min = 48.dp)
+            .clip(shape)
             .calmPressFeedback(interactionSource = interactionSource, enabled = enabled)
             .clickable(
                 interactionSource = interactionSource,
@@ -73,6 +75,7 @@ fun GlassCard(
     GlassSurface(
         modifier = modifier
             .fillMaxWidth()
+            .clip(shape)
             .then(interactiveModifier),
         shape = shape,
         intensity = intensity,
@@ -112,8 +115,10 @@ fun GlassListItem(
     val radii = AppTheme.radii
     val interactionSource = remember { MutableInteractionSource() }
 
+    val itemShape = RoundedCornerShape(radii.md)
     val clickModifier = if (onClick != null) {
         Modifier
+            .clip(itemShape)
             .calmPressFeedback(interactionSource = interactionSource, enabled = enabled)
             .clickable(
                 interactionSource = interactionSource,
@@ -130,8 +135,9 @@ fun GlassListItem(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
+            .clip(itemShape)
             .then(clickModifier),
-        shape = RoundedCornerShape(radii.md),
+        shape = itemShape,
         intensity = GlassIntensity.Subtle
     ) {
         Row(

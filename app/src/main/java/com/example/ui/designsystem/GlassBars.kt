@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -48,9 +49,12 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
@@ -59,6 +63,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -70,13 +75,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.ui.feedback.LocalFeedbackController
@@ -99,6 +108,24 @@ val LocalFloatingBottomBarClearance = staticCompositionLocalOf { 0.dp }
  * Optional deterministic override for soft-keyboard (IME) visibility in unit/Robolectric tests.
  */
 val LocalImeVisibleOverride = staticCompositionLocalOf<Boolean?> { null }
+
+/**
+ * True when an ancestor top header (such as [SchoolSwitcherBar]) has already padded for status bar
+ * and display cutout insets, preventing child [GlassTopBar]s from double-padding.
+ */
+val LocalStatusBarTopInsetConsumed = compositionLocalOf { false }
+
+/**
+ * True inside the edge-to-edge shell so sub-screen [GlassTopBar]s extend into the status bar
+ * even if a screen calls `GlassTopBar(applyStatusBarInsets = false)`.
+ */
+val LocalEnforceStatusBarTopInsetsInGlassTopBar = compositionLocalOf { false }
+
+/**
+ * True inside the main edge-to-edge workspace shell so shared bottom bars/overlays pad cleanly for
+ * system navigation bars when no floating bottom bar is present.
+ */
+val LocalInEdgeToEdgeShell = compositionLocalOf { false }
 
 /**
  * Shared dimension and timing constants for the floating [GlassBottomBar] (Task N6F-2).
@@ -139,7 +166,19 @@ fun FloatingBottomBarOverlayBox(
         ?: LocalImeVisibleOverride.current
         ?: (imeBottomPx > 0)
     val barVisible = showBottomBar && items.isNotEmpty() && !imeVisible
-    val clearance = if (barVisible) GlassBottomBarDefaults.FloatingTotalReservedSpace else 0.dp
+    val bottomSafeInsets = WindowInsets.navigationBars
+        .only(WindowInsetsSides.Bottom)
+        .union(WindowInsets.systemGestures.only(WindowInsetsSides.Bottom))
+    val bottomInsetDp = if (applyNavigationBarInsets) {
+        with(density) { bottomSafeInsets.getBottom(this).toDp() }
+    } else {
+        0.dp
+    }
+    val clearance = if (barVisible) {
+        GlassBottomBarDefaults.FloatingTotalReservedSpace + bottomInsetDp
+    } else {
+        0.dp
+    }
 
     CompositionLocalProvider(LocalFloatingBottomBarClearance provides clearance) {
         Box(modifier = modifier.fillMaxSize()) {
@@ -188,15 +227,28 @@ fun GlassTopBar(
     val spacing = AppTheme.spacing
     val colors = AppTheme.colors
     val fontScale = LocalDensity.current.fontScale
+    val shouldApplyTopInsets = (applyStatusBarInsets || LocalEnforceStatusBarTopInsetsInGlassTopBar.current) &&
+        !LocalStatusBarTopInsetConsumed.current
+    val topBarInsetsModifier = if (shouldApplyTopInsets) {
+        Modifier.windowInsetsPadding(
+            WindowInsets.statusBars
+                .union(WindowInsets.displayCutout)
+                .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+        )
+    } else {
+        Modifier
+    }
 
     GlassSurface(
         shape = RectangleShape,
         intensity = GlassIntensity.Prominent,
-        modifier = modifier
-            .fillMaxWidth()
-            .then(if (applyStatusBarInsets) Modifier.windowInsetsPadding(WindowInsets.statusBars) else Modifier)
+        modifier = modifier.fillMaxWidth()
     ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(topBarInsetsModifier)
+        ) {
             val isTight = AdaptiveLayoutRules.isTightLayout(maxWidth, fontScale)
             val stackAdaptiveActions = adaptiveActions.isNotEmpty() && isTight
 
@@ -365,15 +417,10 @@ fun GlassBottomBar(
     }
 
     val selectedIndex = items.indexOfFirst { it.id == selectedId }.coerceAtLeast(0)
-    val bottomSafeInsets = WindowInsets.navigationBars.union(
-        WindowInsets.systemGestures.only(WindowInsetsSides.Bottom)
-    )
+    val bottomSafeInsets = WindowInsets.navigationBars
+        .only(WindowInsetsSides.Bottom)
+        .union(WindowInsets.systemGestures.only(WindowInsetsSides.Bottom))
     val screenWidthDp = LocalConfiguration.current.screenWidthDp.dp
-    val horizontalMargin = when {
-        !floating -> 0.dp
-        screenWidthDp < 360.dp -> GlassBottomBarDefaults.FloatingHorizontalMarginCompact
-        else -> GlassBottomBarDefaults.FloatingHorizontalMarginRegular
-    }
     val bottomMargin = if (floating) GlassBottomBarDefaults.FloatingBottomMargin else 0.dp
     val topMargin = if (floating) GlassBottomBarDefaults.FloatingTopMargin else 0.dp
 
@@ -390,6 +437,18 @@ fun GlassBottomBar(
         else -> 2.dp
     }
 
+    var measuredContainerWidthPx by remember { mutableIntStateOf(0) }
+    val containerWidthDp = if (measuredContainerWidthPx > 0) {
+        with(density) { measuredContainerWidthPx.toDp() }
+    } else {
+        screenWidthDp
+    }
+    val resolvedHorizontalMargin = when {
+        !floating -> 0.dp
+        containerWidthDp < 360.dp -> GlassBottomBarDefaults.FloatingHorizontalMarginCompact
+        else -> GlassBottomBarDefaults.FloatingHorizontalMarginRegular
+    }
+
     GlassSurface(
         shape = barShape,
         intensity = GlassIntensity.Prominent,
@@ -400,13 +459,18 @@ fun GlassBottomBar(
         ),
         modifier = Modifier
             .fillMaxWidth()
+            .onSizeChanged { size ->
+                if (size.width != measuredContainerWidthPx) {
+                    measuredContainerWidthPx = size.width
+                }
+            }
             .then(
                 if (applyNavigationBarInsets) Modifier.windowInsetsPadding(bottomSafeInsets)
                 else Modifier
             )
             .padding(
-                start = horizontalMargin,
-                end = horizontalMargin,
+                start = resolvedHorizontalMargin,
+                end = resolvedHorizontalMargin,
                 top = topMargin,
                 bottom = bottomMargin
             )
@@ -423,15 +487,55 @@ fun GlassBottomBar(
             }
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val isTightMultiTab = items.size >= 5 && (maxWidth < 340.dp || fontScale >= 1.25f)
-            val rowHorizontalPad = if (isTightMultiTab) 4.dp else spacing.sm
-            val itemGap = if (isTightMultiTab) 2.dp else spacing.xs
-            val itemHorizontalPad = if (isTightMultiTab) 1.dp else spacing.xs
+            val isCompactTabs = items.size >= 5
+            val isTightMultiTab = isCompactTabs && (maxWidth < 340.dp || fontScale >= 1.25f)
+            val rowHorizontalPad = if (isCompactTabs) 4.dp else spacing.sm
+            val itemGap = if (isCompactTabs) 2.dp else spacing.xs
+            val itemHorizontalPad = when {
+                isTightMultiTab -> 1.dp
+                isCompactTabs -> 2.dp
+                else -> spacing.xs
+            }
 
             val innerWidth = (maxWidth - rowHorizontalPad * 2).coerceAtLeast(0.dp)
             val totalGapWidth = itemGap * (items.size - 1).coerceAtLeast(0)
             val slotWidth = ((innerWidth - totalGapWidth) / items.size.coerceAtLeast(1)).coerceAtLeast(0.dp)
-            val indicatorWidth = (slotWidth - if (isTightMultiTab) 4.dp else 8.dp).coerceIn(32.dp, 68.dp)
+            val indicatorWidth = (slotWidth - if (isCompactTabs) 4.dp else 8.dp).coerceIn(32.dp, 68.dp)
+
+            val textMeasurer = rememberTextMeasurer()
+            val baseLabelStyle = MaterialTheme.typography.labelSmall
+            val availableLabelWidthPx = with(density) {
+                (slotWidth - itemHorizontalPad * 2).coerceAtLeast(0.dp).toPx()
+            }.toInt() - 2
+            val uniformLabelFontSizeSp = remember(items, availableLabelWidthPx, fontScale, baseLabelStyle) {
+                if (availableLabelWidthPx <= 0) {
+                    10.5f
+                } else {
+                    val candidates = listOf(11.0f, 10.5f, 10.0f, 9.5f, 9.0f, 8.5f, 8.0f, 7.5f, 7.0f, 6.5f, 6.0f, 5.5f)
+                    candidates.firstOrNull { spCandidate ->
+                        items.all { item ->
+                            val measured = textMeasurer.measure(
+                                text = item.label,
+                                style = baseLabelStyle.copy(
+                                    fontSize = spCandidate.sp,
+                                    lineHeight = (spCandidate + 2f).sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 0.sp
+                                ),
+                                softWrap = false,
+                                maxLines = 1,
+                                constraints = Constraints(
+                                    minWidth = availableLabelWidthPx,
+                                    maxWidth = availableLabelWidthPx
+                                )
+                            )
+                            !measured.didOverflowWidth &&
+                                !measured.isLineEllipsized(0) &&
+                                measured.getLineRight(0) <= availableLabelWidthPx.toFloat()
+                        }
+                    } ?: 5.5f
+                }
+            }
 
             val visualSlotIndex = if (layoutDirection == LayoutDirection.Rtl) {
                 (items.lastIndex - selectedIndex).coerceAtLeast(0)
@@ -520,12 +624,7 @@ fun GlassBottomBar(
                         val fullTitle = item.contentDescription.ifBlank { item.label }
                         val fullA11yDescription = "$fullTitle, $positionText$badgeAnnouncement"
 
-                        val labelFontSizeSp = when {
-                            fontScale >= 1.4f && items.size >= 5 -> 8.5f / (fontScale / 1.3f)
-                            isTightMultiTab && fontScale >= 1.25f -> 9.0f
-                            isTightMultiTab -> 10.0f
-                            else -> 11.0f
-                        }
+                        val labelFontSizeSp = uniformLabelFontSizeSp
 
                         Column(
                             modifier = Modifier
@@ -557,7 +656,7 @@ fun GlassBottomBar(
                             Box(
                                 modifier = Modifier
                                     .height(32.dp)
-                                    .padding(horizontal = if (isTightMultiTab) 2.dp else spacing.xs),
+                                    .padding(horizontal = if (isCompactTabs) 2.dp else spacing.xs),
                                 contentAlignment = Alignment.Center
                             ) {
                                 BadgedBox(
@@ -584,15 +683,18 @@ fun GlassBottomBar(
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = item.label,
-                                style = MaterialTheme.typography.labelSmall.copy(
+                                style = baseLabelStyle.copy(
                                     fontSize = TextUnit(labelFontSizeSp, TextUnitType.Sp),
-                                    lineHeight = TextUnit(labelFontSizeSp + 2f, TextUnitType.Sp)
+                                    lineHeight = TextUnit(labelFontSizeSp + 2f, TextUnitType.Sp),
+                                    letterSpacing = 0.sp
                                 ),
                                 fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
                                 color = if (selected) colors.primaryAccent else colors.textSecondary,
+                                textAlign = TextAlign.Center,
                                 maxLines = 1,
                                 softWrap = false,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
                     }

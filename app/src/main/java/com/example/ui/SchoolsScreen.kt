@@ -15,13 +15,21 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,6 +61,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -121,6 +130,20 @@ fun SchoolsScreen(
 
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
+    val density = LocalDensity.current
+    val bannerEligibility = adsUiState.bannerEligibility(com.example.domain.AdScreenSurface.SCHOOL_CHOOSER)
+    val bannerRendered = !anyDataEntryDialogOpen &&
+        bannerEligibility.allowed &&
+        com.example.domain.AdUnitIdsConfig.isValidAdUnitId(adsUiState.unitIds.bannerId)
+    val navBottomInset = with(density) {
+        WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).getBottom(this).toDp()
+    }
+    val floatingClearance = com.example.ui.designsystem.LocalFloatingBottomBarClearance.current
+    val bottomClearance = if (bannerRendered) {
+        0.dp
+    } else {
+        maxOf(floatingClearance, navBottomInset)
+    }
 
     GlassBackdropCanvas(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -138,6 +161,11 @@ fun SchoolsScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .windowInsetsPadding(
+                                    WindowInsets.statusBars
+                                        .union(WindowInsets.displayCutout)
+                                        .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                                )
                                 .padding(horizontal = spacing.sm, vertical = spacing.sm),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(spacing.xs)
@@ -194,7 +222,12 @@ fun SchoolsScreen(
                     } else {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = spacing.lg, end = spacing.lg, top = spacing.md, bottom = 92.dp),
+                            contentPadding = PaddingValues(
+                                start = spacing.lg,
+                                end = spacing.lg,
+                                top = spacing.md,
+                                bottom = 92.dp + bottomClearance
+                            ),
                             verticalArrangement = Arrangement.spacedBy(spacing.md)
                         ) {
                             itemsIndexed(uiState.schools, key = { _, it -> it.id }) { idx, school ->
@@ -237,7 +270,6 @@ fun SchoolsScreen(
                 }
 
                 if (canEditSchools) {
-                    val floatingClearance = com.example.ui.designsystem.LocalFloatingBottomBarClearance.current
                     FloatingActionButton(
                         onClick = {
                             editingSchool = null
@@ -251,7 +283,7 @@ fun SchoolsScreen(
                                 start = spacing.lg,
                                 top = spacing.lg,
                                 end = spacing.lg,
-                                bottom = spacing.lg + floatingClearance
+                                bottom = spacing.lg + bottomClearance
                             )
                             .testTag("add_school_fab")
                     ) {
@@ -263,7 +295,7 @@ fun SchoolsScreen(
             // Phase 16A: Adaptive Banner strictly at bottom of School Chooser (below FAB, hidden during dialogs)
             if (!anyDataEntryDialogOpen) {
                 AdaptiveAdBannerSlot(
-                    eligibility = adsUiState.bannerEligibility(com.example.domain.AdScreenSurface.SCHOOL_CHOOSER),
+                    eligibility = bannerEligibility,
                     canRequestAds = adsUiState.canRequestAdsFromConsent,
                     bannerUnitId = adsUiState.unitIds.bannerId,
                     testTagPrefix = "school_chooser"

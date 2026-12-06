@@ -9,9 +9,13 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -93,8 +98,17 @@ fun AdaptiveAdBannerSlot(
     }
 
     val context = LocalContext.current
+    val density = LocalDensity.current
     val colors = AppTheme.colors
     val floatingClearance = com.example.ui.designsystem.LocalFloatingBottomBarClearance.current
+    val inEdgeToEdgeShell = com.example.ui.designsystem.LocalInEdgeToEdgeShell.current
+    val navBottomInset = with(density) {
+        WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).getBottom(this).toDp()
+    }
+    val bottomClearance = maxOf(
+        floatingClearance,
+        if (inEdgeToEdgeShell) navBottomInset else 0.dp
+    )
     val runtimeReady = remember(context, bannerUnitId) {
         AdMobController.isPlayServicesAvailable(context)
     }
@@ -103,7 +117,7 @@ fun AdaptiveAdBannerSlot(
         modifier = modifier
             .fillMaxWidth()
             .then(
-                if (floatingClearance > 0.dp) Modifier.padding(bottom = floatingClearance)
+                if (bottomClearance > 0.dp) Modifier.padding(bottom = bottomClearance)
                 else Modifier
             )
             .height(ADAPTIVE_BANNER_RESERVED_HEIGHT)

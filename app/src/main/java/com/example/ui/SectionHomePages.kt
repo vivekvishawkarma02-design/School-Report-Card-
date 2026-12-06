@@ -6,9 +6,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -29,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -108,7 +113,12 @@ fun SectionHomePage(
                 modifier = Modifier.testTag("section_top_bar_${section.id}")
             )
 
+            val density = LocalDensity.current
             val floatingClearance = com.example.ui.designsystem.LocalFloatingBottomBarClearance.current
+            val navBottomInset = with(density) {
+                WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).getBottom(this).toDp()
+            }
+            val bottomClearance = maxOf(floatingClearance, navBottomInset)
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
@@ -118,7 +128,7 @@ fun SectionHomePage(
                     start = spacing.lg,
                     top = spacing.md,
                     end = spacing.lg,
-                    bottom = spacing.xl + floatingClearance
+                    bottom = spacing.xl + bottomClearance
                 ),
                 verticalArrangement = Arrangement.spacedBy(spacing.md)
             ) {
@@ -322,13 +332,19 @@ fun MyExamDutiesScreen(
                 modifier = Modifier.testTag("my_exam_duties_top_bar")
             )
 
+            val density = LocalDensity.current
+            val navBottomInset = with(density) {
+                WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).getBottom(this).toDp()
+            }
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
                 contentPadding = PaddingValues(
-                    horizontal = spacing.lg,
-                    vertical = spacing.md
+                    start = spacing.lg,
+                    top = spacing.md,
+                    end = spacing.lg,
+                    bottom = spacing.xl + navBottomInset
                 ),
                 verticalArrangement = Arrangement.spacedBy(spacing.md)
             ) {

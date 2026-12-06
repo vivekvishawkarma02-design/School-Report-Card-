@@ -1131,10 +1131,10 @@ private fun StudentAttendanceRowCard(
     }
 
     GlassCard(
+        onClick = onOpenChooser,
+        enabled = canEdit,
         intensity = GlassIntensity.Regular,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = canEdit) { onOpenChooser() }
+        modifier = Modifier.fillMaxWidth()
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)

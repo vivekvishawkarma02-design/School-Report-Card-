@@ -13,12 +13,17 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -50,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -197,7 +203,8 @@ fun UnifiedStudentProfileScreen(
     onOpenReceiptPdf: ((com.example.domain.FeeReceiptRecord) -> Unit)? = null,
     onOpenCertificatePdf: ((com.example.domain.SchoolCertificateRecord) -> Unit)? = null,
     onEditStudentClick: ((StudentEntity, Boolean) -> Unit)? = null,
-    initialTab: StudentProfileTab? = null
+    initialTab: StudentProfileTab? = null,
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -249,87 +256,94 @@ fun UnifiedStudentProfileScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            GlassTopBar(
-                title = student?.name?.ifBlank {
-                    if (isHindi) "छात्र प्रोफाइल" else "Student Profile"
-                } ?: if (isHindi) "छात्र प्रोफाइल" else "Student Profile",
-                subtitle = student?.let {
-                    "Class ${it.className}-${it.section.ifBlank { "A" }} • Roll ${it.rollNo} • Adm ${it.admNo.ifBlank { "—" }}"
-                },
-                navigationIcon = Icons.AutoMirrored.Filled.ArrowBack,
-                navigationContentDescription = if (isHindi) "वापस जाएँ" else "Back",
-                onNavigationClick = onBack,
-                actions = {
-                    if (student != null && uiState.canEditStudentRegister) {
-                        IconButton(
-                            onClick = { triggerEditStudent(student, false) },
-                            modifier = Modifier
-                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                .testTag("profile_topbar_edit_student_btn")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = if (isHindi) "छात्र संपादित करें" else "Edit Student"
-                            )
+    GlassBackdropCanvas(
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("unified_student_profile_root")
+    ) {
+        Scaffold(
+            containerColor = Color.Transparent,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            topBar = {
+                GlassTopBar(
+                    title = student?.name?.ifBlank {
+                        if (isHindi) "छात्र प्रोफाइल" else "Student Profile"
+                    } ?: if (isHindi) "छात्र प्रोफाइल" else "Student Profile",
+                    subtitle = student?.let {
+                        "Class ${it.className}-${it.section.ifBlank { "A" }} • Roll ${it.rollNo} • Adm ${it.admNo.ifBlank { "—" }}"
+                    },
+                    navigationIcon = Icons.AutoMirrored.Filled.ArrowBack,
+                    navigationContentDescription = if (isHindi) "वापस जाएँ" else "Back",
+                    onNavigationClick = onBack,
+                    actions = {
+                        if (student != null && uiState.canEditStudentRegister) {
+                            IconButton(
+                                onClick = { triggerEditStudent(student, false) },
+                                modifier = Modifier
+                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                    .testTag("profile_topbar_edit_student_btn")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Edit,
+                                    contentDescription = if (isHindi) "छात्र संपादित करें" else "Edit Student"
+                                )
+                            }
                         }
                     }
-                }
-            )
-        }
-    ) { innerPadding ->
-        GlassBackdropCanvas(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .testTag("unified_student_profile_root")
-        ) {
-            if (student == null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    EmptyState(
-                        title = if (isHindi) "छात्र नहीं मिला" else "Student not found",
-                        message = if (isHindi) {
-                            "यह छात्र रिकॉर्ड उपलब्ध नहीं है या हटाया जा चुका है।"
-                        } else {
-                            "This student record could not be found in the current school/session."
-                        },
-                        icon = Icons.Default.Person,
-                        actionLabel = if (isHindi) "वापस जाएँ" else "Go Back",
-                        onAction = onBack,
-                        modifier = Modifier.testTag("student_profile_not_found_empty")
-                    )
-                }
-                return@GlassBackdropCanvas
+                )
             }
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+            ) {
+                if (student == null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        EmptyState(
+                            title = if (isHindi) "छात्र नहीं मिला" else "Student not found",
+                            message = if (isHindi) {
+                                "यह छात्र रिकॉर्ड उपलब्ध नहीं है या हटाया जा चुका है।"
+                            } else {
+                                "This student record could not be found in the current school/session."
+                            },
+                            icon = Icons.Default.Person,
+                            actionLabel = if (isHindi) "वापस जाएँ" else "Go Back",
+                            onAction = onBack,
+                            modifier = Modifier.testTag("student_profile_not_found_empty")
+                        )
+                    }
+                    return@Box
+                }
 
-            if (!uiState.canViewStudentProfile(student)) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    EmptyState(
-                        title = if (isHindi) "अनुमति नहीं है" else "No access to this student profile",
-                        message = if (isHindi) {
-                            "आपके पास इस छात्र की कक्षा या मॉड्यूल देखने की अनुमति नहीं है।"
-                        } else {
-                            "Your role does not have permission to view this student's profile."
-                        },
-                        icon = Icons.Default.WarningAmber,
-                        actionLabel = if (isHindi) "वापस जाएँ" else "Go Back",
-                        onAction = onBack,
-                        modifier = Modifier.testTag("student_profile_no_access_empty")
-                    )
+                if (!uiState.canViewStudentProfile(student)) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        EmptyState(
+                            title = if (isHindi) "अनुमति नहीं है" else "No access to this student profile",
+                            message = if (isHindi) {
+                                "आपके पास इस छात्र की कक्षा या मॉड्यूल देखने की अनुमति नहीं है।"
+                            } else {
+                                "Your role does not have permission to view this student's profile."
+                            },
+                            icon = Icons.Default.WarningAmber,
+                            actionLabel = if (isHindi) "वापस जाएँ" else "Go Back",
+                            onAction = onBack,
+                            modifier = Modifier.testTag("student_profile_no_access_empty")
+                        )
+                    }
+                    return@Box
                 }
-                return@GlassBackdropCanvas
-            }
 
             val visibleTabs = remember(student, uiState) {
                 uiState.visibleStudentProfileTabs(student)
@@ -572,6 +586,7 @@ fun UnifiedStudentProfileScreen(
                     }
                 }
             }
+        }
         }
     }
 

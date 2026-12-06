@@ -1,11 +1,9 @@
 package com.example.ui
 
 import android.app.Application
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -145,13 +143,11 @@ fun SchoolReportCardApp() {
     var viewingLegalDoc by remember { mutableStateOf<LegalDocType?>(null) }
 
     if (viewingLegalDoc != null) {
-        Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { pad ->
-            PrivacyAndTermsScreen(
-                docType = viewingLegalDoc!!,
-                onBack = { viewingLegalDoc = null },
-                modifier = Modifier.padding(pad)
-            )
-        }
+        PrivacyAndTermsScreen(
+            docType = viewingLegalDoc!!,
+            onBack = { viewingLegalDoc = null },
+            modifier = Modifier.fillMaxSize()
+        )
         return
     }
 
@@ -167,32 +163,28 @@ fun SchoolReportCardApp() {
     var verificationRefreshTick by remember(user?.uid) { mutableStateOf(0) }
 
     if (user == null) {
-        Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { pad ->
-            AuthScreen(
-                isOnline = rootIsOnline,
-                onOpenLegalDoc = { viewingLegalDoc = it },
-                modifier = Modifier.padding(pad)
-            )
-        }
+        AuthScreen(
+            isOnline = rootIsOnline,
+            onOpenLegalDoc = { viewingLegalDoc = it },
+            modifier = Modifier.fillMaxSize()
+        )
     } else if (remember(user.uid, user.isEmailVerified, verificationRefreshTick) {
             GoogleAuthHelper.requiresEmailVerification(Firebase.auth.currentUser ?: user)
         }
     ) {
-        Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { pad ->
-            EmailVerificationGateScreen(
-                email = user.email.orEmpty(),
-                isOnline = rootIsOnline,
-                onVerified = { verificationRefreshTick++ },
-                onSignOutClick = {
-                    GoogleAuthHelper.signOutAndClearLocalCache(
-                        context = context,
-                        credentialManager = credentialManager,
-                        scope = scope
-                    )
-                },
-                modifier = Modifier.padding(pad)
-            )
-        }
+        EmailVerificationGateScreen(
+            email = user.email.orEmpty(),
+            isOnline = rootIsOnline,
+            onVerified = { verificationRefreshTick++ },
+            onSignOutClick = {
+                GoogleAuthHelper.signOutAndClearLocalCache(
+                    context = context,
+                    credentialManager = credentialManager,
+                    scope = scope
+                )
+            },
+            modifier = Modifier.fillMaxSize()
+        )
     } else {
         key(user.uid) {
             AuthenticatedSessionHost(
@@ -285,93 +277,93 @@ private fun AuthenticatedSessionHost(
         com.example.ui.feedback.AppFeedbackHost(
             controller = sessionFeedbackController
         ) {
-            Scaffold(
-                contentWindowInsets = WindowInsets.safeDrawing
-            ) { innerPadding ->
-            when (subScreen) {
-                OnboardingSubScreen.PICKER -> {
-                    OrgPickerAndOnboardingScreen(
-                        state = sessionState,
-                        userDisplayName = user.displayName ?: sessionState.userAccount?.name.orEmpty(),
-                        userEmail = user.email.orEmpty(),
-                        onSelectOrg = { orgId -> sessionViewModel.selectOrganisation(orgId) },
-                        onCreateOrgClick = {
-                            sessionViewModel.resetOrgCodeCheck()
-                            sessionViewModel.clearError()
-                            subScreen = OnboardingSubScreen.CREATE_ORG
-                        },
-                        onJoinOrgClick = {
-                            sessionViewModel.resetJoinLookup()
-                            sessionViewModel.clearError()
-                            subScreen = OnboardingSubScreen.JOIN_ORG
-                        },
-                        onRefresh = sessionViewModel::refreshMemberships,
-                        onCancelPendingRequest = sessionViewModel::cancelJoinRequest,
-                        onOpenLegalDoc = onOpenLegalDoc,
-                        onDeleteAccountClick = { showDeleteAccountDialog = true },
-                        onSignOutClick = ::performSignOut,
-                        adsUiState = sessionAdsUiState,
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+            CompositionLocalProvider(
+                com.example.ui.designsystem.LocalInEdgeToEdgeShell provides true
+            ) {
+                when (subScreen) {
+                    OnboardingSubScreen.PICKER -> {
+                        OrgPickerAndOnboardingScreen(
+                            state = sessionState,
+                            userDisplayName = user.displayName ?: sessionState.userAccount?.name.orEmpty(),
+                            userEmail = user.email.orEmpty(),
+                            onSelectOrg = { orgId -> sessionViewModel.selectOrganisation(orgId) },
+                            onCreateOrgClick = {
+                                sessionViewModel.resetOrgCodeCheck()
+                                sessionViewModel.clearError()
+                                subScreen = OnboardingSubScreen.CREATE_ORG
+                            },
+                            onJoinOrgClick = {
+                                sessionViewModel.resetJoinLookup()
+                                sessionViewModel.clearError()
+                                subScreen = OnboardingSubScreen.JOIN_ORG
+                            },
+                            onRefresh = sessionViewModel::refreshMemberships,
+                            onCancelPendingRequest = sessionViewModel::cancelJoinRequest,
+                            onOpenLegalDoc = onOpenLegalDoc,
+                            onDeleteAccountClick = { showDeleteAccountDialog = true },
+                            onSignOutClick = ::performSignOut,
+                            adsUiState = sessionAdsUiState,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
 
-                OnboardingSubScreen.CREATE_ORG -> {
-                    CreateOrganisationScreen(
-                        state = sessionState,
-                        defaultEmail = user.email.orEmpty(),
-                        onCheckCode = sessionViewModel::checkOrgCodeAvailability,
-                        onSubmit = { orgName, orgCode, contactMobile, contactEmail, schName, schAddr, schMob, schEmail, schLogo ->
-                            sessionViewModel.createOrganisation(
-                                orgName = orgName,
-                                rawCode = orgCode,
-                                contactMobile = contactMobile,
-                                contactEmail = contactEmail,
-                                firstSchoolName = schName,
-                                firstSchoolAddress = schAddr,
-                                firstSchoolMobile = schMob,
-                                firstSchoolEmail = schEmail,
-                                firstSchoolLogoBase64 = schLogo,
-                                onCreated = { subScreen = OnboardingSubScreen.PICKER }
-                            )
-                        },
-                        onBack = {
-                            sessionViewModel.resetOrgCodeCheck()
-                            subScreen = OnboardingSubScreen.PICKER
-                        },
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+                    OnboardingSubScreen.CREATE_ORG -> {
+                        CreateOrganisationScreen(
+                            state = sessionState,
+                            defaultEmail = user.email.orEmpty(),
+                            onCheckCode = sessionViewModel::checkOrgCodeAvailability,
+                            onSubmit = { orgName, orgCode, contactMobile, contactEmail, schName, schAddr, schMob, schEmail, schLogo ->
+                                sessionViewModel.createOrganisation(
+                                    orgName = orgName,
+                                    rawCode = orgCode,
+                                    contactMobile = contactMobile,
+                                    contactEmail = contactEmail,
+                                    firstSchoolName = schName,
+                                    firstSchoolAddress = schAddr,
+                                    firstSchoolMobile = schMob,
+                                    firstSchoolEmail = schEmail,
+                                    firstSchoolLogoBase64 = schLogo,
+                                    onCreated = { subScreen = OnboardingSubScreen.PICKER }
+                                )
+                            },
+                            onBack = {
+                                sessionViewModel.resetOrgCodeCheck()
+                                subScreen = OnboardingSubScreen.PICKER
+                            },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
 
-                OnboardingSubScreen.JOIN_ORG -> {
-                    JoinOrganisationScreen(
-                        state = sessionState,
-                        defaultDisplayName = user.displayName.orEmpty(),
-                        onLookupCode = sessionViewModel::lookupOrgCodeForJoin,
-                        onResetLookup = sessionViewModel::resetJoinLookup,
-                        onSubmitJoinRequest = { lookup, name, phone, msg ->
-                            sessionViewModel.submitJoinRequest(
-                                orgLookup = lookup,
-                                displayName = name,
-                                message = msg,
-                                requestedRole = com.example.domain.OrgRole.OTHER,
-                                phone = phone
-                            ) {
+                    OnboardingSubScreen.JOIN_ORG -> {
+                        JoinOrganisationScreen(
+                            state = sessionState,
+                            defaultDisplayName = user.displayName.orEmpty(),
+                            onLookupCode = sessionViewModel::lookupOrgCodeForJoin,
+                            onResetLookup = sessionViewModel::resetJoinLookup,
+                            onSubmitJoinRequest = { lookup, name, phone, msg ->
+                                sessionViewModel.submitJoinRequest(
+                                    orgLookup = lookup,
+                                    displayName = name,
+                                    message = msg,
+                                    requestedRole = com.example.domain.OrgRole.OTHER,
+                                    phone = phone
+                                ) {
+                                    subScreen = OnboardingSubScreen.PICKER
+                                }
+                            },
+                            onRedeemInviteCode = { orgCode, inviteCode ->
+                                sessionViewModel.redeemInviteCode(orgCode, inviteCode) {
+                                    subScreen = OnboardingSubScreen.PICKER
+                                }
+                            },
+                            onBack = {
+                                sessionViewModel.resetJoinLookup()
                                 subScreen = OnboardingSubScreen.PICKER
-                            }
-                        },
-                        onRedeemInviteCode = { orgCode, inviteCode ->
-                            sessionViewModel.redeemInviteCode(orgCode, inviteCode) {
-                                subScreen = OnboardingSubScreen.PICKER
-                            }
-                        },
-                        onBack = {
-                            sessionViewModel.resetJoinLookup()
-                            subScreen = OnboardingSubScreen.PICKER
-                        },
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                            },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 }
-            }
             }
         }
     } else {

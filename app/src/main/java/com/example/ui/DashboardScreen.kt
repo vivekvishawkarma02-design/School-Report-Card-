@@ -4,13 +4,26 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +34,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.data.StudentEntity
@@ -304,10 +319,44 @@ fun DashboardScreen(
         uiState.isFirstTimeGuideSkipped &&
         !legacyGuideSnapshot.firstTimeGuide.isAllDone
 
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val topConsumed = com.example.ui.designsystem.LocalStatusBarTopInsetConsumed.current
+    val topSafeInset = if (topConsumed) {
+        0.dp
+    } else {
+        with(density) {
+            WindowInsets.statusBars
+                .union(WindowInsets.displayCutout)
+                .only(WindowInsetsSides.Top)
+                .getTop(this)
+                .toDp()
+        }
+    }
+    val navBottomInset = with(density) {
+        WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).getBottom(this).toDp()
+    }
+    val floatingClearance = com.example.ui.designsystem.LocalFloatingBottomBarClearance.current
+    val effectiveBottomClearance = maxOf(floatingClearance, navBottomInset)
+    val cutoutPadding = WindowInsets.displayCutout
+        .only(WindowInsetsSides.Horizontal)
+        .asPaddingValues()
+    val pullRefreshState = rememberPullToRefreshState()
+
     GlassBackdropCanvas(modifier = modifier.fillMaxSize()) {
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = triggerRefresh,
+            state = pullRefreshState,
+            indicator = {
+                PullToRefreshDefaults.Indicator(
+                    state = pullRefreshState,
+                    isRefreshing = isRefreshing,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = topSafeInset)
+                )
+            },
             modifier = Modifier
                 .fillMaxSize()
                 .testTag("home_pull_to_refresh")
@@ -316,17 +365,16 @@ fun DashboardScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.TopCenter
             ) {
-                val floatingClearance = com.example.ui.designsystem.LocalFloatingBottomBarClearance.current
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 720.dp)
                         .testTag("home_daily_work_list"),
                     contentPadding = PaddingValues(
-                        start = 16.dp,
-                        top = 12.dp,
-                        end = 16.dp,
-                        bottom = 20.dp + floatingClearance
+                        start = 16.dp + cutoutPadding.calculateStartPadding(layoutDirection),
+                        top = 12.dp + topSafeInset,
+                        end = 16.dp + cutoutPadding.calculateEndPadding(layoutDirection),
+                        bottom = 20.dp + effectiveBottomClearance
                     ),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {

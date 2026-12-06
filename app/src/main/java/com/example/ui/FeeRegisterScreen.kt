@@ -11,10 +11,14 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -701,9 +705,9 @@ private fun FeeRegisterRowCard(
     val fontScale = LocalDensity.current.fontScale
 
     GlassCard(
+        onClick = onOpenReceiptPdf,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onOpenReceiptPdf)
             .testTag("fee_register_row_${rcp.receiptNumber}"),
         intensity = GlassIntensity.Regular,
         tintOverride = if (isCancelled) colors.negativeAmountContainer.copy(alpha = 0.35f) else null
@@ -939,7 +943,13 @@ private fun FeeRegisterFooterTotalsBar(
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
+    val density = LocalDensity.current
     val floatingClearance = com.example.ui.designsystem.LocalFloatingBottomBarClearance.current
+    val inEdgeToEdgeShell = com.example.ui.designsystem.LocalInEdgeToEdgeShell.current
+    val navBottomInset = with(density) {
+        WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).getBottom(this).toDp()
+    }
+    val bottomNavPadding = if (floatingClearance == 0.dp && inEdgeToEdgeShell) navBottomInset else 0.dp
     Surface(
         tonalElevation = 6.dp,
         shadowElevation = 8.dp,
@@ -955,7 +965,12 @@ private fun FeeRegisterFooterTotalsBar(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = spacing.lg, vertical = spacing.sm),
+                .padding(
+                    start = spacing.lg,
+                    top = spacing.sm,
+                    end = spacing.lg,
+                    bottom = spacing.sm + bottomNavPadding
+                ),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             FlowRow(

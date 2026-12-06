@@ -21,9 +21,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -398,6 +400,8 @@ fun StickyGlassActionBar(
     val radii = AppTheme.radii
     val glass = AppTheme.glass
     val floatingClearance = LocalFloatingBottomBarClearance.current
+    val inEdgeToEdgeShell = LocalInEdgeToEdgeShell.current
+    val needsNavBottomInset = floatingClearance == 0.dp && (applyNavigationBarInsets || inEdgeToEdgeShell)
 
     GlassSurface(
         shape = RoundedCornerShape(topStart = radii.lg, topEnd = radii.lg),
@@ -412,15 +416,18 @@ fun StickyGlassActionBar(
                 if (floatingClearance > 0.dp) Modifier.padding(bottom = floatingClearance)
                 else Modifier
             )
-            .then(
-                if (applyNavigationBarInsets) Modifier.windowInsetsPadding(WindowInsets.navigationBars)
-                else Modifier
-            )
             .testTag("sticky_glass_action_bar")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(
+                    if (needsNavBottomInset) {
+                        Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+                    } else {
+                        Modifier
+                    }
+                )
                 .padding(horizontal = spacing.lg, vertical = spacing.md),
             verticalArrangement = Arrangement.spacedBy(spacing.sm)
         ) {
