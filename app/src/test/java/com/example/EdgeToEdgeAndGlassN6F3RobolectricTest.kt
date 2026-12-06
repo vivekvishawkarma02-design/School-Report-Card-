@@ -541,11 +541,11 @@ class EdgeToEdgeAndGlassN6F3RobolectricTest {
         screenMode = "ACADEMICS"
         composeRule.waitForIdle()
         val switcherBounds = composeRule.onNodeWithTag("n6f3_switcher_bar").getUnclippedBoundsInRoot()
-        val switcherInnerBounds = composeRule.onNodeWithTag("switch_org_header_button").getUnclippedBoundsInRoot()
+        val switcherInnerBounds = composeRule.onNodeWithTag("top_school_switcher").getUnclippedBoundsInRoot()
         val sectionTopBarBounds = composeRule.onNodeWithTag("section_top_bar_academics").getUnclippedBoundsInRoot()
         assertEquals(0f, switcherBounds.top.value, 0.5f)
         assertTrue(
-            "Switch org row (${switcherInnerBounds.top}) must start below 36dp status bar",
+            "School switcher row (${switcherInnerBounds.top}) must start below 36dp status bar",
             switcherInnerBounds.top >= 35.5.dp
         )
         assertTrue(

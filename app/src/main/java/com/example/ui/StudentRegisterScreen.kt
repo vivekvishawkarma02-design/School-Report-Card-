@@ -512,27 +512,6 @@ fun StudentRegisterScreen(
         }
     }
 
-    // ONE adaptive banner at bottom of the single Student Register list (never during dialogs or open PDFs)
-    val allowStudentListBanner = !showAddEditDialog &&
-        deletingStudent == null &&
-        classChangeTarget == null &&
-        statusChangeTarget == null &&
-        siblingLinkTarget == null &&
-        historyTarget == null &&
-        pickupTarget == null &&
-        remarksTarget == null &&
-        idCardBatchSubjects == null &&
-        !pdfState.isGenerating &&
-        pdfState.generatedFile == null &&
-        pdfState.generatedZipFile == null
-    if (allowStudentListBanner) {
-        AdaptiveAdBannerSlot(
-            eligibility = adsUiState.bannerEligibility(AdScreenSurface.STUDENT_LIST),
-            canRequestAds = adsUiState.canRequestAdsFromConsent,
-            bannerUnitId = adsUiState.unitIds.bannerId,
-            testTagPrefix = "student_list"
-        )
-    }
     }
     }
 

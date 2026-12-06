@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.HowToReg
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -238,24 +239,28 @@ fun EnquiryScreen(
                 onNavigationClick = onBack,
                 backTestTag = "enquiry_back_button",
                 titleTestTag = "enquiry_header_title",
-                adaptiveActions = if (canEdit) {
-                    listOf(
-                        AdaptiveActionItem(
-                            id = "enquiry_settings",
-                            label = p10Label(isHindi, "सेटिंग", "Settings"),
-                            icon = Icons.Default.Settings,
-                            variant = GlassButtonVariant.Secondary,
-                            onClick = { showSettingsDialog = true },
-                            testTag = "enquiry_settings_button"
+                adaptiveActions = buildList {
+                    if (canEdit) {
+                        add(
+                            AdaptiveActionItem(
+                                id = "enquiry_settings",
+                                label = p10Label(isHindi, "सेटिंग", "Settings"),
+                                icon = Icons.Default.Settings,
+                                variant = GlassButtonVariant.Secondary,
+                                onClick = { showSettingsDialog = true },
+                                testTag = "enquiry_settings_button"
+                            )
                         )
-                    )
-                } else {
-                    emptyList()
-                },
-                actions = {
-                    BilingualLanguageToggleChip(
-                        isHindi = isHindi,
-                        onToggle = viewModel::toggleHindiLabels
+                    }
+                    add(
+                        AdaptiveActionItem(
+                            id = "enquiry_lang",
+                            label = standardLanguageToggleLabel(isHindi),
+                            icon = Icons.Default.Translate,
+                            variant = GlassButtonVariant.Secondary,
+                            onClick = viewModel::toggleHindiLabels,
+                            testTag = "phase10_lang_toggle_chip"
+                        )
                     )
                 }
             )

@@ -457,23 +457,6 @@ fun TimetableScreen(
                         }
                     }
                 }
-
-                val allowTimetableBannerNow = activeTab != TimetableTab.LEAVE_SUBS &&
-                    editingTarget == null &&
-                    !showAutoGenerateConfigDialog &&
-                    !autoGenProgress.isRunning &&
-                    autoGenResult == null &&
-                    pdfState.generatedFile == null &&
-                    pdfState.generatedZipFile == null &&
-                    !pdfState.isGenerating
-                if (allowTimetableBannerNow) {
-                    AdaptiveAdBannerSlot(
-                        eligibility = adsUiState.bannerEligibility(com.example.domain.AdScreenSurface.TIMETABLE_VIEW),
-                        canRequestAds = adsUiState.canRequestAdsFromConsent,
-                        bannerUnitId = adsUiState.unitIds.bannerId,
-                        testTagPrefix = "timetable_view"
-                    )
-                }
             }
         }
     }

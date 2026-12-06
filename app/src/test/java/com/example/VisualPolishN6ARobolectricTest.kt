@@ -275,7 +275,7 @@ class VisualPolishN6ARobolectricTest {
 
         val titleBounds = composeRule.onNodeWithTag("glass_top_bar_title").assertIsDisplayed().getUnclippedBoundsInRoot()
         val syncBounds = composeRule.onNodeWithTag("top_bar_sync_btn").assertIsDisplayed().getUnclippedBoundsInRoot()
-        val exportBounds = composeRule.onNodeWithTag("top_bar_export_btn").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val overflowBounds = composeRule.onNodeWithTag("top_bar_action_overflow_button").assertIsDisplayed().getUnclippedBoundsInRoot()
 
         assertTrue(
             "TopBar title must stay wide (>= 140dp) and never squeeze to 1 letter/line (w=${titleBounds.width})",
@@ -286,7 +286,12 @@ class VisualPolishN6ARobolectricTest {
             syncBounds.top >= titleBounds.bottom - 1.dp
         )
         assertTrue("Sync button fits <= 320dp", syncBounds.right <= 320.5.dp && syncBounds.height >= 47.5.dp)
-        assertTrue("Export button fits <= 320dp", exportBounds.right <= 320.5.dp && exportBounds.height >= 47.5.dp)
+        assertTrue("Overflow button fits <= 320dp and >= 48dp", overflowBounds.right <= 320.5.dp && overflowBounds.height >= 47.5.dp)
+        composeRule.onNodeWithTag("top_bar_action_overflow_button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("top_bar_export_btn").assertIsDisplayed()
+        composeRule.onNodeWithTag("top_bar_export_btn").performClick()
+        composeRule.waitForIdle()
 
         // Long-press on long title opens full text dialog
         composeRule.onNodeWithTag("n6a_long_title").performTouchInput { longClick() }

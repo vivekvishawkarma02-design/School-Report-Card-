@@ -410,7 +410,7 @@ class DeletionAndReadinessTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("today_hero_header_card").assertIsDisplayed()
-        composeRule.onNodeWithTag("today_sync_status_pill").assertIsDisplayed()
+        composeRule.onNodeWithTag("today_sync_status_pill").assertDoesNotExist()
         composeRule.onNodeWithTag("phase13_language_toggle").assertIsDisplayed()
         val langBounds = composeRule.onNodeWithTag("phase13_language_toggle").getUnclippedBoundsInRoot()
         assertTrue("Expected lang toggle width > 40.dp, got ${langBounds.width}", langBounds.width > 40.dp)

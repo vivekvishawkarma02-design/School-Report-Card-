@@ -251,8 +251,9 @@ class SchoolPlanUiTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("₹5,090 / year", substring = true).performScrollTo().assertIsDisplayed()
 
-        // All 5 Set C tier cards present and touch targets >= 48dp & <= 320dp
-        SchoolPlanTier.entries.forEach { tier ->
+        // Current plan (Aarambh) is NOT duplicated in the purchasable list; the 4 upgrade tiers appear with >= 48dp CTA & <= 320dp
+        composeRule.onNodeWithTag("set_c_plan_card_aarambh").assertDoesNotExist()
+        SchoolPlanTier.entries.filter { it != SchoolPlanTier.AARAMBH }.forEach { tier ->
             val card = composeRule.onNodeWithTag("set_c_plan_card_${tier.id}").performScrollTo().assertIsDisplayed()
             assertTrue("${tier.id} card fits 320dp", card.getUnclippedBoundsInRoot().right <= 320.5.dp)
             val cta = composeRule.onNodeWithTag("set_c_plan_cta_${tier.id}").performScrollTo().assertIsDisplayed()
@@ -341,13 +342,14 @@ class SchoolPlanUiTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithTag("home_plan_chip").assertIsDisplayed().performClick()
-        assertTrue(openedPlans)
+        // Home header no longer renders a plan chip; approaching-limit banner still shows and opens plans
+        composeRule.onNodeWithTag("home_plan_chip").assertDoesNotExist()
 
         composeRule.onNodeWithTag("home_daily_work_list")
             .performScrollToNode(hasTestTag("home_plan_limit_banner"))
         composeRule.onNodeWithTag("home_plan_limit_banner").assertIsDisplayed()
-        composeRule.onNodeWithTag("home_plan_limit_upgrade_btn").assertIsDisplayed()
+        composeRule.onNodeWithTag("home_plan_limit_upgrade_btn").assertIsDisplayed().performClick()
+        assertTrue(openedPlans)
     }
 
     @Test

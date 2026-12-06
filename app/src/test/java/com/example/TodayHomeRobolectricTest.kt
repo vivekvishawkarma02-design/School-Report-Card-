@@ -206,7 +206,7 @@ class TodayHomeRobolectricTest {
         println("PHASE13_OFFLINE_RENDER_BENCHMARK: Owner DashboardScreen offline first-frame=${"%.1f".format(firstFrameMs)} ms")
 
         composeRule.onNodeWithTag("today_hero_header_card").assertIsDisplayed()
-        composeRule.onNodeWithTag("today_sync_status_pill").assertIsDisplayed()
+        composeRule.onNodeWithTag("today_sync_status_pill").assertDoesNotExist()
         composeRule.onNodeWithTag("first_time_setup_guide_card").assertIsDisplayed()
         composeRule.onNodeWithTag("phase13_quick_actions_bar").assertIsDisplayed()
 

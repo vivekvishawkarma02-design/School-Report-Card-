@@ -631,16 +631,6 @@ internal fun SettingsDataBackupAccountGroupContent(
         planStatus = uiState.orgPlanStatus
     )
 
-    if (adsUiState.rewardedOfferStatus.visible) {
-        RewardedAdFreeCard(
-            offerStatus = adsUiState.rewardedOfferStatus,
-            isHindi = isHindi,
-            isRewardedLoading = adsUiState.isRewardedLoading,
-            onWatchConfirmed = { viewModel?.watchRewardedAdForAdFreeTime(activity) },
-            testTagPrefix = "settings_rewarded"
-        )
-    }
-
     GlassCard(
         modifier = Modifier
             .fillMaxWidth()

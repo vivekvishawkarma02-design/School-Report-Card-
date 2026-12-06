@@ -153,53 +153,16 @@ fun SchoolsScreen(
                     .fillMaxWidth()
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    GlassSurface(
-                        shape = RectangleShape,
-                        intensity = GlassIntensity.Prominent,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .windowInsetsPadding(
-                                    WindowInsets.statusBars
-                                        .union(WindowInsets.displayCutout)
-                                        .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-                                )
-                                .padding(horizontal = spacing.sm, vertical = spacing.sm),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(spacing.xs)
-                        ) {
-                            IconButton(
-                                onClick = onBack,
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .size(48.dp)
-                                    .testTag("schools_back_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Back",
-                                    tint = colors.primaryAccent
-                                )
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                AdaptiveTitleText(
-                                    text = "Schools & Classes",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = colors.primaryAccent,
-                                    maxLines = 2
-                                )
-                                Text(
-                                    text = "${uiState.activeSchools.size} active  •  ${uiState.schools.size} total school(s)",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.textSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
+                    com.example.ui.designsystem.GlassTopBar(
+                        title = p10Label(isHindi, "स्कूल व कक्षाएँ", "Schools & Classes"),
+                        subtitle = p10Label(
+                            isHindi,
+                            "${uiState.activeSchools.size} सक्रिय • कुल ${uiState.schools.size} स्कूल",
+                            "${uiState.activeSchools.size} active • ${uiState.schools.size} total school(s)"
+                        ),
+                        onNavigationClick = onBack,
+                        backTestTag = "schools_back_button"
+                    )
 
                     if (uiState.schools.isEmpty()) {
                         Box(modifier = Modifier.padding(spacing.lg)) {
@@ -252,19 +215,6 @@ fun SchoolsScreen(
                                     modifier = Modifier.calmEnterOnce(index = idx)
                                 )
                             }
-
-                            if (adsUiState.rewardedOfferStatus.visible) {
-                                item(key = "schools_rewarded_ad_free_card") {
-                                    RewardedAdFreeCard(
-                                        offerStatus = adsUiState.rewardedOfferStatus,
-                                        isHindi = isHindi,
-                                        isRewardedLoading = adsUiState.isRewardedLoading,
-                                        onWatchConfirmed = { viewModel.watchRewardedAdForAdFreeTime(activity) },
-                                        compact = true,
-                                        testTagPrefix = "school_chooser_rewarded"
-                                    )
-                                }
-                            }
                         }
                     }
                 }
@@ -290,16 +240,6 @@ fun SchoolsScreen(
                         Icon(Icons.Default.Add, contentDescription = "Add School")
                     }
                 }
-            }
-
-            // Phase 16A: Adaptive Banner strictly at bottom of School Chooser (below FAB, hidden during dialogs)
-            if (!anyDataEntryDialogOpen) {
-                AdaptiveAdBannerSlot(
-                    eligibility = bannerEligibility,
-                    canRequestAds = adsUiState.canRequestAdsFromConsent,
-                    bannerUnitId = adsUiState.unitIds.bannerId,
-                    testTagPrefix = "school_chooser"
-                )
             }
         }
     }

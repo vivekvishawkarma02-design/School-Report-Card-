@@ -54,7 +54,6 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -427,14 +426,6 @@ fun OrgPickerAndOnboardingScreen(
                 }
             }
             }
-
-            // Phase 16A: Adaptive Banner strictly at bottom of Organisation Chooser (never on Login, Create Org, or Join Org)
-            AdaptiveAdBannerSlot(
-                eligibility = bannerEligibility,
-                canRequestAds = adsUiState.canRequestAdsFromConsent,
-                bannerUnitId = adsUiState.unitIds.bannerId,
-                testTagPrefix = "org_chooser"
-            )
         }
     }
 }
@@ -1234,7 +1225,7 @@ fun JoinOrganisationScreen(
                                 }
                                 is JoinOrgLookupState.Searching -> {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                        com.example.ui.designsystem.LogoLoadingInline(size = 24.dp)
                                         Text("Looking up '${lookup.code}'…", style = MaterialTheme.typography.bodySmall, color = colors.textPrimary)
                                     }
                                 }

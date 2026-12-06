@@ -378,11 +378,12 @@ fun DashboardScreen(
                     ),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // 1. TOP BAR: School name (+ switcher ONLY if > 1 school), Today's date, sync & language
+                    // 1. UNIVERSAL HEADER: School logo + school name (+ switcher ONLY if > 1 school), date & language
                     item(key = "home_top_bar") {
                         HomeTopBarCard(
                             activeSchoolName = uiState.activeSchool.name,
                             activeSchoolId = uiState.activeSchool.id,
+                            activeSchoolLogoBase64 = uiState.activeSchool.logoBase64,
                             switchableSchools = switchableSchools,
                             dateIso = todayIso,
                             session = uiState.filter.session,

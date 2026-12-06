@@ -434,6 +434,7 @@ fun AdaptiveActionRow(
     modifier: Modifier = Modifier,
     collapseToOverflowWhenTight: Boolean = false,
     maxInlineWhenTight: Int = 1,
+    maxInlineVisible: Int = Int.MAX_VALUE,
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     testTagPrefix: String = "adaptive_action"
 ) {
@@ -444,10 +445,15 @@ fun AdaptiveActionRow(
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val isTight = AdaptiveLayoutRules.isTightLayout(maxWidth, fontScale)
+        val effectiveMaxInline = if (isTight) {
+            minOf(maxInlineWhenTight, maxInlineVisible)
+        } else {
+            maxInlineVisible
+        }
         val layoutMode = when {
-            !isTight -> AdaptiveActionLayoutMode.Inline
-            collapseToOverflowWhenTight && actions.size > maxInlineWhenTight ->
+            collapseToOverflowWhenTight && actions.size > effectiveMaxInline ->
                 AdaptiveActionLayoutMode.Overflow
+            !isTight -> AdaptiveActionLayoutMode.Inline
             else -> AdaptiveActionLayoutMode.Wrapped
         }
 
@@ -509,7 +515,7 @@ fun AdaptiveActionRow(
             }
 
             AdaptiveActionLayoutMode.Overflow -> {
-                val visibleActions = actions.take(maxInlineWhenTight.coerceAtLeast(0))
+                val visibleActions = actions.take(effectiveMaxInline.coerceAtLeast(0))
                 val overflowActions = actions.drop(visibleActions.size)
                 var overflowExpanded by remember { mutableStateOf(false) }
 
@@ -578,10 +584,12 @@ fun AdaptiveActionRow(
                                         overflowExpanded = false
                                         action.onClick()
                                     },
-                                    modifier = Modifier.then(
-                                        if (action.testTag != null) Modifier.testTag(action.testTag)
-                                        else Modifier.testTag("${testTagPrefix}_overflow_${action.id}")
-                                    )
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .then(
+                                            if (action.testTag != null) Modifier.testTag(action.testTag)
+                                            else Modifier.testTag("${testTagPrefix}_overflow_${action.id}")
+                                        )
                                 )
                             }
                         }

@@ -1,6 +1,7 @@
 package com.example
 
 import android.content.Intent
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.Window
 import android.view.WindowManager
@@ -11,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.toArgb
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -19,6 +21,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.cloud.OfflinePrefsStore
 import com.example.ui.SchoolReportCardApp
 import com.example.ui.theme.AppearancePrefsStore
+import com.example.ui.theme.GlassCanvasDark
+import com.example.ui.theme.GlassCanvasLight
 import com.example.ui.theme.LocalAppearanceController
 import com.example.ui.theme.SchoolAppTheme
 import com.example.ui.theme.SystemBarAppearancePolicy
@@ -41,6 +45,16 @@ fun applyWindowSecureFlag(window: Window?, isLocked: Boolean) {
     } else {
         window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
+}
+
+/**
+ * Replaces the cold-start `splash_background` window drawable with the solid opaque canvas color
+ * of the active theme so the launch icon never appears as a stray watermark behind app content.
+ */
+fun applyOpaqueWindowBackground(window: Window?, isDarkTheme: Boolean) {
+    if (window == null) return
+    val colorInt = (if (isDarkTheme) GlassCanvasDark else GlassCanvasLight).toArgb()
+    window.setBackgroundDrawable(ColorDrawable(colorInt))
 }
 
 class MainActivity : FragmentActivity() {
@@ -73,9 +87,11 @@ class MainActivity : FragmentActivity() {
         )
         applyWindowSecureFlag(window, initialAppLockController.uiState.value.isLocked)
 
+        val initialDark = initialAppearanceStore.settings.value.darkMode
+        applyOpaqueWindowBackground(window, isDarkTheme = initialDark)
         SystemBarAppearancePolicy.applyEdgeToEdge(
             activity = this,
-            isDarkTheme = initialAppearanceStore.settings.value.darkMode
+            isDarkTheme = initialDark
         )
 
         setContent {
@@ -109,6 +125,7 @@ class MainActivity : FragmentActivity() {
             }
 
             LaunchedEffect(appearanceSettings.darkMode, appearanceSettings.liquidGlass) {
+                applyOpaqueWindowBackground(this@MainActivity.window, isDarkTheme = appearanceSettings.darkMode)
                 SystemBarAppearancePolicy.applyEdgeToEdge(
                     activity = this@MainActivity,
                     isDarkTheme = appearanceSettings.darkMode

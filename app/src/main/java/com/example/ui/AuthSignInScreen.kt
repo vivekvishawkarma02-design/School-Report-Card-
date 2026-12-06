@@ -42,7 +42,6 @@ import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -324,7 +323,7 @@ fun AuthScreen(
                                     horizontalArrangement = Arrangement.Center,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.5.dp)
+                                    com.example.ui.designsystem.LogoLoadingInline(size = 26.dp)
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Text(
                                         text = if (isCheckingAutoSignIn) "Checking active session…" else busyLabel,

@@ -111,6 +111,7 @@ import com.example.domain.SchoolPlanState
 import com.example.domain.SyncStatus
 import com.example.ui.designsystem.AdaptiveLabel
 import com.example.ui.designsystem.AdaptiveTitleText
+import com.example.ui.designsystem.AppDateFormatter
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
@@ -119,18 +120,16 @@ import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.SectionHeader
+import com.example.ui.designsystem.UniversalSchoolHeader
 import com.example.ui.theme.AnimatedSummaryNumber
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.calmEnterOnce
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
-import java.text.SimpleDateFormat
 import java.util.Locale
 
-internal fun formatHomeHumanDate(dateIso: String): String = runCatching {
-    val parsed = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(dateIso)
-    if (parsed != null) SimpleDateFormat("EEE, dd MMM yyyy", Locale.US).format(parsed) else dateIso
-}.getOrDefault(dateIso)
+internal fun formatHomeHumanDate(dateIso: String): String =
+    AppDateFormatter.formatDisplayDate(dateIso)
 
 internal fun formatHomeRupees(amount: Int): String {
     val formatter = NumberFormat.getIntegerInstance(Locale("en", "IN"))
@@ -160,10 +159,9 @@ internal fun iconForHomeShortcut(id: HomeShortcutId): ImageVector = when (id) {
 }
 
 // ============================================================================
-// 1. TOP BAR: School name (clickable switcher ONLY if > 1 school) + Today's date
+// 1. UNIVERSAL HEADER: School logo + School name (+ switcher ONLY if > 1 school) + Date & Session
 // ============================================================================
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeTopBarCard(
     activeSchoolName: String,
@@ -180,217 +178,42 @@ fun HomeTopBarCard(
     onToggleHindiLabels: () -> Unit,
     onReopenSetupGuide: () -> Unit,
     modifier: Modifier = Modifier,
+    activeSchoolLogoBase64: String = "",
     planStatus: OrgPlanStatusSnapshot? = null,
     isOwner: Boolean = false,
     onOpenSubscriptionScreen: () -> Unit = {}
 ) {
-    val colors = AppTheme.colors
-    val canSwitchSchools = switchableSchools.size > 1
-    var showSchoolMenu by remember { mutableStateOf(false) }
-
+    // Keep unused parameters explicitly referenced for source-level call-site compatibility.
+    val resolvedLogoBase64 = activeSchoolLogoBase64.ifBlank {
+        switchableSchools.firstOrNull { it.id == activeSchoolId }?.logoBase64.orEmpty()
+    }
     val formattedDate = remember(dateIso) {
-        formatHomeHumanDate(dateIso)
+        AppDateFormatter.formatDisplayDate(dateIso)
+    }
+    val subtitle = remember(formattedDate, session) {
+        if (session.isNotBlank()) "$formattedDate • $session" else formattedDate
     }
 
-    val hasPendingWrites = pendingWritesCount > 0 && syncStatus == SyncStatus.ONLINE
-    val syncLabel = when {
-        hasPendingWrites -> if (isHindi) "$pendingWritesCount सेव बाकी" else "$pendingWritesCount pending"
-        syncStatus == SyncStatus.ONLINE -> if (isHindi) "सिंक है" else "Synced"
-        syncStatus == SyncStatus.SYNCING -> if (isHindi) "सिंक..." else "Syncing"
-        syncStatus == SyncStatus.OFFLINE -> if (isHindi) "ऑफ़लाइन" else "Offline"
-        else -> if (isHindi) "सिंक त्रुटि" else "Sync issue"
-    }
-    val syncIcon = when {
-        hasPendingWrites -> Icons.Default.Sync
-        syncStatus == SyncStatus.ONLINE -> Icons.Default.CloudDone
-        syncStatus == SyncStatus.SYNCING -> Icons.Default.Sync
-        syncStatus == SyncStatus.OFFLINE -> Icons.Default.CloudOff
-        else -> Icons.Default.WarningAmber
-    }
-    val syncTone = when {
-        hasPendingWrites -> colors.warningMoneyDue
-        syncStatus == SyncStatus.ONLINE -> colors.positiveAmount
-        syncStatus == SyncStatus.SYNCING -> MaterialTheme.colorScheme.primary
-        syncStatus == SyncStatus.OFFLINE -> colors.warningMoneyDue
-        else -> colors.negativeAmount
-    }
-
-    GlassCard(
+    UniversalSchoolHeader(
+        schoolName = activeSchoolName,
+        schoolLogoBase64 = resolvedLogoBase64,
+        activeSchoolId = activeSchoolId,
+        switchableSchools = switchableSchools,
+        subtitle = subtitle,
+        isHindi = isHindi,
+        onSelectSchool = onSelectSchool,
+        onToggleLanguage = onToggleHindiLabels,
+        showReopenGuideButton = showReopenGuideButton,
+        onReopenSetupGuide = onReopenSetupGuide,
+        asCard = true,
+        applyStatusBarInsets = false,
+        headerTestTag = "today_hero_header_card",
+        switcherTestTag = "home_school_switcher_trigger",
+        staticTitleTestTag = "home_school_title_static",
+        subtitleTestTag = "home_today_date_label",
+        languageToggleTestTag = "phase13_language_toggle",
         modifier = modifier
-            .fillMaxWidth()
-            .testTag("today_hero_header_card"),
-        intensity = GlassIntensity.Prominent,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
-    ) {
-        Box {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(
-                        if (canSwitchSchools) {
-                            Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .heightIn(min = 48.dp)
-                                .clickable { showSchoolMenu = true }
-                                .testTag("home_school_switcher_trigger")
-                        } else {
-                            Modifier.testTag("home_school_title_static")
-                        }
-                    )
-                    .padding(vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                    modifier = Modifier.size(40.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.School,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        AdaptiveTitleText(
-                            text = activeSchoolName.ifBlank { if (isHindi) "विद्यालय" else "School" },
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.textPrimary,
-                            maxLines = 2,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        if (canSwitchSchools) {
-                            Spacer(Modifier.width(4.dp))
-                            Icon(
-                                imageVector = Icons.Default.ArrowDropDown,
-                                contentDescription = if (isHindi) "स्कूल बदलें" else "Switch school",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
-                    Text(
-                        text = "$formattedDate • $session",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.testTag("home_today_date_label")
-                    )
-                }
-            }
-
-            if (canSwitchSchools) {
-                DropdownMenu(
-                    expanded = showSchoolMenu,
-                    onDismissRequest = { showSchoolMenu = false },
-                    modifier = Modifier.testTag("home_school_switcher_menu")
-                ) {
-                    switchableSchools.forEach { school ->
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = school.name,
-                                    fontWeight = if (school.id == activeSchoolId) FontWeight.Bold else FontWeight.Normal,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.School,
-                                    contentDescription = null,
-                                    tint = if (school.id == activeSchoolId) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        colors.textSecondary
-                                    }
-                                )
-                            },
-                            onClick = {
-                                showSchoolMenu = false
-                                onSelectSchool(school.id)
-                            },
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .testTag("home_school_option_${school.id}")
-                        )
-                    }
-                }
-            }
-        }
-
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            AdaptiveLabel(
-                fullText = syncLabel,
-                shortText = syncLabel,
-                icon = syncIcon,
-                contentColor = syncTone,
-                onClick = onSyncStatusClick,
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .testTag("today_sync_status_pill")
-            )
-            AdaptiveLabel(
-                fullText = if (isHindi) "EN / हिं" else "EN / हिं",
-                shortText = if (isHindi) "हिं" else "EN",
-                icon = Icons.Default.Translate,
-                contentColor = MaterialTheme.colorScheme.primary,
-                onClick = onToggleHindiLabels,
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .testTag("phase13_language_toggle")
-            )
-            if (showReopenGuideButton) {
-                AdaptiveLabel(
-                    fullText = if (isHindi) "सेटअप गाइड" else "Setup guide",
-                    shortText = if (isHindi) "गाइड" else "Guide",
-                    icon = Icons.Default.CheckCircle,
-                    contentColor = MaterialTheme.colorScheme.primary,
-                    onClick = onReopenSetupGuide,
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("reopen_setup_guide_button")
-                )
-            }
-            if (isOwner && planStatus != null) {
-                val capLabel = planStatus.chipLimitLabel(isHindi)
-                val tierLabel = planStatus.currentPlan.displayName(isHindi)
-                val trialNote = if (planStatus.state == SchoolPlanState.TRIAL_7D && planStatus.trialDaysRemaining > 0) {
-                    if (isHindi) " • ${planStatus.trialDaysRemaining}दि" else " • ${planStatus.trialDaysRemaining}d"
-                } else ""
-                val chipTone = when {
-                    planStatus.isOverLimit -> colors.negativeAmount
-                    planStatus.isApproachingLimit -> colors.warningMoneyDue
-                    else -> MaterialTheme.colorScheme.primary
-                }
-                AdaptiveLabel(
-                    fullText = "$tierLabel • ${planStatus.activeChildCount}/$capLabel$trialNote",
-                    shortText = "${planStatus.activeChildCount}/$capLabel$trialNote",
-                    icon = if (planStatus.isOverLimit || planStatus.isApproachingLimit) {
-                        Icons.Default.WarningAmber
-                    } else {
-                        Icons.Default.WorkspacePremium
-                    },
-                    contentColor = chipTone,
-                    onClick = onOpenSubscriptionScreen,
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("home_plan_chip")
-                )
-            }
-        }
-    }
+    )
 }
 
 // ============================================================================

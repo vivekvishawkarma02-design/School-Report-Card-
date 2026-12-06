@@ -222,15 +222,6 @@ fun TeachersAndAssignmentsScreen(
                     modifier = Modifier.weight(1f)
                 )
             }
-
-            if (selectedTab == 0) {
-                AdaptiveAdBannerSlot(
-                    eligibility = adsUiState.bannerEligibility(AdScreenSurface.TEACHER_LIST),
-                    canRequestAds = adsUiState.canRequestAdsFromConsent,
-                    bannerUnitId = adsUiState.unitIds.bannerId,
-                    testTagPrefix = "teacher_list"
-                )
-            }
         }
     }
 }

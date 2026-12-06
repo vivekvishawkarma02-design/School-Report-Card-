@@ -376,12 +376,13 @@ fun ClassDiaryScreen(
                     ),
                     AdaptiveActionItem(
                         id = "diary_lang",
-                        label = if (hi) "EN" else "हिंदी",
+                        label = standardLanguageToggleLabel(hi),
                         icon = Icons.Default.Translate,
                         testTag = "class_diary_lang_toggle_btn",
                         onClick = { viewModel.setHindiLabels(!hi) }
                     )
-                )
+                ),
+                collapseActionsToOverflowWhenTight = true
             )
 
             GlassScrollableTabStrip(
@@ -501,7 +502,7 @@ fun ClassDiaryScreen(
                                     verticalArrangement = Arrangement.Center
                                 ) {
                                     Text(
-                                        text = selectedDateIso,
+                                        text = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(selectedDateIso),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = colors.textPrimary,

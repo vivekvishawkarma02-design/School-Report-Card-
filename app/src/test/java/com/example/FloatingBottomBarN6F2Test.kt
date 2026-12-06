@@ -406,7 +406,11 @@ class FloatingBottomBarN6F2Test {
     @Test
     fun feedbackLayerCoordination_loadingBlocksBottomBarClicks_imeHidesBar_andListAndFooterClearance() {
         val testScope = TestScope()
-        val feedbackController = FeedbackController(scope = testScope)
+        val feedbackController = FeedbackController(
+            scope = testScope,
+            loadingShowDelayMs = 0L,
+            loadingMinVisibleMs = 0L
+        )
         var selectedId by mutableStateOf("dashboard")
         var imeOpen by mutableStateOf(false)
         val items = fiveHindiNavItems()

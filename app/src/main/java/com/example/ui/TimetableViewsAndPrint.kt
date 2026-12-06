@@ -42,7 +42,6 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -1445,7 +1444,14 @@ internal fun TimetablePdfPreviewDialog(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    CircularProgressIndicator()
+                    com.example.ui.designsystem.LogoLoadingMark(
+                        size = 56.dp,
+                        progress = if (pdfState.progressTotal > 0) {
+                            (pdfState.progressCurrent.toFloat() / pdfState.progressTotal).coerceIn(0f, 1f)
+                        } else {
+                            null
+                        }
+                    )
                     if (pdfState.progressTotal > 0) {
                         LinearProgressIndicator(
                             progress = { (pdfState.progressCurrent.toFloat() / pdfState.progressTotal).coerceIn(0f, 1f) },

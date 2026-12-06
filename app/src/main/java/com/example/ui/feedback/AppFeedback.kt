@@ -1,6 +1,7 @@
 package com.example.ui.feedback
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -45,7 +46,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -70,10 +70,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.ui.designsystem.LogoLoadingCard
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.LocalGlassStyle
 import com.example.ui.theme.LocalMotionConfig
@@ -212,17 +212,23 @@ data class FeedbackLoadingState(
     val id: Long,
     val message: FeedbackText,
     val onCancel: (() -> Unit)? = null,
-    val isTakingLonger: Boolean = false
+    val isTakingLonger: Boolean = false,
+    val progress: Float? = null,
+    val progressLabel: String? = null
 )
 
 class FeedbackController(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
-    private val clockMs: () -> Long = { System.currentTimeMillis() }
+    private val clockMs: () -> Long = { System.currentTimeMillis() },
+    private val loadingShowDelayMs: Long = LOADING_SHOW_DELAY_MS,
+    private val loadingMinVisibleMs: Long = LOADING_MIN_VISIBLE_MS
 ) {
     companion object {
         const val DEFAULT_AUTO_DISMISS_MS = 2_500L
         const val PREEMPT_SHORT_DISMISS_MS = 450L
         const val DUPLICATE_SUPPRESSION_WINDOW_MS = 2_000L
+        const val LOADING_SHOW_DELAY_MS = 300L
+        const val LOADING_MIN_VISIBLE_MS = 500L
         const val LOADING_TAKING_LONGER_MS = 10_000L
     }
 
@@ -235,15 +241,27 @@ class FeedbackController(
     private val _activeDialog = MutableStateFlow<FeedbackDialogRequest?>(null)
     val activeDialog: StateFlow<FeedbackDialogRequest?> = _activeDialog.asStateFlow()
 
+    /** Immediate logical loading state (non-null for the full duration of an operation). */
     private val _loadingState = MutableStateFlow<FeedbackLoadingState?>(null)
     val loadingState: StateFlow<FeedbackLoadingState?> = _loadingState.asStateFlow()
+
+    /**
+     * UI-presented loading state with anti-flash / anti-flicker timing:
+     * - Shown only after [loadingShowDelayMs] (~300ms) so fast ops never flash a spinner.
+     * - Once shown, held for at least [loadingMinVisibleMs] (~500ms) so it never flickers off.
+     */
+    private val _visibleLoadingState = MutableStateFlow<FeedbackLoadingState?>(null)
+    val visibleLoadingState: StateFlow<FeedbackLoadingState?> = _visibleLoadingState.asStateFlow()
 
     private val pendingQueue = ArrayDeque<FeedbackBannerItem>()
     private val recentSignatures = LinkedHashMap<String, Long>()
     private val dismissedBannerIds = LinkedHashSet<Long>()
 
     private var bannerAutoDismissJob: Job? = null
+    private var loadingShowJob: Job? = null
+    private var loadingHideJob: Job? = null
     private var loadingEscalationJob: Job? = null
+    private var visibleLoadingShownAtMs: Long = 0L
 
     val queuedBannerCount: Int
         get() = synchronized(lock) { pendingQueue.size }
@@ -417,44 +435,136 @@ class FeedbackController(
 
     fun showLoading(
         message: String,
-        onCancel: (() -> Unit)? = null
+        onCancel: (() -> Unit)? = null,
+        progress: Float? = null,
+        progressLabel: String? = null
     ) {
-        startLoading(FeedbackText.Plain(message), onCancel)
+        startLoading(
+            text = FeedbackText.Plain(message),
+            onCancel = onCancel,
+            progress = progress,
+            progressLabel = progressLabel
+        )
     }
 
     fun showLoading(
         @StringRes resId: Int,
         vararg formatArgs: Any,
-        onCancel: (() -> Unit)? = null
+        onCancel: (() -> Unit)? = null,
+        progress: Float? = null,
+        progressLabel: String? = null
     ) {
-        startLoading(FeedbackText.Resource(resId, formatArgs.toList()), onCancel)
+        startLoading(
+            text = FeedbackText.Resource(resId, formatArgs.toList()),
+            onCancel = onCancel,
+            progress = progress,
+            progressLabel = progressLabel
+        )
+    }
+
+    fun updateLoadingProgress(
+        progress: Float?,
+        progressLabel: String? = null,
+        message: String? = null
+    ) {
+        val current = _loadingState.value ?: return
+        val updated = current.copy(
+            progress = progress?.coerceIn(0f, 1f),
+            progressLabel = progressLabel ?: current.progressLabel,
+            message = if (message != null) FeedbackText.Plain(message) else current.message
+        )
+        _loadingState.value = updated
+        val visible = _visibleLoadingState.value
+        if (visible != null && visible.id == current.id) {
+            _visibleLoadingState.value = updated
+        }
     }
 
     private fun startLoading(
         text: FeedbackText,
-        onCancel: (() -> Unit)?
+        onCancel: (() -> Unit)?,
+        progress: Float? = null,
+        progressLabel: String? = null
     ) {
         val loadingId = idGenerator.getAndIncrement()
+        loadingShowJob?.cancel()
+        loadingHideJob?.cancel()
         loadingEscalationJob?.cancel()
-        _loadingState.value = FeedbackLoadingState(
+
+        val initialState = FeedbackLoadingState(
             id = loadingId,
             message = text,
             onCancel = onCancel,
-            isTakingLonger = false
+            isTakingLonger = false,
+            progress = progress?.coerceIn(0f, 1f),
+            progressLabel = progressLabel
         )
+        _loadingState.value = initialState
+
+        val alreadyVisible = _visibleLoadingState.value != null
+        if (loadingShowDelayMs <= 0L || alreadyVisible) {
+            _visibleLoadingState.value = initialState
+            if (!alreadyVisible) {
+                visibleLoadingShownAtMs = clockMs()
+            }
+        } else {
+            loadingShowJob = scope.launch {
+                delay(loadingShowDelayMs)
+                val active = _loadingState.value
+                if (active != null && active.id == loadingId) {
+                    _visibleLoadingState.value = active
+                    visibleLoadingShownAtMs = clockMs()
+                }
+            }
+        }
+
         loadingEscalationJob = scope.launch {
             delay(LOADING_TAKING_LONGER_MS)
             val current = _loadingState.value
             if (current != null && current.id == loadingId) {
-                _loadingState.value = current.copy(isTakingLonger = true)
+                val escalated = current.copy(isTakingLonger = true)
+                _loadingState.value = escalated
+                val visible = _visibleLoadingState.value
+                if (visible != null && visible.id == loadingId) {
+                    _visibleLoadingState.value = escalated
+                }
             }
         }
     }
 
-    fun hideLoading() {
+    fun hideLoading(immediate: Boolean = false) {
+        loadingShowJob?.cancel()
+        loadingShowJob = null
         loadingEscalationJob?.cancel()
         loadingEscalationJob = null
+        loadingHideJob?.cancel()
+        loadingHideJob = null
+
+        val previousVisible = _visibleLoadingState.value
         _loadingState.value = null
+
+        if (previousVisible == null) {
+            // Fast operation finished before 300ms show-delay elapsed -> never shown, no flash.
+            return
+        }
+        if (immediate || loadingMinVisibleMs <= 0L) {
+            _visibleLoadingState.value = null
+            return
+        }
+        val elapsedMs = (clockMs() - visibleLoadingShownAtMs).coerceAtLeast(0L)
+        val remainingMs = (loadingMinVisibleMs - elapsedMs).coerceAtLeast(0L)
+        if (remainingMs == 0L) {
+            _visibleLoadingState.value = null
+        } else {
+            val shownId = previousVisible.id
+            loadingHideJob = scope.launch {
+                delay(remainingMs)
+                val currentVisible = _visibleLoadingState.value
+                if (_loadingState.value == null && currentVisible != null && currentVisible.id == shownId) {
+                    _visibleLoadingState.value = null
+                }
+            }
+        }
     }
 
     suspend fun <T> withLoading(
@@ -583,8 +693,12 @@ fun AppFeedbackHost(
 ) {
     val activeBanner by controller.activeBanner.collectAsStateWithLifecycle()
     val activeDialog by controller.activeDialog.collectAsStateWithLifecycle()
-    val loadingState by controller.loadingState.collectAsStateWithLifecycle()
+    val visibleLoadingState by controller.visibleLoadingState.collectAsStateWithLifecycle()
     val reduceMotion = LocalMotionConfig.current.reduceMotion
+    val lastLoadingForFade = remember { androidx.compose.runtime.mutableStateOf<FeedbackLoadingState?>(null) }
+    if (visibleLoadingState != null) {
+        lastLoadingForFade.value = visibleLoadingState
+    }
 
     CompositionLocalProvider(LocalFeedbackController provides controller) {
         Box(modifier = modifier.fillMaxSize()) {
@@ -644,13 +758,35 @@ fun AppFeedbackHost(
                 )
             }
 
-            // 3. Centered Blocking Loading Card overlay
-            val loading = loadingState
-            if (loading != null) {
-                FeedbackBlockingLoadingOverlay(
-                    state = loading,
-                    isHindi = isHindi
-                )
+            // 3. Centered Branded Blocking Loading Card overlay (150-200ms fade, Back interception)
+            val loadingEnter = if (reduceMotion) EnterTransition.None else fadeIn(tween(durationMillis = 180))
+            val loadingExit = if (reduceMotion) ExitTransition.None else fadeOut(tween(durationMillis = 160))
+            AnimatedVisibility(
+                visible = visibleLoadingState != null,
+                enter = loadingEnter,
+                exit = loadingExit
+            ) {
+                val loading = visibleLoadingState ?: lastLoadingForFade.value
+                if (loading != null) {
+                    BackHandler(enabled = visibleLoadingState != null) {
+                        val cancelHandler = loading.onCancel
+                        if (cancelHandler != null) {
+                            controller.hideLoading(immediate = true)
+                            cancelHandler.invoke()
+                        }
+                        // Non-cancellable loading consumes Back so user cannot back out mid-write
+                    }
+                    FeedbackBlockingLoadingOverlay(
+                        state = loading,
+                        isHindi = isHindi,
+                        onCancelRequested = loading.onCancel?.let { cancelHandler ->
+                            {
+                                controller.hideLoading(immediate = true)
+                                cancelHandler.invoke()
+                            }
+                        }
+                    )
+                }
             }
         }
     }
@@ -996,7 +1132,8 @@ private fun FeedbackModalDialogOverlay(
 @Composable
 private fun FeedbackBlockingLoadingOverlay(
     state: FeedbackLoadingState,
-    isHindi: Boolean
+    isHindi: Boolean,
+    onCancelRequested: (() -> Unit)? = state.onCancel
 ) {
     val glassStyle = LocalGlassStyle.current
     val backdropAlpha = if (glassStyle.glassEnabled) 0.52f else 0.60f
@@ -1028,62 +1165,15 @@ private fun FeedbackBlockingLoadingOverlay(
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
-        Surface(
-            modifier = Modifier
-                .widthIn(min = 240.dp, max = 380.dp)
-                .fillMaxWidth()
-                .testTag("feedback_loading")
-                .semantics {
-                    liveRegion = LiveRegionMode.Polite
-                    contentDescription = primaryText
-                },
-            shape = RoundedCornerShape(22.dp),
-            color = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            tonalElevation = 8.dp,
-            shadowElevation = 10.dp
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 22.dp, vertical = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(40.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    strokeWidth = 3.5.dp
-                )
-                Text(
-                    text = primaryText,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                    softWrap = true
-                )
-                if (state.isTakingLonger) {
-                    Text(
-                        text = takingLongerText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        softWrap = true
-                    )
-                }
-                if (state.onCancel != null) {
-                    OutlinedButton(
-                        onClick = state.onCancel,
-                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    ) {
-                        Text(
-                            text = cancelLabel,
-                            softWrap = true
-                        )
-                    }
-                }
-            }
-        }
+        LogoLoadingCard(
+            message = primaryText,
+            isHindi = isHindi,
+            progress = state.progress,
+            progressLabel = state.progressLabel,
+            isTakingLonger = state.isTakingLonger,
+            takingLongerText = takingLongerText,
+            cancelLabel = cancelLabel,
+            onCancel = onCancelRequested
+        )
     }
 }

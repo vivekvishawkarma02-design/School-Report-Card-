@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.net.Uri
 import android.util.Base64
+import android.util.LruCache
 import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
 import java.io.ByteArrayOutputStream
@@ -13,9 +14,20 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 object ImageUtils {
-    const val MAX_LOGO_BYTES = 195 * 1024 // Phase 1 local under 200 KB
-    const val MAX_CLOUD_IMAGE_BYTES = 145 * 1024 // Phase 2 Firestore under 150 KB
+    /**
+     * Kept <= 145 KB raw (~198,000 Base64 chars) so uploaded school logos NEVER hit
+     * SchoolsCloudRepository's 215,000-char Base64 cap and get silently truncated.
+     */
+    const val MAX_LOGO_BYTES = 145 * 1024
+    const val MAX_CLOUD_IMAGE_BYTES = 145 * 1024
+    const val MAX_CLOUD_LOGO_BASE64_CHARS = 215_000
     private const val MAX_DIMENSION_PX = 512
+
+    private val decodedLogoCache = object : LruCache<String, Bitmap>(24) {}
+
+    fun clearLogoCache() {
+        decodedLogoCache.evictAll()
+    }
 
     fun encodeUriToBase64Under200Kb(context: Context, uri: Uri): String? =
         encodeUriToBase64UnderLimit(context, uri, MAX_LOGO_BYTES)
@@ -105,12 +117,35 @@ object ImageUtils {
         return Bitmap.createScaledBitmap(bitmap, newW, newH, true)
     }
 
-    fun decodeBase64ToBitmap(base64: String?): Bitmap? {
+    fun decodeBase64ToBitmap(base64: String?, maxDimPx: Int = 0): Bitmap? {
         if (base64.isNullOrBlank()) return null
         return try {
-            val cleaned = if (base64.contains(",")) base64.substringAfter(",") else base64
+            val cleaned = (if (base64.contains(",")) base64.substringAfter(",") else base64).trim()
+            if (cleaned.length < 4) return null
+            // Reject corrupt payloads containing non-Base64 characters (RFC 4648 + optional whitespace)
+            for (i in cleaned.indices) {
+                val c = cleaned[i]
+                val valid = (c in 'A'..'Z') || (c in 'a'..'z') || (c in '0'..'9') ||
+                    c == '+' || c == '/' || c == '=' || c == '-' || c == '_' || c.isWhitespace()
+                if (!valid) return null
+            }
             val bytes = Base64.decode(cleaned, Base64.DEFAULT)
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            if (bytes.isEmpty()) return null
+            if (maxDimPx <= 0) {
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            } else {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                var sampleSize = 1
+                val longest = max(bounds.outWidth, bounds.outHeight)
+                if (longest > maxDimPx) {
+                    while (longest / (sampleSize * 2) >= maxDimPx) {
+                        sampleSize *= 2
+                    }
+                }
+                val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOpts)
+            }
         } catch (_: Exception) {
             null
         }
@@ -127,12 +162,24 @@ object ImageUtils {
     }
 
     /**
-     * Resolves the logo Bitmap for a school from its stored Base64 image.
-     * Returns null when no custom logo is uploaded so reports draw the clean "LOGO" placeholder box.
+     * Resolves the logo Bitmap for a school from its stored Base64 image, using a small in-memory
+     * LruCache so the universal header and cards decode cleanly without repeated allocation or OOM.
+     * Returns null when no custom logo is uploaded or when the payload is corrupt.
      */
-    fun resolveSchoolLogoBitmap(logoBase64: String?): Bitmap? {
+    fun resolveSchoolLogoBitmap(logoBase64: String?, maxDimPx: Int = 256): Bitmap? {
         if (logoBase64.isNullOrBlank()) return null
-        return decodeBase64ToBitmap(logoBase64)
+        val cacheKey = "${logoBase64.length}:${logoBase64.hashCode()}:$maxDimPx"
+        synchronized(decodedLogoCache) {
+            val cached = decodedLogoCache.get(cacheKey)
+            if (cached != null && !cached.isRecycled) {
+                return cached
+            }
+        }
+        val decoded = decodeBase64ToBitmap(logoBase64, maxDimPx = maxDimPx) ?: return null
+        synchronized(decodedLogoCache) {
+            decodedLogoCache.put(cacheKey, decoded)
+        }
+        return decoded
     }
 
     fun vectorDrawableToBitmap(

@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.TableChart
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -295,45 +296,37 @@ fun MarksheetRegisterScreen(
                 subtitle = "${activeSchool.name} • ${if (allSessions) p10Label(isHindi, "सभी सत्र", "All Sessions") else session}",
                 onNavigationClick = onBack,
                 backTestTag = "marksheet_register_back_btn",
-                actions = {
+                collapseActionsToOverflowWhenTight = true,
+                adaptiveActions = buildList {
                     if (isOwnerAllowed) {
-                        IconButton(
-                            onClick = { triggerExportPdf() },
-                            modifier = Modifier
-                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                .testTag("marksheet_register_export_pdf_btn")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.PictureAsPdf,
-                                contentDescription = p10Label(
-                                    isHindi,
-                                    stringResource(R.string.marksheet_export_pdf),
-                                    stringResource(R.string.marksheet_export_pdf_en)
-                                ),
-                                tint = colors.primaryAccent
+                        add(
+                            com.example.ui.designsystem.AdaptiveActionItem(
+                                id = "marksheet_pdf",
+                                label = p10Label(isHindi, "PDF", "PDF"),
+                                icon = Icons.Default.PictureAsPdf,
+                                onClick = { triggerExportPdf() },
+                                testTag = "marksheet_register_export_pdf_btn"
                             )
-                        }
-                        IconButton(
-                            onClick = { triggerExportCsv() },
-                            modifier = Modifier
-                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                                .testTag("marksheet_register_export_csv_btn")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.TableChart,
-                                contentDescription = p10Label(
-                                    isHindi,
-                                    stringResource(R.string.marksheet_export_csv),
-                                    stringResource(R.string.marksheet_export_csv_en)
-                                ),
-                                tint = colors.primaryAccent
+                        )
+                        add(
+                            com.example.ui.designsystem.AdaptiveActionItem(
+                                id = "marksheet_csv",
+                                label = p10Label(isHindi, "CSV", "CSV"),
+                                icon = Icons.Default.TableChart,
+                                onClick = { triggerExportCsv() },
+                                testTag = "marksheet_register_export_csv_btn"
                             )
-                        }
+                        )
                     }
                     if (viewModel != null) {
-                        BilingualLanguageToggleChip(
-                            isHindi = isHindi,
-                            onToggle = viewModel::toggleHindiLabels
+                        add(
+                            com.example.ui.designsystem.AdaptiveActionItem(
+                                id = "marksheet_lang",
+                                label = standardLanguageToggleLabel(isHindi),
+                                icon = Icons.Default.Translate,
+                                onClick = viewModel::toggleHindiLabels,
+                                testTag = "phase10_lang_toggle_chip"
+                            )
                         )
                     }
                 }

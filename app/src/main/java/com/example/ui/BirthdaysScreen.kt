@@ -212,7 +212,7 @@ fun BirthdaysScreen(
                 adaptiveActions = listOf(
                     AdaptiveActionItem(
                         id = "birthdays_lang",
-                        label = if (hi) "EN" else "हिंदी",
+                        label = standardLanguageToggleLabel(hi),
                         icon = Icons.Default.Translate,
                         testTag = "birthdays_lang_toggle_btn",
                         onClick = { viewModel.setHindiLabels(!hi) }

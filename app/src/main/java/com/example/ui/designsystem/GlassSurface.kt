@@ -9,11 +9,10 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -22,13 +21,12 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.GlassStyleConfig
 
 /**
- * Intensity presets controlling glass tint opacity and backdrop blur radius.
+ * Intensity presets controlling glass tint opacity and visual elevation.
  */
 enum class GlassIntensity {
     Subtle,
@@ -53,7 +51,8 @@ fun isGlassBlurActive(
 
 /**
  * Ambient neutral + deep-blue/teal gradient backdrop designed to sit softly behind glass surfaces.
- * When Liquid glass is off, falls back to the plain solid canvas background.
+ * Always paints an opaque canvas base first so the cold-start launch window drawable
+ * (`splash_background`) can NEVER bleed through behind app screens.
  */
 @Composable
 fun GlassBackdropCanvas(
@@ -62,35 +61,41 @@ fun GlassBackdropCanvas(
 ) {
     val colors = AppTheme.colors
     val glass = AppTheme.glass
-    val backgroundBrush = if (glass.glassEnabled) {
+    val opaqueCanvasBase = MaterialTheme.colorScheme.background
+    val overlayBrush = if (glass.glassEnabled) {
         Brush.linearGradient(
             colors = listOf(
-                colors.backdropOrbPrimary.copy(alpha = 0.28f),
-                colors.solidSubtleSurface,
-                colors.backdropOrbSecondary.copy(alpha = 0.24f)
+                colors.backdropOrbPrimary.copy(alpha = 0.22f),
+                colors.solidSubtleSurface.copy(alpha = 0.65f),
+                colors.backdropOrbSecondary.copy(alpha = 0.20f)
             ),
             start = Offset.Zero,
             end = Offset(1200f, 1600f)
         )
     } else {
-        Brush.verticalGradient(listOf(colors.solidSubtleSurface, colors.solidSubtleSurface))
+        null
     }
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(backgroundBrush),
+            .background(opaqueCanvasBase)
+            .then(
+                if (overlayBrush != null) {
+                    Modifier.background(overlayBrush)
+                } else {
+                    Modifier.background(colors.solidSubtleSurface)
+                }
+            ),
         content = content
     )
 }
 
 /**
  * Core translucent "liquid glass" container with automatic solid & API < 31 fallbacks:
- * - Android 12+ (API 31+) with Liquid glass ON: blurs a dedicated backdrop layer behind crisp text,
- *   overlays a high-contrast translucent tint and top specular highlight, and draws a thin light rim.
- * - Android 7–11 (API 24–30) with Liquid glass ON: renders the same layout with a calm translucent
- *   tinted surface and thin border (no RenderEffect blur crash or slowdown).
- * - Liquid glass OFF (or low-RAM default): removes all blur and renders a clean solid surface.
+ * - Renders ONE smooth, noise-free tinted surface + gentle top specular sheen + crisp 1dp border
+ *   so cards, chips, and pills never exhibit GPU blur quantization speckles or double-border haze.
+ * - Liquid glass OFF (or low-RAM default): renders a clean opaque solid surface.
  */
 @Composable
 fun GlassSurface(
@@ -102,16 +107,8 @@ fun GlassSurface(
     content: @Composable BoxScope.() -> Unit
 ) {
     val colors = AppTheme.colors
-    val blurTokens = AppTheme.blur
     val glass = AppTheme.glass
     val blurActive = isGlassBlurActive(glass)
-
-    val blurRadius: Dp = when {
-        !blurActive -> 0.dp
-        intensity == GlassIntensity.Subtle -> blurTokens.subtle
-        intensity == GlassIntensity.Regular -> blurTokens.regular
-        else -> blurTokens.prominent
-    }
 
     val surfaceFill = tintOverride ?: if (glass.glassEnabled) {
         when (intensity) {
@@ -142,47 +139,20 @@ fun GlassSurface(
             },
         propagateMinConstraints = true
     ) {
-        // Dedicated backdrop layer so blur NEVER blurs foreground typography or icons.
-        val backdropModifier = Modifier
-            .matchParentSize()
-            .clip(shape)
-            .then(
-                if (blurActive && blurRadius > 0.dp) {
-                    Modifier.blur(
-                        radius = blurRadius,
-                        edgeTreatment = BlurredEdgeTreatment(shape)
-                    )
-                } else {
-                    Modifier
-                }
-            )
-            .background(
-                brush = if (glass.glassEnabled) {
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            colors.backdropOrbPrimary.copy(alpha = 0.22f),
-                            colors.backdropOrbSecondary.copy(alpha = 0.14f)
-                        )
-                    )
-                } else {
-                    Brush.verticalGradient(listOf(surfaceFill, surfaceFill))
-                },
-                shape = shape
-            )
-
-        Box(modifier = backdropModifier)
-
-        // Crisp translucent tint + specular sheen + thin border
+        // Single smooth noise-free tint + optional gentle top specular sheen + crisp 1dp rim
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .clip(shape)
                 .background(surfaceFill, shape)
                 .then(
-                    if (glass.glassEnabled) {
+                    if (glass.glassEnabled && tintOverride == null) {
                         Modifier.background(
                             brush = Brush.verticalGradient(
-                                colors = listOf(colors.glassHighlight, Color.Transparent)
+                                colors = listOf(
+                                    colors.glassHighlight.copy(alpha = 0.45f),
+                                    Color.Transparent
+                                )
                             ),
                             shape = shape
                         )
@@ -191,13 +161,6 @@ fun GlassSurface(
                     }
                 )
                 .border(borderStroke, shape)
-                .then(
-                    if (glass.glassEnabled && borderOverride == null) {
-                        Modifier.border(0.5.dp, colors.glassSubtleBorder, shape)
-                    } else {
-                        Modifier
-                    }
-                )
         )
 
         CompositionLocalProvider(LocalContentColor provides colors.textPrimary) {

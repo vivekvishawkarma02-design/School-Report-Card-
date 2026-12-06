@@ -198,7 +198,7 @@ fun GateAndVisitorScreen(
                 adaptiveActions = listOf(
                     AdaptiveActionItem(
                         id = "gate_lang_toggle",
-                        label = if (hi) "EN" else "हिंदी",
+                        label = standardLanguageToggleLabel(hi),
                         icon = Icons.Default.Translate,
                         onClick = { viewModel.setHindiLabels(!hi) },
                         testTag = "phase19_gate_lang_toggle"

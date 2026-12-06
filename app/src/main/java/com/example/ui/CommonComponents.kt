@@ -70,6 +70,8 @@ import com.example.ui.designsystem.EmptyState
 import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
+import com.example.ui.designsystem.SchoolLogoBadge
+import com.example.ui.designsystem.UniversalSchoolHeader
 import com.example.ui.theme.AbsentAmber
 import com.example.ui.theme.AbsentAmberContainer
 import com.example.ui.theme.AppTheme
@@ -88,258 +90,54 @@ fun SchoolSwitcherBar(
     onSyncStatusClick: () -> Unit = {},
     onOpenConflictLog: () -> Unit = {},
     onDismissConflicts: () -> Unit = {},
+    onToggleHindiLabels: (() -> Unit)? = null,
     applyStatusBarInsets: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    var expanded by remember { mutableStateOf(false) }
     val activeSchool = uiState.activeSchool
     val canManageSchools = uiState.canEdit(com.example.domain.AppModule.SETTINGS)
+    val isHindi = uiState.phase10HindiLabels
     val switchableSchools = remember(uiState.schools) {
         val active = uiState.schools.filter { it.active }
         active.ifEmpty { uiState.schools }
     }
+    val sessionSubtitle = remember(uiState.filter.session, isHindi) {
+        if (uiState.filter.session.isNotBlank()) {
+            if (isHindi) "सत्र ${uiState.filter.session}" else "Session ${uiState.filter.session}"
+        } else {
+            ""
+        }
+    }
 
-    val colors = AppTheme.colors
-    val radii = AppTheme.radii
-    val spacing = AppTheme.spacing
-    val fontScale = LocalDensity.current.fontScale
-
-    GlassSurface(
-        shape = RectangleShape,
-        intensity = GlassIntensity.Prominent,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(
-                    if (applyStatusBarInsets) {
-                        Modifier.windowInsetsPadding(
-                            WindowInsets.statusBars
-                                .union(WindowInsets.displayCutout)
-                                .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-                        )
-                    } else {
-                        Modifier
-                    }
-                )
-        ) {
-            val isTight = AdaptiveLayoutRules.isTightLayout(maxWidth, fontScale)
-
-            Column(modifier = Modifier.fillMaxWidth()) {
-                // Compact Multi-Tenant Organisation & Live Offline/Sync Status Header Strip
-                uiState.activeOrg?.let { org ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-                            .padding(horizontal = spacing.md, vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(spacing.sm)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .minimumInteractiveComponentSize()
-                                .clickable(onClick = onSwitchOrganisation)
-                                .testTag("switch_org_header_button"),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Apartment,
-                                contentDescription = "Switch organisation",
-                                tint = colors.primaryAccent,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = org.name,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.textPrimary,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-                            uiState.currentMember?.orgRole?.let { role ->
-                                Surface(
-                                    shape = RoundedCornerShape(radii.xs),
-                                    color = MaterialTheme.colorScheme.primaryContainer
-                                ) {
-                                    Text(
-                                        text = role.shortLabel,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = colors.primaryAccent,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                    )
-                                }
-                            }
-                        }
-                        SyncStatusChip(
-                            syncUiState = uiState.syncUiState,
-                            onClick = onSyncStatusClick,
-                            isHindi = uiState.phase10HindiLabels
-                        )
-                    }
-                    if (uiState.markConflicts.isNotEmpty()) {
-                        ConflictNoticeBanner(
-                            conflicts = uiState.markConflicts,
-                            onViewLog = onOpenConflictLog,
-                            onDismiss = onDismissConflicts
-                        )
-                    }
-                    HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.55f))
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = spacing.md, vertical = spacing.sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.sm)
-                ) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        GlassSurface(
-                            shape = RoundedCornerShape(radii.md),
-                            intensity = GlassIntensity.Subtle,
-                            tintOverride = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                            borderOverride = BorderStroke(1.dp, colors.primaryAccent.copy(alpha = 0.25f)),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(radii.md))
-                                .minimumInteractiveComponentSize()
-                                .clickable(enabled = switchableSchools.size > 1 || canManageSchools) { expanded = true }
-                                .testTag("top_school_switcher")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                SchoolLogoAvatar(
-                                    school = activeSchool,
-                                    size = 34.dp
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "ACTIVE SCHOOL (${switchableSchools.size})",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = colors.primaryAccent,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = activeSchool.name,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = colors.textPrimary,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                if (switchableSchools.size > 1 || canManageSchools) {
-                                    Icon(
-                                        imageVector = Icons.Default.ArrowDropDown,
-                                        contentDescription = "Switch school",
-                                        tint = colors.primaryAccent
-                                    )
-                                }
-                            }
-                        }
-
-                        DropdownMenu(
-                            expanded = expanded,
-                            onDismissRequest = { expanded = false }
-                        ) {
-                            switchableSchools.forEach { school ->
-                                val isSelected = school.id == activeSchool.id
-                                DropdownMenuItem(
-                                    leadingIcon = {
-                                        SchoolLogoAvatar(school = school, size = 28.dp)
-                                    },
-                                    text = {
-                                        Column {
-                                            Text(
-                                                text = school.name,
-                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                                color = if (isSelected) colors.primaryAccent else colors.textPrimary,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            Text(
-                                                text = "${uiState.classCountForSchool(school.id)} classes",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = colors.textSecondary
-                                            )
-                                        }
-                                    },
-                                    trailingIcon = if (isSelected) {
-                                        {
-                                            Icon(
-                                                imageVector = Icons.Default.Check,
-                                                contentDescription = "Selected",
-                                                tint = colors.primaryAccent
-                                            )
-                                        }
-                                    } else null,
-                                    onClick = {
-                                        expanded = false
-                                        onSelectSchool(school.id)
-                                    },
-                                    modifier = Modifier.testTag("switch_school_${school.id}")
-                                )
-                            }
-                            if (canManageSchools) {
-                                HorizontalDivider()
-                                DropdownMenuItem(
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Default.Apartment,
-                                            contentDescription = null,
-                                            tint = colors.primaryAccent
-                                        )
-                                    },
-                                    text = {
-                                        Text(
-                                            text = "Manage Schools & Classes",
-                                            fontWeight = FontWeight.Bold,
-                                            color = colors.primaryAccent
-                                        )
-                                    },
-                                    onClick = {
-                                        expanded = false
-                                        onManageSchools()
-                                    },
-                                    modifier = Modifier.testTag("switcher_manage_schools")
-                                )
-                            }
-                        }
-                    }
-
-                    if (canManageSchools) {
-                        AdaptiveLabel(
-                            fullText = "Schools",
-                            icon = Icons.Default.Tune,
-                            onClick = onManageSchools,
-                            contentColor = colors.primaryAccent,
-                            modifier = Modifier
-                                .widthIn(max = if (isTight) 52.dp else 116.dp)
-                                .testTag("top_manage_schools_button")
-                        )
-                    }
-                }
-                HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.65f))
-            }
+    Column(modifier = modifier.fillMaxWidth()) {
+        UniversalSchoolHeader(
+            schoolName = activeSchool.name,
+            schoolLogoBase64 = activeSchool.logoBase64,
+            activeSchoolId = activeSchool.id,
+            switchableSchools = switchableSchools,
+            subtitle = sessionSubtitle,
+            isHindi = isHindi,
+            onSelectSchool = onSelectSchool,
+            onToggleLanguage = onToggleHindiLabels,
+            onManageSchools = if (canManageSchools) onManageSchools else null,
+            onSwitchOrganisation = if (uiState.activeOrg != null) onSwitchOrganisation else null,
+            activeOrgName = uiState.activeOrg?.name,
+            classCountLookup = { schoolId -> uiState.classCountForSchool(schoolId) },
+            isLoadingLogo = !uiState.isInitialized,
+            asCard = false,
+            applyStatusBarInsets = applyStatusBarInsets,
+            headerTestTag = "universal_hub_school_header",
+            switcherTestTag = "top_school_switcher",
+            staticTitleTestTag = "top_school_switcher",
+            subtitleTestTag = "hub_session_subtitle",
+            languageToggleTestTag = "hub_language_toggle"
+        )
+        if (uiState.markConflicts.isNotEmpty()) {
+            ConflictNoticeBanner(
+                conflicts = uiState.markConflicts,
+                onViewLog = onOpenConflictLog,
+                onDismiss = onDismissConflicts
+            )
         }
     }
 }
@@ -486,44 +284,12 @@ fun SchoolLogoAvatar(
     size: Dp = 54.dp,
     modifier: Modifier = Modifier
 ) {
-    val customBitmap: Bitmap? = remember(logoBase64) {
-        ImageUtils.resolveSchoolLogoBitmap(logoBase64)
-    }
-    val initials = remember(schoolName) {
-        val parts = schoolName.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-        when {
-            parts.isEmpty() -> "SC"
-            parts.size == 1 -> parts[0].take(2).uppercase()
-            else -> "${parts[0].first().uppercaseChar()}${parts[1].first().uppercaseChar()}"
-        }
-    }
-
-    Box(
+    SchoolLogoBadge(
+        logoBase64 = logoBase64,
+        schoolName = schoolName,
+        size = size,
         modifier = modifier
-            .size(size)
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (customBitmap != null) Color.White else MaterialTheme.colorScheme.primaryContainer)
-            .border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f), RoundedCornerShape(12.dp)),
-        contentAlignment = Alignment.Center
-    ) {
-        if (customBitmap != null) {
-            Image(
-                bitmap = customBitmap.asImageBitmap(),
-                contentDescription = "$schoolName logo",
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .size(size)
-                    .padding(3.dp)
-            )
-        } else {
-            Text(
-                text = initials,
-                style = if (size >= 48.dp) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-        }
-    }
+    )
 }
 
 @Composable

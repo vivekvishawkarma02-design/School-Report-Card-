@@ -847,7 +847,7 @@ class HomeDailyWorkN6HTest {
         )
         state = caughtUpState
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("today_sync_status_pill").assertIsDisplayed()
+        composeRule.onNodeWithTag("today_sync_status_pill").assertDoesNotExist()
         composeRule.onNodeWithTag("home_daily_work_list")
             .performScrollToNode(hasTestTag("home_needs_attention_all_caught_up"))
         composeRule.onNodeWithTag("home_needs_attention_all_caught_up").assertIsDisplayed()
@@ -924,8 +924,8 @@ class HomeDailyWorkN6HTest {
             composeRule.waitForIdle()
 
             // Verify key interactive controls meet >= 48dp height and stay inside viewport width
+            composeRule.onNodeWithTag("today_sync_status_pill").assertDoesNotExist()
             val tagsToVerify = listOf(
-                "today_sync_status_pill",
                 "phase13_language_toggle",
                 "home_kpi_attendance",
                 "home_kpi_fees_today"

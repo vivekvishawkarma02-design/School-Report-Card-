@@ -172,12 +172,10 @@ class AdsDomainAndPolicyTest {
 
         val allowedBanners = listOf(
             AdScreenSurface.TODAY_HOME,
-            AdScreenSurface.ORG_CHOOSER,
-            AdScreenSurface.SCHOOL_CHOOSER,
-            AdScreenSurface.STUDENT_LIST,
-            AdScreenSurface.TEACHER_LIST,
-            AdScreenSurface.REPORT_LIST,
-            AdScreenSurface.TIMETABLE_VIEW
+            AdScreenSurface.SECTION_STUDENTS,
+            AdScreenSurface.SECTION_ACADEMICS,
+            AdScreenSurface.SECTION_FINANCE,
+            AdScreenSurface.SECTION_MANAGE
         )
 
         entitledSubs.forEach { sub ->
@@ -254,7 +252,7 @@ class AdsDomainAndPolicyTest {
         // Every member role (OWNER, ADMIN, TEACHER, CLERK, etc.) gets identical banner, interstitial, and rewarded rules
         val freeResults = OrgRole.entries.map {
             val banner = AdsPolicyEngine.evaluateBanner(
-                surface = AdScreenSurface.STUDENT_LIST,
+                surface = AdScreenSurface.SECTION_STUDENTS,
                 effectiveSubscription = OrgSubscription.DEFAULT_FREE,
                 rewardedState = RewardedAdFreeState.EMPTY,
                 remoteConfig = RemoteAdsConfig(),
@@ -325,12 +323,10 @@ class AdsDomainAndPolicyTest {
         val now = baseDayUtcMs + 12L * hourMs
         val allowedBannerSurfaces = setOf(
             AdScreenSurface.TODAY_HOME,
-            AdScreenSurface.ORG_CHOOSER,
-            AdScreenSurface.SCHOOL_CHOOSER,
-            AdScreenSurface.STUDENT_LIST,
-            AdScreenSurface.TEACHER_LIST,
-            AdScreenSurface.REPORT_LIST,
-            AdScreenSurface.TIMETABLE_VIEW
+            AdScreenSurface.SECTION_STUDENTS,
+            AdScreenSurface.SECTION_ACADEMICS,
+            AdScreenSurface.SECTION_FINANCE,
+            AdScreenSurface.SECTION_MANAGE
         )
         val allowedInterstitialSurfaces = setOf(
             AdScreenSurface.PDF_PREVIEW_CLOSED,
@@ -493,7 +489,7 @@ class AdsDomainAndPolicyTest {
         assertEquals(AdSuppressionReason.FIRST_24H_INSTALL_GRACE, duringGrace.reason)
 
         val afterGrace = AdsPolicyEngine.evaluateBanner(
-            surface = AdScreenSurface.STUDENT_LIST,
+            surface = AdScreenSurface.SECTION_STUDENTS,
             effectiveSubscription = OrgSubscription.DEFAULT_FREE,
             rewardedState = RewardedAdFreeState.EMPTY,
             remoteConfig = RemoteAdsConfig(),
@@ -506,7 +502,7 @@ class AdsDomainAndPolicyTest {
 
         // Offline -> collapsed
         val offline = AdsPolicyEngine.evaluateBanner(
-            surface = AdScreenSurface.TIMETABLE_VIEW,
+            surface = AdScreenSurface.SECTION_ACADEMICS,
             effectiveSubscription = OrgSubscription.DEFAULT_FREE,
             rewardedState = RewardedAdFreeState.EMPTY,
             remoteConfig = RemoteAdsConfig(),
@@ -518,12 +514,12 @@ class AdsDomainAndPolicyTest {
         assertFalse(offline.allowed)
         assertEquals(AdSuppressionReason.OFFLINE, offline.reason)
 
-        // Remote per-placement kill-switch -> blocked on new 16B placements too
+        // Remote per-placement kill-switch -> blocked on top-level hub placements
         val remoteOff = AdsPolicyEngine.evaluateBanner(
-            surface = AdScreenSurface.REPORT_LIST,
+            surface = AdScreenSurface.TODAY_HOME,
             effectiveSubscription = OrgSubscription.DEFAULT_FREE,
             rewardedState = RewardedAdFreeState.EMPTY,
-            remoteConfig = RemoteAdsConfig(reportListBannerEnabled = false),
+            remoteConfig = RemoteAdsConfig(todayBannerEnabled = false),
             unitIds = AdUnitIdsConfig.OFFICIAL_TEST,
             isOnline = true,
             firstInstallServerMs = oldInstallMs,

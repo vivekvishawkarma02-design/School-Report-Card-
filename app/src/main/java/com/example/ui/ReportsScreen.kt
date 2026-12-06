@@ -895,15 +895,6 @@ fun ReportsScreen(
                     }
                 }
             }
-
-            if (pdfState.previewPages.isEmpty() && !pdfState.isGenerating && readinessWarningDialog == null) {
-                AdaptiveAdBannerSlot(
-                    eligibility = adsUiState.bannerEligibility(com.example.domain.AdScreenSurface.REPORT_LIST),
-                    canRequestAds = adsUiState.canRequestAdsFromConsent,
-                    bannerUnitId = adsUiState.unitIds.bannerId,
-                    testTagPrefix = "report_list"
-                )
-            }
         }
     }
 

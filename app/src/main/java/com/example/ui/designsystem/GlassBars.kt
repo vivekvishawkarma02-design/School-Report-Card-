@@ -61,6 +61,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
@@ -97,6 +99,11 @@ import com.example.ui.theme.calmPressFeedback
  * Semantics key exposing whether [GlassBottomBar] is currently rendered in floating pill mode.
  */
 val GlassBottomBarFloatingKey = SemanticsPropertyKey<Boolean>("GlassBottomBarFloating")
+
+/**
+ * Semantics key exposing the resolved pill surface opacity (0.96f in glass mode, 1.0f in solid fallback).
+ */
+val GlassBottomBarOpacityKey = SemanticsPropertyKey<Float>("GlassBottomBarOpacity")
 
 /**
  * Extra bottom clearance provided when [GlassBottomBar] is floating as an overlay inside a [Box]
@@ -184,6 +191,23 @@ fun FloatingBottomBarOverlayBox(
         Box(modifier = modifier.fillMaxSize()) {
             content()
             if (barVisible) {
+                val scrimBase = MaterialTheme.colorScheme.background
+                // Soft vertical fade scrim (non-touch-intercepting) so scrolling text fades cleanly
+                // before reaching the floating pill, without drawing a hard solid band around it.
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(104.dp + bottomInsetDp)
+                        .background(
+                            Brush.verticalGradient(
+                                0.0f to Color.Transparent,
+                                0.42f to scrimBase.copy(alpha = 0.72f),
+                                1.0f to scrimBase.copy(alpha = 0.96f)
+                            )
+                        )
+                        .testTag("floating_bottom_bar_scrim")
+                )
                 GlassBottomBar(
                     items = items,
                     selectedId = selectedId,
@@ -250,7 +274,18 @@ fun GlassTopBar(
                 .then(topBarInsetsModifier)
         ) {
             val isTight = AdaptiveLayoutRules.isTightLayout(maxWidth, fontScale)
-            val stackAdaptiveActions = adaptiveActions.isNotEmpty() && isTight
+            val isPhoneWidth = maxWidth < 600.dp
+            val hasLongSingleAction = adaptiveActions.size == 1 && adaptiveActions.first().label.length > 12
+            // Never squeeze >= 2 labelled actions onto the title row on phones; move them to the
+            // dedicated responsive action row below (max 2 visible + More overflow).
+            val stackAdaptiveActions = adaptiveActions.isNotEmpty() && (
+                isTight ||
+                    (isPhoneWidth && (adaptiveActions.size >= 2 || hasLongSingleAction)) ||
+                    adaptiveActions.size > 3
+                )
+            val maxVisibleInTopBarRow = if (isTight) 1 else 2
+            val shouldOverflowTopBarActions = collapseActionsToOverflowWhenTight ||
+                adaptiveActions.size > maxVisibleInTopBarRow
 
             Column(
                 modifier = Modifier
@@ -342,7 +377,10 @@ fun GlassTopBar(
                 if (stackAdaptiveActions) {
                     AdaptiveActionRow(
                         actions = adaptiveActions,
-                        collapseToOverflowWhenTight = collapseActionsToOverflowWhenTight,
+                        collapseToOverflowWhenTight = shouldOverflowTopBarActions,
+                        maxInlineWhenTight = 1,
+                        maxInlineVisible = maxVisibleInTopBarRow,
+                        testTagPrefix = "top_bar_action",
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = spacing.xs)
@@ -449,10 +487,17 @@ fun GlassBottomBar(
         else -> GlassBottomBarDefaults.FloatingHorizontalMarginRegular
     }
 
+    val resolvedPillOpacity = if (useSolidFallback) 1.0f else 0.96f
+    val resolvedPillTint = if (useSolidFallback) {
+        colors.solidSurface
+    } else {
+        colors.solidSurface.copy(alpha = resolvedPillOpacity)
+    }
+
     GlassSurface(
         shape = barShape,
         intensity = GlassIntensity.Prominent,
-        tintOverride = if (useSolidFallback) colors.solidSurface else null,
+        tintOverride = resolvedPillTint,
         borderOverride = BorderStroke(
             width = 1.dp,
             color = if (useSolidFallback) colors.solidBorder else colors.glassBorder
@@ -484,6 +529,7 @@ fun GlassBottomBar(
             .then(modifier)
             .semantics {
                 this[GlassBottomBarFloatingKey] = floating
+                this[GlassBottomBarOpacityKey] = resolvedPillOpacity
             }
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {

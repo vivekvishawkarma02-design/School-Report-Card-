@@ -15,6 +15,9 @@ import com.example.ui.designsystem.GlassChip
 internal fun p10Label(isHindi: Boolean, hindi: String, english: String): String =
     if (isHindi) hindi else english
 
+fun standardLanguageToggleLabel(isHindi: Boolean): String =
+    if (isHindi) "हिं / EN" else "EN / हिं"
+
 @Composable
 internal fun BilingualLanguageToggleChip(
     isHindi: Boolean,
@@ -22,7 +25,7 @@ internal fun BilingualLanguageToggleChip(
     modifier: Modifier = Modifier
 ) {
     GlassChip(
-        label = if (isHindi) "हिन्दी / EN" else "English / हि",
+        label = standardLanguageToggleLabel(isHindi),
         selected = isHindi,
         onClick = onToggle,
         leadingIcon = Icons.Default.Translate,

@@ -117,7 +117,9 @@ data class RemoteAdsConfig(
 
 /**
  * Strict allowlist/denylist of screens for ad placements.
- * Banners: Today home, Org chooser, School chooser, Student list, Teacher list, Report list, Timetable view ONLY.
+ * Banners: ONLY the 5 top-level tab pages (`TODAY_HOME`, `SECTION_STUDENTS`, `SECTION_ACADEMICS`,
+ * `SECTION_FINANCE`, `SECTION_MANAGE`). Never on Schools & Classes, School Plan, Settings,
+ * forms, onboarding, billing, PDF preview, or any inner screen.
  * Interstitials: ONLY after a finished task (closing a finished PDF preview or returning from a list).
  * Sensitive school data-entry screens are NEVER allowed to render banners or interstitials.
  */
@@ -125,14 +127,20 @@ enum class AdScreenSurface(
     val allowsBanner: Boolean,
     val allowsPdfCloseInterstitial: Boolean
 ) {
-    // Allowed banner surfaces (strictly ONE banner per screen, never two)
+    // Allowed banner surfaces (strictly ONE banner per screen, ONLY the 5 top-level tabs)
     TODAY_HOME(allowsBanner = true, allowsPdfCloseInterstitial = false),
-    ORG_CHOOSER(allowsBanner = true, allowsPdfCloseInterstitial = false),
-    SCHOOL_CHOOSER(allowsBanner = true, allowsPdfCloseInterstitial = false),
-    STUDENT_LIST(allowsBanner = true, allowsPdfCloseInterstitial = false),
-    TEACHER_LIST(allowsBanner = true, allowsPdfCloseInterstitial = false),
-    REPORT_LIST(allowsBanner = true, allowsPdfCloseInterstitial = false),
-    TIMETABLE_VIEW(allowsBanner = true, allowsPdfCloseInterstitial = false),
+    SECTION_STUDENTS(allowsBanner = true, allowsPdfCloseInterstitial = false),
+    SECTION_ACADEMICS(allowsBanner = true, allowsPdfCloseInterstitial = false),
+    SECTION_FINANCE(allowsBanner = true, allowsPdfCloseInterstitial = false),
+    SECTION_MANAGE(allowsBanner = true, allowsPdfCloseInterstitial = false),
+
+    // Inner/onboarding surfaces (banners strictly forbidden — kept for source compatibility)
+    ORG_CHOOSER(allowsBanner = false, allowsPdfCloseInterstitial = false),
+    SCHOOL_CHOOSER(allowsBanner = false, allowsPdfCloseInterstitial = false),
+    STUDENT_LIST(allowsBanner = false, allowsPdfCloseInterstitial = false),
+    TEACHER_LIST(allowsBanner = false, allowsPdfCloseInterstitial = false),
+    REPORT_LIST(allowsBanner = false, allowsPdfCloseInterstitial = false),
+    TIMETABLE_VIEW(allowsBanner = false, allowsPdfCloseInterstitial = false),
 
     // Allowed task-finished interstitial triggers (never mid-task)
     PDF_PREVIEW_CLOSED(allowsBanner = false, allowsPdfCloseInterstitial = true),
@@ -164,6 +172,40 @@ enum class AdScreenSurface(
     ENQUIRY(allowsBanner = false, allowsPdfCloseInterstitial = false),
     STOCK(allowsBanner = false, allowsPdfCloseInterstitial = false),
     OTHER(allowsBanner = false, allowsPdfCloseInterstitial = false)
+}
+
+/**
+ * Single source of truth for banner ad placement across the entire app.
+ * Banners may ONLY render on the 5 top-level tab hubs:
+ *   1. Home (`dashboard`)
+ *   2. Students (`section_students`)
+ *   3. Academics (`section_academics`)
+ *   4. Finance & Ops (`section_finance`)
+ *   5. Manage (`section_manage`)
+ *
+ * Every inner management screen, form, Settings group, School Plan screen, onboarding screen,
+ * PDF preview, and dialog is excluded automatically.
+ */
+object AdBannerAllowList {
+    val ALLOWED_TOP_LEVEL_ROUTES: Set<String> = linkedSetOf(
+        "dashboard",
+        "section_students",
+        "section_academics",
+        "section_finance",
+        "section_manage"
+    )
+
+    fun isRouteAllowed(route: String?): Boolean =
+        route != null && route in ALLOWED_TOP_LEVEL_ROUTES
+
+    fun surfaceForRoute(route: String?): AdScreenSurface? = when (route) {
+        "dashboard" -> AdScreenSurface.TODAY_HOME
+        "section_students" -> AdScreenSurface.SECTION_STUDENTS
+        "section_academics" -> AdScreenSurface.SECTION_ACADEMICS
+        "section_finance" -> AdScreenSurface.SECTION_FINANCE
+        "section_manage" -> AdScreenSurface.SECTION_MANAGE
+        else -> null
+    }
 }
 
 /**
@@ -730,13 +772,11 @@ object AdsPolicyEngine {
     }
 
     private fun isBannerRemoteEnabled(surface: AdScreenSurface, cfg: RemoteAdsConfig): Boolean = when (surface) {
-        AdScreenSurface.TODAY_HOME -> cfg.todayBannerEnabled
-        AdScreenSurface.ORG_CHOOSER -> cfg.orgChooserBannerEnabled
-        AdScreenSurface.SCHOOL_CHOOSER -> cfg.schoolChooserBannerEnabled
-        AdScreenSurface.STUDENT_LIST -> cfg.studentListBannerEnabled
-        AdScreenSurface.TEACHER_LIST -> cfg.teacherListBannerEnabled
-        AdScreenSurface.REPORT_LIST -> cfg.reportListBannerEnabled
-        AdScreenSurface.TIMETABLE_VIEW -> cfg.timetableViewBannerEnabled
+        AdScreenSurface.TODAY_HOME,
+        AdScreenSurface.SECTION_STUDENTS,
+        AdScreenSurface.SECTION_ACADEMICS,
+        AdScreenSurface.SECTION_FINANCE,
+        AdScreenSurface.SECTION_MANAGE -> cfg.todayBannerEnabled
         else -> false
     }
 }

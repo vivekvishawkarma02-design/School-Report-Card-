@@ -165,6 +165,10 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
             },
             onSelectSetCPlan = { tier, cycle ->
                 viewModel.onSelectSetCPlanAction(workspaceActivity, tier, cycle)
+            },
+            adsUiState = workspaceAdsUiState,
+            onWatchRewardedAd = {
+                viewModel.watchRewardedAdForAdFreeTime(workspaceActivity)
             }
         )
     }

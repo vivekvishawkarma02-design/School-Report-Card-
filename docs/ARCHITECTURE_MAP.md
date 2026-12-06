@@ -347,3 +347,26 @@ Estimates assume a typical **medium 500-student, 2-branch, 25-teacher school** o
 | 85 | `util/Phase17PdfGenerator.kt` | `util/ResultAnalysisPdfGenerator.kt` | `Phase17PdfGenerator` -> `ResultAnalysisPdfGenerator` | DONE |
 | 86 | `util/Phase18PdfGenerator.kt` | `util/DiaryAndBirthdayPdfGenerator.kt` | `Phase18PdfGenerator` -> `DiaryAndBirthdayPdfGenerator` | DONE |
 | 87 | `util/Phase19PdfGenerator.kt` | `util/RemarksPtmGatePdfGenerator.kt` | `Phase19PdfGenerator` -> `RemarksPtmGatePdfGenerator` | DONE |
+
+---
+
+## Part E — Banner Ad Placement Allow-List (`AdBannerAllowList`)
+
+Banner ads are controlled by ONE central allow-list (`com.example.domain.AdBannerAllowList` in `domain/AdsModelsAndPolicyEngine.kt`) and mounted in ONE central place (`WorkspaceShellScaffold.kt`, directly above the floating bottom bar respecting `LocalFloatingBottomBarClearance`).
+
+**Allowed routes (strictly the 5 top-level tab hubs ONLY):**
+1. `AppRoutes.ROUTE_DASHBOARD` (`dashboard` — Home) → `AdScreenSurface.TODAY_HOME`
+2. `AppRoutes.ROUTE_SECTION_STUDENTS` (`section_students` — Students hub) → `AdScreenSurface.SECTION_STUDENTS`
+3. `AppRoutes.ROUTE_SECTION_ACADEMICS` (`section_academics` — Academics hub) → `AdScreenSurface.SECTION_ACADEMICS`
+4. `AppRoutes.ROUTE_SECTION_FINANCE` (`section_finance` — Finance & Ops hub) → `AdScreenSurface.SECTION_FINANCE`
+5. `AppRoutes.ROUTE_SECTION_MANAGE` (`section_manage` — Manage hub) → `AdScreenSurface.SECTION_MANAGE`
+
+**Strictly excluded (0 banners ever):**
+- Schools & Classes (`schools`)
+- School Plan / Billing (`phase16_school_subscription`)
+- Settings & all 8 Settings group screens
+- Forms / data entry (Student Register, Marks Entry, Attendance, Fees, Cash Book, Salary, Transport, Exams, Stock, Enquiry, Certificates, Diary, Birthdays, Remarks/PTM, Gate Pass, Teachers, Timetable, Reports)
+- Sign-in, Email Verification, Organisation Picker / Create / Join, App Lock, Privacy & Terms, PDF previews, and modal dialogs.
+
+**Rewarded ad-free card placement:**
+- Mounted ONLY on `SchoolSubscriptionScreen.kt` (School Plan screen) under the FREE plan (hidden on paid plans and during the 7-day trial). Removed from `SchoolsScreen.kt` and `SettingsDataAndAccountGroups.kt`.

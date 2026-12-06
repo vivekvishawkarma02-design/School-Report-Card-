@@ -542,6 +542,7 @@ internal fun OrganisationWorkspace(
                                         onSyncStatusClick = { navState.showSyncDetailDialog = true },
                                         onOpenConflictLog = { navState.showConflictHistoryDialog = true },
                                         onDismissConflicts = viewModel::dismissConflictBanner,
+                                        onToggleHindiLabels = viewModel::toggleHindiLabels,
                                         applyStatusBarInsets = true
                                     )
                                 }
@@ -572,8 +573,29 @@ internal fun OrganisationWorkspace(
                                         )
                                     }
                                 }
+
+                                val bannerSurface = com.example.domain.AdBannerAllowList.surfaceForRoute(currentRoute)
+                                if (bannerSurface != null && !isSubScreen) {
+                                    AdaptiveAdBannerSlot(
+                                        eligibility = workspaceAdsUiState.bannerEligibility(bannerSurface),
+                                        canRequestAds = workspaceAdsUiState.canRequestAdsFromConsent,
+                                        bannerUnitId = workspaceAdsUiState.unitIds.bannerId,
+                                        testTagPrefix = "hub_${currentRoute.orEmpty()}"
+                                    )
+                                }
                             }
                         }
+                    }
+
+                    if (!uiState.isInitialized && uiState.schools.isEmpty()) {
+                        com.example.ui.designsystem.LogoLoadingFullScreen(
+                            message = if (uiState.phase10HindiLabels) {
+                                "स्कूल डेटा लोड हो रहा है…"
+                            } else {
+                                "Loading your school workspace…"
+                            },
+                            isHindi = uiState.phase10HindiLabels
+                        )
                     }
                 }
             }
