@@ -414,6 +414,47 @@ internal fun OrganisationWorkspace(
     val currentRoute = navBackStackEntry?.destination?.route ?: AppRoutes.ROUTE_DASHBOARD
     val isSubScreen = AppNavigationRegistry.isSubScreenRoute(currentRoute)
     val activeSection = AppNavigationRegistry.parentSectionFor(currentRoute)
+    var restoredInitialTopRoute by remember(viewModel.orgId) { mutableStateOf(false) }
+
+    LaunchedEffect(uiState.isInitialized, viewModel.orgId) {
+        if (uiState.isInitialized && !restoredInitialTopRoute) {
+            restoredInitialTopRoute = true
+            val savedTopRoute = viewModel.offlinePrefs.getLastSelectedTopRoute(
+                viewModel.currentUserId,
+                viewModel.orgId
+            )
+            if (!savedTopRoute.isNullOrBlank() &&
+                savedTopRoute != AppRoutes.ROUTE_DASHBOARD &&
+                currentRoute == AppRoutes.ROUTE_DASHBOARD &&
+                NavSection.entries.any { it.route == savedTopRoute } &&
+                AppNavigationRegistry.canAccessRoute(savedTopRoute, uiState)
+            ) {
+                navState.navigateTopLevel(savedTopRoute, uiState)
+            }
+        }
+    }
+
+    LaunchedEffect(
+        currentRoute,
+        uiState.phase10HindiLabels,
+        uiState.orgPlanStatus.currentPlan.id,
+        uiState.isOwner,
+        uiState.currentMember?.orgRole
+    ) {
+        if (restoredInitialTopRoute && NavSection.entries.any { it.route == currentRoute }) {
+            viewModel.offlinePrefs.setLastSelectedTopRoute(
+                viewModel.currentUserId,
+                viewModel.orgId,
+                currentRoute
+            )
+        }
+        com.example.util.CrashReporter.updateContextKeys(
+            screen = currentRoute,
+            language = if (uiState.phase10HindiLabels) "hi" else "en",
+            planId = uiState.orgPlanStatus.currentPlan.id,
+            role = if (uiState.isOwner) "OWNER" else "OTHER"
+        )
+    }
 
     LaunchedEffect(jumpToMembersTrigger) {
         if (jumpToMembersTrigger > 0 && AppNavigationRegistry.canAccessRoute(AppRoutes.ROUTE_MEMBERS, uiState)) {

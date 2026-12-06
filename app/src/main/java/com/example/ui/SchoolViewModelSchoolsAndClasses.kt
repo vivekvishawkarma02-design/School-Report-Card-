@@ -34,11 +34,19 @@ fun SchoolViewModel.selectSchool(schoolId: Long) {
         className = matchingClass,
         selectedStudentId = null
     )
+    val schoolDocId = state.schoolDocIdByLongId[targetSchool.id]
+        ?: schoolRecordsByLongId[targetSchool.id]?.docId
+    if (!schoolDocId.isNullOrBlank()) {
+        offlinePrefs.setLastSelectedSchoolDocId(currentUserId, orgId, schoolDocId)
+    }
     clearPdfPreview()
 }
 
 fun SchoolViewModel.selectSession(session: String) {
     _filter.value = _filter.value.copy(session = session, selectedStudentId = null)
+    if (session.isNotBlank()) {
+        offlinePrefs.setLastSelectedSession(currentUserId, orgId, session)
+    }
 }
 
 fun SchoolViewModel.selectClass(className: String) {

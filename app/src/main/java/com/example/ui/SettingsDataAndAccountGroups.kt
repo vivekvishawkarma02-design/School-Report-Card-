@@ -8,20 +8,25 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Gavel
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.UploadFile
@@ -30,6 +35,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,18 +44,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.BuildConfig
+import com.example.LocalAppLockController
 import com.example.ads.findActivityOrNull
 import com.example.data.FullBackupData
 import com.example.data.LegacyBackupPayload
 import com.example.data.cloud.LocalMigrationSummary
+import com.example.data.cloud.OfflinePrefsStore
 import com.example.domain.AppModule
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.GlassButton
@@ -60,11 +73,18 @@ import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassListItem
 import com.example.ui.designsystem.SectionHeader
+import com.example.ui.feedback.FeedbackController
+import com.example.ui.feedback.LocalFeedbackController
 import com.example.ui.theme.AbsentAmber
 import com.example.ui.theme.AbsentAmberContainer
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.AppearancePrefsStore
 import com.example.ui.theme.LocalAppearanceController
+import com.example.util.AppLockController
+import com.example.util.AppLockGraceDelay
+import com.example.util.BiometricLockAuthenticator
+import com.example.util.CrashReporter
+import com.example.util.DeviceCredentialCapability
 import com.example.util.PdfExportHelper
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.text.SimpleDateFormat
@@ -188,6 +208,7 @@ internal fun SettingsDataBackupAccountGroupContent(
 ) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivityOrNull() }
+    val fragmentActivity = activity as? FragmentActivity
     val fallbackAdsFlow = remember { MutableStateFlow(AdsUiState()) }
     val fallbackImportFlow = remember { MutableStateFlow<FullBackupData?>(null) }
     val fallbackLegacyFlow = remember { MutableStateFlow<LegacyBackupPayload?>(null) }
@@ -199,6 +220,14 @@ internal fun SettingsDataBackupAccountGroupContent(
     val activeSchool = uiState.activeSchool
     val canEditSettings = uiState.canEdit(AppModule.SETTINGS)
     val canImportMarksCsv = canEditSettings || uiState.canEdit(AppModule.MARKS)
+    val feedbackController = LocalFeedbackController.current
+    val offlinePrefs = remember(context) { viewModel?.offlinePrefs ?: OfflinePrefsStore(context.applicationContext) }
+    val appLockController = LocalAppLockController.current ?: remember(context) {
+        AppLockController(
+            prefsStore = offlinePrefs,
+            authenticator = BiometricLockAuthenticator(context.applicationContext)
+        )
+    }
 
     var backupAllSchools by remember { mutableStateOf(true) }
     var showMarksCsvDialog by remember { mutableStateOf(false) }
@@ -206,6 +235,7 @@ internal fun SettingsDataBackupAccountGroupContent(
     var confirmLeaveOrg by remember { mutableStateOf(false) }
     var showPrivacyAdChoicesDialog by remember { mutableStateOf(false) }
     var privacyFeedback by remember { mutableStateOf<String?>(null) }
+    var showDebugTestCrashConfirm by remember { mutableStateOf(false) }
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -313,6 +343,7 @@ internal fun SettingsDataBackupAccountGroupContent(
                     GlassButton(
                         text = "Save JSON",
                         onClick = {
+                            AppLockController.notifyGlobalOverlaySheetLaunched("export_json_document_picker")
                             val name = viewModel?.suggestedBackupFileName(backupAllSchools) ?: "school_backup.json"
                             exportBackupLauncher.launch(name)
                         },
@@ -341,7 +372,10 @@ internal fun SettingsDataBackupAccountGroupContent(
 
                 GlassButton(
                     text = "Import Backup JSON (v3 or Older Backup)",
-                    onClick = { importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                    onClick = {
+                        AppLockController.notifyGlobalOverlaySheetLaunched("import_json_document_picker")
+                        importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                    },
                     variant = GlassButtonVariant.Secondary,
                     leadingIcon = Icons.Default.Restore,
                     modifier = Modifier
@@ -659,14 +693,32 @@ internal fun SettingsDataBackupAccountGroupContent(
         }
     }
 
-    // 6. About & Legal Card
+    // 6. Security & Crash Diagnostics (App Lock + Privacy-Safe Crashlytics)
+    SectionHeader(
+        title = if (isHindi) "सुरक्षा और क्रैश रिपोर्ट" else "Security & Crash Diagnostics",
+        subtitle = if (isHindi) {
+            "इस फ़ोन पर वैकल्पिक ऐप लॉक (फ़िंगरप्रिंट/पिन) और गोपनीयता-सुरक्षित क्रैश रिपोर्ट।"
+        } else {
+            "Optional device-local App Lock (fingerprint / phone PIN) and privacy-safe crash diagnostics."
+        }
+    )
+
+    SettingsSecurityAndCrashDiagnosticsCard(
+        appLockController = appLockController,
+        offlinePrefs = offlinePrefs,
+        fragmentActivity = fragmentActivity,
+        feedbackController = feedbackController,
+        isHindi = isHindi
+    )
+
+    // 7. About & Legal Card
     SettingsAboutAndLegalCard(
         versionName = BuildConfig.VERSION_NAME,
         versionCode = BuildConfig.VERSION_CODE,
         onOpenLegalDoc = onOpenLegalDoc
     )
 
-    // 7. Debug-only developer tools (Strictly excluded from production release builds)
+    // 8. Debug-only developer tools (Strictly excluded from production release builds)
     if (BuildConfig.DEBUG) {
         SectionHeader(
             title = "Developer Debug Tools (Debug Build Only)",
@@ -680,6 +732,50 @@ internal fun SettingsDataBackupAccountGroupContent(
             onSimulationChanged = { viewModel?.setDebugSubscriptionSimulation(it) },
             onBypassInstallGraceChanged = { viewModel?.setDebugBypassInstallGrace(it) }
         )
+
+        GlassCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("settings_debug_crash_card"),
+            intensity = GlassIntensity.Subtle
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.BugReport,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    AdaptiveTitleText(
+                        text = if (isHindi) "क्रैश रिपोर्ट परीक्षण (Debug Only)" else "Crash Reporting Verification (Debug Only)",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Text(
+                    text = if (isHindi) {
+                        "Firebase Crashlytics सत्यापन के लिए परीक्षण क्रैश ट्रिगर करें। केवल डीबग बिल्ड में उपलब्ध।"
+                    } else {
+                        "Trigger a controlled test crash to verify Firebase Crashlytics symbolication and privacy-safe scrubbing. Available in debug builds only."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                GlassButton(
+                    text = if (isHindi) "टेस्ट क्रैश (Test crash)" else "Test crash",
+                    onClick = { showDebugTestCrashConfirm = true },
+                    variant = GlassButtonVariant.Secondary,
+                    isDestructive = true,
+                    leadingIcon = Icons.Default.BugReport,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_debug_test_crash_button")
+                )
+            }
+        }
 
         if (canEditSettings) {
             GlassCard(
@@ -726,6 +822,32 @@ internal fun SettingsDataBackupAccountGroupContent(
     }
 
     // Dialogs
+    if (showDebugTestCrashConfirm) {
+        GlassDialog(
+            onDismissRequest = { showDebugTestCrashConfirm = false },
+            title = if (isHindi) "टेस्ट क्रैश ट्रिगर करें?" else "Trigger Test Crash?",
+            confirmLabel = if (isHindi) "क्रैश ट्रिगर करें" else "Trigger Crash Now",
+            onConfirm = {
+                showDebugTestCrashConfirm = false
+                CrashReporter.triggerDebugTestCrash()
+            },
+            isDestructiveConfirm = true,
+            dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
+            onDismiss = { showDebugTestCrashConfirm = false },
+            modifier = Modifier.testTag("settings_debug_test_crash_confirm_dialog")
+        ) {
+            Text(
+                text = if (isHindi) {
+                    "यह तुरंत एक परीक्षण RuntimeException फेंकेगा ताकि आप क्रैश हैंडलर और Crashlytics की जाँच कर सकें। कोई भी स्कूल डेटा शामिल नहीं है।"
+                } else {
+                    "This immediately throws a synthetic RuntimeException to verify the crash handler and Firebase Crashlytics pipeline. Zero school or personal data is included."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = AppTheme.colors.textSecondary
+            )
+        }
+    }
+
     if (showPrivacyAdChoicesDialog) {
         PrivacyAndAdChoicesDialog(
             isHindi = isHindi,
@@ -816,3 +938,279 @@ internal fun SettingsDataBackupAccountGroupContent(
         )
     }
 }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun SettingsSecurityAndCrashDiagnosticsCard(
+    appLockController: AppLockController,
+    offlinePrefs: OfflinePrefsStore,
+    fragmentActivity: FragmentActivity?,
+    feedbackController: FeedbackController?,
+    isHindi: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val appLockState by appLockController.uiState.collectAsStateWithLifecycle()
+    val crashReportingEnabled by CrashReporter.isCollectionEnabled.collectAsStateWithLifecycle()
+    val colors = AppTheme.colors
+
+    GlassCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("settings_security_and_crash_card"),
+        intensity = GlassIntensity.Subtle
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Security,
+                    contentDescription = null,
+                    tint = colors.primaryAccent
+                )
+                AdaptiveTitleText(
+                    text = if (isHindi) "सुरक्षा और क्रैश रिपोर्ट" else "Security & Crash Diagnostics",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.primaryAccent,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            // 1. Optional App Lock Switch
+            val appLockLabel = if (isHindi) "ऐप लॉक (App lock)" else "App lock"
+            val appLockHelper = if (isHindi) {
+                "फ़िंगरप्रिंट, फेस या फ़ोन स्क्रीन लॉक से ऐप सुरक्षित करें (केवल इस फ़ोन पर, कोई कस्टम पिन सेव नहीं होता)।"
+            } else {
+                "Protect this app with your fingerprint, face, or phone screen lock (device-local only; no custom PIN is stored)."
+            }
+            val appLockSemanticsDesc = if (isHindi) {
+                "ऐप लॉक स्विच, वर्तमान स्थिति: ${if (appLockState.isEnabled) "चालू" else "बंद"}"
+            } else {
+                "App lock switch, currently ${if (appLockState.isEnabled) "on" else "off"}"
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .semantics { contentDescription = appLockSemanticsDesc }
+                    .toggleable(
+                        value = appLockState.isEnabled,
+                        role = Role.Switch,
+                        onValueChange = { wantEnable ->
+                            if (wantEnable) {
+                                appLockController.requestEnableAppLock(
+                                    activity = fragmentActivity,
+                                    isHindi = isHindi
+                                ) { enabled, msgEn, msgHi ->
+                                    val msg = if (isHindi) msgHi else msgEn
+                                    if (enabled) {
+                                        feedbackController?.showSuccess(msg)
+                                        CrashReporter.updateContextKeys(lockEnabled = true)
+                                    } else {
+                                        feedbackController?.showError(msg)
+                                    }
+                                }
+                            } else {
+                                appLockController.disableAppLock()
+                                CrashReporter.updateContextKeys(lockEnabled = false)
+                                val msgEn = "App lock turned off on this device."
+                                val msgHi = "इस फ़ोन पर ऐप लॉक बंद कर दिया गया।"
+                                feedbackController?.showSuccess(if (isHindi) msgHi else msgEn)
+                            }
+                        }
+                    )
+                    .padding(vertical = 4.dp)
+                    .testTag("settings_app_lock_switch"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Lock,
+                    contentDescription = null,
+                    tint = colors.primaryAccent,
+                    modifier = Modifier.size(20.dp)
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = appLockLabel,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.textPrimary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = appLockHelper,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Switch(
+                    checked = appLockState.isEnabled,
+                    onCheckedChange = null
+                )
+            }
+
+            if (appLockState.deviceCapability == DeviceCredentialCapability.NO_SCREEN_LOCK) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = AbsentAmberContainer,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_app_lock_no_screen_lock_banner")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.WarningAmber,
+                            contentDescription = null,
+                            tint = AbsentAmber,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = if (isHindi) {
+                                "इस फ़ोन में स्क्रीन लॉक सेट नहीं है। ऐप लॉक चालू करने के लिए पहले Android Settings → Security में फ़िंगरप्रिंट, पिन या पैटर्न सेट करें।"
+                            } else {
+                                "No screen lock is set on this phone. Please set a phone PIN, pattern, or fingerprint in Android Settings → Security first."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFF4E2D00)
+                        )
+                    }
+                }
+            }
+
+            // Grace delay chips (Immediately / 30 s / 2 min / 5 min)
+            Column(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("settings_app_lock_grace_section")
+            ) {
+                Text(
+                    text = if (isHindi) {
+                        "बैकग्राउंड में जाने के बाद कब लॉक हो (Lock delay):"
+                    } else {
+                        "Lock after leaving app (Grace delay):"
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.textPrimary
+                )
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_app_lock_grace_row"),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AppLockGraceDelay.entries.forEach { delay ->
+                        val selected = appLockState.graceDelay == delay
+                        val label = if (isHindi) delay.labelHi else delay.labelEn
+                        GlassChip(
+                            label = label,
+                            selected = selected,
+                            leadingIcon = if (selected) Icons.Default.Check else null,
+                            onClick = {
+                                appLockController.setGraceDelay(delay)
+                                val msgEn = "App lock delay set to ${delay.labelEn}."
+                                val msgHi = "ऐप लॉक समय '${delay.labelHi}' सेट किया गया।"
+                                feedbackController?.showSuccess(if (isHindi) msgHi else msgEn)
+                            },
+                            modifier = Modifier.testTag("settings_app_lock_grace_${delay.seconds}s")
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.65f))
+
+            // 2. Privacy-Safe Crashlytics Toggle
+            val crashTitle = if (isHindi) "क्रैश रिपोर्ट भेजें (Share crash reports)" else "Share crash reports"
+            val crashHelper = if (isHindi) {
+                "ऐप की त्रुटियाँ सुधारने के लिए गोपनीयता-सुरक्षित क्रैश लॉग भेजें। कोई भी छात्र, अभिभावक, स्टाफ़, स्कूल का नाम, फ़ोन नंबर, ईमेल या राशि कभी नहीं भेजी जाती।"
+            } else {
+                "Send privacy-safe crash logs to help fix bugs. Never sends student, parent, staff, or school names, phones, emails, admission numbers, or fee/salary amounts."
+            }
+            val crashSemanticsDesc = if (isHindi) {
+                "क्रैश रिपोर्ट भेजें स्विच, वर्तमान स्थिति: ${if (crashReportingEnabled) "चालू" else "बंद"}"
+            } else {
+                "Share crash reports switch, currently ${if (crashReportingEnabled) "on" else "off"}"
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .semantics { contentDescription = crashSemanticsDesc }
+                    .toggleable(
+                        value = crashReportingEnabled,
+                        role = Role.Switch,
+                        onValueChange = { enabled ->
+                            CrashReporter.setCollectionEnabled(enabled, offlinePrefs)
+                            val msgEn = if (enabled) {
+                                "Privacy-safe crash reporting enabled."
+                            } else {
+                                "Crash reporting turned off on this device."
+                            }
+                            val msgHi = if (enabled) {
+                                "गोपनीयता-सुरक्षित क्रैश रिपोर्ट चालू की गई।"
+                            } else {
+                                "इस फ़ोन पर क्रैश रिपोर्ट भेजना बंद कर दिया गया।"
+                            }
+                            feedbackController?.showSuccess(if (isHindi) msgHi else msgEn)
+                        }
+                    )
+                    .padding(vertical = 4.dp)
+                    .testTag("settings_crash_reporting_switch"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.BugReport,
+                    contentDescription = null,
+                    tint = colors.primaryAccent,
+                    modifier = Modifier.size(20.dp)
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = crashTitle,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.textPrimary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = crashHelper,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Switch(
+                    checked = crashReportingEnabled,
+                    onCheckedChange = null
+                )
+            }
+        }
+    }
+}
+

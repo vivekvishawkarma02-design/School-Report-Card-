@@ -298,6 +298,20 @@ fun handleFirestoreError(
 
     val jsonString = errorInfoJson.toString()
     Log.e("FirestoreError", "Firestore Error: $jsonString")
+    val cleanArea = buildString {
+        append("firestore_")
+        append(operationType.value)
+        val topCollection = sanitizeFirestorePathForDisplay(path)
+            .split('/')
+            .filterIndexed { index, _ -> index % 2 == 0 }
+            .joinToString("_")
+            .take(36)
+        if (topCollection.isNotBlank()) {
+            append('_')
+            append(topCollection)
+        }
+    }
+    CrashReporter.recordNonFatal(rootError, cleanArea)
     return jsonString
 }
 

@@ -237,9 +237,23 @@ private fun AuthenticatedSessionHost(
         com.example.ui.feedback.FeedbackController(scope = scope)
     }
     val hostActivity = remember(context) { context.findActivityOrNull() }
+    val appLockController = com.example.LocalAppLockController.current
+    val appLockState = if (appLockController != null) {
+        val observed by appLockController.uiState.collectAsStateWithLifecycle()
+        observed
+    } else {
+        com.example.util.AppLockUiState()
+    }
 
-    LaunchedEffect(sessionState.isOnline, sessionAdsUiState.effectiveSubscription.suppressesAllAds) {
-        if (sessionState.isOnline && !sessionAdsUiState.effectiveSubscription.suppressesAllAds) {
+    LaunchedEffect(
+        sessionState.isOnline,
+        sessionAdsUiState.effectiveSubscription.suppressesAllAds,
+        appLockState.isLocked
+    ) {
+        if (!appLockState.isLocked &&
+            sessionState.isOnline &&
+            !sessionAdsUiState.effectiveSubscription.suppressesAllAds
+        ) {
             AdMobController.gatherConsentAndInitializeIfAllowed(
                 activity = hostActivity,
                 isOnline = true,
@@ -270,6 +284,40 @@ private fun AuthenticatedSessionHost(
                 sessionViewModel.exitOrganisationToPicker()
             }
         )
+    }
+
+    if (appLockState.isLocked) {
+        val isHindiLock = remember(offlinePrefs, appLockState) {
+            offlinePrefs.getHindiLabelsEnabled(true)
+        }
+        val fragmentActivity = hostActivity as? androidx.fragment.app.FragmentActivity
+        com.example.ui.feedback.AppFeedbackHost(
+            controller = sessionFeedbackController
+        ) {
+            CompositionLocalProvider(
+                com.example.ui.designsystem.LocalInEdgeToEdgeShell provides true
+            ) {
+                AppLockScreen(
+                    lockState = appLockState,
+                    isHindi = isHindiLock,
+                    onUnlockClick = { preferDeviceCred ->
+                        appLockController?.promptUnlock(
+                            activity = fragmentActivity,
+                            preferDeviceCredentialOnly = preferDeviceCred,
+                            isHindi = isHindiLock
+                        )
+                    },
+                    onSignOutClick = {
+                        if (appLockController != null) {
+                            appLockController.onSignOutFromLockScreen(::performSignOut)
+                        } else {
+                            performSignOut()
+                        }
+                    }
+                )
+            }
+        }
+        return
     }
 
     val selectedOrgId = sessionState.selectedOrgId

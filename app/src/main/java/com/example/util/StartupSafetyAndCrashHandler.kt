@@ -114,13 +114,15 @@ object StartupSafetyManager {
         } catch (_: Throwable) {
             timestampMs.toString()
         }
+        val scrubbedMessage = CrashLogScrubber.scrubText(throwable.message)
         val sw = StringWriter()
         val pw = PrintWriter(sw)
         pw.println("Timestamp: $dateStr")
         pw.println("Thread: $threadName")
-        pw.println("Exception: ${throwable.javaClass.name}: ${throwable.message ?: ""}")
+        pw.println("Exception: ${throwable.javaClass.name}: $scrubbedMessage")
         pw.println()
-        throwable.printStackTrace(pw)
+        val scrubbedThrowable = CrashLogScrubber.scrubThrowable(throwable, "uncaught")
+        scrubbedThrowable.printStackTrace(pw)
         pw.flush()
         return sw.toString()
     }
@@ -181,6 +183,7 @@ object StartupSafetyManager {
             val chooser = Intent.createChooser(sendIntent, "Share Crash Report").apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
+            AppLockController.notifyGlobalOverlaySheetLaunched("crash_share_sheet")
             context.startActivity(chooser)
         } catch (_: Throwable) {
             // Ignore if no activity can handle share intent

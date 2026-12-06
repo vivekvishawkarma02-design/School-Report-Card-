@@ -113,6 +113,7 @@ object PdfExportHelper {
             .setMediaSize(mediaSize)
             .build()
         printManager.print(jobName, adapter, attrs)
+        AppLockController.notifyGlobalOverlaySheetLaunched("system_print_dialog")
     }
 
     fun shareFile(context: Context, file: File, mimeType: String, chooserTitle: String) {
@@ -126,7 +127,12 @@ object PdfExportHelper {
         val chooser = Intent.createChooser(intent, chooserTitle).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        runCatching { context.startActivity(chooser) }
+        runCatching {
+            AppLockController.notifyGlobalOverlaySheetLaunched("system_share_sheet")
+            context.startActivity(chooser)
+        }.onFailure { t ->
+            CrashReporter.recordNonFatal(t, "pdf_or_file_share")
+        }
     }
 
     fun copyFileToUri(context: Context, source: File, destinationUri: Uri): Boolean {
@@ -136,7 +142,8 @@ object PdfExportHelper {
                     input.copyTo(output)
                 }
             } != null
-        } catch (_: Exception) {
+        } catch (t: Exception) {
+            CrashReporter.recordNonFatal(t, "pdf_copy_file_to_uri")
             false
         }
     }
@@ -147,7 +154,8 @@ object PdfExportHelper {
                 output.write(text.toByteArray(Charsets.UTF_8))
                 output.flush()
             } != null
-        } catch (_: Exception) {
+        } catch (t: Exception) {
+            CrashReporter.recordNonFatal(t, "csv_write_text_to_uri")
             false
         }
     }
@@ -156,7 +164,8 @@ object PdfExportHelper {
         return try {
             val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
             com.example.domain.BulkStudentImportEngine.decodeTabularBytes(bytes).text
-        } catch (_: Exception) {
+        } catch (t: Exception) {
+            CrashReporter.recordNonFatal(t, "import_read_text_from_uri")
             null
         }
     }

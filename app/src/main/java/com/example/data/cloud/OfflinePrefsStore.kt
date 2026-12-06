@@ -449,12 +449,95 @@ class OfflinePrefsStore(context: Context) {
         com.example.domain.RewardedAdFreeState.EMPTY
     }
 
+    // =========================================================================
+    // TASK Q1-b: OPTIONAL APP LOCK, CRASH REPORTING CONSENT & PROCESS-DEATH RESTORE
+    // (Device-local only — never synced to Firestore)
+    // =========================================================================
+    fun isAppLockEnabled(): Boolean =
+        prefs.getBoolean(KEY_APP_LOCK_ENABLED, false)
+
+    fun setAppLockEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_APP_LOCK_ENABLED, enabled).apply()
+    }
+
+    fun getAppLockGracePeriodSeconds(defaultSeconds: Int = DEFAULT_APP_LOCK_GRACE_SECONDS): Int =
+        prefs.getInt(KEY_APP_LOCK_GRACE_SECONDS, defaultSeconds).coerceIn(0, 300)
+
+    fun setAppLockGracePeriodSeconds(seconds: Int) {
+        prefs.edit().putInt(KEY_APP_LOCK_GRACE_SECONDS, seconds.coerceIn(0, 300)).apply()
+    }
+
+    fun hasCrashReportingUserChoice(): Boolean =
+        prefs.contains(KEY_CRASH_REPORTING_ENABLED)
+
+    fun isCrashReportingEnabled(defaultForBuild: Boolean): Boolean =
+        prefs.getBoolean(KEY_CRASH_REPORTING_ENABLED, defaultForBuild)
+
+    fun setCrashReportingEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_CRASH_REPORTING_ENABLED, enabled).apply()
+    }
+
+    fun getLastSelectedSchoolDocId(uid: String, orgId: String): String? {
+        if (uid.isBlank() || orgId.isBlank()) return null
+        return prefs.getString(keyLastSchoolDocId(uid, orgId), null)?.takeIf { it.isNotBlank() }
+    }
+
+    fun setLastSelectedSchoolDocId(uid: String, orgId: String, schoolDocId: String?) {
+        if (uid.isBlank() || orgId.isBlank()) return
+        val editor = prefs.edit()
+        if (schoolDocId.isNullOrBlank()) {
+            editor.remove(keyLastSchoolDocId(uid, orgId))
+        } else {
+            editor.putString(keyLastSchoolDocId(uid, orgId), schoolDocId)
+        }
+        editor.apply()
+    }
+
+    fun getLastSelectedSession(uid: String, orgId: String): String? {
+        if (uid.isBlank() || orgId.isBlank()) return null
+        return prefs.getString(keyLastSession(uid, orgId), null)?.takeIf { it.isNotBlank() }
+    }
+
+    fun setLastSelectedSession(uid: String, orgId: String, session: String?) {
+        if (uid.isBlank() || orgId.isBlank()) return
+        val editor = prefs.edit()
+        if (session.isNullOrBlank()) {
+            editor.remove(keyLastSession(uid, orgId))
+        } else {
+            editor.putString(keyLastSession(uid, orgId), session)
+        }
+        editor.apply()
+    }
+
+    fun getLastSelectedTopRoute(uid: String, orgId: String): String? {
+        if (uid.isBlank() || orgId.isBlank()) return null
+        return prefs.getString(keyLastTopRoute(uid, orgId), null)?.takeIf { it.isNotBlank() }
+    }
+
+    fun setLastSelectedTopRoute(uid: String, orgId: String, route: String?) {
+        if (uid.isBlank() || orgId.isBlank()) return
+        val editor = prefs.edit()
+        if (route.isNullOrBlank()) {
+            editor.remove(keyLastTopRoute(uid, orgId))
+        } else {
+            editor.putString(keyLastTopRoute(uid, orgId), route)
+        }
+        editor.apply()
+    }
+
     fun clearAll() {
         val preservedInstallMs = prefs.getLong(KEY_FIRST_INSTALL_MS, 0L)
+        val hasCrashChoice = prefs.contains(KEY_CRASH_REPORTING_ENABLED)
+        val preservedCrashChoice = if (hasCrashChoice) prefs.getBoolean(KEY_CRASH_REPORTING_ENABLED, false) else null
         prefs.edit().clear().apply()
+        val editor = prefs.edit()
         if (preservedInstallMs > 0L) {
-            prefs.edit().putLong(KEY_FIRST_INSTALL_MS, preservedInstallMs).apply()
+            editor.putLong(KEY_FIRST_INSTALL_MS, preservedInstallMs)
         }
+        if (preservedCrashChoice != null) {
+            editor.putBoolean(KEY_CRASH_REPORTING_ENABLED, preservedCrashChoice)
+        }
+        editor.apply()
     }
 
     private fun loadAllPendingMarkEdits(uid: String): List<LocalPendingMarkEdit> {
@@ -613,6 +696,9 @@ class OfflinePrefsStore(context: Context) {
     }
 
     private fun keyLastOrg(uid: String) = "last_org_$uid"
+    private fun keyLastSchoolDocId(uid: String, orgId: String) = "q1b_last_school_${uid}_$orgId"
+    private fun keyLastSession(uid: String, orgId: String) = "q1b_last_session_${uid}_$orgId"
+    private fun keyLastTopRoute(uid: String, orgId: String) = "q1b_last_top_route_${uid}_$orgId"
     private fun keyAuthMethod(uid: String) = "auth_method_$uid"
     private fun keyPendingMarks(uid: String) = "pending_marks_$uid"
     private fun keyPendingTimetable(uid: String) = "pending_timetable_$uid"
@@ -640,5 +726,9 @@ class OfflinePrefsStore(context: Context) {
         private const val KEY_INTERSTITIAL_DAILY_COUNT = "p16a_interstitial_daily_count"
         private const val KEY_DEBUG_SUB_SIMULATION = "p16a_debug_sub_simulation"
         private const val KEY_DEBUG_BYPASS_INSTALL_GRACE = "p16a_debug_bypass_install_grace"
+        private const val KEY_APP_LOCK_ENABLED = "q1b_app_lock_enabled"
+        private const val KEY_APP_LOCK_GRACE_SECONDS = "q1b_app_lock_grace_seconds"
+        private const val KEY_CRASH_REPORTING_ENABLED = "q1b_crash_reporting_enabled"
+        const val DEFAULT_APP_LOCK_GRACE_SECONDS = 30
     }
 }

@@ -215,9 +215,11 @@ object WhatsAppIntentLauncher {
 
     private fun tryStartActivity(context: Context, intent: Intent): Boolean {
         return try {
+            AppLockController.notifyGlobalExternalIntentLaunched("whatsapp_or_share")
             context.startActivity(intent)
             true
-        } catch (_: Exception) {
+        } catch (t: Exception) {
+            CrashReporter.recordNonFatal(t, "whatsapp_intent_launch")
             false
         }
     }

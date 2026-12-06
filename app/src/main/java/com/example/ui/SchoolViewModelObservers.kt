@@ -152,7 +152,9 @@ internal fun SchoolViewModel.startObservers() {
                     }
                     if (!sessionInitializedFromOrg) {
                         sessionInitializedFromOrg = true
-                        _filter.value = _filter.value.copy(session = org.settings.currentSession)
+                        val savedSession = offlinePrefs.getLastSelectedSession(currentUserId, orgId)
+                        val resolvedSession = savedSession?.takeIf { it.isNotBlank() } ?: org.settings.currentSession
+                        _filter.value = _filter.value.copy(session = resolvedSession)
                     }
                 }
             }
@@ -206,7 +208,11 @@ internal fun SchoolViewModel.startObservers() {
                 _schoolsSnapshot.value = snap
                 val currentId = _filter.value.schoolId
                 if (snap.schools.isNotEmpty() && snap.schools.none { it.stableId == currentId }) {
-                    val first = snap.schools.firstOrNull { it.active } ?: snap.schools.first()
+                    val savedSchoolDocId = offlinePrefs.getLastSelectedSchoolDocId(currentUserId, orgId)
+                    val restored = savedSchoolDocId?.let { savedId ->
+                        snap.schools.firstOrNull { it.docId == savedId }
+                    }
+                    val first = restored ?: snap.schools.firstOrNull { it.active } ?: snap.schools.first()
                     _filter.value = _filter.value.copy(
                         schoolId = first.stableId,
                         className = first.classes.firstOrNull()?.name.orEmpty(),

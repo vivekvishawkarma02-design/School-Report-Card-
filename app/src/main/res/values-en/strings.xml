@@ -231,4 +231,36 @@
     <string name="bulk_import_error_pdf_save">Save Error PDF</string>
     <string name="bulk_import_retry_failed_rows">Retry failed rows only</string>
     <string name="bulk_import_duplicate_warning_badge">WARNING • Possible duplicate</string>
+
+    <!-- Optional App Lock & Privacy-Safe Crash Reporting (Q1-b) -->
+    <string name="app_lock_title">App lock</string>
+    <string name="app_lock_title_hi">ऐप लॉक</string>
+    <string name="app_lock_title_en">App lock</string>
+    <string name="app_lock_subtitle">Protect this app with your fingerprint, face, or phone screen lock (on this device only)</string>
+    <string name="app_lock_subtitle_hi">फ़िंगरप्रिंट, फेस या फ़ोन स्क्रीन लॉक से ऐप सुरक्षित करें (केवल इस फ़ोन पर)</string>
+    <string name="app_lock_subtitle_en">Protect this app with your fingerprint, face, or phone screen lock (on this device only)</string>
+    <string name="app_lock_screen_heading">App is Locked</string>
+    <string name="app_lock_screen_heading_hi">ऐप लॉक है</string>
+    <string name="app_lock_screen_heading_en">App is Locked</string>
+    <string name="app_lock_unlock_action">Unlock</string>
+    <string name="app_lock_unlock_action_hi">अनलॉक करें</string>
+    <string name="app_lock_unlock_action_en">Unlock</string>
+    <string name="app_lock_use_pin_action">Use Phone PIN / Pattern</string>
+    <string name="app_lock_use_pin_action_hi">फ़ोन पिन / पैटर्न से अनलॉक करें</string>
+    <string name="app_lock_use_pin_action_en">Use Phone PIN / Pattern</string>
+    <string name="app_lock_sign_out_action">Sign out</string>
+    <string name="app_lock_sign_out_action_hi">साइन आउट करें</string>
+    <string name="app_lock_sign_out_action_en">Sign out</string>
+    <string name="app_lock_grace_immediately">Immediately</string>
+    <string name="app_lock_grace_30s">30 s</string>
+    <string name="app_lock_grace_2m">2 min</string>
+    <string name="app_lock_grace_5m">5 min</string>
+    <string name="app_lock_no_screen_lock_msg">No screen lock is set on this phone. Please set a phone PIN, pattern, or fingerprint in Android Settings → Security first.</string>
+    <string name="crash_reporting_title">Share crash reports</string>
+    <string name="crash_reporting_title_hi">क्रैश रिपोर्ट भेजें</string>
+    <string name="crash_reporting_title_en">Share crash reports</string>
+    <string name="crash_reporting_subtitle">Send privacy-safe crash logs to help fix bugs. Never sends student, parent, staff, school, or financial personal data.</string>
+    <string name="crash_reporting_subtitle_hi">ऐप की त्रुटियाँ सुधारने के लिए गोपनीयता-सुरक्षित क्रैश लॉग भेजें। कोई भी छात्र, अभिभावक, स्टाफ़ या स्कूल का निजी डेटा कभी नहीं भेजा जाता।</string>
+    <string name="crash_reporting_subtitle_en">Send privacy-safe crash logs to help fix bugs. Never sends student, parent, staff, school, or financial personal data.</string>
+    <string name="crash_reporting_debug_test_crash">Test crash</string>
 </resources>

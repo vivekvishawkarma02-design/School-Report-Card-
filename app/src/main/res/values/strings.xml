@@ -231,4 +231,36 @@
     <string name="bulk_import_error_pdf_save">त्रुटि PDF सहेजें</string>
     <string name="bulk_import_retry_failed_rows">केवल विफल पंक्तियाँ पुनः प्रयास करें</string>
     <string name="bulk_import_duplicate_warning_badge">चेतावनी • संभावित दोहराव</string>
+
+    <!-- Optional App Lock & Privacy-Safe Crash Reporting (Q1-b) -->
+    <string name="app_lock_title">ऐप लॉक</string>
+    <string name="app_lock_title_hi">ऐप लॉक</string>
+    <string name="app_lock_title_en">App lock</string>
+    <string name="app_lock_subtitle">फ़िंगरप्रिंट, फेस या फ़ोन स्क्रीन लॉक से ऐप सुरक्षित करें (केवल इस फ़ोन पर)</string>
+    <string name="app_lock_subtitle_hi">फ़िंगरप्रिंट, फेस या फ़ोन स्क्रीन लॉक से ऐप सुरक्षित करें (केवल इस फ़ोन पर)</string>
+    <string name="app_lock_subtitle_en">Protect this app with your fingerprint, face, or phone screen lock (on this device only)</string>
+    <string name="app_lock_screen_heading">ऐप लॉक है</string>
+    <string name="app_lock_screen_heading_hi">ऐप लॉक है</string>
+    <string name="app_lock_screen_heading_en">App is Locked</string>
+    <string name="app_lock_unlock_action">अनलॉक करें</string>
+    <string name="app_lock_unlock_action_hi">अनलॉक करें</string>
+    <string name="app_lock_unlock_action_en">Unlock</string>
+    <string name="app_lock_use_pin_action">फ़ोन पिन / पैटर्न से अनलॉक करें</string>
+    <string name="app_lock_use_pin_action_hi">फ़ोन पिन / पैटर्न से अनलॉक करें</string>
+    <string name="app_lock_use_pin_action_en">Use Phone PIN / Pattern</string>
+    <string name="app_lock_sign_out_action">साइन आउट करें</string>
+    <string name="app_lock_sign_out_action_hi">साइन आउट करें</string>
+    <string name="app_lock_sign_out_action_en">Sign out</string>
+    <string name="app_lock_grace_immediately">तुरंत</string>
+    <string name="app_lock_grace_30s">30 सेकंड</string>
+    <string name="app_lock_grace_2m">2 मिनट</string>
+    <string name="app_lock_grace_5m">5 मिनट</string>
+    <string name="app_lock_no_screen_lock_msg">इस फ़ोन में स्क्रीन लॉक सेट नहीं है। कृपया पहले Android Settings → Security में फ़िंगरप्रिंट, पिन या पैटर्न सेट करें।</string>
+    <string name="crash_reporting_title">क्रैश रिपोर्ट भेजें</string>
+    <string name="crash_reporting_title_hi">क्रैश रिपोर्ट भेजें</string>
+    <string name="crash_reporting_title_en">Share crash reports</string>
+    <string name="crash_reporting_subtitle">ऐप की त्रुटियाँ सुधारने के लिए गोपनीयता-सुरक्षित क्रैश लॉग भेजें। कोई भी छात्र, अभिभावक, स्टाफ़ या स्कूल का निजी डेटा कभी नहीं भेजा जाता।</string>
+    <string name="crash_reporting_subtitle_hi">ऐप की त्रुटियाँ सुधारने के लिए गोपनीयता-सुरक्षित क्रैश लॉग भेजें। कोई भी छात्र, अभिभावक, स्टाफ़ या स्कूल का निजी डेटा कभी नहीं भेजा जाता।</string>
+    <string name="crash_reporting_subtitle_en">Send privacy-safe crash logs to help fix bugs. Never sends student, parent, staff, school, or financial personal data.</string>
+    <string name="crash_reporting_debug_test_crash">टेस्ट क्रैश</string>
 </resources>

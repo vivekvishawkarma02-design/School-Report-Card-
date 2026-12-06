@@ -346,6 +346,7 @@ class PlayBillingManager(
                 flowBuilder.setSubscriptionUpdateParams(updateParams)
             }
 
+            com.example.util.AppLockController.notifyGlobalOverlaySheetLaunched("play_billing_purchase_sheet")
             val result = client.launchBillingFlow(activity, flowBuilder.build())
             if (result.responseCode != BillingClient.BillingResponseCode.OK) {
                 when (result.responseCode) {
@@ -362,7 +363,8 @@ class PlayBillingManager(
             } else {
                 true
             }
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            com.example.util.CrashReporter.recordNonFatal(t, "play_billing_launch_flow")
             runOnMain {
                 callbacks.onPurchaseFlowError(
                     PlayBillingErrorCode.UNKNOWN,

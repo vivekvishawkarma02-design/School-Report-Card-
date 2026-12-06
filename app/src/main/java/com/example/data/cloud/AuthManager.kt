@@ -165,6 +165,7 @@ object GoogleAuthHelper {
             .addCredentialOption(signInOption)
             .build()
 
+        com.example.util.AppLockController.notifyGlobalOverlaySheetLaunched("google_sign_in_sheet")
         val cred = credentialManager.getCredential(activity, request).credential
         if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
             val googleCred = GoogleIdTokenCredential.createFrom(cred.data)
@@ -205,6 +206,7 @@ object GoogleAuthHelper {
 
         scope.launch {
             try {
+                com.example.util.AppLockController.notifyGlobalOverlaySheetLaunched("google_auto_sign_in_sheet")
                 val cred = credentialManager.getCredential(activity, request).credential
                 if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                     val token = GoogleIdTokenCredential.createFrom(cred.data).idToken

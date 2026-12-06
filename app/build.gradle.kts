@@ -23,6 +23,9 @@ android {
     versionName = appVersionName
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    if (!file("google-services.json").exists()) {
+      resValue("string", "com.crashlytics.android.build_id", "00000000-0000-0000-0000-000000000000")
+    }
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -61,6 +64,7 @@ android {
       // never crashes at startup before Kotlin disables the SDK.
       manifestPlaceholders["admobApplicationId"] =
         releaseAdmobAppId.ifBlank { "ca-app-pub-0000000000000000~0000000000" }
+      manifestPlaceholders["crashlyticsCollectionEnabled"] = "true"
       buildConfigField("String", "ADMOB_APP_ID", quoteBuildConfig(releaseAdmobAppId))
       buildConfigField("String", "ADMOB_BANNER_ID", quoteBuildConfig(releaseAdmobBannerId))
       buildConfigField("String", "ADMOB_INTERSTITIAL_ID", quoteBuildConfig(releaseAdmobInterstitialId))
@@ -72,6 +76,7 @@ android {
     debug {
       // Debug and tests use ONLY Google's official TEST ad unit IDs.
       manifestPlaceholders["admobApplicationId"] = "ca-app-pub-3940256099942544~3347511713"
+      manifestPlaceholders["crashlyticsCollectionEnabled"] = "false"
       buildConfigField("String", "ADMOB_APP_ID", "\"ca-app-pub-3940256099942544~3347511713\"")
       buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
       buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
@@ -88,6 +93,7 @@ android {
   buildFeatures {
     compose = true
     buildConfig = true
+    resValues = true
   }
   testOptions {
     unitTests {
@@ -116,6 +122,13 @@ secrets {
 }
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
+
+// Apply Firebase Crashlytics plugin only when google-services.json is present so
+// debug/CI builds without google-services.json succeed cleanly while release builds
+// process R8 mapping files for Crashlytics deobfuscation.
+if (file("google-services.json").exists()) {
+  apply(plugin = "com.google.firebase.crashlytics")
+}
 
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.
@@ -148,6 +161,8 @@ dependencies {
   implementation(libs.firebase.firestore)
   implementation(libs.firebase.auth)
   implementation(libs.firebase.functions)
+  implementation(libs.firebase.crashlytics)
+  implementation(libs.androidx.biometric)
   implementation(libs.androidx.credentials)
   implementation(libs.androidx.credentials.play.services)
   implementation(libs.googleid)

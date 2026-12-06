@@ -861,6 +861,38 @@ object SettingsCatalog {
             action = SettingsJumpAction.OPEN_GROUP_PAGE,
             canAccess = { true },
             canEdit = { true }
+        ),
+        SettingsEntryMeta(
+            id = "app_lock_biometric_security",
+            group = SettingsGroupId.DATA_BACKUP_ACCOUNT,
+            titleEn = "App Lock (Fingerprint / Face / Phone PIN)",
+            titleHi = "ऐप लॉक (फ़िंगरप्रिंट / फेस / फ़ोन पिन)",
+            helperEn = "Optionally lock the app on this phone using your fingerprint, face, or phone screen lock with a configurable grace delay.",
+            helperHi = "इस फ़ोन पर फ़िंगरप्रिंट, फेस या फ़ोन स्क्रीन लॉक से ऐप लॉक चालू करें व समय चुनें।",
+            keywordsEn = "app lock security fingerprint face biometric pin pattern screen lock grace delay",
+            keywordsHi = "ऐप लॉक सुरक्षा फ़िंगरप्रिंट फेस बायोमेट्रिक पिन पैटर्न स्क्रीन लॉक",
+            controllingModule = null,
+            testTag = "settings_entry_app_lock",
+            icon = Icons.Default.Settings,
+            action = SettingsJumpAction.OPEN_GROUP_PAGE,
+            canAccess = { true },
+            canEdit = { true }
+        ),
+        SettingsEntryMeta(
+            id = "privacy_safe_crash_reporting",
+            group = SettingsGroupId.DATA_BACKUP_ACCOUNT,
+            titleEn = "Share Crash Reports (Privacy-Safe Diagnostics)",
+            titleHi = "क्रैश रिपोर्ट भेजें (गोपनीयता-सुरक्षित)",
+            helperEn = "Toggle privacy-safe crash diagnostics. Never sends student, parent, staff, school, or financial personal data.",
+            helperHi = "गोपनीयता-सुरक्षित क्रैश रिपोर्ट चालू या बंद करें। कोई भी छात्र, अभिभावक, स्टाफ़ या स्कूल का निजी डेटा कभी नहीं भेजा जाता।",
+            keywordsEn = "crash reports crashlytics diagnostics error logs privacy safe share crash",
+            keywordsHi = "क्रैश रिपोर्ट त्रुटि लॉग गोपनीयता डायग्नोस्टिक्स",
+            controllingModule = null,
+            testTag = "settings_entry_crash_reporting",
+            icon = Icons.Default.Settings,
+            action = SettingsJumpAction.OPEN_GROUP_PAGE,
+            canAccess = { true },
+            canEdit = { true }
         )
     )
 
