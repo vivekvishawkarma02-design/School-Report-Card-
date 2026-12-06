@@ -397,6 +397,7 @@ fun StickyGlassActionBar(
     val colors = AppTheme.colors
     val radii = AppTheme.radii
     val glass = AppTheme.glass
+    val floatingClearance = LocalFloatingBottomBarClearance.current
 
     GlassSurface(
         shape = RoundedCornerShape(topStart = radii.lg, topEnd = radii.lg),
@@ -407,6 +408,10 @@ fun StickyGlassActionBar(
         ),
         modifier = modifier
             .fillMaxWidth()
+            .then(
+                if (floatingClearance > 0.dp) Modifier.padding(bottom = floatingClearance)
+                else Modifier
+            )
             .then(
                 if (applyNavigationBarInsets) Modifier.windowInsetsPadding(WindowInsets.navigationBars)
                 else Modifier

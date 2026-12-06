@@ -316,12 +316,18 @@ fun DashboardScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.TopCenter
             ) {
+                val floatingClearance = com.example.ui.designsystem.LocalFloatingBottomBarClearance.current
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
                         .widthIn(max = 720.dp)
                         .testTag("home_daily_work_list"),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        top = 12.dp,
+                        end = 16.dp,
+                        bottom = 20.dp + floatingClearance
+                    ),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     // 1. TOP BAR: School name (+ switcher ONLY if > 1 school), Today's date, sync & language

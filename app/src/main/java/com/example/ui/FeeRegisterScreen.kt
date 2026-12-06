@@ -939,12 +939,17 @@ private fun FeeRegisterFooterTotalsBar(
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
+    val floatingClearance = com.example.ui.designsystem.LocalFloatingBottomBarClearance.current
     Surface(
         tonalElevation = 6.dp,
         shadowElevation = 8.dp,
         color = colors.solidSurface,
         modifier = Modifier
             .fillMaxWidth()
+            .then(
+                if (floatingClearance > 0.dp) Modifier.padding(bottom = floatingClearance)
+                else Modifier
+            )
             .testTag("fee_register_footer_totals")
     ) {
         Column(

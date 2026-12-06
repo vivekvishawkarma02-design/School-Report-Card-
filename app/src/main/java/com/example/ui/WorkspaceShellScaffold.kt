@@ -443,7 +443,9 @@ internal fun OrganisationWorkspace(
                                 items = navItems,
                                 selectedId = activeSection.route,
                                 onSelect = { item -> navState.navigateTopLevel(item.id, uiState) },
-                                applyNavigationBarInsets = true
+                                applyNavigationBarInsets = true,
+                                floating = true,
+                                isHindi = uiState.phase10HindiLabels
                             )
                         }
                     }

@@ -612,7 +612,7 @@ fun AppFeedbackHost(
                     .align(Alignment.TopCenter)
                     .windowInsetsPadding(WindowInsets.safeDrawing)
                     .statusBarsPadding()
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .padding(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 92.dp)
                     .widthIn(max = 560.dp)
                     .fillMaxWidth()
             ) {

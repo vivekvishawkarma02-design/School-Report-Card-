@@ -85,4 +85,30 @@
     <string name="feedback_setup_guide_hidden">सेटअप गाइड छुपा दी गई। ऊपर से कभी भी फिर खोलें।</string>
     <string name="feedback_setup_guide_hidden_hi">सेटअप गाइड छुपा दी गई। ऊपर से कभी भी फिर खोलें।</string>
     <string name="feedback_setup_guide_hidden_en">Setup guide hidden. Reopen anytime from the header.</string>
+
+    <!-- Floating Bottom Bar & Sliding Pill (N6F-2) -->
+    <string name="bottom_nav_tab_position">%1$d में से %2$d</string>
+    <string name="bottom_nav_tab_position_hi">%1$d में से %2$d</string>
+    <string name="bottom_nav_tab_position_en">%1$d of %2$d</string>
+    <string name="bottom_nav_badge_unread">%1$s सूचनाएँ</string>
+    <string name="bottom_nav_badge_unread_hi">%1$s सूचनाएँ</string>
+    <string name="bottom_nav_badge_unread_en">%1$s notifications</string>
+    <string name="nav_section_home_label">होम</string>
+    <string name="nav_section_home_label_hi">होम</string>
+    <string name="nav_section_home_label_en">Home</string>
+    <string name="nav_section_students_label">छात्र</string>
+    <string name="nav_section_students_label_hi">छात्र</string>
+    <string name="nav_section_students_label_en">Students</string>
+    <string name="nav_section_academics_label">शैक्षणिक</string>
+    <string name="nav_section_academics_label_hi">शैक्षणिक</string>
+    <string name="nav_section_academics_label_en">Academics</string>
+    <string name="nav_section_finance_label">वित्त</string>
+    <string name="nav_section_finance_label_hi">वित्त</string>
+    <string name="nav_section_finance_label_en">Finance</string>
+    <string name="nav_section_finance_title">वित्त व संचालन</string>
+    <string name="nav_section_finance_title_hi">वित्त व संचालन</string>
+    <string name="nav_section_finance_title_en">Finance &amp; Ops</string>
+    <string name="nav_section_manage_label">प्रबंधन</string>
+    <string name="nav_section_manage_label_hi">प्रबंधन</string>
+    <string name="nav_section_manage_label_en">Manage</string>
 </resources>

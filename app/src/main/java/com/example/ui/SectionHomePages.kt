@@ -108,14 +108,17 @@ fun SectionHomePage(
                 modifier = Modifier.testTag("section_top_bar_${section.id}")
             )
 
+            val floatingClearance = com.example.ui.designsystem.LocalFloatingBottomBarClearance.current
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
                     .testTag("section_list_${section.id}"),
                 contentPadding = PaddingValues(
-                    horizontal = spacing.lg,
-                    vertical = spacing.md
+                    start = spacing.lg,
+                    top = spacing.md,
+                    end = spacing.lg,
+                    bottom = spacing.xl + floatingClearance
                 ),
                 verticalArrangement = Arrangement.spacedBy(spacing.md)
             ) {

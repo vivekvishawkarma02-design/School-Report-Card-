@@ -237,6 +237,7 @@ fun SchoolsScreen(
                 }
 
                 if (canEditSchools) {
+                    val floatingClearance = com.example.ui.designsystem.LocalFloatingBottomBarClearance.current
                     FloatingActionButton(
                         onClick = {
                             editingSchool = null
@@ -246,7 +247,12 @@ fun SchoolsScreen(
                         contentColor = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
-                            .padding(spacing.lg)
+                            .padding(
+                                start = spacing.lg,
+                                top = spacing.lg,
+                                end = spacing.lg,
+                                bottom = spacing.lg + floatingClearance
+                            )
                             .testTag("add_school_fab")
                     ) {
                         Icon(Icons.Default.Add, contentDescription = "Add School")

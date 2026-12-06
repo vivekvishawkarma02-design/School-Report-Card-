@@ -94,6 +94,7 @@ fun AdaptiveAdBannerSlot(
 
     val context = LocalContext.current
     val colors = AppTheme.colors
+    val floatingClearance = com.example.ui.designsystem.LocalFloatingBottomBarClearance.current
     val runtimeReady = remember(context, bannerUnitId) {
         AdMobController.isPlayServicesAvailable(context)
     }
@@ -101,6 +102,10 @@ fun AdaptiveAdBannerSlot(
     Surface(
         modifier = modifier
             .fillMaxWidth()
+            .then(
+                if (floatingClearance > 0.dp) Modifier.padding(bottom = floatingClearance)
+                else Modifier
+            )
             .height(ADAPTIVE_BANNER_RESERVED_HEIGHT)
             .testTag("${testTagPrefix}_banner_slot"),
         color = colors.solidSubtleSurface,
