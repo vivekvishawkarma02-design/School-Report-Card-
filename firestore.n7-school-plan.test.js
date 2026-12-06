@@ -322,3 +322,81 @@ test("4. auditLog accepts schoolPlan targetType and appConfig/adsConfig validate
     })
   );
 });
+
+test("5. N8 Play Billing fields cannot be spoofed by Owner and subscriptionPurchaseLocks is blocked for all clients", async () => {
+  const ownerDb = testEnv.authenticatedContext(OWNER_UID, { email: "owner@school.test", email_verified: true }).firestore();
+  const otherOwnerDb = testEnv.authenticatedContext("uid_other_owner", { email: "other@school.test", email_verified: true }).firestore();
+  const adminDb = testEnv.authenticatedContext(ADMIN_UID, { email: "admin@school.test", email_verified: true }).firestore();
+  const docRef = ownerDb.doc(`organisations/${ORG_ID}/subscription/current`);
+
+  // Client cannot create a doc spoofing N8 billing fields
+  await assertFails(
+    docRef.set({
+      planId: "vikas",
+      state: "ACTIVE_PAID",
+      productId: "school_plan_vikas",
+      basePlanId: "yearly",
+      expiryTimeMs: Date.now() + 365 * 86_400_000,
+      autoRenewing: true,
+      purchaseTokenHash: "fake_hash",
+      verifiedAtMs: Date.now(),
+      latestOrderId: "GPA.FAKE",
+      overLimit: false,
+      activeChildCount: 250,
+      countedAtMs: Date.now(),
+      trialEndsAtMs: orgCreatedAtMs + 7 * 86_400_000,
+      updatedAt: serverTimestamp(),
+    })
+  );
+
+  // Seed server-written ACTIVE_PAID doc via admin context
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.doc(`organisations/${ORG_ID}/subscription/current`).set({
+      planId: "vikas",
+      state: "ACTIVE_PAID",
+      productId: "school_plan_vikas",
+      basePlanId: "monthly",
+      expiryTimeMs: Date.now() + 30 * 86_400_000,
+      autoRenewing: true,
+      purchaseTokenHash: "sha256_abc123",
+      verifiedAtMs: Date.now(),
+      latestOrderId: "GPA.1111-2222",
+      overLimit: false,
+      activeChildCount: 240,
+      countedAtMs: Date.now() - 10_000,
+      trialEndsAtMs: orgCreatedAtMs + 7 * 86_400_000,
+    });
+    await db.doc("subscriptionPurchaseLocks/sha256_abc123").set({
+      orgId: ORG_ID,
+      productId: "school_plan_vikas",
+      status: "active",
+    });
+  });
+
+  // Owner CAN still refresh activeChildCount cache on server-verified ACTIVE_PAID doc
+  await assertSucceeds(
+    docRef.update({
+      activeChildCount: 260,
+      countedAtMs: Date.now(),
+      updatedAt: serverTimestamp(),
+    })
+  );
+
+  // Owner CANNOT spoof N8 billing fields on update
+  await assertFails(docRef.update({ productId: "school_plan_aseem" }));
+  await assertFails(docRef.update({ basePlanId: "yearly" }));
+  await assertFails(docRef.update({ latestOrderId: "GPA.SPOOF" }));
+  await assertFails(docRef.update({ purchaseTokenHash: "spoof_hash" }));
+  await assertFails(docRef.update({ overLimit: false, planId: "aseem" }));
+  await assertFails(docRef.update({ expiryTimeMs: Date.now() + 999 * 86_400_000 }));
+
+  // Another org's owner cannot read/update this org's subscription/current
+  await assertFails(otherOwnerDb.doc(`organisations/${ORG_ID}/subscription/current`).get());
+
+  // subscriptionPurchaseLocks is strictly locked down from all clients
+  await assertFails(ownerDb.doc("subscriptionPurchaseLocks/sha256_abc123").get());
+  await assertFails(ownerDb.doc("subscriptionPurchaseLocks/new_hash").set({ orgId: ORG_ID }));
+  await assertFails(adminDb.doc("subscriptionPurchaseLocks/sha256_abc123").get());
+});
+

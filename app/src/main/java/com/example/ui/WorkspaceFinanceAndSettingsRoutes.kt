@@ -164,7 +164,7 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
                 )
             },
             onSelectSetCPlan = { tier, cycle ->
-                viewModel.onSelectSetCPlanAction(tier, cycle)
+                viewModel.onSelectSetCPlanAction(workspaceActivity, tier, cycle)
             }
         )
     }

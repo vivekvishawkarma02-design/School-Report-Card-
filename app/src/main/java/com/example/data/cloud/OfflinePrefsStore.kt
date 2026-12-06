@@ -279,7 +279,14 @@ class OfflinePrefsStore(context: Context) {
                 trialEndsAtMs = obj.optLong("trialEndsAtMs", 0L).coerceAtLeast(0L),
                 expiresAtMs = exp,
                 limitOverrides = overridesMap,
-                updatedAtMs = obj.optLong("updatedAtMs", 0L).coerceAtLeast(0L)
+                updatedAtMs = obj.optLong("updatedAtMs", 0L).coerceAtLeast(0L),
+                productId = obj.optString("productId", ""),
+                basePlanId = obj.optString("basePlanId", ""),
+                autoRenewing = obj.optBoolean("autoRenewing", false),
+                purchaseTokenHash = obj.optString("purchaseTokenHash", ""),
+                verifiedAtMs = obj.optLong("verifiedAtMs", 0L).coerceAtLeast(0L),
+                latestOrderId = obj.optString("latestOrderId", ""),
+                overLimit = obj.optBoolean("overLimit", false)
             )
         } catch (_: Exception) {
             null
@@ -300,6 +307,13 @@ class OfflinePrefsStore(context: Context) {
             put("expiresAtMs", doc.expiresAtMs ?: -1L)
             put("limitOverrides", overridesJson)
             put("updatedAtMs", doc.updatedAtMs.coerceAtLeast(0L))
+            put("productId", doc.productId)
+            put("basePlanId", doc.basePlanId)
+            put("autoRenewing", doc.autoRenewing)
+            put("purchaseTokenHash", doc.purchaseTokenHash)
+            put("verifiedAtMs", doc.verifiedAtMs.coerceAtLeast(0L))
+            put("latestOrderId", doc.latestOrderId)
+            put("overLimit", doc.overLimit)
         }.toString()
         prefs.edit().putString(keyOrgPlanDoc(orgId), json).apply()
     }
@@ -337,7 +351,7 @@ class OfflinePrefsStore(context: Context) {
                         com.example.domain.PendingPurchaseVerification(
                             orgId = orgId,
                             purchaseToken = token,
-                            productId = obj.optString("productId", com.example.domain.BillingConstants.SUBSCRIPTION_PRODUCT_ID),
+                            productId = obj.optString("productId", com.example.domain.BillingConstants.LEGACY_PRODUCT_AD_FREE),
                             basePlanId = obj.optString("basePlanId", ""),
                             queuedAtMs = obj.optLong("queuedAtMs", 0L)
                         )

@@ -1,7 +1,16 @@
 package com.example.ui
 
 import androidx.lifecycle.viewModelScope
+import com.example.billing.PlayBillingErrorCode
+import com.example.domain.BillingConstants
+import com.example.domain.BillingCycleOption
 import com.example.domain.OrgRole
+import com.example.domain.PlanSwitchKind
+import com.example.domain.PlayOwnedSubscriptionSummary
+import com.example.domain.PlaySubscriptionPlanOffer
+import com.example.domain.SchoolPlanTier
+import com.example.domain.SubscriptionPricingEngine
+import com.example.domain.TierPlayOffers
 import kotlinx.coroutines.launch
 
 // =========================================================================
@@ -66,7 +75,6 @@ private fun SchoolViewModel.showCappedInterstitialOrPreload(activity: android.ap
         }
     )
     if (!shown) {
-        // Non-blocking: silently preload for next eligible completion
         preloadPdfCloseInterstitialIfEligible()
     }
 }
@@ -75,16 +83,13 @@ fun SchoolViewModel.watchRewardedAdForAdFreeTime(activity: android.app.Activity?
     val isHindi = _phase10HindiLabels.value
     val snap = adsUiState.value
     if (!snap.rewardedOfferStatus.canWatchNow) {
-        emitMessage(
+        feedbackController.showInfo(
             if (isHindi) "अभी रिवॉर्ड विज्ञापन उपलब्ध नहीं है।"
             else "Rewarded ad is not available right now."
         )
         return
     }
     viewModelScope.launch {
-        // Phase 16B: Fetch an optional zero-PII opaque single-use SSV nonce from Cloud Functions.
-        // If Cloud Functions are not yet deployed, gracefully fall back to client-bounded mode
-        // unless `requireServerVerifiedRewards` is explicitly enabled in `appConfig/adsConfig`.
         val ssvNonce = if (snap.isOnline) {
             orgRepo.requestRewardedAdSsvNonce(orgId)
         } else null
@@ -106,9 +111,8 @@ fun SchoolViewModel.watchRewardedAdForAdFreeTime(activity: android.app.Activity?
                         _serverClockOffsetMs.value
                     )
                     if (adsUiState.value.remoteConfig.requireServerVerifiedRewards && !ssvNonce.isNullOrBlank()) {
-                        // Server SSV callback writes the authoritative reward directly to member doc
                         com.example.ads.AdMobController.clearPreloadedAds()
-                        emitMessage(
+                        feedbackController.showSuccess(
                             if (isHindi) "धन्यवाद! विज्ञापन-रहित समय सर्वर से सत्यापित होकर कुछ ही सेकंड में चालू हो जाएगा।"
                             else "Thank you! Your ad-free time is being verified by the server and will activate in a moment."
                         )
@@ -134,12 +138,12 @@ fun SchoolViewModel.watchRewardedAdForAdFreeTime(activity: android.app.Activity?
                             isHindi
                         )
                         if (writeRes.isSuccess) {
-                            emitMessage(
+                            feedbackController.showSuccess(
                                 if (isHindi) "धन्यवाद! अब $remaining तक विज्ञापन-रहित समय चालू है (${nextState.window.countInWindow}/4)।"
                                 else "Ad-free time active for $remaining (${nextState.window.countInWindow} of 4 ads)."
                             )
                         } else {
-                            emitMessage(
+                            feedbackController.showInfo(
                                 if (isHindi) "विज्ञापन-रहित समय इस फोन पर चालू है ($remaining); ऑनलाइन होने पर सिंक होगा।"
                                 else "Ad-free time active on this phone ($remaining); will sync when online."
                             )
@@ -148,13 +152,13 @@ fun SchoolViewModel.watchRewardedAdForAdFreeTime(activity: android.app.Activity?
                 }
             },
             onClosedWithoutReward = {
-                emitMessage(
+                feedbackController.showInfo(
                     if (isHindi) "विज्ञापन पूरा नहीं देखा गया — कोई विज्ञापन-रहित समय नहीं जोड़ा गया।"
                     else "Ad closed early — no ad-free time was added."
                 )
             },
             onUnavailable = {
-                emitMessage(
+                feedbackController.showInfo(
                     if (isHindi) "अभी विज्ञापन उपलब्ध नहीं है। ऐप सामान्य रूप से काम करता रहेगा।"
                     else "No ad available right now. You can continue using the app normally."
                 )
@@ -164,12 +168,40 @@ fun SchoolViewModel.watchRewardedAdForAdFreeTime(activity: android.app.Activity?
 }
 
 // =========================================================================
-// PHASE 16B: OWNER GOOGLE PLAY SUBSCRIPTION ACTIONS
+// TASK N8: OWNER GOOGLE PLAY SUBSCRIPTION ACTIONS (5-PLAN SET C)
 // =========================================================================
 fun SchoolViewModel.dismissLapsedSubscriptionNotice() {
     val marker = adsUiState.value.lapsedNoticeMarkerMs()
     offlinePrefs.setDismissedLapsedNoticeMarker(orgId, marker)
     _dismissedLapsedNoticeMarkerMs.value = marker
+}
+
+internal fun localizeBillingError(
+    errorCode: PlayBillingErrorCode?,
+    sanitizedMessage: String?,
+    isHindi: Boolean
+): String {
+    return when (errorCode) {
+        PlayBillingErrorCode.BILLING_UNAVAILABLE ->
+            if (isHindi) "इस डिवाइस या Google खाते पर Play Billing उपलब्ध नहीं है।"
+            else "Google Play Billing is not available on this device or account."
+        PlayBillingErrorCode.OFFLINE_OR_SERVICE_UNAVAILABLE ->
+            if (isHindi) "इंटरनेट या Google Play अभी उपलब्ध नहीं है। कृपया थोड़ी देर बाद प्रयास करें।"
+            else "No internet connection or Google Play is temporarily unavailable."
+        PlayBillingErrorCode.DEVELOPER_ERROR ->
+            if (isHindi) "Google Play प्लान सेटअप अभी पूरा नहीं है या प्लान बदला नहीं जा सका।"
+            else "Google Play setup is incomplete or could not switch plans right now."
+        PlayBillingErrorCode.ITEM_UNAVAILABLE ->
+            if (isHindi) "यह प्लान अभी Google Play Console में सक्रिय नहीं है।"
+            else "This plan is not yet active in Google Play Console."
+        PlayBillingErrorCode.SERVICE_DISCONNECTED ->
+            if (isHindi) "Google Play कनेक्शन टूट गया था। कृपया फिर से प्रयास करें।"
+            else "Google Play connection was interrupted. Please try again."
+        else ->
+            sanitizedMessage?.takeIf { it.isNotBlank() }
+                ?: if (isHindi) "Google Play अनुरोध पूरा नहीं हो सका। कृपया पुनः प्रयास करें।"
+                else "Could not complete Google Play request. Please try again."
+    }
 }
 
 private fun SchoolViewModel.ensurePlayBillingManager(): com.example.billing.PlayBillingManager {
@@ -185,27 +217,50 @@ private fun SchoolViewModel.ensurePlayBillingManager(): com.example.billing.Play
             }
 
             override fun onOffersLoaded(
-                monthly: com.example.domain.PlaySubscriptionPlanOffer?,
-                yearly: com.example.domain.PlaySubscriptionPlanOffer?,
-                errorMessage: String?
+                offersByTier: Map<SchoolPlanTier, TierPlayOffers>,
+                errorCode: PlayBillingErrorCode?,
+                sanitizedMessage: String?
             ) {
+                val isHindi = _phase10HindiLabels.value
+                val errText = if (errorCode != null) {
+                    localizeBillingError(errorCode, sanitizedMessage, isHindi)
+                } else {
+                    null
+                }
                 _billingUiState.value = _billingUiState.value.copy(
                     isLoadingProducts = false,
-                    monthlyOffer = monthly,
-                    yearlyOffer = yearly,
-                    errorMessage = errorMessage
+                    offersByTier = if (offersByTier.isNotEmpty()) offersByTier else _billingUiState.value.offersByTier,
+                    errorMessage = errText
                 )
+                if (errorCode == PlayBillingErrorCode.DEVELOPER_ERROR || errorCode == PlayBillingErrorCode.BILLING_UNAVAILABLE) {
+                    errText?.let { feedbackController.showError(it) }
+                }
+            }
+
+            override fun onActiveOwnedPurchaseDetected(owned: PlayOwnedSubscriptionSummary?) {
+                _billingUiState.value = _billingUiState.value.copy(activeOwnedPurchase = owned)
             }
 
             override fun onPurchaseCompletedReadyForServer(
                 purchase: com.example.billing.PlayPurchaseSnapshot
             ) {
                 val isHindi = _phase10HindiLabels.value
+                val statusMsg = if (isHindi) {
+                    "खरीद की सर्वर से पुष्टि हो रही है..."
+                } else {
+                    "Verifying purchase with server..."
+                }
                 _billingUiState.value = _billingUiState.value.copy(
                     isPendingPayment = false,
                     errorMessage = null,
-                    statusMessage = if (isHindi) "खरीद की सर्वर से पुष्टि हो रही है..." else "Verifying purchase with server..."
+                    statusMessage = statusMsg,
+                    activeOwnedPurchase = PlayOwnedSubscriptionSummary(
+                        purchaseToken = purchase.purchaseToken,
+                        productId = purchase.productId,
+                        isAutoRenewing = purchase.isAutoRenewing
+                    )
                 )
+                feedbackController.showInfo(statusMsg)
                 verifyPurchaseTokenWithServer(
                     purchaseToken = purchase.purchaseToken,
                     productId = purchase.productId,
@@ -215,43 +270,57 @@ private fun SchoolViewModel.ensurePlayBillingManager(): com.example.billing.Play
 
             override fun onPurchasePending() {
                 val isHindi = _phase10HindiLabels.value
+                val msg = if (isHindi) {
+                    "भुगतान लंबित है। Google Play से पुष्टि होते ही आपका प्लान सक्रिय हो जाएगा।"
+                } else {
+                    "Payment is pending. Your school plan will activate as soon as Google Play confirms it."
+                }
                 _billingUiState.value = _billingUiState.value.copy(
                     isPendingPayment = true,
                     isVerifyingPurchase = false,
                     errorMessage = null,
-                    statusMessage = if (isHindi) {
-                        "भुगतान लंबित है। Google Play से पुष्टि होते ही स्कूल विज्ञापन-रहित हो जाएगा।"
-                    } else {
-                        "Payment is pending. Your school will become ad-free as soon as Google Play confirms it."
-                    }
+                    statusMessage = msg
                 )
+                feedbackController.showInfo(msg)
             }
 
             override fun onPurchaseCancelled() {
                 val isHindi = _phase10HindiLabels.value
+                val msg = if (isHindi) {
+                    "खरीद रद्द की गई। कोई शुल्क नहीं लिया गया।"
+                } else {
+                    "Purchase cancelled. You were not charged."
+                }
                 _billingUiState.value = _billingUiState.value.copy(
                     isVerifyingPurchase = false,
-                    statusMessage = if (isHindi) "खरीद रद्द की गई। कोई शुल्क नहीं लिया गया।" else "Purchase cancelled. You were not charged."
+                    statusMessage = msg
                 )
+                feedbackController.showInfo(msg)
             }
 
-            override fun onPurchaseFlowError(message: String) {
+            override fun onPurchaseFlowError(errorCode: PlayBillingErrorCode, sanitizedMessage: String) {
+                val isHindi = _phase10HindiLabels.value
+                val msg = localizeBillingError(errorCode, sanitizedMessage, isHindi)
                 _billingUiState.value = _billingUiState.value.copy(
                     isVerifyingPurchase = false,
-                    errorMessage = message
+                    errorMessage = msg
                 )
+                feedbackController.showError(msg)
             }
 
             override fun onRestoredPurchasesFound(
                 purchases: List<com.example.billing.PlayPurchaseSnapshot>,
-                errorMessage: String?
+                errorCode: PlayBillingErrorCode?,
+                sanitizedMessage: String?
             ) {
                 val isHindi = _phase10HindiLabels.value
-                if (errorMessage != null) {
+                if (errorCode != null || sanitizedMessage != null) {
+                    val msg = localizeBillingError(errorCode, sanitizedMessage, isHindi)
                     _billingUiState.value = _billingUiState.value.copy(
                         isVerifyingPurchase = false,
-                        errorMessage = errorMessage
+                        errorMessage = msg
                     )
+                    feedbackController.showError(msg)
                     return
                 }
                 val activePurchases = purchases.filter {
@@ -264,6 +333,13 @@ private fun SchoolViewModel.ensurePlayBillingManager(): com.example.billing.Play
                     val preferred = activePurchases.firstOrNull {
                         it.obfuscatedAccountId == orgId
                     } ?: activePurchases.first()
+                    _billingUiState.value = _billingUiState.value.copy(
+                        activeOwnedPurchase = PlayOwnedSubscriptionSummary(
+                            purchaseToken = preferred.purchaseToken,
+                            productId = preferred.productId,
+                            isAutoRenewing = preferred.isAutoRenewing
+                        )
+                    )
                     verifyPurchaseTokenWithServer(
                         purchaseToken = preferred.purchaseToken,
                         productId = preferred.productId,
@@ -272,19 +348,21 @@ private fun SchoolViewModel.ensurePlayBillingManager(): com.example.billing.Play
                 } else if (pendingPurchases.isNotEmpty()) {
                     onPurchasePending()
                 } else {
-                    // Also try flushing any offline-queued verification token
                     val queued = offlinePrefs.loadPendingPurchaseVerifications(orgId)
                     if (queued.isNotEmpty()) {
                         flushPendingSubscriptionVerifications()
                     } else {
+                        val noneMsg = if (isHindi) {
+                            "इस Google Play खाते पर कोई सक्रिय स्कूल सब्सक्रिप्शन नहीं मिला।"
+                        } else {
+                            "No active school subscription found on this Google Play account."
+                        }
                         _billingUiState.value = _billingUiState.value.copy(
                             isVerifyingPurchase = false,
-                            statusMessage = if (isHindi) {
-                                "इस Google Play खाते पर कोई सक्रिय स्कूल सब्सक्रिप्शन नहीं मिला।"
-                            } else {
-                                "No active school subscription found on this Google Play account."
-                            }
+                            activeOwnedPurchase = null,
+                            statusMessage = noneMsg
                         )
+                        feedbackController.showInfo(noneMsg)
                     }
                 }
             }
@@ -307,45 +385,130 @@ fun SchoolViewModel.refreshSubscriptionOffers() {
     }
 }
 
-fun SchoolViewModel.startOwnerSubscriptionPurchase(
+/**
+ * Starts a Set C purchase, immediate upgrade, or deferred downgrade after evaluating
+ * owner authority, active-child capacity limit, and live Play offers.
+ */
+fun SchoolViewModel.startSetCPlanPurchase(
     activity: android.app.Activity?,
-    offer: com.example.domain.PlaySubscriptionPlanOffer
+    targetTier: SchoolPlanTier,
+    billingCycle: BillingCycleOption
 ) {
     val isHindi = _phase10HindiLabels.value
     if (!uiState.value.isOwner) {
-        _billingUiState.value = _billingUiState.value.copy(
-            errorMessage = if (isHindi) "केवल स्कूल ओनर ही सब्सक्रिप्शन खरीद सकते हैं।"
-            else "Only the school owner can purchase a subscription."
-        )
+        val msg = if (isHindi) "केवल स्कूल ओनर ही प्लान खरीद या बदल सकते हैं।"
+        else "Only the school owner can purchase or change a school plan."
+        _billingUiState.value = _billingUiState.value.copy(errorMessage = msg)
+        feedbackController.showError(msg)
         return
     }
-    if (!_isOnline.value) {
-        _billingUiState.value = _billingUiState.value.copy(
-            errorMessage = if (isHindi) "सब्सक्रिप्शन खरीदने के लिए इंटरनेट चालू करें।"
-            else "Please connect to the internet to subscribe."
-        )
-        return
-    }
-    lastSelectedBasePlanId = offer.basePlanId
-    _billingUiState.value = _billingUiState.value.copy(
-        errorMessage = null,
-        statusMessage = null
+
+    val planStatus = uiState.value.orgPlanStatus
+    val activeOwned = _billingUiState.value.activeOwnedPurchase
+    val evaluation = SubscriptionPricingEngine.evaluatePlanSwitch(
+        currentTier = planStatus.currentPlan,
+        currentState = planStatus.state,
+        currentBasePlanId = planStatus.currentBasePlanId,
+        targetTier = targetTier,
+        targetCycle = billingCycle,
+        activeChildCount = planStatus.activeChildCount,
+        hasActivePlaySubscription = activeOwned != null
     )
+
+    when (evaluation.kind) {
+        PlanSwitchKind.FREE_TIER -> {
+            val msg = if (isHindi) {
+                "आरंभ (मुफ़्त) प्लान पर लौटने के लिए Google Play में 'सब्सक्रिप्शन प्रबंधित करें' से पेड प्लान रद्द करें।"
+            } else {
+                "To return to the Starter free plan, cancel your paid subscription via Manage subscription in Google Play."
+            }
+            _billingUiState.value = _billingUiState.value.copy(statusMessage = msg, errorMessage = null)
+            feedbackController.showInfo(msg)
+            return
+        }
+        PlanSwitchKind.SAME_PLAN -> {
+            val msg = if (isHindi) "यह प्लान और अवधि पहले से सक्रिय हैं।" else "This plan and billing cycle are already active."
+            feedbackController.showInfo(msg)
+            return
+        }
+        PlanSwitchKind.BLOCKED_OVER_LIMIT -> {
+            val targetName = targetTier.displayName(isHindi)
+            val msg = if (isHindi) {
+                "${targetName} की सीमा (${targetTier.maxActiveChildren}) वर्तमान सक्रिय बच्चों (${planStatus.activeChildCount}) से कम है। इस प्लान पर डाउनग्रेड नहीं किया जा सकता।"
+            } else {
+                "$targetName capacity (${targetTier.maxActiveChildren}) is below your active children count (${planStatus.activeChildCount}). Cannot downgrade below active children."
+            }
+            _billingUiState.value = _billingUiState.value.copy(errorMessage = msg)
+            feedbackController.showError(msg)
+            return
+        }
+        PlanSwitchKind.NEW_PURCHASE,
+        PlanSwitchKind.UPGRADE_IMMEDIATE,
+        PlanSwitchKind.DOWNGRADE_DEFERRED -> Unit
+    }
+
+    if (!_isOnline.value) {
+        val msg = if (isHindi) "प्लान खरीदने या बदलने के लिए इंटरनेट चालू करें।"
+        else "Please connect to the internet to purchase or change a plan."
+        _billingUiState.value = _billingUiState.value.copy(errorMessage = msg)
+        feedbackController.showError(msg)
+        return
+    }
+
+    val offer = _billingUiState.value.offerFor(targetTier, billingCycle)
+    if (offer == null) {
+        ensurePlayBillingManager().connectAndLoadProducts()
+        val msg = if (isHindi) {
+            "Google Play से '${targetTier.displayName(true)}' प्लान अभी लोड नहीं हुआ है। कृपया कुछ सेकंड बाद पुनः प्रयास करें।"
+        } else {
+            "Google Play offer for ${targetTier.displayName(false)} is not loaded yet. Reloading offers — please try again."
+        }
+        _billingUiState.value = _billingUiState.value.copy(errorMessage = msg)
+        feedbackController.showError(msg)
+        return
+    }
+
+    val oldPurchaseToken = if (evaluation.requiresReplacement) {
+        activeOwned?.purchaseToken?.takeIf { it.isNotBlank() }
+    } else null
+
+    val currentCycle = BillingConstants.cycleForBasePlanId(planStatus.currentBasePlanId)
+    val sameBillingPeriod = currentCycle == null || currentCycle == billingCycle
+
+    lastSelectedBasePlanId = offer.basePlanId
+    _billingUiState.value = _billingUiState.value.copy(errorMessage = null, statusMessage = null)
     ensurePlayBillingManager().launchSubscriptionPurchase(
         activity = activity,
         orgId = orgId,
-        offer = offer
+        offer = offer,
+        oldPurchaseToken = oldPurchaseToken,
+        useDeferredReplacement = evaluation.useDeferredReplacement,
+        sameBillingPeriod = sameBillingPeriod
     )
+}
+
+fun SchoolViewModel.startOwnerSubscriptionPurchase(
+    activity: android.app.Activity?,
+    offer: PlaySubscriptionPlanOffer
+) {
+    val resolved = SubscriptionPricingEngine.resolvePlanFromOffer(offer)
+    if (resolved != null) {
+        startSetCPlanPurchase(activity, resolved.first, resolved.second)
+        return
+    }
+    val isHindi = _phase10HindiLabels.value
+    val msg = if (isHindi) "अमान्य प्लान चयनित हुआ।" else "Unsupported plan offer selected."
+    feedbackController.showError(msg)
 }
 
 fun SchoolViewModel.restoreOwnerPurchases() {
     val isHindi = _phase10HindiLabels.value
     if (!uiState.value.isOwner) return
     if (!_isOnline.value) {
-        _billingUiState.value = _billingUiState.value.copy(
-            errorMessage = if (isHindi) "खरीद वापस लाने के लिए इंटरनेट चालू करें।"
-            else "Please connect to the internet to restore purchases."
-        )
+        val msg = if (isHindi) "खरीद वापस लाने के लिए इंटरनेट चालू करें।"
+        else "Please connect to the internet to restore purchases."
+        _billingUiState.value = _billingUiState.value.copy(errorMessage = msg)
+        feedbackController.showError(msg)
         return
     }
     _billingUiState.value = _billingUiState.value.copy(
@@ -354,6 +517,27 @@ fun SchoolViewModel.restoreOwnerPurchases() {
         statusMessage = null
     )
     ensurePlayBillingManager().queryActivePurchasesForRestore()
+}
+
+private fun sanitizeServerVerificationError(rawMessage: String, isHindi: Boolean): String {
+    val lower = rawMessage.lowercase()
+    return when {
+        lower.contains("already claimed by another organisation") || lower.contains("already_exists") ->
+            if (isHindi) "यह Google Play सब्सक्रिप्शन पहले से किसी दूसरे स्कूल से जुड़ा है।"
+            else "This Google Play subscription is already linked to another school."
+        lower.contains("another organisation") || lower.contains("permission_denied") || lower.contains("owner") ->
+            if (isHindi) "केवल सक्रिय स्कूल ओनर ही इस खरीद को इस स्कूल से जोड़ सकते हैं।"
+            else "Only the active school owner can verify this purchase for this school."
+        lower.contains("pending") ->
+            if (isHindi) "भुगतान अभी Google Play पर लंबित है। पुष्टि होते ही यह अपने आप सक्रिय हो जाएगा।"
+            else "Payment is still pending confirmation on Google Play."
+        lower.contains("invalid_argument") || lower.contains("unsupported") || lower.contains("package") ->
+            if (isHindi) "खरीद का विवरण मान्य नहीं पाया गया।"
+            else "Purchase details could not be validated."
+        else ->
+            if (isHindi) "सर्वर से अभी संपर्क नहीं हो सका। आपकी खरीद सुरक्षित है और नेटवर्क मिलते ही फिर से सत्यापित होगी।"
+            else "Could not reach the verification server right now. Your purchase is saved and will retry automatically when online."
+    }
 }
 
 private fun SchoolViewModel.verifyPurchaseTokenWithServer(
@@ -372,16 +556,18 @@ private fun SchoolViewModel.verifyPurchaseTokenWithServer(
 
     if (!_isOnline.value) {
         offlinePrefs.savePendingPurchaseVerification(pendingItem)
+        val offlineMsg = if (isHindi) {
+            "खरीद सुरक्षित कर ली गई है। ऑनलाइन होते ही सर्वर से पुष्टि हो जाएगी।"
+        } else {
+            "Purchase saved. It will verify with the server automatically once you are back online."
+        }
         _billingUiState.value = _billingUiState.value.copy(
             isVerifyingPurchase = false,
             hasQueuedOfflineVerification = true,
             errorMessage = null,
-            statusMessage = if (isHindi) {
-                "खरीद सुरक्षित कर ली गई है। ऑनलाइन होते ही सर्वर से पुष्टि हो जाएगी।"
-            } else {
-                "Purchase saved. It will verify with the server automatically once you are back online."
-            }
+            statusMessage = offlineMsg
         )
+        feedbackController.showInfo(offlineMsg)
         return
     }
 
@@ -394,7 +580,8 @@ private fun SchoolViewModel.verifyPurchaseTokenWithServer(
             orgId = orgId,
             purchaseToken = purchaseToken,
             productId = productId,
-            basePlanId = basePlanId
+            basePlanId = basePlanId,
+            packageName = appContext.packageName
         )
         result.onSuccess { verifiedSub ->
             offlinePrefs.removePendingPurchaseVerification(orgId, purchaseToken)
@@ -403,19 +590,44 @@ private fun SchoolViewModel.verifyPurchaseTokenWithServer(
                 com.example.ads.AdMobController.clearPreloadedAds()
             }
             playBillingManager?.acknowledgePurchaseIfNeeded(purchaseToken)
+
+            // Read authoritative server doc organisations/{orgId}/subscription/current once
+            val freshPlanDoc = orgRepo.fetchOrgPlanDocument(orgId).getOrNull()
+            if (freshPlanDoc != null) {
+                _orgPlanDoc.value = freshPlanDoc
+                offlinePrefs.setCachedOrgPlanDocument(orgId, freshPlanDoc)
+            }
+
+            val isOver = freshPlanDoc?.overLimit == true
+            val successMsg = when {
+                isOver -> if (isHindi) {
+                    "सब्सक्रिप्शन सक्रिय है और विज्ञापन बंद हैं, लेकिन सक्रिय बच्चे चुने गए प्लान की सीमा से अधिक हैं।"
+                } else {
+                    "Subscription active and ads are off, but active children exceed this plan's limit."
+                }
+                verifiedSub.suppressesAllAds -> if (isHindi) {
+                    "सत्यापन पूरा हुआ! आपका स्कूल प्लान सक्रिय है और सभी सदस्यों के लिए विज्ञापन बंद हैं।"
+                } else {
+                    "Verified! Your school plan is active and ads are removed for everyone."
+                }
+                else -> if (isHindi) {
+                    "सब्सक्रिप्शन स्थिति अपडेट की गई (${verifiedSub.status.wireValue})।"
+                } else {
+                    "Subscription status updated (${verifiedSub.status.wireValue})."
+                }
+            }
             _billingUiState.value = _billingUiState.value.copy(
                 isVerifyingPurchase = false,
                 isPendingPayment = false,
                 hasQueuedOfflineVerification = offlinePrefs.loadPendingPurchaseVerifications(orgId).isNotEmpty(),
                 errorMessage = null,
-                statusMessage = if (verifiedSub.suppressesAllAds) {
-                    if (isHindi) "सत्यापन पूरा हुआ! अब आपके स्कूल के सभी सदस्यों के लिए विज्ञापन बंद हैं।"
-                    else "Verified! Ads are now removed for every member of your school."
-                } else {
-                    if (isHindi) "सब्सक्रिप्शन स्थिति अपडेट की गई (${verifiedSub.status.wireValue})।"
-                    else "Subscription status updated (${verifiedSub.status.wireValue})."
-                }
+                statusMessage = successMsg
             )
+            if (verifiedSub.suppressesAllAds) {
+                feedbackController.showSuccess(successMsg)
+            } else {
+                feedbackController.showInfo(successMsg)
+            }
         }.onFailure { err ->
             val msg = err.message.orEmpty()
             val isPermanentRejection = msg.contains("ALREADY_EXISTS", ignoreCase = true) ||
@@ -425,22 +637,15 @@ private fun SchoolViewModel.verifyPurchaseTokenWithServer(
             if (isPermanentRejection) {
                 offlinePrefs.removePendingPurchaseVerification(orgId, purchaseToken)
             } else {
-                // Network or transient server outage — queue safely and keep cached status working
                 offlinePrefs.savePendingPurchaseVerification(pendingItem)
             }
+            val cleanMsg = sanitizeServerVerificationError(msg, isHindi)
             _billingUiState.value = _billingUiState.value.copy(
                 isVerifyingPurchase = false,
                 hasQueuedOfflineVerification = offlinePrefs.loadPendingPurchaseVerifications(orgId).isNotEmpty(),
-                errorMessage = if (isPermanentRejection) {
-                    msg.ifBlank {
-                        if (isHindi) "यह खरीद इस स्कूल से जोड़ी नहीं जा सकी।"
-                        else "This purchase could not be linked to this school."
-                    }
-                } else {
-                    if (isHindi) "सर्वर से अभी संपर्क नहीं हो सका। आपकी खरीद सुरक्षित है और नेटवर्क मिलते ही फिर से सत्यापित होगी।"
-                    else "Could not reach the verification server right now. Your purchase is saved and will retry automatically when online."
-                }
+                errorMessage = cleanMsg
             )
+            feedbackController.showError(cleanMsg)
         }
     }
 }

@@ -181,9 +181,11 @@ class OrgCloudRepository(
     suspend fun verifyPlaySubscriptionWithServer(
         orgId: String,
         purchaseToken: String,
-        productId: String = BillingConstants.SUBSCRIPTION_PRODUCT_ID,
-        basePlanId: String = ""
-    ): Result<OrgSubscription> = authRepo.verifyPlaySubscriptionWithServer(orgId, purchaseToken, productId, basePlanId)
+        productId: String = BillingConstants.LEGACY_PRODUCT_AD_FREE,
+        basePlanId: String = "",
+        packageName: String = ""
+    ): Result<OrgSubscription> =
+        authRepo.verifyPlaySubscriptionWithServer(orgId, purchaseToken, productId, basePlanId, packageName)
 
     suspend fun requestRewardedAdSsvNonce(orgId: String): String? =
         authRepo.requestRewardedAdSsvNonce(orgId)

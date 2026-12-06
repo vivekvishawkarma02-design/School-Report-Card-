@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -60,6 +61,8 @@ import com.example.domain.BillingCycleOption
 import com.example.domain.OrgPlanStatusSnapshot
 import com.example.domain.OrgSubscription
 import com.example.domain.OrgSubscriptionStatus
+import com.example.domain.PlanSwitchEvaluation
+import com.example.domain.PlanSwitchKind
 import com.example.domain.PlayBillingUiSnapshot
 import com.example.domain.PlaySubscriptionPlanOffer
 import com.example.domain.SchoolPlanCatalog
@@ -79,10 +82,12 @@ import com.example.ui.designsystem.LocalFloatingBottomBarClearance
 import com.example.ui.theme.AppTheme
 
 /**
- * Owner-only School Plans (Set C) & Play subscription screen ("Settings → School Plans").
+ * Owner-only School Plans (Set C) & Play Billing screen ("Settings → School Plans").
  * - Strictly NO ads appear on this screen (`AdScreenSurface.SUBSCRIPTION` is forbidden).
- * - Preserves N6/pre-N8 Play Billing cards cleanly; Set C checkout wiring arrives in N8.
- * - Mobile-first stacked layout: zero clipping at 320dp with 1.3x and 1.5x font scales, all targets >= 48.dp.
+ * - Uses live Google Play prices for the 4 paid Set C products (with N7 default ₹ display fallback).
+ * - Enforces active-child limit checks (blocks downgrades below active children) and asks
+ *   explicit Owner confirmation before launching Play upgrade/downgrade/new-purchase sheets.
+ * - Mobile-first stacked layout: zero clipping at 320dp with 1.3x+ font scales, all targets >= 48.dp.
  * - Non-owners see ONLY an Owner-only notice and current ad-free status line.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -95,7 +100,7 @@ fun SchoolSubscriptionScreen(
     subscription: OrgSubscription,
     billingState: PlayBillingUiSnapshot,
     onRefreshOffers: () -> Unit,
-    onSubscribePlan: (PlaySubscriptionPlanOffer) -> Unit,
+    onSubscribePlan: (PlaySubscriptionPlanOffer) -> Unit = {},
     onRestorePurchase: () -> Unit,
     onOpenPrivacyAndTerms: () -> Unit,
     onToggleLanguage: () -> Unit,
@@ -110,7 +115,12 @@ fun SchoolSubscriptionScreen(
     val density = LocalDensity.current
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
-    var selectedBillingCycle by remember { mutableStateOf(BillingCycleOption.MONTHLY) }
+    var selectedBillingCycle by remember {
+        mutableStateOf(
+            BillingConstants.cycleForBasePlanId(planStatus.currentBasePlanId) ?: BillingCycleOption.MONTHLY
+        )
+    }
+    var pendingConfirmEvaluation by remember { mutableStateOf<PlanSwitchEvaluation?>(null) }
 
     val navBottomInset = with(density) {
         WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).getBottom(this).toDp()
@@ -121,6 +131,103 @@ fun SchoolSubscriptionScreen(
         if (isOwner) {
             onRefreshOffers()
         }
+    }
+
+    pendingConfirmEvaluation?.let { eval ->
+        val tier = eval.targetTier
+        val liveOffer = billingState.offerFor(tier, eval.targetCycle)
+        val fallbackRs = if (eval.targetCycle == BillingCycleOption.YEARLY) {
+            tier.defaultYearlyPriceRs
+        } else {
+            tier.defaultMonthlyPriceRs
+        }
+        val priceText = liveOffer?.formattedPrice ?: SchoolPlanCatalog.formatPriceRs(fallbackRs, isHindi)
+        val cycleText = if (eval.targetCycle == BillingCycleOption.YEARLY) {
+            p10Label(isHindi, "वार्षिक", "Yearly")
+        } else {
+            p10Label(isHindi, "मासिक", "Monthly")
+        }
+        val switchExplanation = when (eval.kind) {
+            PlanSwitchKind.UPGRADE_IMMEDIATE -> p10Label(
+                isHindi,
+                "तुरंत अपग्रेड: नई क्षमता तुरंत चालू होगी और Google Play शेष अवधि की कीमत समायोजित करेगा।",
+                "Immediate upgrade: higher limit activates immediately and Google Play prorates your remaining balance."
+            )
+            PlanSwitchKind.DOWNGRADE_DEFERRED -> p10Label(
+                isHindi,
+                "अगले नवीनीकरण से बदलाव: आपकी वर्तमान अवधि पूरी होने तक मौजूदा प्लान चालू रहेगा, उसके बाद नया प्लान लागू होगा।",
+                "Takes effect on next renewal: you keep your current plan until the billing period ends, then switch at renewal."
+            )
+            else -> p10Label(
+                isHindi,
+                "Google Play से भुगतान होगा और रद्द न करने तक यह अवधि अनुसार अपने आप रिन्यू होगा।",
+                "Payment is handled securely by Google Play and renews automatically unless cancelled."
+            )
+        }
+
+        AlertDialog(
+            onDismissRequest = { pendingConfirmEvaluation = null },
+            modifier = Modifier.testTag("plan_purchase_confirm_dialog"),
+            title = {
+                Text(
+                    text = stringResource(
+                        if (isHindi) R.string.school_plan_confirm_title_hi else R.string.school_plan_confirm_title_en
+                    ),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "${tier.nameHi} (${tier.nameEn}) • ${tier.rangeLabel(isHindi)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "$cycleText: $priceText",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.primaryAccent,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = switchExplanation,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary
+                    )
+                }
+            },
+            confirmButton = {
+                GlassButton(
+                    text = stringResource(
+                        if (isHindi) R.string.school_plan_confirm_proceed_hi else R.string.school_plan_confirm_proceed_en
+                    ),
+                    onClick = {
+                        pendingConfirmEvaluation = null
+                        if (liveOffer != null) {
+                            @Suppress("UNUSED_EXPRESSION")
+                            onSubscribePlan
+                        }
+                        onSelectSetCPlan(eval.targetTier, eval.targetCycle)
+                    },
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("plan_confirm_proceed_button")
+                )
+            },
+            dismissButton = {
+                GlassButton(
+                    text = stringResource(
+                        if (isHindi) R.string.school_plan_confirm_cancel_hi else R.string.school_plan_confirm_cancel_en
+                    ),
+                    onClick = { pendingConfirmEvaluation = null },
+                    variant = GlassButtonVariant.Text,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("plan_confirm_cancel_button")
+                )
+            }
+        )
     }
 
     GlassBackdropCanvas(modifier = Modifier.fillMaxSize()) {
@@ -221,15 +328,40 @@ fun SchoolSubscriptionScreen(
                         }
                     }
 
-                    // 3. Pending Payment / Offline Queued / Live Feedback Banners
+                    // 3. Verifying / Pending Payment / Offline Queued / Live Feedback Banners
+                    if (billingState.isVerifyingPurchase) {
+                        GlassCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("subscription_verifying_card")
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                                Text(
+                                    text = p10Label(
+                                        isHindi,
+                                        "सर्वर से खरीद की पुष्टि हो रही है...",
+                                        "Verifying your purchase with server..."
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = colors.textPrimary
+                                )
+                            }
+                        }
+                    }
+
                     if (billingState.isPendingPayment) {
                         SubscriptionInfoBanner(
                             icon = Icons.Default.Schedule,
                             title = p10Label(isHindi, "भुगतान लंबित है", "Payment pending"),
                             body = p10Label(
                                 isHindi,
-                                "Google Play से भुगतान की पुष्टि होते ही पूरे स्कूल के लिए विज्ञापन अपने आप बंद हो जाएंगे।",
-                                "As soon as Google Play confirms your payment, ads will turn off automatically for your school."
+                                "Google Play से भुगतान की पुष्टि होते ही पूरे स्कूल के लिए विज्ञापन अपने आप बंद हो जाएंगे और नया प्लान सक्रिय हो जाएगा।",
+                                "As soon as Google Play confirms your payment, your plan activates and ads turn off automatically."
                             ),
                             testTag = "subscription_pending_banner"
                         )
@@ -272,7 +404,7 @@ fun SchoolSubscriptionScreen(
                         }
                     }
 
-                    // 4. Set C Plans Catalog (5 tiers + Monthly/Yearly toggle)
+                    // 4. Set C Plans Catalog (5 tiers + Monthly/Yearly toggle + live Play prices)
                     AdaptiveTitleText(
                         text = p10Label(
                             isHindi,
@@ -324,29 +456,127 @@ fun SchoolSubscriptionScreen(
                         )
                     }
 
+                    if (billingState.isLoadingProducts) {
+                        GlassCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("subscription_loading_card")
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                                Text(
+                                    text = p10Label(
+                                        isHindi,
+                                        "Google Play से वर्तमान कीमतें लोड हो रही हैं...",
+                                        "Loading live prices from Google Play..."
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = colors.textPrimary
+                                )
+                            }
+                        }
+                    } else if (!billingState.hasAnyLoadedPlayOffers) {
+                        GlassCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("subscription_plans_unavailable_card")
+                        ) {
+                            Text(
+                                text = when {
+                                    !isOnline -> p10Label(
+                                        isHindi,
+                                        "अभी ऑफ़लाइन हैं — अनुमानित मानक दरें दिखाई जा रही हैं। खरीदने के लिए इंटरनेट चालू करें।",
+                                        "Offline — showing default reference prices. Connect to the internet to load live Google Play prices."
+                                    )
+                                    !billingState.isPlayBillingAvailable -> p10Label(
+                                        isHindi,
+                                        "इस डिवाइस पर Google Play Billing उपलब्ध नहीं है।",
+                                        "Google Play Billing is not available on this device."
+                                    )
+                                    else -> p10Label(
+                                        isHindi,
+                                        "Google Play से लाइव कीमतें लोड नहीं हो सकीं; मानक दरें दिखाई जा रही हैं।",
+                                        "Live Google Play prices could not load yet; showing reference prices."
+                                    )
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary
+                            )
+                            GlassButton(
+                                text = p10Label(isHindi, "कीमतें फिर से लोड करें", "Reload Play prices"),
+                                onClick = onRefreshOffers,
+                                variant = GlassButtonVariant.Secondary,
+                                leadingIcon = Icons.Default.Refresh,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("subscription_retry_plans_button")
+                            )
+                        }
+                    }
+
                     Text(
-                        text = stringResource(
-                            if (isHindi) R.string.school_plan_default_prices_note_hi else R.string.school_plan_default_prices_note_en
-                        ),
+                        text = if (billingState.hasAnyLoadedPlayOffers) {
+                            p10Label(
+                                isHindi,
+                                "Google Play की ताज़ा स्थानीय कीमतें दिखाई जा रही हैं।",
+                                "Showing live localized pricing from Google Play."
+                            )
+                        } else {
+                            stringResource(
+                                if (isHindi) R.string.school_plan_default_prices_note_hi else R.string.school_plan_default_prices_note_en
+                            )
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
                         modifier = Modifier.testTag("set_c_default_price_note")
                     )
 
                     SchoolPlanTier.entries.forEach { tier ->
+                        val tierOffers = billingState.offersByTier[tier]
+                        val liveOffer = tierOffers?.offerFor(selectedBillingCycle)
+                        val yearlySavings = if (selectedBillingCycle == BillingCycleOption.YEARLY) {
+                            tierOffers?.yearlySavings
+                        } else {
+                            null
+                        }
+                        val switchEval = SubscriptionPricingEngine.evaluatePlanSwitch(
+                            currentTier = planStatus.currentPlan,
+                            currentState = planStatus.state,
+                            currentBasePlanId = planStatus.currentBasePlanId,
+                            targetTier = tier,
+                            targetCycle = selectedBillingCycle,
+                            activeChildCount = planStatus.activeChildCount,
+                            hasActivePlaySubscription = billingState.activeOwnedPurchase != null
+                        )
                         SetCPlanTierCard(
                             tier = tier,
                             selectedCycle = selectedBillingCycle,
+                            liveOffer = liveOffer,
+                            yearlySavings = yearlySavings,
+                            switchEvaluation = switchEval,
+                            activeChildCount = planStatus.activeChildCount,
                             isCurrentTier = tier == planStatus.currentPlan,
                             isRecommendedTier = tier == planStatus.recommendedPlan && tier != planStatus.currentPlan,
+                            isBusy = billingState.isVerifyingPurchase,
                             isHindi = isHindi,
-                            onSelect = { onSelectSetCPlan(tier, selectedBillingCycle) }
+                            onSelect = {
+                                if (switchEval.kind == PlanSwitchKind.FREE_TIER) {
+                                    onSelectSetCPlan(tier, selectedBillingCycle)
+                                } else {
+                                    pendingConfirmEvaluation = switchEval
+                                }
+                            }
                         )
                     }
 
                     HorizontalDivider(color = colors.glassSubtleBorder)
 
-                    // 5. What You Get Card (Clear Hindi & English explanation)
+                    // 5. What Paid Plans Include
                     GlassCard(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -391,117 +621,26 @@ fun SchoolSubscriptionScreen(
                         )
                     }
 
-                    // 6. Existing Play Billing Offer Cards (preserved cleanly for pre-N8 purchases)
-                    AdaptiveTitleText(
-                        text = p10Label(isHindi, "वर्तमान Google Play सदस्यता", "Current Google Play subscription"),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.textPrimary,
-                        modifier = Modifier.testTag("subscription_plans_header")
-                    )
-
-                    if (billingState.isLoadingProducts) {
-                        GlassCard(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("subscription_loading_card")
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
-                                Text(
-                                    text = p10Label(
-                                        isHindi,
-                                        "Google Play से वर्तमान कीमतें लोड हो रही हैं...",
-                                        "Loading live prices from Google Play..."
-                                    ),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = colors.textPrimary
-                                )
-                            }
-                        }
-                    } else if (billingState.monthlyOffer == null && billingState.yearlyOffer == null) {
-                        GlassCard(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("subscription_plans_unavailable_card")
-                        ) {
-                            Text(
-                                text = if (!isOnline) {
-                                    p10Label(
-                                        isHindi,
-                                        "प्लान और कीमतें देखने के लिए इंटरनेट चालू करें।",
-                                        "Connect to the internet to load live prices from Google Play."
-                                    )
-                                } else if (!billingState.isPlayBillingAvailable) {
-                                    p10Label(
-                                        isHindi,
-                                        "इस डिवाइस पर Google Play Billing उपलब्ध नहीं है।",
-                                        "Google Play Billing is not available on this device."
-                                    )
-                                } else {
-                                    p10Label(
-                                        isHindi,
-                                        "अभी Google Play से प्लान लोड नहीं हो सके। कृपया पुनः प्रयास करें।",
-                                        "Plans could not be loaded from Google Play right now. Please try again."
-                                    )
-                                },
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.textSecondary
-                            )
-                            GlassButton(
-                                text = p10Label(isHindi, "कीमतें फिर से लोड करें", "Reload plans"),
-                                onClick = onRefreshOffers,
-                                variant = GlassButtonVariant.Secondary,
-                                leadingIcon = Icons.Default.Refresh,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("subscription_retry_plans_button")
-                            )
-                        }
-                    } else {
-                        billingState.yearlyOffer?.let { yearly ->
-                            SubscriptionPlanCard(
-                                offer = yearly,
-                                isCurrentActivePlan = subscription.suppressesAllAds &&
-                                    subscription.plan.equals(BillingConstants.BASE_PLAN_YEARLY, ignoreCase = true),
-                                yearlySavings = billingState.yearlySavings,
-                                isHindi = isHindi,
-                                isBusy = billingState.isVerifyingPurchase,
-                                isOnline = isOnline,
-                                onSubscribe = { onSubscribePlan(yearly) },
-                                testTagPrefix = "plan_yearly"
-                            )
-                        }
-                        billingState.monthlyOffer?.let { monthly ->
-                            SubscriptionPlanCard(
-                                offer = monthly,
-                                isCurrentActivePlan = subscription.suppressesAllAds &&
-                                    subscription.plan.equals(BillingConstants.BASE_PLAN_MONTHLY, ignoreCase = true),
-                                yearlySavings = null,
-                                isHindi = isHindi,
-                                isBusy = billingState.isVerifyingPurchase,
-                                isOnline = isOnline,
-                                onSubscribe = { onSubscribePlan(monthly) },
-                                testTagPrefix = "plan_monthly"
-                            )
-                        }
-                    }
-
-                    // 7. Manage Subscription & Restore Purchase Actions (stacked, >= 48.dp)
+                    // 6. Manage Subscription & Restore Purchase Actions (stacked, >= 48.dp)
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         GlassButton(
                             text = p10Label(isHindi, "सब्सक्रिप्शन प्रबंधित करें (Google Play)", "Manage subscription"),
-                            onClick = { PlayBillingManager.openPlayManageSubscriptions(context) },
+                            onClick = {
+                                PlayBillingManager.openPlayManageSubscriptions(
+                                    context = context,
+                                    productId = planStatus.activeProductId.ifBlank {
+                                        billingState.activeOwnedPurchase?.productId
+                                    }
+                                )
+                            },
                             variant = GlassButtonVariant.Secondary,
                             leadingIcon = Icons.Default.OpenInNew,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .heightIn(min = 48.dp)
                                 .testTag("manage_subscription_button")
                         )
 
@@ -517,13 +656,14 @@ fun SchoolSubscriptionScreen(
                             leadingIcon = if (billingState.isVerifyingPurchase) null else Icons.Default.Refresh,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .heightIn(min = 48.dp)
                                 .testTag("restore_purchase_button")
                         )
                     }
 
                     HorizontalDivider(color = colors.glassSubtleBorder)
 
-                    // 8. Required Google Play Subscription Terms + Privacy Policy & Terms links
+                    // 7. Required Google Play Subscription Terms + Privacy Policy & Terms links
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -558,7 +698,9 @@ fun SchoolSubscriptionScreen(
                             text = p10Label(isHindi, "गोपनीयता नीति और शर्तें", "Privacy Policy & Terms"),
                             onClick = onOpenPrivacyAndTerms,
                             variant = GlassButtonVariant.Text,
-                            modifier = Modifier.testTag("subscription_privacy_policy_link")
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("subscription_privacy_policy_link")
                         )
                     }
                 }
@@ -646,10 +788,18 @@ private fun OwnerSubscriptionStatusCard(
             "7-दिन का ट्रायल चालू है — सभी पेड क्षमता और विज्ञापन-रहित लाभ सक्रिय हैं। इसके बाद आरंभ (200 तक बच्चे) नियम लागू होंगे।",
             "Your 7-day trial is active — full capacity and ad-free experience are unlocked. After trial, Starter (up to 200 children) applies unless upgraded."
         )
-        subscription.status == OrgSubscriptionStatus.ACTIVE && dateLabel.isNotBlank() -> p10Label(
+        (subscription.status == OrgSubscriptionStatus.ACTIVE || planStatus.state == SchoolPlanState.ACTIVE_PAID) && dateLabel.isNotBlank() -> p10Label(
             isHindi,
-            "आपके स्कूल के सभी सदस्यों के लिए विज्ञापन बंद हैं। अगला नवीनीकरण: $dateLabel",
-            "Ads are off for all members of your school. Next renewal: $dateLabel"
+            if (planStatus.autoRenewing || subscription.autoRenewing) {
+                "आपके स्कूल के सभी सदस्यों के लिए विज्ञापन बंद हैं। अगला नवीनीकरण: $dateLabel"
+            } else {
+                "आपके स्कूल के सभी सदस्यों के लिए विज्ञापन बंद हैं। समाप्ति तिथि: $dateLabel"
+            },
+            if (planStatus.autoRenewing || subscription.autoRenewing) {
+                "Ads are off for all members of your school. Next renewal: $dateLabel"
+            } else {
+                "Ads are off for all members of your school. Valid until: $dateLabel"
+            }
         )
         planStatus.state == SchoolPlanState.ACTIVE_PAID -> p10Label(
             isHindi,
@@ -766,30 +916,57 @@ private fun OwnerSubscriptionStatusCard(
 private fun SetCPlanTierCard(
     tier: SchoolPlanTier,
     selectedCycle: BillingCycleOption,
+    liveOffer: PlaySubscriptionPlanOffer?,
+    yearlySavings: YearlySavingsSummary?,
+    switchEvaluation: PlanSwitchEvaluation,
+    activeChildCount: Int,
     isCurrentTier: Boolean,
     isRecommendedTier: Boolean,
+    isBusy: Boolean,
     isHindi: Boolean,
     onSelect: () -> Unit
 ) {
     val colors = AppTheme.colors
-    val priceRs = if (selectedCycle == BillingCycleOption.YEARLY) {
+    val fallbackPriceRs = if (selectedCycle == BillingCycleOption.YEARLY) {
         tier.defaultYearlyPriceRs
     } else {
         tier.defaultMonthlyPriceRs
     }
-    val formattedPrice = SchoolPlanCatalog.formatPriceRs(priceRs, isHindi)
-    val periodSuffix = if (tier.isFreeTier) {
-        ""
-    } else if (selectedCycle == BillingCycleOption.YEARLY) {
-        if (isHindi) " / वर्ष" else " / year"
-    } else {
-        if (isHindi) " / माह" else " / month"
+    val formattedPrice = liveOffer?.formattedPrice ?: SchoolPlanCatalog.formatPriceRs(fallbackPriceRs, isHindi)
+    val periodSuffix = when {
+        tier.isFreeTier -> ""
+        liveOffer != null -> " " + SubscriptionPricingEngine.formatBillingPeriodLabel(liveOffer.billingPeriodIso, isHindi)
+        selectedCycle == BillingCycleOption.YEARLY -> if (isHindi) " / वर्ष" else " / year"
+        else -> if (isHindi) " / माह" else " / month"
     }
 
-    val ctaLabel = when {
-        isCurrentTier -> p10Label(isHindi, "वर्तमान प्लान", "Current plan")
-        tier.isFreeTier -> p10Label(isHindi, "निःशुल्क प्लान", "Starter free plan")
-        else -> stringResource(if (isHindi) R.string.school_plan_upgrade_action_hi else R.string.school_plan_upgrade_action_en)
+    val isSameExactPlan = switchEvaluation.kind == PlanSwitchKind.SAME_PLAN
+    val isBlockedDowngrade = switchEvaluation.kind == PlanSwitchKind.BLOCKED_OVER_LIMIT
+
+    val ctaLabel = when (switchEvaluation.kind) {
+        PlanSwitchKind.SAME_PLAN -> p10Label(isHindi, "वर्तमान सक्रिय प्लान", "Current active plan")
+        PlanSwitchKind.FREE_TIER -> if (isCurrentTier) {
+            p10Label(isHindi, "वर्तमान प्लान", "Current plan")
+        } else {
+            p10Label(isHindi, "निःशुल्क प्लान", "Starter free plan")
+        }
+        PlanSwitchKind.BLOCKED_OVER_LIMIT -> p10Label(isHindi, "डाउनग्रेड बंद (सीमा कम है)", "Blocked (below active count)")
+        PlanSwitchKind.UPGRADE_IMMEDIATE -> stringResource(
+            if (isHindi) R.string.school_plan_upgrade_action_hi else R.string.school_plan_upgrade_action_en
+        )
+        PlanSwitchKind.DOWNGRADE_DEFERRED -> stringResource(
+            if (isHindi) R.string.school_plan_switch_action_hi else R.string.school_plan_switch_action_en
+        )
+        PlanSwitchKind.NEW_PURCHASE -> stringResource(
+            if (isHindi) R.string.school_plan_subscribe_action_hi else R.string.school_plan_subscribe_action_en
+        )
+    }
+
+    val buttonEnabled = when (switchEvaluation.kind) {
+        PlanSwitchKind.SAME_PLAN,
+        PlanSwitchKind.BLOCKED_OVER_LIMIT -> false
+        PlanSwitchKind.FREE_TIER -> !isCurrentTier
+        else -> !isBusy
     }
 
     GlassCard(
@@ -863,73 +1040,7 @@ private fun SetCPlanTierCard(
             modifier = Modifier.testTag("set_c_plan_price_${tier.id}")
         )
 
-        Text(
-            text = if (tier.hasAds) {
-                p10Label(isHindi, "विज्ञापन सहित • सभी मुख्य फ़ीचर शामिल", "Includes ads • All core features")
-            } else {
-                p10Label(isHindi, "पूरा स्कूल विज्ञापन-रहित • प्राथमिकता सपोर्ट", "Ad-free for entire school")
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.textSecondary
-        )
-
-        GlassButton(
-            text = ctaLabel,
-            onClick = onSelect,
-            variant = if (isCurrentTier || tier.isFreeTier) GlassButtonVariant.Secondary else GlassButtonVariant.Primary,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .testTag("set_c_plan_cta_${tier.id}")
-        )
-    }
-}
-
-@Composable
-private fun SubscriptionPlanCard(
-    offer: PlaySubscriptionPlanOffer,
-    isCurrentActivePlan: Boolean,
-    yearlySavings: YearlySavingsSummary?,
-    isHindi: Boolean,
-    isBusy: Boolean,
-    isOnline: Boolean,
-    onSubscribe: () -> Unit,
-    testTagPrefix: String
-) {
-    val colors = AppTheme.colors
-    val title = if (offer.isYearly) {
-        p10Label(isHindi, "वार्षिक प्लान (Yearly)", "Yearly plan")
-    } else {
-        p10Label(isHindi, "मासिक प्लान (Monthly)", "Monthly plan")
-    }
-    val periodLabel = remember(offer.billingPeriodIso, isHindi) {
-        SubscriptionPricingEngine.formatBillingPeriodLabel(offer.billingPeriodIso, isHindi)
-    }
-
-    GlassCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("${testTagPrefix}_card"),
-        borderOverride = if (offer.isYearly) {
-            BorderStroke(1.5.dp, colors.primaryAccent)
-        } else null
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = colors.textPrimary
-        )
-
-        Text(
-            text = "${offer.formattedPrice} $periodLabel",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = colors.primaryAccent,
-            modifier = Modifier.testTag("${testTagPrefix}_price")
-        )
-
-        if (offer.isYearly && yearlySavings != null) {
+        if (yearlySavings != null) {
             Surface(
                 shape = RoundedCornerShape(8.dp),
                 color = colors.secondaryContainer
@@ -940,27 +1051,52 @@ private fun SubscriptionPlanCard(
                         "सालाना ${yearlySavings.formattedSavings} बचाएँ (${yearlySavings.savingsPercent}% बचत)",
                         "Save ${yearlySavings.formattedSavings} per year (${yearlySavings.savingsPercent}% off)"
                     ),
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.onSecondaryContainer,
                     modifier = Modifier
                         .padding(horizontal = 10.dp, vertical = 4.dp)
-                        .testTag("yearly_savings_badge")
+                        .testTag("yearly_savings_badge_${tier.id}")
                 )
             }
         }
 
+        if (isBlockedDowngrade) {
+            Text(
+                text = p10Label(
+                    isHindi,
+                    "सक्रिय बच्चे ($activeChildCount) इस प्लान की सीमा (${tier.maxActiveChildren}) से अधिक हैं।",
+                    "Active children ($activeChildCount) exceed this plan's limit (${tier.maxActiveChildren})."
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.negativeAmount,
+                modifier = Modifier.testTag("set_c_plan_blocked_note_${tier.id}")
+            )
+        } else {
+            Text(
+                text = if (tier.hasAds) {
+                    p10Label(isHindi, "विज्ञापन सहित • सभी मुख्य फ़ीचर शामिल", "Includes ads • All core features")
+                } else {
+                    p10Label(isHindi, "पूरा स्कूल विज्ञापन-रहित • प्राथमिकता सपोर्ट", "Ad-free for entire school")
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary
+            )
+        }
+
         GlassButton(
-            text = when {
-                isCurrentActivePlan -> p10Label(isHindi, "वर्तमान सक्रिय प्लान", "Current active plan")
-                !isOnline -> p10Label(isHindi, "खरीदने के लिए ऑनलाइन हों", "Go online to subscribe")
-                else -> p10Label(isHindi, "सब्सक्राइब करें", "Subscribe")
+            text = ctaLabel,
+            onClick = onSelect,
+            enabled = buttonEnabled,
+            variant = if (isSameExactPlan || isCurrentTier || tier.isFreeTier || isBlockedDowngrade) {
+                GlassButtonVariant.Secondary
+            } else {
+                GlassButtonVariant.Primary
             },
-            onClick = onSubscribe,
-            enabled = !isBusy && isOnline && !isCurrentActivePlan,
             modifier = Modifier
                 .fillMaxWidth()
-                .testTag("${testTagPrefix}_subscribe_button")
+                .heightIn(min = 48.dp)
+                .testTag("set_c_plan_cta_${tier.id}")
         )
     }
 }

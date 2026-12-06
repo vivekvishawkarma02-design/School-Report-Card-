@@ -862,15 +862,24 @@ internal class OrgAuthAndMembershipRepository(
                         if (key.isNotEmpty() && value > 0) put(key, value)
                     }
                 }
+                val resolvedExpMs = snap.getLong("expiryTimeMs")?.takeIf { it > 0L }
+                    ?: snap.getLong("expiresAtMs")?.takeIf { it > 0L }
                 val doc = OrgPlanDocument(
                     planId = snap.getString("planId").orEmpty().ifBlank { SchoolPlanTier.AARAMBH.id },
                     state = SchoolPlanState.fromWire(snap.getString("state")) ?: SchoolPlanState.FREE,
                     activeChildCount = (snap.getLong("activeChildCount")?.toInt() ?: 0).coerceAtLeast(0),
                     countedAtMs = (snap.getLong("countedAtMs") ?: 0L).coerceAtLeast(0L),
                     trialEndsAtMs = (snap.getLong("trialEndsAtMs") ?: 0L).coerceAtLeast(0L),
-                    expiresAtMs = snap.getLong("expiresAtMs")?.takeIf { it > 0L },
+                    expiresAtMs = resolvedExpMs,
                     limitOverrides = parsedOverrides,
-                    updatedAtMs = snap.getTimestamp("updatedAt")?.toDate()?.time ?: 0L
+                    updatedAtMs = snap.getTimestamp("updatedAt")?.toDate()?.time ?: 0L,
+                    productId = snap.getString("productId").orEmpty(),
+                    basePlanId = snap.getString("basePlanId").orEmpty(),
+                    autoRenewing = snap.getBoolean("autoRenewing") ?: false,
+                    purchaseTokenHash = snap.getString("purchaseTokenHash").orEmpty(),
+                    verifiedAtMs = (snap.getLong("verifiedAtMs") ?: 0L).coerceAtLeast(0L),
+                    latestOrderId = snap.getString("latestOrderId").orEmpty(),
+                    overLimit = snap.getBoolean("overLimit") ?: false
                 )
                 Result.success(doc)
             }
@@ -977,8 +986,9 @@ internal class OrgAuthAndMembershipRepository(
     suspend fun verifyPlaySubscriptionWithServer(
         orgId: String,
         purchaseToken: String,
-        productId: String = BillingConstants.SUBSCRIPTION_PRODUCT_ID,
-        basePlanId: String = ""
+        productId: String = BillingConstants.LEGACY_PRODUCT_AD_FREE,
+        basePlanId: String = "",
+        packageName: String = ""
     ): Result<OrgSubscription> {
         if (auth.currentUser == null) {
             return Result.failure(IllegalStateException("Not signed in"))
@@ -994,6 +1004,9 @@ internal class OrgAuthAndMembershipRepository(
                 "productId" to productId,
                 "basePlanId" to basePlanId
             )
+            if (packageName.isNotBlank()) {
+                payload["packageName"] = packageName.trim()
+            }
             val result = functions
                 .getHttpsCallable(BillingConstants.FN_VERIFY_PURCHASE)
                 .call(payload)

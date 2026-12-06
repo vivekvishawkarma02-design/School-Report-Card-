@@ -559,6 +559,7 @@ class AdsDomainAndPolicyTest {
     @Test
     fun subscriptionPricingEngine_computesDynamicYearlySavingsFromPlayOffers() {
         val monthly = PlaySubscriptionPlanOffer(
+            productId = BillingConstants.PRODUCT_VIKAS,
             basePlanId = BillingConstants.BASE_PLAN_MONTHLY,
             offerToken = "tok-m",
             formattedPrice = "₹200",
@@ -567,6 +568,7 @@ class AdsDomainAndPolicyTest {
             billingPeriodIso = "P1M"
         )
         val yearly = PlaySubscriptionPlanOffer(
+            productId = BillingConstants.PRODUCT_VIKAS,
             basePlanId = BillingConstants.BASE_PLAN_YEARLY,
             offerToken = "tok-y",
             formattedPrice = "₹1,500",
@@ -609,5 +611,121 @@ class AdsDomainAndPolicyTest {
             "Once owner dismisses this lapse marker, notice stays hidden",
             uiState.shouldShowLapsedNoticeToOwner(isOwner = true, dismissedMarkerMs = uiState.lapsedNoticeMarkerMs())
         )
+    }
+
+    @Test
+    fun setCProductIdMapping_matchesCloudFunctionsSingleSourceOfTruth() {
+        assertEquals(
+            mapOf(
+                "school_plan_vikas" to "vikas",
+                "school_plan_unnati" to "unnati",
+                "school_plan_shikhar" to "shikhar",
+                "school_plan_aseem" to "aseem"
+            ),
+            BillingConstants.PRODUCT_ID_TO_PLAN_ID
+        )
+        assertTrue(BillingConstants.LEGACY_PRODUCT_AD_FREE in BillingConstants.ALL_RECOGNIZED_SUBSCRIPTION_PRODUCT_IDS)
+        assertFalse(BillingConstants.LEGACY_PRODUCT_AD_FREE in BillingConstants.PAID_SUBSCRIPTION_PRODUCT_IDS)
+
+        // Verify functions/src/subscriptionLogic.ts exports identical PRODUCT_ID_TO_PLAN_ID pairs
+        val fnFile = listOf(
+            java.io.File("functions/src/subscriptionLogic.ts"),
+            java.io.File("../functions/src/subscriptionLogic.ts")
+        ).firstOrNull { it.exists() }
+        assertNotNull("functions/src/subscriptionLogic.ts must exist for SSOT parity check", fnFile)
+        val fnSource = fnFile!!.readText()
+        BillingConstants.PRODUCT_ID_TO_PLAN_ID.forEach { (productId, planId) ->
+            assertTrue(
+                "Cloud Functions subscriptionLogic.ts must map $productId -> $planId",
+                fnSource.contains("$productId: \"$planId\"")
+            )
+        }
+    }
+
+    @Test
+    fun planSwitchEngine_evaluatesUpgradesDeferredDowngradesAndBlockedLimits() {
+        // 1. Free / Trial -> Paid Vikas = NEW_PURCHASE
+        val newBuy = SubscriptionPricingEngine.evaluatePlanSwitch(
+            currentTier = com.example.domain.SchoolPlanTier.AARAMBH,
+            currentState = com.example.domain.SchoolPlanState.FREE,
+            currentBasePlanId = "",
+            targetTier = com.example.domain.SchoolPlanTier.VIKAS,
+            targetCycle = com.example.domain.BillingCycleOption.MONTHLY,
+            activeChildCount = 240,
+            hasActivePlaySubscription = false
+        )
+        assertEquals(com.example.domain.PlanSwitchKind.NEW_PURCHASE, newBuy.kind)
+        assertFalse(newBuy.requiresReplacement)
+
+        // 2. Active Vikas Monthly -> Unnati Monthly = UPGRADE_IMMEDIATE
+        val upgradeTier = SubscriptionPricingEngine.evaluatePlanSwitch(
+            currentTier = com.example.domain.SchoolPlanTier.VIKAS,
+            currentState = com.example.domain.SchoolPlanState.ACTIVE_PAID,
+            currentBasePlanId = BillingConstants.BASE_PLAN_MONTHLY,
+            targetTier = com.example.domain.SchoolPlanTier.UNNATI,
+            targetCycle = com.example.domain.BillingCycleOption.MONTHLY,
+            activeChildCount = 290,
+            hasActivePlaySubscription = true
+        )
+        assertEquals(com.example.domain.PlanSwitchKind.UPGRADE_IMMEDIATE, upgradeTier.kind)
+        assertTrue(upgradeTier.requiresReplacement)
+        assertFalse(upgradeTier.useDeferredReplacement)
+
+        // 3. Same tier Monthly -> Yearly = UPGRADE_IMMEDIATE
+        val upgradeCycle = SubscriptionPricingEngine.evaluatePlanSwitch(
+            currentTier = com.example.domain.SchoolPlanTier.VIKAS,
+            currentState = com.example.domain.SchoolPlanState.ACTIVE_PAID,
+            currentBasePlanId = BillingConstants.BASE_PLAN_MONTHLY,
+            targetTier = com.example.domain.SchoolPlanTier.VIKAS,
+            targetCycle = com.example.domain.BillingCycleOption.YEARLY,
+            activeChildCount = 250,
+            hasActivePlaySubscription = true
+        )
+        assertEquals(com.example.domain.PlanSwitchKind.UPGRADE_IMMEDIATE, upgradeCycle.kind)
+        assertTrue(upgradeCycle.requiresReplacement)
+        assertFalse(upgradeCycle.useDeferredReplacement)
+
+        // 4. Same tier & cycle = SAME_PLAN
+        val samePlan = SubscriptionPricingEngine.evaluatePlanSwitch(
+            currentTier = com.example.domain.SchoolPlanTier.VIKAS,
+            currentState = com.example.domain.SchoolPlanState.ACTIVE_PAID,
+            currentBasePlanId = BillingConstants.BASE_PLAN_YEARLY,
+            targetTier = com.example.domain.SchoolPlanTier.VIKAS,
+            targetCycle = com.example.domain.BillingCycleOption.YEARLY,
+            activeChildCount = 250,
+            hasActivePlaySubscription = true
+        )
+        assertEquals(com.example.domain.PlanSwitchKind.SAME_PLAN, samePlan.kind)
+
+        // 5. Downgrade when active children exceed target limit = BLOCKED_OVER_LIMIT
+        val blocked = SubscriptionPricingEngine.evaluatePlanSwitch(
+            currentTier = com.example.domain.SchoolPlanTier.UNNATI,
+            currentState = com.example.domain.SchoolPlanState.ACTIVE_PAID,
+            currentBasePlanId = BillingConstants.BASE_PLAN_MONTHLY,
+            targetTier = com.example.domain.SchoolPlanTier.VIKAS,
+            targetCycle = com.example.domain.BillingCycleOption.MONTHLY,
+            activeChildCount = 340,
+            hasActivePlaySubscription = true
+        )
+        assertEquals(com.example.domain.PlanSwitchKind.BLOCKED_OVER_LIMIT, blocked.kind)
+        assertFalse(blocked.requiresReplacement)
+
+        // 6. Downgrade when active children fit = DOWNGRADE_DEFERRED
+        val deferred = SubscriptionPricingEngine.evaluatePlanSwitch(
+            currentTier = com.example.domain.SchoolPlanTier.UNNATI,
+            currentState = com.example.domain.SchoolPlanState.ACTIVE_PAID,
+            currentBasePlanId = BillingConstants.BASE_PLAN_MONTHLY,
+            targetTier = com.example.domain.SchoolPlanTier.VIKAS,
+            targetCycle = com.example.domain.BillingCycleOption.MONTHLY,
+            activeChildCount = 260,
+            hasActivePlaySubscription = true
+        )
+        assertEquals(com.example.domain.PlanSwitchKind.DOWNGRADE_DEFERRED, deferred.kind)
+        assertTrue(deferred.requiresReplacement)
+        assertTrue(deferred.useDeferredReplacement)
+
+        // 7. Manage subscription deep-link includes Set C SKU
+        val url = BillingConstants.manageSubscriptionUrl("com.vivek.schoolreportcard", BillingConstants.PRODUCT_SHIKHAR)
+        assertTrue(url.contains("sku=school_plan_shikhar"))
     }
 }

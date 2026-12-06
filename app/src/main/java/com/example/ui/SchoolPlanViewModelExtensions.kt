@@ -1,7 +1,6 @@
 package com.example.ui
 
 import androidx.lifecycle.viewModelScope
-import com.example.R
 import com.example.domain.AdsPolicyEngine
 import com.example.domain.BillingCycleOption
 import com.example.domain.BulkImportLimitEvaluation
@@ -177,13 +176,14 @@ fun SchoolViewModel.notifyStudentLimitBlocked(
     feedbackController.showError(msg)
 }
 
-@Suppress("UNUSED_PARAMETER")
 fun SchoolViewModel.onSelectSetCPlanAction(
+    activity: android.app.Activity?,
     tier: SchoolPlanTier,
     billingCycle: BillingCycleOption
 ) {
-    val isHindi = uiState.value.phase10HindiLabels
-    feedbackController.showInfo(
-        resId = if (isHindi) R.string.school_plan_coming_next_update_hi else R.string.school_plan_coming_next_update_en
+    startSetCPlanPurchase(
+        activity = activity,
+        targetTier = tier,
+        billingCycle = billingCycle
     )
 }

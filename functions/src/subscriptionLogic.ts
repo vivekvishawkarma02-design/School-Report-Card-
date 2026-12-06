@@ -1,7 +1,53 @@
 import { createHash } from "crypto";
 
-export const SUBSCRIPTION_PRODUCT_ID = "school_ad_free";
+export const LEGACY_PRODUCT_AD_FREE = "school_ad_free";
+export const SUBSCRIPTION_PRODUCT_ID = LEGACY_PRODUCT_AD_FREE;
 export const ALLOWED_BASE_PLANS = new Set(["monthly", "yearly"]);
+
+/**
+ * Single Source of Truth mapping Play subscription productId -> Set C planId.
+ * Must stay 1:1 aligned with `BillingConstants.PRODUCT_ID_TO_PLAN_ID` in Android (`BillingModels.kt`).
+ */
+export const PRODUCT_ID_TO_PLAN_ID: Readonly<Record<string, string>> = Object.freeze({
+  school_plan_vikas: "vikas",
+  school_plan_unnati: "unnati",
+  school_plan_shikhar: "shikhar",
+  school_plan_aseem: "aseem",
+});
+
+export const PAID_SUBSCRIPTION_PRODUCT_IDS: readonly string[] = Object.freeze(
+  Object.keys(PRODUCT_ID_TO_PLAN_ID)
+);
+
+export const ALL_RECOGNIZED_PRODUCT_IDS: ReadonlySet<string> = new Set([
+  ...PAID_SUBSCRIPTION_PRODUCT_IDS,
+  LEGACY_PRODUCT_AD_FREE,
+]);
+
+export const PLAN_ID_CAPACITY: Readonly<Record<string, number>> = Object.freeze({
+  aarambh: 200,
+  vikas: 300,
+  unnati: 500,
+  shikhar: 1000,
+  aseem: 3000,
+});
+
+export const KNOWN_RTDN_NOTIFICATION_TYPES: ReadonlySet<number> = new Set([
+  1,  // SUBSCRIPTION_RECOVERED
+  2,  // SUBSCRIPTION_RENEWED
+  3,  // SUBSCRIPTION_CANCELED
+  4,  // SUBSCRIPTION_PURCHASED
+  5,  // SUBSCRIPTION_ON_HOLD
+  6,  // SUBSCRIPTION_IN_GRACE_PERIOD
+  7,  // SUBSCRIPTION_RESTARTED
+  8,  // SUBSCRIPTION_PRICE_CHANGE_CONFIRMED
+  9,  // SUBSCRIPTION_DEFERRED
+  10, // SUBSCRIPTION_PAUSED
+  11, // SUBSCRIPTION_PAUSE_SCHEDULE_CHANGED
+  12, // SUBSCRIPTION_REVOKED
+  13, // SUBSCRIPTION_EXPIRED
+  20, // SUBSCRIPTION_PENDING_PURCHASE_CANCELED
+]);
 
 export type OrgSubscriptionStatusWire =
   | "none"
@@ -12,6 +58,12 @@ export type OrgSubscriptionStatusWire =
   | "expired"
   | "revoked";
 
+export type OrgPlanStateWire =
+  | "ACTIVE_PAID"
+  | "EXPIRED_GRACE"
+  | "EXPIRED"
+  | "FREE";
+
 export interface OrgSubscriptionRecord {
   status: OrgSubscriptionStatusWire;
   plan: string;
@@ -19,6 +71,19 @@ export interface OrgSubscriptionRecord {
   autoRenewing: boolean;
   updatedAtMs: number;
   purchaseTokenHash: string;
+}
+
+export interface OrgPlanCurrentRecord {
+  planId: string;
+  state: OrgPlanStateWire;
+  basePlanId: string;
+  productId: string;
+  expiryTimeMs: number | null;
+  autoRenewing: boolean;
+  purchaseTokenHash: string;
+  verifiedAtMs: number;
+  latestOrderId: string;
+  overLimit: boolean;
 }
 
 export interface PlaySubscriptionLineItem {
@@ -56,13 +121,17 @@ export interface PurchaseLockRecord {
   orgId: string;
   productId: string;
   plan: string;
+  planId?: string;
   ownerUid: string;
+  status?: "active" | "replaced";
+  replacedByTokenHash?: string;
   linkedAtMs: number;
   updatedAtMs: number;
 }
 
 export interface SubscriptionDataStore {
   isActiveOrgOwner(orgId: string, uid: string): Promise<boolean>;
+  countOrgActiveChildren(orgId: string): Promise<number>;
   getPurchaseLock(tokenHash: string): Promise<PurchaseLockRecord | null>;
   savePurchaseLockAndOrgSubscription(params: {
     tokenHash: string;
@@ -71,8 +140,14 @@ export interface SubscriptionDataStore {
     ownerUid: string;
     productId: string;
     subscription: OrgSubscriptionRecord;
+    orgPlan: OrgPlanCurrentRecord;
   }): Promise<{ conflictOrgId?: string }>;
-  updateOrgSubscriptionOnly(orgId: string, subscription: OrgSubscriptionRecord): Promise<void>;
+  updateOrgSubscriptionOnly(
+    orgId: string,
+    subscription: OrgSubscriptionRecord,
+    orgPlan: OrgPlanCurrentRecord,
+    linkedTokenHash?: string | null
+  ): Promise<void>;
 }
 
 export class DomainFunctionError extends Error {
@@ -101,20 +176,49 @@ function parseIsoMs(iso?: string): number | null {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
+export function resolvePlanIdForProduct(productId: string, activeChildCount: number): string {
+  const clean = (productId || "").trim().toLowerCase();
+  if (clean in PRODUCT_ID_TO_PLAN_ID) {
+    return PRODUCT_ID_TO_PLAN_ID[clean];
+  }
+  if (clean === LEGACY_PRODUCT_AD_FREE) {
+    const safeCount = Math.max(0, Number.isFinite(activeChildCount) ? activeChildCount : 0);
+    if (safeCount <= PLAN_ID_CAPACITY.vikas) return "vikas";
+    if (safeCount <= PLAN_ID_CAPACITY.unnati) return "unnati";
+    if (safeCount <= PLAN_ID_CAPACITY.shikhar) return "shikhar";
+    return "aseem";
+  }
+  return "aarambh";
+}
+
 export function extractSchoolSubscriptionLineItem(
-  playSub: PlaySubscriptionV2Response
+  playSub: PlaySubscriptionV2Response,
+  preferredProductId?: string
 ): PlaySubscriptionLineItem | null {
   const items = Array.isArray(playSub.lineItems) ? playSub.lineItems : [];
-  return items.find((item) => item.productId === SUBSCRIPTION_PRODUCT_ID) ?? null;
+  if (preferredProductId) {
+    const exact = items.find(
+      (item) => (item.productId || "").trim() === preferredProductId.trim() &&
+        ALL_RECOGNIZED_PRODUCT_IDS.has((item.productId || "").trim())
+    );
+    if (exact) return exact;
+  }
+  return (
+    items.find((item) => {
+      const pid = (item.productId || "").trim();
+      return Boolean(pid && ALL_RECOGNIZED_PRODUCT_IDS.has(pid));
+    }) ?? null
+  );
 }
 
 export function mapPlaySubscriptionV2ToOrgSubscription(
   playSub: PlaySubscriptionV2Response,
   tokenHash: string,
   nowMs: number,
-  fallbackPlan = ""
+  fallbackPlan = "",
+  preferredProductId = ""
 ): OrgSubscriptionRecord {
-  const lineItem = extractSchoolSubscriptionLineItem(playSub);
+  const lineItem = extractSchoolSubscriptionLineItem(playSub, preferredProductId);
   const rawPlan = (lineItem?.offerDetails?.basePlanId || fallbackPlan || "").trim().toLowerCase();
   const plan = ALLOWED_BASE_PLANS.has(rawPlan) ? rawPlan : "";
   const expiresAtMs = parseIsoMs(lineItem?.expiryTime);
@@ -170,6 +274,56 @@ export function mapPlaySubscriptionV2ToOrgSubscription(
   };
 }
 
+export function mapToOrgPlanCurrentRecord(params: {
+  playSub: PlaySubscriptionV2Response;
+  mappedSub: OrgSubscriptionRecord;
+  productId: string;
+  activeChildCount: number;
+  verifiedAtMs: number;
+}): OrgPlanCurrentRecord {
+  const { playSub, mappedSub, productId, activeChildCount, verifiedAtMs } = params;
+  const resolvedTierId = resolvePlanIdForProduct(productId, activeChildCount);
+
+  let planState: OrgPlanStateWire;
+  switch (mappedSub.status) {
+    case "active":
+    case "cancelled_active":
+      planState = "ACTIVE_PAID";
+      break;
+    case "grace":
+    case "on_hold":
+      planState = "EXPIRED_GRACE";
+      break;
+    case "expired":
+    case "revoked":
+      planState = "EXPIRED";
+      break;
+    case "none":
+    default:
+      planState = "FREE";
+      break;
+  }
+
+  const effectivePlanId =
+    planState === "ACTIVE_PAID" || planState === "EXPIRED_GRACE"
+      ? resolvedTierId
+      : "aarambh";
+  const capacity = PLAN_ID_CAPACITY[effectivePlanId] ?? PLAN_ID_CAPACITY.aarambh;
+
+  return {
+    planId: effectivePlanId,
+    state: planState,
+    basePlanId: mappedSub.plan,
+    productId,
+    expiryTimeMs: mappedSub.expiresAtMs,
+    autoRenewing: mappedSub.autoRenewing,
+    purchaseTokenHash: mappedSub.purchaseTokenHash,
+    verifiedAtMs,
+    latestOrderId: String(playSub.latestOrderId || "").trim(),
+    overLimit: Math.max(0, activeChildCount) > capacity,
+  };
+}
+
 export function shouldAcknowledgePlaySubscription(
   playSub: PlaySubscriptionV2Response,
   mappedStatus: OrgSubscriptionStatusWire
@@ -191,17 +345,23 @@ export interface VerifyPurchaseInput {
   productId?: string;
   basePlanId?: string;
   packageName: string;
+  requestedPackageName?: string;
   nowMs?: number;
 }
 
 export async function verifyPurchaseCore(
   deps: { store: SubscriptionDataStore; playApi: PlayDeveloperApiClient },
   input: VerifyPurchaseInput
-): Promise<{ subscription: OrgSubscriptionRecord; acknowledged: boolean }> {
+): Promise<{
+  subscription: OrgSubscriptionRecord;
+  orgPlan: OrgPlanCurrentRecord;
+  acknowledged: boolean;
+}> {
   const callerUid = (input.callerUid || "").trim();
   const orgId = (input.orgId || "").trim();
   const purchaseToken = (input.purchaseToken || "").trim();
-  const requestedProduct = (input.productId || SUBSCRIPTION_PRODUCT_ID).trim();
+  const requestedProduct = (input.productId || "").trim();
+  const requestedPkg = (input.requestedPackageName || "").trim();
   const nowMs = input.nowMs ?? Date.now();
 
   if (!callerUid) {
@@ -210,7 +370,10 @@ export async function verifyPurchaseCore(
   if (!orgId || !purchaseToken) {
     throw new DomainFunctionError("invalid-argument", "Organisation ID and purchase token are required.");
   }
-  if (requestedProduct !== SUBSCRIPTION_PRODUCT_ID) {
+  if (requestedPkg && requestedPkg !== input.packageName) {
+    throw new DomainFunctionError("invalid-argument", "Invalid application package name.");
+  }
+  if (requestedProduct && !ALL_RECOGNIZED_PRODUCT_IDS.has(requestedProduct)) {
     throw new DomainFunctionError("invalid-argument", "Unsupported subscription product.");
   }
 
@@ -235,11 +398,18 @@ export async function verifyPurchaseCore(
 
   // 3. Query Google Play Developer API v3 (subscriptionsv2.get)
   const playSub = await deps.playApi.getSubscriptionV2(input.packageName, purchaseToken);
-  const lineItem = extractSchoolSubscriptionLineItem(playSub);
-  if (!lineItem) {
+  const lineItem = extractSchoolSubscriptionLineItem(playSub, requestedProduct);
+  if (!lineItem || !lineItem.productId) {
     throw new DomainFunctionError(
       "invalid-argument",
-      "Purchase does not contain the school_ad_free subscription product."
+      "Purchase does not contain a valid school subscription product."
+    );
+  }
+  const actualProductId = lineItem.productId.trim();
+  if (requestedProduct && requestedProduct !== actualProductId) {
+    throw new DomainFunctionError(
+      "invalid-argument",
+      "Purchase product mismatch."
     );
   }
 
@@ -252,7 +422,16 @@ export async function verifyPurchaseCore(
     );
   }
 
-  // 5. Check linkedPurchaseToken lock too (for plan upgrades / resubscriptions)
+  // 5. Reject pending purchases without granting paid access
+  const rawPlayState = (playSub.subscriptionState || "").trim().toUpperCase();
+  if (rawPlayState === "SUBSCRIPTION_STATE_PENDING") {
+    throw new DomainFunctionError(
+      "failed-precondition",
+      "Payment is still pending in Google Play."
+    );
+  }
+
+  // 6. Check linkedPurchaseToken lock too (for plan upgrades / downgrades / resubscriptions)
   const linkedTokenHash = playSub.linkedPurchaseToken
     ? hashPurchaseToken(playSub.linkedPurchaseToken)
     : null;
@@ -266,22 +445,32 @@ export async function verifyPurchaseCore(
     }
   }
 
-  // 6. Map Google Play v2 status -> Firestore subscription snapshot (NO raw token stored!)
+  // 7. Count org active children authoritatively on the server & map Plan + Subscription
+  const activeChildCount = await deps.store.countOrgActiveChildren(orgId);
   const mapped = mapPlaySubscriptionV2ToOrgSubscription(
     playSub,
     tokenHash,
     nowMs,
-    input.basePlanId || ""
+    input.basePlanId || "",
+    actualProductId
   );
+  const orgPlan = mapToOrgPlanCurrentRecord({
+    playSub,
+    mappedSub: mapped,
+    productId: actualProductId,
+    activeChildCount,
+    verifiedAtMs: nowMs,
+  });
 
-  // 7. Atomically claim lock and write organisations/{orgId}.subscription
+  // 8. Atomically claim lock, retire replaced lock, write subscription/current + mirror org.subscription
   const writeResult = await deps.store.savePurchaseLockAndOrgSubscription({
     tokenHash,
     linkedTokenHash,
     orgId,
     ownerUid: callerUid,
-    productId: SUBSCRIPTION_PRODUCT_ID,
+    productId: actualProductId,
     subscription: mapped,
+    orgPlan,
   });
   if (writeResult.conflictOrgId && writeResult.conflictOrgId !== orgId) {
     throw new DomainFunctionError(
@@ -290,14 +479,14 @@ export async function verifyPurchaseCore(
     );
   }
 
-  // 8. Acknowledge purchase on Google Play if unacknowledged so Play does not auto-refund after 3 days
+  // 9. Acknowledge purchase on Google Play if unacknowledged so Play does not auto-refund after 3 days
   let acknowledged = false;
   if (shouldAcknowledgePlaySubscription(playSub, mapped.status)) {
-    await deps.playApi.acknowledgeSubscription(input.packageName, SUBSCRIPTION_PRODUCT_ID, purchaseToken);
+    await deps.playApi.acknowledgeSubscription(input.packageName, actualProductId, purchaseToken);
     acknowledged = true;
   }
 
-  return { subscription: mapped, acknowledged };
+  return { subscription: mapped, orgPlan, acknowledged };
 }
 
 export interface PlayRtdnPayload {
@@ -330,6 +519,7 @@ export async function handleRtdnNotificationCore(
   reason: string;
   orgId?: string;
   subscription?: OrgSubscriptionRecord;
+  orgPlan?: OrgPlanCurrentRecord;
   acknowledged?: boolean;
 }> {
   if (payload.testNotification) {
@@ -339,21 +529,34 @@ export async function handleRtdnNotificationCore(
   if (!subNotif || !subNotif.purchaseToken) {
     return { handled: false, reason: "missing_subscription_notification" };
   }
+  if (
+    typeof subNotif.notificationType === "number" &&
+    !KNOWN_RTDN_NOTIFICATION_TYPES.has(subNotif.notificationType)
+  ) {
+    return { handled: false, reason: "unknown_notification_type" };
+  }
+
   const subId = (subNotif.subscriptionId || "").trim();
-  if (subId && subId !== SUBSCRIPTION_PRODUCT_ID) {
+  if (subId && !ALL_RECOGNIZED_PRODUCT_IDS.has(subId)) {
     return { handled: false, reason: "unrelated_product" };
   }
 
-  const packageName = (payload.packageName || defaultPackageName).trim();
+  const payloadPkg = (payload.packageName || "").trim();
+  if (payloadPkg && payloadPkg !== defaultPackageName) {
+    return { handled: false, reason: "package_mismatch" };
+  }
+
+  const packageName = defaultPackageName.trim();
   const purchaseToken = subNotif.purchaseToken.trim();
   const tokenHash = hashPurchaseToken(purchaseToken);
 
   // Fetch authoritative state from Google Play Developer API v3
   const playSub = await deps.playApi.getSubscriptionV2(packageName, purchaseToken);
-  const lineItem = extractSchoolSubscriptionLineItem(playSub);
-  if (!lineItem) {
+  const lineItem = extractSchoolSubscriptionLineItem(playSub, subId);
+  if (!lineItem || !lineItem.productId) {
     return { handled: false, reason: "product_line_item_missing" };
   }
+  const actualProductId = lineItem.productId.trim();
 
   // Locate owning organisation: prefer existing purchase lock, then linkedPurchaseToken lock, then obfuscatedExternalAccountId
   const existingLock = await deps.store.getPurchaseLock(tokenHash);
@@ -372,30 +575,52 @@ export async function handleRtdnNotificationCore(
   if (existingLock && obfuscatedOrgId && existingLock.orgId !== obfuscatedOrgId) {
     return { handled: false, reason: "org_mismatch" };
   }
+  if (linkedLock && obfuscatedOrgId && linkedLock.orgId !== obfuscatedOrgId) {
+    return { handled: false, reason: "org_mismatch" };
+  }
 
+  const rawPlayState = (playSub.subscriptionState || "").trim().toUpperCase();
+  if (rawPlayState === "SUBSCRIPTION_STATE_PENDING" && subNotif.notificationType !== 20) {
+    return { handled: false, reason: "pending_payment", orgId };
+  }
+
+  const activeChildCount = await deps.store.countOrgActiveChildren(orgId);
   const mapped = mapPlaySubscriptionV2ToOrgSubscription(
     playSub,
     tokenHash,
     nowMs,
-    existingLock?.plan || linkedLock?.plan || ""
+    existingLock?.plan || linkedLock?.plan || "",
+    actualProductId
   );
 
   // Explicit override if RTDN type is REVOKED (12) — refund/revocation removes ad-free benefit immediately
   if (subNotif.notificationType === 12) {
     mapped.status = "revoked";
     mapped.autoRenewing = false;
+  } else if (subNotif.notificationType === 20) {
+    mapped.status = "expired";
+    mapped.autoRenewing = false;
   }
 
+  const orgPlan = mapToOrgPlanCurrentRecord({
+    playSub,
+    mappedSub: mapped,
+    productId: actualProductId,
+    activeChildCount,
+    verifiedAtMs: nowMs,
+  });
+
   if (existingLock) {
-    await deps.store.updateOrgSubscriptionOnly(orgId, mapped);
+    await deps.store.updateOrgSubscriptionOnly(orgId, mapped, orgPlan, linkedTokenHash);
   } else {
     const saveRes = await deps.store.savePurchaseLockAndOrgSubscription({
       tokenHash,
       linkedTokenHash,
       orgId,
       ownerUid: linkedLock?.ownerUid || "play_rtdn",
-      productId: SUBSCRIPTION_PRODUCT_ID,
+      productId: actualProductId,
       subscription: mapped,
+      orgPlan,
     });
     if (saveRes.conflictOrgId && saveRes.conflictOrgId !== orgId) {
       return { handled: false, reason: "lock_conflict" };
@@ -404,7 +629,7 @@ export async function handleRtdnNotificationCore(
 
   let acknowledged = false;
   if (shouldAcknowledgePlaySubscription(playSub, mapped.status)) {
-    await deps.playApi.acknowledgeSubscription(packageName, SUBSCRIPTION_PRODUCT_ID, purchaseToken);
+    await deps.playApi.acknowledgeSubscription(packageName, actualProductId, purchaseToken);
     acknowledged = true;
   }
 
@@ -413,6 +638,7 @@ export async function handleRtdnNotificationCore(
     reason: "updated",
     orgId,
     subscription: mapped,
+    orgPlan,
     acknowledged,
   };
 }

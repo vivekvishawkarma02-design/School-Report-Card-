@@ -201,4 +201,14 @@
     <string name="school_plan_over_limit_note">मौजूदा छात्र, शुल्क, अंक और उपस्थिति 100% चालू रहेंगे — केवल नए छात्र जोड़ना रुका है।</string>
     <string name="school_plan_over_limit_note_hi">मौजूदा छात्र, शुल्क, अंक और उपस्थिति 100% चालू रहेंगे — केवल नए छात्र जोड़ना रुका है।</string>
     <string name="school_plan_over_limit_note_en">Existing students, fees, marks and attendance stay 100% usable — only adding new students is paused.</string>
+    <string name="school_plan_subscribe_action_hi">प्लान चुनें</string>
+    <string name="school_plan_subscribe_action_en">Subscribe</string>
+    <string name="school_plan_switch_action_hi">प्लान बदलें</string>
+    <string name="school_plan_switch_action_en">Switch plan</string>
+    <string name="school_plan_confirm_title_hi">प्लान बदलने की पुष्टि करें</string>
+    <string name="school_plan_confirm_title_en">Confirm plan selection</string>
+    <string name="school_plan_confirm_proceed_hi">आगे बढ़ें (Google Play)</string>
+    <string name="school_plan_confirm_proceed_en">Continue to Google Play</string>
+    <string name="school_plan_confirm_cancel_hi">रद्द करें</string>
+    <string name="school_plan_confirm_cancel_en">Cancel</string>
 </resources>

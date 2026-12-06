@@ -260,6 +260,9 @@ class SchoolPlanUiTest {
         }
 
         composeRule.onNodeWithTag("set_c_plan_cta_vikas").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("plan_purchase_confirm_dialog").assertIsDisplayed()
+        composeRule.onNodeWithTag("plan_confirm_proceed_button").performClick()
         assertEquals(SchoolPlanTier.VIKAS, selectedTier)
         assertEquals(BillingCycleOption.YEARLY, selectedCycle)
     }

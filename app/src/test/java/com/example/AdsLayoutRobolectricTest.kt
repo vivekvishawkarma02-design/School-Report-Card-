@@ -326,23 +326,34 @@ class AdsLayoutRobolectricTest {
 
     @Test
     fun ownerSubscriptionScreen_320dp_font1_5_hindi_showsDynamicPricesSavingsAnd48dpTargets() {
-        var subscribedPlanId: String? = null
+        var selectedTier: com.example.domain.SchoolPlanTier? = null
+        var selectedCycle: com.example.domain.BillingCycleOption? = null
         var restoreClicked = false
         val monthlyOffer = PlaySubscriptionPlanOffer(
+            productId = BillingConstants.PRODUCT_VIKAS,
             basePlanId = BillingConstants.BASE_PLAN_MONTHLY,
             offerToken = "tok-monthly",
-            formattedPrice = "₹200",
-            priceAmountMicros = 200_000_000L,
+            formattedPrice = "₹509",
+            priceAmountMicros = 509_000_000L,
             priceCurrencyCode = "INR",
             billingPeriodIso = "P1M"
         )
         val yearlyOffer = PlaySubscriptionPlanOffer(
+            productId = BillingConstants.PRODUCT_VIKAS,
             basePlanId = BillingConstants.BASE_PLAN_YEARLY,
             offerToken = "tok-yearly",
-            formattedPrice = "₹1,500",
-            priceAmountMicros = 1_500_000_000L,
+            formattedPrice = "₹5,090",
+            priceAmountMicros = 5_090_000_000L,
             priceCurrencyCode = "INR",
             billingPeriodIso = "P1Y"
+        )
+        val offersByTier = mapOf(
+            com.example.domain.SchoolPlanTier.VIKAS to com.example.domain.TierPlayOffers(
+                tier = com.example.domain.SchoolPlanTier.VIKAS,
+                productId = BillingConstants.PRODUCT_VIKAS,
+                monthly = monthlyOffer,
+                yearly = yearlyOffer
+            )
         )
 
         composeRule.setContent {
@@ -359,15 +370,17 @@ class AdsLayoutRobolectricTest {
                             billingState = PlayBillingUiSnapshot(
                                 isConnected = true,
                                 isPlayBillingAvailable = true,
-                                monthlyOffer = monthlyOffer,
-                                yearlyOffer = yearlyOffer
+                                offersByTier = offersByTier
                             ),
                             onRefreshOffers = {},
-                            onSubscribePlan = { subscribedPlanId = it.basePlanId },
                             onRestorePurchase = { restoreClicked = true },
                             onOpenPrivacyAndTerms = {},
                             onToggleLanguage = {},
-                            onBack = {}
+                            onBack = {},
+                            onSelectSetCPlan = { tier, cycle ->
+                                selectedTier = tier
+                                selectedCycle = cycle
+                            }
                         )
                     }
                 }
@@ -382,17 +395,23 @@ class AdsLayoutRobolectricTest {
         )
 
         composeRule.onNodeWithTag("owner_subscription_status_card").assertIsDisplayed()
-        composeRule.onNodeWithTag("plan_yearly_card").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("yearly_savings_badge").assertIsDisplayed()
-        val yearlyBtnBounds = composeRule
-            .onNodeWithTag("plan_yearly_subscribe_button")
+        composeRule.onNodeWithTag("plan_billing_yearly_chip").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("set_c_plan_card_vikas").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("yearly_savings_badge_vikas").performScrollTo().assertIsDisplayed()
+        val vikasBtnBounds = composeRule
+            .onNodeWithTag("set_c_plan_cta_vikas")
             .performScrollTo()
             .assertIsDisplayed()
             .getUnclippedBoundsInRoot()
-        assertTrue("Yearly Subscribe button >= 48dp, got ${yearlyBtnBounds.height}", yearlyBtnBounds.height >= 47.5.dp)
-        assertTrue("Yearly Subscribe button fits 320dp, right=${yearlyBtnBounds.right}", yearlyBtnBounds.right <= 320.5.dp)
-        composeRule.onNodeWithTag("plan_yearly_subscribe_button").performClick()
-        assertEquals(BillingConstants.BASE_PLAN_YEARLY, subscribedPlanId)
+        assertTrue("Vikas Subscribe button >= 48dp, got ${vikasBtnBounds.height}", vikasBtnBounds.height >= 47.5.dp)
+        assertTrue("Vikas Subscribe button fits 320dp, right=${vikasBtnBounds.right}", vikasBtnBounds.right <= 320.5.dp)
+        composeRule.onNodeWithTag("set_c_plan_cta_vikas").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("plan_purchase_confirm_dialog").assertIsDisplayed()
+        composeRule.onNodeWithTag("plan_confirm_proceed_button").performClick()
+        assertEquals(com.example.domain.SchoolPlanTier.VIKAS, selectedTier)
+        assertEquals(com.example.domain.BillingCycleOption.YEARLY, selectedCycle)
 
         val manageBtnBounds = composeRule
             .onNodeWithTag("manage_subscription_button")

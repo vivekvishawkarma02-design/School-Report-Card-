@@ -145,7 +145,14 @@ data class OrgPlanDocument(
     val trialEndsAtMs: Long = 0L,
     val expiresAtMs: Long? = null,
     val limitOverrides: Map<String, Int> = emptyMap(),
-    val updatedAtMs: Long = 0L
+    val updatedAtMs: Long = 0L,
+    val productId: String = "",
+    val basePlanId: String = "",
+    val autoRenewing: Boolean = false,
+    val purchaseTokenHash: String = "",
+    val verifiedAtMs: Long = 0L,
+    val latestOrderId: String = "",
+    val overLimit: Boolean = false
 )
 
 data class OrgPlanStatusSnapshot(
@@ -163,7 +170,10 @@ data class OrgPlanStatusSnapshot(
     val trialEndsAtMs: Long = 0L,
     val trialDaysRemaining: Int = 0,
     val expiresAtMs: Long? = null,
-    val suppressesAllAds: Boolean = true
+    val suppressesAllAds: Boolean = true,
+    val activeProductId: String = "",
+    val currentBasePlanId: String = "",
+    val autoRenewing: Boolean = false
 ) {
     val shouldShowHomeApproachingBanner: Boolean
         get() = isApproachingLimit && !isOverLimit
@@ -402,11 +412,15 @@ object SchoolPlanEngine {
         val safeLimit = max(1, limitForEnforcement)
         val fraction = safeCount.toFloat() / safeLimit.toFloat()
         val approachingThresholdCount = ceil(safeLimit * SchoolPlanCatalog.APPROACHING_LIMIT_THRESHOLD).toInt()
-        val isOver = safeCount > safeLimit
+        val isOver = (safeCount > safeLimit) || (planDoc?.overLimit == true && effectiveState == SchoolPlanState.ACTIVE_PAID)
         val isApproaching = !isUnlimitedCap && !isOver && safeCount >= approachingThresholdCount
 
         val recommended = SchoolPlanCatalog.planForActiveCount(safeCount)
         val resolvedExpiresAtMs = orgSubscription.expiresAtMs ?: planDoc?.expiresAtMs
+        val resolvedBasePlan = planDoc?.basePlanId?.takeIf { it.isNotBlank() } ?: orgSubscription.plan
+        val resolvedProductId = planDoc?.productId?.takeIf { it.isNotBlank() }
+            ?: BillingConstants.productIdForTier(currentTier).orEmpty()
+        val resolvedAutoRenew = planDoc?.autoRenewing ?: orgSubscription.autoRenewing
 
         return OrgPlanStatusSnapshot(
             currentPlan = currentTier,
@@ -423,7 +437,10 @@ object SchoolPlanEngine {
             trialEndsAtMs = trialEndsAtMs,
             trialDaysRemaining = trialDaysRemaining,
             expiresAtMs = resolvedExpiresAtMs,
-            suppressesAllAds = effectiveState.suppressesAllAds
+            suppressesAllAds = effectiveState.suppressesAllAds,
+            activeProductId = resolvedProductId,
+            currentBasePlanId = resolvedBasePlan,
+            autoRenewing = resolvedAutoRenew
         )
     }
 

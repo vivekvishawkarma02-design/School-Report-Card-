@@ -14,6 +14,7 @@ import { fetchGoogleAdMobVerifierKeys, GooglePlayDeveloperApiClient } from "./pl
 import {
   DomainFunctionError,
   handleRtdnNotificationCore,
+  OrgPlanCurrentRecord,
   OrgSubscriptionRecord,
   PlayRtdnPayload,
   PurchaseLockRecord,
@@ -45,13 +46,54 @@ function toFirestoreSubscriptionPayload(sub: OrgSubscriptionRecord): Record<stri
   };
 }
 
+function toFirestoreOrgPlanPayload(plan: OrgPlanCurrentRecord): Record<string, unknown> {
+  return {
+    planId: plan.planId,
+    state: plan.state,
+    basePlanId: plan.basePlanId,
+    productId: plan.productId,
+    expiryTimeMs: plan.expiryTimeMs,
+    autoRenewing: plan.autoRenewing,
+    purchaseTokenHash: plan.purchaseTokenHash,
+    verifiedAtMs: plan.verifiedAtMs,
+    latestOrderId: plan.latestOrderId,
+    overLimit: plan.overLimit,
+  };
+}
+
 function createFirestoreSubscriptionStore(): SubscriptionDataStore {
   return {
     async isActiveOrgOwner(orgId: string, uid: string): Promise<boolean> {
       const snap = await db.doc(`organisations/${orgId}/members/${uid}`).get();
       if (!snap.exists) return false;
       const data = snap.data() || {};
-      return data.orgRole === "OWNER" && data.status === "ACTIVE";
+      const role = String(data.role || data.orgRole || "").trim().toUpperCase();
+      const status = String(data.status || "").trim().toLowerCase();
+      return role === "OWNER" && status === "active";
+    },
+
+    async countOrgActiveChildren(orgId: string): Promise<number> {
+      const orgSnap = await db.doc(`organisations/${orgId}`).get();
+      const settings = (orgSnap.data()?.settings || {}) as Record<string, unknown>;
+      const currentSession = typeof settings.currentSession === "string"
+        ? settings.currentSession.trim()
+        : "";
+      const schoolsSnap = await db.collection(`organisations/${orgId}/schools`).get();
+      if (schoolsSnap.empty) return 0;
+
+      const counts = await Promise.all(
+        schoolsSnap.docs.map(async (schoolDoc) => {
+          let query: admin.firestore.Query = schoolDoc.ref
+            .collection("students")
+            .where("status", "==", "ACTIVE");
+          if (currentSession) {
+            query = query.where("session", "==", currentSession);
+          }
+          const agg = await query.count().get();
+          return Number(agg.data().count || 0);
+        })
+      );
+      return counts.reduce((sum, n) => sum + Math.max(0, n), 0);
     },
 
     async getPurchaseLock(tokenHash: string): Promise<PurchaseLockRecord | null> {
@@ -62,7 +104,10 @@ function createFirestoreSubscriptionStore(): SubscriptionDataStore {
         orgId: String(data.orgId || ""),
         productId: String(data.productId || ""),
         plan: String(data.plan || ""),
+        planId: String(data.planId || ""),
         ownerUid: String(data.ownerUid || ""),
+        status: data.status === "replaced" ? "replaced" : "active",
+        replacedByTokenHash: data.replacedByTokenHash ? String(data.replacedByTokenHash) : undefined,
         linkedAtMs: Number(data.linkedAtMs || 0),
         updatedAtMs: Number(data.updatedAtMs || 0),
       };
@@ -70,10 +115,11 @@ function createFirestoreSubscriptionStore(): SubscriptionDataStore {
 
     async savePurchaseLockAndOrgSubscription(params): Promise<{ conflictOrgId?: string }> {
       const lockRef = db.doc(`subscriptionPurchaseLocks/${params.tokenHash}`);
-      const linkedRef = params.linkedTokenHash
+      const linkedRef = params.linkedTokenHash && params.linkedTokenHash !== params.tokenHash
         ? db.doc(`subscriptionPurchaseLocks/${params.linkedTokenHash}`)
         : null;
       const orgRef = db.doc(`organisations/${params.orgId}`);
+      const planDocRef = db.doc(`organisations/${params.orgId}/subscription/current`);
 
       return db.runTransaction(async (tx) => {
         const existingLock = await tx.get(lockRef);
@@ -83,15 +129,23 @@ function createFirestoreSubscriptionStore(): SubscriptionDataStore {
             return { conflictOrgId: lockedOrgId };
           }
         }
-        if (linkedRef) {
-          const existingLinked = await tx.get(linkedRef);
-          if (existingLinked.exists) {
-            const linkedOrgId = String(existingLinked.data()?.orgId || "");
-            if (linkedOrgId && linkedOrgId !== params.orgId) {
-              return { conflictOrgId: linkedOrgId };
-            }
+        const existingLinked = linkedRef ? await tx.get(linkedRef) : null;
+        if (existingLinked?.exists) {
+          const linkedOrgId = String(existingLinked.data()?.orgId || "");
+          if (linkedOrgId && linkedOrgId !== params.orgId) {
+            return { conflictOrgId: linkedOrgId };
           }
         }
+
+        const existingPlanSnap = await tx.get(planDocRef);
+        const prevHash = existingPlanSnap.exists
+          ? String(existingPlanSnap.data()?.purchaseTokenHash || "").trim()
+          : "";
+        const prevRef =
+          prevHash && prevHash !== params.tokenHash && prevHash !== params.linkedTokenHash
+            ? db.doc(`subscriptionPurchaseLocks/${prevHash}`)
+            : null;
+        const existingPrev = prevRef ? await tx.get(prevRef) : null;
 
         const nowMs = params.subscription.updatedAtMs;
         tx.set(
@@ -100,12 +154,39 @@ function createFirestoreSubscriptionStore(): SubscriptionDataStore {
             orgId: params.orgId,
             productId: params.productId,
             plan: params.subscription.plan,
+            planId: params.orgPlan.planId,
             ownerUid: params.ownerUid,
+            status: "active",
             linkedAtMs: existingLock.exists ? existingLock.data()?.linkedAtMs ?? nowMs : nowMs,
             updatedAtMs: nowMs,
           },
           { merge: true }
         );
+        if (linkedRef) {
+          tx.set(
+            linkedRef,
+            {
+              orgId: params.orgId,
+              status: "replaced",
+              replacedByTokenHash: params.tokenHash,
+              updatedAtMs: nowMs,
+            },
+            { merge: true }
+          );
+        }
+        if (prevRef && existingPrev?.exists && String(existingPrev.data()?.orgId || "") === params.orgId) {
+          tx.set(
+            prevRef,
+            {
+              status: "replaced",
+              replacedByTokenHash: params.tokenHash,
+              updatedAtMs: nowMs,
+            },
+            { merge: true }
+          );
+        }
+
+        tx.set(planDocRef, toFirestoreOrgPlanPayload(params.orgPlan), { merge: true });
         tx.set(
           orgRef,
           { subscription: toFirestoreSubscriptionPayload(params.subscription) },
@@ -115,10 +196,30 @@ function createFirestoreSubscriptionStore(): SubscriptionDataStore {
       });
     },
 
-    async updateOrgSubscriptionOnly(orgId: string, subscription: OrgSubscriptionRecord): Promise<void> {
-      await db
-        .doc(`organisations/${orgId}`)
-        .set({ subscription: toFirestoreSubscriptionPayload(subscription) }, { merge: true });
+    async updateOrgSubscriptionOnly(
+      orgId: string,
+      subscription: OrgSubscriptionRecord,
+      orgPlan: OrgPlanCurrentRecord,
+      linkedTokenHash?: string | null
+    ): Promise<void> {
+      const orgRef = db.doc(`organisations/${orgId}`);
+      const planDocRef = db.doc(`organisations/${orgId}/subscription/current`);
+      const batch = db.batch();
+      batch.set(planDocRef, toFirestoreOrgPlanPayload(orgPlan), { merge: true });
+      batch.set(orgRef, { subscription: toFirestoreSubscriptionPayload(subscription) }, { merge: true });
+      if (linkedTokenHash && linkedTokenHash !== subscription.purchaseTokenHash) {
+        const linkedRef = db.doc(`subscriptionPurchaseLocks/${linkedTokenHash}`);
+        batch.set(
+          linkedRef,
+          {
+            status: "replaced",
+            replacedByTokenHash: subscription.purchaseTokenHash,
+            updatedAtMs: subscription.updatedAtMs,
+          },
+          { merge: true }
+        );
+      }
+      await batch.commit();
     },
   };
 }
@@ -129,7 +230,7 @@ function createFirestoreAdMobSsvStore(): AdMobSsvStore {
       const snap = await db.doc(`organisations/${orgId}/members/${uid}`).get();
       if (!snap.exists) return false;
       const data = snap.data() || {};
-      return data.status === "ACTIVE";
+      return String(data.status || "").trim().toLowerCase() === "active";
     },
 
     async saveNonce(record: RewardedNonceRecord): Promise<void> {
@@ -157,7 +258,10 @@ function createFirestoreAdMobSsvStore(): AdMobSsvStore {
 
         const memberRef = db.doc(`organisations/${nonceData.orgId}/members/${nonceData.uid}`);
         const memberSnap = await tx.get(memberRef);
-        if (!memberSnap.exists || memberSnap.data()?.status !== "ACTIVE") {
+        if (
+          !memberSnap.exists ||
+          String(memberSnap.data()?.status || "").trim().toLowerCase() !== "active"
+        ) {
           return { status: "invalid_or_expired_nonce" as const };
         }
 
@@ -221,11 +325,12 @@ function mapErrorToHttps(err: unknown): HttpsError {
 
 /**
  * Callable Function (asia-south1): verifyPurchase
- * Verifies a Google Play `school_ad_free` purchase token for the caller's organisation.
+ * Verifies a Google Play Set C (or legacy `school_ad_free`) purchase token for the caller's organisation.
  * - Verifies caller is active OWNER of `orgId`.
  * - Calls Google Play Developer API v3 (`subscriptionsv2.get`).
  * - Prevents double-claiming one purchase across two organisations.
- * - Acknowledges purchase on Play and writes `organisations/{orgId}.subscription` via Admin SDK.
+ * - Acknowledges purchase on Play and writes `organisations/{orgId}/subscription/current`
+ *   + mirrors `organisations/{orgId}.subscription` via Admin SDK.
  */
 export const verifyPurchase = onCall({ region: REGION }, async (request) => {
   try {
@@ -235,6 +340,7 @@ export const verifyPurchase = onCall({ region: REGION }, async (request) => {
     const purchaseToken = typeof data.purchaseToken === "string" ? data.purchaseToken : "";
     const productId = typeof data.productId === "string" ? data.productId : undefined;
     const basePlanId = typeof data.basePlanId === "string" ? data.basePlanId : undefined;
+    const requestedPackageName = typeof data.packageName === "string" ? data.packageName : undefined;
 
     const playApi = new GooglePlayDeveloperApiClient(process.env.PLAY_SERVICE_ACCOUNT_JSON);
     const store = createFirestoreSubscriptionStore();
@@ -248,15 +354,24 @@ export const verifyPurchase = onCall({ region: REGION }, async (request) => {
         productId,
         basePlanId,
         packageName: DEFAULT_PACKAGE_NAME,
+        requestedPackageName,
       }
     );
 
     return {
       status: result.subscription.status,
       plan: result.subscription.plan,
+      planId: result.orgPlan.planId,
+      state: result.orgPlan.state,
+      productId: result.orgPlan.productId,
+      basePlanId: result.orgPlan.basePlanId,
       expiresAtMs: result.subscription.expiresAtMs,
+      expiryTimeMs: result.orgPlan.expiryTimeMs,
       autoRenewing: result.subscription.autoRenewing,
       updatedAtMs: result.subscription.updatedAtMs,
+      verifiedAtMs: result.orgPlan.verifiedAtMs,
+      latestOrderId: result.orgPlan.latestOrderId,
+      overLimit: result.orgPlan.overLimit,
       purchaseTokenHash: result.subscription.purchaseTokenHash,
       acknowledged: result.acknowledged,
     };
@@ -272,8 +387,8 @@ export const verifyPurchase = onCall({ region: REGION }, async (request) => {
 /**
  * Pub/Sub-triggered Function (asia-south1): handlePlayRtdn
  * Receives Google Play Real-Time Developer Notifications on topic `play-billing-rtdn`
- * and updates `organisations/{orgId}.subscription` for renewals, cancellations, grace period,
- * account hold, expiry, refunds, and revocations.
+ * and updates `organisations/{orgId}/subscription/current` + `organisations/{orgId}.subscription`
+ * for renewals, upgrades, downgrades, cancellations, grace period, account hold, expiry, and revocations.
  */
 export const handlePlayRtdn = onMessagePublished(
   { topic: RTDN_TOPIC, region: REGION },
@@ -294,6 +409,8 @@ export const handlePlayRtdn = onMessagePublished(
         handled: outcome.handled,
         reason: outcome.reason,
         orgId: outcome.orgId || "",
+        planId: outcome.orgPlan?.planId || "",
+        state: outcome.orgPlan?.state || "",
         status: outcome.subscription?.status || "",
       });
     } catch (err) {
