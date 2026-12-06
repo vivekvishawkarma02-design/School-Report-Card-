@@ -468,6 +468,17 @@ internal fun SettingsSchoolProfileGroupContent(
             )
         }
     }
+
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val offlinePrefs = remember(context) { com.example.data.cloud.OfflinePrefsStore(context) }
+    val schoolKey = uiState.activeSchoolDocId.ifBlank { activeSchool.id.toString() }
+    SettingsIdCardConfigurationCard(
+        schoolKey = schoolKey,
+        session = uiState.filter.session,
+        offlinePrefs = offlinePrefs,
+        isOwner = uiState.isOwner,
+        isHindi = hi
+    )
 }
 
 // =============================================================================

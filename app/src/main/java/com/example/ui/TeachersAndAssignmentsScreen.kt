@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -63,11 +64,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.cloud.CloudMember
+import com.example.data.cloud.OfflinePrefsStore
 import com.example.domain.AdScreenSurface
 import com.example.domain.AppModule
 import com.example.domain.DayOfWeekCode
+import com.example.domain.IdCardSubjectData
+import com.example.domain.LeaveSubDateUtils
 import com.example.domain.MemberStatus
 import com.example.domain.OrgRole
+import com.example.domain.SignatureDocumentType
 import com.example.domain.TeacherProfile
 import com.example.domain.TeacherSetupValidator
 import com.example.ui.designsystem.AdaptiveLayoutRules
@@ -246,8 +251,26 @@ private fun TeachersDirectoryTab(
     var selectedSubjectFilter by remember { mutableStateOf("ALL") }
     var showInactive by remember { mutableStateOf(true) }
 
+    val context = LocalContext.current
+    val offlinePrefs = remember(context) { OfflinePrefsStore(context) }
+    val whatsAppController = rememberWhatsAppShareController(uiState, viewModel)
+    val isHindi = uiState.phase10HindiLabels
     var editingTeacher by remember { mutableStateOf<TeacherProfile?>(null) }
     var isCreatingNew by remember { mutableStateOf(false) }
+    var showStaffIdCardSelection by remember { mutableStateOf(false) }
+    var staffIdCardPreviewSubjects by remember { mutableStateOf<List<IdCardSubjectData>?>(null) }
+
+    fun mapTeacherToIdCardSubject(teacher: TeacherProfile): IdCardSubjectData {
+        val linkedSalary = uiState.staffSalaryProfiles.firstOrNull { sp ->
+            sp.staffId == teacher.id ||
+                (teacher.linkedMemberUid.isNotBlank() && sp.linkedMemberUid == teacher.linkedMemberUid)
+        }
+        return IdCardSubjectData.fromTeacherAndSalaryProfile(
+            teacher = teacher,
+            salaryProfile = linkedSalary,
+            defaultSession = uiState.filter.session
+        )
+    }
 
     val schoolItems = remember(uiState.schools, uiState.schoolDocIdByLongId) {
         uiState.schools.mapNotNull { sch ->
@@ -385,6 +408,17 @@ private fun TeachersDirectoryTab(
                                 color = colors.primaryAccent,
                                 maxLines = 1
                             )
+                            if (uiState.isOwner && uiState.teachers.isNotEmpty()) {
+                                GlassButton(
+                                    text = if (isHindi) "स्टाफ़ आईडी कार्ड" else "Staff ID Cards",
+                                    onClick = { showStaffIdCardSelection = true },
+                                    variant = GlassButtonVariant.Secondary,
+                                    leadingIcon = Icons.Default.Badge,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("teachers_print_staff_id_cards_button")
+                                )
+                            }
                             if (canEdit) {
                                 GlassButton(
                                     text = "Add Teacher",
@@ -400,7 +434,7 @@ private fun TeachersDirectoryTab(
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             AdaptiveTitleText(
                                 text = "Teacher Directory",
@@ -409,6 +443,15 @@ private fun TeachersDirectoryTab(
                                 maxLines = 1,
                                 modifier = Modifier.weight(1f)
                             )
+                            if (uiState.isOwner && uiState.teachers.isNotEmpty()) {
+                                GlassButton(
+                                    text = if (isHindi) "स्टाफ़ आईडी कार्ड" else "Staff ID Cards",
+                                    onClick = { showStaffIdCardSelection = true },
+                                    variant = GlassButtonVariant.Secondary,
+                                    leadingIcon = Icons.Default.Badge,
+                                    modifier = Modifier.testTag("teachers_print_staff_id_cards_button")
+                                )
+                            }
                             if (canEdit) {
                                 GlassButton(
                                     text = "Add Teacher",
@@ -569,6 +612,8 @@ private fun TeachersDirectoryTab(
             isNew = isCreatingNew,
             canEdit = canEdit,
             isAdmin = uiState.isAdmin,
+            isOwner = uiState.isOwner,
+            isHindi = isHindi,
             schoolItems = schoolItems,
             allKnownSubjects = allSubjectsForFilter,
             orgMembers = uiState.orgMembers,
@@ -582,10 +627,55 @@ private fun TeachersDirectoryTab(
                 viewModel.setTeacherActive(target, active)
                 editingTeacher = target.copy(active = active)
             },
+            onPrintStaffIdCard = {
+                editingTeacher = null
+                staffIdCardPreviewSubjects = listOf(mapTeacherToIdCardSubject(target))
+            },
             onDelete = {
                 deletingTeacher = target
             },
             onDismiss = { editingTeacher = null }
+        )
+    }
+
+    if (showStaffIdCardSelection && uiState.isOwner) {
+        val selectableStaff = remember(filteredTeachers, uiState.staffSalaryProfiles, uiState.filter.session) {
+            filteredTeachers.map { mapTeacherToIdCardSubject(it) }
+        }
+        StaffIdCardSelectionDialog(
+            allStaffSubjects = selectableStaff,
+            isHindi = isHindi,
+            onDismiss = { showStaffIdCardSelection = false },
+            onConfirmSelection = { chosen ->
+                showStaffIdCardSelection = false
+                staffIdCardPreviewSubjects = chosen
+            }
+        )
+    }
+
+    val previewStaffList = staffIdCardPreviewSubjects
+    if (previewStaffList != null && uiState.isOwner) {
+        val activeSchoolDocId = uiState.activeSchoolDocId
+        val resolvedSigs = remember(uiState.schoolSignatures, activeSchoolDocId, uiState.schoolSignaturePrintConfigs) {
+            uiState.resolveDocumentSignaturesForPrint(
+                documentType = SignatureDocumentType.ID_CARD,
+                documentDateIso = LeaveSubDateUtils.todayIso(),
+                schoolDocId = activeSchoolDocId,
+                decodeBitmaps = true
+            )
+        }
+        IdCardBatchPreviewAndGenerateDialog(
+            school = uiState.activeSchool,
+            schoolKey = activeSchoolDocId.ifBlank { uiState.activeSchool.id.toString() },
+            session = uiState.filter.session,
+            subjects = previewStaffList,
+            signatures = resolvedSigs,
+            offlinePrefs = offlinePrefs,
+            isOwner = uiState.isOwner,
+            isHindi = isHindi,
+            whatsAppController = whatsAppController,
+            batchScopeTitle = if (previewStaffList.size == 1) previewStaffList.first().fullName else "Teachers & Staff",
+            onDismiss = { staffIdCardPreviewSubjects = null }
         )
     }
 
@@ -797,12 +887,15 @@ private fun TeacherDetailEditDialog(
     isNew: Boolean,
     canEdit: Boolean,
     isAdmin: Boolean = false,
+    isOwner: Boolean = isAdmin,
+    isHindi: Boolean = false,
     schoolItems: List<Pair<String, String>>,
     allKnownSubjects: List<String>,
     orgMembers: List<CloudMember>,
     alreadyLinkedUids: Set<String>,
     onSave: (TeacherProfile) -> Unit,
     onToggleActive: (Boolean) -> Unit,
+    onPrintStaffIdCard: () -> Unit = {},
     onDelete: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -1161,6 +1254,19 @@ private fun TeacherDetailEditDialog(
                     if (!isNew) onToggleActive(newVal)
                 },
                 modifier = Modifier.testTag("teacher_active_switch")
+            )
+        }
+
+        if (!isNew && isOwner) {
+            HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.6f))
+            GlassButton(
+                text = if (isHindi) "स्टाफ़ आईडी कार्ड प्रिंट करें" else "Print Staff ID Card",
+                onClick = onPrintStaffIdCard,
+                variant = GlassButtonVariant.Secondary,
+                leadingIcon = Icons.Default.Badge,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("teacher_print_single_id_card_button")
             )
         }
 

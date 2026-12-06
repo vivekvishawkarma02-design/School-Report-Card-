@@ -265,6 +265,14 @@ fun SchoolViewModel.generateStudentIdCardsPdf(
     scopeLabel: String = "Selected Students",
     printSignaturesOverride: Boolean? = null
 ) {
+    val currentState = uiState.value
+    if (!currentState.isOwner) {
+        emitMessage(
+            if (currentState.phase10HindiLabels) "केवल स्कूल ओनर आईडी कार्ड पीडीएफ बना या प्रिंट कर सकते हैं।"
+            else "Only the School Owner can generate or print ID cards."
+        )
+        return
+    }
     if (students.isEmpty()) {
         emitMessage("No students selected for ID cards.")
         return
@@ -273,7 +281,7 @@ fun SchoolViewModel.generateStudentIdCardsPdf(
     launchSignedDocumentPdfJob(
         requiredModules = arrayOf(ModuleKey.SIGNATURE),
         title = "Student ID Cards • $scopeLabel (${students.size})",
-        sizeLabel = "A4 Grid (8/page)",
+        sizeLabel = "CR80 / A4 Sheet",
         onTogglePrintSignatures = { enabled ->
             generateStudentIdCardsPdf(students, scopeLabel, printSignaturesOverride = enabled)
         },
@@ -291,6 +299,8 @@ fun SchoolViewModel.generateStudentIdCardsPdf(
     ) { state ->
         val school = state.schoolById(students.first().schoolId) ?: state.activeSchool
         val schoolDocId = state.schoolDocIdByLongId[school.id].orEmpty().ifBlank { state.activeSchoolDocId }
+        val schoolKey = schoolDocId.ifBlank { school.id.toString() }
+        val savedSettings = offlinePrefs.getIdCardPrintSettings(schoolKey)
         val resolvedSigs = state.resolveDocumentSignaturesForPrint(
             documentType = SignatureDocumentType.ID_CARD,
             documentDateIso = today,
@@ -302,7 +312,8 @@ fun SchoolViewModel.generateStudentIdCardsPdf(
             school = school,
             session = state.filter.session,
             students = students,
-            signatures = resolvedSigs
+            signatures = resolvedSigs,
+            settings = savedSettings
         )
         FeeAndStudentPdfGenerator.generateStudentIdCardsPdf(appContext, bundle)
     }

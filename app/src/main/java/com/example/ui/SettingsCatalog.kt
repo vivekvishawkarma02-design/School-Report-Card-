@@ -323,6 +323,24 @@ object SettingsCatalog {
             canAccess = { it.canView(AppModule.SETTINGS) || it.isAdmin },
             canEdit = { it.canManageSignatures }
         ),
+        SettingsEntryMeta(
+            id = "id_card_templates_and_print_settings",
+            group = SettingsGroupId.SCHOOL_PROFILE,
+            titleEn = "Student & Staff ID Card Templates & Duplex Print Setup (CR80)",
+            titleHi = "छात्र और स्टाफ़ आईडी कार्ड टेम्पलेट व प्रिंट सेटअप (CR80)",
+            helperEn = "Choose Classic/Modern Band/Minimal template, CR80 portrait or landscape, A4 crop marks, duplex mirroring, and privacy toggles.",
+            helperHi = "क्लासिक/मॉडर्न बैंड/मिनिमल टेम्पलेट, CR80 पोर्ट्रेट या लैंडस्केप, A4 क्रॉप मार्क, डुप्लेक्स (आगे/पीछे) और गोपनीयता टॉगल सेट करें।",
+            keywordsEn = "id card student id staff id cr80 portrait landscape duplex crop marks template photo blood group",
+            keywordsHi = "आईडी कार्ड पहचान पत्र छात्र स्टाफ़ शिक्षक फोटो ब्लड ग्रुप डुप्लेक्स",
+            controllingModule = AppModule.SETTINGS,
+            ownerOnly = true,
+            isScatteredConfigLink = false,
+            testTag = "settings_entry_id_card_setup",
+            icon = Icons.Default.ContactPhone,
+            action = SettingsJumpAction.OPEN_GROUP_PAGE,
+            canAccess = { it.canView(AppModule.SETTINGS) || it.isOwner },
+            canEdit = { it.isOwner }
+        ),
 
         // ==================== GROUP 2: ACADEMIC YEAR ====================
         SettingsEntryMeta(

@@ -34,10 +34,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.data.cloud.OfflinePrefsStore
+import com.example.domain.IdCardSubjectData
 import com.example.domain.LeaveSubDateUtils
 import com.example.domain.SalaryAdvanceStatus
 import com.example.domain.SalaryMonthlyRecord
 import com.example.domain.SalarySlipPageSize
+import com.example.domain.SignatureDocumentType
 import com.example.domain.StaffSalaryAdvanceRecord
 import com.example.domain.StaffSalaryProfileRecord
 import com.example.ui.designsystem.AdaptiveTitleText
@@ -109,6 +112,10 @@ fun SalaryScreen(
         uiState.salaryAuditLogs.filter { it.schoolId == schoolDocId }
     }
 
+    val offlinePrefs = remember(context) { OfflinePrefsStore(context) }
+    val whatsAppController = rememberWhatsAppShareController(uiState, viewModel)
+    var showStaffIdCardSelection by remember { mutableStateOf(false) }
+    var staffIdCardPreviewSubjects by remember { mutableStateOf<List<IdCardSubjectData>?>(null) }
     var editingProfile by remember { mutableStateOf<StaffSalaryProfileRecord?>(null) }
     var showProfileDialog by remember { mutableStateOf(false) }
     var adjustingRecord by remember { mutableStateOf<SalaryMonthlyRecord?>(null) }
@@ -306,6 +313,7 @@ fun SalaryScreen(
                         1 -> StaffSalarySetupTab(
                             isHindi = isHindi,
                             canEdit = canEdit,
+                            isOwner = uiState.isOwner,
                             profiles = profilesForSchool,
                             entityLookup = entityLookup,
                             onSyncTeachers = { viewModel.syncTeachersToSalaryProfiles() },
@@ -317,7 +325,8 @@ fun SalaryScreen(
                                 editingProfile = it
                                 showProfileDialog = true
                             },
-                            onDeleteStaff = { viewModel.deleteStaffSalaryProfileForActiveSchool(it) }
+                            onDeleteStaff = { viewModel.deleteStaffSalaryProfileForActiveSchool(it) },
+                            onOpenStaffIdCards = { showStaffIdCardSelection = true }
                         )
 
                         2 -> StaffSalaryAdvancesTab(
@@ -345,6 +354,56 @@ fun SalaryScreen(
                 }
             }
         }
+    }
+
+    if (showStaffIdCardSelection && uiState.isOwner) {
+        val selectableStaff = remember(profilesForSchool, uiState.teachers, uiState.filter.session) {
+            profilesForSchool.map { prof ->
+                val linkedTeacher = uiState.teachers.firstOrNull { t ->
+                    t.id == prof.staffId ||
+                        (prof.linkedMemberUid.isNotBlank() && t.linkedMemberUid == prof.linkedMemberUid)
+                }
+                IdCardSubjectData.fromTeacherAndSalaryProfile(
+                    teacher = linkedTeacher,
+                    salaryProfile = prof,
+                    defaultSession = uiState.filter.session
+                )
+            }
+        }
+        StaffIdCardSelectionDialog(
+            allStaffSubjects = selectableStaff,
+            isHindi = isHindi,
+            onDismiss = { showStaffIdCardSelection = false },
+            onConfirmSelection = { chosen ->
+                showStaffIdCardSelection = false
+                staffIdCardPreviewSubjects = chosen
+            }
+        )
+    }
+
+    val pendingSalaryStaffIdCards = staffIdCardPreviewSubjects
+    if (pendingSalaryStaffIdCards != null && uiState.isOwner) {
+        val resolvedSigs = remember(uiState.schoolSignatures, schoolDocId, uiState.schoolSignaturePrintConfigs) {
+            uiState.resolveDocumentSignaturesForPrint(
+                documentType = SignatureDocumentType.ID_CARD,
+                documentDateIso = LeaveSubDateUtils.todayIso(),
+                schoolDocId = schoolDocId,
+                decodeBitmaps = true
+            )
+        }
+        IdCardBatchPreviewAndGenerateDialog(
+            school = uiState.activeSchool,
+            schoolKey = schoolDocId.ifBlank { uiState.activeSchool.id.toString() },
+            session = uiState.filter.session,
+            subjects = pendingSalaryStaffIdCards,
+            signatures = resolvedSigs,
+            offlinePrefs = offlinePrefs,
+            isOwner = uiState.isOwner,
+            isHindi = isHindi,
+            whatsAppController = whatsAppController,
+            batchScopeTitle = if (pendingSalaryStaffIdCards.size == 1) pendingSalaryStaffIdCards.first().fullName else "School Staff",
+            onDismiss = { staffIdCardPreviewSubjects = null }
+        )
     }
 
     if (showProfileDialog) {

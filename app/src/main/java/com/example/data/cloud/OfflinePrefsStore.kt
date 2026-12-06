@@ -2,6 +2,14 @@ package com.example.data.cloud
 
 import android.content.Context
 import com.example.domain.AuthMethod
+import com.example.domain.IdCardAccentPreset
+import com.example.domain.IdCardDuplexFlipEdge
+import com.example.domain.IdCardOrientation
+import com.example.domain.IdCardPaperMode
+import com.example.domain.IdCardPhotoShape
+import com.example.domain.IdCardPrintSettings
+import com.example.domain.IdCardSideMode
+import com.example.domain.IdCardTemplate
 import com.example.domain.LocalPendingMarkEdit
 import com.example.domain.LocalPendingLeaveSubEdit
 import com.example.domain.LocalPendingTimetableEdit
@@ -695,7 +703,72 @@ class OfflinePrefsStore(context: Context) {
         prefs.edit().putString(keyPendingLeaveSubs(uid), arr.toString()).apply()
     }
 
+    // =========================================================================
+    // TASK Q1-c: PER-SCHOOL ID CARD PRINT SETTINGS (0 Firestore reads/writes)
+    // =========================================================================
+    fun getIdCardPrintSettings(schoolKey: String): IdCardPrintSettings {
+        val safeKey = schoolKey.trim().ifBlank { "default" }
+        val raw = prefs.getString(keyIdCardPrintSettings(safeKey), null)
+            ?: return IdCardPrintSettings().enforceQ1cInvariants()
+        return try {
+            val obj = JSONObject(raw)
+            IdCardPrintSettings(
+                template = IdCardTemplate.fromWire(obj.optString("template", IdCardTemplate.CLASSIC.wireValue)),
+                orientation = IdCardOrientation.fromWire(obj.optString("orientation", IdCardOrientation.PORTRAIT.wireValue)),
+                paperMode = IdCardPaperMode.fromWire(obj.optString("paperMode", IdCardPaperMode.A4_GRID_WITH_CROP_MARKS.wireValue)),
+                sideMode = IdCardSideMode.fromWire(obj.optString("sideMode", IdCardSideMode.FRONT_AND_BACK_DUPLEX.wireValue)),
+                duplexFlipEdge = IdCardDuplexFlipEdge.fromWire(obj.optString("duplexFlipEdge", IdCardDuplexFlipEdge.LONG_EDGE.wireValue)),
+                photoShape = IdCardPhotoShape.fromWire(obj.optString("photoShape", IdCardPhotoShape.ROUNDED.wireValue)),
+                accentColorHex = IdCardAccentPreset.normalizeHex(obj.optString("accentColorHex", "#1E3A5F")),
+                showFatherGuardianName = obj.optBoolean("showFatherGuardianName", true),
+                showDob = obj.optBoolean("showDob", true),
+                showStudentMobile = obj.optBoolean("showStudentMobile", false),
+                showStaffMobile = obj.optBoolean("showStaffMobile", false),
+                showBloodGroupIfPresent = obj.optBoolean("showBloodGroupIfPresent", true),
+                showBackStudentAddress = obj.optBoolean("showBackStudentAddress", true),
+                showBackEmergencyPhones = obj.optBoolean("showBackEmergencyPhones", true),
+                showBackReturnLine = obj.optBoolean("showBackReturnLine", true),
+                showPrincipalSignature = obj.optBoolean("showPrincipalSignature", true),
+                showCropMarksOnA4 = obj.optBoolean("showCropMarksOnA4", true),
+                validityTextOverride = obj.optString("validityTextOverride", ""),
+                backInstructionsText = obj.optString("backInstructionsText", ""),
+                showQrZone = false
+            ).enforceQ1cInvariants()
+        } catch (_: Exception) {
+            IdCardPrintSettings().enforceQ1cInvariants()
+        }
+    }
+
+    fun setIdCardPrintSettings(schoolKey: String, settings: IdCardPrintSettings) {
+        val safeKey = schoolKey.trim().ifBlank { "default" }
+        val clean = settings.enforceQ1cInvariants()
+        val obj = JSONObject().apply {
+            put("template", clean.template.wireValue)
+            put("orientation", clean.orientation.wireValue)
+            put("paperMode", clean.paperMode.wireValue)
+            put("sideMode", clean.sideMode.wireValue)
+            put("duplexFlipEdge", clean.duplexFlipEdge.wireValue)
+            put("photoShape", clean.photoShape.wireValue)
+            put("accentColorHex", clean.accentColorHex)
+            put("showFatherGuardianName", clean.showFatherGuardianName)
+            put("showDob", clean.showDob)
+            put("showStudentMobile", clean.showStudentMobile)
+            put("showStaffMobile", clean.showStaffMobile)
+            put("showBloodGroupIfPresent", clean.showBloodGroupIfPresent)
+            put("showBackStudentAddress", clean.showBackStudentAddress)
+            put("showBackEmergencyPhones", clean.showBackEmergencyPhones)
+            put("showBackReturnLine", clean.showBackReturnLine)
+            put("showPrincipalSignature", clean.showPrincipalSignature)
+            put("showCropMarksOnA4", clean.showCropMarksOnA4)
+            put("validityTextOverride", clean.validityTextOverride)
+            put("backInstructionsText", clean.backInstructionsText)
+            put("showQrZone", false)
+        }
+        prefs.edit().putString(keyIdCardPrintSettings(safeKey), obj.toString()).apply()
+    }
+
     private fun keyLastOrg(uid: String) = "last_org_$uid"
+    private fun keyIdCardPrintSettings(schoolKey: String) = "q1c_id_card_settings_$schoolKey"
     private fun keyLastSchoolDocId(uid: String, orgId: String) = "q1b_last_school_${uid}_$orgId"
     private fun keyLastSession(uid: String, orgId: String) = "q1b_last_session_${uid}_$orgId"
     private fun keyLastTopRoute(uid: String, orgId: String) = "q1b_last_top_route_${uid}_$orgId"

@@ -15,6 +15,8 @@ import com.example.domain.ConcessionReportRow
 import com.example.domain.DayCollectionRegisterSummary
 import com.example.domain.FeeHeadType
 import com.example.domain.FeeReceiptRecord
+import com.example.domain.IdCardPrintSettings
+import com.example.domain.IdCardSideMode
 import com.example.domain.OptionalItemSalesRow
 import com.example.domain.PaymentMode
 import com.example.domain.ResolvedDocumentSignatures
@@ -84,7 +86,8 @@ data class StudentIdCardsPdfBundle(
     val school: SchoolEntity,
     val session: String,
     val students: List<StudentEntity>,
-    val signatures: ResolvedDocumentSignatures? = null
+    val signatures: ResolvedDocumentSignatures? = null,
+    val settings: IdCardPrintSettings = IdCardPrintSettings(sideMode = IdCardSideMode.FRONT_ONLY)
 )
 
 /**
@@ -1376,219 +1379,13 @@ object FeeAndStudentPdfGenerator {
     }
 
     // =========================================================================
-    // 8. A4 MULTI-CARD STUDENT ID CARDS PDF (595 x 842 pt, 8 cards per A4 page)
+    // 8. STUDENT ID CARDS PDF — Thin delegates to IdCardPdfGenerator (TASK Q1-c)
     // =========================================================================
-    fun generateStudentIdCardsPdf(context: Context, bundle: StudentIdCardsPdfBundle): File {
-        val dir = File(context.cacheDir, "phase9_register_pdfs").apply { mkdirs() }
-        val safeSchool = sanitize(bundle.school.name, "School")
-        val outFile = File(dir, "Student_ID_Cards_${safeSchool}.pdf")
-        val pages = if (bundle.students.isEmpty()) listOf(emptyList()) else bundle.students.chunked(8)
-        val pdf = PdfDocument()
-        try {
-            pages.forEachIndexed { idx, chunk ->
-                val pageInfo = PdfDocument.PageInfo.Builder(A4_W, A4_H, idx + 1).create()
-                val page = pdf.startPage(pageInfo)
-                drawStudentIdCardsPage(page.canvas, bundle, chunk, idx + 1, pages.size)
-                pdf.finishPage(page)
-            }
-            FileOutputStream(outFile).use { pdf.writeTo(it) }
-        } finally {
-            pdf.close()
-        }
-        return outFile
-    }
+    fun generateStudentIdCardsPdf(context: Context, bundle: StudentIdCardsPdfBundle): File =
+        IdCardPdfGenerator.generateStudentIdCardsPdf(context, bundle, bundle.settings)
 
-    fun renderStudentIdCardsPreviewBitmaps(bundle: StudentIdCardsPdfBundle, scale: Int = 2): List<Bitmap> {
-        val pages = if (bundle.students.isEmpty()) listOf(emptyList()) else bundle.students.chunked(8)
-        return pages.mapIndexed { idx, chunk ->
-            val bmp = Bitmap.createBitmap(A4_W * scale, A4_H * scale, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bmp)
-            canvas.drawColor(Color.WHITE)
-            canvas.save()
-            canvas.scale(scale.toFloat(), scale.toFloat())
-            drawStudentIdCardsPage(canvas, bundle, chunk, idx + 1, pages.size)
-            canvas.restore()
-            bmp
-        }
-    }
-
-    private fun drawStudentIdCardsPage(
-        canvas: Canvas,
-        bundle: StudentIdCardsPdfBundle,
-        students: List<StudentEntity>,
-        pageNo: Int,
-        totalPages: Int
-    ) {
-        val marginX = 22f
-        val marginY = 22f
-        val gapX = 15f
-        val gapY = 12f
-        val cardW = (A4_W - 2 * marginX - gapX) / 2f      // ~268 pt
-        val cardH = (A4_H - 2 * marginY - 22f - 3 * gapY) / 4f // ~185 pt
-
-        val logoBmp = ImageUtils.decodeBase64ToBitmap(bundle.school.logoBase64)
-
-        if (students.isEmpty()) {
-            val p = textPaint(10f, COLOR_MUTED, bold = true, align = Paint.Align.CENTER)
-            drawScaledText(canvas, "No students selected for ID Cards.", A4_W / 2f, A4_H / 2f, p)
-            return
-        }
-
-        students.forEachIndexed { index, st ->
-            val col = index % 2
-            val row = index / 2
-            val cLeft = marginX + col * (cardW + gapX)
-            val cTop = marginY + row * (cardH + gapY)
-            drawSingleStudentIdCard(
-                canvas = canvas,
-                school = bundle.school,
-                session = st.session.ifBlank { bundle.session },
-                student = st,
-                logoBmp = logoBmp,
-                signatures = bundle.signatures,
-                left = cLeft,
-                top = cTop,
-                width = cardW,
-                height = cardH
-            )
-        }
-
-        drawA4Footer(canvas, pageNo, totalPages)
-    }
-
-    private fun drawSingleStudentIdCard(
-        canvas: Canvas,
-        school: SchoolEntity,
-        session: String,
-        student: StudentEntity,
-        logoBmp: Bitmap?,
-        signatures: ResolvedDocumentSignatures?,
-        left: Float,
-        top: Float,
-        width: Float,
-        height: Float
-    ) {
-        val right = left + width
-        val bottom = top + height
-        val borderPaint = strokePaint(COLOR_BAND, 1.2f)
-        val bandFill = fillPaint(COLOR_BAND)
-        val tintFill = fillPaint(COLOR_TINT)
-
-        // Card outer border
-        val cardRect = RectF(left, top, right, bottom)
-        canvas.drawRoundRect(cardRect, 6f, 6f, fillPaint(Color.WHITE))
-        canvas.drawRoundRect(cardRect, 6f, 6f, borderPaint)
-
-        // Header Band (36 pt)
-        val headerH = 36f
-        canvas.drawRect(left, top, right, top + headerH, bandFill)
-        if (logoBmp != null) {
-            val dst = RectF(left + 6f, top + 4f, left + 34f, top + 32f)
-            canvas.drawBitmap(logoBmp, null, dst, null)
-        }
-        val titleX = if (logoBmp != null) left + 38f else left + 8f
-        val availTitleW = width - (titleX - left) - 6f
-        val schTitleP = textPaint(8.5f, Color.WHITE, bold = true)
-        val schSubP = textPaint(6.2f, Color.parseColor("#E2E8F0"), bold = false)
-        drawScaledText(canvas, fitText(school.name.ifBlank { "SCHOOL ID CARD" }.uppercase(Locale.US), schTitleP, availTitleW), titleX, top + 14f, schTitleP)
-        val subLine = listOf(school.address, school.mobile.takeIf { it.isNotBlank() }?.let { "Ph: $it" }.orEmpty())
-            .filter { it.isNotBlank() }
-            .joinToString(" | ")
-        if (subLine.isNotBlank()) {
-            drawScaledText(canvas, fitText(subLine, schSubP, availTitleW), titleX, top + 24f, schSubP)
-        }
-        drawScaledText(
-            canvas,
-            "IDENTITY CARD • SESSION $session",
-            titleX,
-            top + 33f,
-            textPaint(6.2f, Color.parseColor("#FDE047"), bold = true)
-        )
-
-        // Photo Box on left of body
-        val bodyTop = top + headerH + 8f
-        val photoW = 58f
-        val photoH = 72f
-        val photoRect = RectF(left + 8f, bodyTop, left + 8f + photoW, bodyTop + photoH)
-        canvas.drawRect(photoRect, tintFill)
-        canvas.drawRect(photoRect, strokePaint(COLOR_BORDER, 0.8f))
-
-        val stPhoto = ImageUtils.decodeBase64ToBitmap(student.photoBase64)
-        if (stPhoto != null) {
-            val inset = RectF(photoRect.left + 1.5f, photoRect.top + 1.5f, photoRect.right - 1.5f, photoRect.bottom - 1.5f)
-            canvas.drawBitmap(stPhoto, null, inset, null)
-        } else {
-            val initials = student.name.trim().split(Regex("\\s+"))
-                .mapNotNull { it.firstOrNull()?.uppercaseChar() }
-                .take(2)
-                .joinToString("")
-                .ifBlank { "ID" }
-            val initP = textPaint(13f, COLOR_BAND, bold = true, align = Paint.Align.CENTER)
-            drawScaledText(canvas, initials, photoRect.centerX(), photoRect.centerY() + 5f, initP)
-        }
-
-        // Adm No badge below photo
-        val admBadgeTop = photoRect.bottom + 4f
-        canvas.drawRect(photoRect.left, admBadgeTop, photoRect.right, admBadgeTop + 14f, tintFill)
-        val admBadgeP = textPaint(6f, COLOR_BAND, bold = true, align = Paint.Align.CENTER)
-        drawScaledText(canvas, fitText(student.admNo, admBadgeP, photoW - 4f), photoRect.centerX(), admBadgeTop + 10f, admBadgeP)
-
-        // Details on right of photo
-        val dLeft = photoRect.right + 8f
-        val dWidth = right - dLeft - 6f
-        val nameP = textPaint(8.6f, COLOR_BAND, bold = true)
-        val lblP = textPaint(6.6f, COLOR_MUTED, bold = true)
-        val valP = textPaint(6.8f, COLOR_TEXT, bold = true)
-
-        var dy = bodyTop + 10f
-        drawScaledText(canvas, fitText(student.name.uppercase(Locale.US), nameP, dWidth), dLeft, dy, nameP)
-        dy += 13f
-
-        fun drawIdLine(label: String, value: String) {
-            drawScaledText(canvas, label, dLeft, dy, lblP)
-            drawScaledText(canvas, fitText(value.ifBlank { "-" }, valP, dWidth - 46f), dLeft + 46f, dy, valP)
-            dy += 11.5f
-        }
-
-        drawIdLine("Class:", "${student.className} - ${student.section}  (Roll ${student.rollNo})")
-        drawIdLine("Father:", student.fatherName)
-        drawIdLine("DOB:", student.dob)
-        drawIdLine("Mobile:", listOf(student.mobile, student.secondMobile).filter { it.isNotBlank() }.joinToString(" / "))
-        drawIdLine("Address:", student.address)
-        if (student.usesTransport) {
-            drawIdLine("Bus Rte:", student.transportRouteName.ifBlank { "School Bus" })
-        }
-
-        // Bottom bar with Principal Signatory
-        val footTop = bottom - 16f
-        canvas.drawLine(left + 6f, footTop, right - 6f, footTop, strokePaint(COLOR_LIGHT_BORDER, 0.6f))
-        val footLeftP = textPaint(6f, COLOR_MUTED, bold = false)
-        val footRightP = textPaint(6.2f, COLOR_BAND, bold = true, align = Paint.Align.RIGHT)
-        drawScaledText(canvas, if (student.usesTransport) "TRANSPORT PASS" else "REGULAR STUDENT", left + 8f, bottom - 5f, footLeftP)
-        drawScaledText(canvas, "Principal Signatory", right - 8f, bottom - 5f, footRightP)
-
-        if (signatures != null && signatures.printEnabled) {
-            val idSlot = signatures.configuredSlots.firstOrNull { !it.isSeal } ?: SignatureSlot.PRINCIPAL
-            SignaturePdfDrawHelper.drawSignatureAboveLine(
-                canvas = canvas,
-                signatures = signatures,
-                slot = idSlot,
-                anchorX = right - 38f,
-                lineY = footTop - 0.5f,
-                maxWidthPt = 52f,
-                maxHeightPt = 15f,
-                centerAroundX = true,
-                verticalGapAboveLinePt = 0.5f
-            )
-            SignaturePdfDrawHelper.drawSchoolSeal(
-                canvas = canvas,
-                signatures = signatures,
-                centerX = right - 78f,
-                centerY = footTop - 8f,
-                diameterPt = 20f
-            )
-        }
-    }
+    fun renderStudentIdCardsPreviewBitmaps(bundle: StudentIdCardsPdfBundle, scale: Int = 2): List<Bitmap> =
+        IdCardPdfGenerator.renderStudentIdCardsPreviewBitmaps(bundle, scale, bundle.settings)
 
     // =========================================================================
     // SHARED DRAWING & TEXT HELPERS

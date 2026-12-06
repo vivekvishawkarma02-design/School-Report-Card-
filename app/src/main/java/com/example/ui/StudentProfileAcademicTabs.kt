@@ -30,19 +30,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.StudentEntity
+import com.example.data.cloud.OfflinePrefsStore
 import com.example.domain.AppModule
 import com.example.domain.CoScholasticArea
 import com.example.domain.EntityLookup
 import com.example.domain.ExamType
+import com.example.domain.IdCardSubjectData
+import com.example.domain.LeaveSubDateUtils
 import com.example.domain.ReportCalculations
 import com.example.domain.ReportType
 import com.example.domain.ResultStatus
+import com.example.domain.SignatureDocumentType
 import com.example.domain.StudentAttendanceStatus
 import com.example.domain.StudentRangeAttendanceSummaryRow
 import com.example.domain.StudentRegisterEngine
@@ -84,6 +89,35 @@ internal fun StudentProfileOverviewTab(
     }
     var showAllSiblings by rememberSaveable { mutableStateOf(false) }
     var showAllPickups by rememberSaveable { mutableStateOf(false) }
+    var showStudentIdCardPreview by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val offlinePrefs = remember(context) { OfflinePrefsStore(context) }
+    val whatsAppController = rememberWhatsAppShareController(uiState, viewModel)
+
+    if (showStudentIdCardPreview && uiState.isOwner) {
+        val activeSchool = uiState.schoolById(student.schoolId) ?: uiState.activeSchool
+        val resolvedSigs = remember(uiState.schoolSignatures, schoolDocId, uiState.schoolSignaturePrintConfigs) {
+            uiState.resolveDocumentSignaturesForPrint(
+                documentType = SignatureDocumentType.ID_CARD,
+                documentDateIso = LeaveSubDateUtils.todayIso(),
+                schoolDocId = schoolDocId,
+                decodeBitmaps = true
+            )
+        }
+        IdCardBatchPreviewAndGenerateDialog(
+            school = activeSchool,
+            schoolKey = schoolDocId.ifBlank { activeSchool.id.toString() },
+            session = student.session.ifBlank { uiState.filter.session },
+            subjects = listOf(IdCardSubjectData.fromStudent(student, defaultSession = uiState.filter.session)),
+            signatures = resolvedSigs,
+            offlinePrefs = offlinePrefs,
+            isOwner = uiState.isOwner,
+            isHindi = isHindi,
+            whatsAppController = whatsAppController,
+            batchScopeTitle = student.name,
+            onDismiss = { showStudentIdCardPreview = false }
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -116,13 +150,15 @@ internal fun StudentProfileOverviewTab(
                     variant = GlassButtonVariant.Secondary,
                     modifier = Modifier.testTag("profile_admission_pdf_btn")
                 )
-                GlassButton(
-                    text = if (isHindi) "आईडी कार्ड PDF" else "ID Card PDF",
-                    onClick = { viewModel?.generateStudentIdCardsPdf(listOf(student), student.name) },
-                    leadingIcon = Icons.Default.Badge,
-                    variant = GlassButtonVariant.Secondary,
-                    modifier = Modifier.testTag("profile_id_card_pdf_btn")
-                )
+                if (uiState.isOwner) {
+                    GlassButton(
+                        text = if (isHindi) "आईडी कार्ड PDF" else "ID Card PDF",
+                        onClick = { showStudentIdCardPreview = true },
+                        leadingIcon = Icons.Default.Badge,
+                        variant = GlassButtonVariant.Secondary,
+                        modifier = Modifier.testTag("profile_id_card_pdf_btn")
+                    )
+                }
             }
         }
 

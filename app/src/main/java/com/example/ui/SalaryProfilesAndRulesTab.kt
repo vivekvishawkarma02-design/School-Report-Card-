@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
@@ -64,12 +65,14 @@ import com.example.ui.theme.AppTheme
 internal fun StaffSalarySetupTab(
     isHindi: Boolean,
     canEdit: Boolean,
+    isOwner: Boolean = false,
     profiles: List<StaffSalaryProfileRecord>,
     entityLookup: EntityLookup,
     onSyncTeachers: () -> Unit,
     onAddStaff: () -> Unit,
     onEditStaff: (StaffSalaryProfileRecord) -> Unit,
-    onDeleteStaff: (StaffSalaryProfileRecord) -> Unit
+    onDeleteStaff: (StaffSalaryProfileRecord) -> Unit,
+    onOpenStaffIdCards: () -> Unit = {}
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
@@ -163,57 +166,70 @@ internal fun StaffSalarySetupTab(
             }
         }
 
-        if (canEdit) {
+        if (canEdit || (isOwner && profiles.isNotEmpty())) {
             StickyGlassActionBar(applyNavigationBarInsets = false) {
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                     val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
-                    if (tight) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(spacing.xs)
-                        ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                    ) {
+                        if (isOwner && profiles.isNotEmpty()) {
                             GlassButton(
-                                text = p10Label(isHindi, "नया स्टाफ जोड़ें", "Add Staff"),
-                                onClick = onAddStaff,
-                                leadingIcon = Icons.Filled.Add,
-                                variant = GlassButtonVariant.Primary,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("salary_add_staff_button")
-                            )
-                            GlassButton(
-                                text = p10Label(isHindi, "शिक्षक इम्पोर्ट करें", "Import Teachers"),
-                                onClick = onSyncTeachers,
-                                leadingIcon = Icons.Filled.Sync,
+                                text = p10Label(isHindi, "स्टाफ़ आईडी कार्ड प्रिंट करें (${profiles.size})", "Staff ID Cards (${profiles.size})"),
+                                onClick = onOpenStaffIdCards,
+                                leadingIcon = Icons.Filled.Badge,
                                 variant = GlassButtonVariant.Secondary,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .testTag("salary_sync_teachers_button")
+                                    .testTag("salary_print_staff_id_cards_button")
                             )
                         }
-                    } else {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(spacing.sm)
-                        ) {
-                            GlassButton(
-                                text = p10Label(isHindi, "शिक्षक इम्पोर्ट करें", "Import Teachers"),
-                                onClick = onSyncTeachers,
-                                leadingIcon = Icons.Filled.Sync,
-                                variant = GlassButtonVariant.Secondary,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("salary_sync_teachers_button")
-                            )
-                            GlassButton(
-                                text = p10Label(isHindi, "नया स्टाफ जोड़ें", "Add Staff"),
-                                onClick = onAddStaff,
-                                leadingIcon = Icons.Filled.Add,
-                                variant = GlassButtonVariant.Primary,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("salary_add_staff_button")
-                            )
+                        if (canEdit) {
+                            if (tight) {
+                                GlassButton(
+                                    text = p10Label(isHindi, "नया स्टाफ जोड़ें", "Add Staff"),
+                                    onClick = onAddStaff,
+                                    leadingIcon = Icons.Filled.Add,
+                                    variant = GlassButtonVariant.Primary,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("salary_add_staff_button")
+                                )
+                                GlassButton(
+                                    text = p10Label(isHindi, "शिक्षक इम्पोर्ट करें", "Import Teachers"),
+                                    onClick = onSyncTeachers,
+                                    leadingIcon = Icons.Filled.Sync,
+                                    variant = GlassButtonVariant.Secondary,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("salary_sync_teachers_button")
+                                )
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(spacing.sm)
+                                ) {
+                                    GlassButton(
+                                        text = p10Label(isHindi, "शिक्षक इम्पोर्ट करें", "Import Teachers"),
+                                        onClick = onSyncTeachers,
+                                        leadingIcon = Icons.Filled.Sync,
+                                        variant = GlassButtonVariant.Secondary,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("salary_sync_teachers_button")
+                                    )
+                                    GlassButton(
+                                        text = p10Label(isHindi, "नया स्टाफ जोड़ें", "Add Staff"),
+                                        onClick = onAddStaff,
+                                        leadingIcon = Icons.Filled.Add,
+                                        variant = GlassButtonVariant.Primary,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("salary_add_staff_button")
+                                    )
+                                }
+                            }
                         }
                     }
                 }

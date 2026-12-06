@@ -75,6 +75,7 @@ fun StudentRegisterHeader(
     schoolName: String,
     session: String,
     canEditRegister: Boolean,
+    isOwner: Boolean = true,
     idCardSelectionMode: Boolean,
     selectedIdCardsCount: Int,
     onBack: () -> Unit,
@@ -139,35 +140,39 @@ fun StudentRegisterHeader(
             }
 
             // Row 2: Equal-width action buttons (>= 48dp tall, single-line labels)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("register_header_actions_row"),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                GlassButton(
-                    text = if (idCardSelectionMode && selectedIdCardsCount > 0) {
-                        "ID Cards ($selectedIdCardsCount)"
-                    } else {
-                        "ID Cards"
-                    },
-                    onClick = onPrintIdCards,
-                    variant = GlassButtonVariant.Secondary,
-                    leadingIcon = Icons.Filled.Badge,
+            if (isOwner || canEditRegister) {
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .testTag("register_print_id_cards_button")
-                )
-                if (canEditRegister) {
-                    GlassButton(
-                        text = "Add Student",
-                        onClick = onAddStudent,
-                        variant = GlassButtonVariant.Primary,
-                        leadingIcon = Icons.Filled.PersonAdd,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("register_add_student_button")
-                    )
+                        .fillMaxWidth()
+                        .testTag("register_header_actions_row"),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (isOwner) {
+                        GlassButton(
+                            text = if (idCardSelectionMode && selectedIdCardsCount > 0) {
+                                "ID Cards ($selectedIdCardsCount)"
+                            } else {
+                                "ID Cards"
+                            },
+                            onClick = onPrintIdCards,
+                            variant = GlassButtonVariant.Secondary,
+                            leadingIcon = Icons.Filled.Badge,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("register_print_id_cards_button")
+                        )
+                    }
+                    if (canEditRegister) {
+                        GlassButton(
+                            text = "Add Student",
+                            onClick = onAddStudent,
+                            variant = GlassButtonVariant.Primary,
+                            leadingIcon = Icons.Filled.PersonAdd,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("register_add_student_button")
+                        )
+                    }
                 }
             }
         }
@@ -245,6 +250,7 @@ internal fun StudentRegisterCard(
     siblings: List<StudentEntity>,
     canEditRegister: Boolean,
     isAdmin: Boolean = false,
+    isOwner: Boolean = isAdmin,
     canViewFees: Boolean,
     canViewCoScholastic: Boolean = false,
     idCardSelectionMode: Boolean,
@@ -552,13 +558,15 @@ internal fun StudentRegisterCard(
                     onClick = onPrintAdmissionForm,
                     modifier = Modifier.testTag("register_adm_pdf_${student.admNo}")
                 )
-                GlassChip(
-                    label = "ID Card PDF",
-                    selected = false,
-                    leadingIcon = Icons.Filled.Badge,
-                    onClick = onPrintSingleIdCard,
-                    modifier = Modifier.testTag("register_id_pdf_${student.admNo}")
-                )
+                if (isOwner) {
+                    GlassChip(
+                        label = "ID Card PDF",
+                        selected = false,
+                        leadingIcon = Icons.Filled.Badge,
+                        onClick = onPrintSingleIdCard,
+                        modifier = Modifier.testTag("register_id_pdf_${student.admNo}")
+                    )
+                }
                 if (canViewFees) {
                     GlassChip(
                         label = "Fees & Account",

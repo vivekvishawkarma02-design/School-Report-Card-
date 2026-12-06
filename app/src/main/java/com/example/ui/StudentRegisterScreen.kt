@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DirectionsBus
@@ -43,15 +44,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.StudentEntity
+import com.example.data.cloud.OfflinePrefsStore
 import com.example.domain.AdScreenSurface
 import com.example.domain.AppModule
 import com.example.domain.FeeAccessEvaluator
+import com.example.domain.IdCardSubjectData
+import com.example.domain.LeaveSubDateUtils
 import com.example.domain.PromotionEngine
+import com.example.domain.SignatureDocumentType
 import com.example.domain.StudentRegisterEngine
 import com.example.domain.StudentRegisterStatus
 import com.example.domain.StudentRegisterStatusFilter
@@ -128,6 +134,20 @@ fun StudentRegisterScreen(
 
     val selectedIdsForIdCards = remember { mutableStateListOf<Long>() }
     var idCardSelectionMode by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val offlinePrefs = remember(context) { OfflinePrefsStore(context) }
+    val whatsAppController = rememberWhatsAppShareController(uiState, viewModel)
+    var idCardBatchSubjects by remember { mutableStateOf<List<IdCardSubjectData>?>(null) }
+    var idCardBatchScopeTitle by remember { mutableStateOf("") }
+
+    fun openIdCardPreviewForStudents(students: List<StudentEntity>, scopeTitle: String) {
+        if (!uiState.isOwner) return
+        if (students.isEmpty()) return
+        idCardBatchSubjects = students.map { st ->
+            IdCardSubjectData.fromStudent(st, defaultSession = uiState.filter.session)
+        }
+        idCardBatchScopeTitle = scopeTitle
+    }
 
     val schoolStudents = remember(uiState.allStudents, activeSchool.id, uiState.filter.session) {
         uiState.allStudents.filter {
@@ -203,16 +223,17 @@ fun StudentRegisterScreen(
             schoolName = activeSchool.name,
             session = uiState.filter.session,
             canEditRegister = canEditRegister,
+            isOwner = uiState.isOwner,
             idCardSelectionMode = idCardSelectionMode,
             selectedIdCardsCount = selectedIdsForIdCards.size,
             onBack = onBack,
             onPrintIdCards = {
                 if (idCardSelectionMode && selectedIdsForIdCards.isNotEmpty()) {
                     val chosen = filteredStudents.filter { it.id in selectedIdsForIdCards }
-                    viewModel.generateStudentIdCardsPdf(chosen, "Selected (${chosen.size})")
+                    openIdCardPreviewForStudents(chosen, "Selected (${chosen.size})")
                 } else {
                     val activeFiltered = filteredStudents.filter { it.isActiveStatus }
-                    viewModel.generateStudentIdCardsPdf(
+                    openIdCardPreviewForStudents(
                         activeFiltered,
                         selectedClassFilter?.let { "Class $it" } ?: "All Filtered"
                     )
@@ -314,15 +335,17 @@ fun StudentRegisterScreen(
                 onClick = { transportFilter = if (transportFilter == true) null else true },
                 modifier = Modifier.testTag("register_filter_transport")
             )
-            GlassChip(
-                label = if (idCardSelectionMode) "Cancel ID Select" else "Select for ID Cards",
-                selected = idCardSelectionMode,
-                onClick = {
-                    idCardSelectionMode = !idCardSelectionMode
-                    if (!idCardSelectionMode) selectedIdsForIdCards.clear()
-                },
-                modifier = Modifier.testTag("register_filter_select_id_cards")
-            )
+            if (uiState.isOwner) {
+                GlassChip(
+                    label = if (idCardSelectionMode) "Cancel ID Select" else "Select for ID Cards",
+                    selected = idCardSelectionMode,
+                    onClick = {
+                        idCardSelectionMode = !idCardSelectionMode
+                        if (!idCardSelectionMode) selectedIdsForIdCards.clear()
+                    },
+                    modifier = Modifier.testTag("register_filter_select_id_cards")
+                )
+            }
             if (siblingGroupFilter != null) {
                 GlassChip(
                     label = "Family: $siblingGroupFilter ✕",
@@ -359,6 +382,28 @@ fun StudentRegisterScreen(
                         selectedClassFilter = if (selectedClassFilter.equals(cls, ignoreCase = true)) null else cls
                         selectedSectionFilter = null
                     }
+                )
+            }
+        }
+
+        if (uiState.isOwner && selectedClassFilter != null) {
+            val activeInClass = remember(filteredStudents) { filteredStudents.filter { it.isActiveStatus } }
+            if (activeInClass.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                GlassButton(
+                    text = if (uiState.phase10HindiLabels) {
+                        "कक्षा $selectedClassFilter के सभी आईडी कार्ड प्रिंट करें (${activeInClass.size})"
+                    } else {
+                        "Print all ID cards of Class $selectedClassFilter (${activeInClass.size})"
+                    },
+                    leadingIcon = Icons.Filled.Badge,
+                    variant = GlassButtonVariant.Secondary,
+                    onClick = {
+                        openIdCardPreviewForStudents(activeInClass, "Class $selectedClassFilter")
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("register_print_class_id_cards_button")
                 )
             }
         }
@@ -425,6 +470,7 @@ fun StudentRegisterScreen(
                         siblings = siblings,
                         canEditRegister = canEditRegister,
                         isAdmin = uiState.isAdmin,
+                        isOwner = uiState.isOwner,
                         canViewFees = uiState.canViewFees,
                         canViewCoScholastic = canViewCoScholastic,
                         idCardSelectionMode = idCardSelectionMode,
@@ -447,7 +493,7 @@ fun StudentRegisterScreen(
                         onLinkSiblings = { siblingLinkTarget = student },
                         onFilterBySiblingGroup = { grp -> siblingGroupFilter = grp },
                         onPrintAdmissionForm = { viewModel.generateStudentAdmissionFormPdf(student) },
-                        onPrintSingleIdCard = { viewModel.generateStudentIdCardsPdf(listOf(student), student.name) },
+                        onPrintSingleIdCard = { openIdCardPreviewForStudents(listOf(student), student.name) },
                         onOpenFees = { onOpenFeeCollectionForStudent(student) },
                         onOpenCoScholastic = { onOpenCoScholasticForStudent(student) },
                         canViewCertificates = uiState.canViewCertificates,
@@ -475,6 +521,7 @@ fun StudentRegisterScreen(
         historyTarget == null &&
         pickupTarget == null &&
         remarksTarget == null &&
+        idCardBatchSubjects == null &&
         !pdfState.isGenerating &&
         pdfState.generatedFile == null &&
         pdfState.generatedZipFile == null
@@ -487,6 +534,35 @@ fun StudentRegisterScreen(
         )
     }
     }
+    }
+
+    val pendingIdCardSubjects = idCardBatchSubjects
+    if (pendingIdCardSubjects != null && uiState.isOwner) {
+        val resolvedIdCardSignatures = remember(
+            uiState.schoolSignatures,
+            activeSchoolDocId,
+            uiState.schoolSignaturePrintConfigs
+        ) {
+            uiState.resolveDocumentSignaturesForPrint(
+                documentType = SignatureDocumentType.ID_CARD,
+                documentDateIso = LeaveSubDateUtils.todayIso(),
+                schoolDocId = activeSchoolDocId,
+                decodeBitmaps = true
+            )
+        }
+        IdCardBatchPreviewAndGenerateDialog(
+            school = activeSchool,
+            schoolKey = activeSchoolDocId.ifBlank { activeSchool.id.toString() },
+            session = uiState.filter.session,
+            subjects = pendingIdCardSubjects,
+            signatures = resolvedIdCardSignatures,
+            offlinePrefs = offlinePrefs,
+            isOwner = uiState.isOwner,
+            isHindi = uiState.phase10HindiLabels,
+            whatsAppController = whatsAppController,
+            batchScopeTitle = idCardBatchScopeTitle,
+            onDismiss = { idCardBatchSubjects = null }
+        )
     }
 
     if (showAddEditDialog) {
