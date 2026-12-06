@@ -683,6 +683,13 @@ fun SchoolViewModel.convertEnquiryToStudent(
         onResult(false, "You do not have permission to convert enquiries.")
         return
     }
+    val limitCheck = checkCanAddNewStudentsForPlan(1)
+    if (!limitCheck.allowed) {
+        val blockedMsg = formatStudentLimitBlockedMessage(limitCheck, state.phase10HindiLabels)
+        feedbackController.showError(blockedMsg)
+        onResult(false, blockedMsg)
+        return
+    }
     val cleanAdmNo = admNo.trim()
     if (cleanAdmNo.isEmpty()) {
         onResult(false, "Admission No. is required.")

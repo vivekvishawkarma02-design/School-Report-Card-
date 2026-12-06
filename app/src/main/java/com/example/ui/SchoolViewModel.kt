@@ -518,6 +518,13 @@ class SchoolViewModel(
     internal var playBillingManager: com.example.billing.PlayBillingManager? = null
     internal var lastSelectedBasePlanId: String = ""
 
+    // Task N7: Set C School Plans & active-child count state (0 new listeners)
+    internal val _orgPlanDoc = MutableStateFlow(offlinePrefs.getCachedOrgPlanDocument(orgId))
+    internal val _otherSchoolsActiveCounts = MutableStateFlow<Map<String, Int>>(emptyMap())
+    internal val _isRefreshingPlanCount = MutableStateFlow(false)
+    val isRefreshingPlanCount: StateFlow<Boolean> = _isRefreshingPlanCount.asStateFlow()
+    internal var initialOwnerPlanFetched = false
+
     private val _adsControlFlow = combine(
         _remoteAdsConfig,
         _serverClockOffsetMs,
@@ -527,6 +534,92 @@ class SchoolViewModel(
     ) { remoteCfg, offsetMs, tickMs, debugSim, debugBypass ->
         AdsControlSnapshot(remoteCfg, offsetMs, tickMs, debugSim, debugBypass)
     }
+
+    private val _planCountFlow = combine(
+        _academicSnapshot,
+        _schoolsSnapshot,
+        _filter,
+        _phase10Snapshot,
+        _otherSchoolsActiveCounts
+    ) { academicSnap, schoolsSnap, filter, phase10, otherCounts ->
+        val schools = schoolsSnap.schools
+        val resolvedSchool = schools.firstOrNull { it.stableId == filter.schoolId }
+            ?: schools.firstOrNull { it.active }
+            ?: schools.firstOrNull()
+        val activeSchoolDocId = resolvedSchool?.docId.orEmpty()
+        val session = filter.session.ifBlank { _orgState.value?.settings?.currentSession.orEmpty() }
+        val studentDocMap = academicSnap.students.associate { it.entity.id to it.docId }
+        val activeSchoolCount = com.example.domain.SchoolPlanEngine.countActiveStudentsInSession(
+            students = academicSnap.students.map { it.entity },
+            currentSession = session,
+            studentDocIdByLongId = studentDocMap,
+            certificates = phase10.certificates,
+            schoolDocId = activeSchoolDocId.takeIf { it.isNotBlank() }
+        )
+        val extraCount = otherCounts
+            .filterKeys { it != activeSchoolDocId }
+            .values
+            .sum()
+        activeSchoolCount + extraCount
+    }
+
+    val orgPlanStatus: StateFlow<com.example.domain.OrgPlanStatusSnapshot> = combine(
+        _orgPlanDoc,
+        _orgState,
+        _planCountFlow,
+        _adsControlFlow,
+        _testUiStateOverride
+    ) { planDoc, org, liveCount, ctrl, testOverride ->
+        val serverNow = com.example.domain.AdsPolicyEngine.serverNowMs(ctrl.tickMs, ctrl.offsetMs)
+        val baseSub = org?.subscription?.toDomain() ?: offlinePrefs.getCachedOrgSubscription(orgId)
+        val orgCreatedMs = org?.createdAt?.toDate()?.time
+        val isCachedFallback = planDoc != null && !_isOnline.value
+        val effectiveCount = if (testOverride != null) {
+            val overrideSession = testOverride.filter.session
+            val overrideSchoolDocId = testOverride.activeSchoolDocId
+            com.example.domain.SchoolPlanEngine.countActiveStudentsInSession(
+                students = testOverride.allStudents.filter { it.schoolId == testOverride.activeSchool.id },
+                currentSession = overrideSession,
+                studentDocIdByLongId = testOverride.studentDocIdByLongId,
+                certificates = testOverride.schoolCertificates,
+                schoolDocId = overrideSchoolDocId.takeIf { it.isNotBlank() }
+            )
+        } else {
+            liveCount
+        }
+        val countedAtMs = planDoc?.countedAtMs?.takeIf { it > 0L } ?: serverNow
+        val evaluated = com.example.domain.SchoolPlanEngine.evaluateOrgPlanStatus(
+            planDoc = planDoc,
+            orgSubscription = baseSub,
+            orgCreatedAtMs = orgCreatedMs,
+            activeChildCount = effectiveCount,
+            countedAtMs = countedAtMs,
+            isCachedFallback = isCachedFallback,
+            remoteConfig = ctrl.remoteCfg,
+            nowMs = serverNow
+        )
+        if (com.example.BuildConfig.DEBUG && ctrl.debugSim == com.example.domain.DebugSubscriptionSimulation.FORCE_FREE) {
+            evaluated.copy(
+                state = com.example.domain.SchoolPlanState.FREE,
+                suppressesAllAds = false
+            )
+        } else {
+            evaluated
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = com.example.domain.SchoolPlanEngine.evaluateOrgPlanStatus(
+            planDoc = offlinePrefs.getCachedOrgPlanDocument(orgId),
+            orgSubscription = offlinePrefs.getCachedOrgSubscription(orgId),
+            orgCreatedAtMs = null,
+            activeChildCount = offlinePrefs.getCachedOrgPlanDocument(orgId)?.activeChildCount ?: 0,
+            countedAtMs = offlinePrefs.getCachedOrgPlanDocument(orgId)?.countedAtMs ?: 0L,
+            isCachedFallback = offlinePrefs.getCachedOrgPlanDocument(orgId) != null,
+            remoteConfig = _remoteAdsConfig.value,
+            nowMs = System.currentTimeMillis()
+        )
+    )
 
     private val _adsSdkFlow = combine(
         com.example.ads.AdMobController.canRequestAds,
@@ -541,16 +634,22 @@ class SchoolViewModel(
     val adsUiState: StateFlow<AdsUiState> = combine(
         _orgState,
         _ownMember,
-        _isOnline,
+        combine(_isOnline, orgPlanStatus) { online, plan -> online to plan },
         _adsControlFlow,
         _adsSdkFlow
-    ) { org, member, online, ctrl, sdk ->
+    ) { org, member, (online, planStatus), ctrl, sdk ->
         val unitIds = com.example.ads.AdMobRequestFactory.currentBuildUnitIds()
         val serverNow = com.example.domain.AdsPolicyEngine.serverNowMs(ctrl.tickMs, ctrl.offsetMs)
         val firstInstallMs = offlinePrefs.getOrInitFirstInstallMs(serverNow)
         val baseSub = org?.subscription?.toDomain() ?: offlinePrefs.getCachedOrgSubscription(orgId)
-        val effectiveSub = com.example.domain.AdsPolicyEngine.resolveEffectiveSubscription(
+        val mergedSub = com.example.domain.SchoolPlanEngine.mergePlanWithOrgSubscriptionForAds(
             orgSubscription = baseSub,
+            planStatus = planStatus,
+            isDebugBuild = com.example.BuildConfig.DEBUG,
+            debugSimulation = ctrl.debugSim
+        )
+        val effectiveSub = com.example.domain.AdsPolicyEngine.resolveEffectiveSubscription(
+            orgSubscription = mergedSub,
             isDebugBuild = com.example.BuildConfig.DEBUG,
             debugSimulation = ctrl.debugSim
         )
@@ -980,10 +1079,15 @@ class SchoolViewModel(
 
     val uiState: StateFlow<SchoolUiState> = combine(
         computedUiStateFlow,
+        orgPlanStatus,
+        _isRefreshingPlanCount,
         _testUiStateOverride,
         _membersActionErrorDialog
-    ) { computed, override, errDialog ->
-        val base = override ?: computed
+    ) { computed, planSnap, refreshingPlan, override, errDialog ->
+        val base = override ?: computed.copy(
+            orgPlanStatus = planSnap,
+            isRefreshingPlanCount = refreshingPlan
+        )
         if (errDialog != null) base.copy(membersActionErrorDialog = errDialog) else base
     }.stateIn(
         scope = viewModelScope,

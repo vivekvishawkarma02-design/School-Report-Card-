@@ -97,6 +97,12 @@ internal fun SchoolViewModel.startObservers() {
                         seenActiveMemberOnce = true
                         orgRepo.touchLastActive(orgId)
                     }
+                    if (member.orgRole == com.example.domain.OrgRole.OWNER && !initialOwnerPlanFetched) {
+                        initialOwnerPlanFetched = true
+                        viewModelScope.launch {
+                            refreshSchoolPlanAndActiveCount(forceRemoteCount = false, notifyFeedback = false)
+                        }
+                    }
                     _isInitialized.value = true
 
                     if (!meta.isFromCache) {
@@ -206,6 +212,14 @@ internal fun SchoolViewModel.startObservers() {
                         className = first.classes.firstOrNull()?.name.orEmpty(),
                         selectedStudentId = null
                     )
+                }
+                if (snap.schools.size > 1 &&
+                    _ownMember.value?.orgRole == com.example.domain.OrgRole.OWNER &&
+                    _otherSchoolsActiveCounts.value.isEmpty()
+                ) {
+                    viewModelScope.launch {
+                        refreshSchoolPlanAndActiveCount(forceRemoteCount = true, notifyFeedback = false)
+                    }
                 }
             }
     }
@@ -1251,6 +1265,8 @@ private fun SchoolViewModel.evaluateMarkConflicts(
 private fun SchoolViewModel.handleAccessRevokedAndWipeCache() {
     if (_membershipRevoked.value) return
     _membershipRevoked.value = true
+    initialOwnerPlanFetched = false
+    _otherSchoolsActiveCounts.value = emptyMap()
     moduleDemandRegistry.clear()
     _loadedModules.value = emptySet()
     resetPaginationAndHistoryCache()
@@ -1266,6 +1282,8 @@ private fun SchoolViewModel.handleAccessRevokedAndWipeCache() {
 private fun SchoolViewModel.handleAccessReducedAndWipeCache() {
     if (isResettingCache) return
     isResettingCache = true
+    initialOwnerPlanFetched = false
+    _otherSchoolsActiveCounts.value = emptyMap()
     moduleDemandRegistry.clear()
     _loadedModules.value = emptySet()
     resetPaginationAndHistoryCache()

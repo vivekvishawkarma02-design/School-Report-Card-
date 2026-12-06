@@ -169,4 +169,36 @@
     <string name="marksheet_empty_title_en">No Issued Marksheets</string>
     <string name="marksheet_empty_msg">अभी कोई मार्कशीट जारी नहीं की गई है या फ़िल्टर से कोई रिकॉर्ड मेल नहीं खाता।</string>
     <string name="marksheet_empty_msg_en">No marksheets have been issued yet, or none match the active filters.</string>
+
+    <!-- School Plans Set C & Limits (N7) -->
+    <string name="school_plan_title">स्कूल प्लान</string>
+    <string name="school_plan_title_hi">स्कूल प्लान</string>
+    <string name="school_plan_title_en">School Plans</string>
+    <string name="school_plan_subtitle">सक्रिय बच्चों की संख्या के अनुसार सरल व पारदर्शी प्लान</string>
+    <string name="school_plan_subtitle_hi">सक्रिय बच्चों की संख्या के अनुसार सरल व पारदर्शी प्लान</string>
+    <string name="school_plan_subtitle_en">Simple plans based on active enrolled children</string>
+    <string name="school_plan_upgrade_action">अपग्रेड करें</string>
+    <string name="school_plan_upgrade_action_hi">अपग्रेड करें</string>
+    <string name="school_plan_upgrade_action_en">Upgrade</string>
+    <string name="school_plan_coming_next_update">प्लान खरीदना और बदलना अगले अपडेट में आ रहा है</string>
+    <string name="school_plan_coming_next_update_hi">प्लान खरीदना और बदलना अगले अपडेट में आ रहा है</string>
+    <string name="school_plan_coming_next_update_en">Plan checkout and switching is coming in the next update</string>
+    <string name="school_plan_yearly_badge">2 महीने मुफ़्त</string>
+    <string name="school_plan_yearly_badge_hi">2 महीने मुफ़्त</string>
+    <string name="school_plan_yearly_badge_en">2 months free</string>
+    <string name="school_plan_default_prices_note">दिखाए गए मूल्य अनुमानित मानक दरें हैं; अंतिम मूल्य Google Play पर दिखाई देगा।</string>
+    <string name="school_plan_default_prices_note_hi">दिखाए गए मूल्य अनुमानित मानक दरें हैं; अंतिम मूल्य Google Play पर दिखाई देगा।</string>
+    <string name="school_plan_default_prices_note_en">Default display prices shown; final local pricing is confirmed by Google Play.</string>
+    <string name="school_plan_owner_only_msg">स्कूल प्लान देखने या बदलने के लिए अपने स्कूल ओनर से कहें।</string>
+    <string name="school_plan_owner_only_msg_hi">स्कूल प्लान देखने या बदलने के लिए अपने स्कूल ओनर से कहें।</string>
+    <string name="school_plan_owner_only_msg_en">Ask your school owner to view or manage the school plan.</string>
+    <string name="school_plan_approaching_title">छात्र सीमा के पास</string>
+    <string name="school_plan_approaching_title_hi">छात्र सीमा के पास</string>
+    <string name="school_plan_approaching_title_en">Approaching student limit</string>
+    <string name="school_plan_over_limit_title">प्लान सीमा पार</string>
+    <string name="school_plan_over_limit_title_hi">प्लान सीमा पार</string>
+    <string name="school_plan_over_limit_title_en">Plan limit reached</string>
+    <string name="school_plan_over_limit_note">मौजूदा छात्र, शुल्क, अंक और उपस्थिति 100% चालू रहेंगे — केवल नए छात्र जोड़ना रुका है।</string>
+    <string name="school_plan_over_limit_note_hi">मौजूदा छात्र, शुल्क, अंक और उपस्थिति 100% चालू रहेंगे — केवल नए छात्र जोड़ना रुका है।</string>
+    <string name="school_plan_over_limit_note_en">Existing students, fees, marks and attendance stay 100% usable — only adding new students is paused.</string>
 </resources>

@@ -311,7 +311,10 @@ internal fun NavGraphBuilder.addWorkspaceAcademicAndStudentRoutes(
                     navState.openStudentProfile(student, uiState, viewModel)
                 },
                 initialOpenAddStudentDialog = navState.studentRegisterOpenAddJump,
-                onInitialJumpConsumed = { navState.studentRegisterOpenAddJump = false }
+                onInitialJumpConsumed = { navState.studentRegisterOpenAddJump = false },
+                onOpenSubscriptionScreen = {
+                    navState.navigateSectionChild(AppRoutes.ROUTE_SCHOOL_SUBSCRIPTION, uiState)
+                }
             )
         } else {
             LaunchedEffect(Unit) {

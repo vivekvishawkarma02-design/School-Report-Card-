@@ -346,14 +346,40 @@ service cloud.firestore {
           'globalEnabled', 'todayBannerEnabled', 'orgChooserBannerEnabled', 'schoolChooserBannerEnabled',
           'studentListBannerEnabled', 'teacherListBannerEnabled', 'reportListBannerEnabled', 'timetableViewBannerEnabled',
           'pdfCloseInterstitialEnabled', 'rewardedAdFreeEnabled', 'requireServerVerifiedRewards',
-          'updatedAt', 'updatedByEmail'
+          'planTrialDays', 'aseemInternalCap', 'updatedAt', 'updatedByEmail'
         ]) &&
         optBool(data, 'globalEnabled') && optBool(data, 'todayBannerEnabled') &&
         optBool(data, 'orgChooserBannerEnabled') && optBool(data, 'schoolChooserBannerEnabled') &&
         optBool(data, 'studentListBannerEnabled') && optBool(data, 'teacherListBannerEnabled') &&
         optBool(data, 'reportListBannerEnabled') && optBool(data, 'timetableViewBannerEnabled') &&
         optBool(data, 'pdfCloseInterstitialEnabled') && optBool(data, 'rewardedAdFreeEnabled') &&
-        optBool(data, 'requireServerVerifiedRewards') && optTs(data, 'updatedAt') && optStr(data, 'updatedByEmail', 160);
+        optBool(data, 'requireServerVerifiedRewards') &&
+        optInt(data, 'planTrialDays', 0, 365) && optInt(data, 'aseemInternalCap', 1001, 100000) &&
+        optTs(data, 'updatedAt') && optStr(data, 'updatedByEmail', 160);
+    }
+
+    function isValidOrgPlanCreate(inc, orgId) {
+      let orgData = get(orgPath(orgId)).data;
+      return inc is map &&
+        hasKeysOpt(inc, ['planId', 'state', 'activeChildCount', 'countedAtMs', 'trialEndsAtMs', 'updatedAt'], ['createdAt']) &&
+        inc.planId == 'aarambh' &&
+        inc.state in ['TRIAL_7D', 'FREE'] &&
+        intR(inc.activeChildCount, 0, 500000) &&
+        inc.countedAtMs is int && inc.countedAtMs >= 0 &&
+        inc.trialEndsAtMs is int && inc.trialEndsAtMs >= 0 && (
+          ('createdAt' in orgData && orgData.createdAt is timestamp && inc.trialEndsAtMs <= orgData.createdAt.toMillis() + 691200000) ||
+          (!('createdAt' in orgData && orgData.createdAt is timestamp) && inc.trialEndsAtMs <= request.time.toMillis() + 691200000)
+        ) &&
+        isValidTimestamp(inc.updatedAt) &&
+        optTs(inc, 'createdAt');
+    }
+
+    function isValidOrgPlanCacheUpdate(inc, ex) {
+      return inc is map &&
+        inc.diff(ex).affectedKeys().hasOnly(['activeChildCount', 'countedAtMs', 'updatedAt']) &&
+        intR(inc.activeChildCount, 0, 500000) &&
+        inc.countedAtMs is int && inc.countedAtMs >= 0 &&
+        isValidTimestamp(inc.updatedAt);
     }
 
     function isValidSelfAdFreeUpdate(inc, ex) {
@@ -614,7 +640,7 @@ service cloud.firestore {
           'schoolSignature', 'schoolSignaturePrintConfig', 'savedRole', 'marksheetRegister',
           'transportBatch', 'class', 'section', 'subject', 'examSchedule', 'examSeating',
           'stockTransaction', 'transportRoute', 'transportVehicleDocument', 'transportSettings',
-          'classDiary', 'studentRemark', 'parentMeeting', 'studentAuthorizedPickup', 'gatePass'
+          'classDiary', 'studentRemark', 'parentMeeting', 'studentAuthorizedPickup', 'gatePass', 'schoolPlan'
         ] &&
         strM(data.targetId, 128) && strR(data.summary, 1, 300) &&
         optStr(data, 'schoolId', 128) && isValidTimestamp(data.createdAt);
@@ -2345,6 +2371,17 @@ service cloud.firestore {
         allow get, list: if isSignedIn() && isOrgOwner(orgId);
         allow create: if okId(recordId) && isOrgOwner(orgId) && isValidMarksheetRegisterCreate(incoming());
         allow update: if okId(recordId) && isOrgOwner(orgId) && isValidMarksheetRegisterUpdate(incoming(), existing());
+        allow delete: if isOrgTeardown(orgId);
+      }
+
+      // TASK N7: OWNER-ONLY SCHOOL PLAN STATE & ACTIVE-CHILD COUNT CACHE (1 doc: 'current')
+      match /subscription/{docId} {
+        allow get: if isSignedIn() && docId == 'current' && isOrgOwner(orgId);
+        allow list: if false;
+        allow create: if isSignedIn() && docId == 'current' && isOrgOwner(orgId) &&
+          isValidOrgPlanCreate(incoming(), orgId);
+        allow update: if isSignedIn() && docId == 'current' && isOrgOwner(orgId) &&
+          isValidOrgPlanCacheUpdate(incoming(), existing());
         allow delete: if isOrgTeardown(orgId);
       }
     }

@@ -5,8 +5,10 @@ import com.example.domain.MemberPermissions
 import com.example.domain.OrgRole
 import com.example.domain.OrgSubscription
 import com.example.domain.BillingConstants
+import com.example.domain.OrgPlanDocument
 import com.example.domain.RemoteAdsConfig
 import com.example.domain.RewardedAdFreeState
+import com.example.domain.SchoolPlanState
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -337,6 +339,29 @@ class OrgCloudRepository(
         schoolId: String? = null
     ) = logAuditNonBlocking(orgId, action, targetType, targetId, summary, schoolId)
 
+    suspend fun fetchOrgPlanDocument(orgId: String): Result<OrgPlanDocument?> =
+        authRepo.fetchOrgPlanDocument(orgId)
+
+    suspend fun syncOrgPlanCacheOrInitialize(
+        orgId: String,
+        activeChildCount: Int,
+        countedAtMs: Long,
+        trialEndsAtMs: Long,
+        initialState: SchoolPlanState
+    ): Result<Unit> = authRepo.syncOrgPlanCacheOrInitialize(
+        orgId = orgId,
+        activeChildCount = activeChildCount,
+        countedAtMs = countedAtMs,
+        trialEndsAtMs = trialEndsAtMs,
+        initialState = initialState
+    )
+
+    suspend fun countActiveStudentsForSchoolCountAggregate(
+        orgId: String,
+        schoolDocId: String,
+        session: String
+    ): Result<Int> = authRepo.countActiveStudentsForSchoolCountAggregate(orgId, schoolDocId, session)
+
     companion object {
         private val INVITE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
         private val SECURE_RANDOM = SecureRandom()
@@ -418,7 +443,8 @@ class OrgCloudRepository(
             "schoolSignatures",
             "schoolSignaturePrintConfigs",
             "marksheetRegisters",
-            "marksheetCounters"
+            "marksheetCounters",
+            "subscription"
         )
 
         fun generateShortInviteCode(length: Int = 8): String =

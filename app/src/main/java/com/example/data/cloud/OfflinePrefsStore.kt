@@ -5,6 +5,9 @@ import com.example.domain.AuthMethod
 import com.example.domain.LocalPendingMarkEdit
 import com.example.domain.LocalPendingLeaveSubEdit
 import com.example.domain.LocalPendingTimetableEdit
+import com.example.domain.OrgPlanDocument
+import com.example.domain.SchoolPlanState
+import com.example.domain.SchoolPlanTier
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -250,6 +253,56 @@ class OfflinePrefsStore(context: Context) {
 
     fun hasAnyCachedAdFreeSubscription(orgIds: List<String>, serverNowMs: Long = 0L): Boolean =
         orgIds.any { id -> id.isNotBlank() && getCachedOrgSubscription(id).isEntitledAt(serverNowMs) }
+
+    fun getCachedOrgPlanDocument(orgId: String): OrgPlanDocument? {
+        if (orgId.isBlank()) return null
+        val raw = prefs.getString(keyOrgPlanDoc(orgId), null) ?: return null
+        return try {
+            val obj = JSONObject(raw)
+            val overridesObj = obj.optJSONObject("limitOverrides")
+            val overridesMap = buildMap<String, Int> {
+                if (overridesObj != null) {
+                    val keys = overridesObj.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        val v = overridesObj.optInt(k, 0)
+                        if (v > 0) put(k, v)
+                    }
+                }
+            }
+            val exp = obj.optLong("expiresAtMs", -1L).takeIf { it > 0L }
+            OrgPlanDocument(
+                planId = obj.optString("planId", SchoolPlanTier.AARAMBH.id),
+                state = SchoolPlanState.fromWire(obj.optString("state")) ?: SchoolPlanState.FREE,
+                activeChildCount = obj.optInt("activeChildCount", 0).coerceAtLeast(0),
+                countedAtMs = obj.optLong("countedAtMs", 0L).coerceAtLeast(0L),
+                trialEndsAtMs = obj.optLong("trialEndsAtMs", 0L).coerceAtLeast(0L),
+                expiresAtMs = exp,
+                limitOverrides = overridesMap,
+                updatedAtMs = obj.optLong("updatedAtMs", 0L).coerceAtLeast(0L)
+            )
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun setCachedOrgPlanDocument(orgId: String, doc: OrgPlanDocument) {
+        if (orgId.isBlank()) return
+        val overridesJson = JSONObject().apply {
+            doc.limitOverrides.forEach { (k, v) -> put(k, v) }
+        }
+        val json = JSONObject().apply {
+            put("planId", doc.planId)
+            put("state", doc.state.wireValue)
+            put("activeChildCount", doc.activeChildCount.coerceAtLeast(0))
+            put("countedAtMs", doc.countedAtMs.coerceAtLeast(0L))
+            put("trialEndsAtMs", doc.trialEndsAtMs.coerceAtLeast(0L))
+            put("expiresAtMs", doc.expiresAtMs ?: -1L)
+            put("limitOverrides", overridesJson)
+            put("updatedAtMs", doc.updatedAtMs.coerceAtLeast(0L))
+        }.toString()
+        prefs.edit().putString(keyOrgPlanDoc(orgId), json).apply()
+    }
 
     fun savePendingPurchaseVerification(item: com.example.domain.PendingPurchaseVerification) {
         val list = loadPendingPurchaseVerifications()
@@ -561,6 +614,7 @@ class OfflinePrefsStore(context: Context) {
     private fun keyOrgSubStatus(orgId: String) = "p16a_org_sub_status_$orgId"
     private fun keyOrgSubPlan(orgId: String) = "p16a_org_sub_plan_$orgId"
     private fun keyOrgSubExpiresAt(orgId: String) = "p16a_org_sub_exp_$orgId"
+    private fun keyOrgPlanDoc(orgId: String) = "n7_org_plan_doc_$orgId"
 
     companion object {
         private const val PREFS_NAME = "school_report_offline_sync_prefs"

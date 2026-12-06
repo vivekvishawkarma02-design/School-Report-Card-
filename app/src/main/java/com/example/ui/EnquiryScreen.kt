@@ -93,6 +93,7 @@ fun EnquiryScreen(
     initialOpenSettingsDialog: Boolean = false,
     initialOpenAddEnquiryDialog: Boolean = false,
     onInitialJumpConsumed: () -> Unit = {},
+    onOpenSubscriptionScreen: () -> Unit = {},
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
@@ -509,11 +510,16 @@ fun EnquiryScreen(
         var admDateText by remember(enq.id) { mutableStateOf(todayIso) }
         var convErr by remember { mutableStateOf<String?>(null) }
 
+        val convertLimitCheck = remember(uiState.orgPlanStatus) {
+            viewModel.checkCanAddNewStudentsForPlan(1)
+        }
+
         GlassDialog(
             onDismissRequest = { convertTarget = null },
             icon = Icons.Default.HowToReg,
             title = p10Label(isHindi, "प्रवेश में बदलें (Convert to Admission)", "Convert to Admission"),
             confirmLabel = p10Label(isHindi, "प्रवेश बनाएँ", "Create Student"),
+            confirmEnabled = convertLimitCheck.allowed,
             confirmTestTag = "enquiry_convert_confirm_button",
             onConfirm = {
                 viewModel.convertEnquiryToStudent(
@@ -530,6 +536,18 @@ fun EnquiryScreen(
             dismissLabel = p10Label(isHindi, "रद्द", "Cancel"),
             onDismiss = { convertTarget = null }
         ) {
+            if (!convertLimitCheck.allowed) {
+                StudentPlanLimitBlockedBanner(
+                    limitCheck = convertLimitCheck,
+                    isOwner = uiState.isOwner,
+                    isHindi = isHindi,
+                    tagPrefix = "enquiry_convert_limit",
+                    onUpgradeClick = {
+                        convertTarget = null
+                        onOpenSubscriptionScreen()
+                    }
+                )
+            }
             Text(
                 text = p10Label(
                     isHindi,

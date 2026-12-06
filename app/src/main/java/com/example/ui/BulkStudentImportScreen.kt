@@ -50,6 +50,7 @@ import com.example.domain.BulkStudentImportEngine
 import com.example.domain.ImportRowAction
 import com.example.domain.ImportRowEditableValues
 import com.example.domain.ParsedTabularFile
+import com.example.domain.SchoolPlanEngine
 import com.example.domain.StudentImportField
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
@@ -82,6 +83,7 @@ import java.util.Locale
 fun BulkStudentImportScreen(
     uiState: SchoolUiState,
     viewModel: SchoolViewModel,
+    onOpenSubscriptionScreen: () -> Unit = {},
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
@@ -199,11 +201,17 @@ fun BulkStudentImportScreen(
                 return@GlassBackdropCanvas
             }
 
+            val bottomClearance = maxOf(0.dp, com.example.ui.designsystem.LocalFloatingBottomBarClearance.current)
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = spacing.lg, vertical = spacing.md),
+                contentPadding = PaddingValues(
+                    start = spacing.lg,
+                    end = spacing.lg,
+                    top = spacing.md,
+                    bottom = spacing.md + bottomClearance
+                ),
                 verticalArrangement = Arrangement.spacedBy(spacing.md)
             ) {
                 item(key = "import_actions_card") {
@@ -378,6 +386,22 @@ fun BulkStudentImportScreen(
                         }
                     }
 
+                    val importLimitEval = SchoolPlanEngine.evaluateBulkImportLimit(
+                        planStatus = uiState.orgPlanStatus,
+                        addRowsCount = summary.addCount,
+                        updateRowsCount = summary.updateCount
+                    )
+                    if (importLimitEval.rowsOverLimit > 0) {
+                        item(key = "bulk_import_limit_preview") {
+                            BulkImportPlanLimitPreviewBanner(
+                                evaluation = importLimitEval,
+                                isOwner = uiState.isOwner,
+                                isHindi = hi,
+                                onUpgradeClick = onOpenSubscriptionScreen
+                            )
+                        }
+                    }
+
                     item(key = "preview_summary") {
                         KeyNumberSummaryCard(
                             title = p10Label(hi, "पूर्वावलोकन सारांश", "Preview Summary"),
@@ -424,7 +448,7 @@ fun BulkStudentImportScreen(
                                             }
                                         }
                                     },
-                                    enabled = (summary.addCount + summary.updateCount) > 0,
+                                    enabled = (summary.addCount + summary.updateCount) > 0 && importLimitEval.allowed,
                                     variant = GlassButtonVariant.Primary,
                                     modifier = Modifier
                                         .fillMaxWidth()

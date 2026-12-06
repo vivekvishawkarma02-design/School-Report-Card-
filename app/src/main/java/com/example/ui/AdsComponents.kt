@@ -58,6 +58,7 @@ import com.example.ads.findActivityOrNull
 import com.example.domain.AdEligibilityResult
 import com.example.domain.AdUnitIdsConfig
 import com.example.domain.DebugSubscriptionSimulation
+import com.example.domain.OrgPlanStatusSnapshot
 import com.example.domain.OrgSubscription
 import com.example.domain.OrgSubscriptionStatus
 import com.example.domain.RewardedLadderEngine
@@ -419,7 +420,8 @@ fun RemoveAdsForEveryoneCard(
     isOwner: Boolean,
     isHindi: Boolean,
     modifier: Modifier = Modifier,
-    onOpenSubscriptionScreen: (() -> Unit)? = null
+    onOpenSubscriptionScreen: (() -> Unit)? = null,
+    planStatus: OrgPlanStatusSnapshot? = null
 ) {
     val colors = AppTheme.colors
     val isEntitled = effectiveSubscription.suppressesAllAds
@@ -446,8 +448,8 @@ fun RemoveAdsForEveryoneCard(
                 text = if (isOwner) {
                     p10Label(
                         isHindi,
-                        "मेरे स्कूल के लिए विज्ञापन हटाएँ",
-                        "Remove ads for my school"
+                        "स्कूल प्लान और विज्ञापन हटाएँ",
+                        "School Plans & Ad-Free"
                     )
                 } else if (isEntitled) {
                     p10Label(
@@ -490,54 +492,70 @@ fun RemoveAdsForEveryoneCard(
                 )
             )
         } else {
-            val statusLine = when (effectiveSubscription.status) {
-                OrgSubscriptionStatus.ACTIVE -> if (dateLabel.isNotBlank()) {
-                    p10Label(
-                        isHindi,
-                        "सब्सक्रिप्शन सक्रिय • अगला नवीनीकरण: $dateLabel",
-                        "Subscription active • Next renewal: $dateLabel"
-                    )
+            val statusLine = if (planStatus != null) {
+                val capStr = planStatus.chipLimitLabel(isHindi)
+                val tierStr = planStatus.currentPlan.displayName(isHindi)
+                val stateStr = planStatus.state.badgeLabel(isHindi)
+                val childSummary = p10Label(
+                    isHindi,
+                    "$tierStr ($stateStr) • सक्रिय बच्चे: ${planStatus.activeChildCount}/$capStr",
+                    "$tierStr ($stateStr) • Active children: ${planStatus.activeChildCount}/$capStr"
+                )
+                if (effectiveSubscription.status == OrgSubscriptionStatus.ACTIVE && dateLabel.isNotBlank()) {
+                    "$childSummary • ${p10Label(isHindi, "अगला नवीनीकरण: $dateLabel", "Next renewal: $dateLabel")}"
                 } else {
-                    p10Label(isHindi, "सब्सक्रिप्शन सक्रिय — पूरा स्कूल विज्ञापन-रहित है।", "Subscription active — your school is ad-free.")
+                    childSummary
                 }
-                OrgSubscriptionStatus.GRACE -> p10Label(
-                    isHindi,
-                    "ग्रेस अवधि चालू — भुगतान अपडेट करें; विज्ञापन अभी बंद हैं।",
-                    "Grace period active — update payment in Google Play; ads remain off."
-                )
-                OrgSubscriptionStatus.ON_HOLD -> p10Label(
-                    isHindi,
-                    "खाता होल्ड पर — Google Play में भुगतान ठीक करें; विज्ञापन अभी बंद हैं।",
-                    "Account on hold — fix payment in Google Play; ads remain off."
-                )
-                OrgSubscriptionStatus.CANCELLED_ACTIVE -> if (dateLabel.isNotBlank()) {
-                    p10Label(
+            } else {
+                when (effectiveSubscription.status) {
+                    OrgSubscriptionStatus.ACTIVE -> if (dateLabel.isNotBlank()) {
+                        p10Label(
+                            isHindi,
+                            "सब्सक्रिप्शन सक्रिय • अगला नवीनीकरण: $dateLabel",
+                            "Subscription active • Next renewal: $dateLabel"
+                        )
+                    } else {
+                        p10Label(isHindi, "सब्सक्रिप्शन सक्रिय — पूरा स्कूल विज्ञापन-रहित है।", "Subscription active — your school is ad-free.")
+                    }
+                    OrgSubscriptionStatus.GRACE -> p10Label(
                         isHindi,
-                        "रद्द किया गया • $dateLabel तक विज्ञापन-रहित चालू रहेगा।",
-                        "Cancelled • Ad-free remains valid until $dateLabel."
+                        "ग्रेस अवधि चालू — भुगतान अपडेट करें; विज्ञापन अभी बंद हैं।",
+                        "Grace period active — update payment in Google Play; ads remain off."
                     )
-                } else {
-                    p10Label(
+                    OrgSubscriptionStatus.ON_HOLD -> p10Label(
                         isHindi,
-                        "रद्द किया गया • वर्तमान अवधि समाप्त होने तक विज्ञापन-रहित।",
-                        "Cancelled • Ad-free remains valid until end of current period."
+                        "खाता होल्ड पर — Google Play में भुगतान ठीक करें; विज्ञापन अभी बंद हैं।",
+                        "Account on hold — fix payment in Google Play; ads remain off."
+                    )
+                    OrgSubscriptionStatus.CANCELLED_ACTIVE -> if (dateLabel.isNotBlank()) {
+                        p10Label(
+                            isHindi,
+                            "रद्द किया गया • $dateLabel तक विज्ञापन-रहित चालू रहेगा।",
+                            "Cancelled • Ad-free remains valid until $dateLabel."
+                        )
+                    } else {
+                        p10Label(
+                            isHindi,
+                            "रद्द किया गया • वर्तमान अवधि समाप्त होने तक विज्ञापन-रहित।",
+                            "Cancelled • Ad-free remains valid until end of current period."
+                        )
+                    }
+                    OrgSubscriptionStatus.EXPIRED -> p10Label(
+                        isHindi,
+                        "सब्सक्रिप्शन समाप्त हो गया है — दोबारा शुरू करने के लिए प्लान देखें।",
+                        "Subscription expired — open plans to renew for your school."
+                    )
+                    OrgSubscriptionStatus.REVOKED -> p10Label(
+                        isHindi,
+                        "सब्सक्रिप्शन रिफंड या निरस्त हो गया है — विज्ञापन फिर से चालू हैं।",
+                        "Subscription was refunded or revoked — ads are active again."
+                    )
+                    OrgSubscriptionStatus.NONE -> p10Label(
+                        isHindi,
+                        "एक प्लान से स्कूल के सभी शिक्षकों और स्टाफ के लिए सभी विज्ञापन हटाएँ। सभी काम के फ़ीचर हमेशा मुफ्त रहेंगे।",
+                        "Remove all ads for every teacher and staff member with one school plan. All work features stay free forever."
                     )
                 }
-                OrgSubscriptionStatus.EXPIRED -> p10Label(
-                    isHindi,
-                    "सब्सक्रिप्शन समाप्त हो गया है — दोबारा शुरू करने के लिए प्लान देखें।",
-                    "Subscription expired — open plans to renew for your school."
-                )
-                OrgSubscriptionStatus.REVOKED -> p10Label(
-                    isHindi,
-                    "सब्सक्रिप्शन रिफंड या निरस्त हो गया है — विज्ञापन फिर से चालू हैं।",
-                    "Subscription was refunded or revoked — ads are active again."
-                )
-                OrgSubscriptionStatus.NONE -> p10Label(
-                    isHindi,
-                    "एक प्लान से स्कूल के सभी शिक्षकों और स्टाफ के लिए सभी विज्ञापन हटाएँ। सभी काम के फ़ीचर हमेशा मुफ्त रहेंगे।",
-                    "Remove all ads for every teacher and staff member with one school plan. All work features stay free forever."
-                )
             }
 
             Text(
@@ -552,14 +570,14 @@ fun RemoveAdsForEveryoneCard(
                     text = if (isEntitled) {
                         p10Label(
                             isHindi,
-                            "सब्सक्रिप्शन देखें और प्रबंधित करें",
-                            "View & manage subscription"
+                            "स्कूल प्लान और सदस्यता देखें",
+                            "View school plans & subscription"
                         )
                     } else {
                         p10Label(
                             isHindi,
-                            "मेरे स्कूल के लिए विज्ञापन हटाएँ",
-                            "Remove ads for my school"
+                            "स्कूल प्लान देखें / अपग्रेड करें",
+                            "View School Plans / Upgrade"
                         )
                     },
                     onClick = onOpenSubscriptionScreen,

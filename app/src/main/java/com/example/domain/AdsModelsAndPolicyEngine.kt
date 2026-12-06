@@ -110,7 +110,9 @@ data class RemoteAdsConfig(
     val timetableViewBannerEnabled: Boolean = true,
     val pdfCloseInterstitialEnabled: Boolean = true,
     val rewardedAdFreeEnabled: Boolean = true,
-    val requireServerVerifiedRewards: Boolean = false
+    val requireServerVerifiedRewards: Boolean = false,
+    val planTrialDays: Int = 7,
+    val aseemInternalCap: Int = 3_000
 )
 
 /**

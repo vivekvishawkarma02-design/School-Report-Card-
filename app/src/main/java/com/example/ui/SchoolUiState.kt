@@ -58,6 +58,7 @@ import com.example.domain.MarksheetRegisterAccessEvaluator
 import com.example.domain.MarksheetRegisterRecord
 import com.example.domain.MemberAccessProfile
 import com.example.domain.OrgAccessEvaluator
+import com.example.domain.OrgPlanStatusSnapshot
 import com.example.domain.OrgRole
 import com.example.domain.ParentMeetingRecord
 import com.example.domain.OfficeOpsAccessEvaluator
@@ -341,7 +342,10 @@ data class SchoolUiState(
     // Task R2: Owner-only Marksheet Register (lazy + bounded page size 50)
     val marksheetRegisters: List<MarksheetRegisterRecord> = emptyList(),
     val hasMoreMarksheetRegisters: Boolean = false,
-    val isLoadingMoreMarksheetRegisters: Boolean = false
+    val isLoadingMoreMarksheetRegisters: Boolean = false,
+    // Task N7: Set C School Plan status & active-child count refresh indicator
+    val orgPlanStatus: OrgPlanStatusSnapshot = OrgPlanStatusSnapshot(),
+    val isRefreshingPlanCount: Boolean = false
 ) {
     val canViewFees: Boolean
         get() = activeOrg == null || FeeAccessEvaluator.canViewFees(accessProfile)

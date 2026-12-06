@@ -79,7 +79,8 @@ fun StudentRegisterScreen(
     onNavigateToTransport: () -> Unit = {},
     onOpenStudentProfile: (StudentEntity) -> Unit = {},
     initialOpenAddStudentDialog: Boolean = false,
-    onInitialJumpConsumed: () -> Unit = {}
+    onInitialJumpConsumed: () -> Unit = {},
+    onOpenSubscriptionScreen: () -> Unit = {}
 ) {
     BackHandler(onBack = onBack)
 
@@ -496,6 +497,10 @@ fun StudentRegisterScreen(
             onNavigateToTransport = {
                 showAddEditDialog = false
                 onNavigateToTransport()
+            },
+            onOpenSubscriptionScreen = {
+                showAddEditDialog = false
+                onOpenSubscriptionScreen()
             },
             onDismiss = { showAddEditDialog = false }
         )

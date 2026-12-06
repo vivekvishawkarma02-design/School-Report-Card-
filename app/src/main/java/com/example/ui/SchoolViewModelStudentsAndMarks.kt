@@ -46,6 +46,15 @@ fun SchoolViewModel.saveStudent(student: StudentEntity, onResult: (Boolean, Stri
         return
     }
     val existingDocId = if (student.id != 0L) studentDocIdByLongId[student.id]?.first else null
+    if (existingDocId.isNullOrBlank()) {
+        val limitCheck = checkCanAddNewStudentsForPlan(1)
+        if (!limitCheck.allowed) {
+            val blockedMsg = formatStudentLimitBlockedMessage(limitCheck, uiState.value.phase10HindiLabels)
+            feedbackController.showError(blockedMsg)
+            onResult(false, blockedMsg)
+            return
+        }
+    }
     val dup = uiState.value.allStudents.any {
         it.schoolId == rec.stableId &&
             it.session == student.session &&
@@ -120,6 +129,19 @@ fun SchoolViewModel.importStudentsFromCsvUri(uri: Uri) {
                 .filter { it.schoolId == rec.stableId && it.session == state.filter.session }
                 .map { it.admNo.trim().lowercase() }
                 .toMutableSet()
+            val pendingAdds = parsed.parsedStudents.count { it.admNo.trim().lowercase() !in existingAdms }
+            val importEval = evaluateBulkImportForPlan(addRowsCount = pendingAdds, updateRowsCount = 0)
+            if (!importEval.allowed) {
+                val isHi = state.phase10HindiLabels
+                val nextName = importEval.recommendedPlan.displayName(isHi)
+                val limitMsg = if (isHi) {
+                    "${importEval.rowsOverLimit} पंक्तियाँ वर्तमान प्लान सीमा (${importEval.activeCount}/${importEval.currentLimit}) से अधिक हैं। आगे बढ़ाने के लिए $nextName प्लान चुनें।"
+                } else {
+                    "${importEval.rowsOverLimit} row(s) exceed your current plan limit (${importEval.activeCount}/${importEval.currentLimit}). Upgrade to $nextName to import them."
+                }
+                feedbackController.showError(limitMsg)
+                return@withContext limitMsg
+            }
             for (st in parsed.parsedStudents) {
                 val key = st.admNo.trim().lowercase()
                 if (key in existingAdms) {
@@ -500,12 +522,17 @@ fun SchoolViewModel.restoreSampleData() {
         emitMessage("You do not have permission to add students.")
         return
     }
+    val sampleList = listOf(
+        Triple("Nursery", "SAMP-01", "Aarav Sharma"),
+        Triple("2nd", "SAMP-02", "Ananya Verma"),
+        Triple("6th", "SAMP-03", "Rohan Gupta")
+    )
+    val limitCheck = checkCanAddNewStudentsForPlan(sampleList.size)
+    if (!limitCheck.allowed) {
+        notifyStudentLimitBlocked(limitCheck)
+        return
+    }
     viewModelScope.launch {
-        val sampleList = listOf(
-            Triple("Nursery", "SAMP-01", "Aarav Sharma"),
-            Triple("2nd", "SAMP-02", "Ananya Verma"),
-            Triple("6th", "SAMP-03", "Rohan Gupta")
-        )
         var added = 0
         sampleList.forEachIndexed { index, (cls, adm, name) ->
             val matchedCls = rec.classes.firstOrNull { it.name.equals(cls, ignoreCase = true) }

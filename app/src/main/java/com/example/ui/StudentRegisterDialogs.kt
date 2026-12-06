@@ -79,6 +79,7 @@ internal fun StudentRegisterAddEditDialog(
     allSchoolStudents: List<StudentEntity>,
     onNavigateToTransport: () -> Unit = {},
     focusTransportSection: Boolean = false,
+    onOpenSubscriptionScreen: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -179,10 +180,16 @@ internal fun StudentRegisterAddEditDialog(
         }
     }
 
+    val addLimitCheck = remember(uiState.orgPlanStatus, existingStudent) {
+        if (existingStudent == null) viewModel.checkCanAddNewStudentsForPlan(1) else null
+    }
+    val canSaveStudent = existingStudent != null || (addLimitCheck?.allowed != false)
+
     GlassDialog(
         onDismissRequest = onDismiss,
         title = if (existingStudent == null) "Add Student to Register" else "Edit Student Register",
         confirmLabel = "Save Student",
+        confirmEnabled = canSaveStudent,
         confirmTestTag = "register_dialog_save_button",
         onConfirm = {
             val cleanName = name.trim()
@@ -272,6 +279,15 @@ internal fun StudentRegisterAddEditDialog(
         dismissLabel = "Cancel",
         onDismiss = onDismiss
     ) {
+        if (existingStudent == null && addLimitCheck != null && !addLimitCheck.allowed) {
+            StudentPlanLimitBlockedBanner(
+                limitCheck = addLimitCheck,
+                isOwner = uiState.isOwner,
+                isHindi = isHindi,
+                tagPrefix = "student_add_limit",
+                onUpgradeClick = onOpenSubscriptionScreen
+            )
+        }
         if (!errorMsg.isNullOrBlank()) {
             Text(
                 text = errorMsg!!,

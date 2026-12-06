@@ -61,6 +61,7 @@ import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -105,6 +106,8 @@ import com.example.domain.HomeScheduleType
 import com.example.domain.HomeShortcutId
 import com.example.domain.HomeStudentSearchResult
 import com.example.domain.HomeTodayKpiMetrics
+import com.example.domain.OrgPlanStatusSnapshot
+import com.example.domain.SchoolPlanState
 import com.example.domain.SyncStatus
 import com.example.ui.designsystem.AdaptiveLabel
 import com.example.ui.designsystem.AdaptiveTitleText
@@ -176,7 +179,10 @@ fun HomeTopBarCard(
     onSyncStatusClick: () -> Unit,
     onToggleHindiLabels: () -> Unit,
     onReopenSetupGuide: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    planStatus: OrgPlanStatusSnapshot? = null,
+    isOwner: Boolean = false,
+    onOpenSubscriptionScreen: () -> Unit = {}
 ) {
     val colors = AppTheme.colors
     val canSwitchSchools = switchableSchools.size > 1
@@ -355,6 +361,32 @@ fun HomeTopBarCard(
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .testTag("reopen_setup_guide_button")
+                )
+            }
+            if (isOwner && planStatus != null) {
+                val capLabel = planStatus.chipLimitLabel(isHindi)
+                val tierLabel = planStatus.currentPlan.displayName(isHindi)
+                val trialNote = if (planStatus.state == SchoolPlanState.TRIAL_7D && planStatus.trialDaysRemaining > 0) {
+                    if (isHindi) " • ${planStatus.trialDaysRemaining}दि" else " • ${planStatus.trialDaysRemaining}d"
+                } else ""
+                val chipTone = when {
+                    planStatus.isOverLimit -> colors.negativeAmount
+                    planStatus.isApproachingLimit -> colors.warningMoneyDue
+                    else -> MaterialTheme.colorScheme.primary
+                }
+                AdaptiveLabel(
+                    fullText = "$tierLabel • ${planStatus.activeChildCount}/$capLabel$trialNote",
+                    shortText = "${planStatus.activeChildCount}/$capLabel$trialNote",
+                    icon = if (planStatus.isOverLimit || planStatus.isApproachingLimit) {
+                        Icons.Default.WarningAmber
+                    } else {
+                        Icons.Default.WorkspacePremium
+                    },
+                    contentColor = chipTone,
+                    onClick = onOpenSubscriptionScreen,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("home_plan_chip")
                 )
             }
         }

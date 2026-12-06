@@ -393,7 +393,10 @@ fun DashboardScreen(
                             onSelectSchool = onSelectSchool,
                             onSyncStatusClick = onSyncStatusClick,
                             onToggleHindiLabels = onToggleHindiLabels,
-                            onReopenSetupGuide = onReopenFirstTimeGuide
+                            onReopenSetupGuide = onReopenFirstTimeGuide,
+                            planStatus = uiState.orgPlanStatus,
+                            isOwner = uiState.isOwner,
+                            onOpenSubscriptionScreen = onOpenSubscriptionScreen
                         )
                     }
 
@@ -429,6 +432,20 @@ fun DashboardScreen(
                                 isHindi = isHindi,
                                 onOpenSubscriptionScreen = onOpenSubscriptionScreen,
                                 onDismiss = onDismissLapsedSubscriptionNotice
+                            )
+                        }
+                    }
+
+                    // N7: Owner-only student limit approaching (90%+) or over-limit alert banner
+                    if (snapshot.roleMode == HomeRoleMode.OWNER_ADMIN &&
+                        uiState.isOwner &&
+                        (uiState.orgPlanStatus.shouldShowHomeApproachingBanner || uiState.orgPlanStatus.shouldShowHomeOverLimitBanner)
+                    ) {
+                        item(key = "home_plan_limit_banner") {
+                            HomePlanLimitBanner(
+                                planStatus = uiState.orgPlanStatus,
+                                isHindi = isHindi,
+                                onUpgradeClick = onOpenSubscriptionScreen
                             )
                         }
                     }

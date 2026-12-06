@@ -593,7 +593,8 @@ internal fun SettingsDataBackupAccountGroupContent(
         effectiveSubscription = adsUiState.effectiveSubscription,
         isOwner = uiState.isOwner,
         isHindi = isHindi,
-        onOpenSubscriptionScreen = onOpenSubscriptionScreen
+        onOpenSubscriptionScreen = onOpenSubscriptionScreen,
+        planStatus = uiState.orgPlanStatus
     )
 
     if (adsUiState.rewardedOfferStatus.visible) {

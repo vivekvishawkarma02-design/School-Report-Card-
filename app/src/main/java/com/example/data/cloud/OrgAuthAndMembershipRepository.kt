@@ -8,13 +8,18 @@ import com.example.domain.OrgRole
 import com.example.domain.OrgSubscription
 import com.example.domain.OrgSubscriptionStatus
 import com.example.domain.BillingConstants
+import com.example.domain.OrgPlanDocument
 import com.example.domain.RemoteAdsConfig
 import com.example.domain.RewardedAdFreeState
+import com.example.domain.SchoolPlanCatalog
+import com.example.domain.SchoolPlanState
+import com.example.domain.SchoolPlanTier
 import com.example.util.OperationType
 import com.example.util.handleFirestoreError
 import com.example.util.wrapFirestoreOperationError
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.AggregateSource
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -826,11 +831,148 @@ internal class OrgAuthAndMembershipRepository(
                         timetableViewBannerEnabled = snap.getBoolean("timetableViewBannerEnabled") ?: true,
                         pdfCloseInterstitialEnabled = snap.getBoolean("pdfCloseInterstitialEnabled") ?: true,
                         rewardedAdFreeEnabled = snap.getBoolean("rewardedAdFreeEnabled") ?: true,
-                        requireServerVerifiedRewards = snap.getBoolean("requireServerVerifiedRewards") ?: false
+                        requireServerVerifiedRewards = snap.getBoolean("requireServerVerifiedRewards") ?: false,
+                        planTrialDays = (snap.getLong("planTrialDays")?.toInt() ?: SchoolPlanCatalog.DEFAULT_TRIAL_DAYS).coerceIn(0, 365),
+                        aseemInternalCap = (snap.getLong("aseemInternalCap")?.toInt() ?: SchoolPlanCatalog.DEFAULT_ASEEM_INTERNAL_CAP).coerceIn(1_001, 100_000)
                     )
                 }
             }
             .catch { emit(RemoteAdsConfig()) }
+
+    suspend fun fetchOrgPlanDocument(orgId: String): Result<OrgPlanDocument?> {
+        if (auth.currentUser == null || orgId.isBlank()) {
+            return Result.success(null)
+        }
+        val path = "organisations/$orgId/${SchoolPlanCatalog.PLAN_DOC_COLLECTION}/${SchoolPlanCatalog.PLAN_DOC_ID}"
+        return try {
+            val snap = db.collection("organisations").document(orgId)
+                .collection(SchoolPlanCatalog.PLAN_DOC_COLLECTION)
+                .document(SchoolPlanCatalog.PLAN_DOC_ID)
+                .get()
+                .await()
+            ReadMeter.recordOneShotGet("organisations/$orgId/${SchoolPlanCatalog.PLAN_DOC_COLLECTION}", if (snap.exists()) 1 else 0)
+            if (!snap.exists()) {
+                Result.success(null)
+            } else {
+                val rawOverrides = snap.get("limitOverrides") as? Map<*, *>
+                val parsedOverrides = buildMap<String, Int> {
+                    rawOverrides?.forEach { (k, v) ->
+                        val key = (k as? String)?.trim().orEmpty()
+                        val value = (v as? Number)?.toInt() ?: 0
+                        if (key.isNotEmpty() && value > 0) put(key, value)
+                    }
+                }
+                val doc = OrgPlanDocument(
+                    planId = snap.getString("planId").orEmpty().ifBlank { SchoolPlanTier.AARAMBH.id },
+                    state = SchoolPlanState.fromWire(snap.getString("state")) ?: SchoolPlanState.FREE,
+                    activeChildCount = (snap.getLong("activeChildCount")?.toInt() ?: 0).coerceAtLeast(0),
+                    countedAtMs = (snap.getLong("countedAtMs") ?: 0L).coerceAtLeast(0L),
+                    trialEndsAtMs = (snap.getLong("trialEndsAtMs") ?: 0L).coerceAtLeast(0L),
+                    expiresAtMs = snap.getLong("expiresAtMs")?.takeIf { it > 0L },
+                    limitOverrides = parsedOverrides,
+                    updatedAtMs = snap.getTimestamp("updatedAt")?.toDate()?.time ?: 0L
+                )
+                Result.success(doc)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun syncOrgPlanCacheOrInitialize(
+        orgId: String,
+        activeChildCount: Int,
+        countedAtMs: Long,
+        trialEndsAtMs: Long,
+        initialState: SchoolPlanState
+    ): Result<Unit> {
+        if (auth.currentUser == null || orgId.isBlank()) {
+            return Result.failure(IllegalStateException("Not signed in"))
+        }
+        if (!isOnlineProvider()) {
+            return Result.success(Unit)
+        }
+        val path = "organisations/$orgId/${SchoolPlanCatalog.PLAN_DOC_COLLECTION}/${SchoolPlanCatalog.PLAN_DOC_ID}"
+        return try {
+            val docRef = db.collection("organisations").document(orgId)
+                .collection(SchoolPlanCatalog.PLAN_DOC_COLLECTION)
+                .document(SchoolPlanCatalog.PLAN_DOC_ID)
+            val snap = docRef.get().await()
+            ReadMeter.recordOneShotGet("organisations/$orgId/${SchoolPlanCatalog.PLAN_DOC_COLLECTION}", if (snap.exists()) 1 else 0)
+            val safeCount = activeChildCount.coerceIn(0, 500_000).toLong()
+            val safeCountedAt = countedAtMs.coerceAtLeast(0L)
+            if (!snap.exists()) {
+                val allowedInitState = if (initialState == SchoolPlanState.TRIAL_7D) {
+                    SchoolPlanState.TRIAL_7D.wireValue
+                } else {
+                    SchoolPlanState.FREE.wireValue
+                }
+                val payload = mapOf(
+                    "planId" to SchoolPlanTier.AARAMBH.id,
+                    "state" to allowedInitState,
+                    "activeChildCount" to safeCount,
+                    "countedAtMs" to safeCountedAt,
+                    "trialEndsAtMs" to trialEndsAtMs.coerceAtLeast(0L),
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                docRef.set(payload).await()
+                logAuditNonBlocking(
+                    orgId = orgId,
+                    action = "SCHOOL_PLAN_INITIALIZED",
+                    targetType = "schoolPlan",
+                    targetId = SchoolPlanCatalog.PLAN_DOC_ID,
+                    summary = "Initialised school plan state ($allowedInitState) with $safeCount active child(ren)"
+                )
+            } else {
+                docRef.update(
+                    mapOf(
+                        "activeChildCount" to safeCount,
+                        "countedAtMs" to safeCountedAt,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun countActiveStudentsForSchoolCountAggregate(
+        orgId: String,
+        schoolDocId: String,
+        session: String
+    ): Result<Int> {
+        if (auth.currentUser == null || orgId.isBlank() || schoolDocId.isBlank()) {
+            return Result.failure(IllegalStateException("Missing parameters"))
+        }
+        val path = "organisations/$orgId/schools/$schoolDocId/students"
+        return try {
+            val baseCol = db.collection("organisations").document(orgId)
+                .collection("schools").document(schoolDocId)
+                .collection("students")
+            val query = if (session.isNotBlank()) {
+                baseCol.whereEqualTo("session", session.trim()).whereEqualTo("status", "ACTIVE")
+            } else {
+                baseCol.whereEqualTo("status", "ACTIVE")
+            }
+            val aggregate = query.count().get(AggregateSource.SERVER).await()
+            ReadMeter.recordOneShotGet("$path#count", 1)
+            Result.success(aggregate.count.toInt().coerceAtLeast(0))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, path)
+            Result.failure(e)
+        }
+    }
 
     suspend fun verifyPlaySubscriptionWithServer(
         orgId: String,

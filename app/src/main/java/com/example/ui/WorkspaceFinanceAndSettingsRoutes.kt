@@ -154,7 +154,18 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
             onRestorePurchase = viewModel::restoreOwnerPurchases,
             onOpenPrivacyAndTerms = { onOpenLegalDoc(LegalDocType.PRIVACY_POLICY) },
             onToggleLanguage = viewModel::toggleHindiLabels,
-            onBack = { navController.popBackStack() }
+            onBack = { navController.popBackStack() },
+            planStatus = uiState.orgPlanStatus,
+            isRefreshingChildCount = uiState.isRefreshingPlanCount,
+            onRefreshChildCount = {
+                viewModel.refreshSchoolPlanAndActiveCount(
+                    forceRemoteCount = true,
+                    notifyFeedback = true
+                )
+            },
+            onSelectSetCPlan = { tier, cycle ->
+                viewModel.onSelectSetCPlanAction(tier, cycle)
+            }
         )
     }
 
@@ -327,6 +338,9 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
                     navState.enquiryOpenSettingsJump = false
                     navState.enquiryOpenAddJump = false
                 },
+                onOpenSubscriptionScreen = {
+                    navState.navigateSectionChild(AppRoutes.ROUTE_SCHOOL_SUBSCRIPTION, uiState)
+                },
                 onBack = { navController.popBackStack() }
             )
         } else {
@@ -435,6 +449,9 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
             BulkStudentImportScreen(
                 uiState = uiState,
                 viewModel = viewModel,
+                onOpenSubscriptionScreen = {
+                    navState.navigateSectionChild(AppRoutes.ROUTE_SCHOOL_SUBSCRIPTION, uiState)
+                },
                 onBack = { navController.popBackStack() }
             )
         } else {

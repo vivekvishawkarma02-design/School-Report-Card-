@@ -11,6 +11,7 @@ import com.example.domain.BulkImportExecutionReport
 import com.example.domain.BulkImportPreviewRow
 import com.example.domain.BulkStudentImportEngine
 import com.example.domain.CalendarHoliday
+import com.example.domain.ImportRowAction
 import com.example.domain.NewSessionDataGuardSummary
 import com.example.domain.OrgAccessEvaluator
 import com.example.domain.ParsedTabularFile
@@ -432,6 +433,21 @@ fun SchoolViewModel.commitBulkStudentImportRows(
         val err = SecurityException("Only the Owner can import students in bulk.")
         emitMessage(err.message!!)
         onResult(Result.failure(err))
+        return
+    }
+    val addCount = previewRows.count { it.action == ImportRowAction.ADD }
+    val updateCount = previewRows.count { it.action == ImportRowAction.UPDATE && updateMatchingEnabled }
+    val importEval = evaluateBulkImportForPlan(addRowsCount = addCount, updateRowsCount = updateCount)
+    if (!importEval.allowed) {
+        val isHi = state.phase10HindiLabels
+        val nextName = importEval.recommendedPlan.displayName(isHi)
+        val msg = if (isHi) {
+            "${importEval.rowsOverLimit} पंक्तियाँ वर्तमान प्लान सीमा (${importEval.activeCount}/${importEval.currentLimit}) से अधिक हैं। मौजूदा छात्रों का अपडेट चालू रहेगा; नए छात्र जोड़ने के लिए $nextName प्लान चुनें।"
+        } else {
+            "${importEval.rowsOverLimit} row(s) exceed current plan limit (${importEval.activeCount}/${importEval.currentLimit}). Existing student updates remain allowed; upgrade to $nextName to add new rows."
+        }
+        feedbackController.showError(msg)
+        onResult(Result.failure(IllegalStateException(msg)))
         return
     }
     val existingByDocId = state.allStudents
