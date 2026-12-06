@@ -808,6 +808,62 @@
         "convertedStudentAdmNo": { "type": "string" }
       },
       "required": ["schoolId", "session", "childName", "guardianName", "source", "enquiryDateIso", "nextFollowUpDateIso", "status", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "MarksheetCounter": {
+      "title": "MarksheetCounter",
+      "description": "Owner-only monotonic running sequence counter per school and session for atomic MS-{session}-{running} serial allocation.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "session": { "type": "string" },
+        "lastSequenceNo": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "session", "lastSequenceNo", "updatedAt"]
+    },
+    "MarksheetRegister": {
+      "title": "MarksheetRegister",
+      "description": "Owner-only immutable register of explicitly issued marksheets with frozen subject snapshots, marksHash drift detection, atomic serial numbering, cancellation reason, re-issue link chain, and reprint counter.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "session": { "type": "string" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "studentAdmNo": { "type": "string" },
+        "fatherName": { "type": "string" },
+        "motherName": { "type": "string" },
+        "className": { "type": "string" },
+        "section": { "type": "string" },
+        "rollNo": { "type": "integer" },
+        "examsCovered": { "type": "array" },
+        "examScopeKey": { "type": "string", "enum": ["UT1", "UT2", "HALF_YEARLY", "ANNUAL"] },
+        "templateLabel": { "type": "string" },
+        "subjectsSnapshot": { "type": "array" },
+        "marksHash": { "type": "string" },
+        "totalObtained": { "type": "number" },
+        "totalMax": { "type": "integer" },
+        "percentage": { "type": "number" },
+        "grade": { "type": "string" },
+        "resultStatus": { "type": "string" },
+        "serial": { "type": "string" },
+        "sequenceNo": { "type": "integer" },
+        "status": { "type": "string", "enum": ["ISSUED", "CANCELLED"] },
+        "issuedAtMs": { "type": "integer" },
+        "issuedByUid": { "type": "string" },
+        "issuedByName": { "type": "string" },
+        "cancelReason": { "type": "string" },
+        "cancelledAtMs": { "type": "integer" },
+        "cancelledByUid": { "type": "string" },
+        "cancelledByName": { "type": "string" },
+        "replacedBySerial": { "type": "string" },
+        "replacesSerial": { "type": "string" },
+        "reprintCount": { "type": "integer" },
+        "lastReprintedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "session", "studentId", "studentName", "studentAdmNo", "fatherName", "motherName", "className", "section", "rollNo", "examsCovered", "examScopeKey", "templateLabel", "subjectsSnapshot", "marksHash", "totalObtained", "totalMax", "percentage", "grade", "resultStatus", "serial", "sequenceNo", "status", "issuedAtMs", "issuedByUid", "issuedByName", "cancelReason", "cancelledAtMs", "cancelledByUid", "cancelledByName", "replacedBySerial", "replacesSerial", "reprintCount", "lastReprintedAtMs", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -1022,6 +1078,14 @@
     "/organisations/{orgId}/savedRoles/{roleId}": {
       "schema": { "$ref": "#/entities/SavedRole" },
       "description": "Reusable custom role templates (name + per-module permissions) created, edited, and deleted by Owners and Admins; readable by members with members:view."
+    },
+    "/organisations/{orgId}/marksheetCounters/{counterId}": {
+      "schema": { "$ref": "#/entities/MarksheetCounter" },
+      "description": "Owner-only monotonic running serial counter per (schoolId, session) for marksheet register transactions."
+    },
+    "/organisations/{orgId}/marksheetRegisters/{recordId}": {
+      "schema": { "$ref": "#/entities/MarksheetRegister" },
+      "description": "Owner-only issued marksheet register with frozen subject snapshots, cancellation reasons, replacement links, and reprint counters."
     }
   }
 }

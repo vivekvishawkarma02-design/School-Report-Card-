@@ -1135,6 +1135,44 @@ internal fun SchoolViewModel.startObservers() {
                 }
             }
     }
+
+    // 24. Task R2: Owner-only Marksheet Register (100% lazy: MARKSHEET_REGISTER, bounded page size 50)
+    viewModelScope.launch {
+        combine(
+            _observerRestartTick,
+            _ownMember.map { it?.toAccessProfile() }.distinctUntilChanged(),
+            moduleDemandRegistry.activeModules.map { ModuleKey.MARKSHEET_REGISTER in it }.distinctUntilChanged()
+        ) { tick, profile, demanded ->
+            MarksheetRegisterObserverKey(tick, profile, demanded)
+        }
+            .distinctUntilChanged()
+            .flatMapLatest { key ->
+                val profile = key.profile
+                if (profile == null || !com.example.domain.MarksheetRegisterAccessEvaluator.canViewRegister(profile)) {
+                    flowOf(com.example.data.cloud.CloudMarksheetRegisterSnapshot())
+                } else if (!key.demanded) {
+                    // Preserve last loaded marksheet register slice in memory; detach listener after grace period
+                    emptyFlow()
+                } else {
+                    marksheetRepo.observeMarksheetRegister(orgId, profile, currentUserId)
+                        .catch { e ->
+                            val cause = (e as? FirebaseFirestoreException) ?: (e.cause as? FirebaseFirestoreException)
+                            if (cause != null) {
+                                handleFirestoreError(cause, OperationType.LIST, "organisations/$orgId/marksheetRegisters")
+                                emit(com.example.data.cloud.CloudMarksheetRegisterSnapshot())
+                                return@catch
+                            }
+                            if (e is CancellationException) throw e
+                        }
+                }
+            }
+            .collect { snap ->
+                _marksheetRegisterSnapshot.value = snap
+                if (moduleDemandRegistry.isActive(ModuleKey.MARKSHEET_REGISTER)) {
+                    markModulesLoaded(ModuleKey.MARKSHEET_REGISTER)
+                }
+            }
+    }
 }
 
 private fun SchoolViewModel.evaluateLeaveSubConflicts(snap: CloudLeavesSubsSnapshot) {
@@ -1255,6 +1293,7 @@ private fun SchoolViewModel.handleAccessReducedAndWipeCache() {
         _phase18Snapshot.value = CloudDiaryBirthdaysSnapshot()
         _phase19Snapshot.value = CloudRemarksPtmGateSnapshot()
         _signaturesSnapshot.value = CloudSignaturesSnapshot()
+        _marksheetRegisterSnapshot.value = com.example.data.cloud.CloudMarksheetRegisterSnapshot()
         _observerRestartTick.value += 1
         isResettingCache = false
         emitMessage("Your access was updated by the Owner. Cached data for removed access has been cleared.")
@@ -1291,9 +1330,10 @@ fun SchoolViewModel.retrySync() {
     val retriedPhase18 = phase18Repo.retrySync()
     val retriedPhase19 = phase19Repo.retrySync()
     val retriedSigs = signatureRepo.retrySync()
+    val retriedMarksheet = marksheetRepo.retrySync()
     academicRepo.retrySync { msg ->
         emitMessage(
-            if (retriedPhase4 || retriedPhase5 || retriedPhase6 || retriedTeacherAtt || retriedStudentAtt || retriedPhase9 || retriedPhase10 || retriedPhase11 || retriedPhase12 || retriedPhase14 || retriedPhase18 || retriedPhase19 || retriedSigs) {
+            if (retriedPhase4 || retriedPhase5 || retriedPhase6 || retriedTeacherAtt || retriedStudentAtt || retriedPhase9 || retriedPhase10 || retriedPhase11 || retriedPhase12 || retriedPhase14 || retriedPhase18 || retriedPhase19 || retriedSigs || retriedMarksheet) {
                 "Retrying pending sync…"
             } else {
                 msg
@@ -1317,6 +1357,7 @@ fun SchoolViewModel.clearSyncError() {
     phase18Repo.clearSyncError()
     phase19Repo.clearSyncError()
     signatureRepo.clearSyncError()
+    marksheetRepo.clearSyncError()
 }
 
 private fun SchoolViewModel.handleListenerError(e: Throwable, sub: String) {
@@ -1391,5 +1432,11 @@ private data class SignatureObserverKey(
     val tick: Int,
     val profile: MemberAccessProfile?,
     val scope: com.example.domain.TeacherAccessScope?,
+    val demanded: Boolean
+)
+
+private data class MarksheetRegisterObserverKey(
+    val tick: Int,
+    val profile: MemberAccessProfile?,
     val demanded: Boolean
 )

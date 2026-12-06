@@ -56,7 +56,7 @@ const ALL_MODULES = [
   "classDiary", "studentRemarks", "gate",
 ];
 
-// All 63 org-level subcollections (besides schools and members) defined in firestore.rules
+// All 65 org-level subcollections (besides schools and members) defined in firestore.rules
 const ALL_ORG_SUBCOLLECTIONS = [
   "joinRequests",
   "inviteCodes",
@@ -121,6 +121,8 @@ const ALL_ORG_SUBCOLLECTIONS = [
   "visitorEntries",
   "schoolSignatures",
   "schoolSignaturePrintConfigs",
+  "marksheetRegisters",
+  "marksheetCounters",
 ];
 
 const SCHOOL_SUBCOLLECTIONS = [
@@ -222,7 +224,7 @@ async function seedFullOrgWithEveryCollection() {
       createdAt: ts, updatedAt: ts,
     });
 
-    // Seed one document in EVERY SINGLE ONE of the 63 org-level subcollections
+    // Seed one document in EVERY SINGLE ONE of the 65 org-level subcollections
     // Using realistic schoolId / className / section / status / etc. so any rule referencing existing().schoolId works
     for (const col of ALL_ORG_SUBCOLLECTIONS) {
       const docId = col === "periodStructures" || col === "timetableLayouts" || col === "schoolClassOrders" ||
@@ -312,7 +314,7 @@ test("DELETE-ORG-01: OWNER full deleteOrganisation removes EVERY collection (all
     await assertSucceeds(schoolDoc.ref.delete());
   }
 
-  // Step 3: Delete ALL 63 org-level subcollections (including schoolSignatures & schoolSignaturePrintConfigs)
+  // Step 3: Delete ALL 65 org-level subcollections (including schoolSignatures, schoolSignaturePrintConfigs, marksheetRegisters, marksheetCounters)
   for (const sub of ALL_ORG_SUBCOLLECTIONS) {
     await deleteCollectionInChunks(db, orgRef.collection(sub), sub);
   }
@@ -371,6 +373,8 @@ test("DELETE-ORG-02: Non-Owners (ADMIN, TEACHER, FEE_CLERK, VIEW_ONLY, NONE, PEN
     await assertFails(orgRef.collection("schoolSignatures").doc("doc_schoolSignatures_1").delete());
     await assertFails(orgRef.collection("schoolSignaturePrintConfigs").doc(SCHOOL_1).delete());
     await assertFails(orgRef.collection("feeReceipts").doc("doc_feeReceipts_1").delete());
+    await assertFails(orgRef.collection("marksheetRegisters").doc("doc_marksheetRegisters_1").delete());
+    await assertFails(orgRef.collection("marksheetCounters").doc("doc_marksheetCounters_1").delete());
     await assertFails(orgRef.collection("members").doc(OWNER_UID).delete());
   }
 });

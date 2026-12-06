@@ -416,7 +416,9 @@ class OrgCloudRepository(
             "gatePasses",
             "visitorEntries",
             "schoolSignatures",
-            "schoolSignaturePrintConfigs"
+            "schoolSignaturePrintConfigs",
+            "marksheetRegisters",
+            "marksheetCounters"
         )
 
         fun generateShortInviteCode(length: Int = 8): String =

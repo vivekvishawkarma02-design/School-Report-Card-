@@ -6,6 +6,8 @@ import com.example.data.cloud.CloudMarkEditLog
 import com.example.data.cloud.CollectionQueryLimits
 import com.example.domain.FeeAuditLogRecord
 import com.example.domain.FeeMessageSentLog
+import com.example.domain.MarksheetRegisterAccessEvaluator
+import com.example.domain.MarksheetRegisterRecord
 import com.example.domain.OrgAccessEvaluator
 import com.example.domain.StudentAttendanceEditLog
 import com.example.domain.StudentAttendanceSheet
@@ -43,7 +45,11 @@ internal data class PaginationAndHistoryState(
     val loadedStudentAttendanceFullSessions: Set<String> = emptySet(),
 
     val historicalTeacherAttendanceRecords: List<TeacherAttendanceRecord> = emptyList(),
-    val loadedTeacherAttendanceMonths: Set<String> = emptySet()
+    val loadedTeacherAttendanceMonths: Set<String> = emptySet(),
+
+    val pagedMarksheetRegisters: List<MarksheetRegisterRecord> = emptyList(),
+    val marksheetRegistersExhausted: Boolean = false,
+    val isLoadingMoreMarksheetRegisters: Boolean = false
 )
 
 fun SchoolViewModel.loadMoreAuditLogs() {
@@ -170,6 +176,31 @@ fun SchoolViewModel.loadMoreStudentAttendanceEditLogs() {
             .onFailure { err ->
                 _paginationAndHistory.value = _paginationAndHistory.value.copy(isLoadingMoreStudentAttendanceEditLogs = false)
                 emitMessage(friendlyFirestoreErrorMessage(err, "Unable to load older attendance edit logs."))
+            }
+    }
+}
+
+fun SchoolViewModel.loadMoreMarksheetRegisters() {
+    val current = _paginationAndHistory.value
+    if (current.isLoadingMoreMarksheetRegisters || current.marksheetRegistersExhausted) return
+    val profile = _ownMember.value?.toAccessProfile() ?: return
+    if (!MarksheetRegisterAccessEvaluator.canViewRegister(profile)) return
+
+    _paginationAndHistory.value = current.copy(isLoadingMoreMarksheetRegisters = true)
+    viewModelScope.launch {
+        marksheetRepo.fetchNextMarksheetRegisterPage(orgId, profile)
+            .onSuccess { page ->
+                val prev = _paginationAndHistory.value
+                val mergedPaged = (prev.pagedMarksheetRegisters + page.items).distinctBy { it.id }
+                _paginationAndHistory.value = prev.copy(
+                    pagedMarksheetRegisters = mergedPaged,
+                    marksheetRegistersExhausted = !page.hasMore,
+                    isLoadingMoreMarksheetRegisters = false
+                )
+            }
+            .onFailure { err ->
+                _paginationAndHistory.value = _paginationAndHistory.value.copy(isLoadingMoreMarksheetRegisters = false)
+                emitMessage(friendlyFirestoreErrorMessage(err, "Unable to load older marksheet records."))
             }
     }
 }
@@ -336,4 +367,5 @@ internal fun SchoolViewModel.resetPaginationAndHistoryCache() {
     academicRepo.resetMarkEditLogsPagination(orgId)
     studentAttendanceRepo.resetEditLogPagination(orgId)
     phase9Repo.resetFeePagination(orgId)
+    marksheetRepo.resetPagination(orgId)
 }

@@ -93,6 +93,8 @@ internal class WorkspaceNavState(
     var feeRegisterJumpStudentId by mutableStateOf<String?>(null)
     var feeRegisterJumpStudentLabel by mutableStateOf<String?>(null)
     var feeRegisterJumpSearchQuery by mutableStateOf<String?>(null)
+    var marksheetRegisterJumpStudentId by mutableStateOf<String?>(null)
+    var marksheetRegisterJumpStudentLabel by mutableStateOf<String?>(null)
 
     private val liveCurrentRoute: String
         get() = navController.currentBackStackEntry?.destination?.route ?: AppRoutes.ROUTE_DASHBOARD
@@ -168,6 +170,10 @@ internal class WorkspaceNavState(
                 feeRegisterJumpStudentId = null
                 feeRegisterJumpStudentLabel = null
                 feeRegisterJumpSearchQuery = null
+            }
+            AppRoutes.ROUTE_MARKSHEET_REGISTER -> {
+                marksheetRegisterJumpStudentId = null
+                marksheetRegisterJumpStudentLabel = null
             }
         }
     }

@@ -611,7 +611,7 @@ service cloud.firestore {
           'substitution', 'timetableUndo', 'teacherAttendance', 'teacherScope', 'schoolCalendar',
           'studentAttendance', 'feeStructure', 'feeOverride', 'feeReceipt', 'feeNotice',
           'sessionTransition', 'promotion', 'bulkImport', 'backupExport',
-          'schoolSignature', 'schoolSignaturePrintConfig', 'savedRole',
+          'schoolSignature', 'schoolSignaturePrintConfig', 'savedRole', 'marksheetRegister',
           'transportBatch', 'class', 'section', 'subject', 'examSchedule', 'examSeating',
           'stockTransaction', 'transportRoute', 'transportVehicleDocument', 'transportSettings',
           'classDiary', 'studentRemark', 'parentMeeting', 'studentAuthorizedPickup', 'gatePass'
@@ -871,6 +871,53 @@ service cloud.firestore {
         data.status == 'ISSUED' && data.issuedByUid == request.auth.uid && strR(data.issuedByName, 1, 120) && int0(data.issuedAtMs) &&
         isZeroCancel(data) && data.cancelReason == '' &&
         strM(data.reissuedFromCertId, 128) && strM(data.reissuedFromCertNumber, 60) && hasTs(data);
+    }
+
+    function isValidMarksheetCounter(data) {
+      return hasKeysExact(data, ['schoolId', 'session', 'lastSequenceNo', 'updatedAt']) &&
+        isSchSes(data) && data.lastSequenceNo is int && data.lastSequenceNo >= 1 && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMarksheetRegisterCreate(data) {
+      return hasKeysExact(data, [
+          'schoolId', 'session', 'studentId', 'studentName', 'studentAdmNo', 'fatherName', 'motherName',
+          'className', 'section', 'rollNo', 'examsCovered', 'examScopeKey', 'templateLabel',
+          'subjectsSnapshot', 'marksHash', 'totalObtained', 'totalMax', 'percentage', 'grade', 'resultStatus',
+          'serial', 'sequenceNo', 'status', 'issuedAtMs', 'issuedByUid', 'issuedByName',
+          'cancelReason', 'cancelledAtMs', 'cancelledByUid', 'cancelledByName',
+          'replacedBySerial', 'replacesSerial', 'reprintCount', 'lastReprintedAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        isSchSes(data) && isValidId(data.studentId) && strR(data.studentName, 1, 120) &&
+        strM(data.studentAdmNo, 60) && strM(data.fatherName, 120) && strM(data.motherName, 120) &&
+        isClsSec(data, 10) && intR(data.rollNo, 1, 9999) &&
+        isValidStringList(data.examsCovered, 8) && data.examsCovered.size() >= 1 &&
+        data.examScopeKey in ['UT1', 'UT2', 'HALF_YEARLY', 'ANNUAL'] && strM(data.templateLabel, 100) &&
+        listM(data.subjectsSnapshot, 40) && strR(data.marksHash, 1, 128) &&
+        data.totalObtained is number && data.totalObtained >= 0 && int0(data.totalMax) &&
+        data.percentage is number && data.percentage >= 0 && data.percentage <= 100 &&
+        strR(data.grade, 1, 16) && strR(data.resultStatus, 1, 24) &&
+        strR(data.serial, 5, 60) && data.sequenceNo is int && data.sequenceNo >= 1 &&
+        data.status == 'ISSUED' && int0(data.issuedAtMs) &&
+        data.issuedByUid == request.auth.uid && strR(data.issuedByName, 1, 120) &&
+        isZeroCancel(data) && data.cancelReason == '' &&
+        data.replacedBySerial == '' && strM(data.replacesSerial, 60) &&
+        data.reprintCount == 0 && data.lastReprintedAtMs == 0 && hasTs(data);
+    }
+
+    function isValidMarksheetRegisterUpdate(inc, ex) {
+      return isValidIssuedCancel(inc, ex) || (
+        ex.replacedBySerial == '' && strR(inc.replacedBySerial, 5, 60) && isValidTimestamp(inc.updatedAt) && (
+          (ex.status == 'ISSUED' && inc.status == 'CANCELLED' &&
+            inc.cancelledByUid == request.auth.uid && strR(inc.cancelledByName, 1, 120) &&
+            inc.cancelledAtMs is int && inc.cancelledAtMs > 0 && strR(inc.cancelReason, 1, 300) &&
+            diffOnly(['status', 'cancelledAtMs', 'cancelledByUid', 'cancelledByName', 'cancelReason', 'replacedBySerial', 'updatedAt'])) ||
+          (ex.status == 'CANCELLED' && diffOnly(['replacedBySerial', 'updatedAt']))
+        )
+      ) || (
+        inc.reprintCount is int && inc.reprintCount == ex.reprintCount + 1 &&
+        inc.lastReprintedAtMs is int && inc.lastReprintedAtMs >= ex.lastReprintedAtMs &&
+        isValidTimestamp(inc.updatedAt) && diffOnly(['reprintCount', 'lastReprintedAtMs', 'updatedAt'])
+      );
     }
 
     function cashBookApprovalLimit(orgId, schoolId) {
@@ -2279,6 +2326,25 @@ service cloud.firestore {
         allow get: if isSignedIn() && canReadSignaturesForSchool(orgId, schoolId);
         allow list: if isSignedIn() && canReadSignaturesForSchool(orgId, resource.data.schoolId);
         allow create, update: if okId(schoolId) && isOrgOwner(orgId) && isValidSignaturePrintConfig(incoming(), schoolId);
+        allow delete: if isOrgTeardown(orgId);
+      }
+
+      // TASK R2: OWNER-ONLY MARKSHEET REGISTER & ATOMIC COUNTERS
+      match /marksheetCounters/{counterId} {
+        allow get, list: if isSignedIn() && isOrgOwner(orgId);
+        allow create, update: if okId(counterId) && isOrgOwner(orgId) && isValidMarksheetCounter(incoming()) && (
+          resource == null ||
+          (incoming().schoolId == existing().schoolId &&
+           incoming().session == existing().session &&
+           incoming().lastSequenceNo > existing().lastSequenceNo)
+        );
+        allow delete: if isOrgTeardown(orgId);
+      }
+
+      match /marksheetRegisters/{recordId} {
+        allow get, list: if isSignedIn() && isOrgOwner(orgId);
+        allow create: if okId(recordId) && isOrgOwner(orgId) && isValidMarksheetRegisterCreate(incoming());
+        allow update: if okId(recordId) && isOrgOwner(orgId) && isValidMarksheetRegisterUpdate(incoming(), existing());
         allow delete: if isOrgTeardown(orgId);
       }
     }

@@ -775,6 +775,11 @@ class VisualPolishN6CRobolectricTest {
                 viewModel = viewModel,
                 onBack = {}
             )
+            AppRoutes.ROUTE_MARKSHEET_REGISTER -> MarksheetRegisterScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onBack = {}
+            )
             AppRoutes.ROUTE_STUDENT_PROFILE -> UnifiedStudentProfileScreen(
                 studentId = uiState.allStudents.first().id,
                 uiState = uiState,

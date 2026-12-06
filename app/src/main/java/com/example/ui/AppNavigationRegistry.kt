@@ -516,6 +516,25 @@ object AppNavigationRegistry {
             canAccess = { it.canView(AppModule.REPORTS) }
         ),
         RouteInfo(
+            route = AppRoutes.ROUTE_MARKSHEET_REGISTER,
+            parentSection = NavSection.ACADEMICS,
+            isTopLevelDestination = false,
+            titleEn = "Marksheet Register",
+            titleHi = "मार्कशीट रजिस्टर",
+            controllingModule = AppModule.REPORTS,
+            needsSchool = true,
+            group = SectionCardGroup.ACADEMICS_REPORTS,
+            sortOrder = 55,
+            icon = Icons.Default.Verified,
+            testTag = "section_card_marksheet_register",
+            viewOnlyDescriptionEn = "Issued marksheet serials, snapshots, cancel & re-issue",
+            editDescriptionEn = "Issued marksheet serials, snapshots, cancel & re-issue",
+            viewOnlyDescriptionHi = "जारी मार्कशीट सीरियल, स्नैपशॉट, रद्द व दोबारा जारी",
+            editDescriptionHi = "जारी मार्कशीट सीरियल, स्नैपशॉट, रद्द व दोबारा जारी",
+            canEditResolver = { it.canAccessMarksheetRegister },
+            canAccess = { it.canAccessMarksheetRegister }
+        ),
+        RouteInfo(
             route = AppRoutes.ROUTE_RESULT_ANALYSIS,
             parentSection = NavSection.ACADEMICS,
             isTopLevelDestination = false,

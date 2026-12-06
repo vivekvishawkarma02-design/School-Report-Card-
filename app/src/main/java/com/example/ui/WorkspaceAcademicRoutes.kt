@@ -62,9 +62,44 @@ internal fun NavGraphBuilder.addWorkspaceAcademicAndStudentRoutes(
         val uiState = uiStateState.value
         if (AppNavigationRegistry.canAccessRoute(AppRoutes.ROUTE_REPORTS, uiState)) {
             RequireModuleDemand(viewModel, ModuleKey.SIGNATURE, ModuleKey.CO_SCHOLASTIC_TERM)
+            if (uiState.canAccessMarksheetRegister) {
+                RequireModuleDemand(viewModel, ModuleKey.MARKSHEET_REGISTER)
+            }
             ReportsScreen(
                 uiState = uiState,
                 viewModel = viewModel,
+                onOpenMarksheetRegister = if (uiState.canAccessMarksheetRegister) { stuDocId, stuLabel ->
+                    navState.marksheetRegisterJumpStudentId = stuDocId
+                    navState.marksheetRegisterJumpStudentLabel = stuLabel
+                    navController.navigate(AppRoutes.ROUTE_MARKSHEET_REGISTER) { launchSingleTop = true }
+                } else null,
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_MARKSHEET_REGISTER) {
+        val uiState = uiStateState.value
+        if (AppNavigationRegistry.canAccessRoute(AppRoutes.ROUTE_MARKSHEET_REGISTER, uiState)) {
+            RequireModuleDemand(
+                viewModel,
+                ModuleKey.MARKSHEET_REGISTER,
+                ModuleKey.SIGNATURE,
+                ModuleKey.DELETED_USERS
+            )
+            MarksheetRegisterScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                initialStudentIdFilter = navState.marksheetRegisterJumpStudentId,
+                initialStudentLabel = navState.marksheetRegisterJumpStudentLabel,
+                onInitialFilterConsumed = {
+                    navState.marksheetRegisterJumpStudentId = null
+                    navState.marksheetRegisterJumpStudentLabel = null
+                },
                 onBack = { navController.popBackStack() }
             )
         } else {
@@ -385,6 +420,9 @@ internal fun NavGraphBuilder.addWorkspaceAcademicAndStudentRoutes(
                 ModuleKey.CO_SCHOLASTIC_TERM,
                 ModuleKey.DELETED_USERS
             )
+            if (uiState.canAccessMarksheetRegister) {
+                RequireModuleDemand(viewModel, ModuleKey.MARKSHEET_REGISTER)
+            }
             UnifiedStudentProfileScreen(
                 studentId = effectiveStudentId,
                 uiState = uiState,
@@ -469,6 +507,14 @@ internal fun NavGraphBuilder.addWorkspaceAcademicAndStudentRoutes(
                         navState.feeRegisterJumpStudentLabel = "${student.name} (${student.className})"
                         navState.feeRegisterJumpSearchQuery = null
                         navController.navigate(AppRoutes.ROUTE_FEE_REGISTER) { launchSingleTop = true }
+                    }
+                },
+                onOpenMarksheetRegisterForStudent = { student ->
+                    if (uiState.canAccessMarksheetRegister) {
+                        val docKey = uiState.studentDocIdFor(student.id).ifBlank { student.id.toString() }
+                        navState.marksheetRegisterJumpStudentId = docKey
+                        navState.marksheetRegisterJumpStudentLabel = "${student.name} (${student.className})"
+                        navController.navigate(AppRoutes.ROUTE_MARKSHEET_REGISTER) { launchSingleTop = true }
                     }
                 }
             )

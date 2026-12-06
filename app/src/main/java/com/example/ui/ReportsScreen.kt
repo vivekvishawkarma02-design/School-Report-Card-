@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -55,12 +56,15 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.domain.ClassReportReadinessResult
 import com.example.domain.LeaveSubDateUtils
+import com.example.domain.ReportCalculations
 import com.example.domain.ReportType
 import com.example.domain.SignatureDocumentType
 import com.example.domain.SlipLayoutMode
@@ -90,6 +94,7 @@ private enum class PendingBatchAction {
 fun ReportsScreen(
     uiState: SchoolUiState,
     viewModel: SchoolViewModel,
+    onOpenMarksheetRegister: ((String?, String?) -> Unit)? = null,
     onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -100,6 +105,7 @@ fun ReportsScreen(
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
     val radii = AppTheme.radii
+    val isHindi = uiState.phase10HindiLabels
     val pdfState by viewModel.pdfState.collectAsStateWithLifecycle()
     val adsUiState by viewModel.adsUiState.collectAsStateWithLifecycle()
     val reportPrintSignaturesOverride by viewModel.reportPrintSignaturesOverride.collectAsStateWithLifecycle()
@@ -109,6 +115,7 @@ fun ReportsScreen(
     var slipLayoutMode by remember { mutableStateOf(SlipLayoutMode.TWO_PER_PAGE) }
     var currentPageIndex by remember { mutableIntStateOf(0) }
     var readinessWarningDialog by remember { mutableStateOf<Pair<ClassReportReadinessResult, PendingBatchAction>?>(null) }
+    var showIssueMarksheetConfirm by remember { mutableStateOf(false) }
 
     val resolvedReportSignatures = remember(
         uiState.activeSchoolDocId,
@@ -178,7 +185,27 @@ fun ReportsScreen(
                 subtitle = "${activeSchool.name} • Class ${activeClassName.ifBlank { "—" }}-${uiState.filter.section}",
                 onNavigationClick = onBack,
                 backTestTag = "reports_back_button",
-                applyStatusBarInsets = false
+                applyStatusBarInsets = false,
+                actions = {
+                    if (uiState.canAccessMarksheetRegister && onOpenMarksheetRegister != null) {
+                        IconButton(
+                            onClick = { onOpenMarksheetRegister(null, null) },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("reports_topbar_marksheet_register_btn")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Verified,
+                                contentDescription = p10Label(
+                                    isHindi,
+                                    stringResource(R.string.marksheet_register_title),
+                                    stringResource(R.string.marksheet_register_title_en)
+                                ),
+                                tint = colors.primaryAccent
+                            )
+                        }
+                    }
+                }
             )
 
             LazyColumn(
@@ -487,6 +514,128 @@ fun ReportsScreen(
                     }
                 }
 
+                if (uiState.canAccessMarksheetRegister && !batchWholeClass && selectedStudent != null) {
+                    item(key = "marksheet_issue_register_card") {
+                        val driftedIds = remember(
+                            uiState.marksheetRegisters,
+                            uiState.allStudents,
+                            uiState.allMarks,
+                            uiState.schoolClasses,
+                            uiState.subjects,
+                            uiState.studentDocIdByLongId
+                        ) {
+                            uiState.driftedMarksheetRecordIds()
+                        }
+                        val latestIssued = remember(
+                            uiState.marksheetRegisters,
+                            selectedStudent,
+                            selectedReportType,
+                            uiState.studentDocIdByLongId
+                        ) {
+                            uiState.latestIssuedMarksheetForStudent(selectedStudent, selectedReportType)
+                        }
+                        val isLatestDrifted = latestIssued != null && latestIssued.isIssued && latestIssued.id in driftedIds
+
+                        GlassCard(
+                            intensity = GlassIntensity.Regular,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("reports_marksheet_issue_card")
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    text = p10Label(
+                                        isHindi,
+                                        "आधिकारिक मार्कशीट जारी व रजिस्टर",
+                                        "Official Marksheet Issue & Register"
+                                    ),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = colors.primaryAccent
+                                )
+                                Text(
+                                    text = p10Label(
+                                        isHindi,
+                                        "PDF पूर्वावलोकन से मार्कशीट जारी नहीं होती। सीरियल नंबर व स्थायी स्नैपशॉट दर्ज करने के लिए 'मार्कशीट जारी करें' दबाएँ।",
+                                        "Previewing a PDF does not issue a marksheet. Tap 'Issue marksheet' to allocate an MS-... serial and freeze a snapshot."
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.textSecondary
+                                )
+
+                                if (latestIssued != null) {
+                                    Text(
+                                        text = p10Label(
+                                            isHindi,
+                                            "नवीनतम: ${latestIssued.serial} (${if (latestIssued.isCancelled) "रद्द" else "जारी"}) • ${ReportCalculations.formatPercent(latestIssued.percentage)}%",
+                                            "Latest: ${latestIssued.serial} (${latestIssued.status.labelEn}) • ${ReportCalculations.formatPercent(latestIssued.percentage)}%"
+                                        ),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (latestIssued.isCancelled) colors.negativeAmount else colors.positiveAmount
+                                    )
+                                }
+
+                                if (isLatestDrifted) {
+                                    GlassSurface(
+                                        shape = RoundedCornerShape(radii.sm),
+                                        intensity = GlassIntensity.Subtle,
+                                        tintOverride = colors.warningMoneyDue.copy(alpha = 0.14f),
+                                        borderOverride = BorderStroke(1.dp, colors.warningMoneyDue.copy(alpha = 0.5f)),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("reports_marksheet_drift_warning")
+                                    ) {
+                                        Text(
+                                            text = p10Label(
+                                                isHindi,
+                                                stringResource(R.string.marksheet_marks_changed_badge),
+                                                stringResource(R.string.marksheet_marks_changed_badge_en)
+                                            ),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = colors.warningMoneyDue,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                        )
+                                    }
+                                }
+
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    GlassButton(
+                                        text = p10Label(
+                                            isHindi,
+                                            stringResource(R.string.marksheet_issue_action),
+                                            stringResource(R.string.marksheet_issue_action_en)
+                                        ),
+                                        onClick = { showIssueMarksheetConfirm = true },
+                                        leadingIcon = Icons.Default.Verified,
+                                        variant = GlassButtonVariant.Primary,
+                                        modifier = Modifier.testTag("reports_issue_marksheet_btn")
+                                    )
+                                    if (onOpenMarksheetRegister != null) {
+                                        GlassButton(
+                                            text = p10Label(
+                                                isHindi,
+                                                stringResource(R.string.marksheet_register_title),
+                                                stringResource(R.string.marksheet_register_title_en)
+                                            ),
+                                            onClick = {
+                                                val docKey = uiState.studentDocIdFor(selectedStudent.id).ifBlank { selectedStudent.id.toString() }
+                                                onOpenMarksheetRegister(docKey, "${selectedStudent.name} (${selectedStudent.className})")
+                                            },
+                                            leadingIcon = Icons.Default.Description,
+                                            variant = GlassButtonVariant.Secondary,
+                                            modifier = Modifier.testTag("reports_open_marksheet_register_btn")
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 val generatedFile = pdfState.generatedFile
                 if (generatedFile != null && pdfState.previewPages.isNotEmpty()) {
                     item {
@@ -730,6 +879,42 @@ fun ReportsScreen(
                 }
                 HorizontalDivider(color = colors.solidBorder)
             }
+        }
+    }
+
+    if (showIssueMarksheetConfirm && selectedStudent != null && uiState.canAccessMarksheetRegister) {
+        GlassDialog(
+            onDismissRequest = { showIssueMarksheetConfirm = false },
+            title = p10Label(
+                isHindi,
+                stringResource(R.string.marksheet_issue_confirm_title),
+                stringResource(R.string.marksheet_issue_confirm_title_en)
+            ),
+            subtitle = "${selectedStudent.name} • ${selectedReportType.label} (${uiState.filter.session})",
+            icon = Icons.Default.Verified,
+            confirmLabel = p10Label(
+                isHindi,
+                stringResource(R.string.marksheet_issue_action),
+                stringResource(R.string.marksheet_issue_action_en)
+            ),
+            onConfirm = {
+                showIssueMarksheetConfirm = false
+                viewModel.issueMarksheetForStudent(selectedStudent, selectedReportType)
+            },
+            dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
+            onDismiss = { showIssueMarksheetConfirm = false },
+            confirmTestTag = "reports_issue_marksheet_confirm_btn",
+            dismissTestTag = "reports_issue_marksheet_cancel_btn"
+        ) {
+            Text(
+                text = p10Label(
+                    isHindi,
+                    stringResource(R.string.marksheet_issue_confirm_body),
+                    stringResource(R.string.marksheet_issue_confirm_body_en)
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary
+            )
         }
     }
 }

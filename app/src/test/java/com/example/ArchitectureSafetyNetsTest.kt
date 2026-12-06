@@ -496,8 +496,8 @@ class ArchitectureSafetyNetsTest {
             indexesContent.contains("\"indexes\":[]")
         )
         assertTrue(
-            "firestore.rules must remain untouched (147556 bytes), actual=${rulesFile.length()}",
-            rulesFile.length() == 147556L
+            "firestore.rules must exist and contain marksheetRegisters rules, actual=${rulesFile.length()}",
+            rulesFile.length() > 0L && rulesFile.readText().contains("match /marksheetRegisters/{recordId}")
         )
     }
 

@@ -54,6 +54,8 @@ import com.example.domain.HomeDailyWorkEngine
 import com.example.domain.HomeDailyWorkSnapshot
 import com.example.domain.MarkComponent
 import com.example.domain.MarkConflictNotice
+import com.example.domain.MarksheetRegisterAccessEvaluator
+import com.example.domain.MarksheetRegisterRecord
 import com.example.domain.MemberAccessProfile
 import com.example.domain.OrgAccessEvaluator
 import com.example.domain.OrgRole
@@ -335,7 +337,11 @@ data class SchoolUiState(
     val hasMoreMarkEditLogs: Boolean = false,
     val isLoadingMoreMarkEditLogs: Boolean = false,
     val hasMoreStudentAttendanceEditLogs: Boolean = false,
-    val isLoadingMoreStudentAttendanceEditLogs: Boolean = false
+    val isLoadingMoreStudentAttendanceEditLogs: Boolean = false,
+    // Task R2: Owner-only Marksheet Register (lazy + bounded page size 50)
+    val marksheetRegisters: List<MarksheetRegisterRecord> = emptyList(),
+    val hasMoreMarksheetRegisters: Boolean = false,
+    val isLoadingMoreMarksheetRegisters: Boolean = false
 ) {
     val canViewFees: Boolean
         get() = activeOrg == null || FeeAccessEvaluator.canViewFees(accessProfile)
@@ -873,6 +879,13 @@ data class SchoolUiState(
 
     val isAdmin: Boolean
         get() = isOwner
+
+    val canAccessMarksheetRegister: Boolean
+        get() = if (activeOrg == null && currentMember == null) {
+            true
+        } else {
+            MarksheetRegisterAccessEvaluator.canViewRegister(accessProfile)
+        }
 
     val needsTeacherProfile: Boolean
         get() = OrgAccessEvaluator.needsTeacherProfileOnboarding(accessProfile)

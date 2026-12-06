@@ -90,6 +90,7 @@ object AppRoutes {
     const val ROUTE_SETTINGS_DATA_ACCOUNT = "settings_data_account"
     const val ROUTE_STUDENT_PROFILE = "student_profile"
     const val ROUTE_FEE_REGISTER = "fee_register"
+    const val ROUTE_MARKSHEET_REGISTER = "marksheet_register"
 }
 
 private enum class OnboardingSubScreen {

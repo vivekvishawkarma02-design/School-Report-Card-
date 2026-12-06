@@ -78,7 +78,12 @@ enum class ModuleKey {
     TEACHER_ATTENDANCE,
 
     /** Student attendance edit logs (`studentAttendanceEditLogs`, bounded to latest 50 + cursor pagination on org-wide read). */
-    STUDENT_ATTENDANCE_LOGS
+    STUDENT_ATTENDANCE_LOGS,
+
+    // --- Task R2: Owner-only Marksheet Register ---
+
+    /** Issued marksheet register (`marksheetRegisters`, bounded to latest 50 + cursor pagination, Owner-only). */
+    MARKSHEET_REGISTER
 }
 
 /**

@@ -497,7 +497,8 @@ fun SchoolViewModel.buildBackupExportZip(
                 ModuleKey.SESSION_BACKUP,
                 ModuleKey.CERTIFICATES,
                 ModuleKey.SALARY,
-                ModuleKey.CO_SCHOLASTIC_TERM
+                ModuleKey.CO_SCHOLASTIC_TERM,
+                ModuleKey.MARKSHEET_REGISTER
             ) {
                 awaitFullSessionStudentAttendanceLoaded(uiState.value.filter.session)
                 val state = uiState.value
@@ -540,6 +541,7 @@ fun SchoolViewModel.buildBackupExportZip(
                     salaryMonthlyRecords = if (includeSalary) {
                         state.salaryMonthlyRecords.filter { it.schoolId in selectedSchoolDocIds }
                     } else emptyList(),
+                    marksheetRegisters = state.marksheetRegisters.filter { it.schoolId in selectedSchoolDocIds },
                     activeSession = state.filter.session
                 )
 

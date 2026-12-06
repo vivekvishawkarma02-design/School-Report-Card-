@@ -18,6 +18,8 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FactCheck
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,14 +31,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.StudentEntity
 import com.example.domain.AppModule
 import com.example.domain.CoScholasticArea
 import com.example.domain.EntityLookup
 import com.example.domain.ExamType
 import com.example.domain.ReportCalculations
+import com.example.domain.ReportType
 import com.example.domain.ResultStatus
 import com.example.domain.StudentAttendanceStatus
 import com.example.domain.StudentRangeAttendanceSummaryRow
@@ -44,6 +49,8 @@ import com.example.domain.StudentRegisterEngine
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
+import com.example.ui.designsystem.GlassChip
+import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.SectionHeader
 import com.example.ui.theme.AppTheme
 
@@ -495,10 +502,13 @@ internal fun StudentProfileAttendanceTab(
 internal fun StudentProfileMarksTab(
     student: StudentEntity,
     uiState: SchoolUiState,
+    viewModel: SchoolViewModel? = null,
     isHindi: Boolean,
     onOpenMarksEntry: () -> Unit,
-    onOpenReportCard: () -> Unit
+    onOpenReportCard: () -> Unit,
+    onOpenMarksheetRegister: () -> Unit = {}
 ) {
+    val appColors = AppTheme.colors
     val subjects = remember(student.className, student.schoolId, uiState.schoolClasses, uiState.subjects) {
         uiState.subjectsForClass(student.className, student.schoolId)
     }
@@ -527,7 +537,30 @@ internal fun StudentProfileMarksTab(
         uiState.coScholasticMapForStudent(student.id, 2)
     }
 
+    val latestIssuedMarksheet = remember(
+        uiState.marksheetRegisters,
+        student,
+        uiState.studentDocIdByLongId
+    ) {
+        uiState.latestIssuedMarksheetForStudent(student)
+    }
+    val isMarksheetDrifted = remember(
+        latestIssuedMarksheet,
+        uiState.marksheetRegisters,
+        uiState.allMarks,
+        uiState.allStudents,
+        uiState.schoolClasses,
+        uiState.subjects,
+        uiState.studentDocIdByLongId
+    ) {
+        latestIssuedMarksheet != null &&
+            latestIssuedMarksheet.isIssued &&
+            latestIssuedMarksheet.id in uiState.driftedMarksheetRecordIds()
+    }
+
     var showAllSubjects by rememberSaveable { mutableStateOf(false) }
+    var showIssueMarksheetDialog by remember { mutableStateOf(false) }
+    var issueReportType by remember { mutableStateOf(ReportType.ANNUAL) }
 
     Column(
         modifier = Modifier
@@ -559,6 +592,71 @@ internal fun StudentProfileMarksTab(
                     variant = GlassButtonVariant.Secondary,
                     modifier = Modifier.testTag("profile_open_marks_entry_btn")
                 )
+            }
+            if (uiState.canAccessMarksheetRegister) {
+                GlassButton(
+                    text = p10Label(
+                        isHindi,
+                        stringResource(R.string.marksheet_issue_action),
+                        stringResource(R.string.marksheet_issue_action_en)
+                    ),
+                    onClick = { showIssueMarksheetDialog = true },
+                    leadingIcon = Icons.Default.Verified,
+                    variant = GlassButtonVariant.Primary,
+                    modifier = Modifier.testTag("profile_issue_marksheet_btn")
+                )
+                GlassButton(
+                    text = p10Label(
+                        isHindi,
+                        stringResource(R.string.marksheet_register_title),
+                        stringResource(R.string.marksheet_register_title_en)
+                    ),
+                    onClick = onOpenMarksheetRegister,
+                    leadingIcon = Icons.Default.Description,
+                    variant = GlassButtonVariant.Secondary,
+                    modifier = Modifier.testTag("profile_open_marksheet_register_btn")
+                )
+            }
+        }
+
+        if (uiState.canAccessMarksheetRegister && latestIssuedMarksheet != null) {
+            GlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("profile_marksheet_status_card")
+            ) {
+                SectionHeader(
+                    title = p10Label(isHindi, "जारी मार्कशीट रिकॉर्ड", "Issued Marksheet Status")
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                ProfileKeyValueRow(
+                    label = p10Label(isHindi, "नवीनतम सीरियल", "Latest Serial"),
+                    value = "${latestIssuedMarksheet.serial} (${if (latestIssuedMarksheet.isCancelled) "Cancelled" else "Issued"} • ${latestIssuedMarksheet.examScopeKey})"
+                )
+                if (isMarksheetDrifted) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.testTag("profile_marksheet_drift_badge")
+                    ) {
+                        androidx.compose.material3.Icon(
+                            imageVector = Icons.Default.WarningAmber,
+                            contentDescription = null,
+                            tint = appColors.warningMoneyDue
+                        )
+                        Text(
+                            text = p10Label(
+                                isHindi,
+                                stringResource(R.string.marksheet_marks_changed_badge),
+                                stringResource(R.string.marksheet_marks_changed_badge_en)
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = appColors.warningMoneyDue
+                        )
+                    }
+                }
             }
         }
 
@@ -672,6 +770,60 @@ internal fun StudentProfileMarksTab(
                     ProfileKeyValueRow(
                         label = area.shortLabel,
                         value = "T1: $g1 • T2: $g2"
+                    )
+                }
+            }
+        }
+    }
+
+    if (showIssueMarksheetDialog && uiState.canAccessMarksheetRegister) {
+        GlassDialog(
+            onDismissRequest = { showIssueMarksheetDialog = false },
+            title = p10Label(
+                isHindi,
+                stringResource(R.string.marksheet_issue_confirm_title),
+                stringResource(R.string.marksheet_issue_confirm_title_en)
+            ),
+            subtitle = "${student.name} • Class ${student.className}-${student.section}",
+            icon = Icons.Default.Verified,
+            confirmLabel = p10Label(
+                isHindi,
+                stringResource(R.string.marksheet_issue_action),
+                stringResource(R.string.marksheet_issue_action_en)
+            ),
+            onConfirm = {
+                showIssueMarksheetDialog = false
+                viewModel?.issueMarksheetForStudent(student, issueReportType)
+            },
+            dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
+            onDismiss = { showIssueMarksheetDialog = false },
+            confirmTestTag = "profile_issue_marksheet_confirm_btn",
+            dismissTestTag = "profile_issue_marksheet_cancel_btn"
+        ) {
+            Text(
+                text = p10Label(
+                    isHindi,
+                    stringResource(R.string.marksheet_issue_confirm_body),
+                    stringResource(R.string.marksheet_issue_confirm_body_en)
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = appColors.textSecondary
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                ReportType.entries.forEach { rt ->
+                    GlassChip(
+                        label = when (rt) {
+                            ReportType.UT1 -> "UT-1"
+                            ReportType.UT2 -> "UT-2"
+                            ReportType.HALF_YEARLY -> if (isHindi) "अर्धवार्षिक" else "Half-Yearly"
+                            ReportType.ANNUAL -> if (isHindi) "वार्षिक" else "Annual"
+                        },
+                        selected = issueReportType == rt,
+                        onClick = { issueReportType = rt },
+                        modifier = Modifier.testTag("profile_issue_type_${rt.name.lowercase()}")
                     )
                 }
             }

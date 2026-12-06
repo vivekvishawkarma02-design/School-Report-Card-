@@ -56,6 +56,8 @@ import com.example.data.cloud.CloudDiaryBirthdaysSnapshot
 import com.example.data.cloud.CloudRemarksPtmGateSnapshot
 import com.example.data.cloud.CloudSavedRole
 import com.example.data.cloud.CloudSignaturesSnapshot
+import com.example.data.cloud.CloudMarksheetRegisterSnapshot
+import com.example.data.cloud.MarksheetRegisterRepository
 import com.example.data.cloud.TeachersAndSetupRepository
 import com.example.data.cloud.LeavesAndSubstitutionsRepository
 import com.example.data.cloud.TeacherAttendanceAndScopeRepository
@@ -158,6 +160,7 @@ import com.example.domain.LocalPendingTimetableEdit
 import com.example.domain.MarkComponent
 import com.example.domain.MarkConflictNotice
 import com.example.domain.MarkValidationResult
+import com.example.domain.MarksheetRegisterRecord
 import com.example.domain.MemberAccessProfile
 import com.example.domain.MemberPermissions
 import com.example.domain.MemberStatus
@@ -321,6 +324,7 @@ class SchoolViewModel(
     internal val phase18Repo: DiaryAndBirthdaysRepository = DiaryAndBirthdaysRepository(orgRepo),
     internal val phase19Repo: RemarksPtmGateRepository = RemarksPtmGateRepository(orgRepo),
     internal val signatureRepo: SignatureRepository = SignatureRepository(orgRepo),
+    internal val marksheetRepo: MarksheetRegisterRepository = MarksheetRegisterRepository(orgRepo),
     private val startCloudObservers: Boolean = true,
     initialUiStateForTest: SchoolUiState? = null
 ) : ViewModel() {
@@ -463,6 +467,7 @@ class SchoolViewModel(
     internal val _phase18Snapshot = MutableStateFlow(CloudDiaryBirthdaysSnapshot())
     internal val _phase19Snapshot = MutableStateFlow(CloudRemarksPtmGateSnapshot())
     internal val _signaturesSnapshot = MutableStateFlow(CloudSignaturesSnapshot())
+    internal val _marksheetRegisterSnapshot = MutableStateFlow(CloudMarksheetRegisterSnapshot())
     internal val _reportPrintSignaturesOverride = MutableStateFlow<Boolean?>(null)
     val reportPrintSignaturesOverride: StateFlow<Boolean?> = _reportPrintSignaturesOverride.asStateFlow()
 
@@ -600,7 +605,7 @@ class SchoolViewModel(
         combine(academicRepo.syncError, teachersSetupRepo.syncError, timetableRepo.syncError) { a, b, c -> a ?: b ?: c },
         combine(leavesSubsRepo.syncError, teacherAttendanceRepo.syncError, studentAttendanceRepo.syncError, phase18Repo.syncError, phase19Repo.syncError) { d, e, f, p18, p19 -> d ?: e ?: f ?: p18 ?: p19 },
         combine(phase9Repo.syncError, phase10Repo.syncError, phase11Repo.syncError, phase12Repo.syncError, phase14Repo.syncError) { p9, p10, p11, p12, p14 -> p9 ?: p10 ?: p11 ?: p12 ?: p14 },
-        signatureRepo.syncError
+        combine(signatureRepo.syncError, marksheetRepo.syncError) { sigErr, msErr -> sigErr ?: msErr }
     ) { left, right, p914Err, sigErr -> left ?: right ?: p914Err ?: sigErr }
 
     private val teachersAndTimetableFlow = combine(
@@ -670,7 +675,7 @@ class SchoolViewModel(
         _markConflicts,
         _isInitialized,
         _membershipRevoked,
-        combine(_deletedUserUids, _paginationAndHistory) { deleted, paged -> deleted to paged }
+        combine(_deletedUserUids, _paginationAndHistory, _marksheetRegisterSnapshot) { deleted, paged, ms -> Triple(deleted, paged, ms) }
     ) { errTs, conflicts, init, rev, deletedAndPaged ->
         SyncExtrasBundle(
             syncError = errTs.first,
@@ -679,7 +684,8 @@ class SchoolViewModel(
             isInitialized = init,
             membershipRevoked = rev,
             deletedUserUids = deletedAndPaged.first,
-            paginationAndHistory = deletedAndPaged.second
+            paginationAndHistory = deletedAndPaged.second,
+            marksheetRegister = deletedAndPaged.third
         )
     }
 
@@ -763,7 +769,8 @@ class SchoolViewModel(
             admin.phase14.pendingWriteCount +
             admin.phase18.pendingWriteCount +
             admin.phase19.pendingWriteCount +
-            admin.signatures.pendingWriteCount
+            admin.signatures.pendingWriteCount +
+            extras.marksheetRegister.pendingWriteCount
 
         val syncUi = OfflineSyncEngine.computeSyncUiState(
             isOnline = core.isOnline,
@@ -815,6 +822,12 @@ class SchoolViewModel(
             pagedItems = paged.pagedFeeAuditLogs,
             idSelector = { it.id },
             sortKeySelector = { it.clientCreatedAtMs }
+        )
+        val mergedMarksheetRegisters = com.example.data.cloud.CollectionQueryLimits.mergePagedById(
+            liveItems = extras.marksheetRegister.records,
+            pagedItems = paged.pagedMarksheetRegisters,
+            idSelector = { it.id },
+            sortKeySelector = { it.issuedAtMs }
         )
 
         SchoolUiState(
@@ -957,7 +970,11 @@ class SchoolViewModel(
             isLoadingMoreMarkEditLogs = paged.isLoadingMoreMarkEditLogs,
             hasMoreStudentAttendanceEditLogs = !paged.studentAttendanceEditLogsExhausted &&
                 admin.studentAttendance.hasMoreEditLogs,
-            isLoadingMoreStudentAttendanceEditLogs = paged.isLoadingMoreStudentAttendanceEditLogs
+            isLoadingMoreStudentAttendanceEditLogs = paged.isLoadingMoreStudentAttendanceEditLogs,
+            marksheetRegisters = mergedMarksheetRegisters,
+            hasMoreMarksheetRegisters = !paged.marksheetRegistersExhausted &&
+                extras.marksheetRegister.hasMoreRecords,
+            isLoadingMoreMarksheetRegisters = paged.isLoadingMoreMarksheetRegisters
         )
     }
 
@@ -1149,7 +1166,8 @@ private data class SyncExtrasBundle(
     val isInitialized: Boolean,
     val membershipRevoked: Boolean,
     val deletedUserUids: Set<String>,
-    val paginationAndHistory: PaginationAndHistoryState
+    val paginationAndHistory: PaginationAndHistoryState,
+    val marksheetRegister: CloudMarksheetRegisterSnapshot
 )
 
 private data class AdsControlSnapshot(

@@ -193,6 +193,7 @@ fun UnifiedStudentProfileScreen(
     onOpenEnquiryForStudent: (StudentEntity) -> Unit = {},
     onOpenSessionPromotionForStudent: (StudentEntity) -> Unit = {},
     onOpenFeeRegisterForStudent: (StudentEntity) -> Unit = {},
+    onOpenMarksheetRegisterForStudent: (StudentEntity) -> Unit = {},
     onOpenReceiptPdf: ((com.example.domain.FeeReceiptRecord) -> Unit)? = null,
     onOpenCertificatePdf: ((com.example.domain.SchoolCertificateRecord) -> Unit)? = null,
     onEditStudentClick: ((StudentEntity, Boolean) -> Unit)? = null,
@@ -527,9 +528,11 @@ fun UnifiedStudentProfileScreen(
                             StudentProfileTab.MARKS -> StudentProfileMarksTab(
                                 student = student,
                                 uiState = uiState,
+                                viewModel = viewModel,
                                 isHindi = isHindi,
                                 onOpenMarksEntry = { onOpenMarksForStudent(student) },
-                                onOpenReportCard = { onOpenReportCardForStudent(student) }
+                                onOpenReportCard = { onOpenReportCardForStudent(student) },
+                                onOpenMarksheetRegister = { onOpenMarksheetRegisterForStudent(student) }
                             )
 
                             StudentProfileTab.TRANSPORT -> StudentProfileTransportTab(

@@ -42,6 +42,7 @@ data class BackupExportDataset(
     val cashBookEntries: List<CashBookEntryRecord>,
     val certificates: List<SchoolCertificateRecord>,
     val salaryMonthlyRecords: List<SalaryMonthlyRecord> = emptyList(),
+    val marksheetRegisters: List<MarksheetRegisterRecord> = emptyList(),
     val activeSession: String
 )
 
@@ -192,6 +193,10 @@ object BackupExportZipEngine {
         files["teachers.csv"] = buildTeachersCsv(dataset.teachers, schoolNameByDocId)
         files["cash_book.csv"] = buildCashBookCsv(dataset.cashBookEntries, schoolNameByDocId)
         files["certificates_register.csv"] = buildCertificatesCsv(dataset.certificates, schoolNameByDocId)
+        files["marksheet_register.csv"] = MarksheetRegisterEngine.buildRegisterCsv(
+            records = dataset.marksheetRegisters,
+            schoolNameById = schoolNameByDocId
+        )
         if (includeSalary) {
             files["staff_salary.csv"] = buildSalaryCsv(dataset.salaryMonthlyRecords, schoolNameByDocId)
         }

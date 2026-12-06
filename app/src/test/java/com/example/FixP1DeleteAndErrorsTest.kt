@@ -34,7 +34,7 @@ import org.robolectric.annotation.Config
 /**
  * FIX-P1 Unit Tests:
  * - Delete Organisation guard messages (English & Hindi) and checklist evaluation
- * - Delete Organisation complete subcollection coverage (63 org + 5 school subcollections)
+ * - Delete Organisation complete subcollection coverage (65 org + 5 school subcollections)
  * - Technical error line ("<collection path> / <operation>", no data) in Hindi & English
  * - SyncUiState tagged sync error splitting
  */
@@ -218,13 +218,14 @@ class FixP1DeleteAndErrorsTest {
 
         assertEquals("ORG_DELETE_SUBCOLLECTIONS must have no duplicate names", orgCols.size, orgCols.toSet().size)
         assertEquals("SCHOOL_DELETE_SUBCOLLECTIONS must have no duplicate names", schoolCols.size, schoolCols.toSet().size)
-        assertEquals(63, orgCols.size)
+        assertEquals(65, orgCols.size)
         assertEquals(5, schoolCols.size)
 
         // Verify newly added / critical collections are included
         val requiredOrgCols = listOf(
             "joinRequests", "inviteCodes", "savedRoles", "auditLog", "deletedUsers",
             "schoolSignatures", "schoolSignaturePrintConfigs",
+            "marksheetRegisters", "marksheetCounters",
             "classDiaryEntries", "classDiaryHistory", "schoolBirthdayConfigs", "birthdayWishes",
             "studentRemarks", "studentRemarkCategories", "parentMeetings",
             "studentAuthorizedPickups", "gatePasses", "visitorEntries",

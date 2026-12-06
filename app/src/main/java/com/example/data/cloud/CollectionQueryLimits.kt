@@ -50,6 +50,7 @@ object CollectionQueryLimits {
     const val MARK_EDIT_LOG_PAGE_SIZE: Int = 50
     const val STUDENT_ATTENDANCE_EDIT_LOG_PAGE_SIZE: Int = 50
     const val FEE_MESSAGE_SENT_LOG_PAGE_SIZE: Int = 200
+    const val MARKSHEET_REGISTER_PAGE_SIZE: Int = 50
 
     /**
      * Inclusive ISO date range (`YYYY-MM-01` .. `YYYY-MM-lastDay`) for a calendar month.
