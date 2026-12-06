@@ -9,9 +9,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -140,27 +143,96 @@ internal fun SettingsMembersPermissionsGroupContent(
 @Composable
 internal fun SettingsFeesMoneyTransportGroupContent(
     uiState: SchoolUiState,
+    viewModel: SchoolViewModel? = null,
     onExecuteAction: (SettingsJumpAction) -> Unit
 ) {
     val hi = uiState.phase10HindiLabels
     val entries = remember(uiState) {
         SettingsCatalog.entriesForGroup(SettingsGroupId.FEES_MONEY_TRANSPORT, uiState)
     }
+    var showTemplatesDialog by remember { mutableStateOf(false) }
 
     SectionHeader(
         title = if (hi) "शुल्क, रोकड़ बही, परिवहन व वेतन नियम" else "Fees, Cash Book, Transport & Salary Setup",
         subtitle = if (hi) {
             "सभी वित्तीय व परिवहन नियमों को एक ही स्थान से खोलें और प्रबंधित करें।"
         } else {
-            "Open and configure all financial, transport, salary, and enquiry templates from one place."
+            "Open and configure all financial, transport, salary, and WhatsApp message templates from one place."
         }
     )
 
     ScatteredConfigLinkList(
         entries = entries,
         uiState = uiState,
-        onExecuteAction = onExecuteAction
+        onExecuteAction = { action ->
+            if (action == SettingsJumpAction.OPEN_FEE_TEMPLATES && viewModel != null) {
+                showTemplatesDialog = true
+            } else {
+                onExecuteAction(action)
+            }
+        }
     )
+
+    if (uiState.canViewFees || uiState.isOwner) {
+        GlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            intensity = GlassIntensity.Subtle
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = if (hi) "एकीकृत व्हाट्सएप टेम्पलेट (स्वामी)" else "Unified WhatsApp Templates (Owner)",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = if (hi) {
+                        "शुल्क, रसीद, परिवहन, अनुपस्थिति, मार्कशीट, डायरी, जन्मदिन, पूछताछ व पीटीएम के सभी 10 टेम्पलेट यहीं संपादित करें।"
+                    } else {
+                        "Edit all 10 Hindi/English WhatsApp templates (Fee, Receipt, Transport, Absent, Result, Diary, Birthday, Enquiry, PTM, Notice)."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                GlassButton(
+                    text = if (uiState.isOwner) {
+                        if (hi) "व्हाट्सएप टेम्पलेट संपादित करें" else "Edit WhatsApp Templates"
+                    } else {
+                        if (hi) "व्हाट्सएप टेम्पलेट देखें (View only)" else "View WhatsApp Templates"
+                    },
+                    onClick = { showTemplatesDialog = true },
+                    variant = GlassButtonVariant.Secondary,
+                    leadingIcon = Icons.Default.Edit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("settings_open_owner_whatsapp_templates_button")
+                )
+            }
+        }
+    }
+
+    if (showTemplatesDialog) {
+        val struct = uiState.feeStructureForSchool(uiState.activeSchoolDocId, uiState.filter.session)
+        SchoolWhatsAppTemplatesDialog(
+            initialTemplates = struct.messageTemplates,
+            isOwner = uiState.isOwner,
+            isHindi = hi,
+            onSaveTemplates = { templates, onDone ->
+                val vm = viewModel
+                if (vm == null) {
+                    onDone(false)
+                } else {
+                    vm.saveOwnerWhatsAppTemplates(
+                        schoolDocId = uiState.activeSchoolDocId,
+                        session = uiState.filter.session,
+                        templates = templates
+                    ) { ok, _ -> onDone(ok) }
+                }
+            },
+            onDismiss = { showTemplatesDialog = false }
+        )
+    }
 }
 
 // =============================================================================

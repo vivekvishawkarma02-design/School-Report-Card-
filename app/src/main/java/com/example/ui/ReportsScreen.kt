@@ -68,6 +68,9 @@ import com.example.domain.ReportCalculations
 import com.example.domain.ReportType
 import com.example.domain.SignatureDocumentType
 import com.example.domain.SlipLayoutMode
+import com.example.domain.WhatsAppMessageType
+import com.example.domain.WhatsAppTemplateRenderer
+import com.example.domain.WhatsAppTemplateValues
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.CollapsibleGlassSection
@@ -102,6 +105,7 @@ fun ReportsScreen(
         BackHandler(onBack = onBack)
     }
     val context = LocalContext.current
+    val waController = rememberWhatsAppShareController(uiState, viewModel)
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
     val radii = AppTheme.radii
@@ -489,6 +493,30 @@ fun ReportsScreen(
                                                     testTag = "save_zip_button"
                                                 ),
                                                 AdaptiveActionItem(
+                                                    id = "whatsapp_zip",
+                                                    label = "WhatsApp",
+                                                    icon = Icons.Default.Share,
+                                                    variant = GlassButtonVariant.Secondary,
+                                                    onClick = {
+                                                        waController.share(
+                                                            WhatsAppShareRequest(
+                                                                schoolDocId = uiState.activeSchoolDocId,
+                                                                studentName = "Class ${activeClassName.ifBlank { "" }}-${uiState.filter.section} Report Cards",
+                                                                className = activeClassName,
+                                                                section = uiState.filter.section,
+                                                                messageType = WhatsAppMessageType.RESULT_MARKSHEET_READY,
+                                                                contextDetail = "zip_${selectedReportType.name}",
+                                                                initialMessage = "${activeSchool.name}: Class ${activeClassName}-${uiState.filter.section} ${selectedReportType.label} Report Cards (${generatedZip.name})",
+                                                                attachmentFile = generatedZip,
+                                                                attachmentMimeType = "application/zip",
+                                                                allowDirectShareWithoutPhone = true,
+                                                                promptSentConfirmation = false
+                                                            )
+                                                        )
+                                                    },
+                                                    testTag = "whatsapp_zip_button"
+                                                ),
+                                                AdaptiveActionItem(
                                                     id = "share_zip",
                                                     label = "Share ZIP",
                                                     icon = Icons.Default.Share,
@@ -730,6 +758,54 @@ fun ReportsScreen(
                                             variant = GlassButtonVariant.Secondary,
                                             onClick = { savePdfLauncher.launch(generatedFile.name) },
                                             testTag = "save_pdf_button"
+                                        ),
+                                        AdaptiveActionItem(
+                                            id = "whatsapp",
+                                            label = "WhatsApp",
+                                            icon = Icons.Default.Share,
+                                            variant = GlassButtonVariant.Secondary,
+                                            onClick = {
+                                                val stu = if (!batchWholeClass) selectedStudent else null
+                                                val templates = uiState.feeStructureForSchool(
+                                                    uiState.activeSchoolDocId,
+                                                    uiState.filter.session
+                                                ).messageTemplates
+                                                val caption = if (stu != null) {
+                                                    WhatsAppTemplateRenderer.renderForType(
+                                                        templates = templates,
+                                                        type = WhatsAppMessageType.RESULT_MARKSHEET_READY,
+                                                        values = WhatsAppTemplateValues(
+                                                            student = stu.name,
+                                                            guardian = stu.fatherName.ifBlank { stu.motherName },
+                                                            classSection = "${stu.className}-${stu.section}",
+                                                            section = stu.section,
+                                                            school = activeSchool.name
+                                                        ),
+                                                        isHindi = isHindi
+                                                    )
+                                                } else {
+                                                    "${activeSchool.name}: Class ${activeClassName}-${uiState.filter.section} ${selectedReportType.label} Report Cards"
+                                                }
+                                                waController.share(
+                                                    WhatsAppShareRequest(
+                                                        schoolDocId = uiState.activeSchoolDocId,
+                                                        studentDocId = stu?.let { uiState.studentDocIdFor(it.id) }.orEmpty(),
+                                                        studentName = stu?.name ?: "Class ${activeClassName}-${uiState.filter.section}",
+                                                        className = stu?.className ?: activeClassName,
+                                                        section = stu?.section ?: uiState.filter.section,
+                                                        guardianName = stu?.let { it.fatherName.ifBlank { it.motherName } }.orEmpty(),
+                                                        rawMobile = stu?.let { it.mobile.ifBlank { it.secondMobile } }.orEmpty(),
+                                                        messageType = WhatsAppMessageType.RESULT_MARKSHEET_READY,
+                                                        contextDetail = selectedReportType.name,
+                                                        initialMessage = caption,
+                                                        attachmentFile = generatedFile,
+                                                        attachmentMimeType = "application/pdf",
+                                                        allowDirectShareWithoutPhone = true,
+                                                        promptSentConfirmation = stu != null
+                                                    )
+                                                )
+                                            },
+                                            testTag = "whatsapp_pdf_button"
                                         ),
                                         AdaptiveActionItem(
                                             id = "share",

@@ -1,6 +1,5 @@
 package com.example.ui
 
-import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -45,7 +44,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import com.example.data.StudentEntity
 import com.example.domain.CashBookEntryRecord
 import com.example.domain.FeeReceiptRecord
@@ -587,17 +585,15 @@ internal fun TransportVehiclesTab(
                                     val fileName = "Transport_${monthlyReport.monthCode}_${monthlyReport.yearMonthIso}.csv"
                                     scope.launch {
                                         val file = withContext(Dispatchers.IO) {
-                                            val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-                                            File(dir, fileName).apply { writeText(csvText) }
+                                            val dir = java.io.File(context.cacheDir, "reports").apply { mkdirs() }
+                                            java.io.File(dir, fileName).apply { writeText(csvText) }
                                         }
-                                        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-                                        val intent = Intent(Intent.ACTION_SEND).apply {
-                                            type = "text/csv"
-                                            putExtra(Intent.EXTRA_STREAM, uri)
-                                            putExtra(Intent.EXTRA_SUBJECT, fileName)
-                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                        }
-                                        context.startActivity(Intent.createChooser(intent, "Share Transport CSV"))
+                                        com.example.util.WhatsAppIntentLauncher.shareViaOtherApps(
+                                            context = context,
+                                            file = file,
+                                            mimeType = "text/csv",
+                                            chooserTitle = "Share Transport CSV"
+                                        )
                                     }
                                 },
                                 variant = GlassButtonVariant.Secondary,

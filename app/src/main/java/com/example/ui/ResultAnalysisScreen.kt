@@ -48,6 +48,8 @@ import com.example.domain.StudentProgressReport
 import com.example.domain.TieBreakRule
 import com.example.domain.TopperScope
 import com.example.domain.WeakFilterMode
+import com.example.domain.WhatsAppMessageType
+import com.example.util.WhatsAppIntentLauncher
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.AdaptiveLayoutRules
@@ -93,6 +95,7 @@ fun ResultAnalysisScreen(
 
     val hi = uiState.phase10HindiLabels
     val context = LocalContext.current
+    val waController = rememberWhatsAppShareController(uiState, viewModel)
     @Suppress("DEPRECATION")
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val pdfState by viewModel.timetablePdfState.collectAsStateWithLifecycle()
@@ -650,20 +653,27 @@ fun ResultAnalysisScreen(
                         progress = studentProgressReport,
                         onSelectStudent = { selectedProgressStudentId = it },
                         onCopyMessage = { msg ->
-                            clipboard.setText(androidx.compose.ui.text.AnnotatedString(msg))
+                            WhatsAppIntentLauncher.copyToClipboard(context, "Guardian Progress", msg)
                             viewModel.feedbackController.showSuccess(
                                 if (hi) R.string.feedback_message_copied_hi else R.string.feedback_message_copied_en
                             )
                         },
                         onShareMessage = { msg ->
-                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, msg)
-                            }
-                            context.startActivity(
-                                Intent.createChooser(
-                                    intent,
-                                    p10Label(hi, "अभिभावक संदेश शेयर करें", "Share Guardian Update")
+                            val stu = activeProgressStudent
+                            val stuDocId = stu?.let { uiState.studentDocIdFor(it.id) }.orEmpty()
+                            waController.share(
+                                WhatsAppShareRequest(
+                                    schoolDocId = activeSchoolDocId,
+                                    studentDocId = stuDocId,
+                                    studentName = stu?.name.orEmpty(),
+                                    className = stu?.className.orEmpty(),
+                                    section = stu?.section.orEmpty(),
+                                    guardianName = stu?.fatherName?.ifBlank { stu.motherName }.orEmpty(),
+                                    rawMobile = stu?.mobile?.ifBlank { stu.secondMobile }.orEmpty(),
+                                    messageType = WhatsAppMessageType.RESULT_MARKSHEET_READY,
+                                    contextDetail = "${selectedSession}_${selectedExam.name}",
+                                    initialMessage = msg,
+                                    allowDirectShareWithoutPhone = true
                                 )
                             )
                         },

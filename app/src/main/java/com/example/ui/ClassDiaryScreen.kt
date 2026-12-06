@@ -81,6 +81,8 @@ import com.example.domain.BirthdayPersonType
 import com.example.domain.ClassDiaryEntryRecord
 import com.example.domain.DiaryAndBirthdayEngine
 import com.example.domain.LeaveSubDateUtils
+import com.example.domain.WhatsAppMessageType
+import com.example.util.WhatsAppIntentLauncher
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.AdaptiveLayoutRules
@@ -126,6 +128,7 @@ fun ClassDiaryScreen(
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val hi = uiState.phase10HindiLabels
+    val waController = rememberWhatsAppShareController(uiState, viewModel)
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
 
@@ -341,15 +344,17 @@ fun ClassDiaryScreen(
                         icon = Icons.Default.Share,
                         testTag = "diary_share_message_btn",
                         onClick = {
-                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, "${activeSchool.name} - Class $selectedClass-$selectedSection Diary ($selectedDateIso)")
-                                putExtra(Intent.EXTRA_TEXT, shareTextForDay)
-                            }
-                            context.startActivity(
-                                Intent.createChooser(
-                                    sendIntent,
-                                    p10Label(hi, "डायरी संदेश साझा करें", "Share Class Diary Message")
+                            waController.share(
+                                WhatsAppShareRequest(
+                                    schoolDocId = activeSchoolDocId,
+                                    studentName = "Class $selectedClass-$selectedSection Diary",
+                                    className = selectedClass,
+                                    section = selectedSection,
+                                    messageType = WhatsAppMessageType.DIARY_HOMEWORK,
+                                    contextDetail = "${selectedClass}_${selectedSection}_$selectedDateIso",
+                                    initialMessage = shareTextForDay,
+                                    allowDirectShareWithoutPhone = true,
+                                    promptSentConfirmation = false
                                 )
                             )
                         }
@@ -789,7 +794,7 @@ fun ClassDiaryScreen(
                                             icon = Icons.Default.ContentCopy,
                                             testTag = "diary_copy_message_btn",
                                             onClick = {
-                                                clipboard.setText(AnnotatedString(shareTextForDay))
+                                                WhatsAppIntentLauncher.copyToClipboard(context, "Class Diary", shareTextForDay)
                                                 viewModel.feedbackController.showSuccess(
                                                     if (hi) R.string.feedback_diary_message_copied_hi else R.string.feedback_diary_message_copied_en
                                                 )
@@ -801,14 +806,17 @@ fun ClassDiaryScreen(
                                             icon = Icons.Default.Share,
                                             testTag = "diary_share_card_btn",
                                             onClick = {
-                                                val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                                    type = "text/plain"
-                                                    putExtra(Intent.EXTRA_TEXT, shareTextForDay)
-                                                }
-                                                context.startActivity(
-                                                    Intent.createChooser(
-                                                        sendIntent,
-                                                        p10Label(hi, "व्हाट्सएप/संदेश पर साझा करें", "Share as Message")
+                                                waController.share(
+                                                    WhatsAppShareRequest(
+                                                        schoolDocId = activeSchoolDocId,
+                                                        studentName = "Class $selectedClass-$selectedSection Diary",
+                                                        className = selectedClass,
+                                                        section = selectedSection,
+                                                        messageType = WhatsAppMessageType.DIARY_HOMEWORK,
+                                                        contextDetail = "${selectedClass}_${selectedSection}_$selectedDateIso",
+                                                        initialMessage = shareTextForDay,
+                                                        allowDirectShareWithoutPhone = true,
+                                                        promptSentConfirmation = false
                                                     )
                                                 )
                                             }

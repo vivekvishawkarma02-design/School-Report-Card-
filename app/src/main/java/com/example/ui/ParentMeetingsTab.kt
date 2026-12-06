@@ -49,6 +49,7 @@ import com.example.domain.ParentMeetingRecord
 import com.example.domain.RemarksPtmAndGateEngine
 import com.example.domain.PtmCallStatus
 import com.example.domain.PtmStudentCallEntry
+import com.example.domain.WhatsAppMessageType
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.AdaptiveLayoutRules
@@ -62,6 +63,7 @@ import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.KeyNumberSummaryCard
 import com.example.ui.designsystem.SummaryDetailMetric
 import com.example.ui.theme.AppTheme
+import com.example.util.WhatsAppIntentLauncher
 import java.util.Locale
 
 // =============================================================================
@@ -85,6 +87,7 @@ internal fun ParentMeetingsPtmTab(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val waController = rememberWhatsAppShareController(uiState, viewModel)
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
 
@@ -649,28 +652,21 @@ internal fun ParentMeetingsPtmTab(
                                 icon = Icons.AutoMirrored.Filled.Send,
                                 testTag = "ptm_whatsapp_invite_btn_${entry.studentId}",
                                 onClick = {
-                                    val waUri = RemarksPtmAndGateEngine.buildPtmWhatsAppUrl(
-                                        rawMobile = resolvedStu.mobile,
-                                        messageText = inviteText
+                                    waController.share(
+                                        WhatsAppShareRequest(
+                                            schoolDocId = activeSchoolDocId,
+                                            studentDocId = entry.studentId,
+                                            studentName = resolvedStu.name,
+                                            className = resolvedStu.className,
+                                            section = resolvedStu.section,
+                                            guardianName = resolvedStu.guardianName,
+                                            rawMobile = resolvedStu.mobile,
+                                            messageType = WhatsAppMessageType.PTM_INVITE,
+                                            contextDetail = activeMeeting.id,
+                                            initialMessage = inviteText,
+                                            allowDirectShareWithoutPhone = true
+                                        )
                                     )
-                                    val intent = if (waUri != null) {
-                                        Intent(Intent.ACTION_VIEW, Uri.parse(waUri))
-                                    } else {
-                                        Intent(Intent.ACTION_SEND).apply {
-                                            type = "text/plain"
-                                            putExtra(Intent.EXTRA_TEXT, inviteText)
-                                        }
-                                    }
-                                    runCatching {
-                                        context.startActivity(
-                                            if (waUri != null) intent else Intent.createChooser(intent, "Share PTM Invite")
-                                        )
-                                    }.onFailure {
-                                        clipboard.setText(AnnotatedString(inviteText))
-                                        viewModel.feedbackController.showInfo(
-                                            if (hi) R.string.feedback_ptm_invitation_copied_clipboard_hi else R.string.feedback_ptm_invitation_copied_clipboard_en
-                                        )
-                                    }
                                 }
                             ),
                             AdaptiveActionItem(
@@ -678,7 +674,7 @@ internal fun ParentMeetingsPtmTab(
                                 label = p10Label(hi, "कॉपी करें", "Copy"),
                                 icon = Icons.Default.ContentCopy,
                                 onClick = {
-                                    clipboard.setText(AnnotatedString(inviteText))
+                                    WhatsAppIntentLauncher.copyToClipboard(context, "PTM Invite", inviteText)
                                     viewModel.feedbackController.showSuccess(
                                         if (hi) R.string.feedback_ptm_invitation_text_copied_hi else R.string.feedback_ptm_invitation_text_copied_en
                                     )

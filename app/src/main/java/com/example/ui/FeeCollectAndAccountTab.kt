@@ -63,6 +63,7 @@ fun FeeCollectAndAccountTab(
     onOpenStudentProfile: (StudentEntity) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val waController = rememberWhatsAppShareController(uiState, viewModel)
     FeeCollectAndAccountContent(
         uiState = uiState,
         currentUserId = viewModel.currentUserId,
@@ -105,7 +106,8 @@ fun FeeCollectAndAccountTab(
                 contextKey = cKey,
                 messageText = msg
             )
-        }
+        },
+        onShareWhatsApp = { waController.share(it) }
     )
 }
 
@@ -148,7 +150,8 @@ internal fun FeeCollectAndAccountContent(
         messageType: FeeMessageType,
         contextKey: String,
         messageText: String
-    ) -> Unit = { _, _, _, _, _, _, _, _, _, _ -> }
+    ) -> Unit = { _, _, _, _, _, _, _, _, _, _ -> },
+    onShareWhatsApp: ((WhatsAppShareRequest) -> Unit)? = null
 ) {
     val spacing = AppTheme.spacing
 
@@ -424,7 +427,10 @@ internal fun FeeCollectAndAccountContent(
                         onOpenStudentProfile = onOpenStudentProfile,
                         onGenerateStudentDuesSlipPdf = onGenerateStudentDuesSlipPdf,
                         onEmitMessage = onEmitMessage,
-                        onQueueWhatsAppPrompt = { pendingWhatsAppSentPrompt = it }
+                        onQueueWhatsAppPrompt = { pendingWhatsAppSentPrompt = it },
+                        schoolDocId = schoolDocId,
+                        studentDocId = uiState.studentDocIdFor(currentStudent.id),
+                        onShareWhatsApp = onShareWhatsApp
                     )
                 }
 
@@ -510,7 +516,8 @@ internal fun FeeCollectAndAccountContent(
                         onGenerateFeeReceiptPdf = onGenerateFeeReceiptPdf,
                         onEmitMessage = onEmitMessage,
                         onQueueWhatsAppPrompt = { pendingWhatsAppSentPrompt = it },
-                        onCancelReceiptClick = { cancelingReceiptTarget = it }
+                        onCancelReceiptClick = { cancelingReceiptTarget = it },
+                        onShareWhatsApp = onShareWhatsApp
                     )
                 }
             }

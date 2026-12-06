@@ -1,6 +1,5 @@
 package com.example.ui
 
-import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
@@ -35,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +43,7 @@ import com.example.domain.AppModule
 import com.example.domain.ExamType
 import com.example.domain.PendingMarksEngine
 import com.example.domain.PendingMarksItem
+import com.example.domain.WhatsAppMessageType
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.AdaptiveLayoutRules
@@ -69,7 +68,7 @@ fun PendingMarksScreen(
 ) {
     BackHandler(onBack = onBack)
 
-    val context = LocalContext.current
+    val waController = rememberWhatsAppShareController(uiState)
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
     val fontScale = LocalDensity.current.fontScale
@@ -325,11 +324,25 @@ fun PendingMarksScreen(
                             canEnterMarks = canEditMarks,
                             onRemind = {
                                 val reminderText = PendingMarksEngine.buildReminderWhatsAppText(item)
-                                val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, reminderText)
-                                }
-                                context.startActivity(Intent.createChooser(sendIntent, "Send Marks Reminder via WhatsApp / SMS"))
+                                val teacherMobile = uiState.teachers
+                                    .firstOrNull { it.id == item.responsibleTeacherId }
+                                    ?.mobile
+                                    .orEmpty()
+                                waController.share(
+                                    WhatsAppShareRequest(
+                                        schoolDocId = item.schoolDocId,
+                                        studentName = "${item.className}-${item.section} ${item.subjectName}",
+                                        className = item.className,
+                                        section = item.section,
+                                        guardianName = item.responsibleTeacherName,
+                                        rawMobile = teacherMobile,
+                                        messageType = WhatsAppMessageType.GENERAL_ANNOUNCEMENT,
+                                        contextDetail = "pending_${item.exam.name}",
+                                        initialMessage = reminderText,
+                                        allowDirectShareWithoutPhone = true,
+                                        promptSentConfirmation = false
+                                    )
+                                )
                             },
                             onEnterMarks = { onOpenMarksForItem(item) }
                         )

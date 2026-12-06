@@ -1466,21 +1466,11 @@ object DiaryAndBirthdayEngine {
     }
 
     /**
-     * Normalizes an Indian mobile number to `+91XXXXXXXXXX`.
-     * Returns `""` if the input does not contain a valid 10-digit mobile number.
+     * Normalizes an Indian mobile number to `+91XXXXXXXXXX` via canonical [WhatsAppPhoneNormalizer].
+     * Returns `""` if the input does not contain a valid 10-digit Indian mobile number.
      */
-    fun normalizeIndianMobileForWhatsApp(rawMobile: String): String {
-        val digitsOnly = rawMobile.filter { it.isDigit() }
-        val tenDigits = when {
-            digitsOnly.length == 10 -> digitsOnly
-            digitsOnly.length == 11 && digitsOnly.startsWith("0") -> digitsOnly.drop(1)
-            digitsOnly.length == 12 && digitsOnly.startsWith("91") -> digitsOnly.drop(2)
-            digitsOnly.length > 10 && digitsOnly.takeLast(10).first() in '6'..'9' -> digitsOnly.takeLast(10)
-            else -> ""
-        }
-        if (tenDigits.length != 10 || tenDigits.first() !in '6'..'9') return ""
-        return "+91$tenDigits"
-    }
+    fun normalizeIndianMobileForWhatsApp(rawMobile: String): String =
+        WhatsAppPhoneNormalizer.normalizeOrEmptyE164(rawMobile)
 
     /**
      * Renders the editable birthday wish template with `{name}`, `{school}`, `{class}`, `{age}` placeholders.
@@ -1518,29 +1508,17 @@ object DiaryAndBirthdayEngine {
         if (!msg.contains(cleanSchool, ignoreCase = true)) {
             msg = "$msg\n— $cleanSchool"
         }
-        return msg
+        return WhatsAppPrivacySanitizer.sanitizeOutgoingText(msg)
     }
 
     /**
-     * Builds the `https://wa.me/91XXXXXXXXXX?text=...` link for one-tap WhatsApp wishes.
-     * Never called automatically; only invoked when the user taps "Send wishes on WhatsApp".
+     * Builds the `https://wa.me/91XXXXXXXXXX?text=...` link via canonical [WhatsAppPhoneNormalizer].
+     * Never called automatically; only invoked on user action.
      */
     fun buildWhatsAppWishUrl(
         rawOrNormalizedMobile: String,
         message: String
-    ): String? {
-        val normalized = if (rawOrNormalizedMobile.startsWith("+91") && rawOrNormalizedMobile.length == 13) {
-            rawOrNormalizedMobile
-        } else {
-            normalizeIndianMobileForWhatsApp(rawOrNormalizedMobile)
-        }
-        if (normalized.isBlank()) return null
-        val waDigits = normalized.removePrefix("+")
-        val encodedText = runCatching {
-            URLEncoder.encode(message, "UTF-8").replace("+", "%20")
-        }.getOrElse { "" }
-        return "https://wa.me/$waDigits?text=$encodedText"
-    }
+    ): String? = WhatsAppPhoneNormalizer.buildWaMeUrlFromRaw(rawOrNormalizedMobile, message)
 
     /**
      * Computes today's birthdays and the next [windowDays] (default 7) birthdays for students and staff:

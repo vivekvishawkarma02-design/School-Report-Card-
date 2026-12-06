@@ -55,9 +55,13 @@ import com.example.domain.FeeMessageType
 import com.example.domain.FeeReceiptRecord
 import com.example.domain.FeeReceiptStatus
 import com.example.domain.FeeReportsAndQueueEngine
-import com.example.domain.PhoneNormalizer
+import com.example.domain.LeaveSubDateUtils
 import com.example.domain.PhoneValidationResult
 import com.example.domain.SessionMonthCode
+import com.example.domain.WhatsAppMessageType
+import com.example.domain.WhatsAppPhoneNormalizer
+import com.example.util.WhatsAppIntentLauncher
+import com.example.util.WhatsAppLaunchResult
 import com.example.domain.StudentFeeAccountSummary
 import com.example.domain.StudentFeeGridCell
 import com.example.domain.TransportEngine
@@ -90,7 +94,10 @@ internal fun StudentFeeAccountSummaryCard(
     onOpenStudentProfile: (StudentEntity) -> Unit,
     onGenerateStudentDuesSlipPdf: (StudentEntity) -> Unit,
     onEmitMessage: (String) -> Unit,
-    onQueueWhatsAppPrompt: (Triple<String, FeeMessageType, String>) -> Unit
+    onQueueWhatsAppPrompt: (Triple<String, FeeMessageType, String>) -> Unit,
+    schoolDocId: String = "",
+    studentDocId: String = "",
+    onShareWhatsApp: ((WhatsAppShareRequest) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val colors = AppTheme.colors
@@ -242,7 +249,7 @@ internal fun StudentFeeAccountSummaryCard(
                         label = "SMS Dues",
                         icon = Icons.Default.Sms,
                         onClick = {
-                            val norm = PhoneNormalizer.normalizeIndianMobile(
+                            val norm = WhatsAppPhoneNormalizer.normalizeIndianMobile(
                                 currentStudent.mobile.ifBlank { currentStudent.secondMobile }
                             )
                             val phoneTarget = (norm as? PhoneValidationResult.Valid)?.e164WithPlus ?: currentStudent.mobile
@@ -260,17 +267,35 @@ internal fun StudentFeeAccountSummaryCard(
                         label = "WhatsApp Dues",
                         icon = Icons.AutoMirrored.Filled.Send,
                         onClick = {
-                            when (val norm = PhoneNormalizer.normalizeIndianMobile(
-                                currentStudent.mobile.ifBlank { currentStudent.secondMobile }
-                            )) {
-                                is PhoneValidationResult.Invalid -> {
-                                    onEmitMessage(norm.reason)
-                                }
-                                is PhoneValidationResult.Valid -> {
-                                    val url = PhoneNormalizer.buildWaMeLink(norm.waMeDigits, smsMessage)
-                                    val waIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                                    runCatching { context.startActivity(waIntent) }
-                                    onQueueWhatsAppPrompt(Triple(norm.e164WithPlus, FeeMessageType.FEE_DUE_REMINDER, smsMessage))
+                            val rawPhone = currentStudent.mobile.ifBlank { currentStudent.secondMobile }
+                            val guardian = currentStudent.fatherName.ifBlank { currentStudent.motherName }
+                            if (onShareWhatsApp != null) {
+                                onShareWhatsApp(
+                                    WhatsAppShareRequest(
+                                        schoolDocId = schoolDocId,
+                                        studentDocId = studentDocId,
+                                        studentName = currentStudent.name,
+                                        className = currentStudent.className,
+                                        section = currentStudent.section,
+                                        guardianName = guardian,
+                                        rawMobile = rawPhone,
+                                        messageType = WhatsAppMessageType.FEE_DUE_REMINDER,
+                                        contextDetail = LeaveSubDateUtils.todayIso(),
+                                        initialMessage = smsMessage,
+                                        sentConfirmTestTag = "send_queue_confirm_sent_button"
+                                    )
+                                )
+                            } else {
+                                when (val norm = WhatsAppPhoneNormalizer.normalizeIndianMobile(rawPhone)) {
+                                    is PhoneValidationResult.Invalid -> onEmitMessage(norm.reason)
+                                    is PhoneValidationResult.Valid -> {
+                                        when (WhatsAppIntentLauncher.openWhatsAppChat(context, norm.waMeDigits, smsMessage)) {
+                                            is WhatsAppLaunchResult.Launched ->
+                                                onQueueWhatsAppPrompt(Triple(norm.e164WithPlus, FeeMessageType.FEE_DUE_REMINDER, smsMessage))
+                                            is WhatsAppLaunchResult.NotInstalled ->
+                                                onEmitMessage("WhatsApp is not installed on this device.")
+                                        }
+                                    }
                                 }
                             }
                         },
@@ -606,7 +631,8 @@ internal fun StudentReceiptsHistoryCard(
     onGenerateFeeReceiptPdf: (FeeReceiptRecord) -> Unit,
     onEmitMessage: (String) -> Unit,
     onQueueWhatsAppPrompt: (Triple<String, FeeMessageType, String>) -> Unit,
-    onCancelReceiptClick: (FeeReceiptRecord) -> Unit
+    onCancelReceiptClick: (FeeReceiptRecord) -> Unit,
+    onShareWhatsApp: ((WhatsAppShareRequest) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val colors = AppTheme.colors
@@ -733,25 +759,44 @@ internal fun StudentReceiptsHistoryCard(
                                 GlassButton(
                                     text = "WhatsApp Receipt",
                                     onClick = {
+                                        val guardian = rcp.fatherName.ifBlank { currentStudent.fatherName.ifBlank { currentStudent.motherName } }
                                         val msg = FeeReportsAndQueueEngine.fillMessageTemplate(
                                             template = feeReceiptTemplate,
-                                            guardianName = rcp.fatherName.ifBlank { currentStudent.fatherName.ifBlank { currentStudent.motherName } },
+                                            guardianName = guardian,
                                             studentName = rcp.studentName,
                                             classSection = "${rcp.className}-${rcp.section}",
                                             amountRs = rcp.amountPaid,
                                             monthsText = rcp.paidMonthsSummary(),
                                             schoolName = schoolName
                                         )
-                                        when (val norm = PhoneNormalizer.normalizeIndianMobile(
-                                            currentStudent.mobile.ifBlank { currentStudent.secondMobile }
-                                        )) {
-                                            is PhoneValidationResult.Invalid -> onEmitMessage(norm.reason)
-                                            is PhoneValidationResult.Valid -> {
-                                                val url = PhoneNormalizer.buildWaMeLink(norm.waMeDigits, msg)
-                                                runCatching {
-                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                        val rawPhone = currentStudent.mobile.ifBlank { currentStudent.secondMobile }
+                                        if (onShareWhatsApp != null) {
+                                            onShareWhatsApp(
+                                                WhatsAppShareRequest(
+                                                    schoolDocId = rcp.schoolId,
+                                                    studentDocId = rcp.studentId,
+                                                    studentName = rcp.studentName,
+                                                    className = rcp.className,
+                                                    section = rcp.section,
+                                                    guardianName = guardian,
+                                                    rawMobile = rawPhone,
+                                                    messageType = WhatsAppMessageType.FEE_RECEIPT,
+                                                    contextDetail = rcp.receiptNumber,
+                                                    initialMessage = msg,
+                                                    sentConfirmTestTag = "send_queue_confirm_sent_button"
+                                                )
+                                            )
+                                        } else {
+                                            when (val norm = WhatsAppPhoneNormalizer.normalizeIndianMobile(rawPhone)) {
+                                                is PhoneValidationResult.Invalid -> onEmitMessage(norm.reason)
+                                                is PhoneValidationResult.Valid -> {
+                                                    when (WhatsAppIntentLauncher.openWhatsAppChat(context, norm.waMeDigits, msg)) {
+                                                        is WhatsAppLaunchResult.Launched ->
+                                                            onQueueWhatsAppPrompt(Triple(norm.e164WithPlus, FeeMessageType.FEE_RECEIPT, msg))
+                                                        is WhatsAppLaunchResult.NotInstalled ->
+                                                            onEmitMessage("WhatsApp is not installed on this device.")
+                                                    }
                                                 }
-                                                onQueueWhatsAppPrompt(Triple(norm.e164WithPlus, FeeMessageType.FEE_RECEIPT, msg))
                                             }
                                         }
                                     },

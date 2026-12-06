@@ -1402,6 +1402,7 @@ internal fun TimetablePdfPreviewDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val waController = rememberWhatsAppShareController()
     val colors = AppTheme.colors
     val radii = AppTheme.radii
     val onFinishedPdfClosed = LocalOnFinishedPdfPreviewClosed.current
@@ -1543,6 +1544,27 @@ internal fun TimetablePdfPreviewDialog(
                             variant = GlassButtonVariant.Secondary,
                             testTag = "tt_preview_save_pdf_button",
                             onClick = { savePdfLauncher.launch(pdfFile.name) }
+                        ),
+                        AdaptiveActionItem(
+                            id = "whatsapp_pdf",
+                            label = "WhatsApp",
+                            icon = Icons.Default.Share,
+                            variant = GlassButtonVariant.Secondary,
+                            testTag = "tt_preview_whatsapp_pdf_button",
+                            onClick = {
+                                waController.share(
+                                    WhatsAppShareRequest(
+                                        studentName = pdfState.title.ifBlank { pdfFile.nameWithoutExtension },
+                                        messageType = com.example.domain.WhatsAppMessageType.GENERAL_ANNOUNCEMENT,
+                                        contextDetail = "pdf_preview",
+                                        initialMessage = pdfState.title.ifBlank { pdfFile.nameWithoutExtension },
+                                        attachmentFile = pdfFile,
+                                        attachmentMimeType = "application/pdf",
+                                        allowDirectShareWithoutPhone = true,
+                                        promptSentConfirmation = false
+                                    )
+                                )
+                            }
                         ),
                         AdaptiveActionItem(
                             id = "share_pdf",

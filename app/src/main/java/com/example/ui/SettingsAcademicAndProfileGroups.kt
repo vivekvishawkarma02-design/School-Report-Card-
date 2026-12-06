@@ -193,6 +193,7 @@ fun SettingsGroupDetailScreen(
                     )
                     SettingsGroupId.FEES_MONEY_TRANSPORT -> SettingsFeesMoneyTransportGroupContent(
                         uiState = uiState,
+                        viewModel = viewModel,
                         onExecuteAction = onExecuteAction
                     )
                     SettingsGroupId.EXAMS_ATTENDANCE_REPORTS -> SettingsExamsAttendanceReportsGroupContent(

@@ -14,10 +14,13 @@ import com.example.data.SchoolSettingsEntity
 import com.example.data.StudentEntity
 import com.example.data.SubjectEntity
 import com.example.data.TermInfoEntity
+import com.example.domain.BulkStudentImportEngine
 import com.example.domain.DefaultSchoolTemplate
 import com.example.domain.MarkComponent
 import com.example.domain.MarkValidationResult
 import com.example.domain.ReportCalculations
+import com.example.domain.StudentImportField
+import com.example.domain.WhatsAppPhoneNormalizer
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -558,21 +561,28 @@ object BackupAndCsvManager {
         defaultSection: String,
         startingRollNo: Int
     ): CsvImportResult {
-        val lines = csvText.removePrefix("\uFEFF").lines().map { it.trim() }.filter { it.isNotEmpty() }
-        if (lines.isEmpty()) return CsvImportResult(emptyList(), 0)
+        val parsedTable = BulkStudentImportEngine.parseCsvText(csvText, "students.csv").getOrNull()
+            ?: return CsvImportResult(emptyList(), 0)
+        val allRecords = listOf(parsedTable.headers) + parsedTable.rows
+        if (allRecords.isEmpty()) return CsvImportResult(emptyList(), 0)
 
-        val firstCols = splitCsvLine(lines.first()).map { it.lowercase().replace(" ", "").replace("_", "") }
-        val hasHeader = firstCols.any { it.contains("adm") || it == "name" || it.contains("student") }
+        val firstRawCols = allRecords.first()
+        val firstCols = firstRawCols.map { it.lowercase().replace(" ", "").replace("_", "") }
+        val autoMapped = BulkStudentImportEngine.autoMapColumns(firstRawCols)
+        val hasHeader = firstCols.any {
+            it.contains("adm") || it == "name" || it.contains("student") || it.contains("छात्र") || it.contains("प्रवेश")
+        } || (autoMapped.containsKey(StudentImportField.NAME) && autoMapped.containsKey(StudentImportField.ADM_NO))
 
-        val dataLines = if (hasHeader) lines.drop(1) else lines
+        val dataRows = if (hasHeader) allRecords.drop(1) else allRecords
         val headerMap = if (hasHeader) {
             firstCols.withIndex().associate { (idx, name) -> name to idx }
         } else {
             emptyMap()
         }
 
-        fun colIndex(vararg names: String, fallback: Int): Int {
+        fun colIndex(vararg names: String, field: StudentImportField? = null, fallback: Int): Int {
             if (!hasHeader) return fallback
+            if (field != null) autoMapped[field]?.let { return it }
             for (n in names) {
                 val match = headerMap.entries.firstOrNull { it.key.contains(n) }?.value
                 if (match != null) return match
@@ -580,16 +590,16 @@ object BackupAndCsvManager {
             return -1
         }
 
-        val idxAdm = colIndex("adm", fallback = 0)
-        val idxName = colIndex("studentname", "name", fallback = 1)
-        val idxFather = colIndex("father", fallback = 2)
-        val idxMother = colIndex("mother", fallback = 3)
-        val idxDob = colIndex("dob", "birth", fallback = 4)
-        val idxMobile = colIndex("mobile", "phone", "mob", fallback = 5)
-        val idxAddress = colIndex("address", "addr", fallback = 6)
-        val idxClass = colIndex("class", fallback = 7)
-        val idxSection = colIndex("sec", fallback = 8)
-        val idxRoll = colIndex("roll", fallback = 9)
+        val idxAdm = colIndex("adm", field = StudentImportField.ADM_NO, fallback = 0)
+        val idxName = colIndex("studentname", "name", field = StudentImportField.NAME, fallback = 1)
+        val idxFather = colIndex("father", field = StudentImportField.FATHER_NAME, fallback = 2)
+        val idxMother = colIndex("mother", field = StudentImportField.MOTHER_NAME, fallback = 3)
+        val idxDob = colIndex("dob", "birth", field = StudentImportField.DOB, fallback = 4)
+        val idxMobile = colIndex("mobile", "phone", "mob", field = StudentImportField.MOBILE, fallback = 5)
+        val idxAddress = colIndex("address", "addr", field = StudentImportField.ADDRESS, fallback = 6)
+        val idxClass = colIndex("class", field = StudentImportField.CLASS_NAME, fallback = 7)
+        val idxSection = colIndex("sec", field = StudentImportField.SECTION, fallback = 8)
+        val idxRoll = colIndex("roll", field = StudentImportField.ROLL_NO, fallback = 9)
         val idxSession = colIndex("session", fallback = 10)
 
         val availableNames = schoolClasses.map { it.name }
@@ -599,8 +609,7 @@ object BackupAndCsvManager {
         var skipped = 0
         var nextRoll = startingRollNo
 
-        dataLines.forEach { line ->
-            val cols = splitCsvLine(line)
+        dataRows.forEach { cols ->
             fun getCol(index: Int): String = if (index in cols.indices) cols[index].trim() else ""
 
             val admNo = getCol(idxAdm)
@@ -610,11 +619,16 @@ object BackupAndCsvManager {
                 return@forEach
             }
             val rawClass = getCol(idxClass).ifEmpty { defaultClass }
-            val normalizedClass = DefaultSchoolTemplate.normalizeClassName(rawClass, availableNames)
+            val normalizedClass = BulkStudentImportEngine.normalizeImportClassName(rawClass, availableNames)
             val matchedClassId = classIdByLower[normalizedClass.lowercase()] ?: 0L
-            val section = getCol(idxSection).uppercase().ifEmpty { defaultSection }
-            val roll = getCol(idxRoll).toIntOrNull() ?: nextRoll++
+            val rawSec = getCol(idxSection)
+            val section = if (rawSec.isBlank()) defaultSection.uppercase() else BulkStudentImportEngine.normalizeImportSection(rawSec)
+            val roll = getCol(idxRoll).filter { it.isDigit() }.toIntOrNull() ?: nextRoll++
             val session = getCol(idxSession).ifEmpty { defaultSession }
+            val rawDob = getCol(idxDob)
+            val normalizedDob = BulkStudentImportEngine.normalizeImportDate(rawDob) ?: rawDob
+            val rawMobile = getCol(idxMobile)
+            val normalizedMobile = WhatsAppPhoneNormalizer.normalizeOrEmptyE164(rawMobile).ifBlank { rawMobile }
 
             parsed += StudentEntity(
                 schoolId = schoolId,
@@ -624,8 +638,8 @@ object BackupAndCsvManager {
                 name = name,
                 fatherName = getCol(idxFather),
                 motherName = getCol(idxMother),
-                dob = getCol(idxDob),
-                mobile = getCol(idxMobile),
+                dob = normalizedDob,
+                mobile = normalizedMobile,
                 address = getCol(idxAddress),
                 className = normalizedClass,
                 section = section,
@@ -706,12 +720,16 @@ object BackupAndCsvManager {
         defaultClass: String,
         defaultSection: String
     ): MarksCsvParseResult {
-        val cleanedText = csvText.removePrefix("\uFEFF")
-        val rawLines = cleanedText.lines()
-            .mapIndexed { idx, line -> (idx + 1) to line.trim() }
-            .filter { it.second.isNotEmpty() }
-
-        if (rawLines.isEmpty()) {
+        val parsedTable = BulkStudentImportEngine.parseCsvText(csvText, "marks.csv").getOrNull()
+            ?: return MarksCsvParseResult(
+                validMarks = emptyList(),
+                matchedStudentIds = emptySet(),
+                processedRowCount = 0,
+                skippedEmptyCells = 0,
+                issues = listOf(MarksCsvIssue(1, "CSV file is empty."))
+            )
+        val allRecords = listOf(parsedTable.headers) + parsedTable.rows
+        if (allRecords.isEmpty()) {
             return MarksCsvParseResult(
                 validMarks = emptyList(),
                 matchedStudentIds = emptySet(),
@@ -721,13 +739,17 @@ object BackupAndCsvManager {
             )
         }
 
-        val firstCols = splitCsvLine(rawLines.first().second).map(::normalizeHeaderKey)
+        val firstCols = allRecords.first().map(::normalizeHeaderKey)
         val hasHeader = firstCols.any {
             it == "subject" || it == "subjectname" || it.contains("t1ia") || it.contains("t1ut") ||
                 it.contains("t1exam") || it.contains("t2ia") || it.contains("adm") || it.contains("roll")
         }
 
-        val dataLines = if (hasHeader) rawLines.drop(1) else rawLines
+        val dataRowsWithNum: List<Pair<Int, List<String>>> = if (hasHeader) {
+            allRecords.drop(1).mapIndexed { idx, cols -> (idx + 2) to cols }
+        } else {
+            allRecords.mapIndexed { idx, cols -> (idx + 1) to cols }
+        }
         val headerMap = if (hasHeader) {
             firstCols.withIndex().associate { (idx, name) -> name to idx }
         } else {
@@ -807,14 +829,14 @@ object BackupAndCsvManager {
         val issues = mutableListOf<MarksCsvIssue>()
         var skippedEmpty = 0
 
-        dataLines.forEach { (rowNum, line) ->
-            val cols = splitCsvLine(line)
+        dataRowsWithNum.forEach { (rowNum, cols) ->
             fun getCol(index: Int): String = if (index in cols.indices) cols[index].trim() else ""
 
             val session = getCol(idxSession).ifEmpty { defaultSession }.trim()
             val rawClass = getCol(idxClass).ifEmpty { defaultClass }.trim()
-            val normalizedClass = DefaultSchoolTemplate.normalizeClassName(rawClass, availableClassNames)
-            val section = getCol(idxSection).uppercase().ifEmpty { defaultSection.uppercase() }
+            val normalizedClass = BulkStudentImportEngine.normalizeImportClassName(rawClass, availableClassNames)
+            val rawSec = getCol(idxSection)
+            val section = if (rawSec.isBlank()) defaultSection.uppercase() else BulkStudentImportEngine.normalizeImportSection(rawSec)
             val admNo = getCol(idxAdm)
             val rollNo = getCol(idxRoll).toIntOrNull()
             val csvName = getCol(idxName)
@@ -887,7 +909,7 @@ object BackupAndCsvManager {
         return MarksCsvParseResult(
             validMarks = dedupedMarks.values.toList(),
             matchedStudentIds = matchedStudents,
-            processedRowCount = dataLines.size,
+            processedRowCount = dataRowsWithNum.size,
             skippedEmptyCells = skippedEmpty,
             issues = issues
         )
@@ -901,30 +923,5 @@ object BackupAndCsvManager {
     private fun escapeCsvCell(value: String): String {
         val needsQuotes = value.contains(',') || value.contains('"') || value.contains('\n') || value.contains('\r')
         return if (needsQuotes) "\"${value.replace("\"", "\"\"")}\"" else value
-    }
-
-    private fun splitCsvLine(line: String): List<String> {
-        val result = mutableListOf<String>()
-        val current = StringBuilder()
-        var inQuotes = false
-        var i = 0
-        while (i < line.length) {
-            val ch = line[i]
-            when {
-                ch == '"' && inQuotes && i + 1 < line.length && line[i + 1] == '"' -> {
-                    current.append('"')
-                    i++
-                }
-                ch == '"' -> inQuotes = !inQuotes
-                ch == ',' && !inQuotes -> {
-                    result.add(current.toString())
-                    current.clear()
-                }
-                else -> current.append(ch)
-            }
-            i++
-        }
-        result.add(current.toString())
-        return result
     }
 }

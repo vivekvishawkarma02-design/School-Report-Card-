@@ -3,6 +3,14 @@ package com.example.domain
 import com.example.data.StudentEntity
 import org.w3c.dom.Element
 import java.io.InputStream
+import java.nio.ByteBuffer
+import java.nio.charset.Charset
+import java.nio.charset.CodingErrorAction
+import java.security.MessageDigest
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeFormatterBuilder
+import java.time.format.ResolverStyle
 import java.util.Locale
 import java.util.zip.ZipInputStream
 import javax.xml.XMLConstants
@@ -36,20 +44,32 @@ enum class StudentImportField(
     PREVIOUS_SCHOOL("previousSchool", "Previous School", "पिछला स्कूल")
 }
 
+data class DecodedTabularText(
+    val text: String,
+    val encodingLabel: String
+)
+
 data class ParsedTabularFile(
     val fileName: String,
     val format: String, // "CSV" or "XLSX"
     val headers: List<String>,
-    val rows: List<List<String>>
+    val rows: List<List<String>>,
+    val detectedEncoding: String = "UTF-8",
+    val detectedDelimiter: Char = ','
 )
 
-enum class ImportRowProblemKind(val labelEn: String, val labelHi: String) {
-    MISSING_NAME("Missing student name", "छात्र का नाम खाली है"),
-    INVALID_CLASS("Invalid class name", "अमान्य कक्षा"),
-    INVALID_MOBILE("Invalid mobile number", "अमान्य मोबाइल नंबर"),
-    DUPLICATE_ADM_IN_FILE("Duplicate admission no. in file", "फ़ाइल में प्रवेश संख्या दोहराई गई"),
-    EXISTING_ADM_CONFLICT("Admission no. already exists", "प्रवेश संख्या पहले से मौजूद है"),
-    DUPLICATE_STUDENT("Possible duplicate student", "समान छात्र पहले से मौजूद है")
+enum class ImportRowProblemKind(
+    val labelEn: String,
+    val labelHi: String,
+    val reportFieldEn: String
+) {
+    MISSING_NAME("Missing student name", "छात्र का नाम खाली है", "Student Name"),
+    INVALID_CLASS("Invalid class name", "अमान्य कक्षा", "Class"),
+    INVALID_MOBILE("Invalid mobile number", "अमान्य मोबाइल नंबर", "Mobile"),
+    INVALID_DATE("Invalid date format", "अमान्य जन्म/प्रवेश तिथि", "Date of Birth"),
+    DUPLICATE_ADM_IN_FILE("Duplicate admission no. in file", "फ़ाइल में प्रवेश संख्या दोहराई गई", "Admission No."),
+    EXISTING_ADM_CONFLICT("Admission no. already exists", "प्रवेश संख्या पहले से मौजूद है", "Admission No."),
+    DUPLICATE_STUDENT("Possible duplicate (Name + Father + DOB)", "समान छात्र (नाम + पिता + जन्मतिथि)", "Possible Duplicate")
 }
 
 data class ImportRowProblem(
@@ -65,6 +85,13 @@ data class ImportFieldDiff(
 )
 
 enum class ImportRowAction { ADD, UPDATE, SKIP, ERROR }
+
+enum class ImportRowActionOverride(val labelEn: String, val labelHi: String) {
+    AUTO("Auto", "ऑटो"),
+    ADD("Add", "जोड़ें"),
+    UPDATE("Update", "अपडेट"),
+    SKIP("Skip", "छोड़ें")
+}
 
 data class ImportRowEditableValues(
     val name: String = "",
@@ -94,9 +121,11 @@ data class BulkImportPreviewRow(
     val action: ImportRowAction,
     val matchedExistingDocId: String? = null,
     val updateDiffs: List<ImportFieldDiff> = emptyList(),
-    val isSkippedByUser: Boolean = false
+    val isSkippedByUser: Boolean = false,
+    val actionOverride: ImportRowActionOverride = ImportRowActionOverride.AUTO
 ) {
     val hasBlockingErrors: Boolean get() = problems.any { it.isBlocking }
+    val hasWarnings: Boolean get() = problems.any { !it.isBlocking }
 }
 
 data class BulkImportPreviewSummary(
@@ -104,7 +133,15 @@ data class BulkImportPreviewSummary(
     val addCount: Int,
     val updateCount: Int,
     val skipCount: Int,
-    val errorCount: Int
+    val errorCount: Int,
+    val warningCount: Int = rows.count { it.hasWarnings && it.action != ImportRowAction.ERROR && it.action != ImportRowAction.SKIP }
+)
+
+data class BulkImportProgressState(
+    val completedRows: Int,
+    val totalRows: Int,
+    val currentBatch: Int,
+    val totalBatches: Int
 )
 
 data class BulkImportExecutionReport(
@@ -119,8 +156,20 @@ data class BulkImportExecutionReport(
     val updateMatchingEnabled: Boolean,
     val actorName: String,
     val importedAtMs: Long,
-    val rows: List<BulkImportPreviewRow>
-)
+    val rows: List<BulkImportPreviewRow>,
+    val savedRowNumbers: Set<Int> = emptySet(),
+    val failedRowNumbers: Set<Int> = emptySet(),
+    val failedChunkCount: Int = 0,
+    val chunkErrorMessage: String? = null
+) {
+    val hasChunkFailures: Boolean get() = failedRowNumbers.isNotEmpty()
+}
+
+class BulkImportPartialFailureException(
+    message: String,
+    val report: BulkImportExecutionReport,
+    cause: Throwable? = null
+) : RuntimeException(message, cause)
 
 data class BulkImportLogRecord(
     val id: String,
@@ -182,6 +231,36 @@ data class BulkImportLogRecord(
 
 object BulkStudentImportEngine {
 
+    private val isoDateFormatter = DateTimeFormatter.ISO_LOCAL_DATE
+    private val supportedDateParsers: List<DateTimeFormatter> = listOf(
+        DateTimeFormatterBuilder().parseCaseInsensitive().appendPattern("uuuu-M-d").toFormatter(Locale.US).withResolverStyle(ResolverStyle.STRICT),
+        DateTimeFormatterBuilder().parseCaseInsensitive().appendPattern("uuuu/M/d").toFormatter(Locale.US).withResolverStyle(ResolverStyle.STRICT),
+        DateTimeFormatterBuilder().parseCaseInsensitive().appendPattern("d/M/uuuu").toFormatter(Locale.US).withResolverStyle(ResolverStyle.STRICT),
+        DateTimeFormatterBuilder().parseCaseInsensitive().appendPattern("d-M-uuuu").toFormatter(Locale.US).withResolverStyle(ResolverStyle.STRICT),
+        DateTimeFormatterBuilder().parseCaseInsensitive().appendPattern("d.M.uuuu").toFormatter(Locale.US).withResolverStyle(ResolverStyle.STRICT),
+        DateTimeFormatterBuilder().parseCaseInsensitive().appendPattern("d-MMM-uuuu").toFormatter(Locale.US).withResolverStyle(ResolverStyle.STRICT),
+        DateTimeFormatterBuilder().parseCaseInsensitive().appendPattern("d MMM uuuu").toFormatter(Locale.US).withResolverStyle(ResolverStyle.STRICT),
+        DateTimeFormatterBuilder().parseCaseInsensitive().appendPattern("MMM d, uuuu").toFormatter(Locale.US).withResolverStyle(ResolverStyle.STRICT)
+    )
+    private val excelSerialDateRegex = Regex("^\\d{4,5}(\\.0+)?$")
+    private val classWordAliases: Map<String, String> = mapOf(
+        "one" to "1st", "first" to "1st", "पहली" to "1st",
+        "two" to "2nd", "second" to "2nd", "दूसरी" to "2nd",
+        "three" to "3rd", "third" to "3rd", "तीसरी" to "3rd",
+        "four" to "4th", "fourth" to "4th", "चौथी" to "4th",
+        "five" to "5th", "fifth" to "5th", "पांचवीं" to "5th", "पाँचवीं" to "5th",
+        "six" to "6th", "sixth" to "6th", "छठी" to "6th",
+        "seven" to "7th", "seventh" to "7th", "सातवीं" to "7th",
+        "eight" to "8th", "eighth" to "8th", "आठवीं" to "8th",
+        "nine" to "9th", "ninth" to "9th", "नौवीं" to "9th",
+        "ten" to "10th", "tenth" to "10th", "दसवीं" to "10th",
+        "eleven" to "11th", "eleventh" to "11th", "ग्यारहवीं" to "11th",
+        "twelve" to "12th", "twelfth" to "12th", "बारहवीं" to "12th",
+        "kg" to "UKG", "k.g." to "UKG", "k.g" to "UKG", "यूकेजी" to "UKG", "केजी" to "UKG",
+        "lkg" to "LKG", "l.k.g." to "LKG", "l.k.g" to "LKG", "एलकेजी" to "LKG",
+        "pg" to "Nursery", "playgroup" to "Nursery", "pre-nursery" to "Nursery", "नर्सरी" to "Nursery", "प्लेग्रुप" to "Nursery"
+    )
+
     /** Bilingual Hindi + English sample CSV ready to open in Excel or Google Sheets. */
     fun buildSampleCsv(): String {
         val header = listOf(
@@ -218,12 +297,107 @@ object BulkStudentImportEngine {
         return "\uFEFF$header\n$row1\n$row2\n"
     }
 
-    /** Full RFC-4180 CSV parser supporting BOM, quoted commas, escaped quotes, and multiline cells. */
-    fun parseCsvText(csvText: String, fileName: String = "students.csv"): Result<ParsedTabularFile> {
+    /**
+     * Byte-level encoding detector supporting UTF-8 BOM, UTF-16 LE/BE BOM, strict UTF-8,
+     * and safe fallback to Windows-1252 (`Cp1252`) for legacy Excel/Hindi exports.
+     */
+    fun decodeTabularBytes(bytes: ByteArray): DecodedTabularText {
+        if (bytes.isEmpty()) return DecodedTabularText("", "UTF-8")
+        if (bytes.size >= 3 &&
+            (bytes[0].toInt() and 0xFF) == 0xEF &&
+            (bytes[1].toInt() and 0xFF) == 0xBB &&
+            (bytes[2].toInt() and 0xFF) == 0xBF
+        ) {
+            return DecodedTabularText(
+                text = String(bytes, 3, bytes.size - 3, Charsets.UTF_8),
+                encodingLabel = "UTF-8 BOM"
+            )
+        }
+        if (bytes.size >= 2) {
+            val b0 = bytes[0].toInt() and 0xFF
+            val b1 = bytes[1].toInt() and 0xFF
+            if (b0 == 0xFF && b1 == 0xFE) {
+                return DecodedTabularText(
+                    text = String(bytes, 2, bytes.size - 2, Charsets.UTF_16LE),
+                    encodingLabel = "UTF-16 LE"
+                )
+            }
+            if (b0 == 0xFE && b1 == 0xFF) {
+                return DecodedTabularText(
+                    text = String(bytes, 2, bytes.size - 2, Charsets.UTF_16BE),
+                    encodingLabel = "UTF-16 BE"
+                )
+            }
+        }
+        return try {
+            val decoder = Charsets.UTF_8.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+            val decoded = decoder.decode(ByteBuffer.wrap(bytes)).toString()
+            DecodedTabularText(decoded, "UTF-8")
+        } catch (_: Exception) {
+            val cp1252 = runCatching { Charset.forName("windows-1252") }.getOrElse { Charsets.ISO_8859_1 }
+            DecodedTabularText(String(bytes, cp1252), "Windows-1252")
+        }
+    }
+
+    /** Auto-detects comma `,`, semicolon `;`, or tab `\t` outside quotes on sample lines. */
+    fun detectDelimiter(csvText: String): Char {
+        val clean = csvText.removePrefix("\uFEFF")
+        if (clean.isBlank()) return ','
+        val candidates = listOf(',', ';', '\t')
+        val lineCounts = candidates.associateWith { mutableListOf<Int>() }
+        var inQuotes = false
+        var lineIndex = 0
+        val currentCounts = mutableMapOf(',' to 0, ';' to 0, '\t' to 0)
+        var i = 0
+        while (i < clean.length && lineIndex < 5) {
+            val ch = clean[i]
+            if (inQuotes) {
+                if (ch == '"') {
+                    if (i + 1 < clean.length && clean[i + 1] == '"') i++ else inQuotes = false
+                }
+            } else {
+                when (ch) {
+                    '"' -> inQuotes = true
+                    ',', ';', '\t' -> currentCounts[ch] = (currentCounts[ch] ?: 0) + 1
+                    '\r', '\n' -> {
+                        if (ch == '\r' && i + 1 < clean.length && clean[i + 1] == '\n') i++
+                        if (currentCounts.values.any { it > 0 } || lineIndex > 0) {
+                            candidates.forEach { d -> lineCounts[d]?.add(currentCounts[d] ?: 0) }
+                            lineIndex++
+                        }
+                        candidates.forEach { d -> currentCounts[d] = 0 }
+                    }
+                }
+            }
+            i++
+        }
+        if (lineIndex < 5 && currentCounts.values.any { it > 0 }) {
+            candidates.forEach { d -> lineCounts[d]?.add(currentCounts[d] ?: 0) }
+        }
+        return candidates.maxByOrNull { d ->
+            val counts = lineCounts[d].orEmpty().filter { it > 0 }
+            if (counts.isEmpty()) 0 else counts.sum() * 10 + counts.size
+        } ?: ','
+    }
+
+    fun parseCsvBytes(bytes: ByteArray, fileName: String = "students.csv"): Result<ParsedTabularFile> {
+        val decoded = decodeTabularBytes(bytes)
+        return parseCsvText(decoded.text, fileName = fileName, detectedEncoding = decoded.encodingLabel)
+    }
+
+    /** Full RFC-4180 CSV/TSV parser supporting BOM, delimiter auto-detect, quoted delimiters/newlines, and blank row skipping. */
+    fun parseCsvText(
+        csvText: String,
+        fileName: String = "students.csv",
+        detectedEncoding: String = "UTF-8"
+    ): Result<ParsedTabularFile> {
         val clean = csvText.removePrefix("\uFEFF")
         if (clean.isBlank()) {
             return Result.failure(IllegalArgumentException("The CSV file is empty."))
         }
+        val delimiter = detectDelimiter(clean)
         val records = mutableListOf<List<String>>()
         val currentRow = mutableListOf<String>()
         val cell = StringBuilder()
@@ -245,7 +419,7 @@ object BulkStudentImportEngine {
             } else {
                 when (ch) {
                     '"' -> inQuotes = true
-                    ',' -> {
+                    delimiter -> {
                         currentRow.add(cell.toString().trim())
                         cell.setLength(0)
                     }
@@ -276,7 +450,16 @@ object BulkStudentImportEngine {
         }
         val headers = records.first()
         val dataRows = records.drop(1)
-        return Result.success(ParsedTabularFile(fileName = fileName, format = "CSV", headers = headers, rows = dataRows))
+        return Result.success(
+            ParsedTabularFile(
+                fileName = fileName,
+                format = "CSV",
+                headers = headers,
+                rows = dataRows,
+                detectedEncoding = detectedEncoding,
+                detectedDelimiter = delimiter
+            )
+        )
     }
 
     /**
@@ -370,7 +553,6 @@ object BulkStudentImportEngine {
                         "b" -> if (firstChildTagText(cEl, "v").trim() == "1") "Yes" else "No"
                         else -> {
                             val raw = firstChildTagText(cEl, "v").trim()
-                            // Clean trailing ".0" on integer numeric cells like Roll No or Mobile
                             if (raw.endsWith(".0") && raw.dropLast(2).all { it.isDigit() }) raw.dropLast(2) else raw
                         }
                     }
@@ -381,7 +563,7 @@ object BulkStudentImportEngine {
                 }
                 if (rowMap.isNotEmpty()) {
                     val list = MutableList(maxOf(maxCols, (rowMap.lastKey() + 1))) { idx -> rowMap[idx].orEmpty() }
-                    parsedRows.add(list)
+                    if (list.any { it.isNotBlank() }) parsedRows.add(list)
                 }
             }
 
@@ -396,7 +578,8 @@ object BulkStudentImportEngine {
                     fileName = fileName,
                     format = "XLSX",
                     headers = normalizedRows.first(),
-                    rows = normalizedRows.drop(1)
+                    rows = normalizedRows.drop(1),
+                    detectedEncoding = "XLSX XML"
                 )
             )
         } catch (e: Exception) {
@@ -421,14 +604,14 @@ object BulkStudentImportEngine {
         return col - 1
     }
 
-    /** Auto-maps CSV/XLSX column indices to [StudentImportField] supporting English & Hindi headers. */
+    /** Auto-maps CSV/XLSX column indices to [StudentImportField] supporting fuzzy Hindi & English headers. */
     fun autoMapColumns(headers: List<String>): Map<StudentImportField, Int> {
         val mapped = linkedMapOf<StudentImportField, Int>()
         val usedIndices = mutableSetOf<Int>()
 
         fun matchFirst(field: StudentImportField, predicate: (String) -> Boolean) {
             val idx = headers.indexOfFirst { h ->
-                val norm = h.trim().lowercase(Locale.US)
+                val norm = h.trim().lowercase(Locale.US).replace('_', ' ').replace(Regex("\\s+"), " ")
                 norm.isNotEmpty() && predicate(norm)
             }
             if (idx >= 0 && idx !in usedIndices) {
@@ -438,54 +621,155 @@ object BulkStudentImportEngine {
         }
 
         matchFirst(StudentImportField.NAME) {
-            (it.contains("student") && it.contains("name")) || it == "name" || it.contains("छात्र") || it.contains("विद्यार्थी")
+            (it.contains("student") && it.contains("name")) ||
+                it == "name" ||
+                it == "full name" ||
+                it.contains("pupil") ||
+                it.contains("child name") ||
+                it == "naam" ||
+                it.contains("छात्र") ||
+                it.contains("छात्रा") ||
+                it.contains("विद्यार्थी") ||
+                it.contains("नाम") && !it.contains("पिता") && !it.contains("माता") && !it.contains("स्कूल")
         }
         matchFirst(StudentImportField.CLASS_NAME) {
-            it == "class" || it.startsWith("class") || it.contains("कक्षा") || it.contains("grade")
+            it == "class" || it.startsWith("class") || it == "std" || it == "standard" ||
+                it.contains("grade") || it.contains("kaksha") || it.contains("कक्षा") || it.contains("क्लास")
         }
         matchFirst(StudentImportField.SECTION) {
-            it.contains("section") || it == "sec" || it.contains("सेक्शन") || it.contains("वर्ग")
+            it.contains("section") || it == "sec" || it.startsWith("sec ") || it == "div" ||
+                it.contains("division") || it.contains("सेक्शन") || it.contains("अनुभाग") || it.contains("वर्ग")
         }
         matchFirst(StudentImportField.ROLL_NO) {
-            it.contains("roll") || it.contains("रोल") || it.contains("अनुक्रमांक")
+            it.contains("roll") || it == "r.no" || it == "rno" || it.contains("रोल") || it.contains("अनुक्रमांक")
         }
         matchFirst(StudentImportField.ADM_NO) {
-            it.contains("adm") && !it.contains("date") || it.contains("प्रवेश संख्या") || it.contains("sr no") || it.contains("reg")
+            (it.contains("adm") && !it.contains("date") && !it.contains("तिथि")) ||
+                it.contains("प्रवेश संख्या") ||
+                it.contains("दाखिला") ||
+                it.contains("sr no") ||
+                it.contains("sr.no") ||
+                it.contains("scholar") ||
+                it.contains("reg") ||
+                it.contains("enrol")
         }
         matchFirst(StudentImportField.FATHER_NAME) {
-            it.contains("father") || it.contains("पिता")
+            it.contains("father") || it.contains("pita") || it.contains("पिता") ||
+                (it.contains("guardian") && it.contains("name")) ||
+                (it.contains("parent") && it.contains("name"))
         }
         matchFirst(StudentImportField.MOTHER_NAME) {
-            it.contains("mother") || it.contains("माता")
+            it.contains("mother") || it.contains("mata") || it.contains("माता")
         }
         matchFirst(StudentImportField.SECOND_MOBILE) {
-            (it.contains("second") || it.contains("alt") || it.contains("दूसरा")) && (it.contains("mobile") || it.contains("phone") || it.contains("मोबाइल"))
+            (it.contains("second") || it.contains("alt") || it.contains("emergency") || it.contains("दूसरा") || it.contains("वैकल्पिक")) &&
+                (it.contains("mobile") || it.contains("phone") || it.contains("contact") || it.contains("number") || it.contains("no") || it.contains("मोबाइल") || it.contains("फोन"))
         }
         matchFirst(StudentImportField.MOBILE) {
-            it.contains("mobile") || it.contains("phone") || it.contains("guardian") || it.contains("मोबाइल") || it.contains("फोन")
+            it.contains("mobile") || it.contains("phone") || it.contains("guardian") ||
+                it.contains("whatsapp") || it.contains("contact") || it == "cell" ||
+                it.contains("मोबाइल") || it.contains("फोन") || it.contains("दूरभाष") || it.contains("संपर्क")
         }
         matchFirst(StudentImportField.DOB) {
-            it.contains("dob") || it.contains("birth") || it.contains("जन्म")
+            it.contains("dob") || it.contains("d.o.b") || it.contains("birth") || it.contains("जन्म")
         }
         matchFirst(StudentImportField.ADDRESS) {
-            it.contains("address") || it.contains("पता")
+            it.contains("address") || it.contains("addr") || it.contains("residence") ||
+                it.contains("पता") || it.contains("निवास")
         }
         matchFirst(StudentImportField.TRANSPORT_AMOUNT) {
-            (it.contains("transport") || it.contains("वाहन") || it.contains("bus")) && (it.contains("amount") || it.contains("fee") || it.contains("शुल्क") || it.contains("rs"))
+            (it.contains("transport") || it.contains("वाहन") || it.contains("bus") || it.contains("van")) &&
+                (it.contains("amount") || it.contains("fee") || it.contains("charge") || it.contains("शुल्क") || it.contains("राशि") || it.contains("rs"))
         }
         matchFirst(StudentImportField.TRANSPORT_ROUTE) {
-            (it.contains("transport") || it.contains("वाहन") || it.contains("bus") || it.contains("route") || it.contains("रूट")) && (it.contains("route") || it.contains("रूट"))
+            (it.contains("transport") || it.contains("वाहन") || it.contains("bus") || it.contains("route") || it.contains("रूट")) &&
+                (it.contains("route") || it.contains("रूट") || it.contains("stop"))
         }
         matchFirst(StudentImportField.USES_TRANSPORT) {
-            it.contains("transport") || it.contains("वाहन") || it.contains("bus")
+            it.contains("transport") || it.contains("वाहन") || it.contains("bus") || it.contains("van") || it.contains("conveyance")
         }
         matchFirst(StudentImportField.ADMISSION_DATE) {
-            (it.contains("admission") || it.contains("प्रवेश")) && (it.contains("date") || it.contains("तिथि"))
+            (it.contains("admission") || it.contains("adm") || it.contains("joining") || it.contains("प्रवेश") || it.contains("दाखिला")) &&
+                (it.contains("date") || it.contains("dt") || it.contains("तिथि") || it.contains("दिनांक"))
         }
         matchFirst(StudentImportField.PREVIOUS_SCHOOL) {
-            it.contains("previous") || it.contains("prev") || it.contains("पिछला")
+            it.contains("previous") || it.contains("prev") || it.contains("last school") || it.contains("पिछला") || it.contains("पूर्व विद्यालय")
         }
         return mapped
+    }
+
+    /**
+     * Parses CSV/XLSX dates (`dd/MM/yyyy`, `dd-MM-yyyy`, `yyyy-MM-dd`, `d-MMM-yyyy`,
+     * Excel numeric serials) into canonical `yyyy-MM-dd`. Blank returns `""`, invalid returns `null`.
+     */
+    fun normalizeImportDate(raw: String): String? {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return ""
+        if (excelSerialDateRegex.matches(trimmed)) {
+            val serial = trimmed.substringBefore('.').toLongOrNull()
+            if (serial != null && serial in 1000L..80000L) {
+                val epoch = LocalDate.of(1899, 12, 30)
+                val adjusted = if (serial < 60L) serial + 1L else serial
+                return epoch.plusDays(adjusted).format(isoDateFormatter)
+            }
+            return null
+        }
+        val clean = trimmed.replace(Regex("\\s+"), " ")
+        for (fmt in supportedDateParsers) {
+            val parsed = runCatching { LocalDate.parse(clean, fmt) }.getOrNull()
+            if (parsed != null && parsed.year in 1950..2099) {
+                return parsed.format(isoDateFormatter)
+            }
+        }
+        // Handle 2-digit year dd/MM/yy or dd-MM-yy
+        val twoDigitMatch = Regex("^(\\d{1,2})[/\\-.](\\d{1,2})[/\\-.](\\d{2})$").matchEntire(clean)
+        if (twoDigitMatch != null) {
+            val d = twoDigitMatch.groupValues[1].toIntOrNull()
+            val m = twoDigitMatch.groupValues[2].toIntOrNull()
+            val y2 = twoDigitMatch.groupValues[3].toIntOrNull()
+            if (d != null && m != null && y2 != null) {
+                val fullYear = if (y2 <= 49) 2000 + y2 else 1900 + y2
+                val parsed = runCatching { LocalDate.of(fullYear, m, d) }.getOrNull()
+                if (parsed != null) return parsed.format(isoDateFormatter)
+            }
+        }
+        return null
+    }
+
+    /** Normalizes aliases like `"6"`, `"VI"`, `"Six"`, `"Class 6"`, `"कक्षा ६"`, `"छठी"` -> canonical school class name. */
+    fun normalizeImportClassName(rawClass: String, validClassNames: List<String> = emptyList()): String {
+        val trimmed = rawClass.trim()
+        if (trimmed.isEmpty()) return ""
+        validClassNames.firstOrNull { it.equals(trimmed, ignoreCase = true) }?.let { return it }
+        val devanagariToAscii = trimmed.map { ch ->
+            if (ch in '\u0966'..'\u096F') ('0'.code + (ch.code - '\u0966'.code)).toChar() else ch
+        }.joinToString("")
+        var stripped = devanagariToAscii.lowercase(Locale.US)
+            .replace(Regex("^(class|cls|std|standard|grade|kaksha|कक्षा|क्लास)\\s*[:\\-.]?\\s*"), "")
+            .trim()
+            .trimEnd('.')
+        val wordMapped = classWordAliases[stripped]
+        if (wordMapped != null) stripped = wordMapped
+        val normalized = DefaultSchoolTemplate.normalizeClassName(stripped, validClassNames)
+        validClassNames.firstOrNull { it.equals(normalized, ignoreCase = true) }?.let { return it }
+        val digitsOnly = normalized.lowercase(Locale.US)
+            .removeSuffix("st")
+            .removeSuffix("nd")
+            .removeSuffix("rd")
+            .removeSuffix("th")
+        if (digitsOnly.isNotEmpty() && digitsOnly.all { it.isDigit() }) {
+            validClassNames.firstOrNull { it.trim() == digitsOnly }?.let { return it }
+        }
+        return normalized
+    }
+
+    /** Cleans prefixes like `"Sec A"`, `"Section B"` -> `"A"`, `"B"`. */
+    fun normalizeImportSection(rawSection: String): String {
+        val stripped = rawSection.trim()
+            .replace(Regex("^(section|sec|division|div|सेक्शन|अनुभाग)\\s*[:\\-.]?\\s*", RegexOption.IGNORE_CASE), "")
+            .trim()
+            .uppercase(Locale.US)
+        return stripped.ifBlank { "A" }.take(10)
     }
 
     private fun parseYesNo(raw: String): Boolean {
@@ -506,7 +790,7 @@ object BulkStudentImportEngine {
         return ImportRowEditableValues(
             name = get(StudentImportField.NAME),
             className = get(StudentImportField.CLASS_NAME),
-            section = get(StudentImportField.SECTION).uppercase(Locale.US).ifBlank { "A" }.take(10),
+            section = normalizeImportSection(get(StudentImportField.SECTION)),
             rollNo = get(StudentImportField.ROLL_NO).filter { it.isDigit() },
             admNo = get(StudentImportField.ADM_NO),
             fatherName = get(StudentImportField.FATHER_NAME),
@@ -524,10 +808,9 @@ object BulkStudentImportEngine {
     }
 
     /**
-     * Validates every row, normalizes Indian mobile numbers to `+91` form via [PhoneNormalizer],
-     * detects missing names, invalid classes, invalid mobiles, duplicate admission numbers (in file
-     * and in database), duplicate students, and computes field-by-field update diffs when
-     * [updateMatchingAdmNo] is enabled.
+     * Validates every row using [WhatsAppPhoneNormalizer], canonical date/class/section cleanups,
+     * exact admission number conflicts, non-blocking yellow warnings for `name + fatherName + dob`
+     * (never matching/blocking on mobile alone), and per-row [ImportRowActionOverride].
      */
     fun validateAndPreviewRows(
         rawRows: List<List<String>>,
@@ -536,18 +819,21 @@ object BulkStudentImportEngine {
         existingStudentsInSession: List<Pair<String, StudentEntity>>, // (docId, entity)
         updateMatchingAdmNo: Boolean = false,
         editedOverrides: Map<Int, ImportRowEditableValues> = emptyMap(),
-        skippedRowNumbers: Set<Int> = emptySet()
+        skippedRowNumbers: Set<Int> = emptySet(),
+        rowActionOverrides: Map<Int, ImportRowActionOverride> = emptyMap()
     ): BulkImportPreviewSummary {
         val validClassLookup = validClassNames.associateBy { it.trim().lowercase(Locale.US) }
         val existingByAdmLower = existingStudentsInSession
             .filter { it.second.admNo.isNotBlank() }
             .associateBy { it.second.admNo.trim().lowercase(Locale.US) }
 
-        val existingByIdentityKey = existingStudentsInSession.associateBy { (_, st) ->
-            "${st.name.trim().lowercase(Locale.US)}|${st.fatherName.trim().lowercase(Locale.US)}|${st.className.trim().lowercase(Locale.US)}"
-        }
+        val existingByNameFatherDob = existingStudentsInSession.mapNotNull { pair ->
+            val st = pair.second
+            val normDob = normalizeImportDate(st.dob).orEmpty()
+            val key = buildNameFatherDobKey(st.name, st.fatherName, normDob)
+            if (key != null) key to pair else null
+        }.toMap()
 
-        // Count admission numbers inside file to detect file-internal duplicates
         val extracted = rawRows.mapIndexed { idx, row ->
             val rowNum = idx + 1
             val vals = editedOverrides[rowNum] ?: extractEditableRow(row, mapping)
@@ -555,20 +841,33 @@ object BulkStudentImportEngine {
         }
         val admOccurrencesInFile = mutableMapOf<String, Int>()
         for ((rowNum, vals) in extracted) {
-            if (rowNum in skippedRowNumbers) continue
+            val ov = rowActionOverrides[rowNum] ?: ImportRowActionOverride.AUTO
+            if (rowNum in skippedRowNumbers || ov == ImportRowActionOverride.SKIP) continue
             val admKey = vals.admNo.trim().lowercase(Locale.US)
             if (admKey.isNotEmpty()) {
                 admOccurrencesInFile[admKey] = (admOccurrencesInFile[admKey] ?: 0) + 1
             }
         }
         val seenAdmInFile = mutableSetOf<String>()
+        val seenNameFatherDobInFile = mutableMapOf<String, Int>()
 
         val previewRows = extracted.map { (rowNum, rawVals) ->
-            val isSkipped = rowNum in skippedRowNumbers
+            val override = rowActionOverrides[rowNum] ?: ImportRowActionOverride.AUTO
+            val isSkipped = (rowNum in skippedRowNumbers) || override == ImportRowActionOverride.SKIP
             val problems = mutableListOf<ImportRowProblem>()
 
-            val canonicalClass = validClassLookup[rawVals.className.trim().lowercase(Locale.US)]
-            val resolvedVals = if (canonicalClass != null) rawVals.copy(className = canonicalClass) else rawVals
+            val normalizedClass = normalizeImportClassName(rawVals.className, validClassNames)
+            val canonicalClass = validClassLookup[normalizedClass.trim().lowercase(Locale.US)]
+            val normalizedSection = normalizeImportSection(rawVals.section)
+            val parsedDob = normalizeImportDate(rawVals.dob)
+            val parsedAdmDate = normalizeImportDate(rawVals.admissionDate)
+
+            val resolvedVals = rawVals.copy(
+                className = canonicalClass ?: normalizedClass.ifBlank { rawVals.className },
+                section = normalizedSection,
+                dob = parsedDob ?: rawVals.dob.trim(),
+                admissionDate = parsedAdmDate ?: rawVals.admissionDate.trim()
+            )
 
             if (!isSkipped) {
                 if (resolvedVals.name.trim().isEmpty()) {
@@ -577,14 +876,26 @@ object BulkStudentImportEngine {
                 if (resolvedVals.className.trim().isEmpty() || (validClassLookup.isNotEmpty() && canonicalClass == null)) {
                     problems += ImportRowProblem(
                         ImportRowProblemKind.INVALID_CLASS,
-                        "Class '${resolvedVals.className}' does not match school classes (${validClassNames.joinToString(", ")})."
+                        "Class '${rawVals.className}' does not match school classes (${validClassNames.joinToString(", ")})."
+                    )
+                }
+                if (rawVals.dob.trim().isNotEmpty() && parsedDob == null) {
+                    problems += ImportRowProblem(
+                        ImportRowProblemKind.INVALID_DATE,
+                        "DOB '${rawVals.dob}' could not be parsed. Use dd/MM/yyyy or yyyy-MM-dd."
+                    )
+                }
+                if (rawVals.admissionDate.trim().isNotEmpty() && parsedAdmDate == null) {
+                    problems += ImportRowProblem(
+                        ImportRowProblemKind.INVALID_DATE,
+                        "Admission date '${rawVals.admissionDate}' could not be parsed. Use dd/MM/yyyy or yyyy-MM-dd."
                     )
                 }
             }
 
             var normMobile = ""
             if (resolvedVals.mobile.trim().isNotEmpty()) {
-                when (val res = PhoneNormalizer.normalizeIndianMobile(resolvedVals.mobile)) {
+                when (val res = WhatsAppPhoneNormalizer.normalizeIndianMobile(resolvedVals.mobile)) {
                     is PhoneValidationResult.Valid -> normMobile = res.e164WithPlus
                     is PhoneValidationResult.Invalid -> if (!isSkipped) {
                         problems += ImportRowProblem(
@@ -597,7 +908,7 @@ object BulkStudentImportEngine {
 
             var normSecondMobile = ""
             if (resolvedVals.secondMobile.trim().isNotEmpty()) {
-                when (val res = PhoneNormalizer.normalizeIndianMobile(resolvedVals.secondMobile)) {
+                when (val res = WhatsAppPhoneNormalizer.normalizeIndianMobile(resolvedVals.secondMobile)) {
                     is PhoneValidationResult.Valid -> normSecondMobile = res.e164WithPlus
                     is PhoneValidationResult.Invalid -> if (!isSkipped) {
                         problems += ImportRowProblem(
@@ -610,6 +921,7 @@ object BulkStudentImportEngine {
 
             val admKey = resolvedVals.admNo.trim().lowercase(Locale.US)
             var matchedExistingDocId: String? = null
+            var matchedByAdmNo = false
             val updateDiffs = mutableListOf<ImportFieldDiff>()
 
             if (!isSkipped && admKey.isNotEmpty()) {
@@ -625,50 +937,56 @@ object BulkStudentImportEngine {
                 val existingMatch = existingByAdmLower[admKey]
                 if (existingMatch != null) {
                     matchedExistingDocId = existingMatch.first
-                    if (!updateMatchingAdmNo) {
+                    matchedByAdmNo = true
+                    val wantsUpdate = override == ImportRowActionOverride.UPDATE ||
+                        (override == ImportRowActionOverride.AUTO && updateMatchingAdmNo)
+                    if (!wantsUpdate) {
                         problems += ImportRowProblem(
                             ImportRowProblemKind.EXISTING_ADM_CONFLICT,
-                            "Admission no. '${resolvedVals.admNo}' already belongs to ${existingMatch.second.name} (${existingMatch.second.className}). Enable 'Update matching admission numbers' or skip row."
+                            "Admission no. '${resolvedVals.admNo}' already belongs to ${existingMatch.second.name} (${existingMatch.second.className}). Enable 'Update matching admission numbers', switch row to Update, or Skip."
                         )
                     } else {
-                        val ex = existingMatch.second
-                        fun diff(label: String, oldV: String, newV: String) {
-                            if (newV.isNotBlank() && !oldV.trim().equals(newV.trim(), ignoreCase = false)) {
-                                updateDiffs += ImportFieldDiff(label, oldV.ifBlank { "—" }, newV)
-                            }
-                        }
-                        diff("Name", ex.name, resolvedVals.name)
-                        diff("Class", ex.className, resolvedVals.className)
-                        diff("Section", ex.section, resolvedVals.section)
-                        diff("Father", ex.fatherName, resolvedVals.fatherName)
-                        diff("Mother", ex.motherName, resolvedVals.motherName)
-                        diff("Mobile", ex.mobile, normMobile)
-                        diff("Address", ex.address, resolvedVals.address)
-                        if (ex.usesTransport != resolvedVals.usesTransport) {
-                            updateDiffs += ImportFieldDiff("Transport", if (ex.usesTransport) "Yes" else "No", if (resolvedVals.usesTransport) "Yes" else "No")
-                        }
-                        if (ex.transportMonthlyAmount != resolvedVals.transportAmount) {
-                            updateDiffs += ImportFieldDiff("Transport Fee", "Rs.${ex.transportMonthlyAmount}", "Rs.${resolvedVals.transportAmount}")
-                        }
+                        computeUpdateDiffs(existingMatch.second, resolvedVals, normMobile, updateDiffs)
                     }
                 }
             }
 
-            if (!isSkipped && matchedExistingDocId == null && resolvedVals.name.isNotBlank() && resolvedVals.className.isNotBlank()) {
-                val idKey = "${resolvedVals.name.trim().lowercase(Locale.US)}|${resolvedVals.fatherName.trim().lowercase(Locale.US)}|${resolvedVals.className.trim().lowercase(Locale.US)}"
-                val dup = existingByIdentityKey[idKey]
-                if (dup != null) {
+            // Soft yellow non-blocking warning on exact name + fatherName + dob (both DB & within-file; never mobile alone)
+            val identityDob = parsedDob ?: ""
+            val identityKey = if (!isSkipped) buildNameFatherDobKey(resolvedVals.name, resolvedVals.fatherName, identityDob) else null
+            if (!isSkipped && identityKey != null) {
+                val firstFileRow = seenNameFatherDobInFile[identityKey]
+                if (firstFileRow != null) {
                     problems += ImportRowProblem(
-                        ImportRowProblemKind.DUPLICATE_STUDENT,
-                        "Student '${dup.second.name}' (Father: ${dup.second.fatherName.ifBlank { "—" }}) already exists in ${dup.second.className}."
+                        kind = ImportRowProblemKind.DUPLICATE_STUDENT,
+                        message = "Possible duplicate in file (matches row #$firstFileRow: '${resolvedVals.name}', Father: '${resolvedVals.fatherName}', DOB: $identityDob).",
+                        isBlocking = false
                     )
+                } else {
+                    seenNameFatherDobInFile[identityKey] = rowNum
+                }
+                if (!matchedByAdmNo) {
+                    val dbDup = existingByNameFatherDob[identityKey]
+                    if (dbDup != null) {
+                        matchedExistingDocId = dbDup.first
+                        if (override == ImportRowActionOverride.UPDATE) {
+                            computeUpdateDiffs(dbDup.second, resolvedVals, normMobile, updateDiffs)
+                        }
+                        problems += ImportRowProblem(
+                            kind = ImportRowProblemKind.DUPLICATE_STUDENT,
+                            message = "Possible duplicate in school: '${dbDup.second.name}' (Father: ${dbDup.second.fatherName}, DOB: $identityDob) already in ${dbDup.second.className}-${dbDup.second.section}.",
+                            isBlocking = false
+                        )
+                    }
                 }
             }
 
             val action = when {
                 isSkipped -> ImportRowAction.SKIP
                 problems.any { it.isBlocking } -> ImportRowAction.ERROR
-                matchedExistingDocId != null && updateMatchingAdmNo -> ImportRowAction.UPDATE
+                override == ImportRowActionOverride.ADD -> ImportRowAction.ADD
+                override == ImportRowActionOverride.UPDATE && matchedExistingDocId != null -> ImportRowAction.UPDATE
+                override == ImportRowActionOverride.AUTO && updateMatchingAdmNo && matchedByAdmNo && matchedExistingDocId != null -> ImportRowAction.UPDATE
                 else -> ImportRowAction.ADD
             }
 
@@ -681,7 +999,8 @@ object BulkStudentImportEngine {
                 action = action,
                 matchedExistingDocId = matchedExistingDocId,
                 updateDiffs = updateDiffs,
-                isSkippedByUser = isSkipped
+                isSkippedByUser = isSkipped,
+                actionOverride = override
             )
         }
 
@@ -690,8 +1009,84 @@ object BulkStudentImportEngine {
             addCount = previewRows.count { it.action == ImportRowAction.ADD },
             updateCount = previewRows.count { it.action == ImportRowAction.UPDATE },
             skipCount = previewRows.count { it.action == ImportRowAction.SKIP },
-            errorCount = previewRows.count { it.action == ImportRowAction.ERROR }
+            errorCount = previewRows.count { it.action == ImportRowAction.ERROR },
+            warningCount = previewRows.count { it.hasWarnings && it.action != ImportRowAction.ERROR && it.action != ImportRowAction.SKIP }
         )
+    }
+
+    private fun computeUpdateDiffs(
+        ex: StudentEntity,
+        resolvedVals: ImportRowEditableValues,
+        normMobile: String,
+        out: MutableList<ImportFieldDiff>
+    ) {
+        fun diff(label: String, oldV: String, newV: String) {
+            if (newV.isNotBlank() && !oldV.trim().equals(newV.trim(), ignoreCase = false)) {
+                out += ImportFieldDiff(label, oldV.ifBlank { "—" }, newV)
+            }
+        }
+        diff("Name", ex.name, resolvedVals.name)
+        diff("Class", ex.className, resolvedVals.className)
+        diff("Section", ex.section, resolvedVals.section)
+        diff("Father", ex.fatherName, resolvedVals.fatherName)
+        diff("Mother", ex.motherName, resolvedVals.motherName)
+        diff("DOB", ex.dob, resolvedVals.dob)
+        diff("Mobile", ex.mobile, normMobile)
+        diff("Address", ex.address, resolvedVals.address)
+        if (ex.usesTransport != resolvedVals.usesTransport) {
+            out += ImportFieldDiff("Transport", if (ex.usesTransport) "Yes" else "No", if (resolvedVals.usesTransport) "Yes" else "No")
+        }
+        if (ex.transportMonthlyAmount != resolvedVals.transportAmount) {
+            out += ImportFieldDiff("Transport Fee", "Rs.${ex.transportMonthlyAmount}", "Rs.${resolvedVals.transportAmount}")
+        }
+    }
+
+    private fun buildNameFatherDobKey(name: String, fatherName: String, dobIso: String): String? {
+        val n = name.trim().lowercase(Locale.US).replace(Regex("\\s+"), " ")
+        val f = fatherName.trim().lowercase(Locale.US).replace(Regex("\\s+"), " ")
+        val d = dobIso.trim()
+        if (n.isEmpty() || f.isEmpty() || d.isEmpty()) return null
+        return "$n|$f|$d"
+    }
+
+    fun buildDeterministicFallbackAdmNo(session: String, row: BulkImportPreviewRow): String {
+        val sessionTag = session.filter { it.isDigit() }.take(4).ifBlank { "26" }
+        val seed = "${session.trim().lowercase(Locale.US)}|${row.values.name.trim().lowercase(Locale.US)}|${row.values.fatherName.trim().lowercase(Locale.US)}|${row.values.dob.trim()}|${row.values.className.trim().lowercase(Locale.US)}|${row.rowNumber}"
+        return "IMP-$sessionTag-${sha256Hex(seed).take(6).uppercase(Locale.US)}"
+    }
+
+    fun buildDeterministicStudentDocId(
+        schoolId: String,
+        session: String,
+        resolvedAdmNo: String,
+        row: BulkImportPreviewRow
+    ): String {
+        val seed = "$schoolId|${session.trim().lowercase(Locale.US)}|${resolvedAdmNo.trim().lowercase(Locale.US)}|${row.values.name.trim().lowercase(Locale.US)}"
+        return "imp_stu_${sha256Hex(seed).take(20)}"
+    }
+
+    private fun sha256Hex(input: String): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }
+    }
+
+    /** Builds a clean `Row,Field,Problem` CSV of all errors and warnings in the preview. */
+    fun buildErrorReportCsv(previewRows: List<BulkImportPreviewRow>): String {
+        val sb = StringBuilder()
+        sb.appendLine("Row,Field,Problem")
+        previewRows.sortedBy { it.rowNumber }.forEach { row ->
+            row.problems.forEach { p ->
+                val severityPrefix = if (p.isBlocking) "" else "[Warning] "
+                sb.appendLine(
+                    listOf(
+                        row.rowNumber.toString(),
+                        p.kind.reportFieldEn,
+                        severityPrefix + p.message
+                    ).joinToString(",") { csvEscape(it) }
+                )
+            }
+        }
+        return sb.toString()
     }
 
     fun buildImportResultCsv(report: BulkImportExecutionReport): String {
@@ -702,7 +1097,7 @@ object BulkStudentImportEngine {
                 ImportRowAction.ERROR -> r.problems.joinToString("; ") { it.message }
                 ImportRowAction.UPDATE -> r.updateDiffs.joinToString("; ") { "${it.fieldLabel}: ${it.oldValue} -> ${it.newValue}" }
                 ImportRowAction.SKIP -> "Skipped by user"
-                ImportRowAction.ADD -> "Added"
+                ImportRowAction.ADD -> if (r.rowNumber in report.failedRowNumbers) "Batch write failed" else "Added"
             }
             sb.appendLine(
                 listOf(

@@ -1,6 +1,5 @@
 package com.example.ui
 
-import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,7 +50,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -70,6 +68,7 @@ import com.example.domain.TeacherLeaveRecord
 import com.example.domain.TeacherProfile
 import com.example.domain.TeacherSetupValidator
 import com.example.domain.TeacherSubstitutionWorkloadSummary
+import com.example.domain.WhatsAppMessageType
 import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.AppIcons
@@ -102,7 +101,7 @@ fun LeaveAndSubstitutionsTab(
     initialDateIso: String? = null,
     onInitialDateConsumed: () -> Unit = {}
 ) {
-    val context = LocalContext.current
+    val waController = rememberWhatsAppShareController(uiState, viewModel)
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
     var mode by remember { mutableStateOf(LeaveSubMode.SUBSTITUTIONS) }
@@ -303,12 +302,17 @@ fun LeaveAndSubstitutionsTab(
                                 date = selectedDate,
                                 items = dailyNeeds
                             )
-                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, "Substitution Slip — $selectedDate")
-                                putExtra(Intent.EXTRA_TEXT, shareBody)
-                            }
-                            context.startActivity(Intent.createChooser(intent, "Share Substitution Plan"))
+                            waController.share(
+                                WhatsAppShareRequest(
+                                    schoolDocId = selectedSchoolDocId.ifBlank { uiState.activeSchoolDocId },
+                                    studentName = "Substitution Slip — $selectedDate",
+                                    messageType = WhatsAppMessageType.GENERAL_ANNOUNCEMENT,
+                                    contextDetail = "sub_$selectedDate",
+                                    initialMessage = shareBody,
+                                    allowDirectShareWithoutPhone = true,
+                                    promptSentConfirmation = false
+                                )
+                            )
                         }
                     )
                 }

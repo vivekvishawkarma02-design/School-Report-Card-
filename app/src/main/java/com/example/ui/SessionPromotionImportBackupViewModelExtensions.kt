@@ -9,6 +9,7 @@ import com.example.domain.BackupExportZipEngine
 import com.example.domain.BackupExportZipResult
 import com.example.domain.BulkImportExecutionReport
 import com.example.domain.BulkImportPreviewRow
+import com.example.domain.BulkImportProgressState
 import com.example.domain.BulkStudentImportEngine
 import com.example.domain.CalendarHoliday
 import com.example.domain.ImportRowAction
@@ -385,14 +386,16 @@ fun SchoolViewModel.parseStudentImportFileUri(
     onResult: (Result<ParsedTabularFile>) -> Unit
 ) {
     val state = uiState.value
+    val isHi = state.phase10HindiLabels
     if (!SessionBackupAccessEvaluator.canUseBulkStudentImport(state.accessProfile)) {
-        val err = SecurityException("Only the Owner can use Bulk Student Import.")
-        emitMessage(err.message!!)
-        onResult(Result.failure(err))
+        val msg = if (isHi) "बल्क छात्र इम्पोर्ट केवल स्वामी (Owner) के लिए है।" else "Only the Owner can use Bulk Student Import."
+        feedbackController.showError(msg)
+        onResult(Result.failure(SecurityException(msg)))
         return
     }
     viewModelScope.launch {
-        val res = feedbackController.withLoading("Reading student import file…") {
+        val loadingMsg = if (isHi) "इम्पोर्ट फ़ाइल पढ़ी जा रही है…" else "Reading student import file…"
+        val res = feedbackController.withLoading(loadingMsg) {
             withContext(Dispatchers.IO) {
                 runCatching {
                     val lower = displayName.lowercase(Locale.US)
@@ -402,12 +405,15 @@ fun SchoolViewModel.parseStudentImportFileUri(
                         if (isXlsx) {
                             BulkStudentImportEngine.parseXlsxStream(stream, displayName).getOrThrow()
                         } else {
-                            val text = stream.bufferedReader(Charsets.UTF_8).readText()
-                            BulkStudentImportEngine.parseCsvText(text, displayName).getOrThrow()
+                            val bytes = stream.readBytes()
+                            BulkStudentImportEngine.parseCsvBytes(bytes, displayName).getOrThrow()
                         }
                     } ?: throw IllegalArgumentException("Could not open the selected file.")
                 }
             }
+        }
+        res.onFailure { err ->
+            feedbackController.showError(err.message ?: if (isHi) "फ़ाइल पढ़ी नहीं जा सकी।" else "Could not read file.")
         }
         onResult(res)
     }
@@ -418,28 +424,31 @@ fun SchoolViewModel.commitBulkStudentImportRows(
     fileName: String,
     previewRows: List<BulkImportPreviewRow>,
     updateMatchingEnabled: Boolean,
+    onlyRowNumbers: Set<Int>? = null,
+    onProgress: (BulkImportProgressState) -> Unit = {},
     onResult: (Result<BulkImportExecutionReport>) -> Unit
 ) {
     val state = uiState.value
+    val isHi = state.phase10HindiLabels
     val schoolDocId = state.activeSchoolDocId
     val schoolRecord = activeSchoolRecord(state.activeSchool.id)
     if (schoolDocId.isBlank() || schoolRecord == null) {
-        val err = IllegalStateException("Please select a school first.")
-        emitMessage(err.message!!)
-        onResult(Result.failure(err))
+        val msg = if (isHi) "कृपया पहले स्कूल चुनें।" else "Please select a school first."
+        feedbackController.showError(msg)
+        onResult(Result.failure(IllegalStateException(msg)))
         return
     }
     if (!SessionBackupAccessEvaluator.canUseBulkStudentImport(state.accessProfile)) {
-        val err = SecurityException("Only the Owner can import students in bulk.")
-        emitMessage(err.message!!)
-        onResult(Result.failure(err))
+        val msg = if (isHi) "बल्क छात्र इम्पोर्ट केवल स्वामी (Owner) कर सकते हैं।" else "Only the Owner can import students in bulk."
+        feedbackController.showError(msg)
+        onResult(Result.failure(SecurityException(msg)))
         return
     }
-    val addCount = previewRows.count { it.action == ImportRowAction.ADD }
-    val updateCount = previewRows.count { it.action == ImportRowAction.UPDATE && updateMatchingEnabled }
+    val targetRows = if (onlyRowNumbers == null) previewRows else previewRows.filter { it.rowNumber in onlyRowNumbers }
+    val addCount = targetRows.count { it.action == ImportRowAction.ADD }
+    val updateCount = targetRows.count { it.action == ImportRowAction.UPDATE }
     val importEval = evaluateBulkImportForPlan(addRowsCount = addCount, updateRowsCount = updateCount)
     if (!importEval.allowed) {
-        val isHi = state.phase10HindiLabels
         val nextName = importEval.recommendedPlan.displayName(isHi)
         val msg = if (isHi) {
             "${importEval.rowsOverLimit} पंक्तियाँ वर्तमान प्लान सीमा (${importEval.activeCount}/${importEval.currentLimit}) से अधिक हैं। मौजूदा छात्रों का अपडेट चालू रहेगा; नए छात्र जोड़ने के लिए $nextName प्लान चुनें।"
@@ -456,35 +465,86 @@ fun SchoolViewModel.commitBulkStudentImportRows(
     val classDocIdByName = schoolRecord.classes.associate { it.name to it.id }
     val actorName = state.currentMember?.name?.ifBlank { "Owner" } ?: "Owner"
 
-    val res = sessionBackupRepo.commitBulkStudentImport(
-        orgId = orgId,
-        schoolId = schoolDocId,
-        schoolStableId = state.activeSchool.id,
-        schoolName = state.activeSchool.name,
-        session = session,
-        fileName = fileName,
-        previewRows = previewRows,
-        existingStudentsByDocId = existingByDocId,
-        classDocIdByClassName = classDocIdByName,
-        updateMatchingEnabled = updateMatchingEnabled,
-        actorName = actorName
-    )
-    res.onSuccess { rep ->
-        emitMessage("Import complete: ${rep.addedCount} added, ${rep.updatedCount} updated, ${rep.skippedCount} skipped.")
-    }.onFailure { err ->
-        emitMessage(err.message ?: "Bulk student import failed.")
+    viewModelScope.launch {
+        val res = sessionBackupRepo.commitBulkStudentImport(
+            orgId = orgId,
+            schoolId = schoolDocId,
+            schoolStableId = state.activeSchool.id,
+            schoolName = state.activeSchool.name,
+            session = session,
+            fileName = fileName,
+            previewRows = previewRows,
+            existingStudentsByDocId = existingByDocId,
+            classDocIdByClassName = classDocIdByName,
+            updateMatchingEnabled = updateMatchingEnabled,
+            actorName = actorName,
+            onlyRowNumbers = onlyRowNumbers,
+            onProgress = { progress ->
+                withContext(Dispatchers.Main.immediate) {
+                    onProgress(progress)
+                }
+            }
+        )
+        res.onSuccess { rep ->
+            if (rep.hasChunkFailures) {
+                val msg = if (isHi) {
+                    "${rep.addedCount + rep.updatedCount} छात्र सहेजे गए, पर ${rep.failedRowNumbers.size} पंक्तियाँ विफल रहीं। केवल विफल पंक्तियाँ पुनः प्रयास करें।"
+                } else {
+                    "Saved ${rep.addedCount + rep.updatedCount} row(s), but ${rep.failedRowNumbers.size} row(s) failed. Use 'Retry failed rows only'."
+                }
+                feedbackController.showError(msg)
+            } else {
+                val msg = if (isHi) {
+                    "इम्पोर्ट पूरा: ${rep.addedCount} जोड़े, ${rep.updatedCount} अपडेट, ${rep.skippedCount} छोड़े गए।"
+                } else {
+                    "Import complete: ${rep.addedCount} added, ${rep.updatedCount} updated, ${rep.skippedCount} skipped."
+                }
+                feedbackController.showSuccess(msg)
+            }
+        }.onFailure { err ->
+            feedbackController.showError(
+                err.message ?: if (isHi) "बल्क छात्र इम्पोर्ट विफल रहा।" else "Bulk student import failed."
+            )
+        }
+        onResult(res)
     }
-    onResult(res)
 }
 
 fun SchoolViewModel.generateBulkImportReportPdfFile(
     report: BulkImportExecutionReport,
     onResult: (Result<File>) -> Unit
 ) {
+    val isHi = uiState.value.phase10HindiLabels
     viewModelScope.launch {
-        val res = feedbackController.withLoading("Generating Import Report PDF…") {
+        val res = feedbackController.withLoading(if (isHi) "इम्पोर्ट रिपोर्ट PDF बन रही है…" else "Generating Import Report PDF…") {
             withContext(Dispatchers.IO) {
                 runCatching { SessionPromotionAndImportPdfGenerator.generateBulkImportReportPdf(appContext, report) }
+            }
+        }
+        onResult(res)
+    }
+}
+
+fun SchoolViewModel.generateBulkImportErrorReportPdfFile(
+    schoolName: String,
+    session: String,
+    fileName: String,
+    previewRows: List<BulkImportPreviewRow>,
+    onResult: (Result<File>) -> Unit
+) {
+    val isHi = uiState.value.phase10HindiLabels
+    viewModelScope.launch {
+        val res = feedbackController.withLoading(if (isHi) "त्रुटि रिपोर्ट PDF बन रही है…" else "Generating Error Report PDF…") {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    SessionPromotionAndImportPdfGenerator.generateBulkImportErrorReportPdf(
+                        context = appContext,
+                        schoolName = schoolName,
+                        session = session,
+                        fileName = fileName,
+                        previewRows = previewRows
+                    )
+                }
             }
         }
         onResult(res)

@@ -116,7 +116,8 @@ object PdfExportHelper {
     }
 
     fun shareFile(context: Context, file: File, mimeType: String, chooserTitle: String) {
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        val safeFile = WhatsAppIntentLauncher.ensureFileInProviderCache(context, file)
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", safeFile)
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = mimeType
             putExtra(Intent.EXTRA_STREAM, uri)
@@ -125,7 +126,7 @@ object PdfExportHelper {
         val chooser = Intent.createChooser(intent, chooserTitle).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        context.startActivity(chooser)
+        runCatching { context.startActivity(chooser) }
     }
 
     fun copyFileToUri(context: Context, source: File, destinationUri: Uri): Boolean {
@@ -153,7 +154,8 @@ object PdfExportHelper {
 
     fun readTextFromUri(context: Context, uri: Uri): String? {
         return try {
-            context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+            com.example.domain.BulkStudentImportEngine.decodeTabularBytes(bytes).text
         } catch (_: Exception) {
             null
         }

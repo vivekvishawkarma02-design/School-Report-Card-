@@ -68,7 +68,6 @@ import com.example.data.StudentEntity
 import com.example.domain.AppModule
 import com.example.domain.EntityLookup
 import com.example.domain.LeaveSubDateUtils
-import com.example.domain.PhoneNormalizer
 import com.example.domain.RemarksGateAccessEvaluator
 import com.example.domain.PhoneValidationResult
 import com.example.domain.ReportCalculations
@@ -77,6 +76,9 @@ import com.example.domain.StudentAttendanceEngine
 import com.example.domain.StudentFeeAccountSummary
 import com.example.domain.TransportEngine
 import com.example.domain.TransportResolvedDisplay
+import com.example.domain.WhatsAppMessageType
+import com.example.domain.WhatsAppTemplateRenderer
+import com.example.domain.WhatsAppTemplateValues
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.EmptyState
 import com.example.ui.designsystem.GlassBackdropCanvas
@@ -225,6 +227,7 @@ fun UnifiedStudentProfileScreen(
             )
         }
     }
+    val waController = rememberWhatsAppShareController(uiState, viewModel)
 
     // Live single-source-of-truth lookup by studentId
     val student = remember(studentId, uiState.allStudents, uiState.selectedStudent) {
@@ -452,18 +455,36 @@ fun UnifiedStudentProfileScreen(
                         }
                     },
                     onWhatsAppMobile = { phone ->
-                        val waDigits = when (val v = PhoneNormalizer.normalizeIndianMobile(phone)) {
-                            is PhoneValidationResult.Valid -> v.waMeDigits
-                            is PhoneValidationResult.Invalid -> phone.filter { it.isDigit() }
-                        }
-                        if (waDigits.isNotEmpty()) {
-                            val url = PhoneNormalizer.buildWaMeLink(waDigits, "")
-                            runCatching {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                context.startActivity(intent)
-                            }
-                        }
+                        val guardian = student.fatherName.ifBlank { student.motherName }
+                        val templates = uiState.feeStructureForSchool(uiState.activeSchoolDocId, uiState.filter.session).messageTemplates
+                        val defaultMsg = WhatsAppTemplateRenderer.renderForType(
+                            templates = templates,
+                            type = WhatsAppMessageType.GENERAL_ANNOUNCEMENT,
+                            values = WhatsAppTemplateValues(
+                                student = student.name,
+                                guardian = guardian,
+                                classSection = "${student.className}-${student.section}",
+                                section = student.section,
+                                date = LeaveSubDateUtils.todayIso(),
+                                school = uiState.activeSchool.name
+                            ),
+                            isHindi = isHindi
+                        )
+                        waController.share(
+                            WhatsAppShareRequest(
+                                schoolDocId = uiState.activeSchoolDocId,
+                                studentDocId = uiState.studentDocIdFor(student.id),
+                                studentName = student.name,
+                                className = student.className,
+                                section = student.section,
+                                guardianName = guardian,
+                                rawMobile = phone,
+                                messageType = WhatsAppMessageType.GENERAL_ANNOUNCEMENT,
+                                contextDetail = LeaveSubDateUtils.todayIso(),
+                                initialMessage = defaultMsg,
+                                promptSentConfirmation = true
+                            )
+                        )
                     },
                     onSelectTab = { targetTab ->
                         val idx = visibleTabs.indexOf(targetTab)

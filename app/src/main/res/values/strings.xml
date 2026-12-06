@@ -211,4 +211,24 @@
     <string name="school_plan_confirm_proceed_en">Continue to Google Play</string>
     <string name="school_plan_confirm_cancel_hi">रद्द करें</string>
     <string name="school_plan_confirm_cancel_en">Cancel</string>
+
+    <!-- Unified WhatsApp Share & Bulk Import Fixes (Q1-a) -->
+    <string name="whatsapp_not_installed_title">WhatsApp इंस्टॉल नहीं है</string>
+    <string name="whatsapp_not_installed_title_hi">WhatsApp इंस्टॉल नहीं है</string>
+    <string name="whatsapp_not_installed_title_en">WhatsApp is not installed</string>
+    <string name="whatsapp_not_installed_body">इस डिवाइस पर WhatsApp या WhatsApp Business नहीं मिला। आप संदेश कॉपी कर सकते हैं या अन्य ऐप से साझा कर सकते हैं।</string>
+    <string name="whatsapp_not_installed_body_hi">इस डिवाइस पर WhatsApp या WhatsApp Business नहीं मिला। आप संदेश कॉपी कर सकते हैं या अन्य ऐप से साझा कर सकते हैं।</string>
+    <string name="whatsapp_not_installed_body_en">WhatsApp or WhatsApp Business was not found on this device. You can copy the message or share via other apps.</string>
+    <string name="whatsapp_copy_text_action">टेक्स्ट कॉपी करें</string>
+    <string name="whatsapp_share_other_apps_action">अन्य ऐप से साझा करें</string>
+    <string name="whatsapp_sent_prompt_title">क्या WhatsApp पर संदेश भेजा?</string>
+    <string name="whatsapp_sent_prompt_yes">हाँ, भेजा गया</string>
+    <string name="whatsapp_sent_prompt_no">नहीं, छोड़ें</string>
+    <string name="whatsapp_duplicate_today_warning">आज पहले ही %1$s को यह संदेश भेजा जा चुका है। क्या फिर से भेजना है?</string>
+    <string name="whatsapp_bulk_queue_title">क्रमशः WhatsApp कतार (%1$d में से %2$d)</string>
+    <string name="whatsapp_templates_editor_title">WhatsApp संदेश टेम्पलेट (केवल स्वामी)</string>
+    <string name="bulk_import_error_csv_save">त्रुटि CSV सहेजें</string>
+    <string name="bulk_import_error_pdf_save">त्रुटि PDF सहेजें</string>
+    <string name="bulk_import_retry_failed_rows">केवल विफल पंक्तियाँ पुनः प्रयास करें</string>
+    <string name="bulk_import_duplicate_warning_badge">चेतावनी • संभावित दोहराव</string>
 </resources>

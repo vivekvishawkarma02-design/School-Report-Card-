@@ -1,6 +1,5 @@
 package com.example.ui
 
-import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -221,17 +220,15 @@ fun CashBookScreen(
     fun shareCsvText(fileName: String, csvContent: String) {
         scope.launch {
             val file = withContext(Dispatchers.IO) {
-                val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-                File(dir, fileName).apply { writeText(csvContent) }
+                val dir = java.io.File(context.cacheDir, "reports").apply { mkdirs() }
+                java.io.File(dir, fileName).apply { writeText(csvContent) }
             }
-            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-            val intent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/csv"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_SUBJECT, fileName)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            context.startActivity(Intent.createChooser(intent, "Share CSV"))
+            com.example.util.WhatsAppIntentLauncher.shareViaOtherApps(
+                context = context,
+                file = file,
+                mimeType = "text/csv",
+                chooserTitle = "Share CSV"
+            )
         }
     }
 

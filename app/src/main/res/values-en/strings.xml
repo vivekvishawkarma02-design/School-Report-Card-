@@ -211,4 +211,24 @@
     <string name="school_plan_confirm_proceed_en">Continue to Google Play</string>
     <string name="school_plan_confirm_cancel_hi">रद्द करें</string>
     <string name="school_plan_confirm_cancel_en">Cancel</string>
+
+    <!-- Unified WhatsApp Share & Bulk Import Fixes (Q1-a) -->
+    <string name="whatsapp_not_installed_title">WhatsApp is not installed</string>
+    <string name="whatsapp_not_installed_title_hi">WhatsApp इंस्टॉल नहीं है</string>
+    <string name="whatsapp_not_installed_title_en">WhatsApp is not installed</string>
+    <string name="whatsapp_not_installed_body">WhatsApp or WhatsApp Business was not found on this device. You can copy the message or share via other apps.</string>
+    <string name="whatsapp_not_installed_body_hi">इस डिवाइस पर WhatsApp या WhatsApp Business नहीं मिला। आप संदेश कॉपी कर सकते हैं या अन्य ऐप से साझा कर सकते हैं।</string>
+    <string name="whatsapp_not_installed_body_en">WhatsApp or WhatsApp Business was not found on this device. You can copy the message or share via other apps.</string>
+    <string name="whatsapp_copy_text_action">Copy text</string>
+    <string name="whatsapp_share_other_apps_action">Share via other apps</string>
+    <string name="whatsapp_sent_prompt_title">Did you send the WhatsApp message?</string>
+    <string name="whatsapp_sent_prompt_yes">Yes, Sent</string>
+    <string name="whatsapp_sent_prompt_no">No, Dismiss</string>
+    <string name="whatsapp_duplicate_today_warning">This message was already sent to %1$s today. Send again?</string>
+    <string name="whatsapp_bulk_queue_title">Guided WhatsApp Queue (%1$d of %2$d)</string>
+    <string name="whatsapp_templates_editor_title">WhatsApp Message Templates (Owner Only)</string>
+    <string name="bulk_import_error_csv_save">Save Error CSV</string>
+    <string name="bulk_import_error_pdf_save">Save Error PDF</string>
+    <string name="bulk_import_retry_failed_rows">Retry failed rows only</string>
+    <string name="bulk_import_duplicate_warning_badge">WARNING • Possible duplicate</string>
 </resources>

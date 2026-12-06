@@ -540,12 +540,12 @@ object SettingsCatalog {
         SettingsEntryMeta(
             id = "fee_whatsapp_templates",
             group = SettingsGroupId.FEES_MONEY_TRANSPORT,
-            titleEn = "Fee & Transport WhatsApp Message Templates",
-            titleHi = "शुल्क व परिवहन व्हाट्सएप संदेश टेम्पलेट",
-            helperEn = "Edit Hindi/English WhatsApp templates for fee due reminders, transport dues, and receipts.",
-            helperHi = "बकाया शुल्क, परिवहन शुल्क व रसीद के लिए हिंदी/अंग्रेज़ी व्हाट्सएप संदेश टेम्पलेट बदलें।",
-            keywordsEn = "FeeMessageTemplates fee whatsapp message template reminder due receipt transport",
-            keywordsHi = "व्हाट्सएप संदेश टेम्पलेट बकाया शुल्क रसीद रिमाइंडर",
+            titleEn = "WhatsApp Message Templates (10 Modules)",
+            titleHi = "व्हाट्सएप संदेश टेम्पलेट (10 मॉड्यूल)",
+            helperEn = "Owner-only editor for Hindi/English templates: Fee Due, Receipt, Transport, Absent, Result, Diary, Birthday, Enquiry, PTM & Notice.",
+            helperHi = "स्कूल स्वामी द्वारा शुल्क, परिवहन, अनुपस्थिति, परिणाम, डायरी, जन्मदिन, पूछताछ व पीटीएम के हिंदी/अंग्रेज़ी टेम्पलेट बदलें।",
+            keywordsEn = "FeeMessageTemplates fee whatsapp message template reminder due receipt transport absent result diary birthday enquiry ptm",
+            keywordsHi = "व्हाट्सएप संदेश टेम्पलेट बकाया शुल्क रसीद रिमाइंडर अनुपस्थिति परिणाम डायरी जन्मदिन",
             controllingModule = AppModule.FEES,
             isScatteredConfigLink = true,
             scatteredConfigType = "FeeMessageTemplates",
@@ -553,7 +553,7 @@ object SettingsCatalog {
             icon = Icons.Default.ContactPhone,
             action = SettingsJumpAction.OPEN_FEE_TEMPLATES,
             canAccess = { it.canViewFees },
-            canEdit = { it.canEditFees }
+            canEdit = { it.isOwner }
         ),
         SettingsEntryMeta(
             id = "cash_book_settings_config",

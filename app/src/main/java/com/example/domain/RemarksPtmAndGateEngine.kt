@@ -1174,27 +1174,13 @@ object RemarksPtmAndGateEngine {
     }
 
     /**
-     * Builds a user-initiated WhatsApp deep link (`https://wa.me/91XXXXXXXXXX?text=...`).
-     * Never sends anything automatically.
+     * Builds a user-initiated WhatsApp deep link (`https://wa.me/91XXXXXXXXXX?text=...`)
+     * via canonical [WhatsAppPhoneNormalizer]. Never sends anything automatically.
      */
     fun buildPtmWhatsAppUrl(
         rawMobile: String,
         messageText: String
-    ): String? {
-        val digits = rawMobile.filter { it.isDigit() }
-        val normalizedPhone = when {
-            digits.length == 10 -> "91$digits"
-            digits.length == 12 && digits.startsWith("91") -> digits
-            digits.length in 11..15 -> digits
-            else -> return null
-        }
-        val encodedText = try {
-            URLEncoder.encode(messageText, "UTF-8")
-        } catch (_: Exception) {
-            messageText.replace(" ", "%20")
-        }
-        return "https://wa.me/$normalizedPhone?text=$encodedText"
-    }
+    ): String? = WhatsAppPhoneNormalizer.buildWaMeUrlFromRaw(rawMobile, messageText)
 
     // -------------------------------------------------------------------------
     // C. GATE PASS VALIDATION, OFFLINE-SAFE UNIQUE PASS NUMBER & CSV EXPORT

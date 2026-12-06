@@ -99,6 +99,7 @@ internal fun BirthdayCardPreviewDialog(
     hi: Boolean,
     context: Context,
     viewModel: SchoolViewModel,
+    onShareCardPng: ((java.io.File) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val colors = AppTheme.colors
@@ -121,14 +122,18 @@ internal fun BirthdayCardPreviewDialog(
         dismissLabel = p10Label(hi, "बंद करें", "Close"),
         onConfirm = {
             onDismiss()
-            viewModel.markBirthdayPersonWished(item, "CARD")
             viewModel.shareBirthdayCardPng(item, item.formattedWishMessage) { pngFile ->
-                PdfExportHelper.shareFile(
-                    context = context,
-                    file = pngFile,
-                    mimeType = "image/png",
-                    chooserTitle = "Share Birthday Card for ${item.name}"
-                )
+                if (onShareCardPng != null) {
+                    onShareCardPng(pngFile)
+                } else {
+                    viewModel.markBirthdayPersonWished(item, "CARD")
+                    PdfExportHelper.shareFile(
+                        context = context,
+                        file = pngFile,
+                        mimeType = "image/png",
+                        chooserTitle = "Share Birthday Card for ${item.name}"
+                    )
+                }
             }
         }
     ) {

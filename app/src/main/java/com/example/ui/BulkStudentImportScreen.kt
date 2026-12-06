@@ -24,11 +24,14 @@ import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -42,12 +45,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.domain.BulkImportExecutionReport
+import com.example.domain.BulkImportPartialFailureException
 import com.example.domain.BulkImportPreviewRow
+import com.example.domain.BulkImportProgressState
 import com.example.domain.BulkStudentImportEngine
 import com.example.domain.ImportRowAction
+import com.example.domain.ImportRowActionOverride
 import com.example.domain.ImportRowEditableValues
 import com.example.domain.ParsedTabularFile
 import com.example.domain.SchoolPlanEngine
@@ -68,8 +73,10 @@ import com.example.ui.designsystem.GlassListItem
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.KeyNumberSummaryCard
+import com.example.ui.designsystem.LocalFloatingBottomBarClearance
 import com.example.ui.designsystem.SectionHeader
 import com.example.ui.designsystem.SummaryDetailMetric
+import com.example.ui.feedback.LocalFeedbackController
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.calmEnterOnce
 import com.example.util.PdfExportHelper
@@ -92,6 +99,7 @@ fun BulkStudentImportScreen(
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
     val context = LocalContext.current
+    val feedback = LocalFeedbackController.current
     val activeSchool = uiState.activeSchool
     val session = uiState.filter.session
     val validClassNames = remember(uiState.schoolClasses, activeSchool.id) {
@@ -109,9 +117,14 @@ fun BulkStudentImportScreen(
     var updateMatchingAdmNo by remember { mutableStateOf(false) }
     var editedOverrides by remember { mutableStateOf<Map<Int, ImportRowEditableValues>>(emptyMap()) }
     var skippedRowNumbers by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    var rowActionOverrides by remember { mutableStateOf<Map<Int, ImportRowActionOverride>>(emptyMap()) }
     var editingRow by remember { mutableStateOf<BulkImportPreviewRow?>(null) }
     var executionReport by remember { mutableStateOf<BulkImportExecutionReport?>(null) }
     var filterProblemsOnly by remember { mutableStateOf(false) }
+    var importProgress by remember { mutableStateOf<BulkImportProgressState?>(null) }
+    var isCommitting by remember { mutableStateOf(false) }
+    var pendingErrorCsvContent by remember { mutableStateOf<String?>(null) }
+    var pendingErrorPdfRows by remember { mutableStateOf<Pair<String, List<BulkImportPreviewRow>>?>(null) }
 
     val filePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -124,12 +137,14 @@ fun BulkStudentImportScreen(
         }.getOrNull() ?: "students.csv"
         parseError = null
         executionReport = null
+        importProgress = null
         viewModel.parseStudentImportFileUri(uri, displayName) { res ->
             res.onSuccess { parsed ->
                 parsedFile = parsed
                 columnMapping = BulkStudentImportEngine.autoMapColumns(parsed.headers)
                 editedOverrides = emptyMap()
                 skippedRowNumbers = emptySet()
+                rowActionOverrides = emptyMap()
             }.onFailure { err ->
                 parseError = err.message ?: "Could not read file."
             }
@@ -140,13 +155,49 @@ fun BulkStudentImportScreen(
         contract = ActivityResultContracts.CreateDocument("text/csv")
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        runCatching {
-            context.contentResolver.openOutputStream(uri)?.use { out ->
-                out.write(BulkStudentImportEngine.buildSampleCsv().toByteArray(Charsets.UTF_8))
+        val ok = PdfExportHelper.writeTextToUri(context, BulkStudentImportEngine.buildSampleCsv(), uri)
+        if (ok) {
+            feedback.showSuccess(p10Label(hi, "सैंपल CSV फ़ाइल सहेजी गई।", "Sample CSV file saved."))
+        } else {
+            feedback.showError(p10Label(hi, "सैंपल CSV सहेजी नहीं जा सकी।", "Could not save sample CSV."))
+        }
+    }
+
+    val errorCsvSaver = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        val content = pendingErrorCsvContent
+        pendingErrorCsvContent = null
+        if (uri == null || content == null) return@rememberLauncherForActivityResult
+        val ok = PdfExportHelper.writeTextToUri(context, content, uri)
+        if (ok) {
+            feedback.showSuccess(p10Label(hi, "त्रुटि रिपोर्ट CSV सहेजी गई।", "Error report CSV saved."))
+        } else {
+            feedback.showError(p10Label(hi, "त्रुटि रिपोर्ट CSV सहेजी नहीं जा सकी।", "Could not save error report CSV."))
+        }
+    }
+
+    val errorPdfSaver = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        val target = pendingErrorPdfRows
+        pendingErrorPdfRows = null
+        if (uri == null || target == null) return@rememberLauncherForActivityResult
+        viewModel.generateBulkImportErrorReportPdfFile(
+            schoolName = activeSchool.name,
+            session = session,
+            fileName = target.first,
+            previewRows = target.second
+        ) { pdfRes ->
+            pdfRes.onSuccess { file ->
+                if (PdfExportHelper.copyFileToUri(context, file, uri)) {
+                    feedback.showSuccess(p10Label(hi, "त्रुटि रिपोर्ट PDF सहेजी गई।", "Error report PDF saved."))
+                } else {
+                    feedback.showError(p10Label(hi, "त्रुटि रिपोर्ट PDF सहेजी नहीं जा सकी।", "Could not save error report PDF."))
+                }
+            }.onFailure { err ->
+                feedback.showError(err.message ?: "PDF error")
             }
-            viewModel.emitMessage(p10Label(hi, "सैंपल CSV फ़ाइल सहेजी गई।", "Sample CSV file saved."))
-        }.onFailure {
-            viewModel.emitMessage(it.message ?: "Could not save sample CSV.")
         }
     }
 
@@ -157,7 +208,8 @@ fun BulkStudentImportScreen(
         existingInSession,
         updateMatchingAdmNo,
         editedOverrides,
-        skippedRowNumbers
+        skippedRowNumbers,
+        rowActionOverrides
     ) {
         val pf = parsedFile ?: return@remember null
         BulkStudentImportEngine.validateAndPreviewRows(
@@ -167,8 +219,32 @@ fun BulkStudentImportScreen(
             existingStudentsInSession = existingInSession,
             updateMatchingAdmNo = updateMatchingAdmNo,
             editedOverrides = editedOverrides,
-            skippedRowNumbers = skippedRowNumbers
+            skippedRowNumbers = skippedRowNumbers,
+            rowActionOverrides = rowActionOverrides
         )
+    }
+
+    fun launchErrorReportCsvShare(rows: List<BulkImportPreviewRow>) {
+        val csv = BulkStudentImportEngine.buildErrorReportCsv(rows)
+        val dir = File(context.cacheDir, "reports").apply { mkdirs() }
+        val file = File(dir, "Bulk_Import_Error_Report.csv")
+        file.writeText(csv, Charsets.UTF_8)
+        PdfExportHelper.shareFile(context, file, "text/csv", p10Label(hi, "त्रुटि रिपोर्ट CSV साझा करें", "Share Error Report CSV"))
+    }
+
+    fun launchErrorReportPdfShare(fileName: String, rows: List<BulkImportPreviewRow>) {
+        viewModel.generateBulkImportErrorReportPdfFile(
+            schoolName = activeSchool.name,
+            session = session,
+            fileName = fileName,
+            previewRows = rows
+        ) { pdfRes ->
+            pdfRes.onSuccess { file ->
+                PdfExportHelper.shareFile(context, file, "application/pdf", p10Label(hi, "त्रुटि रिपोर्ट PDF साझा करें", "Share Error Report PDF"))
+            }.onFailure { err ->
+                feedback.showError(err.message ?: "PDF error")
+            }
+        }
     }
 
     GlassBackdropCanvas(
@@ -201,7 +277,7 @@ fun BulkStudentImportScreen(
                 return@GlassBackdropCanvas
             }
 
-            val bottomClearance = maxOf(0.dp, com.example.ui.designsystem.LocalFloatingBottomBarClearance.current)
+            val bottomClearance = maxOf(0.dp, LocalFloatingBottomBarClearance.current)
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
@@ -258,12 +334,40 @@ fun BulkStudentImportScreen(
                         Text(
                             text = p10Label(
                                 hi,
-                                "1. सैंपल CSV डाउनलोड करें और Excel/Sheets में छात्र भरें (हिन्दी या अंग्रेज़ी हेडर दोनों चलेंगे)।\n2. 'फ़ाइल चुनें' दबाएँ → कॉलम मिलाएँ → त्रुटियाँ ठीक करें या पंक्ति छोड़ें → इम्पोर्ट करें।\n3. मोबाइल नंबर अपने-आप +91 रूप में सही हो जाते हैं। मौजूदा छात्र तब तक नहीं बदलते जब तक आप 'मैचिंग प्रवेश संख्या अपडेट करें' चालू न करें।",
-                                "1. Download Sample CSV and fill students in Excel/Sheets (Hindi & English headers supported).\n2. Tap 'Choose File' (.csv or .xlsx) → verify column mapping → fix or skip problem rows → Import.\n3. Mobile numbers auto-normalise to +91. Existing students are never overwritten unless you enable 'Update matching admission numbers'."
+                                "1. सैंपल CSV डाउनलोड करें और Excel/Sheets में छात्र भरें (हिन्दी या अंग्रेज़ी हेडर, कॉमा/सेमीकोलन/टैब और UTF-8/Excel एन्कोडिंग अपने-आप पहचाने जाते हैं)।\n2. 'फ़ाइल चुनें' दबाएँ → कॉलम मिलाएँ → पंक्ति स्तर पर जोड़ें/अपडेट/छोड़ें चुनें या त्रुटियाँ ठीक करें।\n3. नाम + पिता + जन्मतिथि मेल खाने पर पीली चेतावनी दिखेगी पर बिना प्रवेश संख्या मेल खाए पुराना डेटा कभी नहीं बदलेगा।",
+                                "1. Download Sample CSV and fill students in Excel/Sheets (Hindi & English headers, comma/semicolon/tab delimiters & UTF-8/Windows-1252 encoding auto-detected).\n2. Tap 'Choose File' (.csv or .xlsx) → verify mapping → choose Add/Update/Skip per row or fix issues.\n3. Matching Name + Father + DOB shows a yellow warning; existing records are never overwritten unless Update is enabled."
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary
                         )
+                    }
+                }
+
+                if (isCommitting && importProgress != null) {
+                    val prog = importProgress!!
+                    item(key = "commit_progress") {
+                        GlassCard(
+                            intensity = GlassIntensity.Prominent,
+                            modifier = Modifier.testTag("phase14_import_progress")
+                        ) {
+                            Text(
+                                text = p10Label(
+                                    hi,
+                                    "छात्र सहेजे जा रहे हैं: ${prog.completedRows} / ${prog.totalRows} (बैच ${prog.currentBatch}/${prog.totalBatches})",
+                                    "Saving students: ${prog.completedRows} / ${prog.totalRows} (Batch ${prog.currentBatch}/${prog.totalBatches})"
+                                ),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.textPrimary
+                            )
+                            LinearProgressIndicator(
+                                progress = {
+                                    if (prog.totalRows > 0) (prog.completedRows.toFloat() / prog.totalRows.toFloat()).coerceIn(0f, 1f)
+                                    else 1f
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                     }
                 }
 
@@ -287,15 +391,74 @@ fun BulkStudentImportScreen(
                 if (rep != null) {
                     item(key = "execution_report") {
                         KeyNumberSummaryCard(
-                            title = p10Label(hi, "इम्पोर्ट रिपोर्ट तैयार", "Import Result Report"),
+                            title = if (rep.hasChunkFailures) {
+                                p10Label(hi, "इम्पोर्ट आंशिक रूप से पूरा (त्रुटि के साथ)", "Import Completed With Batch Failures")
+                            } else {
+                                p10Label(hi, "इम्पोर्ट रिपोर्ट तैयार", "Import Result Report")
+                            },
                             keyValue = "+${rep.addedCount} added",
-                            leadingIcon = Icons.Default.CheckCircle,
-                            details = listOf(
-                                SummaryDetailMetric("Updated", rep.updatedCount.toString()),
-                                SummaryDetailMetric("Skipped", rep.skippedCount.toString()),
-                                SummaryDetailMetric("Errors", rep.errorCount.toString())
-                            ),
+                            leadingIcon = if (rep.hasChunkFailures) Icons.Default.Warning else Icons.Default.CheckCircle,
+                            details = buildList {
+                                add(SummaryDetailMetric("Updated", rep.updatedCount.toString()))
+                                add(SummaryDetailMetric("Skipped", rep.skippedCount.toString()))
+                                add(SummaryDetailMetric("Errors", rep.errorCount.toString()))
+                                if (rep.hasChunkFailures) {
+                                    add(SummaryDetailMetric("Failed", rep.failedRowNumbers.size.toString()))
+                                }
+                            },
                             extraContent = {
+                                if (rep.hasChunkFailures) {
+                                    GlassCard(
+                                        intensity = GlassIntensity.Subtle,
+                                        tintOverride = colors.negativeAmountContainer,
+                                        borderOverride = BorderStroke(1.dp, colors.negativeAmount.copy(alpha = 0.45f))
+                                    ) {
+                                        Text(
+                                            text = p10Label(
+                                                hi,
+                                                "${rep.failedRowNumbers.size} पंक्तियाँ बैच सहेजने में विफल रहीं${rep.chunkErrorMessage?.let { ": $it" }.orEmpty()}",
+                                                "${rep.failedRowNumbers.size} row(s) failed while committing batches${rep.chunkErrorMessage?.let { ": $it" }.orEmpty()}"
+                                            ),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colors.negativeAmount
+                                        )
+                                        GlassButton(
+                                            text = p10Label(
+                                                hi,
+                                                "केवल विफल ${rep.failedRowNumbers.size} पंक्तियाँ पुनः प्रयास करें",
+                                                "Retry failed rows only (${rep.failedRowNumbers.size})"
+                                            ),
+                                            leadingIcon = Icons.Default.Refresh,
+                                            variant = GlassButtonVariant.Primary,
+                                            enabled = !isCommitting,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("phase14_retry_failed_import_btn"),
+                                            onClick = {
+                                                isCommitting = true
+                                                importProgress = BulkImportProgressState(0, rep.failedRowNumbers.size, 1, 1)
+                                                viewModel.commitBulkStudentImportRows(
+                                                    session = rep.session,
+                                                    fileName = rep.fileName,
+                                                    previewRows = rep.rows,
+                                                    updateMatchingEnabled = rep.updateMatchingEnabled,
+                                                    onlyRowNumbers = rep.failedRowNumbers,
+                                                    onProgress = { p -> importProgress = p }
+                                                ) { retryRes ->
+                                                    isCommitting = false
+                                                    importProgress = null
+                                                    retryRes.onSuccess { retryRep ->
+                                                        executionReport = mergeRetryExecutionReport(rep, retryRep)
+                                                    }.onFailure { err ->
+                                                        if (err is BulkImportPartialFailureException) {
+                                                            executionReport = mergeRetryExecutionReport(rep, err.report)
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
                                 AdaptiveActionRow(
                                     actions = listOf(
                                         AdaptiveActionItem(
@@ -320,12 +483,34 @@ fun BulkStudentImportScreen(
                                                 viewModel.generateBulkImportReportPdfFile(rep) { pdfRes ->
                                                     pdfRes.onSuccess { file ->
                                                         PdfExportHelper.shareFile(context, file, "application/pdf", "Share Import Report PDF")
-                                                    }.onFailure { viewModel.emitMessage(it.message ?: "PDF error") }
+                                                    }.onFailure { feedback.showError(it.message ?: "PDF error") }
                                                 }
                                             }
                                         )
                                     )
                                 )
+                                if (rep.rows.any { it.problems.isNotEmpty() }) {
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        GlassButton(
+                                            text = p10Label(hi, "त्रुटि CSV सहेजें", "Save Error CSV"),
+                                            leadingIcon = Icons.Default.Download,
+                                            variant = GlassButtonVariant.Secondary,
+                                            onClick = {
+                                                pendingErrorCsvContent = BulkStudentImportEngine.buildErrorReportCsv(rep.rows)
+                                                errorCsvSaver.launch("Bulk_Import_Errors.csv")
+                                            }
+                                        )
+                                        GlassButton(
+                                            text = p10Label(hi, "त्रुटि PDF साझा करें", "Share Error PDF"),
+                                            leadingIcon = Icons.Default.PictureAsPdf,
+                                            variant = GlassButtonVariant.Secondary,
+                                            onClick = { launchErrorReportPdfShare(rep.fileName, rep.rows) }
+                                        )
+                                    }
+                                }
                             }
                         )
                     }
@@ -334,9 +519,14 @@ fun BulkStudentImportScreen(
                 val pf = parsedFile
                 val summary = previewSummary
                 if (pf != null && summary != null) {
+                    val delimLabel = when (pf.detectedDelimiter) {
+                        ';' -> ";"
+                        '\t' -> "TAB"
+                        else -> ","
+                    }
                     item(key = "column_mapping") {
                         CollapsibleGlassSection(
-                            title = "${pf.fileName} (${pf.format} • ${pf.rows.size} ${p10Label(hi, "पंक्तियाँ", "rows")})",
+                            title = "${pf.fileName} (${pf.format} • ${pf.detectedEncoding} • '$delimLabel' • ${pf.rows.size} ${p10Label(hi, "पंक्तियाँ", "rows")})",
                             subtitle = p10Label(hi, "कॉलम मैपिंग (बदलने के लिए टैप करें)", "Column Mapping (tap to adjust)"),
                             initiallyExpanded = true
                         ) {
@@ -402,16 +592,18 @@ fun BulkStudentImportScreen(
                         }
                     }
 
+                    val problemRowsCount = summary.rows.count { it.problems.isNotEmpty() }
                     item(key = "preview_summary") {
                         KeyNumberSummaryCard(
                             title = p10Label(hi, "पूर्वावलोकन सारांश", "Preview Summary"),
                             keyValue = "${summary.addCount + summary.updateCount} ready",
-                            details = listOf(
-                                SummaryDetailMetric("Add", summary.addCount.toString()),
-                                SummaryDetailMetric("Update", summary.updateCount.toString()),
-                                SummaryDetailMetric("Skip", summary.skipCount.toString()),
-                                SummaryDetailMetric("Errors", summary.errorCount.toString())
-                            ),
+                            details = buildList {
+                                add(SummaryDetailMetric("Add", summary.addCount.toString()))
+                                add(SummaryDetailMetric("Update", summary.updateCount.toString()))
+                                add(SummaryDetailMetric("Skip", summary.skipCount.toString()))
+                                add(SummaryDetailMetric("Warn", summary.warningCount.toString()))
+                                add(SummaryDetailMetric("Errors", summary.errorCount.toString()))
+                            },
                             extraContent = {
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -420,14 +612,57 @@ fun BulkStudentImportScreen(
                                     GlassChip(
                                         label = "${p10Label(hi, "सभी", "All")} (${summary.rows.size})",
                                         selected = !filterProblemsOnly,
+                                        modifier = Modifier.heightIn(min = 48.dp),
                                         onClick = { filterProblemsOnly = false }
                                     )
                                     GlassChip(
-                                        label = "${p10Label(hi, "समस्याएँ", "Problems")} (${summary.errorCount})",
+                                        label = "${p10Label(hi, "समस्याएँ / चेतावनियाँ", "Problems")} ($problemRowsCount)",
                                         selected = filterProblemsOnly,
-                                        isWarning = summary.errorCount > 0,
+                                        isWarning = problemRowsCount > 0,
+                                        modifier = Modifier.heightIn(min = 48.dp),
                                         onClick = { filterProblemsOnly = true }
                                     )
+                                }
+                                if (problemRowsCount > 0) {
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        GlassButton(
+                                            text = p10Label(hi, "त्रुटि CSV सहेजें", "Save Error CSV"),
+                                            leadingIcon = Icons.Default.Download,
+                                            variant = GlassButtonVariant.Secondary,
+                                            modifier = Modifier.testTag("phase14_error_csv_save_btn"),
+                                            onClick = {
+                                                pendingErrorCsvContent = BulkStudentImportEngine.buildErrorReportCsv(summary.rows)
+                                                errorCsvSaver.launch("Bulk_Import_Errors.csv")
+                                            }
+                                        )
+                                        GlassButton(
+                                            text = p10Label(hi, "CSV साझा करें", "Share CSV"),
+                                            leadingIcon = Icons.Default.Share,
+                                            variant = GlassButtonVariant.Secondary,
+                                            modifier = Modifier.testTag("phase14_error_csv_share_btn"),
+                                            onClick = { launchErrorReportCsvShare(summary.rows) }
+                                        )
+                                        GlassButton(
+                                            text = p10Label(hi, "त्रुटि PDF सहेजें", "Save Error PDF"),
+                                            leadingIcon = Icons.Default.PictureAsPdf,
+                                            variant = GlassButtonVariant.Secondary,
+                                            modifier = Modifier.testTag("phase14_error_pdf_save_btn"),
+                                            onClick = {
+                                                pendingErrorPdfRows = pf.fileName to summary.rows
+                                                errorPdfSaver.launch("Bulk_Import_Errors.pdf")
+                                            }
+                                        )
+                                        GlassButton(
+                                            text = p10Label(hi, "PDF साझा करें", "Share PDF"),
+                                            leadingIcon = Icons.Default.Share,
+                                            variant = GlassButtonVariant.Secondary,
+                                            modifier = Modifier.testTag("phase14_error_pdf_share_btn"),
+                                            onClick = { launchErrorReportPdfShare(pf.fileName, summary.rows) }
+                                        )
+                                    }
                                 }
                                 GlassButton(
                                     text = p10Label(
@@ -436,19 +671,35 @@ fun BulkStudentImportScreen(
                                         "Import ${summary.addCount + summary.updateCount} Valid Student(s)"
                                     ),
                                     onClick = {
+                                        val totalActionable = summary.addCount + summary.updateCount
+                                        isCommitting = true
+                                        importProgress = BulkImportProgressState(
+                                            completedRows = 0,
+                                            totalRows = totalActionable,
+                                            currentBatch = 1,
+                                            totalBatches = ((totalActionable + 399) / 400).coerceAtLeast(1)
+                                        )
                                         viewModel.commitBulkStudentImportRows(
                                             session = session,
                                             fileName = pf.fileName,
                                             previewRows = summary.rows,
-                                            updateMatchingEnabled = updateMatchingAdmNo
+                                            updateMatchingEnabled = updateMatchingAdmNo,
+                                            onProgress = { prog -> importProgress = prog }
                                         ) { res ->
+                                            isCommitting = false
+                                            importProgress = null
                                             res.onSuccess { r ->
                                                 executionReport = r
                                                 parsedFile = null
+                                            }.onFailure { err ->
+                                                if (err is BulkImportPartialFailureException) {
+                                                    executionReport = err.report
+                                                    parsedFile = null
+                                                }
                                             }
                                         }
                                     },
-                                    enabled = (summary.addCount + summary.updateCount) > 0 && importLimitEval.allowed,
+                                    enabled = !isCommitting && (summary.addCount + summary.updateCount) > 0 && importLimitEval.allowed,
                                     variant = GlassButtonVariant.Primary,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -458,17 +709,18 @@ fun BulkStudentImportScreen(
                         )
                     }
 
-                    val rowsToShow = if (filterProblemsOnly) summary.rows.filter { it.action == ImportRowAction.ERROR } else summary.rows
+                    val rowsToShow = if (filterProblemsOnly) summary.rows.filter { it.problems.isNotEmpty() } else summary.rows
                     itemsIndexed(rowsToShow, key = { _, row -> row.rowNumber }) { index, row ->
                         BulkImportPreviewRowCard(
                             row = row,
                             hi = hi,
                             onEdit = { editingRow = row },
-                            onToggleSkip = {
-                                skippedRowNumbers = if (row.rowNumber in skippedRowNumbers) {
-                                    skippedRowNumbers - row.rowNumber
-                                } else {
+                            onSelectActionOverride = { chosen ->
+                                rowActionOverrides = rowActionOverrides + (row.rowNumber to chosen)
+                                skippedRowNumbers = if (chosen == ImportRowActionOverride.SKIP) {
                                     skippedRowNumbers + row.rowNumber
+                                } else {
+                                    skippedRowNumbers - row.rowNumber
                                 }
                             },
                             modifier = Modifier.calmEnterOnce(index)
@@ -508,8 +760,9 @@ fun BulkStudentImportScreen(
         var cls by remember(editTarget.rowNumber) { mutableStateOf(editTarget.values.className) }
         var sec by remember(editTarget.rowNumber) { mutableStateOf(editTarget.values.section) }
         var adm by remember(editTarget.rowNumber) { mutableStateOf(editTarget.values.admNo) }
-        var mobile by remember(editTarget.rowNumber) { mutableStateOf(editTarget.values.mobile) }
         var father by remember(editTarget.rowNumber) { mutableStateOf(editTarget.values.fatherName) }
+        var dob by remember(editTarget.rowNumber) { mutableStateOf(editTarget.values.dob) }
+        var mobile by remember(editTarget.rowNumber) { mutableStateOf(editTarget.values.mobile) }
 
         GlassDialog(
             onDismissRequest = { editingRow = null },
@@ -523,23 +776,48 @@ fun BulkStudentImportScreen(
                         section = sec.trim().ifBlank { "A" },
                         admNo = adm.trim(),
                         fatherName = father.trim(),
+                        dob = dob.trim(),
                         mobile = mobile.trim()
                     )
                 )
                 skippedRowNumbers = skippedRowNumbers - editTarget.rowNumber
+                if (rowActionOverrides[editTarget.rowNumber] == ImportRowActionOverride.SKIP) {
+                    rowActionOverrides = rowActionOverrides - editTarget.rowNumber
+                }
                 editingRow = null
             },
             dismissLabel = p10Label(hi, "रद्द करें", "Cancel"),
             onDismiss = { editingRow = null }
         ) {
-            GlassTextField(value = name, onValueChange = { name = it }, label = "Student Name", singleLine = true)
+            GlassTextField(value = name, onValueChange = { name = it }, label = p10Label(hi, "छात्र का नाम", "Student Name"), singleLine = true)
             GlassTextField(value = cls, onValueChange = { cls = it }, label = "Class (${validClassNames.take(5).joinToString("/")})", singleLine = true)
-            GlassTextField(value = sec, onValueChange = { sec = it.uppercase(Locale.US) }, label = "Section", singleLine = true)
-            GlassTextField(value = adm, onValueChange = { adm = it }, label = "Admission No.", singleLine = true)
-            GlassTextField(value = father, onValueChange = { father = it }, label = "Father Name", singleLine = true)
-            GlassTextField(value = mobile, onValueChange = { mobile = it }, label = "Guardian Mobile", singleLine = true)
+            GlassTextField(value = sec, onValueChange = { sec = it.uppercase(Locale.US) }, label = p10Label(hi, "सेक्शन", "Section"), singleLine = true)
+            GlassTextField(value = adm, onValueChange = { adm = it }, label = p10Label(hi, "प्रवेश संख्या", "Admission No."), singleLine = true)
+            GlassTextField(value = father, onValueChange = { father = it }, label = p10Label(hi, "पिता का नाम", "Father Name"), singleLine = true)
+            GlassTextField(value = dob, onValueChange = { dob = it }, label = p10Label(hi, "जन्म तिथि (YYYY-MM-DD / DD/MM/YYYY)", "DOB (YYYY-MM-DD / DD/MM/YYYY)"), singleLine = true)
+            GlassTextField(value = mobile, onValueChange = { mobile = it }, label = p10Label(hi, "अभिभावक मोबाइल", "Guardian Mobile"), singleLine = true)
         }
     }
+}
+
+private fun mergeRetryExecutionReport(
+    previous: BulkImportExecutionReport,
+    retry: BulkImportExecutionReport
+): BulkImportExecutionReport {
+    val combinedSaved = previous.savedRowNumbers + retry.savedRowNumbers
+    val remainingFailed = retry.failedRowNumbers
+    val actionable = previous.rows
+    val totalAddedSaved = actionable.count { it.action == ImportRowAction.ADD && it.rowNumber in combinedSaved }
+    val totalUpdatedSaved = actionable.count { it.action == ImportRowAction.UPDATE && it.rowNumber in combinedSaved }
+    return previous.copy(
+        addedCount = totalAddedSaved,
+        updatedCount = totalUpdatedSaved,
+        importedAtMs = retry.importedAtMs,
+        savedRowNumbers = combinedSaved,
+        failedRowNumbers = remainingFailed,
+        failedChunkCount = retry.failedChunkCount,
+        chunkErrorMessage = retry.chunkErrorMessage
+    )
 }
 
 @Composable
@@ -588,28 +866,43 @@ private fun ColumnMappingDropdownRow(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BulkImportPreviewRowCard(
     row: BulkImportPreviewRow,
     hi: Boolean,
     onEdit: () -> Unit,
-    onToggleSkip: () -> Unit,
+    onSelectActionOverride: (ImportRowActionOverride) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = AppTheme.colors
-    val tint = when (row.action) {
-        ImportRowAction.ERROR -> colors.negativeAmountContainer
-        ImportRowAction.UPDATE -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f)
-        ImportRowAction.SKIP -> null
-        ImportRowAction.ADD -> null
+    val isYellowWarningOnly = !row.hasBlockingErrors && row.hasWarnings && row.action != ImportRowAction.SKIP
+    val tint = when {
+        row.action == ImportRowAction.ERROR -> colors.negativeAmountContainer
+        isYellowWarningOnly -> colors.warningMoneyDueContainer
+        row.action == ImportRowAction.UPDATE -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f)
+        else -> null
     }
+    val border = when {
+        row.action == ImportRowAction.ERROR -> BorderStroke(1.dp, colors.negativeAmount.copy(alpha = 0.45f))
+        isYellowWarningOnly -> BorderStroke(1.dp, colors.warningMoneyDue.copy(alpha = 0.55f))
+        else -> null
+    }
+    val badgeColor = when {
+        row.action == ImportRowAction.ERROR -> colors.negativeAmount
+        isYellowWarningOnly -> colors.warningMoneyDue
+        else -> colors.primaryAccent
+    }
+    val badgeText = when {
+        isYellowWarningOnly -> "${row.action.name} • ${p10Label(hi, "चेतावनी", "WARNING")}"
+        else -> row.action.name
+    }
+
     GlassCard(
         modifier = modifier,
         intensity = GlassIntensity.Subtle,
         tintOverride = tint,
-        borderOverride = if (row.action == ImportRowAction.ERROR) {
-            BorderStroke(1.dp, colors.negativeAmount.copy(alpha = 0.45f))
-        } else null
+        borderOverride = border
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             AdaptiveTitleText(
@@ -619,19 +912,23 @@ private fun BulkImportPreviewRowCard(
                 modifier = Modifier.weight(1f)
             )
             Text(
-                text = row.action.name,
+                text = badgeText,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                color = if (row.action == ImportRowAction.ERROR) colors.negativeAmount else colors.primaryAccent
+                color = badgeColor
             )
         }
         Text(
-            text = "Adm: ${row.values.admNo.ifBlank { "Auto" }} • Mobile: ${row.normalizedMobile.ifBlank { row.values.mobile.ifBlank { "—" } }}",
+            text = "Adm: ${row.values.admNo.ifBlank { "Auto" }} • DOB: ${row.values.dob.ifBlank { "—" }} • Mobile: ${row.normalizedMobile.ifBlank { row.values.mobile.ifBlank { "—" } }}",
             style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary
         )
         row.problems.forEach { p ->
-            Text("• ${p.message}", color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+            Text(
+                text = "• ${p.message}",
+                color = if (p.isBlocking) colors.negativeAmount else colors.warningMoneyDue,
+                style = MaterialTheme.typography.bodySmall
+            )
         }
         if (row.action == ImportRowAction.UPDATE && row.updateDiffs.isNotEmpty()) {
             Text(
@@ -640,22 +937,52 @@ private fun BulkImportPreviewRowCard(
                 color = colors.primaryAccent
             )
         }
-        AdaptiveActionRow(
-            actions = listOf(
-                AdaptiveActionItem(
-                    id = "edit_${row.rowNumber}",
-                    label = p10Label(hi, "सुधारें", "Fix"),
-                    icon = Icons.Default.Edit,
-                    variant = GlassButtonVariant.Text,
-                    onClick = onEdit
-                ),
-                AdaptiveActionItem(
-                    id = "skip_${row.rowNumber}",
-                    label = if (row.isSkippedByUser) p10Label(hi, "शामिल करें", "Include") else p10Label(hi, "छोड़ें", "Skip"),
-                    variant = GlassButtonVariant.Text,
-                    onClick = onToggleSkip
-                )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            GlassButton(
+                text = p10Label(hi, "सुधारें", "Fix"),
+                leadingIcon = Icons.Default.Edit,
+                variant = GlassButtonVariant.Text,
+                modifier = Modifier.testTag("phase14_row_fix_${row.rowNumber}"),
+                onClick = onEdit
             )
-        )
+            GlassChip(
+                label = p10Label(hi, ImportRowActionOverride.AUTO.labelHi, ImportRowActionOverride.AUTO.labelEn),
+                selected = row.actionOverride == ImportRowActionOverride.AUTO,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("phase14_row_override_auto_${row.rowNumber}"),
+                onClick = { onSelectActionOverride(ImportRowActionOverride.AUTO) }
+            )
+            GlassChip(
+                label = p10Label(hi, ImportRowActionOverride.ADD.labelHi, ImportRowActionOverride.ADD.labelEn),
+                selected = row.actionOverride == ImportRowActionOverride.ADD,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("phase14_row_override_add_${row.rowNumber}"),
+                onClick = { onSelectActionOverride(ImportRowActionOverride.ADD) }
+            )
+            if (row.matchedExistingDocId != null) {
+                GlassChip(
+                    label = p10Label(hi, ImportRowActionOverride.UPDATE.labelHi, ImportRowActionOverride.UPDATE.labelEn),
+                    selected = row.actionOverride == ImportRowActionOverride.UPDATE,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("phase14_row_override_update_${row.rowNumber}"),
+                    onClick = { onSelectActionOverride(ImportRowActionOverride.UPDATE) }
+                )
+            }
+            GlassChip(
+                label = p10Label(hi, ImportRowActionOverride.SKIP.labelHi, ImportRowActionOverride.SKIP.labelEn),
+                selected = row.actionOverride == ImportRowActionOverride.SKIP || row.isSkippedByUser,
+                isWarning = row.isSkippedByUser,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("phase14_row_override_skip_${row.rowNumber}"),
+                onClick = { onSelectActionOverride(ImportRowActionOverride.SKIP) }
+            )
+        }
     }
 }

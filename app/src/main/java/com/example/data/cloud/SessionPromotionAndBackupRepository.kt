@@ -6,7 +6,10 @@ import com.example.domain.BackupExportLogRecord
 import com.example.domain.BackupExportScope
 import com.example.domain.BulkImportExecutionReport
 import com.example.domain.BulkImportLogRecord
+import com.example.domain.BulkImportPartialFailureException
 import com.example.domain.BulkImportPreviewRow
+import com.example.domain.BulkImportProgressState
+import com.example.domain.BulkStudentImportEngine
 import com.example.domain.FeeReceiptRecord
 import com.example.domain.FeeStructureConfig
 import com.example.domain.ImportRowAction
@@ -44,6 +47,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.tasks.await
 import java.util.Locale
 import java.util.UUID
 
@@ -647,9 +651,9 @@ class SessionPromotionAndBackupRepository(
     }
 
     // =========================================================================
-    // 4. BULK STUDENT IMPORT (Owner ONLY)
+    // 4. BULK STUDENT IMPORT (Owner ONLY, Chunk-400 Idempotent Batches)
     // =========================================================================
-    fun commitBulkStudentImport(
+    suspend fun commitBulkStudentImport(
         orgId: String,
         schoolId: String,
         schoolStableId: Long,
@@ -660,7 +664,9 @@ class SessionPromotionAndBackupRepository(
         existingStudentsByDocId: Map<String, StudentEntity>,
         classDocIdByClassName: Map<String, String>,
         updateMatchingEnabled: Boolean,
-        actorName: String
+        actorName: String,
+        onlyRowNumbers: Set<Int>? = null,
+        onProgress: suspend (BulkImportProgressState) -> Unit = {}
     ): Result<BulkImportExecutionReport> {
         return try {
             val uid = requireUid()
@@ -676,10 +682,28 @@ class SessionPromotionAndBackupRepository(
                     maxRollByClassSec[key] = maxOf(maxRollByClassSec[key] ?: 0, st.rollNo)
                 }
 
-            val actionable = previewRows.filter { it.action == ImportRowAction.ADD || it.action == ImportRowAction.UPDATE }
-            val sessionTag = session.filter { it.isDigit() }.take(4).ifBlank { "26" }
+            val actionable = previewRows.filter {
+                (it.action == ImportRowAction.ADD || it.action == ImportRowAction.UPDATE) &&
+                    (onlyRowNumbers == null || it.rowNumber in onlyRowNumbers)
+            }
+            val chunks = actionable.chunked(400)
+            val totalRowsToCommit = actionable.size
+            onProgress(
+                BulkImportProgressState(
+                    completedRows = 0,
+                    totalRows = totalRowsToCommit,
+                    currentBatch = if (chunks.isEmpty()) 0 else 1,
+                    totalBatches = chunks.size
+                )
+            )
 
-            actionable.chunked(120).forEach { chunk ->
+            val savedRowNumbers = linkedSetOf<Int>()
+            val failedRowNumbers = linkedSetOf<Int>()
+            var failedChunkCount = 0
+            var lastChunkError: Throwable? = null
+            val chunkErrorMessages = mutableListOf<String>()
+
+            chunks.forEachIndexed { chunkIdx, chunk ->
                 val batch = db.batch()
                 for (row in chunk) {
                     val v = row.values
@@ -692,7 +716,7 @@ class SessionPromotionAndBackupRepository(
                     maxRollByClassSec[secKey] = maxOf(maxRollByClassSec[secKey] ?: 0, resolvedRoll)
 
                     val resolvedAdmNo = v.admNo.trim().ifBlank {
-                        "IMP-$sessionTag-${row.rowNumber}-${UUID.randomUUID().toString().take(4).uppercase(Locale.US)}"
+                        BulkStudentImportEngine.buildDeterministicFallbackAdmNo(session, row)
                     }
                     val mobileToStore = row.normalizedMobile.ifBlank { v.mobile.trim() }
                     val secMobileToStore = row.normalizedSecondMobile.ifBlank { v.secondMobile.trim() }
@@ -734,7 +758,12 @@ class SessionPromotionAndBackupRepository(
                             buildStudentUpdatePayload(classDocId = classDocId, student = merged)
                         )
                     } else {
-                        val newDocId = "stu_${UUID.randomUUID().toString().replace("-", "").take(14)}"
+                        val newDocId = BulkStudentImportEngine.buildDeterministicStudentDocId(
+                            schoolId = schoolId,
+                            session = session,
+                            resolvedAdmNo = resolvedAdmNo,
+                            row = row
+                        )
                         val entity = StudentEntity(
                             schoolId = schoolStableId,
                             session = session,
@@ -756,20 +785,82 @@ class SessionPromotionAndBackupRepository(
                             transportMonthlyAmount = if (v.usesTransport) v.transportAmount else 0,
                             status = "ACTIVE"
                         )
-                        batch.set(
-                            studentsCol.document(newDocId),
-                            buildStudentCreatePayload(schoolDocId = schoolId, classDocId = classDocId, student = entity)
-                        )
+                        if (newDocId in existingStudentsByDocId.keys) {
+                            batch.update(
+                                studentsCol.document(newDocId),
+                                buildStudentUpdatePayload(classDocId = classDocId, student = entity)
+                            )
+                        } else {
+                            batch.set(
+                                studentsCol.document(newDocId),
+                                buildStudentCreatePayload(schoolDocId = schoolId, classDocId = classDocId, student = entity)
+                            )
+                        }
                     }
                 }
-                val t = batch.commit()
-                attachSyncListeners(t, OperationType.WRITE, "organisations/$orgId/schools/$schoolId/students/bulkImport")
+
+                try {
+                    batch.commit().await()
+                    chunk.forEach { savedRowNumbers += it.rowNumber }
+                    if (_syncError.value != null) {
+                        _syncError.value = null
+                        lastRetryAction = null
+                    }
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: Exception) {
+                    lastChunkError = e
+                    failedChunkCount++
+                    chunk.forEach { failedRowNumbers += it.rowNumber }
+                    val path = "organisations/$orgId/schools/$schoolId/students/bulkImport_batch_$chunkIdx"
+                    handleFirestoreError(e, OperationType.WRITE, path)
+                    chunkErrorMessages += friendlyFirestoreErrorMessage(e, "Batch ${chunkIdx + 1} failed.")
+                }
+
+                onProgress(
+                    BulkImportProgressState(
+                        completedRows = savedRowNumbers.size + failedRowNumbers.size,
+                        totalRows = totalRowsToCommit,
+                        currentBatch = chunkIdx + 1,
+                        totalBatches = chunks.size
+                    )
+                )
             }
 
-            val addedCount = previewRows.count { it.action == ImportRowAction.ADD }
-            val updatedCount = previewRows.count { it.action == ImportRowAction.UPDATE }
+            val addedSavedCount = actionable.count { it.action == ImportRowAction.ADD && it.rowNumber in savedRowNumbers }
+            val updatedSavedCount = actionable.count { it.action == ImportRowAction.UPDATE && it.rowNumber in savedRowNumbers }
             val skippedCount = previewRows.count { it.action == ImportRowAction.SKIP }
             val errorCount = previewRows.count { it.action == ImportRowAction.ERROR }
+            val combinedError = chunkErrorMessages.distinct().joinToString("; ").ifBlank { null }
+
+            val report = BulkImportExecutionReport(
+                schoolName = schoolName,
+                session = session,
+                fileName = fileName,
+                totalRows = previewRows.size,
+                addedCount = addedSavedCount,
+                updatedCount = updatedSavedCount,
+                skippedCount = skippedCount,
+                errorCount = errorCount,
+                updateMatchingEnabled = updateMatchingEnabled,
+                actorName = actorName.ifBlank { "Owner" },
+                importedAtMs = nowMs,
+                rows = previewRows,
+                savedRowNumbers = savedRowNumbers,
+                failedRowNumbers = failedRowNumbers,
+                failedChunkCount = failedChunkCount,
+                chunkErrorMessage = combinedError
+            )
+
+            if (savedRowNumbers.isEmpty() && failedRowNumbers.isNotEmpty()) {
+                return Result.failure(
+                    BulkImportPartialFailureException(
+                        message = combinedError ?: "Bulk student import failed.",
+                        report = report,
+                        cause = lastChunkError
+                    )
+                )
+            }
 
             val logId = "imp_${UUID.randomUUID().toString().replace("-", "").take(14)}"
             val logRec = BulkImportLogRecord(
@@ -778,8 +869,8 @@ class SessionPromotionAndBackupRepository(
                 session = session,
                 fileName = fileName,
                 totalRows = previewRows.size,
-                addedCount = addedCount,
-                updatedCount = updatedCount,
+                addedCount = addedSavedCount,
+                updatedCount = updatedSavedCount,
                 skippedCount = skippedCount,
                 errorCount = errorCount,
                 updateMatchingEnabled = updateMatchingEnabled,
@@ -796,26 +887,13 @@ class SessionPromotionAndBackupRepository(
                 action = "BULK_STUDENT_IMPORT",
                 targetType = "bulkImport",
                 targetId = logId,
-                summary = "Imported $fileName ($session): $addedCount added, $updatedCount updated, $skippedCount skipped, $errorCount errors",
+                summary = "Imported $fileName ($session): $addedSavedCount added, $updatedSavedCount updated, $skippedCount skipped, $errorCount errors${if (failedRowNumbers.isNotEmpty()) ", ${failedRowNumbers.size} failed" else ""}",
                 schoolId = schoolId
             )
 
-            Result.success(
-                BulkImportExecutionReport(
-                    schoolName = schoolName,
-                    session = session,
-                    fileName = fileName,
-                    totalRows = previewRows.size,
-                    addedCount = addedCount,
-                    updatedCount = updatedCount,
-                    skippedCount = skippedCount,
-                    errorCount = errorCount,
-                    updateMatchingEnabled = updateMatchingEnabled,
-                    actorName = actorName.ifBlank { "Owner" },
-                    importedAtMs = nowMs,
-                    rows = previewRows
-                )
-            )
+            Result.success(report)
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (e: Exception) {
             Result.failure(e)
         }

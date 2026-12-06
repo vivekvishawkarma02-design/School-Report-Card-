@@ -9,59 +9,13 @@ import java.util.Locale
 
 object PhoneNormalizer {
     /**
-     * Normalises an Indian mobile number to `+91XXXXXXXXXX` (and `91XXXXXXXXXX` for `wa.me` links).
-     * Accepts:
-     * - `9839100001` (10 digits starting with 6, 7, 8, or 9)
-     * - `09839100001` (11 digits with leading 0)
-     * - `919839100001` or `+91 98391-00001` (12 digits starting with 91)
-     * Rejects empty, <10 digits, >12 digits, or invalid leading digit.
+     * Delegates to canonical [WhatsAppPhoneNormalizer] so the entire app shares a single Indian mobile normaliser.
      */
-    fun normalizeIndianMobile(raw: String?): PhoneValidationResult {
-        val trimmed = raw?.trim().orEmpty()
-        if (trimmed.isEmpty()) {
-            return PhoneValidationResult.Invalid("Mobile number is missing")
-        }
-        val digitsOnly = trimmed.filter { it.isDigit() }
-        val tenDigits = when {
-            digitsOnly.length == 10 -> digitsOnly
-            digitsOnly.length == 11 && digitsOnly.startsWith("0") -> digitsOnly.substring(1)
-            digitsOnly.length == 12 && digitsOnly.startsWith("91") -> digitsOnly.substring(2)
-            digitsOnly.length == 13 && digitsOnly.startsWith("091") -> digitsOnly.substring(3)
-            else -> return PhoneValidationResult.Invalid("Must be a 10-digit Indian mobile number (found ${digitsOnly.length} digits)")
-        }
-        if (tenDigits.first() !in charArrayOf('6', '7', '8', '9')) {
-            return PhoneValidationResult.Invalid("Indian mobile number must start with 6, 7, 8, or 9")
-        }
-        return PhoneValidationResult.Valid(
-            e164WithPlus = "+91$tenDigits",
-            waMeDigits = "91$tenDigits",
-            tenDigitNational = tenDigits
-        )
-    }
+    fun normalizeIndianMobile(raw: String?): PhoneValidationResult =
+        WhatsAppPhoneNormalizer.normalizeIndianMobile(raw)
 
-    fun buildWaMeLink(waMeDigits: String, messageText: String): String {
-        val encoded = buildPercentEncodedText(messageText)
-        return "https://wa.me/$waMeDigits?text=$encoded"
-    }
-
-    private fun buildPercentEncodedText(input: String): String {
-        val bytes = input.toByteArray(Charsets.UTF_8)
-        val sb = StringBuilder(bytes.size * 2)
-        for (b in bytes) {
-            val ch = b.toInt() and 0xFF
-            val isUnreserved = (ch in 'A'.code..'Z'.code) ||
-                (ch in 'a'.code..'z'.code) ||
-                (ch in '0'.code..'9'.code) ||
-                ch == '-'.code || ch == '_'.code || ch == '.'.code || ch == '~'.code
-            if (isUnreserved) {
-                sb.append(ch.toChar())
-            } else {
-                sb.append('%')
-                sb.append(String.format(Locale.US, "%02X", ch))
-            }
-        }
-        return sb.toString()
-    }
+    fun buildWaMeLink(waMeDigits: String, messageText: String): String =
+        WhatsAppPhoneNormalizer.buildWaMeUrl(waMeDigits, messageText)
 }
 
 object FeeReportsAndQueueEngine {
@@ -303,17 +257,20 @@ object FeeReportsAndQueueEngine {
         classSection: String,
         amountRs: Int,
         monthsText: String,
-        schoolName: String
+        schoolName: String,
+        dateIso: String = LeaveSubDateUtils.todayIso()
     ): String {
         val safeGuardian = guardianName.trim().ifBlank { "Parent/Guardian" }
         val safeMonths = monthsText.trim().ifBlank { "current session" }
-        return template
+        val raw = template
             .replace("{guardian}", safeGuardian, ignoreCase = true)
             .replace("{student}", studentName.trim(), ignoreCase = true)
             .replace("{class}", classSection.trim(), ignoreCase = true)
             .replace("{amount}", amountRs.toString(), ignoreCase = true)
             .replace("{months}", safeMonths, ignoreCase = true)
             .replace("{school}", schoolName.trim(), ignoreCase = true)
+            .replace("{date}", dateIso, ignoreCase = true)
+        return WhatsAppPrivacySanitizer.sanitizeOutgoingText(raw)
     }
 
     /**

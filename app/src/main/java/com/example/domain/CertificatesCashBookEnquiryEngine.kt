@@ -1303,12 +1303,14 @@ object AdmissionEnquiryEngine {
         schoolName: String
     ): String {
         val safeGuardian = guardianName.trim().ifBlank { "Parent" }
-        return template
-            .replace("{guardian}", safeGuardian, ignoreCase = true)
-            .replace("{child}", childName.trim(), ignoreCase = true)
-            .replace("{student}", childName.trim(), ignoreCase = true)
-            .replace("{class}", classWanted.trim().ifBlank { "-" }, ignoreCase = true)
-            .replace("{school}", schoolName.trim(), ignoreCase = true)
+        return WhatsAppPrivacySanitizer.sanitizeOutgoingText(
+            template
+                .replace("{guardian}", safeGuardian, ignoreCase = true)
+                .replace("{child}", childName.trim(), ignoreCase = true)
+                .replace("{student}", childName.trim(), ignoreCase = true)
+                .replace("{class}", classWanted.trim().ifBlank { "-" }, ignoreCase = true)
+                .replace("{school}", schoolName.trim(), ignoreCase = true)
+        )
     }
 
     private fun isoToEpochDay(isoDate: String): Long? {

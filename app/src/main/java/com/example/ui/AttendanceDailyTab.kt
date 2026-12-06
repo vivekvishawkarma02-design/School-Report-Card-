@@ -1,6 +1,5 @@
 package com.example.ui
 
-import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -69,6 +68,12 @@ import com.example.domain.StudentAttendanceEngine
 import com.example.domain.StudentAttendanceEntry
 import com.example.domain.StudentAttendanceSheet
 import com.example.domain.StudentAttendanceStatus
+import com.example.domain.WhatsAppBulkQueueEngine
+import com.example.domain.WhatsAppBulkQueueItem
+import com.example.domain.WhatsAppBulkQueueState
+import com.example.domain.WhatsAppMessageType
+import com.example.domain.WhatsAppTemplateRenderer
+import com.example.domain.WhatsAppTemplateValues
 import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.AppIcons
@@ -103,6 +108,7 @@ fun DailyAttendanceTab(
     onOpenStudentProfile: (StudentEntity) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val waController = rememberWhatsAppShareController(uiState, viewModel)
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
     val radii = AppTheme.radii
@@ -287,13 +293,23 @@ fun DailyAttendanceTab(
     val sectionEditLogs = remember(uiState.studentAttendanceEditLogs, sheetDocId) {
         uiState.studentAttendanceEditLogs.filter { it.attendanceDocId == sheetDocId }
     }
+    var absentQueueState by remember { mutableStateOf<WhatsAppBulkQueueState?>(null) }
 
-    fun sharePlainText(text: String, title: String) {
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, text)
-        }
-        context.startActivity(Intent.createChooser(intent, title))
+    fun buildGuardianAbsentText(student: StudentEntity): String {
+        val templates = uiState.feeStructureForSchool(selectedSchoolDocId, uiState.filter.session).messageTemplates
+        return WhatsAppTemplateRenderer.renderForType(
+            templates = templates,
+            type = WhatsAppMessageType.ATTENDANCE_ABSENT,
+            values = WhatsAppTemplateValues(
+                student = student.name,
+                guardian = student.fatherName.ifBlank { student.motherName },
+                classSection = "${student.className}-${student.section}",
+                section = student.section,
+                date = selectedDateIso,
+                school = selectedSchoolName
+            ),
+            isHindi = uiState.phase10HindiLabels
+        )
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -690,27 +706,73 @@ fun DailyAttendanceTab(
                 }
             }
 
-            // Batch Share All Absent Students button
+            // Batch Share All Absent Students + Guided Queue
             if (absentStudents.isNotEmpty()) {
                 item {
-                    GlassButton(
-                        text = "Share All Absent (${absentStudents.size}) via WhatsApp / SMS",
-                        onClick = {
-                            val msg = StudentAttendanceEngine.buildBatchAbsentMessage(
-                                schoolName = selectedSchoolName,
-                                className = effectiveClass,
-                                section = effectiveSection,
-                                dateIso = selectedDateIso,
-                                absentStudents = absentStudents
-                            )
-                            sharePlainText(msg, "Share Absentee List")
-                        },
-                        leadingIcon = Icons.Filled.Share,
-                        variant = GlassButtonVariant.Secondary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("share_all_absent_btn")
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                        GlassButton(
+                            text = "Guided WhatsApp Queue (${absentStudents.size} Absent)",
+                            onClick = {
+                                val items = absentStudents.map { st ->
+                                    val stuDocId = uiState.studentDocIdFor(st.id).ifBlank { "att_${st.id}" }
+                                    WhatsAppBulkQueueItem(
+                                        id = "${stuDocId}_$selectedDateIso",
+                                        studentDocId = stuDocId,
+                                        studentName = st.name,
+                                        classSection = "${st.className}-${st.section}",
+                                        guardianName = st.fatherName.ifBlank { st.motherName }.ifBlank { "Guardian" },
+                                        rawMobile = st.mobile.ifBlank { st.secondMobile },
+                                        messageType = WhatsAppMessageType.ATTENDANCE_ABSENT,
+                                        contextKey = WhatsAppMessageType.ATTENDANCE_ABSENT.buildContextKey(selectedDateIso),
+                                        messageText = buildGuardianAbsentText(st)
+                                    )
+                                }
+                                absentQueueState = WhatsAppBulkQueueEngine.startQueue(
+                                    titleEn = "Absentee Guardian Queue",
+                                    titleHi = "अनुपस्थित छात्र व्हाट्सएप कतार",
+                                    items = items,
+                                    skipAlreadySent = false
+                                )
+                            },
+                            leadingIcon = Icons.Filled.Share,
+                            variant = GlassButtonVariant.Primary,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("attendance_guided_absent_queue_btn")
+                        )
+                        GlassButton(
+                            text = "Share All Absent (${absentStudents.size}) via WhatsApp / SMS",
+                            onClick = {
+                                val msg = StudentAttendanceEngine.buildBatchAbsentMessage(
+                                    schoolName = selectedSchoolName,
+                                    className = effectiveClass,
+                                    section = effectiveSection,
+                                    dateIso = selectedDateIso,
+                                    absentStudents = absentStudents
+                                )
+                                waController.share(
+                                    WhatsAppShareRequest(
+                                        schoolDocId = selectedSchoolDocId,
+                                        studentName = "Class $effectiveClass-$effectiveSection Absentee List",
+                                        className = effectiveClass,
+                                        section = effectiveSection,
+                                        messageType = WhatsAppMessageType.ATTENDANCE_ABSENT,
+                                        contextDetail = "batch_$selectedDateIso",
+                                        initialMessage = msg,
+                                        allowDirectShareWithoutPhone = true,
+                                        promptSentConfirmation = false
+                                    )
+                                )
+                            },
+                            leadingIcon = Icons.Filled.Share,
+                            variant = GlassButtonVariant.Secondary,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("share_all_absent_btn")
+                        )
+                    }
                 }
             }
 
@@ -758,14 +820,22 @@ fun DailyAttendanceTab(
                         },
                         onOpenChooser = { activeStudentChooser = docId to student },
                         onShareAbsentMsg = {
-                            val msg = StudentAttendanceEngine.buildGuardianAbsentMessage(
-                                studentName = student.name,
-                                className = student.className,
-                                section = student.section,
-                                dateIso = selectedDateIso,
-                                schoolName = selectedSchoolName
+                            val msg = buildGuardianAbsentText(student)
+                            waController.share(
+                                WhatsAppShareRequest(
+                                    schoolDocId = selectedSchoolDocId,
+                                    studentDocId = docId,
+                                    studentName = student.name,
+                                    className = student.className,
+                                    section = student.section,
+                                    guardianName = student.fatherName.ifBlank { student.motherName },
+                                    rawMobile = student.mobile.ifBlank { student.secondMobile },
+                                    messageType = WhatsAppMessageType.ATTENDANCE_ABSENT,
+                                    contextDetail = selectedDateIso,
+                                    initialMessage = msg,
+                                    allowDirectShareWithoutPhone = true
+                                )
                             )
-                            sharePlainText(msg, "Share Guardian Absence Message")
                         },
                         onOpenProfile = { onOpenStudentProfile(student) }
                     )
@@ -1069,6 +1139,31 @@ fun DailyAttendanceTab(
                 }
             }
         }
+    }
+
+    absentQueueState?.takeIf { it.isActive }?.let { activeQueue ->
+        WhatsAppBulkQueueDialog(
+            queueState = activeQueue,
+            sentLogs = uiState.feeMessageSentLogs,
+            isHindi = uiState.phase10HindiLabels,
+            onUpdateState = { absentQueueState = it },
+            onMarkItemSent = { item, finalText ->
+                val classParts = item.classSection.split("-")
+                viewModel?.logWhatsAppMessageSent(
+                    schoolDocId = selectedSchoolDocId,
+                    studentDocId = item.studentDocId,
+                    studentName = item.studentName,
+                    className = classParts.getOrNull(0).orEmpty(),
+                    section = classParts.getOrNull(1).orEmpty(),
+                    guardianName = item.guardianName,
+                    rawMobile = item.rawMobile,
+                    messageType = item.messageType,
+                    contextDetail = selectedDateIso,
+                    messageText = finalText
+                )
+            },
+            onDismiss = { absentQueueState = null }
+        )
     }
 }
 

@@ -10,6 +10,7 @@ import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.example.data.SchoolEntity
 import com.example.domain.BulkImportExecutionReport
+import com.example.domain.BulkImportPreviewRow
 import com.example.domain.ImportRowAction
 import com.example.domain.PromotionDecision
 import com.example.domain.PromotionRecord
@@ -403,6 +404,179 @@ object SessionPromotionAndImportPdfGenerator {
             canvas.drawText(r.values.admNo.ifBlank { "—" }.take(12), cx + 3f, y + 14f, cellPaint); cx += colWidths[4]
             canvas.drawText(r.normalizedMobile.ifBlank { r.values.mobile }.take(14), cx + 3f, y + 14f, cellPaint); cx += colWidths[5]
             canvas.drawText(note.take(36), cx + 3f, y + 14f, cellPaint)
+            y += rowHeight
+        }
+    }
+
+    private data class ErrorReportPdfLine(
+        val rowNumber: Int,
+        val isBlocking: Boolean,
+        val field: String,
+        val problem: String
+    )
+
+    fun generateBulkImportErrorReportPdf(
+        context: Context,
+        schoolName: String,
+        session: String,
+        fileName: String,
+        previewRows: List<BulkImportPreviewRow>
+    ): File {
+        val dir = File(context.cacheDir, "reports").apply { mkdirs() }
+        val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
+        val file = File(dir, "Bulk_Import_Error_Report_$stamp.pdf")
+        val lines = flattenErrorReportLines(previewRows)
+        val rowsPerPage = 24
+        val chunks = if (lines.isEmpty()) listOf(emptyList()) else lines.chunked(rowsPerPage)
+
+        val pdf = PdfDocument()
+        try {
+            chunks.forEachIndexed { pageIndex, pageLines ->
+                val pageInfo = PdfDocument.PageInfo.Builder(A4_WIDTH, A4_HEIGHT, pageIndex + 1).create()
+                val page = pdf.startPage(pageInfo)
+                drawBulkImportErrorReportPage(
+                    canvas = page.canvas,
+                    schoolName = schoolName,
+                    session = session,
+                    fileName = fileName,
+                    totalErrors = lines.count { it.isBlocking },
+                    totalWarnings = lines.count { !it.isBlocking },
+                    pageLines = pageLines,
+                    pageNumber = pageIndex + 1,
+                    totalPages = chunks.size
+                )
+                pdf.finishPage(page)
+            }
+            FileOutputStream(file).use { pdf.writeTo(it) }
+        } finally {
+            pdf.close()
+        }
+        return file
+    }
+
+    fun renderBulkImportErrorReportPreviewBitmaps(
+        schoolName: String,
+        session: String,
+        fileName: String,
+        previewRows: List<BulkImportPreviewRow>
+    ): List<Bitmap> {
+        val lines = flattenErrorReportLines(previewRows)
+        val rowsPerPage = 24
+        val chunks = if (lines.isEmpty()) listOf(emptyList()) else lines.chunked(rowsPerPage)
+        return chunks.mapIndexed { pageIndex, pageLines ->
+            val bmp = Bitmap.createBitmap(A4_WIDTH, A4_HEIGHT, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+            canvas.drawColor(Color.WHITE)
+            drawBulkImportErrorReportPage(
+                canvas = canvas,
+                schoolName = schoolName,
+                session = session,
+                fileName = fileName,
+                totalErrors = lines.count { it.isBlocking },
+                totalWarnings = lines.count { !it.isBlocking },
+                pageLines = pageLines,
+                pageNumber = pageIndex + 1,
+                totalPages = chunks.size
+            )
+            bmp
+        }
+    }
+
+    private fun flattenErrorReportLines(previewRows: List<BulkImportPreviewRow>): List<ErrorReportPdfLine> =
+        previewRows.sortedBy { it.rowNumber }.flatMap { row ->
+            row.problems.map { p ->
+                ErrorReportPdfLine(
+                    rowNumber = row.rowNumber,
+                    isBlocking = p.isBlocking,
+                    field = p.kind.reportFieldEn,
+                    problem = p.message
+                )
+            }
+        }
+
+    private fun drawBulkImportErrorReportPage(
+        canvas: Canvas,
+        schoolName: String,
+        session: String,
+        fileName: String,
+        totalErrors: Int,
+        totalWarnings: Int,
+        pageLines: List<ErrorReportPdfLine>,
+        pageNumber: Int,
+        totalPages: Int
+    ) {
+        val margin = 26f
+        val contentWidth = A4_WIDTH - margin * 2
+        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_NAVY
+            textSize = 13.5f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+        val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_SLATE
+            textSize = 9f
+        }
+        val headerBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_NAVY }
+        val headerTxt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = 8.2f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+        val cellPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; textSize = 8f }
+        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_BORDER
+            style = Paint.Style.STROKE
+            strokeWidth = 0.7f
+        }
+        val stripePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_BG_TINT }
+
+        var y = margin + 12f
+        canvas.drawText("${schoolName.ifBlank { "School" }} — BULK IMPORT ERROR REPORT", margin, y, titlePaint)
+        y += 14f
+        canvas.drawText(
+            "Session: $session  |  File: ${fileName.take(36)}  |  Errors: $totalErrors  |  Warnings: $totalWarnings  |  Page $pageNumber/$totalPages",
+            margin,
+            y,
+            subPaint
+        )
+        y += 14f
+
+        val colWidths = floatArrayOf(36f, 58f, 92f, contentWidth - 186f)
+        val headers = listOf("Row", "Severity", "Field", "Problem")
+        canvas.drawRect(margin, y, margin + contentWidth, y + 18f, headerBg)
+        var x = margin
+        headers.forEachIndexed { idx, h ->
+            canvas.drawText(h, x + 3f, y + 12f, headerTxt)
+            x += colWidths[idx]
+        }
+        y += 18f
+
+        val rowHeight = 28f
+        if (pageLines.isEmpty()) {
+            canvas.drawRect(margin, y, margin + contentWidth, y + rowHeight, borderPaint)
+            canvas.drawText("No blocking errors or warnings detected.", margin + 8f, y + 17f, cellPaint)
+            return
+        }
+
+        pageLines.forEachIndexed { idx, item ->
+            if (idx % 2 == 1) canvas.drawRect(margin, y, margin + contentWidth, y + rowHeight, stripePaint)
+            canvas.drawRect(margin, y, margin + contentWidth, y + rowHeight, borderPaint)
+            var cx = margin
+            canvas.drawText(item.rowNumber.toString(), cx + 4f, y + 16f, cellPaint); cx += colWidths[0]
+            cellPaint.color = if (item.isBlocking) COLOR_RED else COLOR_AMBER
+            canvas.drawText(if (item.isBlocking) "ERROR" else "WARNING", cx + 4f, y + 16f, cellPaint)
+            cellPaint.color = Color.BLACK
+            cx += colWidths[1]
+            canvas.drawText(item.field.take(18), cx + 4f, y + 16f, cellPaint); cx += colWidths[2]
+
+            val text = item.problem.trim()
+            if (text.length <= 64) {
+                canvas.drawText(text, cx + 4f, y + 16f, cellPaint)
+            } else {
+                val splitAt = text.lastIndexOf(' ', 64).let { if (it > 24) it else 64 }
+                canvas.drawText(text.substring(0, splitAt), cx + 4f, y + 11f, cellPaint)
+                canvas.drawText(text.substring(splitAt).trim().take(64), cx + 4f, y + 22f, cellPaint)
+            }
             y += rowHeight
         }
     }

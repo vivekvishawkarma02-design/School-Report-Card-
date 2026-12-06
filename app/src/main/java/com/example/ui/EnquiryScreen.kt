@@ -61,8 +61,9 @@ import com.example.domain.EnquiryStatus
 import com.example.domain.FollowUpUrgency
 import com.example.domain.LeaveSubDateUtils
 import com.example.domain.OfficeOpsAccessEvaluator
-import com.example.domain.PhoneNormalizer
 import com.example.domain.PhoneValidationResult
+import com.example.domain.WhatsAppMessageType
+import com.example.domain.WhatsAppPhoneNormalizer
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.AdaptiveTitleText
@@ -113,6 +114,7 @@ fun EnquiryScreen(
     val settings = remember(uiState.enquirySettingsList, activeSchoolDocId) {
         uiState.enquirySettingsForSchool(activeSchoolDocId)
     }
+    val waController = rememberWhatsAppShareController(uiState, viewModel)
 
     val availableClasses = remember(uiState.schoolClasses, activeSchool.id) {
         val fromSchool = uiState.classesForSchool(activeSchool.id).map { it.name }.distinct()
@@ -134,9 +136,35 @@ fun EnquiryScreen(
 
     var showAddEditDialog by remember { mutableStateOf(initialOpenAddEnquiryDialog && canEdit) }
     var editingEnquiry by remember { mutableStateOf<AdmissionEnquiryRecord?>(null) }
-    var whatsappDialogTarget by remember { mutableStateOf<AdmissionEnquiryRecord?>(null) }
     var convertTarget by remember { mutableStateOf<AdmissionEnquiryRecord?>(null) }
     var showSettingsDialog by remember { mutableStateOf(initialOpenSettingsDialog) }
+
+    fun openEnquiryWhatsApp(enq: AdmissionEnquiryRecord) {
+        val tpl = settings.whatsappTemplate.ifBlank {
+            uiState.feeStructureForSchool(activeSchoolDocId, uiState.filter.session).messageTemplates.enquiryTemplate
+        }
+        val msg = AdmissionEnquiryEngine.fillEnquiryTemplate(
+            template = tpl,
+            guardianName = enq.guardianName,
+            childName = enq.childName,
+            classWanted = enq.classWanted,
+            schoolName = activeSchool.name
+        )
+        waController.share(
+            WhatsAppShareRequest(
+                schoolDocId = activeSchoolDocId,
+                studentDocId = "enquiry_${enq.id}",
+                studentName = enq.childName,
+                className = enq.classWanted,
+                guardianName = enq.guardianName,
+                rawMobile = enq.mobile,
+                messageType = WhatsAppMessageType.ENQUIRY_FOLLOW_UP,
+                contextDetail = enq.id,
+                initialMessage = msg,
+                promptSentConfirmation = false
+            )
+        )
+    }
     LaunchedEffect(initialOpenAddEnquiryDialog, canEdit) {
         if (initialOpenAddEnquiryDialog) {
             if (canEdit) {
@@ -188,7 +216,7 @@ fun EnquiryScreen(
     }
 
     fun launchDialer(rawPhone: String) {
-        val digits = when (val v = PhoneNormalizer.normalizeIndianMobile(rawPhone)) {
+        val digits = when (val v = WhatsAppPhoneNormalizer.normalizeIndianMobile(rawPhone)) {
             is PhoneValidationResult.Valid -> v.e164WithPlus
             is PhoneValidationResult.Invalid -> rawPhone.trim()
         }
@@ -316,7 +344,7 @@ fun EnquiryScreen(
                                     urgencyBadge = row,
                                     isHindi = isHindi,
                                     canEdit = canEdit,
-                                    onWhatsAppClick = { whatsappDialogTarget = row.enquiry },
+                                    onWhatsAppClick = { openEnquiryWhatsApp(row.enquiry) },
                                     onCallClick = { launchDialer(row.enquiry.mobile) },
                                     onEditClick = {
                                         editingEnquiry = row.enquiry
@@ -375,7 +403,7 @@ fun EnquiryScreen(
                                     urgencyBadge = null,
                                     isHindi = isHindi,
                                     canEdit = canEdit,
-                                    onWhatsAppClick = { whatsappDialogTarget = enq },
+                                    onWhatsAppClick = { openEnquiryWhatsApp(enq) },
                                     onCallClick = { launchDialer(enq.mobile) },
                                     onEditClick = {
                                         editingEnquiry = enq
@@ -433,73 +461,6 @@ fun EnquiryScreen(
         )
     }
 
-    if (whatsappDialogTarget != null) {
-        val enq = whatsappDialogTarget!!
-        val phoneVal = remember(enq.mobile) { PhoneNormalizer.normalizeIndianMobile(enq.mobile) }
-        var messageText by remember(enq.id) {
-            mutableStateOf(
-                AdmissionEnquiryEngine.fillEnquiryTemplate(
-                    template = settings.whatsappTemplate,
-                    guardianName = enq.guardianName,
-                    childName = enq.childName,
-                    classWanted = enq.classWanted,
-                    schoolName = activeSchool.name
-                )
-            )
-        }
-        GlassDialog(
-            onDismissRequest = { whatsappDialogTarget = null },
-            icon = Icons.AutoMirrored.Filled.Send,
-            title = p10Label(isHindi, "WhatsApp संदेश भेजें", "Send on WhatsApp"),
-            subtitle = "${enq.guardianName} (${enq.childName} • Class ${enq.classWanted})",
-            confirmLabel = p10Label(isHindi, "WhatsApp खोलें", "Open WhatsApp"),
-            confirmEnabled = phoneVal is PhoneValidationResult.Valid && messageText.isNotBlank(),
-            confirmTestTag = "enquiry_whatsapp_launch_button",
-            onConfirm = {
-                val valid = phoneVal as? PhoneValidationResult.Valid ?: return@GlassDialog
-                val waUrl = PhoneNormalizer.buildWaMeLink(valid.waMeDigits, messageText)
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(waUrl))
-                context.startActivity(intent)
-                whatsappDialogTarget = null
-            },
-            dismissLabel = p10Label(isHindi, "बंद करें", "Cancel"),
-            onDismiss = { whatsappDialogTarget = null }
-        ) {
-            when (phoneVal) {
-                is PhoneValidationResult.Valid -> {
-                    Text(
-                        text = "${p10Label(isHindi, "सत्यापित नंबर", "Verified number")}: ${phoneVal.e164WithPlus}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colors.positiveAmount
-                    )
-                }
-                is PhoneValidationResult.Invalid -> {
-                    Text(
-                        text = "${p10Label(isHindi, "अमान्य मोबाइल नंबर", "Invalid mobile number")}: ${phoneVal.reason}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.negativeAmount
-                    )
-                }
-            }
-            GlassTextField(
-                value = messageText,
-                onValueChange = { messageText = it },
-                label = p10Label(isHindi, "संदेश संपादित करें", "Edit message before opening WhatsApp"),
-                singleLine = false,
-                maxLines = 5,
-                modifier = Modifier.testTag("enquiry_whatsapp_message_input")
-            )
-            Text(
-                text = p10Label(
-                    isHindi,
-                    "नोट: यह आपके फ़ोन पर WhatsApp चैट खोलेगा। संदेश अपने आप नहीं भेजा जाता।",
-                    "Note: Opens WhatsApp chat on this phone via wa.me. Messages are never sent automatically."
-                ),
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.textSecondary
-            )
-        }
-    }
 
     if (convertTarget != null) {
         val enq = convertTarget!!
@@ -829,7 +790,7 @@ private fun EnquiryAddEditDialog(
     var lostReason by remember { mutableStateOf(existing?.lostReason.orEmpty()) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
-    val phoneCheck = remember(mobile) { PhoneNormalizer.normalizeIndianMobile(mobile) }
+    val phoneCheck = remember(mobile) { WhatsAppPhoneNormalizer.normalizeIndianMobile(mobile) }
 
     GlassDialog(
         onDismissRequest = onDismiss,

@@ -57,6 +57,11 @@ import com.example.domain.BirthdayOccurrenceItem
 import com.example.domain.BirthdayPersonType
 import com.example.domain.DiaryAndBirthdayEngine
 import com.example.domain.LeaveSubDateUtils
+import com.example.domain.WhatsAppBulkQueueEngine
+import com.example.domain.WhatsAppBulkQueueItem
+import com.example.domain.WhatsAppBulkQueueState
+import com.example.domain.WhatsAppMessageType
+import com.example.util.WhatsAppIntentLauncher
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.AdaptiveTitleText
@@ -97,6 +102,8 @@ fun BirthdaysScreen(
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val hi = uiState.phase10HindiLabels
+    val waController = rememberWhatsAppShareController(uiState, viewModel)
+    var birthdayQueueState by remember { mutableStateOf<WhatsAppBulkQueueState?>(null) }
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
 
@@ -304,7 +311,51 @@ fun BirthdaysScreen(
                                             value = "${summary.upcoming7DaysItems.size}",
                                             accentColor = colors.primaryAccent
                                         )
-                                    )
+                                    ),
+                                    extraContent = if (summary.todayItems.isNotEmpty()) {
+                                        {
+                                            GlassButton(
+                                                text = p10Label(
+                                                    hi,
+                                                    "आज के जन्मदिन कतार (${summary.todayItems.size})",
+                                                    "Guided Birthday Queue (${summary.todayItems.size})"
+                                                ),
+                                                onClick = {
+                                                    val items = summary.todayItems.map { bItem ->
+                                                        val docId = if (bItem.personType == BirthdayPersonType.STUDENT) {
+                                                            bItem.personId
+                                                        } else {
+                                                            "staff_${bItem.personId}"
+                                                        }
+                                                        WhatsAppBulkQueueItem(
+                                                            id = "${bItem.personType}_${bItem.personId}",
+                                                            studentDocId = docId,
+                                                            studentName = bItem.name,
+                                                            classSection = if (bItem.className.isNotBlank()) "${bItem.className}-${bItem.section}" else "Staff",
+                                                            guardianName = bItem.fatherOrSubtitle,
+                                                            rawMobile = bItem.mobile,
+                                                            messageType = WhatsAppMessageType.BIRTHDAY_WISH,
+                                                            contextKey = LeaveSubDateUtils.todayIso(),
+                                                            messageText = bItem.formattedWishMessage,
+                                                            alreadySentBeforeStart = bItem.isWished
+                                                        )
+                                                    }
+                                                    birthdayQueueState = WhatsAppBulkQueueEngine.startQueue(
+                                                        titleEn = "Today's Birthday Wishes",
+                                                        titleHi = "आज के जन्मदिन की शुभकामनाएँ",
+                                                        items = items,
+                                                        skipAlreadySent = true
+                                                    )
+                                                },
+                                                variant = GlassButtonVariant.Primary,
+                                                leadingIcon = Icons.AutoMirrored.Filled.Send,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .heightIn(min = 48.dp)
+                                                    .testTag("birthdays_guided_queue_btn")
+                                            )
+                                        }
+                                    } else null
                                 )
                             }
 
@@ -387,36 +438,32 @@ fun BirthdaysScreen(
                                             hi = hi,
                                             canManageExclusions = uiState.canManageBirthdaySettings,
                                             onSendWhatsApp = {
-                                                val url = DiaryAndBirthdayEngine.buildWhatsAppWishUrl(
-                                                    rawOrNormalizedMobile = resolvedDisplayItem.mobile,
-                                                    message = resolvedDisplayItem.formattedWishMessage
-                                                )
-                                                if (url != null) {
-                                                    viewModel.markBirthdayPersonWished(resolvedDisplayItem, "WHATSAPP")
-                                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-                                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                                    }
-                                                    runCatching { context.startActivity(intent) }.onFailure {
-                                                        viewModel.feedbackController.showError(
-                                                            if (hi) R.string.feedback_whatsapp_open_failed_hi else R.string.feedback_whatsapp_open_failed_en
-                                                        )
-                                                    }
+                                                val docId = if (resolvedDisplayItem.personType == BirthdayPersonType.STUDENT) {
+                                                    resolvedDisplayItem.personId
                                                 } else {
-                                                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                                        type = "text/plain"
-                                                        putExtra(Intent.EXTRA_TEXT, resolvedDisplayItem.formattedWishMessage)
-                                                    }
-                                                    viewModel.markBirthdayPersonWished(resolvedDisplayItem, "SHARE")
-                                                    context.startActivity(
-                                                        Intent.createChooser(
-                                                            sendIntent,
-                                                            p10Label(hi, "शुभकामना संदेश भेजें", "Send Birthday Wishes")
-                                                        )
-                                                    )
+                                                    "staff_${resolvedDisplayItem.personId}"
                                                 }
+                                                waController.share(
+                                                    WhatsAppShareRequest(
+                                                        schoolDocId = activeSchoolDocId,
+                                                        studentDocId = docId,
+                                                        studentName = resolvedDisplayItem.name,
+                                                        className = resolvedDisplayItem.className,
+                                                        section = resolvedDisplayItem.section,
+                                                        guardianName = resolvedDisplayItem.fatherOrSubtitle,
+                                                        rawMobile = resolvedDisplayItem.mobile,
+                                                        messageType = WhatsAppMessageType.BIRTHDAY_WISH,
+                                                        contextDetail = LeaveSubDateUtils.todayIso(),
+                                                        initialMessage = resolvedDisplayItem.formattedWishMessage,
+                                                        allowDirectShareWithoutPhone = true,
+                                                        onSentRecorded = {
+                                                            viewModel.markBirthdayPersonWished(resolvedDisplayItem, "WHATSAPP")
+                                                        }
+                                                    )
+                                                )
                                             },
                                             onCopyMessage = {
-                                                clipboard.setText(AnnotatedString(resolvedDisplayItem.formattedWishMessage))
+                                                WhatsAppIntentLauncher.copyToClipboard(context, "Birthday Wish", resolvedDisplayItem.formattedWishMessage)
                                                 viewModel.feedbackController.showSuccess(
                                                     if (hi) R.string.feedback_birthday_wish_copied_hi else R.string.feedback_birthday_wish_copied_en
                                                 )
@@ -518,7 +565,63 @@ fun BirthdaysScreen(
             hi = hi,
             context = context,
             viewModel = viewModel,
+            onShareCardPng = { pngFile ->
+                val docId = if (item.personType == BirthdayPersonType.STUDENT) {
+                    item.personId
+                } else {
+                    "staff_${item.personId}"
+                }
+                waController.share(
+                    WhatsAppShareRequest(
+                        schoolDocId = activeSchoolDocId,
+                        studentDocId = docId,
+                        studentName = item.name,
+                        className = item.className,
+                        section = item.section,
+                        guardianName = item.fatherOrSubtitle,
+                        rawMobile = item.mobile,
+                        messageType = WhatsAppMessageType.BIRTHDAY_WISH,
+                        contextDetail = "card_${LeaveSubDateUtils.todayIso()}",
+                        initialMessage = item.formattedWishMessage,
+                        attachmentFile = pngFile,
+                        attachmentMimeType = "image/png",
+                        attachmentLabel = pngFile.name,
+                        allowDirectShareWithoutPhone = true,
+                        onSentRecorded = {
+                            viewModel.markBirthdayPersonWished(item, "CARD")
+                        }
+                    )
+                )
+            },
             onDismiss = { cardDialogItem = null }
+        )
+    }
+
+    val activeBdayQueue = birthdayQueueState
+    if (activeBdayQueue != null && activeBdayQueue.isActive) {
+        WhatsAppBulkQueueDialog(
+            queueState = activeBdayQueue,
+            sentLogs = uiState.feeMessageSentLogs,
+            isHindi = hi,
+            onUpdateState = { birthdayQueueState = it },
+            onMarkItemSent = { qItem, finalText ->
+                summary.todayItems.firstOrNull { "${it.personType}_${it.personId}" == qItem.id }?.let { bItem ->
+                    viewModel.markBirthdayPersonWished(bItem, "WHATSAPP")
+                }
+                viewModel.logWhatsAppMessageSent(
+                    schoolDocId = activeSchoolDocId,
+                    studentDocId = qItem.studentDocId,
+                    studentName = qItem.studentName,
+                    className = qItem.classSection.substringBefore("-"),
+                    section = qItem.classSection.substringAfter("-", ""),
+                    guardianName = qItem.guardianName,
+                    rawMobile = qItem.rawMobile,
+                    messageType = qItem.messageType,
+                    contextDetail = qItem.contextKey,
+                    messageText = finalText
+                )
+            },
+            onDismiss = { birthdayQueueState = null }
         )
     }
 

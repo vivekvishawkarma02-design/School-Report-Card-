@@ -196,13 +196,25 @@ data class FeeMessageTemplates(
     val feeDueTemplate: String = DEFAULT_FEE_DUE_TEMPLATE,
     val feeReceiptTemplate: String = DEFAULT_FEE_RECEIPT_TEMPLATE,
     val generalTemplate: String = DEFAULT_GENERAL_TEMPLATE,
-    val transportDueTemplate: String = DEFAULT_TRANSPORT_DUE_TEMPLATE
+    val transportDueTemplate: String = DEFAULT_TRANSPORT_DUE_TEMPLATE,
+    val absentNoteTemplate: String = DEFAULT_ABSENT_NOTE_TEMPLATE,
+    val resultReadyTemplate: String = DEFAULT_RESULT_READY_TEMPLATE,
+    val diaryNoteTemplate: String = DEFAULT_DIARY_NOTE_TEMPLATE,
+    val birthdayTemplate: String = DEFAULT_BIRTHDAY_TEMPLATE,
+    val enquiryTemplate: String = DEFAULT_ENQUIRY_TEMPLATE,
+    val ptmTemplate: String = DEFAULT_PTM_TEMPLATE
 ) {
     fun toMap(): Map<String, Any> = mapOf(
         "feeDueTemplate" to feeDueTemplate.trim().ifBlank { DEFAULT_FEE_DUE_TEMPLATE }.take(500),
         "feeReceiptTemplate" to feeReceiptTemplate.trim().ifBlank { DEFAULT_FEE_RECEIPT_TEMPLATE }.take(500),
         "generalTemplate" to generalTemplate.trim().ifBlank { DEFAULT_GENERAL_TEMPLATE }.take(500),
-        "transportDueTemplate" to transportDueTemplate.trim().ifBlank { DEFAULT_TRANSPORT_DUE_TEMPLATE }.take(500)
+        "transportDueTemplate" to transportDueTemplate.trim().ifBlank { DEFAULT_TRANSPORT_DUE_TEMPLATE }.take(500),
+        "absentNoteTemplate" to absentNoteTemplate.trim().ifBlank { DEFAULT_ABSENT_NOTE_TEMPLATE }.take(500),
+        "resultReadyTemplate" to resultReadyTemplate.trim().ifBlank { DEFAULT_RESULT_READY_TEMPLATE }.take(500),
+        "diaryNoteTemplate" to diaryNoteTemplate.trim().ifBlank { DEFAULT_DIARY_NOTE_TEMPLATE }.take(500),
+        "birthdayTemplate" to birthdayTemplate.trim().ifBlank { DEFAULT_BIRTHDAY_TEMPLATE }.take(500),
+        "enquiryTemplate" to enquiryTemplate.trim().ifBlank { DEFAULT_ENQUIRY_TEMPLATE }.take(500),
+        "ptmTemplate" to ptmTemplate.trim().ifBlank { DEFAULT_PTM_TEMPLATE }.take(500)
     )
 
     companion object {
@@ -211,9 +223,21 @@ data class FeeMessageTemplates(
         const val DEFAULT_FEE_RECEIPT_TEMPLATE =
             "Dear {guardian}, received Rs. {amount} for {student} (Class {class}) towards {months} at {school}. Thank you."
         const val DEFAULT_GENERAL_TEMPLATE =
-            "Dear {guardian}, important update for {student} (Class {class}) from {school}."
+            "Dear {guardian}, important update for {student} (Class {class}) from {school} ({date})."
         const val DEFAULT_TRANSPORT_DUE_TEMPLATE =
             "Dear {guardian}, school transport fee of Rs. {amount} for {student} (Class {class}) for {months} is due at {school}. Kindly clear at the earliest."
+        const val DEFAULT_ABSENT_NOTE_TEMPLATE =
+            "Dear {guardian}, {student} (Class {class}) was marked absent on {date} at {school}. Please send a note to the class teacher."
+        const val DEFAULT_RESULT_READY_TEMPLATE =
+            "Dear {guardian}, {exam} result / marksheet for {student} (Class {class}) is ready at {school}. Please collect it from the school office."
+        const val DEFAULT_DIARY_NOTE_TEMPLATE =
+            "{school} • Class {class} Daily Diary ({date}): {homework}"
+        const val DEFAULT_BIRTHDAY_TEMPLATE =
+            "Happy Birthday {student} (Class {class})! Wishing you joy and bright success — {school}."
+        const val DEFAULT_ENQUIRY_TEMPLATE =
+            "Namaste {guardian}, thank you for your admission enquiry for {student} (Class {class}) at {school}. Please visit the office or reply here."
+        const val DEFAULT_PTM_TEMPLATE =
+            "Dear {guardian}, Parent-Teacher Meeting for {student} (Class {class}) at {school} is scheduled on {date}. Kindly attend."
 
         fun fromMap(raw: Map<*, *>?): FeeMessageTemplates {
             if (raw == null) return FeeMessageTemplates()
@@ -221,7 +245,13 @@ data class FeeMessageTemplates(
                 feeDueTemplate = (raw["feeDueTemplate"] as? String)?.trim().orEmpty().ifBlank { DEFAULT_FEE_DUE_TEMPLATE },
                 feeReceiptTemplate = (raw["feeReceiptTemplate"] as? String)?.trim().orEmpty().ifBlank { DEFAULT_FEE_RECEIPT_TEMPLATE },
                 generalTemplate = (raw["generalTemplate"] as? String)?.trim().orEmpty().ifBlank { DEFAULT_GENERAL_TEMPLATE },
-                transportDueTemplate = (raw["transportDueTemplate"] as? String)?.trim().orEmpty().ifBlank { DEFAULT_TRANSPORT_DUE_TEMPLATE }
+                transportDueTemplate = (raw["transportDueTemplate"] as? String)?.trim().orEmpty().ifBlank { DEFAULT_TRANSPORT_DUE_TEMPLATE },
+                absentNoteTemplate = (raw["absentNoteTemplate"] as? String)?.trim().orEmpty().ifBlank { DEFAULT_ABSENT_NOTE_TEMPLATE },
+                resultReadyTemplate = (raw["resultReadyTemplate"] as? String)?.trim().orEmpty().ifBlank { DEFAULT_RESULT_READY_TEMPLATE },
+                diaryNoteTemplate = (raw["diaryNoteTemplate"] as? String)?.trim().orEmpty().ifBlank { DEFAULT_DIARY_NOTE_TEMPLATE },
+                birthdayTemplate = (raw["birthdayTemplate"] as? String)?.trim().orEmpty().ifBlank { DEFAULT_BIRTHDAY_TEMPLATE },
+                enquiryTemplate = (raw["enquiryTemplate"] as? String)?.trim().orEmpty().ifBlank { DEFAULT_ENQUIRY_TEMPLATE },
+                ptmTemplate = (raw["ptmTemplate"] as? String)?.trim().orEmpty().ifBlank { DEFAULT_PTM_TEMPLATE }
             )
         }
     }

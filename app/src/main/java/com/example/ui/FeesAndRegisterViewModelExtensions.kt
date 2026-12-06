@@ -26,6 +26,9 @@ import com.example.domain.SignatureDocumentType
 import com.example.domain.StudentDueCellBreakdown
 import com.example.domain.StudentFeeOverride
 import com.example.domain.StudentRegisterStatus
+import com.example.domain.WhatsAppMessageType
+import com.example.domain.WhatsAppPhoneNormalizer
+import com.example.domain.WhatsAppPrivacySanitizer
 import com.example.util.AdmissionFormPdfBundle
 import com.example.util.ConcessionReportPdfBundle
 import com.example.util.DayCollectionPdfBundle
@@ -447,12 +450,57 @@ fun SchoolViewModel.saveFeeMessageTemplates(
     templates: FeeMessageTemplates,
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
-    val state = uiState.value
-    val struct = state.feeStructureForSchool(schoolDocId, session)
-    saveFeeStructure(
-        updatedStructure = struct.copy(messageTemplates = templates),
-        keepPastUnpaidDuesAtOldRates = false,
+    saveOwnerWhatsAppTemplates(
+        schoolDocId = schoolDocId,
+        session = session,
+        templates = templates,
         onResult = onResult
+    )
+}
+
+fun SchoolViewModel.saveOwnerWhatsAppTemplates(
+    schoolDocId: String,
+    session: String,
+    templates: FeeMessageTemplates,
+    onResult: (Boolean, String?) -> Unit = { _, _ -> }
+) {
+    val state = uiState.value
+    if (!state.isOwner) {
+        val msg = if (state.phase10HindiLabels) {
+            "संदेश टेम्पलेट केवल स्कूल स्वामी (Owner) ही बदल सकते हैं।"
+        } else {
+            "Only the School Owner can edit message templates."
+        }
+        emitMessage(msg)
+        onResult(false, msg)
+        return
+    }
+    val struct = state.feeStructureForSchool(schoolDocId, session)
+    val sanitizedTemplates = FeeMessageTemplates(
+        feeDueTemplate = WhatsAppPrivacySanitizer.sanitizeOutgoingText(templates.feeDueTemplate.trim()),
+        feeReceiptTemplate = WhatsAppPrivacySanitizer.sanitizeOutgoingText(templates.feeReceiptTemplate.trim()),
+        generalTemplate = WhatsAppPrivacySanitizer.sanitizeOutgoingText(templates.generalTemplate.trim()),
+        transportDueTemplate = WhatsAppPrivacySanitizer.sanitizeOutgoingText(templates.transportDueTemplate.trim()),
+        absentNoteTemplate = WhatsAppPrivacySanitizer.sanitizeOutgoingText(templates.absentNoteTemplate.trim()),
+        resultReadyTemplate = WhatsAppPrivacySanitizer.sanitizeOutgoingText(templates.resultReadyTemplate.trim()),
+        diaryNoteTemplate = WhatsAppPrivacySanitizer.sanitizeOutgoingText(templates.diaryNoteTemplate.trim()),
+        birthdayTemplate = WhatsAppPrivacySanitizer.sanitizeOutgoingText(templates.birthdayTemplate.trim()),
+        enquiryTemplate = WhatsAppPrivacySanitizer.sanitizeOutgoingText(templates.enquiryTemplate.trim()),
+        ptmTemplate = WhatsAppPrivacySanitizer.sanitizeOutgoingText(templates.ptmTemplate.trim())
+    )
+    saveFeeStructure(
+        updatedStructure = struct.copy(messageTemplates = sanitizedTemplates),
+        keepPastUnpaidDuesAtOldRates = false,
+        onResult = { ok, err ->
+            if (ok) {
+                emitMessage(
+                    if (state.phase10HindiLabels) "व्हाट्सएप संदेश टेम्पलेट सहेजे गए" else "Saved WhatsApp message templates"
+                )
+            } else if (!err.isNullOrBlank()) {
+                emitMessage(err)
+            }
+            onResult(ok, err)
+        }
     )
 }
 
@@ -916,41 +964,96 @@ fun SchoolViewModel.markFeeQueueMessageSent(
     }
     val uid = state.currentMember?.uid ?: currentUserId
     val uname = state.currentMember?.name?.ifBlank { state.currentMember.email } ?: "Staff"
+    val cleanStudentName = studentName.trim().ifBlank { "Student" }.take(120)
+    val maskedMobile = WhatsAppPhoneNormalizer.maskMobileForLog(guardianMobileE164).take(24)
+    val sanitizedLogText = WhatsAppPrivacySanitizer.maskSensitiveForLog(messageText).ifBlank { "WhatsApp message" }.take(600)
+    val cleanContext = contextKey.trim().ifBlank { "${messageType.wireValue}|${LeaveSubDateUtils.todayIso()}" }.take(80)
     val logId = FeeMessageSentLog.makeDeterministicId(
         schoolId = schoolDocId,
         session = state.filter.session,
         studentDocId = studentDocId,
         messageType = messageType,
-        contextKey = contextKey
+        contextKey = cleanContext
     )
     val log = FeeMessageSentLog(
         id = logId,
         schoolId = schoolDocId,
         session = state.filter.session,
         studentId = studentDocId,
-        studentName = studentName,
-        className = className,
-        section = section,
-        guardianName = guardianName,
-        normalizedMobile = guardianMobileE164,
+        studentName = cleanStudentName,
+        className = className.trim().take(10),
+        section = section.trim().take(10),
+        guardianName = guardianName.trim().take(120),
+        normalizedMobile = maskedMobile,
         messageType = messageType,
-        contextKey = contextKey,
-        messageText = messageText.take(600),
+        contextKey = cleanContext,
+        messageText = sanitizedLogText,
         channel = channel,
         sentByUid = uid,
-        sentByName = uname,
+        sentByName = uname.take(120),
         sentAtMs = System.currentTimeMillis()
     )
     viewModelScope.launch {
         feesRepo.markMessageSent(orgId, log)
             .onSuccess {
-                emitMessage("Marked sent for $studentName")
+                emitMessage(
+                    if (state.phase10HindiLabels) "$cleanStudentName के लिए भेजा गया दर्ज हुआ"
+                    else "Marked sent for $cleanStudentName"
+                )
                 onResult(true, null)
             }
             .onFailure { err ->
-                onResult(false, friendlyFirestoreErrorMessage(err, "Unable to save sent log."))
+                val msg = friendlyFirestoreErrorMessage(err, "Unable to save sent log.")
+                emitMessage(msg)
+                onResult(false, msg)
             }
     }
+}
+
+fun SchoolViewModel.logWhatsAppMessageSent(
+    schoolDocId: String,
+    studentDocId: String,
+    studentName: String,
+    className: String,
+    section: String,
+    guardianName: String,
+    rawMobile: String,
+    messageType: WhatsAppMessageType,
+    contextDetail: String,
+    messageText: String,
+    channel: String = "WHATSAPP",
+    onResult: (Boolean, String?) -> Unit = { _, _ -> }
+) {
+    val state = uiState.value
+    val targetSchoolDocId = schoolDocId.ifBlank { state.activeSchoolDocId }
+    val cleanStudentName = studentName.trim().ifBlank { "Student" }.take(120)
+    val contextKey = messageType.buildContextKey(contextDetail)
+    val canPersistToFeeSentLogs = targetSchoolDocId.isNotBlank() &&
+        studentDocId.isNotBlank() &&
+        (FeeAccessEvaluator.canEditFees(state.accessProfile, targetSchoolDocId) || state.canEditFees)
+
+    if (!canPersistToFeeSentLogs) {
+        emitMessage(
+            if (state.phase10HindiLabels) "$cleanStudentName के लिए व्हाट्सएप संदेश पूर्ण"
+            else "WhatsApp send confirmed for $cleanStudentName"
+        )
+        onResult(true, null)
+        return
+    }
+    markFeeQueueMessageSent(
+        schoolDocId = targetSchoolDocId,
+        studentDocId = studentDocId,
+        studentName = cleanStudentName,
+        className = className,
+        section = section,
+        guardianName = guardianName,
+        guardianMobileE164 = rawMobile,
+        messageType = messageType.wireFeeType,
+        contextKey = contextKey,
+        messageText = messageText,
+        channel = channel,
+        onResult = onResult
+    )
 }
 
 fun SchoolViewModel.saveSchoolNotice(

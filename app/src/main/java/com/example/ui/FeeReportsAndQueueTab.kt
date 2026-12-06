@@ -72,12 +72,15 @@ import com.example.domain.FeeMessageType
 import com.example.domain.FeeReportsAndQueueEngine
 import com.example.domain.LeaveSubDateUtils
 import com.example.domain.PaymentMode
-import com.example.domain.PhoneNormalizer
 import com.example.domain.PhoneValidationResult
 import com.example.domain.SendQueueGuardianRow
 import com.example.domain.StudentDueCellBreakdown
 import com.example.domain.StudentDuesListRow
 import com.example.domain.TransportEngine
+import com.example.domain.WhatsAppBulkQueueEngine
+import com.example.domain.WhatsAppBulkQueueItem
+import com.example.domain.WhatsAppBulkQueueState
+import com.example.domain.WhatsAppMessageType
 import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.AdaptiveLabel
 import com.example.ui.designsystem.AdaptiveTitleText
@@ -94,6 +97,7 @@ import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.KeyNumberSummaryCard
 import com.example.ui.designsystem.SummaryDetailMetric
 import com.example.ui.theme.AppTheme
+import com.example.util.WhatsAppIntentLauncher
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -115,6 +119,7 @@ fun FeeReportsTab(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val waController = rememberWhatsAppShareController(uiState, viewModel)
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
     val radii = AppTheme.radii
@@ -570,6 +575,30 @@ fun FeeReportsTab(
                                     variant = GlassButtonVariant.Secondary,
                                     leadingIcon = Icons.Default.Sms
                                 )
+                                GlassButton(
+                                    text = "WhatsApp",
+                                    onClick = {
+                                        val guardian = row.student.fatherName.ifBlank { row.student.motherName }
+                                        waController.share(
+                                            WhatsAppShareRequest(
+                                                schoolDocId = schoolDocId,
+                                                studentDocId = row.studentDocId,
+                                                studentName = row.student.name,
+                                                className = row.student.className,
+                                                section = row.student.section,
+                                                guardianName = guardian,
+                                                rawMobile = row.student.mobile.ifBlank { row.student.secondMobile },
+                                                messageType = WhatsAppMessageType.FEE_DUE_REMINDER,
+                                                contextDetail = LeaveSubDateUtils.todayIso(),
+                                                initialMessage = msgText,
+                                                sentConfirmTestTag = "send_queue_confirm_sent_button"
+                                            )
+                                        )
+                                    },
+                                    variant = GlassButtonVariant.Primary,
+                                    leadingIcon = Icons.AutoMirrored.Filled.Send,
+                                    modifier = Modifier.testTag("fee_report_dues_whatsapp_${row.student.admNo}")
+                                )
                             }
                         }
                     }
@@ -779,6 +808,7 @@ fun FeeSendQueueAndNoticesTab(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val waController = rememberWhatsAppShareController(uiState, viewModel)
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
     val radii = AppTheme.radii
@@ -824,6 +854,7 @@ fun FeeSendQueueAndNoticesTab(
     }
 
     var pendingReturnSentRow by remember { mutableStateOf<SendQueueGuardianRow?>(null) }
+    var bulkQueueState by remember { mutableStateOf<WhatsAppBulkQueueState?>(null) }
 
     var noticeTitle by remember { mutableStateOf("") }
     var noticeDateIso by remember { mutableStateOf(LeaveSubDateUtils.todayIso()) }
@@ -1004,9 +1035,65 @@ fun FeeSendQueueAndNoticesTab(
                                     modifier = Modifier.testTag("send_queue_pending_only_switch")
                                 )
                             }
-                            if (canEditFees) {
+                            val hasValidTargets = displayedQueueRows.any { it.phoneValidation is PhoneValidationResult.Valid }
+                            if (hasValidTargets) {
+                                val hasPaused = bulkQueueState?.hasResumableProgress == true
                                 GlassButton(
-                                    text = "Edit Templates",
+                                    text = if (hasPaused) {
+                                        "Resume Queue (${bulkQueueState?.progressLabel(uiState.phase10HindiLabels)})"
+                                    } else {
+                                        "Guided Queue (${displayedQueueRows.count { !it.isSent }})"
+                                    },
+                                    leadingIcon = Icons.AutoMirrored.Filled.Send,
+                                    onClick = {
+                                        val paused = bulkQueueState
+                                        if (paused != null && paused.hasResumableProgress) {
+                                            bulkQueueState = WhatsAppBulkQueueEngine.resumeQueue(paused)
+                                        } else {
+                                            val waType = if (queueMessageType == FeeMessageType.TRANSPORT_DUE_REMINDER) {
+                                                WhatsAppMessageType.TRANSPORT_DUE_REMINDER
+                                            } else {
+                                                WhatsAppMessageType.FEE_DUE_REMINDER
+                                            }
+                                            val items = displayedQueueRows.map { r ->
+                                                WhatsAppBulkQueueItem(
+                                                    id = "${r.studentDocId}_${r.contextKey}",
+                                                    studentDocId = r.studentDocId,
+                                                    studentName = r.student.name,
+                                                    classSection = "${r.student.className}-${r.student.section}",
+                                                    guardianName = r.guardianName,
+                                                    rawMobile = r.rawMobile,
+                                                    messageType = waType,
+                                                    contextKey = r.contextKey,
+                                                    messageText = r.messageText,
+                                                    alreadySentBeforeStart = r.isSent
+                                                )
+                                            }
+                                            bulkQueueState = WhatsAppBulkQueueEngine.startQueue(
+                                                titleEn = if (queueMessageType == FeeMessageType.TRANSPORT_DUE_REMINDER) {
+                                                    "Transport Due WhatsApp Queue"
+                                                } else {
+                                                    "Fee Due WhatsApp Queue"
+                                                },
+                                                titleHi = if (queueMessageType == FeeMessageType.TRANSPORT_DUE_REMINDER) {
+                                                    "परिवहन शुल्क व्हाट्सएप कतार"
+                                                } else {
+                                                    "बकाया शुल्क व्हाट्सएप कतार"
+                                                },
+                                                items = items,
+                                                skipAlreadySent = showPendingOnly
+                                            )
+                                        }
+                                    },
+                                    variant = GlassButtonVariant.Primary,
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("send_queue_start_guided_btn")
+                                )
+                            }
+                            if (uiState.isOwner || canEditFees) {
+                                GlassButton(
+                                    text = if (uiState.isOwner) "Edit Templates" else "View Templates",
                                     leadingIcon = Icons.Default.Edit,
                                     onClick = { showEditTemplatesDialog = true },
                                     variant = GlassButtonVariant.Secondary,
@@ -1287,9 +1374,26 @@ fun FeeSendQueueAndNoticesTab(
                                 leadingIcon = Icons.AutoMirrored.Filled.Send,
                                 enabled = validPhone != null && !row.waMeUrl.isNullOrBlank(),
                                 onClick = {
-                                    val url = row.waMeUrl ?: return@GlassButton
-                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-                                    pendingReturnSentRow = row
+                                    val waType = if (row.messageType == FeeMessageType.TRANSPORT_DUE_REMINDER) {
+                                        WhatsAppMessageType.TRANSPORT_DUE_REMINDER
+                                    } else {
+                                        WhatsAppMessageType.FEE_DUE_REMINDER
+                                    }
+                                    waController.share(
+                                        WhatsAppShareRequest(
+                                            schoolDocId = schoolDocId,
+                                            studentDocId = row.studentDocId,
+                                            studentName = row.student.name,
+                                            className = row.student.className,
+                                            section = row.student.section,
+                                            guardianName = row.guardianName,
+                                            rawMobile = validPhone?.e164WithPlus ?: row.rawMobile,
+                                            messageType = waType,
+                                            contextDetail = row.contextKey,
+                                            initialMessage = row.messageText,
+                                            sentConfirmTestTag = "send_queue_confirm_sent_button"
+                                        )
+                                    )
                                 },
                                 variant = GlassButtonVariant.Primary,
                                 modifier = Modifier
@@ -1407,12 +1511,17 @@ fun FeeSendQueueAndNoticesTab(
                             leadingIcon = Icons.Default.Share,
                             enabled = noticeBody.isNotBlank(),
                             onClick = {
-                                val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_SUBJECT, noticeTitle.ifBlank { "School Notice" })
-                                    putExtra(Intent.EXTRA_TEXT, formattedNoticeText)
-                                }
-                                runCatching { context.startActivity(Intent.createChooser(sendIntent, "Share Notice")) }
+                                waController.share(
+                                    WhatsAppShareRequest(
+                                        schoolDocId = schoolDocId,
+                                        studentName = noticeTitle.ifBlank { "School Notice" },
+                                        messageType = WhatsAppMessageType.GENERAL_ANNOUNCEMENT,
+                                        contextDetail = noticeDateIso.ifBlank { LeaveSubDateUtils.todayIso() },
+                                        initialMessage = formattedNoticeText,
+                                        allowDirectShareWithoutPhone = true,
+                                        promptSentConfirmation = false
+                                    )
+                                )
                             },
                             variant = GlassButtonVariant.Secondary,
                             modifier = Modifier
@@ -1510,12 +1619,17 @@ fun FeeSendQueueAndNoticesTab(
                                         GlassButton(
                                             text = "Share",
                                             onClick = {
-                                                val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                                    type = "text/plain"
-                                                    putExtra(Intent.EXTRA_SUBJECT, notice.title)
-                                                    putExtra(Intent.EXTRA_TEXT, fullText)
-                                                }
-                                                runCatching { context.startActivity(Intent.createChooser(sendIntent, "Share Notice")) }
+                                                waController.share(
+                                                    WhatsAppShareRequest(
+                                                        schoolDocId = schoolDocId,
+                                                        studentName = notice.title,
+                                                        messageType = WhatsAppMessageType.GENERAL_ANNOUNCEMENT,
+                                                        contextDetail = notice.noticeDateIso.ifBlank { LeaveSubDateUtils.todayIso() },
+                                                        initialMessage = fullText,
+                                                        allowDirectShareWithoutPhone = true,
+                                                        promptSentConfirmation = false
+                                                    )
+                                                )
                                             },
                                             variant = GlassButtonVariant.Secondary,
                                             leadingIcon = Icons.Default.Share
@@ -1571,70 +1685,48 @@ fun FeeSendQueueAndNoticesTab(
         }
     }
 
-    if (showEditTemplatesDialog) {
-        var dueTpl by remember { mutableStateOf(structure.messageTemplates.feeDueTemplate) }
-        var transportTpl by remember { mutableStateOf(structure.messageTemplates.transportDueTemplate) }
-        var rcpTpl by remember { mutableStateOf(structure.messageTemplates.feeReceiptTemplate) }
-        var genTpl by remember { mutableStateOf(structure.messageTemplates.generalTemplate) }
+    val activeBulkQueue = bulkQueueState
+    if (activeBulkQueue != null && activeBulkQueue.isActive) {
+        WhatsAppBulkQueueDialog(
+            queueState = activeBulkQueue,
+            sentLogs = uiState.feeMessageSentLogs,
+            isHindi = uiState.phase10HindiLabels,
+            onUpdateState = { bulkQueueState = it },
+            onMarkItemSent = { item, finalText ->
+                viewModel.logWhatsAppMessageSent(
+                    schoolDocId = schoolDocId,
+                    studentDocId = item.studentDocId,
+                    studentName = item.studentName,
+                    className = item.classSection.substringBefore("-"),
+                    section = item.classSection.substringAfter("-", ""),
+                    guardianName = item.guardianName,
+                    rawMobile = item.rawMobile,
+                    messageType = item.messageType,
+                    contextDetail = item.contextKey,
+                    messageText = finalText
+                )
+            },
+            onDismiss = { bulkQueueState = null }
+        )
+    }
 
-        GlassDialog(
-            onDismissRequest = { showEditTemplatesDialog = false },
-            title = "Edit School Message Templates",
-            confirmLabel = "Save Templates",
-            dismissLabel = "Cancel",
-            onConfirm = {
-                viewModel.saveFeeMessageTemplates(
+    if (showEditTemplatesDialog) {
+        SchoolWhatsAppTemplatesDialog(
+            initialTemplates = structure.messageTemplates,
+            isOwner = uiState.isOwner,
+            isHindi = uiState.phase10HindiLabels,
+            onSaveTemplates = { updatedTemplates, onDone ->
+                viewModel.saveOwnerWhatsAppTemplates(
                     schoolDocId = schoolDocId,
                     session = session,
-                    templates = FeeMessageTemplates(
-                        feeDueTemplate = dueTpl.trim(),
-                        feeReceiptTemplate = rcpTpl.trim(),
-                        generalTemplate = genTpl.trim(),
-                        transportDueTemplate = transportTpl.trim()
-                    )
-                ) { ok, _ ->
-                    if (ok) showEditTemplatesDialog = false
-                }
-            }
-        ) {
-            Text(
-                text = "Placeholders: {guardian}, {student}, {class}, {amount}, {months}, {school}",
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.primaryAccent
-            )
-            GlassTextField(
-                value = dueTpl,
-                onValueChange = { dueTpl = it },
-                label = "Fee Due Reminder Template",
-                singleLine = false,
-                maxLines = 4
-            )
-            GlassTextField(
-                value = transportTpl,
-                onValueChange = { transportTpl = it },
-                label = "Transport Due Reminder Template",
-                singleLine = false,
-                maxLines = 4
-            )
-            GlassTextField(
-                value = rcpTpl,
-                onValueChange = { rcpTpl = it },
-                label = "Fee Receipt Text Template",
-                singleLine = false,
-                maxLines = 4
-            )
-            GlassTextField(
-                value = genTpl,
-                onValueChange = { genTpl = it },
-                label = "General Message Template",
-                singleLine = false,
-                maxLines = 4
-            )
-        }
+                    templates = updatedTemplates
+                ) { ok, _ -> onDone(ok) }
+            },
+            onDismiss = { showEditTemplatesDialog = false }
+        )
     }
 }
 
 private fun copyTextToClipboard(context: Context, label: String, text: String) {
-    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-    clipboard?.setPrimaryClip(ClipData.newPlainText(label, text))
+    WhatsAppIntentLauncher.copyToClipboard(context, label, text)
 }
