@@ -85,6 +85,14 @@ import com.example.ui.theme.AppTheme
 import kotlinx.coroutines.launch
 
 /**
+ * Lightweight UI summary item for listing each school under an organisation on the School Plan screen.
+ */
+data class SchoolPlanSchoolItem(
+    val schoolName: String,
+    val activeChildCount: Int
+)
+
+/**
  * Owner-only School Plans (Set C) & Play Billing screen ("Settings → School Plans").
  * - Strictly NO ads appear on this screen (`AdScreenSurface.SUBSCRIPTION` is forbidden).
  * - Uses live Google Play prices for the 4 paid Set C products (with N7 default ₹ display fallback).
@@ -113,7 +121,9 @@ fun SchoolSubscriptionScreen(
     onRefreshChildCount: () -> Unit = {},
     onSelectSetCPlan: (SchoolPlanTier, BillingCycleOption) -> Unit = { _, _ -> },
     adsUiState: AdsUiState = AdsUiState(),
-    onWatchRewardedAd: () -> Unit = {}
+    onWatchRewardedAd: () -> Unit = {},
+    activeSchoolName: String = "",
+    orgSchools: List<SchoolPlanSchoolItem> = emptyList()
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -287,6 +297,8 @@ fun SchoolSubscriptionScreen(
                     if (!isOwner) {
                         NonOwnerSubscriptionStatusCard(
                             orgName = orgName,
+                            activeSchoolName = activeSchoolName,
+                            orgSchools = orgSchools,
                             subscription = subscription,
                             isHindi = isHindi
                         )
@@ -310,6 +322,8 @@ fun SchoolSubscriptionScreen(
                     // 1. Current Organisation Plan + Active Child Count Status Card
                     OwnerSubscriptionStatusCard(
                         orgName = orgName,
+                        activeSchoolName = activeSchoolName,
+                        orgSchools = orgSchools,
                         subscription = subscription,
                         planStatus = planStatus,
                         isHindi = isHindi,
@@ -784,11 +798,14 @@ fun SchoolSubscriptionScreen(
 @Composable
 private fun NonOwnerSubscriptionStatusCard(
     orgName: String,
+    activeSchoolName: String,
+    orgSchools: List<SchoolPlanSchoolItem>,
     subscription: OrgSubscription,
     isHindi: Boolean
 ) {
     val colors = AppTheme.colors
     val entitled = subscription.suppressesAllAds
+    val singleSchoolLabel = (orgSchools.firstOrNull()?.schoolName ?: activeSchoolName).trim()
     GlassCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -796,11 +813,21 @@ private fun NonOwnerSubscriptionStatusCard(
         tintOverride = if (entitled) colors.secondaryContainer.copy(alpha = 0.65f) else null
     ) {
         Text(
-            text = orgName.ifBlank { p10Label(isHindi, "आपका स्कूल", "Your school") },
+            text = com.example.ui.designsystem.SchoolIdentityLabels.labelledOrganisationName(orgName, isHindi),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = colors.textPrimary
+            color = colors.textPrimary,
+            modifier = Modifier.testTag("plan_summary_org_label")
         )
+        if (orgSchools.size <= 1 && singleSchoolLabel.isNotEmpty()) {
+            Text(
+                text = com.example.ui.designsystem.SchoolIdentityLabels.labelledSchoolName(singleSchoolLabel, isHindi),
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.textSecondary,
+                modifier = Modifier.testTag("plan_summary_single_school")
+            )
+        }
         Text(
             text = stringResource(
                 if (isHindi) R.string.school_plan_owner_only_msg_hi else R.string.school_plan_owner_only_msg_en
@@ -828,6 +855,8 @@ private fun NonOwnerSubscriptionStatusCard(
 @Composable
 private fun OwnerSubscriptionStatusCard(
     orgName: String,
+    activeSchoolName: String,
+    orgSchools: List<SchoolPlanSchoolItem>,
     subscription: OrgSubscription,
     planStatus: OrgPlanStatusSnapshot,
     isHindi: Boolean,
@@ -910,19 +939,81 @@ private fun OwnerSubscriptionStatusCard(
                 contentDescription = null,
                 tint = if (entitled) colors.secondaryAccent else colors.primaryAccent
             )
-            Column(modifier = Modifier.weight(1f)) {
+            val singleSchoolLabel = (orgSchools.firstOrNull()?.schoolName ?: activeSchoolName).trim()
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = orgName.ifBlank { p10Label(isHindi, "मेरा स्कूल", "My school") },
+                    text = com.example.ui.designsystem.SchoolIdentityLabels.labelledOrganisationName(orgName, isHindi),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = colors.textPrimary
+                    color = colors.textPrimary,
+                    modifier = Modifier.testTag("plan_summary_org_label")
                 )
+                if (orgSchools.size <= 1 && singleSchoolLabel.isNotEmpty()) {
+                    Text(
+                        text = com.example.ui.designsystem.SchoolIdentityLabels.labelledSchoolName(singleSchoolLabel, isHindi),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.textSecondary,
+                        modifier = Modifier.testTag("plan_summary_single_school")
+                    )
+                }
                 Text(
                     text = "$planName • $stateBadge",
                     style = MaterialTheme.typography.labelLarge,
                     color = if (entitled) colors.secondaryAccent else colors.primaryAccent,
                     modifier = Modifier.testTag("owner_subscription_status_badge")
                 )
+            }
+        }
+
+        if (orgSchools.size > 1) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("plan_summary_schools_list"),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = p10Label(
+                        isHindi,
+                        "इस संगठन के स्कूल (${orgSchools.size}):",
+                        "Schools in this organisation (${orgSchools.size}):"
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.textSecondary
+                )
+                orgSchools.forEachIndexed { idx, schoolItem ->
+                    val displaySchool = com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(
+                        schoolItem.schoolName,
+                        isHindi
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("plan_summary_school_row_$idx"),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "• $displaySchool",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.textPrimary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = p10Label(
+                                isHindi,
+                                "${schoolItem.activeChildCount} सक्रिय",
+                                "${schoolItem.activeChildCount} active"
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.textSecondary
+                        )
+                    }
+                }
             }
         }
 

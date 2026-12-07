@@ -135,8 +135,8 @@ fun SalaryScreen(
                 title = p10Label(isHindi, "स्टाफ वेतन (Staff Salary)", "Staff Salary"),
                 subtitle = p10Label(
                     isHindi,
-                    "${uiState.activeSchool.name} • गोपनीय (Owner / अधिकृत सदस्य)",
-                    "${uiState.activeSchool.name} • Sensitive Access"
+                    "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool, true)} • गोपनीय (Owner / अधिकृत सदस्य)",
+                    "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool, false)} • Sensitive Access"
                 ),
                 onNavigationClick = onBack,
                 navigationContentDescription = "Back",

@@ -206,7 +206,7 @@ fun BirthdaysScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
                 title = p10Label(hi, "जन्मदिन व शुभकामनाएँ (Birthdays)", "Birthdays & Wishes"),
-                subtitle = "${activeSchool.name} • ${p10Label(hi, "आज: ${summary.todayItems.size} | अगले 7 दिन: ${summary.upcoming7DaysItems.size}", "Today: ${summary.todayItems.size} | Next 7 Days: ${summary.upcoming7DaysItems.size}")}",
+                subtitle = "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, hi)} • ${p10Label(hi, "आज: ${summary.todayItems.size} | अगले 7 दिन: ${summary.upcoming7DaysItems.size}", "Today: ${summary.todayItems.size} | Next 7 Days: ${summary.upcoming7DaysItems.size}")}",
                 onNavigationClick = onBack,
                 backTestTag = "birthdays_back_btn",
                 adaptiveActions = listOf(
@@ -242,7 +242,7 @@ fun BirthdaysScreen(
                     item {
                         CompactDropdownSelector(
                             label = p10Label(hi, "स्कूल चुनें", "Select School"),
-                            selectedValue = activeSchool.name,
+                            selectedValue = com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, hi),
                             options = uiState.activeSchools.map { it.name },
                             onSelect = { name ->
                                 uiState.activeSchools.firstOrNull { it.name == name }?.let {

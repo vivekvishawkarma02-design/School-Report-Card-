@@ -1283,7 +1283,7 @@ fun ClassDiaryScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "${h.dateIso} • ${h.subjectName}",
+                                            text = "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(h.dateIso, hi)} • ${h.subjectName}",
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = colors.textPrimary,

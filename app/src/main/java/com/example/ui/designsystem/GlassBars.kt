@@ -254,11 +254,7 @@ fun GlassTopBar(
     val shouldApplyTopInsets = (applyStatusBarInsets || LocalEnforceStatusBarTopInsetsInGlassTopBar.current) &&
         !LocalStatusBarTopInsetConsumed.current
     val topBarInsetsModifier = if (shouldApplyTopInsets) {
-        Modifier.windowInsetsPadding(
-            WindowInsets.statusBars
-                .union(WindowInsets.displayCutout)
-                .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-        )
+        Modifier.windowInsetsPadding(statusBarAndCutoutTopInsets())
     } else {
         Modifier
     }

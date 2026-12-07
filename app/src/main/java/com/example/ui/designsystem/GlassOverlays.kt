@@ -189,22 +189,10 @@ fun GlassDialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        if (blurActive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val view = LocalView.current
-            SideEffect {
-                runCatching {
-                    val window = (view.parent as? DialogWindowProvider)?.window
-                    if (window != null) {
-                        window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                        window.setBackgroundBlurRadius(blurTokens.windowBlurRadiusPx)
-                    }
-                }
-            }
-        }
-
         Box(
             modifier = modifier
                 .fillMaxWidth()
+                .statusBarAndCutoutTopHorizontalPadding()
                 .padding(horizontal = spacing.lg, vertical = spacing.lg)
                 .imePadding(),
             contentAlignment = Alignment.Center

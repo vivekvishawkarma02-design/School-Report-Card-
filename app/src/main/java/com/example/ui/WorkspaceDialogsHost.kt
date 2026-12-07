@@ -72,7 +72,7 @@ internal fun WorkspaceDialogsHost(
     if (navState.showConflictHistoryDialog) {
         RequireModuleDemand(viewModel, ModuleKey.MARK_EDIT_LOGS, ModuleKey.DELETED_USERS)
         StudentMarksHistoryDialog(
-            title = "${uiState.activeSchool.name} — Marks Edit Log",
+            title = "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool, uiState.phase10HindiLabels)} — Marks Edit Log",
             logs = uiState.markEditLogs,
             conflicts = uiState.markConflicts,
             deletedUserUids = uiState.deletedUserUids,

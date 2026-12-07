@@ -293,7 +293,7 @@ fun MarksheetRegisterScreen(
                     stringResource(R.string.marksheet_register_title),
                     stringResource(R.string.marksheet_register_title_en)
                 ),
-                subtitle = "${activeSchool.name} • ${if (allSessions) p10Label(isHindi, "सभी सत्र", "All Sessions") else session}",
+                subtitle = "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, isHindi)} • ${if (allSessions) p10Label(isHindi, "सभी सत्र", "All Sessions") else session}",
                 onNavigationClick = onBack,
                 backTestTag = "marksheet_register_back_btn",
                 collapseActionsToOverflowWhenTight = true,

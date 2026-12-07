@@ -176,7 +176,7 @@ fun FeeStructureTab(
             // Summary Header Card
             item {
                 KeyNumberSummaryCard(
-                    title = "Fee Structure • ${uiState.activeSchool.name}",
+                    title = "Fee Structure • ${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool)}",
                     subtitle = "Session $session • Already-issued receipts never change on update",
                     leadingIcon = Icons.Default.Tune,
                     keyLabel = "Charged Tuition Months",

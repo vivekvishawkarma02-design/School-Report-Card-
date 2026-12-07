@@ -413,7 +413,7 @@ fun StockScreen(
                                                 maxLines = 2
                                             )
                                             Text(
-                                                text = "${ev.dateIso} • ${ev.detail}",
+                                                text = "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(ev.dateIso, isHindi)} • ${ev.detail}",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = colors.textSecondary
                                             )

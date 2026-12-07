@@ -2,6 +2,7 @@ package com.example.ui
 
 import android.graphics.BitmapFactory
 import android.util.Base64
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -9,17 +10,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -31,8 +31,11 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExitToApp
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.FamilyRestroom
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PictureAsPdf
@@ -40,6 +43,7 @@ import androidx.compose.material.icons.filled.RestoreFromTrash
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,11 +51,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -64,13 +73,18 @@ import com.example.domain.StudentLifecycle
 import com.example.domain.TransportEngine
 import com.example.domain.TransportRouteRecord
 import com.example.ui.designsystem.AdaptiveTitleText
+import com.example.ui.designsystem.AppDateFormatter
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
-import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassIntensity
+import com.example.ui.designsystem.GlassSheet
 import com.example.ui.designsystem.GlassSurface
+import com.example.ui.designsystem.LocalEnforceStatusBarTopInsetsInGlassTopBar
+import com.example.ui.designsystem.LocalStatusBarTopInsetConsumed
+import com.example.ui.designsystem.SchoolIdentityLabels
 import com.example.ui.designsystem.StudentNameWithStatus
+import com.example.ui.designsystem.statusBarAndCutoutTopInsets
 import com.example.ui.theme.AppTheme
 
 @Composable
@@ -84,12 +98,21 @@ fun StudentRegisterHeader(
     onBack: () -> Unit,
     onPrintIdCards: () -> Unit,
     onAddStudent: () -> Unit,
+    applyStatusBarInsets: Boolean = true,
+    isHindi: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val colors = AppTheme.colors
-    val radii = AppTheme.radii
+    val shouldApplyTopInsets = (applyStatusBarInsets || LocalEnforceStatusBarTopInsetsInGlassTopBar.current) &&
+        !LocalStatusBarTopInsetConsumed.current
+    val topBarInsetsModifier = if (shouldApplyTopInsets) {
+        Modifier.windowInsetsPadding(statusBarAndCutoutTopInsets())
+    } else {
+        Modifier
+    }
+
     GlassSurface(
-        shape = RoundedCornerShape(radii.lg),
+        shape = RectangleShape,
         intensity = GlassIntensity.Prominent,
         modifier = modifier
             .fillMaxWidth()
@@ -98,10 +121,10 @@ fun StudentRegisterHeader(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 10.dp),
+                .then(topBarInsetsModifier)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Row 1: Back arrow + full-width title and ellipsized single-line subtitle
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -114,13 +137,13 @@ fun StudentRegisterHeader(
                 ) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = if (isHindi) "वापस" else "Back",
                         tint = colors.primaryAccent
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     AdaptiveTitleText(
-                        text = "Student Register",
+                        text = if (isHindi) "छात्र रजिस्टर" else "Student Register",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = colors.textPrimary,
@@ -130,7 +153,7 @@ fun StudentRegisterHeader(
                             .testTag("register_header_title")
                     )
                     Text(
-                        text = "$schoolName • Session $session",
+                        text = SchoolIdentityLabels.schoolWithSessionSubtitle(schoolName, session, isHindi),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
                         maxLines = 1,
@@ -142,7 +165,6 @@ fun StudentRegisterHeader(
                 }
             }
 
-            // Row 2: Equal-width action buttons (>= 48dp tall, single-line labels)
             if (isOwner || canEditRegister) {
                 Row(
                     modifier = Modifier
@@ -153,9 +175,9 @@ fun StudentRegisterHeader(
                     if (isOwner) {
                         GlassButton(
                             text = if (idCardSelectionMode && selectedIdCardsCount > 0) {
-                                "ID Cards ($selectedIdCardsCount)"
+                                if (isHindi) "आईडी कार्ड ($selectedIdCardsCount)" else "ID Cards ($selectedIdCardsCount)"
                             } else {
-                                "ID Cards"
+                                if (isHindi) "आईडी कार्ड" else "ID Cards"
                             },
                             onClick = onPrintIdCards,
                             variant = GlassButtonVariant.Secondary,
@@ -167,7 +189,7 @@ fun StudentRegisterHeader(
                     }
                     if (canEditRegister) {
                         GlassButton(
-                            text = "Add Student",
+                            text = if (isHindi) "छात्र जोड़ें" else "Add Student",
                             onClick = onAddStudent,
                             variant = GlassButtonVariant.Primary,
                             leadingIcon = Icons.Filled.PersonAdd,
@@ -245,7 +267,7 @@ fun StudentRegisterEmptyState(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun StudentRegisterCard(
     student: StudentEntity,
@@ -286,18 +308,47 @@ internal fun StudentRegisterCard(
     isHindi: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val isActive = StudentLifecycle.isActive(student, studentDocId = studentDocId, certificates = certificates, tcIndex = tcIndex, schoolDocId = schoolDocId)
+    val colors = AppTheme.colors
+    val isActive = StudentLifecycle.isActive(
+        student,
+        studentDocId = studentDocId,
+        certificates = certificates,
+        tcIndex = tcIndex,
+        schoolDocId = schoolDocId
+    )
     val isArchived = StudentLifecycle.isArchived(student)
     val photoBitmap = remember(student.photoBase64) {
         decodeBase64Thumbnail(student.photoBase64)
     }
+    var detailsExpanded by remember(student.id) { mutableStateOf(false) }
+    var showMoreSheet by remember(student.id) { mutableStateOf(false) }
+
+    val trDisplay = remember(student, transportRoutes) {
+        if (student.usesTransport) TransportEngine.resolveDisplay(student, transportRoutes) else null
+    }
+    val resolvedRouteStop = remember(student, transportRoutes) {
+        if (student.usesTransport) {
+            EntityLookup(transportRoutes = transportRoutes).resolveStudentTransport(student)
+        } else {
+            null
+        }
+    }
+    val hasExpandableDetails = student.dob.isNotBlank() ||
+        student.admissionDate.isNotBlank() ||
+        student.address.isNotBlank() ||
+        student.previousSchool.isNotBlank() ||
+        siblings.isNotEmpty() ||
+        student.siblingGroupId.isNotBlank() ||
+        (student.usesTransport && trDisplay != null && (trDisplay.stopName.isNotBlank() || trDisplay.effectiveStartMonth.isNotBlank()))
+
+    val showEditInPrimaryRow = !canViewFees && canEditRegister
 
     GlassCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("register_student_card_${student.admNo}")
     ) {
-        Column {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -311,13 +362,12 @@ internal fun StudentRegisterCard(
                         modifier = Modifier.size(48.dp)
                     )
                 }
-                // Avatar
                 Box(
                     modifier = Modifier
-                        .size(54.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.primaryContainer)
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+                        .border(1.dp, colors.glassSubtleBorder, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     if (photoBitmap != null) {
@@ -332,14 +382,14 @@ internal fun StudentRegisterCard(
                             Icons.Default.Person,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(26.dp)
                         )
                     }
                 }
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     StudentNameWithStatus(
                         student = student,
                         studentDocId = studentDocId,
@@ -349,282 +399,529 @@ internal fun StudentRegisterCard(
                         isHindi = isHindi,
                         nameStyle = MaterialTheme.typography.titleMedium,
                         nameFontWeight = FontWeight.Bold,
-                        nameColor = AppTheme.colors.textPrimary
+                        nameColor = colors.textPrimary
                     )
                     Text(
-                        text = "Adm No: ${student.admNo} • Class ${student.className}-${student.section} (Roll ${student.rollNo})",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = AppTheme.colors.primaryAccent
-                    )
-                    if (student.dob.isNotBlank() || student.admissionDate.isNotBlank()) {
-                        Text(
-                            text = buildList {
-                                if (student.dob.isNotBlank()) add("DOB: ${student.dob}")
-                                if (student.admissionDate.isNotBlank()) add("Adm Date: ${student.admissionDate}")
-                            }.joinToString(" • "),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = AppTheme.colors.textSecondary
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Details Grid
-            val colors = AppTheme.colors
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    text = "Father: ${student.fatherName.ifBlank { "—" }} • Mother: ${student.motherName.ifBlank { "—" }}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textPrimary
-                )
-                val mobilesText = buildList {
-                    if (student.mobile.isNotBlank()) add("Guardian: ${student.mobile}")
-                    if (student.secondMobile.isNotBlank()) add("Alt: ${student.secondMobile}")
-                }.joinToString(" • ").ifBlank { "No mobile recorded" }
-                Text(
-                    text = mobilesText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary
-                )
-                if (student.address.isNotBlank()) {
-                    Text(
-                        text = "Address: ${student.address}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                if (student.previousSchool.isNotBlank()) {
-                    Text(
-                        text = "Previous School: ${student.previousSchool}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.textSecondary
-                    )
-                }
-                if (student.usesTransport) {
-                    val trDisplay = remember(student, transportRoutes) {
-                        TransportEngine.resolveDisplay(student, transportRoutes)
-                    }
-                    val resolvedRouteStop = remember(student, transportRoutes) {
-                        EntityLookup(
-                            transportRoutes = transportRoutes
-                        ).resolveStudentTransport(student)
-                    }
-                    val displayRouteLabel = if (resolvedRouteStop.isRouteRemoved) {
-                        resolvedRouteStop.routeNameWithStatus
-                    } else {
-                        trDisplay.routeName
-                    }
-                    val displayStopLabel = if (resolvedRouteStop.isStopRemoved) {
-                        resolvedRouteStop.stopNameWithStatus
-                    } else {
-                        trDisplay.stopName
-                    }
-                    val stopPart = if (displayStopLabel.isNotBlank()) " - $displayStopLabel" else ""
-                    val monthPart = if (trDisplay.effectiveStartMonth.isNotBlank()) {
-                        " • Start: ${trDisplay.effectiveStartMonth}" +
-                            if (trDisplay.effectiveEndMonth.isNotBlank()) "–${trDisplay.effectiveEndMonth}" else ""
-                    } else ""
-                    val overridePart = if (student.transportFeeOverridden) " [Overridden]" else ""
-                    Text(
-                        text = "Transport: $displayRouteLabel$stopPart • ${trDisplay.tripType.labelEn}$monthPart • Rs. ${student.transportMonthlyAmount}/mo$overridePart",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.primaryAccent
-                    )
-                    if (trDisplay.attentionFlags.isNotEmpty()) {
-                        Text(
-                            text = "⚠ ${trDisplay.attentionFlags.joinToString(" • ") { it.labelEn }}",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.negativeAmount
-                        )
-                    }
-                }
-                if (!isActive) {
-                    Text(
-                        text = if (isArchived) {
-                            "Archived on ${student.leftDate.ifBlank { "—" }} • Hidden from lists & dues (${student.leftReason.ifBlank { "History preserved" }})"
+                        text = if (isHindi) {
+                            "कक्षा ${student.className}-${student.section} • रोल ${student.rollNo} • प्रवेश ${student.admNo}"
                         } else {
-                            "Left on ${student.leftDate.ifBlank { "—" }} • Reason: ${student.leftReason.ifBlank { "—" }}"
+                            "Class ${student.className}-${student.section} • Roll ${student.rollNo} • Adm ${student.admNo}"
                         },
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (isArchived) colors.warningMoneyDue else colors.negativeAmount
+                        color = colors.primaryAccent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                if (siblings.isNotEmpty() || student.siblingGroupId.isNotBlank()) {
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = if (isHindi) {
+                        "पिता: ${student.fatherName.ifBlank { "—" }} • माता: ${student.motherName.ifBlank { "—" }}"
+                    } else {
+                        "Father: ${student.fatherName.ifBlank { "—" }} • Mother: ${student.motherName.ifBlank { "—" }}"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                val mobilesText = buildList {
+                    if (student.mobile.isNotBlank()) add(if (isHindi) "अभिभावक: ${student.mobile}" else "Guardian: ${student.mobile}")
+                    if (student.secondMobile.isNotBlank()) add(if (isHindi) "वैकल्पिक: ${student.secondMobile}" else "Alt: ${student.secondMobile}")
+                }.joinToString(" • ").ifBlank { if (isHindi) "मोबाइल दर्ज नहीं" else "No mobile recorded" }
+                Text(
+                    text = mobilesText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            if (student.usesTransport && trDisplay != null && resolvedRouteStop != null) {
+                val displayRouteLabel = if (resolvedRouteStop.isRouteRemoved) {
+                    resolvedRouteStop.routeNameWithStatus
+                } else {
+                    trDisplay.routeName
+                }
+                val tripLabel = if (isHindi) trDisplay.tripType.labelHi else trDisplay.tripType.labelEn
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = colors.glassTintSubtle,
+                    border = BorderStroke(1.dp, colors.glassSubtleBorder),
+                    modifier = Modifier.testTag("register_transport_chip_${student.admNo}")
+                ) {
                     Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Icon(
-                            Icons.Default.FamilyRestroom,
+                            imageVector = Icons.Filled.DirectionsBus,
                             contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.secondary
+                            tint = colors.primaryAccent,
+                            modifier = Modifier.size(15.dp)
                         )
                         Text(
-                            text = if (siblings.isNotEmpty()) {
-                                "Siblings: ${siblings.joinToString(", ") { "${it.name} (${it.className}-${it.section})" }}"
-                            } else {
-                                "Family Group: ${student.siblingGroupId}"
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.clickable {
-                                if (student.siblingGroupId.isNotBlank()) {
-                                    onFilterBySiblingGroup(student.siblingGroupId)
+                            text = "$displayRouteLabel • $tripLabel • Rs. ${student.transportMonthlyAmount}/mo",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                if (trDisplay.attentionFlags.isNotEmpty()) {
+                    Text(
+                        text = "⚠ ${trDisplay.attentionFlags.joinToString(" • ") { if (isHindi) it.labelHi else it.labelEn }}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.negativeAmount,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            if (!isActive) {
+                val formattedLeftDate = if (student.leftDate.isBlank()) {
+                    "—"
+                } else {
+                    AppDateFormatter.formatDisplayDate(student.leftDate, isHindi)
+                }
+                Text(
+                    text = if (isArchived) {
+                        if (isHindi) {
+                            "आर्काइव: $formattedLeftDate • ${student.leftReason.ifBlank { "इतिहास सुरक्षित" }}"
+                        } else {
+                            "Archived on $formattedLeftDate • ${student.leftReason.ifBlank { "History preserved" }}"
+                        }
+                    } else {
+                        if (isHindi) {
+                            "विद्यालय छोड़ा: $formattedLeftDate • कारण: ${student.leftReason.ifBlank { "—" }}"
+                        } else {
+                            "Left on $formattedLeftDate • Reason: ${student.leftReason.ifBlank { "—" }}"
+                        }
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (isArchived) colors.warningMoneyDue else colors.negativeAmount,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            if (hasExpandableDetails) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { detailsExpanded = !detailsExpanded }
+                        .padding(horizontal = 4.dp, vertical = 4.dp)
+                        .testTag("register_more_details_${student.admNo}"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = if (detailsExpanded) {
+                            if (isHindi) "विवरण छिपाएँ" else "Hide details"
+                        } else {
+                            if (isHindi) "अधिक विवरण" else "More details"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.primaryAccent
+                    )
+                    Icon(
+                        imageVector = if (detailsExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                        contentDescription = null,
+                        tint = colors.primaryAccent,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+
+                if (detailsExpanded) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = colors.glassTintSubtle,
+                        border = BorderStroke(1.dp, colors.glassSubtleBorder),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("register_more_details_body_${student.admNo}")
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            if (student.dob.isNotBlank() || student.admissionDate.isNotBlank()) {
+                                val dobPart = student.dob.takeIf { it.isNotBlank() }?.let {
+                                    val label = if (isHindi) "जन्म तिथि" else "DOB"
+                                    "$label: ${AppDateFormatter.formatDisplayDate(it, isHindi)}"
+                                }
+                                val admPart = student.admissionDate.takeIf { it.isNotBlank() }?.let {
+                                    val label = if (isHindi) "प्रवेश तिथि" else "Adm Date"
+                                    "$label: ${AppDateFormatter.formatDisplayDate(it, isHindi)}"
+                                }
+                                Text(
+                                    text = listOfNotNull(dobPart, admPart).joinToString(" • "),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.textPrimary
+                                )
+                            }
+                            if (student.address.isNotBlank()) {
+                                Text(
+                                    text = "${if (isHindi) "पता" else "Address"}: ${student.address}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.textSecondary
+                                )
+                            }
+                            if (student.previousSchool.isNotBlank()) {
+                                Text(
+                                    text = "${if (isHindi) "पिछला स्कूल" else "Previous School"}: ${student.previousSchool}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.textSecondary
+                                )
+                            }
+                            if (student.usesTransport && trDisplay != null && resolvedRouteStop != null) {
+                                val stopLabel = if (resolvedRouteStop.isStopRemoved) {
+                                    resolvedRouteStop.stopNameWithStatus
+                                } else {
+                                    trDisplay.stopName
+                                }
+                                val monthRange = if (trDisplay.effectiveStartMonth.isNotBlank()) {
+                                    trDisplay.effectiveStartMonth +
+                                        if (trDisplay.effectiveEndMonth.isNotBlank()) "–${trDisplay.effectiveEndMonth}" else ""
+                                } else ""
+                                val trExtra = buildList {
+                                    if (stopLabel.isNotBlank()) add("${if (isHindi) "स्टॉप" else "Stop"}: $stopLabel")
+                                    if (monthRange.isNotBlank()) add("${if (isHindi) "अवधि" else "Months"}: $monthRange")
+                                    if (student.transportFeeOverridden) add(if (isHindi) "कस्टम शुल्क" else "Overridden")
+                                }.joinToString(" • ")
+                                if (trExtra.isNotBlank()) {
+                                    Text(
+                                        text = trExtra,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.textSecondary
+                                    )
                                 }
                             }
-                        )
+                            if (siblings.isNotEmpty() || student.siblingGroupId.isNotBlank()) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    modifier = Modifier
+                                        .heightIn(min = 36.dp)
+                                        .clickable {
+                                            if (student.siblingGroupId.isNotBlank()) {
+                                                onFilterBySiblingGroup(student.siblingGroupId)
+                                            }
+                                        }
+                                ) {
+                                    Icon(
+                                        Icons.Default.FamilyRestroom,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                        tint = colors.primaryAccent
+                                    )
+                                    Text(
+                                        text = if (siblings.isNotEmpty()) {
+                                            "Siblings: ${siblings.joinToString(", ") { "${it.name} (${it.className}-${it.section})" }}"
+                                        } else {
+                                            "Family Group: ${student.siblingGroupId}"
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.primaryAccent
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-            HorizontalDivider()
-            Spacer(modifier = Modifier.height(6.dp))
+            HorizontalDivider(color = colors.glassSubtleBorder)
 
-            // Action chips (all touch targets >= 48.dp, single-line ellipsis, wrapping FlowRow)
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("register_primary_actions_${student.admNo}"),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                GlassChip(
-                    label = "Profile",
-                    selected = true,
-                    leadingIcon = Icons.Filled.Person,
+                GlassButton(
+                    text = if (isHindi) "प्रोफ़ाइल" else "Profile",
                     onClick = onOpenProfile,
-                    modifier = Modifier.testTag("register_profile_${student.admNo}")
+                    variant = GlassButtonVariant.Primary,
+                    leadingIcon = Icons.Filled.Person,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("register_profile_${student.admNo}")
                 )
-                if (canEditRegister) {
-                    GlassChip(
-                        label = "Edit",
-                        selected = false,
-                        leadingIcon = Icons.Filled.Edit,
-                        onClick = onEditStudent,
-                        modifier = Modifier.testTag("register_edit_${student.admNo}")
-                    )
-                    GlassChip(
-                        label = "Class / Sec",
-                        selected = false,
-                        leadingIcon = Icons.Filled.SwapHoriz,
-                        onClick = onChangeClassSection,
-                        modifier = Modifier.testTag("register_change_class_${student.admNo}")
-                    )
-                    if (isOwner && !isArchived) {
-                        GlassChip(
-                            label = if (isActive) {
-                                if (isHindi) "विद्यालय छोड़ा (Left)" else "Mark Left"
-                            } else {
-                                if (isHindi) "पुनः प्रवेश (Re-admit)" else "Re-admit"
-                            },
-                            selected = false,
-                            leadingIcon = if (isActive) Icons.Filled.ExitToApp else Icons.Filled.CheckCircle,
-                            onClick = onChangeStatus,
-                            modifier = Modifier.testTag("register_status_${student.admNo}")
-                        )
-                    }
-                    GlassChip(
-                        label = "Siblings",
-                        selected = false,
-                        leadingIcon = Icons.Filled.FamilyRestroom,
-                        onClick = onLinkSiblings,
-                        modifier = Modifier.testTag("register_siblings_${student.admNo}")
-                    )
-                }
-                GlassChip(
-                    label = "Admission Form PDF",
-                    selected = false,
-                    leadingIcon = Icons.Filled.PictureAsPdf,
-                    onClick = onPrintAdmissionForm,
-                    modifier = Modifier.testTag("register_adm_pdf_${student.admNo}")
-                )
-                if (isOwner) {
-                    GlassChip(
-                        label = "ID Card PDF",
-                        selected = false,
-                        leadingIcon = Icons.Filled.Badge,
-                        onClick = onPrintSingleIdCard,
-                        modifier = Modifier.testTag("register_id_pdf_${student.admNo}")
-                    )
-                }
                 if (canViewFees) {
-                    GlassChip(
-                        label = "Fees & Account",
-                        selected = false,
-                        leadingIcon = Icons.Filled.AccountBalanceWallet,
+                    GlassButton(
+                        text = if (isHindi) "फीस" else "Fees",
                         onClick = onOpenFees,
-                        modifier = Modifier.testTag("register_open_fees_${student.admNo}")
+                        variant = GlassButtonVariant.Secondary,
+                        leadingIcon = Icons.Filled.AccountBalanceWallet,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("register_open_fees_${student.admNo}")
                     )
-                }
-                if (canViewCertificates) {
-                    GlassChip(
-                        label = "Certificates (TC / Bonafide)",
-                        selected = false,
-                        leadingIcon = Icons.Filled.PictureAsPdf,
-                        onClick = onOpenCertificates,
-                        modifier = Modifier.testTag("register_open_certs_${student.admNo}")
-                    )
-                }
-                GlassChip(
-                    label = "Session History",
-                    selected = false,
-                    leadingIcon = Icons.Filled.School,
-                    onClick = onOpenSessionHistory,
-                    modifier = Modifier.testTag("register_history_${student.admNo}")
-                )
-                GlassChip(
-                    label = "Authorised Pickups ($authorizedPickupsCount)",
-                    selected = false,
-                    leadingIcon = Icons.Filled.Badge,
-                    onClick = onOpenAuthorizedPickups,
-                    modifier = Modifier.testTag("register_pickups_${student.admNo}")
-                )
-                if (canViewCoScholastic) {
-                    GlassChip(
-                        label = "Co-Scholastic",
-                        selected = false,
-                        leadingIcon = Icons.Filled.FactCheck,
-                        onClick = onOpenCoScholastic,
-                        modifier = Modifier.testTag("register_coscholastic_${student.admNo}")
-                    )
-                }
-                if (canViewRemarksForStudent) {
-                    GlassChip(
-                        label = "Remarks ($remarksCount)",
-                        selected = false,
+                } else if (showEditInPrimaryRow) {
+                    GlassButton(
+                        text = if (isHindi) "संपादित करें" else "Edit",
+                        onClick = onEditStudent,
+                        variant = GlassButtonVariant.Secondary,
                         leadingIcon = Icons.Filled.Edit,
-                        onClick = onOpenRemarks,
-                        modifier = Modifier.testTag("register_remarks_${student.admNo}")
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("register_edit_${student.admNo}")
+                    )
+                }
+                GlassButton(
+                    text = if (isHindi) "अधिक" else "More",
+                    onClick = { showMoreSheet = true },
+                    variant = GlassButtonVariant.Secondary,
+                    leadingIcon = Icons.Filled.MoreHoriz,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("register_more_${student.admNo}")
+                )
+            }
+        }
+    }
+
+    if (showMoreSheet) {
+        GlassSheet(
+            onDismissRequest = { showMoreSheet = false },
+            title = student.name,
+            subtitle = "Class ${student.className}-${student.section} • Roll ${student.rollNo} • Adm ${student.admNo}"
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("register_more_sheet_${student.admNo}"),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+            if (canEditRegister) {
+                StudentActionSheetGroupHeader(if (isHindi) "छात्र प्रबंधन" else "Student")
+                if (!showEditInPrimaryRow) {
+                    StudentActionSheetRow(
+                        label = if (isHindi) "विवरण संपादित करें" else "Edit Student",
+                        icon = Icons.Filled.Edit,
+                        testTag = "register_edit_${student.admNo}",
+                        onClick = {
+                            showMoreSheet = false
+                            onEditStudent()
+                        }
+                    )
+                }
+                StudentActionSheetRow(
+                    label = if (isHindi) "कक्षा / सेक्शन बदलें" else "Class / Sec",
+                    icon = Icons.Filled.SwapHoriz,
+                    testTag = "register_change_class_${student.admNo}",
+                    onClick = {
+                        showMoreSheet = false
+                        onChangeClassSection()
+                    }
+                )
+                StudentActionSheetRow(
+                    label = if (isHindi) "भाई-बहन लिंक करें" else "Siblings",
+                    icon = Icons.Filled.FamilyRestroom,
+                    testTag = "register_siblings_${student.admNo}",
+                    onClick = {
+                        showMoreSheet = false
+                        onLinkSiblings()
+                    }
+                )
+            }
+
+            StudentActionSheetGroupHeader(if (isHindi) "दस्तावेज़ और PDF" else "Documents")
+            StudentActionSheetRow(
+                label = if (isHindi) "प्रवेश फ़ॉर्म PDF" else "Admission Form PDF",
+                icon = Icons.Filled.PictureAsPdf,
+                testTag = "register_adm_pdf_${student.admNo}",
+                onClick = {
+                    showMoreSheet = false
+                    onPrintAdmissionForm()
+                }
+            )
+            if (isOwner) {
+                StudentActionSheetRow(
+                    label = if (isHindi) "आईडी कार्ड PDF" else "ID Card PDF",
+                    icon = Icons.Filled.Badge,
+                    testTag = "register_id_pdf_${student.admNo}",
+                    onClick = {
+                        showMoreSheet = false
+                        onPrintSingleIdCard()
+                    }
+                )
+            }
+            if (canViewCertificates) {
+                StudentActionSheetRow(
+                    label = if (isHindi) "प्रमाणपत्र (TC / बोनाफाइड)" else "Certificates (TC / Bonafide)",
+                    icon = Icons.Filled.PictureAsPdf,
+                    testTag = "register_open_certs_${student.admNo}",
+                    onClick = {
+                        showMoreSheet = false
+                        onOpenCertificates()
+                    }
+                )
+            }
+
+            StudentActionSheetGroupHeader(if (isHindi) "इतिहास और रिकॉर्ड" else "History & Records")
+            StudentActionSheetRow(
+                label = if (isHindi) "सत्र इतिहास" else "Session History",
+                icon = Icons.Filled.School,
+                testTag = "register_history_${student.admNo}",
+                onClick = {
+                    showMoreSheet = false
+                    onOpenSessionHistory()
+                }
+            )
+            StudentActionSheetRow(
+                label = if (isHindi) "अधिकृत पिकअप ($authorizedPickupsCount)" else "Authorised Pickups ($authorizedPickupsCount)",
+                icon = Icons.Filled.Badge,
+                testTag = "register_pickups_${student.admNo}",
+                onClick = {
+                    showMoreSheet = false
+                    onOpenAuthorizedPickups()
+                }
+            )
+            if (canViewCoScholastic) {
+                StudentActionSheetRow(
+                    label = if (isHindi) "सह-शैक्षणिक (Co-Scholastic)" else "Co-Scholastic",
+                    icon = Icons.Filled.FactCheck,
+                    testTag = "register_coscholastic_${student.admNo}",
+                    onClick = {
+                        showMoreSheet = false
+                        onOpenCoScholastic()
+                    }
+                )
+            }
+            if (canViewRemarksForStudent) {
+                StudentActionSheetRow(
+                    label = if (isHindi) "टिप्पणियाँ ($remarksCount)" else "Remarks ($remarksCount)",
+                    icon = Icons.Filled.Edit,
+                    testTag = "register_remarks_${student.admNo}",
+                    onClick = {
+                        showMoreSheet = false
+                        onOpenRemarks()
+                    }
+                )
+            }
+
+            val hasStatusActions = (canEditRegister && isOwner && !isArchived) ||
+                (isArchived && isAdmin) ||
+                (canEditRegister && isAdmin && !isArchived)
+            if (hasStatusActions) {
+                StudentActionSheetGroupHeader(if (isHindi) "स्थिति" else "Status")
+                if (canEditRegister && isOwner && !isArchived) {
+                    StudentActionSheetRow(
+                        label = if (isActive) {
+                            if (isHindi) "विद्यालय छोड़ा (Mark Left)" else "Mark Left"
+                        } else {
+                            if (isHindi) "पुनः प्रवेश (Re-admit)" else "Re-admit"
+                        },
+                        icon = if (isActive) Icons.Filled.ExitToApp else Icons.Filled.CheckCircle,
+                        testTag = "register_status_${student.admNo}",
+                        onClick = {
+                            showMoreSheet = false
+                            onChangeStatus()
+                        }
                     )
                 }
                 if (isArchived && isAdmin) {
-                    GlassChip(
-                        label = "Restore to Active",
-                        selected = false,
-                        leadingIcon = Icons.Filled.RestoreFromTrash,
-                        onClick = onRestoreStudent,
-                        modifier = Modifier.testTag("register_restore_${student.admNo}")
+                    StudentActionSheetRow(
+                        label = if (isHindi) "सक्रिय में पुनर्स्थापित करें" else "Restore to Active",
+                        icon = Icons.Filled.RestoreFromTrash,
+                        testTag = "register_restore_${student.admNo}",
+                        onClick = {
+                            showMoreSheet = false
+                            onRestoreStudent()
+                        }
                     )
                 }
                 if (canEditRegister && isAdmin && !isArchived) {
-                    GlassChip(
-                        label = "Archive / Delete",
-                        selected = false,
-                        isWarning = true,
-                        leadingIcon = Icons.Filled.DeleteOutline,
-                        onClick = onDeleteStudent,
-                        modifier = Modifier.testTag("register_delete_${student.admNo}")
+                    StudentActionSheetRow(
+                        label = if (isHindi) "आर्काइव / हटाएँ" else "Archive / Delete",
+                        icon = Icons.Filled.DeleteOutline,
+                        isDestructive = true,
+                        testTag = "register_delete_${student.admNo}",
+                        onClick = {
+                            showMoreSheet = false
+                            onDeleteStudent()
+                        }
                     )
                 }
             }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StudentActionSheetGroupHeader(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.Bold,
+        color = AppTheme.colors.textSecondary,
+        modifier = Modifier.padding(top = 4.dp)
+    )
+}
+
+@Composable
+private fun StudentActionSheetRow(
+    label: String,
+    icon: ImageVector,
+    testTag: String,
+    isDestructive: Boolean = false,
+    onClick: () -> Unit
+) {
+    val colors = AppTheme.colors
+    val tint = if (isDestructive) colors.negativeAmount else colors.primaryAccent
+    val textColor = if (isDestructive) colors.negativeAmount else colors.textPrimary
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = colors.glassTintSubtle,
+        border = BorderStroke(1.dp, colors.glassSubtleBorder),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .testTag(testTag)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = textColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }

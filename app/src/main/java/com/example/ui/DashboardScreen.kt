@@ -344,6 +344,7 @@ fun DashboardScreen(
     val pullRefreshState = rememberPullToRefreshState()
 
     GlassBackdropCanvas(modifier = modifier.fillMaxSize()) {
+        com.example.ui.designsystem.StatusBarScrimHost(modifier = Modifier.fillMaxSize()) {
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = triggerRefresh,
@@ -761,6 +762,7 @@ fun DashboardScreen(
                     savedShortcuts = null
                 }
             )
+        }
         }
     }
 }

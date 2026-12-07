@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -262,13 +263,14 @@ fun TransportScreen(
                 .testTag("phase11_transport_screen")
         ) {
             TransportTopHeader(
-                schoolName = uiState.activeSchool.name,
+                schoolName = com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool, isHindi),
                 session = session,
                 activeRouteCount = allRoutesForSchool.count { it.active },
                 isHindi = isHindi,
                 onBack = onBack,
                 onToggleHindi = { viewModel.toggleHindiLabels() },
-                modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.xs)
+                applyStatusBarInsets = true,
+                modifier = Modifier.fillMaxWidth()
             )
 
             TransportSummaryBar(
@@ -470,64 +472,84 @@ internal fun TransportTopHeader(
     isHindi: Boolean,
     onBack: () -> Unit,
     onToggleHindi: () -> Unit,
+    applyStatusBarInsets: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
-    // Two-row header: keeps language toggle safely below title row at 320dp + 1.5x font scale
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(spacing.xs)
+    val shouldApplyTopInsets = (applyStatusBarInsets || com.example.ui.designsystem.LocalEnforceStatusBarTopInsetsInGlassTopBar.current) &&
+        !com.example.ui.designsystem.LocalStatusBarTopInsetConsumed.current
+    val topInsetsModifier = if (shouldApplyTopInsets) {
+        Modifier.windowInsetsPadding(com.example.ui.designsystem.statusBarAndCutoutTopInsets())
+    } else {
+        Modifier
+    }
+
+    GlassSurface(
+        shape = androidx.compose.ui.graphics.RectangleShape,
+        intensity = GlassIntensity.Prominent,
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("transport_header")
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+        // Two-row header: keeps language toggle safely below title row at 320dp + 1.5x font scale
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(topInsetsModifier)
+                .padding(horizontal = spacing.md, vertical = spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(spacing.xs)
         ) {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier
-                    .size(48.dp)
-                    .testTag("transport_back_button")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
-                    tint = colors.textPrimary
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("transport_back_button")
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = colors.textPrimary
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    AdaptiveTitleText(
+                        text = p10Label(isHindi, "ट्रांसपोर्ट प्रबंधन", "Transport"),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("transport_header_title")
+                    )
+                    Text(
+                        text = "$schoolName • $session • $activeRouteCount route(s)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("transport_header_subtitle")
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BilingualLanguageToggleChip(
+                    isHindi = isHindi,
+                    onToggle = onToggleHindi,
+                    modifier = Modifier.testTag("transport_lang_toggle")
                 )
             }
-            Column(modifier = Modifier.weight(1f)) {
-                AdaptiveTitleText(
-                    text = p10Label(isHindi, "ट्रांसपोर्ट प्रबंधन", "Transport"),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("transport_header_title")
-                )
-                Text(
-                    text = "$schoolName • $session • $activeRouteCount route(s)",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("transport_header_subtitle")
-                )
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            BilingualLanguageToggleChip(
-                isHindi = isHindi,
-                onToggle = onToggleHindi,
-                modifier = Modifier.testTag("transport_lang_toggle")
-            )
         }
     }
 }

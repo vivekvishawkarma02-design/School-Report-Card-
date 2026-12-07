@@ -214,10 +214,10 @@ fun MembersScreen(
                                         maxLines = 2
                                     )
                                     Text(
-                                        text = "Org Code: @$orgCode • ${uiState.orgMembers.size} active member(s)",
+                                        text = "${com.example.ui.designsystem.SchoolIdentityLabels.labelledOrganisationName(uiState.activeOrg, uiState.phase10HindiLabels)} • @$orgCode • ${uiState.orgMembers.size} active member(s)",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colors.textSecondary,
-                                        maxLines = 1,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }

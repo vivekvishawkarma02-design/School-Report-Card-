@@ -316,7 +316,7 @@ fun FeeReportsTab(
                                             style = MaterialTheme.typography.bodyMedium
                                         )
                                         Text(
-                                            "${r.receiptDateIso} • ${r.paymentMode.label} • Conc: Rs.${r.concessionAmount} • by ${r.receivedByName}",
+                                            "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(r.receiptDateIso)} • ${r.paymentMode.label} • Conc: Rs.${r.concessionAmount} • by ${r.receivedByName}",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = colors.textSecondary
                                         )

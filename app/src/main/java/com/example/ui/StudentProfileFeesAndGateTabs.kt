@@ -303,7 +303,7 @@ internal fun StudentProfileFeesViewOnlyTab(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "${receipt.receiptNumber} • ${receipt.receiptDateIso}",
+                                text = "${receipt.receiptNumber} • ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(receipt.receiptDateIso, isHindi)}",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -713,7 +713,7 @@ internal fun StudentProfileRecordsTab(
                             Column(modifier = Modifier.weight(1f)) {
                                 ProfileKeyValueRow(
                                     label = "${cert.certificateType.englishTitle} (${cert.certificateNumber})",
-                                    value = "${cert.issueDateIso} • ${cert.status.name}"
+                                    value = "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(cert.issueDateIso, isHindi)} • ${cert.status.name}"
                                 )
                             }
                             IconButton(
@@ -770,13 +770,13 @@ internal fun StudentProfileRecordsTab(
                     val visibleRemarks = if (showAllRemarks) remarks else remarks.take(5)
                     visibleRemarks.forEach { rem ->
                         ProfileKeyValueRow(
-                            label = "${rem.dateIso} • ${rem.category}",
+                            label = "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(rem.dateIso, isHindi)} • ${rem.category}",
                             value = rem.note + if (rem.isCancelled) " (Cancelled)" else ""
                         )
                     }
                     ptmMeetings.take(3).forEach { (meeting, entry) ->
                         ProfileKeyValueRow(
-                            label = "PTM ${meeting.dateIso} (${entry.status.labelEn})",
+                            label = "PTM ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(meeting.dateIso, isHindi)} (${entry.status.labelEn})",
                             value = entry.discussionNote.ifBlank { entry.suggestionReason.ifBlank { meeting.title } }
                         )
                     }
@@ -830,7 +830,7 @@ internal fun StudentProfileRecordsTab(
                         val pickupNameLabel = resolvedPickup?.displayNameWithStatus ?: gp.pickupPersonName
                         val pickupRelationLabel = resolvedPickup?.relation ?: gp.pickupRelation
                         ProfileKeyValueRow(
-                            label = "${gp.passNumber} • ${gp.dateIso} (${gp.leaveTime})",
+                            label = "${gp.passNumber} • ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(gp.dateIso, isHindi)} (${gp.leaveTime})",
                             value = "${gp.reason} • Picked by $pickupNameLabel ($pickupRelationLabel)"
                         )
                     }
@@ -918,7 +918,8 @@ internal fun StudentProfileRecordsTab(
                 Spacer(modifier = Modifier.height(6.dp))
                 ProfileKeyValueRow(
                     label = if (isHindi) "जन्म तिथि (DOB)" else "Date of Birth",
-                    value = student.dob.ifBlank { if (isHindi) "दर्ज नहीं" else "Not recorded" }
+                    value = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(student.dob, isHindi)
+                        .ifBlank { if (isHindi) "दर्ज नहीं" else "Not recorded" }
                 )
                 ProfileKeyValueRow(
                     label = if (isHindi) "जन्मदिन सूची स्थिति" else "Birthday List Status",
@@ -932,7 +933,7 @@ internal fun StudentProfileRecordsTab(
                     val lastWish = studentBirthdayWishes.first()
                     ProfileKeyValueRow(
                         label = if (isHindi) "अंतिम बधाई" else "Last Wish Sent",
-                        value = "${lastWish.celebrationDateIso} by ${lastWish.wishedByName}"
+                        value = "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(lastWish.celebrationDateIso, isHindi)} by ${lastWish.wishedByName}"
                     )
                 }
                 Spacer(modifier = Modifier.height(6.dp))

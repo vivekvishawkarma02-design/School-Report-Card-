@@ -478,124 +478,129 @@ internal fun OrganisationWorkspace(
             LocalInEdgeToEdgeShell provides true
         ) {
             GlassBackdropCanvas(modifier = Modifier.fillMaxSize()) {
-                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                    val useRail = maxWidth >= 600.dp
-                    val showSchoolSwitcher = !isSubScreen && currentRoute != AppRoutes.ROUTE_DASHBOARD
+                com.example.ui.designsystem.StatusBarScrimHost(modifier = Modifier.fillMaxSize()) {
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                        val useRail = maxWidth >= 600.dp
+                        val showSchoolSwitcher = !isSubScreen && currentRoute != AppRoutes.ROUTE_DASHBOARD
 
-                    Row(modifier = Modifier.fillMaxSize()) {
-                        if (useRail && !isSubScreen) {
-                            NavigationRail(
-                                containerColor = com.example.ui.theme.AppTheme.colors.solidSurface,
-                                modifier = Modifier
-                                    .fillMaxHeight()
-                                    .windowInsetsPadding(
-                                        WindowInsets.safeDrawing.only(
-                                            WindowInsetsSides.Vertical + WindowInsetsSides.Start
+                        Row(modifier = Modifier.fillMaxSize()) {
+                            if (useRail && !isSubScreen) {
+                                NavigationRail(
+                                    containerColor = com.example.ui.theme.AppTheme.colors.solidSurface,
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .windowInsetsPadding(
+                                            WindowInsets.safeDrawing.only(
+                                                WindowInsetsSides.Vertical + WindowInsetsSides.Start
+                                            )
                                         )
-                                    )
-                            ) {
-                                navItems.forEach { item ->
-                                    val selected = activeSection.route == item.id
-                                    NavigationRailItem(
-                                        selected = selected,
-                                        onClick = { navState.navigateTopLevel(item.id, uiState) },
-                                        icon = {
-                                            if (item.badgeCount > 0) {
-                                                BadgedBox(badge = { Badge { Text("${item.badgeCount}") } }) {
+                                ) {
+                                    navItems.forEach { item ->
+                                        val selected = activeSection.route == item.id
+                                        NavigationRailItem(
+                                            selected = selected,
+                                            onClick = { navState.navigateTopLevel(item.id, uiState) },
+                                            icon = {
+                                                if (item.badgeCount > 0) {
+                                                    BadgedBox(badge = { Badge { Text("${item.badgeCount}") } }) {
+                                                        Icon(
+                                                            imageVector = if (selected) item.selectedIcon else item.icon,
+                                                            contentDescription = item.contentDescription
+                                                        )
+                                                    }
+                                                } else {
                                                     Icon(
                                                         imageVector = if (selected) item.selectedIcon else item.icon,
                                                         contentDescription = item.contentDescription
                                                     )
                                                 }
-                                            } else {
-                                                Icon(
-                                                    imageVector = if (selected) item.selectedIcon else item.icon,
-                                                    contentDescription = item.contentDescription
-                                                )
-                                            }
-                                        },
-                                        label = { Text(item.label, maxLines = 1) },
-                                        modifier = if (item.testTag != null) Modifier.testTag(item.testTag) else Modifier
-                                    )
-                                }
-                            }
-                        }
-
-                        FloatingBottomBarOverlayBox(
-                            items = navItems,
-                            selectedId = activeSection.route,
-                            onSelect = { item -> navState.navigateTopLevel(item.id, uiState) },
-                            showBottomBar = !useRail && !isSubScreen,
-                            floating = true,
-                            applyNavigationBarInsets = true,
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                        ) {
-                            Column(modifier = Modifier.fillMaxSize()) {
-                                if (showSchoolSwitcher) {
-                                    SchoolSwitcherBar(
-                                        uiState = uiState,
-                                        onSelectSchool = viewModel::selectSchool,
-                                        onManageSchools = { navState.openSchoolsScreen(uiState) },
-                                        onSwitchOrganisation = { onSwitchOrganisation(null) },
-                                        onSyncStatusClick = { navState.showSyncDetailDialog = true },
-                                        onOpenConflictLog = { navState.showConflictHistoryDialog = true },
-                                        onDismissConflicts = viewModel::dismissConflictBanner,
-                                        onToggleHindiLabels = viewModel::toggleHindiLabels,
-                                        applyStatusBarInsets = true
-                                    )
-                                }
-
-                                CompositionLocalProvider(
-                                    LocalStatusBarTopInsetConsumed provides showSchoolSwitcher
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxWidth()
-                                    ) {
-                                        WorkspaceNavHost(
-                                            viewModel = viewModel,
-                                            navState = navState,
-                                            uiStateState = uiStateState,
-                                            homePdfStateState = homePdfStateState,
-                                            workspaceAdsUiStateState = workspaceAdsUiStateState,
-                                            workspaceBillingStateState = workspaceBillingStateState,
-                                            dismissedLapsedNoticeMarkerState = dismissedLapsedNoticeMarkerState,
-                                            workspaceActivity = workspaceActivity,
-                                            appScope = appScope,
-                                            localMigrationSummary = localMigrationSummary,
-                                            onSwitchOrganisation = onSwitchOrganisation,
-                                            onSignOut = onSignOut,
-                                            onOpenLegalDoc = onOpenLegalDoc,
-                                            onDeleteAccountClick = onDeleteAccountClick
+                                            },
+                                            label = { Text(item.label, maxLines = 1) },
+                                            modifier = if (item.testTag != null) Modifier.testTag(item.testTag) else Modifier
                                         )
                                     }
                                 }
+                            }
 
-                                val bannerSurface = com.example.domain.AdBannerAllowList.surfaceForRoute(currentRoute)
-                                if (bannerSurface != null && !isSubScreen) {
-                                    AdaptiveAdBannerSlot(
-                                        eligibility = workspaceAdsUiState.bannerEligibility(bannerSurface),
-                                        canRequestAds = workspaceAdsUiState.canRequestAdsFromConsent,
-                                        bannerUnitId = workspaceAdsUiState.unitIds.bannerId,
-                                        testTagPrefix = "hub_${currentRoute.orEmpty()}"
-                                    )
+                            FloatingBottomBarOverlayBox(
+                                items = navItems,
+                                selectedId = activeSection.route,
+                                onSelect = { item -> navState.navigateTopLevel(item.id, uiState) },
+                                showBottomBar = !useRail && !isSubScreen,
+                                floating = true,
+                                applyNavigationBarInsets = true,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            ) {
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    if (showSchoolSwitcher) {
+                                        SchoolSwitcherBar(
+                                            uiState = uiState,
+                                            onSelectSchool = viewModel::selectSchool,
+                                            onManageSchools = { navState.openSchoolsScreen(uiState) },
+                                            onSwitchOrganisation = { onSwitchOrganisation(null) },
+                                            onSyncStatusClick = { navState.showSyncDetailDialog = true },
+                                            onOpenConflictLog = { navState.showConflictHistoryDialog = true },
+                                            onDismissConflicts = viewModel::dismissConflictBanner,
+                                            onToggleHindiLabels = viewModel::toggleHindiLabels,
+                                            onOpenSubscriptionScreen = {
+                                                navState.navigateSectionChild(AppRoutes.ROUTE_SCHOOL_SUBSCRIPTION, uiState)
+                                            },
+                                            applyStatusBarInsets = true
+                                        )
+                                    }
+
+                                    CompositionLocalProvider(
+                                        LocalStatusBarTopInsetConsumed provides showSchoolSwitcher
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxWidth()
+                                        ) {
+                                            WorkspaceNavHost(
+                                                viewModel = viewModel,
+                                                navState = navState,
+                                                uiStateState = uiStateState,
+                                                homePdfStateState = homePdfStateState,
+                                                workspaceAdsUiStateState = workspaceAdsUiStateState,
+                                                workspaceBillingStateState = workspaceBillingStateState,
+                                                dismissedLapsedNoticeMarkerState = dismissedLapsedNoticeMarkerState,
+                                                workspaceActivity = workspaceActivity,
+                                                appScope = appScope,
+                                                localMigrationSummary = localMigrationSummary,
+                                                onSwitchOrganisation = onSwitchOrganisation,
+                                                onSignOut = onSignOut,
+                                                onOpenLegalDoc = onOpenLegalDoc,
+                                                onDeleteAccountClick = onDeleteAccountClick
+                                            )
+                                        }
+                                    }
+
+                                    val bannerSurface = com.example.domain.AdBannerAllowList.surfaceForRoute(currentRoute)
+                                    if (bannerSurface != null && !isSubScreen) {
+                                        AdaptiveAdBannerSlot(
+                                            eligibility = workspaceAdsUiState.bannerEligibility(bannerSurface),
+                                            canRequestAds = workspaceAdsUiState.canRequestAdsFromConsent,
+                                            bannerUnitId = workspaceAdsUiState.unitIds.bannerId,
+                                            testTagPrefix = "hub_${currentRoute.orEmpty()}"
+                                        )
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    if (!uiState.isInitialized && uiState.schools.isEmpty()) {
-                        com.example.ui.designsystem.LogoLoadingFullScreen(
-                            message = if (uiState.phase10HindiLabels) {
-                                "स्कूल डेटा लोड हो रहा है…"
-                            } else {
-                                "Loading your school workspace…"
-                            },
-                            isHindi = uiState.phase10HindiLabels
-                        )
+                        if (!uiState.isInitialized && uiState.schools.isEmpty()) {
+                            com.example.ui.designsystem.LogoLoadingFullScreen(
+                                message = if (uiState.phase10HindiLabels) {
+                                    "स्कूल डेटा लोड हो रहा है…"
+                                } else {
+                                    "Loading your school workspace…"
+                                },
+                                isHindi = uiState.phase10HindiLabels
+                            )
+                        }
                     }
                 }
             }

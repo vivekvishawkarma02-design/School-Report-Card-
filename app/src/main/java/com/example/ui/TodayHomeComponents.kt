@@ -223,7 +223,7 @@ fun TodayHeroHeaderCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     AdaptiveTitleText(
-                        text = activeSchool.name,
+                        text = com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, isHindi),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = Color.White

@@ -38,6 +38,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -387,7 +388,11 @@ class UiCleanupAndBrandedLoaderTest {
                             onSyncStatusClick = {},
                             onToggleHindiLabels = {},
                             onReopenSetupGuide = {},
-                            planStatus = OrgPlanStatusSnapshot(activeChildCount = 1, currentLimit = 200),
+                            planStatus = OrgPlanStatusSnapshot(
+                                state = SchoolPlanState.FREE,
+                                activeChildCount = 1,
+                                currentLimit = 200
+                            ),
                             isOwner = true,
                             onOpenSubscriptionScreen = {}
                         )
@@ -413,9 +418,11 @@ class UiCleanupAndBrandedLoaderTest {
         composeRule.onNodeWithText("SR").assertIsDisplayed()
         // Consistent date format ("06 Dec 2026")
         composeRule.onNodeWithText("06 Dec 2026 • 2026-2027").assertIsDisplayed()
-        // Sync pill, Online text, and Home plan chip MUST NOT exist
+        // Sync pill and Online text MUST NOT exist; Owner gets the compact plan chip (no child counts)
         assertEquals(0, composeRule.onAllNodesWithTag("today_sync_status_pill").fetchSemanticsNodes().size)
-        assertEquals(0, composeRule.onAllNodesWithTag("home_plan_chip").fetchSemanticsNodes().size)
+        composeRule.onNodeWithTag("home_plan_chip").assertIsDisplayed()
+        composeRule.onNodeWithText("Free").assertIsDisplayed()
+        assertEquals(0, composeRule.onAllNodesWithText("1/200", substring = true).fetchSemanticsNodes().size)
         // Language toggle uses consistent "EN / हिं" label and >= 48dp touch height
         val langBounds = composeRule.onNodeWithTag("phase13_language_toggle").assertIsDisplayed().getUnclippedBoundsInRoot()
         assertTrue("Language toggle must be >= 48.dp tall, was ${langBounds.height}", langBounds.height >= 48.dp)

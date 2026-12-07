@@ -91,6 +91,7 @@ fun SchoolSwitcherBar(
     onOpenConflictLog: () -> Unit = {},
     onDismissConflicts: () -> Unit = {},
     onToggleHindiLabels: (() -> Unit)? = null,
+    onOpenSubscriptionScreen: (() -> Unit)? = null,
     applyStatusBarInsets: Boolean = false,
     modifier: Modifier = Modifier
 ) {
@@ -111,7 +112,7 @@ fun SchoolSwitcherBar(
 
     Column(modifier = modifier.fillMaxWidth()) {
         UniversalSchoolHeader(
-            schoolName = activeSchool.name,
+            schoolName = com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, isHindi),
             schoolLogoBase64 = activeSchool.logoBase64,
             activeSchoolId = activeSchool.id,
             switchableSchools = switchableSchools,
@@ -121,7 +122,13 @@ fun SchoolSwitcherBar(
             onToggleLanguage = onToggleHindiLabels,
             onManageSchools = if (canManageSchools) onManageSchools else null,
             onSwitchOrganisation = if (uiState.activeOrg != null) onSwitchOrganisation else null,
-            activeOrgName = uiState.activeOrg?.name,
+            activeOrgName = uiState.activeOrg?.let {
+                com.example.ui.designsystem.SchoolIdentityLabels.organisationDisplayName(it, isHindi)
+            },
+            planStatus = uiState.orgPlanStatus,
+            isOwner = uiState.isOwner,
+            onOpenSubscriptionScreen = onOpenSubscriptionScreen,
+            planChipTestTag = "hub_plan_chip",
             classCountLookup = { schoolId -> uiState.classCountForSchool(schoolId) },
             isLoadingLogo = !uiState.isInitialized,
             asCard = false,

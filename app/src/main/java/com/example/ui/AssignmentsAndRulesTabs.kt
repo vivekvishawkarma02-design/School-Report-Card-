@@ -202,7 +202,7 @@ fun ClassAssignmentsTab(
             item {
                 GlassCard(intensity = GlassIntensity.Prominent) {
                     AdaptiveTitleText(
-                        text = "${uiState.activeSchool.name} — Class Assignments",
+                        text = "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool)} — Class Assignments",
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.primaryAccent,
                         maxLines = 2
@@ -849,7 +849,7 @@ fun SubjectRulesTab(
                     Icon(Icons.Default.Info, contentDescription = null, tint = colors.primaryAccent)
                     Column(modifier = Modifier.weight(1f)) {
                         AdaptiveTitleText(
-                            text = "Optional Subject Rules — ${uiState.activeSchool.name}",
+                            text = "Optional Subject Rules — ${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool)}",
                             style = MaterialTheme.typography.titleSmall,
                             color = colors.primaryAccent,
                             fontWeight = FontWeight.Bold,
@@ -870,7 +870,7 @@ fun SubjectRulesTab(
                 EmptyState(
                     icon = AppIcons.Academics,
                     title = "No subjects configured",
-                    message = "No subjects configured in ${uiState.activeSchool.name} yet."
+                    message = "No subjects configured in ${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool)} yet."
                 )
             }
         } else {

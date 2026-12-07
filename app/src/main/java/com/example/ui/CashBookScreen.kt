@@ -1472,8 +1472,9 @@ private fun CashBookReportsAndSettingsTab(
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold
             )
+            val formattedDayBookDate = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(daySummary.dateIso, isHindi)
             GlassButton(
-                text = p10Label(isHindi, "दैनिक रोकड़ बही PDF (${daySummary.dateIso})", "Day Book A4 PDF (${daySummary.dateIso})"),
+                text = p10Label(isHindi, "दैनिक रोकड़ बही PDF ($formattedDayBookDate)", "Day Book A4 PDF ($formattedDayBookDate)"),
                 onClick = onPrintDayBookPdf,
                 variant = GlassButtonVariant.Primary,
                 leadingIcon = Icons.Default.PictureAsPdf,
@@ -1683,10 +1684,11 @@ private fun CashBookAddEditEntryDialog(
         }
     }
 
+    val formattedDialogDate = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(dateIso, isHindi)
     val dialogTitle = when {
         editingEntry != null -> p10Label(isHindi, "एंट्री संपादित करें", "Edit Cash Book Entry")
-        entryType == CashBookEntryType.EXPENSE -> p10Label(isHindi, "नया खर्च जोड़ें ($dateIso)", "Add Expense ($dateIso)")
-        else -> p10Label(isHindi, "अन्य आय जोड़ें ($dateIso)", "Add Other Income ($dateIso)")
+        entryType == CashBookEntryType.EXPENSE -> p10Label(isHindi, "नया खर्च जोड़ें ($formattedDialogDate)", "Add Expense ($formattedDialogDate)")
+        else -> p10Label(isHindi, "अन्य आय जोड़ें ($formattedDialogDate)", "Add Other Income ($formattedDialogDate)")
     }
 
     GlassDialog(
@@ -1919,7 +1921,7 @@ private fun CashBookAuditRow(log: CashBookAuditLogRecord, deletedUserUids: Set<S
                     color = colors.primaryAccent
                 )
                 Text(
-                    text = log.dateIso,
+                    text = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(log.dateIso),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary
                 )

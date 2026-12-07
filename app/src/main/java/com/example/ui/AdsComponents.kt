@@ -84,6 +84,7 @@ import com.google.android.gms.ads.LoadAdError
  * When ineligible (offline, paid org, ad-free reward, first 24h, forbidden screen), height collapses to 0.dp.
  */
 val ADAPTIVE_BANNER_RESERVED_HEIGHT = 60.dp
+val ADAPTIVE_BANNER_TOP_MARGIN = 8.dp
 
 @Composable
 fun AdaptiveAdBannerSlot(
@@ -117,6 +118,7 @@ fun AdaptiveAdBannerSlot(
     Surface(
         modifier = modifier
             .fillMaxWidth()
+            .padding(top = ADAPTIVE_BANNER_TOP_MARGIN)
             .then(
                 if (bottomClearance > 0.dp) Modifier.padding(bottom = bottomClearance)
                 else Modifier
@@ -127,7 +129,9 @@ fun AdaptiveAdBannerSlot(
         tonalElevation = 1.dp
     ) {
         BoxWithConstraints(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp),
             contentAlignment = Alignment.Center
         ) {
             val containerWidthDp = maxWidth.value.toInt().coerceAtLeast(300)
@@ -135,7 +139,7 @@ fun AdaptiveAdBannerSlot(
                 Spacer(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(ADAPTIVE_BANNER_RESERVED_HEIGHT)
+                        .height(ADAPTIVE_BANNER_RESERVED_HEIGHT - 4.dp)
                         .testTag("${testTagPrefix}_banner_reserved_space")
                 )
             } else {
@@ -172,7 +176,7 @@ fun AdaptiveAdBannerSlot(
                             factory = { adView },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(ADAPTIVE_BANNER_RESERVED_HEIGHT)
+                                .height(ADAPTIVE_BANNER_RESERVED_HEIGHT - 4.dp)
                                 .testTag("${testTagPrefix}_banner_adview")
                         )
                     }

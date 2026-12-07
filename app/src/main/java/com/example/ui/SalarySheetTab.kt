@@ -539,7 +539,7 @@ private fun StaffMonthlySalaryCard(
                     )
                     if (isPaid) {
                         Text(
-                            text = "${record.paidDateIso} • ${record.paymentMode.label}",
+                            text = "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(record.paidDateIso, isHindi)} • ${record.paymentMode.label}",
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.positiveAmount
                         )
@@ -560,7 +560,7 @@ private fun StaffMonthlySalaryCard(
                     )
                     if (isPaid) {
                         Text(
-                            text = "${record.paidDateIso} • ${record.paymentMode.label}",
+                            text = "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(record.paidDateIso, isHindi)} • ${record.paymentMode.label}",
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.positiveAmount
                         )

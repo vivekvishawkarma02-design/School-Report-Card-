@@ -283,7 +283,7 @@ fun CertificatesScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
                 title = p10Label(isHindi, "प्रमाण पत्र (Certificates)", "Certificates"),
-                subtitle = "${activeSchool.name} • $session",
+                subtitle = "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, isHindi)} • $session",
                 onNavigationClick = onBack,
                 backTestTag = "cert_back_button",
                 actions = {
@@ -463,7 +463,7 @@ fun CertificatesScreen(
                                         color = colors.primaryAccent
                                     )
                                     Text(
-                                        text = "${p10Label(isHindi, "पिता", "Father")}: ${stu.fatherName.ifBlank { "—" }} • DOB: ${stu.dob.ifBlank { "—" }}",
+                                        text = "${p10Label(isHindi, "पिता", "Father")}: ${stu.fatherName.ifBlank { "—" }} • DOB: ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(stu.dob, isHindi).ifBlank { "—" }}",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = colors.textSecondary
                                     )

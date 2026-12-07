@@ -187,7 +187,7 @@ internal fun StudentProfileOverviewTab(
             )
             ProfileKeyValueRow(
                 label = if (isHindi) "जन्म तिथि (DOB)" else "Date of Birth",
-                value = student.dob.ifBlank { "—" }
+                value = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(student.dob, isHindi).ifBlank { "—" }
             )
             ProfileKeyValueRow(
                 label = if (isHindi) "पिता का नाम" else "Father's Name",
@@ -213,7 +213,7 @@ internal fun StudentProfileOverviewTab(
             )
             ProfileKeyValueRow(
                 label = if (isHindi) "प्रवेश तिथि" else "Admission Date",
-                value = student.admissionDate.ifBlank { "—" }
+                value = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(student.admissionDate, isHindi).ifBlank { "—" }
             )
             if (student.previousSchool.isNotBlank()) {
                 ProfileKeyValueRow(
@@ -230,7 +230,7 @@ internal fun StudentProfileOverviewTab(
             if (!isStudentActive) {
                 ProfileKeyValueRow(
                     label = if (isHindi) "छोड़ने की तिथि / कारण" else "Left Date / Reason",
-                    value = "${student.leftDate.ifBlank { "—" }} • ${student.leftReason.ifBlank { "—" }}"
+                    value = "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(student.leftDate, isHindi).ifBlank { "—" }} • ${student.leftReason.ifBlank { "—" }}"
                 )
                 if (student.leftTcNumber.isNotBlank()) {
                     ProfileKeyValueRow(
@@ -256,7 +256,7 @@ internal fun StudentProfileOverviewTab(
                     label = if (isHindi) "प्रवेश / छोड़ने का इतिहास" else "Leaving & Re-admission History",
                     value = leavingHistory.joinToString("\n") { ev ->
                         val tcTag = if (ev.tcNumber.isNotBlank()) " (${ev.tcNumber})" else ""
-                        "${ev.dateIso} • ${ev.eventType}$tcTag — ${ev.reason}"
+                        "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(ev.dateIso, isHindi)} • ${ev.eventType}$tcTag — ${ev.reason}"
                     }
                 )
             }

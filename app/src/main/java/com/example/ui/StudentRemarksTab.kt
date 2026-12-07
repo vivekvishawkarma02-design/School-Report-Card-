@@ -690,8 +690,9 @@ internal fun RemarkHistoryItemCard(
         else -> colors.warningMoneyDue
     }
     val timeFmt = remember { SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.US) }
-    val createdLabel = remember(remark.createdAtMs) {
-        if (remark.createdAtMs > 0L) timeFmt.format(Date(remark.createdAtMs)) else remark.dateIso
+    val createdLabel = remember(remark.createdAtMs, remark.dateIso, hi) {
+        if (remark.createdAtMs > 0L) timeFmt.format(Date(remark.createdAtMs))
+        else com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(remark.dateIso, hi)
     }
 
     GlassCard(
@@ -713,7 +714,7 @@ internal fun RemarkHistoryItemCard(
                     color = colors.textPrimary
                 )
                 Text(
-                    text = "${p10Label(hi, "दिनांक", "Date")}: ${remark.dateIso}",
+                    text = "${p10Label(hi, "दिनांक", "Date")}: ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(remark.dateIso, hi)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary
                 )

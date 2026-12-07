@@ -734,7 +734,7 @@ private fun FeeRegisterRowCard(
                             color = if (isCancelled) colors.negativeAmount else colors.primaryAccent
                         )
                         Text(
-                            text = "• ${rcp.receiptDateIso}",
+                            text = "• ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(rcp.receiptDateIso)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary
                         )

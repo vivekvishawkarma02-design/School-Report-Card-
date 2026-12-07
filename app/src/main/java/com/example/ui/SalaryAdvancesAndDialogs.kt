@@ -199,7 +199,7 @@ internal fun StaffSalaryAdvancesTab(
                         if (adv.repayments.isNotEmpty()) {
                             Text(
                                 text = adv.repayments.takeLast(3).joinToString("  |  ") {
-                                    "${it.dateIso}: ₹${it.amountRs} (${if (it.isAutoFromSalarySlip) "Auto Slip" else "Manual"})"
+                                    "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(it.dateIso, isHindi)}: ₹${it.amountRs} (${if (it.isAutoFromSalarySlip) "Auto Slip" else "Manual"})"
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.textSecondary

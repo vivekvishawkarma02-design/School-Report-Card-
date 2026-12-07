@@ -342,8 +342,10 @@ class SchoolPlanUiTest {
         }
         composeRule.waitForIdle()
 
-        // Home header no longer renders a plan chip; approaching-limit banner still shows and opens plans
-        composeRule.onNodeWithTag("home_plan_chip").assertDoesNotExist()
+        // Owner sees the compact plan chip (without child counts) and tapping it opens School Plans
+        composeRule.onNodeWithTag("home_plan_chip").assertIsDisplayed().performClick()
+        assertTrue(openedPlans)
+        openedPlans = false
 
         composeRule.onNodeWithTag("home_daily_work_list")
             .performScrollToNode(hasTestTag("home_plan_limit_banner"))

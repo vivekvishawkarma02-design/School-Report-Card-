@@ -14,8 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.SemanticsPropertyKey
@@ -50,52 +48,31 @@ fun isGlassBlurActive(
 ): Boolean = GlassCapability.isBlurActive(glassStyle, sdkInt)
 
 /**
- * Ambient neutral + deep-blue/teal gradient backdrop designed to sit softly behind glass surfaces.
- * Always paints an opaque canvas base first so the cold-start launch window drawable
- * (`splash_background`) can NEVER bleed through behind app screens.
+ * Smooth, uniform opaque canvas backdrop designed to sit cleanly behind glass and solid surfaces.
+ *
+ * Always paints a single flat opaque canvas color without low-delta full-screen gradients so
+ * Android's Skia/HWUI renderer never introduces 8-bit ordered dithering speckle behind cards or
+ * lets the cold-start launch window drawable (`splash_background`) bleed through.
  */
 @Composable
 fun GlassBackdropCanvas(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val colors = AppTheme.colors
-    val glass = AppTheme.glass
     val opaqueCanvasBase = MaterialTheme.colorScheme.background
-    val overlayBrush = if (glass.glassEnabled) {
-        Brush.linearGradient(
-            colors = listOf(
-                colors.backdropOrbPrimary.copy(alpha = 0.22f),
-                colors.solidSubtleSurface.copy(alpha = 0.65f),
-                colors.backdropOrbSecondary.copy(alpha = 0.20f)
-            ),
-            start = Offset.Zero,
-            end = Offset(1200f, 1600f)
-        )
-    } else {
-        null
-    }
-
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(opaqueCanvasBase)
-            .then(
-                if (overlayBrush != null) {
-                    Modifier.background(overlayBrush)
-                } else {
-                    Modifier.background(colors.solidSubtleSurface)
-                }
-            ),
+            .background(opaqueCanvasBase),
         content = content
     )
 }
 
 /**
- * Core translucent "liquid glass" container with automatic solid & API < 31 fallbacks:
- * - Renders ONE smooth, noise-free tinted surface + gentle top specular sheen + crisp 1dp border
- *   so cards, chips, and pills never exhibit GPU blur quantization speckles or double-border haze.
- * - Liquid glass OFF (or low-RAM default): renders a clean opaque solid surface.
+ * Core smooth surface container with automatic glass and solid fallback modes:
+ * - Renders ONE uniform, noise-free tinted fill + ONE crisp 1dp border so cards, list rows,
+ *   chips, and pills render identically with zero GPU blur quantization speckles, zero gradient
+ *   dither grain, and zero double-border haze across both glass and solid-fallback paths.
  */
 @Composable
 fun GlassSurface(
@@ -139,27 +116,12 @@ fun GlassSurface(
             },
         propagateMinConstraints = true
     ) {
-        // Single smooth noise-free tint + optional gentle top specular sheen + crisp 1dp rim
+        // Single uniform noise-free fill + single crisp 1dp border (zero gradient dithering)
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .clip(shape)
                 .background(surfaceFill, shape)
-                .then(
-                    if (glass.glassEnabled && tintOverride == null) {
-                        Modifier.background(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(
-                                    colors.glassHighlight.copy(alpha = 0.45f),
-                                    Color.Transparent
-                                )
-                            ),
-                            shape = shape
-                        )
-                    } else {
-                        Modifier
-                    }
-                )
                 .border(borderStroke, shape)
         )
 

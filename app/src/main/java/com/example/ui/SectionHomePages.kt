@@ -76,10 +76,10 @@ fun SectionHomePage(
     val sectionTitle = if (isHindi) section.titleHi else section.titleEn
     val sectionSubtitle = when (section) {
         NavSection.HOME -> ""
-        NavSection.STUDENTS -> p10Label(
-            isHindi,
-            "${uiState.activeSchool.name} • सत्र ${uiState.filter.session}",
-            "${uiState.activeSchool.name} • Session ${uiState.filter.session}"
+        NavSection.STUDENTS -> com.example.ui.designsystem.SchoolIdentityLabels.schoolWithSessionSubtitle(
+            uiState.activeSchool,
+            uiState.filter.session,
+            isHindi
         )
         NavSection.ACADEMICS -> p10Label(
             isHindi,
@@ -88,13 +88,13 @@ fun SectionHomePage(
         )
         NavSection.FINANCE_OPS -> p10Label(
             isHindi,
-            "${uiState.activeSchool.name} • शुल्क, रोकड़ व संचालन",
-            "${uiState.activeSchool.name} • Fees, Cash & Operations"
+            "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool, true)} • शुल्क, रोकड़ व संचालन",
+            "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool, false)} • Fees, Cash & Operations"
         )
-        NavSection.MANAGE -> p10Label(
-            isHindi,
-            uiState.activeOrg?.name ?: "संगठन प्रबंधन व सेटिंग्स",
-            uiState.activeOrg?.name ?: "Organisation management & settings"
+        NavSection.MANAGE -> com.example.ui.designsystem.SchoolIdentityLabels.manageHubSubtitle(
+            uiState.activeSchool,
+            uiState.filter.session,
+            isHindi
         )
     }
 
@@ -376,15 +376,16 @@ fun MyExamDutiesScreen(
                         }
                         itemsIndexed(upcomingDuties, key = { _, duty -> "up_${duty.id}" }) { index, duty ->
                             val isToday = duty.dateIso == todayIso
+                            val formattedDate = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(duty.dateIso, isHindi)
                             GlassListItem(
                                 headline = "${duty.examTitle} — ${duty.roomName}",
-                                supportingText = "${duty.dateIso} • ${duty.startTime} – ${duty.endTime}",
+                                supportingText = "$formattedDate • ${duty.startTime} – ${duty.endTime}",
                                 overlineText = if (duty.assignedManually) {
                                     p10Label(isHindi, "मैनुअल आवंटन", "Assigned manually")
                                 } else {
                                     p10Label(isHindi, "ऑटो आवंटन", "Scheduled duty")
                                 },
-                                badgeText = if (isToday) p10Label(isHindi, "आज", "TODAY") else duty.dateIso,
+                                badgeText = if (isToday) p10Label(isHindi, "आज", "TODAY") else formattedDate,
                                 isWarning = isToday,
                                 leadingIcon = Icons.Default.EventNote,
                                 modifier = Modifier
@@ -403,9 +404,10 @@ fun MyExamDutiesScreen(
                             )
                         }
                         itemsIndexed(pastDuties, key = { _, duty -> "past_${duty.id}" }) { index, duty ->
+                            val formattedDate = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(duty.dateIso, isHindi)
                             GlassListItem(
                                 headline = "${duty.examTitle} — ${duty.roomName}",
-                                supportingText = "${duty.dateIso} • ${duty.startTime} – ${duty.endTime}",
+                                supportingText = "$formattedDate • ${duty.startTime} – ${duty.endTime}",
                                 leadingIcon = Icons.Default.EventNote,
                                 modifier = Modifier
                                     .calmEnterOnce(upcomingDuties.size + index)

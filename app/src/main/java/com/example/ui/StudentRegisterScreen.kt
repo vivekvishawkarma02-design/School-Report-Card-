@@ -227,15 +227,9 @@ fun StudentRegisterScreen(
             .testTag("phase9_student_register_screen")
     ) {
     Column(modifier = Modifier.fillMaxSize()) {
-    Column(
-        modifier = Modifier
-            .weight(1f)
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-    ) {
-        // Two-row responsive header bar
+        // Full-bleed responsive header bar with shared status-bar & cutout insets
         StudentRegisterHeader(
-            schoolName = activeSchool.name,
+            schoolName = com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, uiState.phase10HindiLabels),
             session = uiState.filter.session,
             canEditRegister = canEditRegister,
             isOwner = uiState.isOwner,
@@ -257,10 +251,17 @@ fun StudentRegisterScreen(
             onAddStudent = {
                 editingStudent = null
                 showAddEditDialog = true
-            }
+            },
+            applyStatusBarInsets = true,
+            isHindi = uiState.phase10HindiLabels
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+        ) {
 
         // Summary KPI strip + School Switcher if multi-school
         if (uiState.schools.size > 1) {
@@ -309,13 +310,14 @@ fun StudentRegisterScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Status, Transport, ID Selection & Family filters (wrapping FlowRow for phone widths)
-        FlowRow(
+        // Status, Transport, ID Selection & Family filters in ONE clean horizontally scrollable row
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
                 .testTag("register_filter_chips_flow"),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalAlignment = Alignment.CenterVertically
         ) {
             GlassChip(
                 label = "Active ($activeCount)",
@@ -374,11 +376,12 @@ fun StudentRegisterScreen(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        // Class filter row
+        // Class filter row (separate single horizontal scrolling row)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+                .horizontalScroll(rememberScrollState())
+                .testTag("register_class_filter_row"),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             GlassChip(
@@ -860,7 +863,7 @@ fun StudentRegisterScreen(
                                 verticalArrangement = Arrangement.spacedBy(spacing.xs)
                             ) {
                                 Text(
-                                    text = "${r.dateIso} • ${r.category}" +
+                                    text = "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(r.dateIso, uiState.phase10HindiLabels)} • ${r.category}" +
                                         if (!r.isActive) " [CANCELLED]" else "",
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,

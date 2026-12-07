@@ -156,7 +156,7 @@ fun TeacherMyDayHomeCard(
                                 color = colors.primaryAccent
                             )
                             Text(
-                                text = "${summary.teacher.name}  •  ${summary.dateIso}",
+                                text = "${summary.teacher.name}  •  ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(summary.dateIso)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary,
                                 maxLines = 1,
@@ -833,7 +833,7 @@ fun TeacherMyExamDutiesHomeCard(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "${d.dateIso} • ${d.startTime}-${d.endTime}" + if (isToday) " (TODAY)" else "",
+                                text = "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(d.dateIso)} • ${d.startTime}-${d.endTime}" + if (isToday) " (TODAY)" else "",
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isToday) Color(0xFF4E2D00) else colors.primaryAccent

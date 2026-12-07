@@ -208,7 +208,7 @@ internal fun ParentMeetingsPtmTab(
                         schoolMeetings.forEach { mtg ->
                             val scopeStr = if (mtg.className == "ALL") "School" else "${mtg.className}-${mtg.section}"
                             GlassChip(
-                                label = "${mtg.dateIso} • $scopeStr (${mtg.entries.size})",
+                                label = "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(mtg.dateIso, hi)} • $scopeStr (${mtg.entries.size})",
                                 selected = activeMeeting?.id == mtg.id,
                                 onClick = { selectedMeetingId = mtg.id }
                             )
@@ -508,7 +508,7 @@ internal fun ParentMeetingsPtmTab(
                     "${activeMeeting.className}-${activeMeeting.section}"
                 }
                 KeyNumberSummaryCard(
-                    title = "${activeMeeting.title} • ${activeMeeting.dateIso}",
+                    title = "${activeMeeting.title} • ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(activeMeeting.dateIso, hi)}",
                     keyValue = "${activeMeeting.entries.size}",
                     keyLabel = p10Label(hi, "कुल बुलाए गए", "Called"),
                     subtitle = "$scopeText • ${activeMeeting.timeLabel}",

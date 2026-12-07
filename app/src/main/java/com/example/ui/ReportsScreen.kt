@@ -186,7 +186,7 @@ fun ReportsScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
                 title = "A4 Report Cards & Export",
-                subtitle = "${activeSchool.name} • Class ${activeClassName.ifBlank { "—" }}-${uiState.filter.section}",
+                subtitle = "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, isHindi)} • Class ${activeClassName.ifBlank { "—" }}-${uiState.filter.section}",
                 onNavigationClick = onBack,
                 backTestTag = "reports_back_button",
                 applyStatusBarInsets = false,
@@ -229,7 +229,7 @@ fun ReportsScreen(
                             SchoolLogoAvatar(school = activeSchool, size = 46.dp)
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = activeSchool.name,
+                                    text = com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, isHindi),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = colors.textPrimary,

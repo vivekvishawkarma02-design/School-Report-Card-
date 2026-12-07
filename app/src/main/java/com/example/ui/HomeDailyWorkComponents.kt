@@ -183,19 +183,18 @@ fun HomeTopBarCard(
     isOwner: Boolean = false,
     onOpenSubscriptionScreen: () -> Unit = {}
 ) {
-    // Keep unused parameters explicitly referenced for source-level call-site compatibility.
     val resolvedLogoBase64 = activeSchoolLogoBase64.ifBlank {
         switchableSchools.firstOrNull { it.id == activeSchoolId }?.logoBase64.orEmpty()
     }
-    val formattedDate = remember(dateIso) {
-        AppDateFormatter.formatDisplayDate(dateIso)
+    val formattedDate = remember(dateIso, isHindi) {
+        AppDateFormatter.formatDisplayDate(dateIso, isHindi)
     }
     val subtitle = remember(formattedDate, session) {
         if (session.isNotBlank()) "$formattedDate • $session" else formattedDate
     }
 
     UniversalSchoolHeader(
-        schoolName = activeSchoolName,
+        schoolName = com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchoolName, isHindi),
         schoolLogoBase64 = resolvedLogoBase64,
         activeSchoolId = activeSchoolId,
         switchableSchools = switchableSchools,
@@ -203,6 +202,10 @@ fun HomeTopBarCard(
         isHindi = isHindi,
         onSelectSchool = onSelectSchool,
         onToggleLanguage = onToggleHindiLabels,
+        planStatus = planStatus,
+        isOwner = isOwner,
+        onOpenSubscriptionScreen = onOpenSubscriptionScreen,
+        planChipTestTag = "home_plan_chip",
         showReopenGuideButton = showReopenGuideButton,
         onReopenSetupGuide = onReopenSetupGuide,
         asCard = true,
@@ -1358,13 +1361,16 @@ fun HomeRecentActivityCard(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 recentReceipts.forEach { item ->
                     val r = item.receipt
+                    val formattedReceiptDate = remember(r.receiptDateIso, isHindi) {
+                        AppDateFormatter.formatDisplayDate(r.receiptDateIso, isHindi)
+                    }
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = colors.glassTintSubtle,
                         border = BorderStroke(1.dp, colors.glassSubtleBorder),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 52.dp)
+                            .heightIn(min = 56.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .clickable { onOpenReceipt(r) }
                             .testTag("home_recent_receipt_${r.id}")
@@ -1372,7 +1378,7 @@ fun HomeRecentActivityCard(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
@@ -1382,7 +1388,10 @@ fun HomeRecentActivityCard(
                                 tint = colors.positiveAmount,
                                 modifier = Modifier.size(20.dp)
                             )
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
                                 Text(
                                     text = item.resolvedStudentName,
                                     style = MaterialTheme.typography.bodyMedium,
@@ -1392,19 +1401,34 @@ fun HomeRecentActivityCard(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "${r.receiptNumber} • ${item.resolvedClassSection} • ${r.receiptDateIso}",
+                                    text = buildList {
+                                        if (r.receiptNumber.isNotBlank()) add(r.receiptNumber)
+                                        if (item.resolvedClassSection.isNotBlank()) add(item.resolvedClassSection)
+                                    }.joinToString(" • "),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.textSecondary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
+                                if (formattedReceiptDate.isNotBlank()) {
+                                    Text(
+                                        text = formattedReceiptDate,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.textSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.testTag("home_recent_receipt_date_${r.id}")
+                                    )
+                                }
                             }
                             Text(
                                 text = formatHomeRupees(r.amountPaid),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.positiveAmount,
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.testTag("home_recent_receipt_amount_${r.id}")
                             )
                         }
                     }

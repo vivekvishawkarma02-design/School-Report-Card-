@@ -328,7 +328,7 @@ internal fun SettingsDataBackupAccountGroupContent(
                         modifier = Modifier.testTag("backup_scope_all_schools")
                     )
                     GlassChip(
-                        label = activeSchool.name,
+                        label = com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, isHindi),
                         selected = !backupAllSchools,
                         onClick = { backupAllSchools = false },
                         modifier = Modifier.testTag("backup_scope_active_school")
@@ -480,7 +480,7 @@ internal fun SettingsDataBackupAccountGroupContent(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = activeOrg?.name ?: "Organisation & Account",
+                        text = com.example.ui.designsystem.SchoolIdentityLabels.labelledOrganisationName(activeOrg, isHindi),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
@@ -800,7 +800,7 @@ internal fun SettingsDataBackupAccountGroupContent(
                         )
                     } else {
                         GlassButton(
-                            text = "Load Sample Data into ${activeSchool.name}",
+                            text = "Load Sample Data into ${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, isHindi)}",
                             onClick = { viewModel?.restoreSampleData() },
                             variant = GlassButtonVariant.Secondary,
                             modifier = Modifier.fillMaxWidth()
@@ -849,7 +849,7 @@ internal fun SettingsDataBackupAccountGroupContent(
 
     if (confirmLeaveOrg) {
         ConfirmDangerDialog(
-            title = "Leave '${uiState.activeOrg?.name ?: "Organisation"}'?",
+            title = "Leave '${com.example.ui.designsystem.SchoolIdentityLabels.organisationDisplayName(uiState.activeOrg, isHindi)}'?",
             message = "You will lose access to this organisation's schools and records unless the Owner invites or approves you again.",
             confirmLabel = "Leave Organisation",
             onConfirm = {

@@ -293,7 +293,7 @@ fun LeaveAndSubstitutionsTab(
                         },
                         onShareText = {
                             val schoolLabel = if (filterAllSchools) {
-                                uiState.activeOrg?.name.orEmpty().ifBlank { uiState.activeSchool.name }
+                                com.example.ui.designsystem.SchoolIdentityLabels.organisationDisplayName(uiState.activeOrg, uiState.phase10HindiLabels)
                             } else {
                                 uiState.schoolNameByDocId(selectedSchoolDocId)
                             }

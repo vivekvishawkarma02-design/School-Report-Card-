@@ -135,7 +135,7 @@ fun PeriodStructureTab(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             AdaptiveTitleText(
-                                text = "${uiState.activeSchool.name} — Schedule",
+                                text = "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool)} — Schedule",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = colors.primaryAccent,
                                 maxLines = 2
@@ -349,7 +349,7 @@ fun PeriodStructureTab(
 
         if (canEdit) {
             StickyGlassActionBar(
-                summaryText = uiState.activeSchool.name,
+                summaryText = com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool),
                 summaryValue = "${draft.totalTeachingPeriodsPerWeek()} pds/wk",
                 applyNavigationBarInsets = false
             ) {

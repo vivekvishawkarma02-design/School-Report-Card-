@@ -406,7 +406,7 @@ fun ExamsScreen(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    "${duty.dateIso} (${duty.startTime}-${duty.endTime}) • ${duty.roomName}",
+                    "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(duty.dateIso, isHindi)} (${duty.startTime}-${duty.endTime}) • ${duty.roomName}",
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
                 )
@@ -466,7 +466,11 @@ internal fun ExamScheduleTab(
                     title = exam.title,
                     keyValue = "${exam.entries.size}",
                     keyLabel = p10Label(isHindi, "कुल पेपर", "Total papers"),
-                    subtitle = p10Label(isHindi, "सत्र सीमा: $minDate से $maxDate", "Session range: $minDate to $maxDate"),
+                    subtitle = p10Label(
+                        isHindi,
+                        "सत्र सीमा: ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(minDate, true)} से ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(maxDate, true)}",
+                        "Session range: ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(minDate, false)} to ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(maxDate, false)}"
+                    ),
                     leadingIcon = Icons.Default.CalendarMonth,
                     trailingAction = if (canEdit) {
                         {
@@ -530,7 +534,7 @@ internal fun ExamScheduleTab(
                                     color = colors.textPrimary
                                 )
                                 Text(
-                                    text = "${entry.dateIso} • ${entry.startTime} - ${entry.endTime} • Max ${entry.maxMarks}",
+                                    text = "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(entry.dateIso, isHindi)} • ${entry.startTime} - ${entry.endTime} • Max ${entry.maxMarks}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.textSecondary
                                 )
@@ -889,7 +893,7 @@ internal fun ExamInvigilatorDutiesTab(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "${duty.dateIso} • ${duty.startTime}-${duty.endTime} • ${duty.roomName}",
+                                    text = "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(duty.dateIso, isHindi)} • ${duty.startTime}-${duty.endTime} • ${duty.roomName}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.primaryAccent,
                                     fontWeight = FontWeight.SemiBold
@@ -930,7 +934,7 @@ internal fun ExamInvigilatorDutiesTab(
                             )
                             list.forEach { d ->
                                 Text(
-                                    text = "• ${d.dateIso} (${d.startTime}-${d.endTime}) — ${d.roomName}",
+                                    text = "• ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(d.dateIso, isHindi)} (${d.startTime}-${d.endTime}) — ${d.roomName}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.textSecondary
                                 )

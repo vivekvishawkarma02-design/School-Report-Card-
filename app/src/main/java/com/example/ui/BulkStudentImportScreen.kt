@@ -255,7 +255,7 @@ fun BulkStudentImportScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
                 title = p10Label(hi, "बल्क छात्र इम्पोर्ट", "Bulk Student Import"),
-                subtitle = "${activeSchool.name} • $session (CSV / Excel .xlsx)",
+                subtitle = "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, hi)} • $session (CSV / Excel .xlsx)",
                 onNavigationClick = onBack,
                 backTestTag = "phase14_import_back_btn",
                 applyStatusBarInsets = false

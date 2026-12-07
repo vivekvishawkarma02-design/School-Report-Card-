@@ -140,8 +140,40 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
         val uiState = uiStateState.value
         val workspaceAdsUiState = workspaceAdsUiStateState.value
         val workspaceBillingState = workspaceBillingStateState.value
+        val orgSchools = androidx.compose.runtime.remember(
+            uiState.activeSchools,
+            uiState.allStudents,
+            uiState.schoolCertificates,
+            uiState.filter.session,
+            uiState.phase10HindiLabels
+        ) {
+            val session = uiState.filter.session
+            uiState.activeSchools.map { school ->
+                val schDocId = uiState.schoolDocIdByLongId[school.id].orEmpty()
+                val activeCount = uiState.allStudents.count { st ->
+                    st.schoolId == school.id &&
+                        st.session == session &&
+                        com.example.domain.StudentLifecycle.isActive(
+                            student = st,
+                            studentDocId = uiState.studentDocIdFor(st.id),
+                            certificates = uiState.schoolCertificates,
+                            schoolDocId = schDocId
+                        )
+                }
+                SchoolPlanSchoolItem(
+                    schoolName = com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(
+                        school,
+                        uiState.phase10HindiLabels
+                    ),
+                    activeChildCount = activeCount
+                )
+            }
+        }
         SchoolSubscriptionScreen(
-            orgName = uiState.activeOrg?.name.orEmpty(),
+            orgName = com.example.ui.designsystem.SchoolIdentityLabels.organisationDisplayName(
+                uiState.activeOrg,
+                uiState.phase10HindiLabels
+            ),
             isOwner = uiState.isOwner,
             isHindi = uiState.phase10HindiLabels,
             isOnline = uiState.isOnline,
@@ -169,7 +201,12 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
             adsUiState = workspaceAdsUiState,
             onWatchRewardedAd = {
                 viewModel.watchRewardedAdForAdFreeTime(workspaceActivity)
-            }
+            },
+            activeSchoolName = com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(
+                uiState.activeSchool,
+                uiState.phase10HindiLabels
+            ),
+            orgSchools = orgSchools
         )
     }
 

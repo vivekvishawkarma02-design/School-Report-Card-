@@ -1270,7 +1270,7 @@ private fun DailyGateRegisterTab(
                                     nameStyle = MaterialTheme.typography.titleSmall
                                 )
                                 Text(
-                                    text = "(${resolvedStu.className}-${resolvedStu.section}) • ${pass.dateIso} • ${pass.leaveTime}",
+                                    text = "(${resolvedStu.className}-${resolvedStu.section}) • ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(pass.dateIso, hi)} • ${pass.leaveTime}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.textSecondary
                                 )
@@ -1282,7 +1282,7 @@ private fun DailyGateRegisterTab(
                                     color = colors.textPrimary
                                 )
                                 Text(
-                                    text = "${pass.dateIso} • ${pass.leaveTime}",
+                                    text = "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(pass.dateIso, hi)} • ${pass.leaveTime}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.textSecondary
                                 )

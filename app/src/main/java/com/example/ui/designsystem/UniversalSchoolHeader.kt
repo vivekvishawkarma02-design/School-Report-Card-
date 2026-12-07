@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apartment
@@ -38,6 +39,7 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -68,6 +70,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.data.SchoolEntity
+import com.example.domain.OrgPlanStatusSnapshot
+import com.example.domain.SchoolPlanState
 import com.example.ui.standardLanguageToggleLabel
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.LocalMotionConfig
@@ -78,15 +82,31 @@ import java.util.Locale
 
 /**
  * Shared display date formatter keeping human dates consistent across Home, Diary,
- * and management screens ("06 Dec 2026").
+ * Student Register, Receipts, and management screens ("06 Dec 2026" / "06 दिस 2026").
  */
 object AppDateFormatter {
-    private val displayFormatter: DateTimeFormatter =
+    private val displayFormatterEn: DateTimeFormatter =
         DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH)
 
-    fun formatDisplayDate(dateIso: String): String = runCatching {
-        LocalDate.parse(dateIso.trim()).format(displayFormatter)
-    }.getOrDefault(dateIso.trim())
+    private val hindiShortMonths = arrayOf(
+        "जन", "फ़र", "मार्च", "अप्रैल", "मई", "जून",
+        "जुल", "अग", "सित", "अक्टू", "नव", "दिस"
+    )
+
+    fun formatDisplayDate(dateIso: String, isHindi: Boolean = false): String {
+        val clean = dateIso.trim()
+        if (clean.isEmpty()) return ""
+        return runCatching {
+            val parsed = LocalDate.parse(clean)
+            if (isHindi) {
+                val day = parsed.dayOfMonth.toString().padStart(2, '0')
+                val month = hindiShortMonths[(parsed.monthValue - 1).coerceIn(0, 11)]
+                "$day $month ${parsed.year}"
+            } else {
+                parsed.format(displayFormatterEn)
+            }
+        }.getOrDefault(clean)
+    }
 }
 
 /**
@@ -239,6 +259,10 @@ fun UniversalSchoolHeader(
     onManageSchools: (() -> Unit)? = null,
     onSwitchOrganisation: (() -> Unit)? = null,
     activeOrgName: String? = null,
+    planStatus: OrgPlanStatusSnapshot? = null,
+    isOwner: Boolean = false,
+    onOpenSubscriptionScreen: (() -> Unit)? = null,
+    planChipTestTag: String = "home_plan_chip",
     showReopenGuideButton: Boolean = false,
     onReopenSetupGuide: (() -> Unit)? = null,
     classCountLookup: ((Long) -> Int)? = null,
@@ -260,7 +284,8 @@ fun UniversalSchoolHeader(
     val hasMultipleSchools = switchableSchools.size > 1
     val hasDropdownActions = hasMultipleSchools ||
         (!asCard && (onManageSchools != null || onSwitchOrganisation != null))
-    val displaySchoolName = schoolName.ifBlank { if (isHindi) "विद्यालय" else "School" }
+    val displaySchoolName = SchoolIdentityLabels.schoolDisplayName(schoolName, isHindi)
+    val showPlanChip = isOwner && planStatus != null && onOpenSubscriptionScreen != null
 
     val innerContent: @Composable () -> Unit = {
         BoxWithConstraints(
@@ -268,11 +293,7 @@ fun UniversalSchoolHeader(
                 .fillMaxWidth()
                 .then(
                     if (applyStatusBarInsets) {
-                        Modifier.windowInsetsPadding(
-                            WindowInsets.statusBars
-                                .union(WindowInsets.displayCutout)
-                                .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-                        )
+                        Modifier.windowInsetsPadding(statusBarAndCutoutTopInsets())
                     } else {
                         Modifier
                     }
@@ -295,7 +316,7 @@ fun UniversalSchoolHeader(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     // Left + Centre: Logo + School Name + Subtitle (clickable only when switcher applies)
                     Box(modifier = Modifier.weight(1f)) {
@@ -318,7 +339,7 @@ fun UniversalSchoolHeader(
                                 )
                                 .padding(vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             SchoolLogoBadge(
                                 logoBase64 = schoolLogoBase64,
@@ -370,18 +391,19 @@ fun UniversalSchoolHeader(
                             ) {
                                 switchableSchools.forEach { school ->
                                     val isSelected = school.id == activeSchoolId
+                                    val optionSchoolName = SchoolIdentityLabels.schoolDisplayName(school, isHindi)
                                     DropdownMenuItem(
                                         leadingIcon = {
                                             SchoolLogoBadge(
                                                 logoBase64 = school.logoBase64,
-                                                schoolName = school.name,
+                                                schoolName = optionSchoolName,
                                                 size = 28.dp
                                             )
                                         },
                                         text = {
                                             Column {
                                                 Text(
-                                                    text = school.name,
+                                                    text = optionSchoolName,
                                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                                     color = if (isSelected) colors.primaryAccent else colors.textPrimary,
                                                     maxLines = 2,
@@ -448,6 +470,7 @@ fun UniversalSchoolHeader(
                                 }
 
                                 if (onSwitchOrganisation != null && !activeOrgName.isNullOrBlank()) {
+                                    val orgLabel = SchoolIdentityLabels.organisationDisplayName(activeOrgName, isHindi)
                                     DropdownMenuItem(
                                         leadingIcon = {
                                             Icon(
@@ -458,7 +481,7 @@ fun UniversalSchoolHeader(
                                         },
                                         text = {
                                             Text(
-                                                text = if (isHindi) "संस्था बदलें ($activeOrgName)" else "Switch organisation ($activeOrgName)",
+                                                text = if (isHindi) "संगठन बदलें ($orgLabel)" else "Switch organisation ($orgLabel)",
                                                 color = colors.textPrimary,
                                                 maxLines = 2,
                                                 overflow = TextOverflow.Ellipsis
@@ -477,24 +500,49 @@ fun UniversalSchoolHeader(
                         }
                     }
 
-                    // Right action: consistent compact language toggle (inline when room permits)
-                    if (onToggleLanguage != null && !isVeryTight) {
-                        HeaderLanguageToggleButton(
-                            isHindi = isHindi,
-                            onClick = onToggleLanguage,
-                            testTag = languageToggleTestTag
-                        )
+                    // Right actions: compact Owner Plan chip + Language toggle (inline when room permits)
+                    if (!isVeryTight && (showPlanChip || onToggleLanguage != null)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            if (showPlanChip) {
+                                OwnerHeaderPlanChip(
+                                    planStatus = planStatus!!,
+                                    isHindi = isHindi,
+                                    onClick = onOpenSubscriptionScreen!!,
+                                    testTag = planChipTestTag
+                                )
+                            }
+                            if (onToggleLanguage != null) {
+                                HeaderLanguageToggleButton(
+                                    isHindi = isHindi,
+                                    onClick = onToggleLanguage,
+                                    testTag = languageToggleTestTag
+                                )
+                            }
+                        }
                     }
                 }
 
-                // Secondary compact action strip ONLY when very tight (320dp / 1.3x) or when Setup guide is shown
-                if ((onToggleLanguage != null && isVeryTight) || (showReopenGuideButton && onReopenSetupGuide != null)) {
+                // Secondary compact action strip ONLY when tight (320dp / 1.3x) or when Setup guide is shown
+                val showSecondaryStrip = (isVeryTight && (showPlanChip || onToggleLanguage != null)) ||
+                    (showReopenGuideButton && onReopenSetupGuide != null)
+                if (showSecondaryStrip) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (onToggleLanguage != null && isVeryTight) {
+                        if (isVeryTight && showPlanChip) {
+                            OwnerHeaderPlanChip(
+                                planStatus = planStatus!!,
+                                isHindi = isHindi,
+                                onClick = onOpenSubscriptionScreen!!,
+                                testTag = planChipTestTag
+                            )
+                        }
+                        if (isVeryTight && onToggleLanguage != null) {
                             HeaderLanguageToggleButton(
                                 isHindi = isHindi,
                                 onClick = onToggleLanguage,
@@ -567,6 +615,112 @@ fun UniversalSchoolHeader(
     }
 }
 
+/**
+ * Pure label helper for the compact Owner plan chip on Home & hub headers.
+ * Never includes child counts or capacities.
+ */
+fun formatOwnerHeaderPlanChipLabel(
+    planStatus: OrgPlanStatusSnapshot,
+    isHindi: Boolean
+): String = when {
+    planStatus.state == SchoolPlanState.TRIAL_7D -> if (isHindi) "ट्रायल" else "Trial"
+    planStatus.currentPlan.isFreeTier -> if (isHindi) "मुफ़्त" else "Free"
+    else -> planStatus.currentPlan.displayName(isHindi)
+}
+
+/**
+ * Compact Owner-only plan pill (~32dp visual height centered inside a >= 48dp accessible tap target):
+ * - Free tier: neutral surface + crisp border
+ * - Paid / Trial tier: primaryContainer + onPrimaryContainer
+ * - Grace / Expired: adds a small warning indicator dot
+ */
+@Composable
+private fun OwnerHeaderPlanChip(
+    planStatus: OrgPlanStatusSnapshot,
+    isHindi: Boolean,
+    onClick: () -> Unit,
+    testTag: String
+) {
+    val colors = AppTheme.colors
+    val label = remember(planStatus.currentPlan, planStatus.state, isHindi) {
+        formatOwnerHeaderPlanChipLabel(planStatus, isHindi)
+    }
+    val isPaidOrTrial = !planStatus.currentPlan.isFreeTier ||
+        planStatus.state == SchoolPlanState.TRIAL_7D ||
+        planStatus.state == SchoolPlanState.ACTIVE_PAID
+    val showWarningDot = planStatus.state == SchoolPlanState.EXPIRED_GRACE ||
+        planStatus.state == SchoolPlanState.EXPIRED
+
+    val containerColor = if (isPaidOrTrial) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        colors.solidSubtleSurface
+    }
+    val contentColor = if (isPaidOrTrial) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        colors.textPrimary
+    }
+    val borderColor = if (isPaidOrTrial) {
+        colors.primaryAccent.copy(alpha = 0.35f)
+    } else {
+        colors.solidBorder
+    }
+    val a11yLabel = if (isHindi) "स्कूल प्लान: $label" else "School Plan: $label"
+
+    Box(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .minimumInteractiveComponentSize()
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = a11yLabel }
+            .testTag(testTag),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = containerColor,
+            border = BorderStroke(1.dp, borderColor),
+            modifier = Modifier.heightIn(min = 32.dp)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.WorkspacePremium,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(14.dp)
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = contentColor,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (showWarningDot) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (planStatus.state == SchoolPlanState.EXPIRED) colors.negativeAmount
+                                else colors.warningMoneyDue
+                            )
+                            .testTag("${testTag}_warning_dot")
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun HeaderLanguageToggleButton(
     isHindi: Boolean,
@@ -587,9 +741,9 @@ private fun HeaderLanguageToggleButton(
             .testTag(testTag)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(
                 imageVector = Icons.Default.Translate,

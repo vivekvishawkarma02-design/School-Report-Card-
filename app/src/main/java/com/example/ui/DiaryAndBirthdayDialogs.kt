@@ -52,11 +52,12 @@ internal fun DiaryDeleteEntryDialog(
             onDismiss()
         }
     ) {
+        val formattedEntryDate = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(entry.dateIso, hi)
         Text(
             text = p10Label(
                 hi,
-                "क्या आप ${entry.dateIso} (${entry.className}-${entry.section}) की '${entry.subjectName}' डायरी प्रविष्टि हटाना चाहते हैं? इसका रिकॉर्ड इतिहास (History) में सुरक्षित रहेगा।",
-                "Delete '${entry.subjectName}' diary entry for ${entry.className}-${entry.section} (${entry.dateIso})? Its audit history will still be kept."
+                "क्या आप $formattedEntryDate (${entry.className}-${entry.section}) की '${entry.subjectName}' डायरी प्रविष्टि हटाना चाहते हैं? इसका रिकॉर्ड इतिहास (History) में सुरक्षित रहेगा।",
+                "Delete '${entry.subjectName}' diary entry for ${entry.className}-${entry.section} ($formattedEntryDate)? Its audit history will still be kept."
             ),
             style = MaterialTheme.typography.bodySmall,
             color = colors.textPrimary

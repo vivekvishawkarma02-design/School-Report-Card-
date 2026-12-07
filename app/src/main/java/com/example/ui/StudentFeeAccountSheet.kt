@@ -739,7 +739,7 @@ internal fun StudentReceiptsHistoryCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "${rcp.receiptNumber} • ${rcp.receiptDateIso}",
+                                text = "${rcp.receiptNumber} • ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(rcp.receiptDateIso)}",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 textDecoration = if (isCancelled) TextDecoration.LineThrough else null,

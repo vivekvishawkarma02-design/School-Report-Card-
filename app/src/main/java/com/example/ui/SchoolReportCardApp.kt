@@ -143,11 +143,13 @@ fun SchoolReportCardApp() {
     var viewingLegalDoc by remember { mutableStateOf<LegalDocType?>(null) }
 
     if (viewingLegalDoc != null) {
-        PrivacyAndTermsScreen(
-            docType = viewingLegalDoc!!,
-            onBack = { viewingLegalDoc = null },
-            modifier = Modifier.fillMaxSize()
-        )
+        com.example.ui.designsystem.StatusBarScrimHost(modifier = Modifier.fillMaxSize()) {
+            PrivacyAndTermsScreen(
+                docType = viewingLegalDoc!!,
+                onBack = { viewingLegalDoc = null },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
         return
     }
 
@@ -162,35 +164,37 @@ fun SchoolReportCardApp() {
     )
     var verificationRefreshTick by remember(user?.uid) { mutableStateOf(0) }
 
-    if (user == null) {
-        AuthScreen(
-            isOnline = rootIsOnline,
-            onOpenLegalDoc = { viewingLegalDoc = it },
-            modifier = Modifier.fillMaxSize()
-        )
-    } else if (remember(user.uid, user.isEmailVerified, verificationRefreshTick) {
-            GoogleAuthHelper.requiresEmailVerification(Firebase.auth.currentUser ?: user)
-        }
-    ) {
-        EmailVerificationGateScreen(
-            email = user.email.orEmpty(),
-            isOnline = rootIsOnline,
-            onVerified = { verificationRefreshTick++ },
-            onSignOutClick = {
-                GoogleAuthHelper.signOutAndClearLocalCache(
-                    context = context,
-                    credentialManager = credentialManager,
-                    scope = scope
-                )
-            },
-            modifier = Modifier.fillMaxSize()
-        )
-    } else {
-        key(user.uid) {
-            AuthenticatedSessionHost(
-                user = user,
-                onOpenLegalDoc = { viewingLegalDoc = it }
+    com.example.ui.designsystem.StatusBarScrimHost(modifier = Modifier.fillMaxSize()) {
+        if (user == null) {
+            AuthScreen(
+                isOnline = rootIsOnline,
+                onOpenLegalDoc = { viewingLegalDoc = it },
+                modifier = Modifier.fillMaxSize()
             )
+        } else if (remember(user.uid, user.isEmailVerified, verificationRefreshTick) {
+                GoogleAuthHelper.requiresEmailVerification(Firebase.auth.currentUser ?: user)
+            }
+        ) {
+            EmailVerificationGateScreen(
+                email = user.email.orEmpty(),
+                isOnline = rootIsOnline,
+                onVerified = { verificationRefreshTick++ },
+                onSignOutClick = {
+                    GoogleAuthHelper.signOutAndClearLocalCache(
+                        context = context,
+                        credentialManager = credentialManager,
+                        scope = scope
+                    )
+                },
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            key(user.uid) {
+                AuthenticatedSessionHost(
+                    user = user,
+                    onOpenLegalDoc = { viewingLegalDoc = it }
+                )
+            }
         }
     }
 }
