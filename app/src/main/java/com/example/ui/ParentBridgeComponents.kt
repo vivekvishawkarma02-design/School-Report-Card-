@@ -140,11 +140,11 @@ fun StudentProfileParentAppCard(
         onCreateLinkCode = {
             viewModel?.generateParentLinkCodeForStudent(student = student)
         },
-        onCopyCode = { code ->
-            copyTextToClipboard(context, label = "Parent link code", text = code)
+        onCopyCode = { token ->
+            copyTextToClipboard(context, label = "Parent link code", text = token)
             feedback.showSuccess(
-                if (isHindi) "लिंक कोड कॉपी हो गया: $code"
-                else "Copied link code: $code"
+                if (isHindi) "पूरा लिंक कोड कॉपी हो गया।"
+                else "Full link code copied."
             )
         },
         onShareCodeWhatsApp = { rec ->
@@ -154,7 +154,8 @@ fun StudentProfileParentAppCard(
                 classSection = "${student.className}-${student.section.uppercase(Locale.US).ifBlank { "A" }}",
                 code = rec.code,
                 expiryDisplayDate = formatEpochDateLabel(rec.expiresAtMs, isHindi),
-                isHindi = isHindi
+                isHindi = isHindi,
+                orgId = rec.orgId
             )
             if (whatsAppController != null) {
                 whatsAppController.share(
@@ -392,6 +393,7 @@ fun StudentProfileParentAppCardContent(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 linkState.activeCodes.forEach { rec ->
+                    val fullToken = remember(rec.orgId, rec.code) { rec.linkToken }
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -404,10 +406,9 @@ fun StudentProfileParentAppCardContent(
                             modifier = Modifier.padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Row(
+                            Column(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Text(
                                     text = rec.code,
@@ -416,7 +417,19 @@ fun StudentProfileParentAppCardContent(
                                         fontWeight = FontWeight.Bold
                                     ),
                                     color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.testTag("parent_link_code_text_${rec.code}")
+                                )
+                                Text(
+                                    text = fullToken,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = FontFamily.Monospace
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.testTag("parent_link_token_text_${rec.code}")
                                 )
                                 Text(
                                     text = if (isHindi) {
@@ -425,7 +438,9 @@ fun StudentProfileParentAppCardContent(
                                         "Valid till ${formatEpochDateLabel(rec.expiresAtMs, false)} • Uses left: ${rec.usesLeft}"
                                     },
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                             FlowRow(
@@ -433,8 +448,8 @@ fun StudentProfileParentAppCardContent(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 GlassButton(
-                                    text = if (isHindi) "कोड कॉपी करें" else "Copy code",
-                                    onClick = { onCopyCode(rec.code) },
+                                    text = if (isHindi) "पूरा कोड कॉपी करें" else "Copy full code",
+                                    onClick = { onCopyCode(fullToken) },
                                     leadingIcon = Icons.Default.ContentCopy,
                                     variant = GlassButtonVariant.Secondary,
                                     modifier = Modifier

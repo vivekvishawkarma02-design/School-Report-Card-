@@ -104,35 +104,83 @@ object WhatsAppPrivacySanitizer {
         """(?i)\b(?:aadhaar|aadhar|uidai|pan\s*(?:no|number)?|passport|voter\s*id|driving\s*licen[cs]e|आधार|पैन)\b\s*[:#\-]?\s*[A-Z0-9\-\s]{4,20}"""
     )
     private val LOG_PHONE_REGEX = Regex("""(?<!\d)(?:\+?91[\s-]?)?([6-9]\d{5})(\d{4})(?!\d)""")
+    private val PARENT_LINK_TOKEN_REGEX = Regex(
+        """(?<![A-Za-z0-9_~-])[A-Za-z0-9_-]{1,128}~[ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjklmnpqrstuvwxyz23456789]{6,8}(?![A-Za-z0-9_~-])"""
+    )
+
+    private fun isAllowlistedParentLinkToken(candidate: String): Boolean {
+        val sepIdx = candidate.indexOf(ParentLinkCodeEngine.LINK_TOKEN_SEPARATOR)
+        if (sepIdx <= 0 || sepIdx != candidate.lastIndexOf(ParentLinkCodeEngine.LINK_TOKEN_SEPARATOR)) return false
+        val orgPart = candidate.substring(0, sepIdx)
+        val codePart = candidate.substring(sepIdx + 1)
+        // Require at least one letter / '_' / '-' in orgId so a raw 12-digit Aadhaar cannot bypass redaction via "~CODE".
+        return ParentLinkCodeEngine.isValidOrgId(orgPart) &&
+            orgPart.any { it.isLetter() || it == '_' || it == '-' } &&
+            ParentLinkCodeEngine.isValidCodeFormat(codePart)
+    }
+
+    private fun maskParentLinkTokens(raw: String): Pair<String, List<Pair<String, String>>> {
+        if (!raw.contains(ParentLinkCodeEngine.LINK_TOKEN_SEPARATOR)) return raw to emptyList()
+        val replacements = mutableListOf<Pair<String, String>>()
+        val masked = PARENT_LINK_TOKEN_REGEX.replace(raw) { match ->
+            val token = match.value
+            if (!isAllowlistedParentLinkToken(token)) {
+                token
+            } else {
+                val placeholder = "\uE000PLNK${replacements.size}\uE001"
+                replacements.add(placeholder to token)
+                placeholder
+            }
+        }
+        return masked to replacements
+    }
+
+    private fun restoreParentLinkTokens(text: String, replacements: List<Pair<String, String>>): String {
+        if (replacements.isEmpty()) return text
+        var restored = text
+        for ((placeholder, token) in replacements) {
+            restored = restored.replace(placeholder, token)
+        }
+        return restored
+    }
 
     fun containsSensitiveDocumentNumber(raw: String): Boolean {
         if (raw.isBlank()) return false
-        return AADHAAR_REGEX.containsMatchIn(raw) ||
-            PAN_REGEX.containsMatchIn(raw) ||
-            LABELED_DOC_REGEX.containsMatchIn(raw)
+        val (masked, _) = maskParentLinkTokens(raw)
+        return AADHAAR_REGEX.containsMatchIn(masked) ||
+            PAN_REGEX.containsMatchIn(masked) ||
+            LABELED_DOC_REGEX.containsMatchIn(masked)
     }
 
     /**
      * Removes Aadhaar, PAN, and labelled identity-document numbers before opening WhatsApp
-     * or persisting WhatsApp share previews.
+     * or persisting WhatsApp share previews, while keeping valid Parent App link tokens intact.
      */
     fun sanitizeOutgoingText(raw: String): String {
         if (raw.isEmpty()) return ""
-        return raw
+        val (masked, replacements) = maskParentLinkTokens(raw)
+        val cleaned = masked
             .replace(LABELED_DOC_REGEX, "[ID Redacted]")
             .replace(AADHAAR_REGEX, "[ID Redacted]")
             .replace(PAN_REGEX, "[ID Redacted]")
+        return restoreParentLinkTokens(cleaned, replacements)
     }
 
     /**
      * Sanitizes message text before storing in `feeMessageSentLogs` or emitting to UI logs:
-     * strips document IDs and masks embedded phone numbers.
+     * strips document IDs and masks embedded phone numbers while keeping valid Parent App link tokens intact.
      */
     fun maskSensitiveForLog(raw: String): String {
-        val docCleaned = sanitizeOutgoingText(raw)
-        return docCleaned.replace(LOG_PHONE_REGEX) { match ->
-            "XXXXXX${match.groupValues[2]}"
-        }
+        if (raw.isEmpty()) return ""
+        val (masked, replacements) = maskParentLinkTokens(raw)
+        val docCleaned = masked
+            .replace(LABELED_DOC_REGEX, "[ID Redacted]")
+            .replace(AADHAAR_REGEX, "[ID Redacted]")
+            .replace(PAN_REGEX, "[ID Redacted]")
+            .replace(LOG_PHONE_REGEX) { match ->
+                "XXXXXX${match.groupValues[2]}"
+            }
+        return restoreParentLinkTokens(docCleaned, replacements)
     }
 }
 

@@ -24,6 +24,7 @@ import com.example.domain.MemberStatus
 import com.example.domain.OrgRole
 import com.example.domain.ParentBridgeAccessPolicy
 import com.example.domain.ParentLinkCodeEngine
+import com.example.domain.ParsedParentLinkToken
 import com.example.domain.PaymentMode
 import com.example.domain.SchoolNoticeRecord
 import com.example.domain.StudentAttendanceEntry
@@ -34,6 +35,8 @@ import com.example.domain.StudentLifecycle
 import com.example.domain.TeacherAccessScope
 import com.example.domain.TransportRouteRecord
 import com.example.domain.TransportStop
+import com.example.domain.WhatsAppPhoneNormalizer
+import com.example.domain.WhatsAppPrivacySanitizer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -481,12 +484,151 @@ class ParentDataBridgeC1UnitTest {
             classSection = "5th-A",
             code = rec.code,
             expiryDisplayDate = "14 Dec 2026",
-            isHindi = true
+            isHindi = true,
+            orgId = rec.orgId
         )
-        assertTrue(hiMsg.contains(rec.code))
+        val expectedToken = "org_sunrise~${rec.code}"
+        assertTrue("Hindi share message must include full link token on its own line", hiMsg.lines().any { it == expectedToken })
+        assertTrue(hiMsg.contains("पूरा कोड कॉपी करें / Copy the full code"))
         assertTrue(hiMsg.contains("Sunrise Public School"))
         assertTrue(hiMsg.contains("आर्यन शर्मा"))
         assertFalse(ChildSummarySanitizer.sanitizeFreeText("Aadhaar 1234 5678 9012 call 9876543210", 200).contains("9876543210"))
+    }
+
+    @Test
+    fun `ParentLinkCodeEngine link token build and parse handle round-trip, whitespace, lowercase, zero-width, legacy bare code, and malformed inputs`() {
+        val orgId = "org_9f3a12b4c5d6e7f8"
+        val code = "K7M2P9QX"
+        val token = ParentLinkCodeEngine.buildLinkToken(orgId, code.lowercase())
+        assertEquals("org_9f3a12b4c5d6e7f8~K7M2P9QX", token)
+
+        // Exact round-trip
+        val parsedExact = ParentLinkCodeEngine.parseLinkToken(token)
+        assertEquals(ParsedParentLinkToken(orgId = orgId, code = code), parsedExact)
+        assertTrue(parsedExact!!.isFullToken)
+
+        // Preserves mixed-case orgId while normalizing code to uppercase
+        val mixedOrg = "Org_AbCd1234-XY"
+        val parsedMixed = ParentLinkCodeEngine.parseLinkToken("  $mixedOrg~k7m2p9qx  ")
+        assertEquals(ParsedParentLinkToken(orgId = mixedOrg, code = "K7M2P9QX"), parsedMixed)
+
+        // Tolerates spaces, newlines, non-breaking spaces, lowercase code, and zero-width / bidi chars
+        val noisy = " \n\t\u200B$orgId \u200C~\n\uFEFF k7m2\u00A0p9\u200Dqx\u200E \r\n"
+        assertEquals(
+            ParsedParentLinkToken(orgId = orgId, code = code),
+            ParentLinkCodeEngine.parseLinkToken(noisy)
+        )
+
+        // Legacy bare code (no '~') parses with orgId = null for display/migration messaging
+        val legacy = ParentLinkCodeEngine.parseLinkToken("  \u200Bk7m2 p9qx\n ")
+        assertEquals(ParsedParentLinkToken(orgId = null, code = code), legacy)
+        assertFalse(legacy!!.isFullToken)
+
+        // Malformed inputs strictly rejected
+        val malformedInputs = listOf(
+            null,
+            "",
+            "   \n\t  ",
+            "$orgId~",
+            "~$code",
+            "org_a~org_b~$code",
+            "$orgId~00001111", // '0' and '1' excluded from Crockford alphabet
+            "$orgId~OOOIII22", // 'O' and 'I' excluded from Crockford alphabet
+            "$orgId~ABC23",    // too short (< 6)
+            "$orgId~ABCD23456",// too long (> 8)
+            "org/bad~$code",   // slash forbidden in Firestore doc ID
+            "org.bad~$code",   // dot forbidden by isValidId
+            "../other~$code",  // path traversal attempt
+            "${"a".repeat(129)}~$code", // orgId > 128 chars
+            "hello world message with no valid code",
+            "*$orgId~$code*"   // stray punctuation/markdown
+        )
+        malformedInputs.forEach { bad ->
+            assertNull("Malformed token must be rejected: '$bad'", ParentLinkCodeEngine.parseLinkToken(bad))
+        }
+
+        // buildLinkToken rejects invalid orgId / code
+        var threwOrg = false
+        try {
+            ParentLinkCodeEngine.buildLinkToken("bad/org", code)
+        } catch (_: IllegalArgumentException) {
+            threwOrg = true
+        }
+        assertTrue("buildLinkToken must reject invalid orgId", threwOrg)
+
+        var threwCode = false
+        try {
+            ParentLinkCodeEngine.buildLinkToken(orgId, "0O1I2345")
+        } catch (_: IllegalArgumentException) {
+            threwCode = true
+        }
+        assertTrue("buildLinkToken must reject invalid Crockford code", threwCode)
+    }
+
+    @Test
+    fun `WhatsAppPrivacySanitizer preserves full link tokens in Hindi and English share messages while redacting real PII`() {
+        val trickyOrgIds = listOf(
+            "org_9f3a12b4c5d6e7f8",
+            "org_123456789012abcd", // 12 consecutive digits (Aadhaar-like)
+            "org_9876543210abcdef", // 10 digits starting with 9 (Indian mobile-like)
+            "org-abcde1234f-01",    // PAN-like segment between hyphens
+            "org_123456789012_abcde1234f_9876543210_long_school_id_2026"
+        )
+        val code = "K7M2P9QX"
+
+        trickyOrgIds.forEach { orgId ->
+            val expectedToken = ParentLinkCodeEngine.buildLinkToken(orgId, code)
+            listOf(true, false).forEach { isHindi ->
+                val msg = ParentLinkCodeEngine.buildShareMessage(
+                    schoolDisplayName = "Sunrise Public School",
+                    childName = if (isHindi) "आर्यन शर्मा" else "Aarav Sharma",
+                    classSection = "5th-A",
+                    code = code,
+                    expiryDisplayDate = "14 Dec 2026",
+                    isHindi = isHindi,
+                    orgId = orgId
+                )
+                assertTrue(
+                    "Token $expectedToken must appear intact on its own line (isHindi=$isHindi)",
+                    msg.lines().any { it == expectedToken }
+                )
+                assertTrue(
+                    "Copy-full-code note must be present (isHindi=$isHindi)",
+                    msg.contains("पूरा कोड कॉपी करें / Copy the full code")
+                )
+                assertFalse(
+                    "Sanitizer must not false-flag valid link token $expectedToken as sensitive doc",
+                    WhatsAppPrivacySanitizer.containsSensitiveDocumentNumber(msg)
+                )
+                assertEquals(
+                    "Re-sanitizing share message must be an identity no-op for $expectedToken",
+                    msg,
+                    WhatsAppPrivacySanitizer.sanitizeOutgoingText(msg)
+                )
+                assertTrue(
+                    "Log masking must keep token $expectedToken intact",
+                    WhatsAppPrivacySanitizer.maskSensitiveForLog(msg).contains(expectedToken)
+                )
+                val waUrl = WhatsAppPhoneNormalizer.buildWaMeUrl("919876543210", msg)
+                assertTrue(
+                    "wa.me URL must preserve unescaped token $expectedToken",
+                    waUrl.contains(expectedToken)
+                )
+            }
+        }
+
+        // Real Aadhaar/PAN in the same message must STILL be redacted while token stays intact
+        val mixedMessage = "Link Code:\norg_123456789012abcd~K7M2P9QX\nAadhaar 1234 5678 9012 PAN ABCDE1234F"
+        assertTrue(WhatsAppPrivacySanitizer.containsSensitiveDocumentNumber(mixedMessage))
+        val cleaned = WhatsAppPrivacySanitizer.sanitizeOutgoingText(mixedMessage)
+        assertTrue(cleaned.contains("org_123456789012abcd~K7M2P9QX"))
+        assertFalse(cleaned.contains("1234 5678 9012"))
+        assertFalse(cleaned.contains("ABCDE1234F"))
+
+        // Pure numeric Aadhaar disguised with ~CODE must NOT bypass Aadhaar redaction
+        val spoofed = "123456789012~K7M2P9QX"
+        assertTrue(WhatsAppPrivacySanitizer.containsSensitiveDocumentNumber(spoofed))
+        assertFalse(WhatsAppPrivacySanitizer.sanitizeOutgoingText(spoofed).contains("123456789012"))
     }
 
     @Test

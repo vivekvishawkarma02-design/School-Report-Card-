@@ -24,6 +24,14 @@ data class ParentLinkCodeRecord(
     fun isUsable(nowMs: Long): Boolean =
         !revoked && usesLeft > 0 && expiresAtMs > nowMs
 
+    /** Full shareable link token `<orgId>~<CODE>` required by the Parent app to resolve `orgId`. */
+    val linkToken: String
+        get() = if (ParentLinkCodeEngine.isValidOrgId(orgId) && ParentLinkCodeEngine.isValidCodeFormat(code)) {
+            ParentLinkCodeEngine.buildLinkToken(orgId = orgId, code = code)
+        } else {
+            code.trim().uppercase(Locale.US)
+        }
+
     fun toFirestoreMap(): Map<String, Any> = linkedMapOf(
         "code" to code.trim().uppercase(Locale.US),
         "orgId" to orgId.trim(),
@@ -84,13 +92,28 @@ enum class GuardianAddValidation {
     INVALID_UID
 }
 
+data class ParsedParentLinkToken(
+    val orgId: String?,
+    val code: String
+) {
+    /** True when both organisation ID and short code are present (redeemable by the Parent app). */
+    val isFullToken: Boolean get() = !orgId.isNullOrBlank()
+}
+
 object ParentLinkCodeEngine {
     /** Ambiguity-free uppercase Crockford-style alphabet (excludes 0, O, 1, I). */
     const val CODE_ALPHABET: String = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
     const val CODE_LENGTH: Int = 8
+    const val LINK_TOKEN_SEPARATOR: Char = '~'
     const val LINK_CODE_TTL_DAYS: Int = 7
     const val LINK_CODE_TTL_MS: Long = LINK_CODE_TTL_DAYS.toLong() * 86_400_000L
     const val MAX_USES_PER_CODE: Int = 4
+
+    /** Mirrors `isValidId(id)` in `firestore.rules`: 1..128 chars of `[A-Za-z0-9_-]`. */
+    private val ORG_ID_REGEX = Regex("^[A-Za-z0-9_\\-]{1,128}$")
+
+    /** Zero-width, soft-hyphen, BOM, and directional formatting characters often inserted by messaging apps. */
+    private val INVISIBLE_CHARS_REGEX = Regex("[\\u200B-\\u200F\\u202A-\\u202E\\u2060\\u2066-\\u2069\\uFEFF\\u00AD]")
 
     private val secureRandom = SecureRandom()
 
@@ -106,6 +129,65 @@ object ParentLinkCodeEngine {
     fun isValidCodeFormat(raw: String?): Boolean {
         val clean = raw?.trim()?.uppercase(Locale.US).orEmpty()
         return clean.length in 6..8 && clean.all { it in CODE_ALPHABET }
+    }
+
+    fun isValidOrgId(raw: String?): Boolean {
+        val clean = raw?.trim().orEmpty()
+        return ORG_ID_REGEX.matches(clean)
+    }
+
+    /**
+     * Builds the canonical shareable link token `<orgId>~<CODE>` (preserving case-sensitive `orgId`
+     * and normalizing `CODE` to uppercase Crockford).
+     */
+    fun buildLinkToken(orgId: String, code: String): String {
+        val cleanOrg = orgId.trim()
+        val cleanCode = code.trim().uppercase(Locale.US)
+        require(isValidOrgId(cleanOrg)) { "Invalid orgId for Parent link token." }
+        require(isValidCodeFormat(cleanCode)) { "Invalid code for Parent link token." }
+        return "$cleanOrg$LINK_TOKEN_SEPARATOR$cleanCode"
+    }
+
+    /**
+     * Parses a pasted Parent link token (`<orgId>~<CODE>`) or legacy bare code (`<CODE>`).
+     *
+     * Tolerates leading/trailing whitespace, embedded spaces/newlines (e.g. wrapped copy from WhatsApp),
+     * lowercase code characters, and zero-width / bidi formatting characters. Preserves `orgId` casing
+     * (Firestore document IDs are case-sensitive) and normalizes `code` to uppercase Crockford.
+     *
+     * Returns `null` for malformed inputs (multiple separators, missing orgId/code, invalid orgId chars,
+     * invalid code length or non-Crockford characters such as `0`, `O`, `1`, `I`).
+     * For a valid legacy bare code with no `~`, returns `ParsedParentLinkToken(orgId = null, code = CODE)`.
+     */
+    fun parseLinkToken(text: String?): ParsedParentLinkToken? {
+        if (text.isNullOrBlank()) return null
+        val cleaned = buildString(text.length) {
+            val noInvisible = INVISIBLE_CHARS_REGEX.replace(text, "")
+            for (ch in noInvisible) {
+                if (!ch.isWhitespace() && ch != '\u00A0') {
+                    append(ch)
+                }
+            }
+        }
+        if (cleaned.isEmpty()) return null
+
+        val firstSep = cleaned.indexOf(LINK_TOKEN_SEPARATOR)
+        if (firstSep < 0) {
+            val upperCode = cleaned.uppercase(Locale.US)
+            return if (isValidCodeFormat(upperCode)) {
+                ParsedParentLinkToken(orgId = null, code = upperCode)
+            } else {
+                null
+            }
+        }
+
+        // Reject multiple '~' separators or empty side
+        if (cleaned.lastIndexOf(LINK_TOKEN_SEPARATOR) != firstSep) return null
+        val orgPart = cleaned.substring(0, firstSep)
+        val codePart = cleaned.substring(firstSep + 1).uppercase(Locale.US)
+        if (!isValidOrgId(orgPart) || !isValidCodeFormat(codePart)) return null
+
+        return ParsedParentLinkToken(orgId = orgPart, code = codePart)
     }
 
     fun createLinkCode(
@@ -153,7 +235,8 @@ object ParentLinkCodeEngine {
 
     /**
      * Builds a clean Hindi or English WhatsApp message for sharing a child's one-time Parent App
-     * link code. Scrubbed via [WhatsAppPrivacySanitizer] so document numbers never appear.
+     * link token (`<orgId>~<CODE>`). Places the full token on its own line so a parent can copy it
+     * with one long-press, and scrubs via [WhatsAppPrivacySanitizer] without mangling the token.
      */
     fun buildShareMessage(
         schoolDisplayName: String,
@@ -161,16 +244,29 @@ object ParentLinkCodeEngine {
         classSection: String,
         code: String,
         expiryDisplayDate: String,
-        isHindi: Boolean
+        isHindi: Boolean,
+        orgId: String = ""
     ): String {
+        val tokenLine = when {
+            isValidOrgId(orgId) && isValidCodeFormat(code) -> buildLinkToken(orgId = orgId, code = code)
+            parseLinkToken(code)?.isFullToken == true -> {
+                val parsed = parseLinkToken(code)!!
+                buildLinkToken(orgId = parsed.orgId!!, code = parsed.code)
+            }
+            else -> code.trim().uppercase(Locale.US)
+        }
         val raw = if (isHindi) {
             "नमस्ते,\n*$schoolDisplayName* के Parent App में *$childName* (कक्षा $classSection) को जोड़ने का कोड:\n\n" +
-                "कोड: *$code*\n" +
+                "कोड:\n" +
+                "$tokenLine\n" +
+                "पूरा कोड कॉपी करें / Copy the full code\n" +
                 "वैधता: $expiryDisplayDate तक\n\n" +
                 "कृपया Parent App खोलें और 'बच्चा जोड़ें' में यह कोड दर्ज करें। यह कोड किसी अनजान व्यक्ति से साझा न करें।"
         } else {
             "Hello,\nUse this code in the *$schoolDisplayName* Parent App to link *$childName* (Class $classSection):\n\n" +
-                "Link Code: *$code*\n" +
+                "Link Code:\n" +
+                "$tokenLine\n" +
+                "पूरा कोड कॉपी करें / Copy the full code\n" +
                 "Valid until: $expiryDisplayDate\n\n" +
                 "Open the Parent App and enter this code under 'Link Child'. Please keep this code private."
         }
