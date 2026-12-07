@@ -315,8 +315,7 @@ object SchoolPlanEngine {
         tcIssuedStudentIds: Set<String> = emptySet(),
         tcIssuedSessionAdmKeys: Set<String> = emptySet()
     ): Boolean {
-        if (!student.isActiveStatus) return false
-        if (currentSession.isNotBlank() && !student.session.equals(currentSession.trim(), ignoreCase = true)) {
+        if (!StudentLifecycle.isActiveInSession(student, currentSession, studentDocId = studentDocId.orEmpty())) {
             return false
         }
         if (studentDocId != null && studentDocId.isNotBlank() && studentDocId in tcIssuedStudentIds) {

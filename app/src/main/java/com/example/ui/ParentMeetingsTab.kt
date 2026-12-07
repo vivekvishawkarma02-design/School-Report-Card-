@@ -143,7 +143,7 @@ internal fun ParentMeetingsPtmTab(
         uiState.allStudents.filter { st ->
             st.schoolId == activeSchoolLongId &&
                 st.session == session &&
-                st.isActiveStatus &&
+                com.example.domain.StudentLifecycle.isActive(st) &&
                 (ptmClass == "ALL" || st.className.trim().equals(ptmClass, ignoreCase = true)) &&
                 (ptmClass == "ALL" || ptmSection == "ALL" || st.section.trim().ifBlank { "A" }.equals(ptmSection, ignoreCase = true))
         }.sortedWith(compareBy({ it.className }, { if (it.rollNo > 0) it.rollNo else Int.MAX_VALUE }, { it.name }))

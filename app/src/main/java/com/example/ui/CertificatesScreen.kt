@@ -77,6 +77,9 @@ import com.example.ui.designsystem.GlassBackdropCanvas
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
+import com.example.domain.FeeStructureConfig
+import com.example.domain.StudentLeavingEngine
+import com.example.domain.StudentLifecycle
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassIntensity
@@ -87,6 +90,7 @@ import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.KeyNumberSummaryCard
 import com.example.ui.designsystem.SectionHeader
 import com.example.ui.designsystem.StickyGlassActionBar
+import com.example.ui.designsystem.StudentNameWithStatus
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.calmEnterOnce
 
@@ -99,6 +103,9 @@ fun CertificatesScreen(
     initialTabIndex: Int? = null,
     onInitialStudentConsumed: () -> Unit = {},
     onOpenCertificatePdf: ((SchoolCertificateRecord) -> Unit)? = null,
+    onOpenFeeCollectionForStudent: (StudentEntity) -> Unit = {},
+    onOpenTransport: () -> Unit = {},
+    onOpenGatePickups: () -> Unit = {},
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
@@ -107,18 +114,30 @@ fun CertificatesScreen(
     val activeSchool = uiState.activeSchool
     val activeSchoolDocId = uiState.activeSchoolDocId
     val session = uiState.filter.session
+    val isOwner = uiState.isOwner
     val canEdit = OfficeOpsAccessEvaluator.canEditCertificates(uiState.accessProfile, activeSchoolDocId) ||
         uiState.canEditCertificates
+    val tcIndex = remember(uiState.schoolCertificates) {
+        StudentLifecycle.buildTcIssuedIndex(uiState.schoolCertificates)
+    }
 
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
     val radii = AppTheme.radii
     val glass = AppTheme.glass
 
-    val schoolStudents = remember(uiState.allStudents, activeSchool.id, session) {
+    val schoolStudents = remember(uiState.allStudents, activeSchool.id, session, tcIndex) {
         uiState.allStudents
             .filter { it.schoolId == activeSchool.id && it.session.equals(session, ignoreCase = true) }
-            .sortedWith(compareBy<StudentEntity>({ !it.isActiveStatus }, { it.className }, { it.section }, { it.rollNo }, { it.name }))
+            .sortedWith(
+                compareBy<StudentEntity>(
+                    { !StudentLifecycle.isActive(it, studentDocId = uiState.studentDocIdFor(it.id), tcIndex = tcIndex, schoolDocId = activeSchoolDocId) },
+                    { it.className },
+                    { it.section },
+                    { it.rollNo },
+                    { it.name }
+                )
+            )
     }
 
     var selectedTab by remember(canEdit, initialTabIndex) {
@@ -127,21 +146,46 @@ fun CertificatesScreen(
 
     var selectedStudent by remember { mutableStateOf<StudentEntity?>(null) }
     var studentSearchQuery by remember { mutableStateOf("") }
-    var selectedCertType by remember { mutableStateOf(CertificateType.TC) }
+    var selectedCertType by remember {
+        mutableStateOf(if (isOwner) CertificateType.TC else CertificateType.BONAFIDE)
+    }
     var issueDateIso by remember { mutableStateOf(LeaveSubDateUtils.todayIso()) }
     var reasonForLeaving by remember { mutableStateOf(CertificateEngine.DEFAULT_LEAVING_REASONS.first()) }
     var lastAttendanceDateIso by remember { mutableStateOf(LeaveSubDateUtils.todayIso()) }
     var conduct by remember { mutableStateOf("Good") }
     var promotionStatus by remember { mutableStateOf("Promoted to next class") }
-    var feeDuesStatus by remember { mutableStateOf("All school dues cleared") }
+    var feeDuesStatus by remember { mutableStateOf("") }
     var remarks by remember { mutableStateOf("") }
     var reissuingFromCert by remember { mutableStateOf<SchoolCertificateRecord?>(null) }
     var formError by remember { mutableStateOf<String?>(null) }
     var isIssuing by remember { mutableStateOf(false) }
 
-    var markLeftPromptTarget by remember { mutableStateOf<Pair<StudentEntity, SchoolCertificateRecord>?>(null) }
-    var markLeftDateIso by remember { mutableStateOf(LeaveSubDateUtils.todayIso()) }
-    var markLeftReason by remember { mutableStateOf("") }
+    // M7 dialog states: Dues warning -> Atomic Leave Confirm, Bonafide warning, and Post-TC-Cancel checklist
+    var pendingDuesWarningStudent by remember { mutableStateOf<Pair<StudentEntity, StudentLeavingEngine.StudentLeavingDuesSummary>?>(null) }
+    var pendingProceedWithDuesReason by remember { mutableStateOf("") }
+    var pendingLeaveConfirmStudent by remember { mutableStateOf<StudentEntity?>(null) }
+    var pendingBonafideWarning by remember { mutableStateOf<Pair<StudentEntity, StudentLeavingEngine.BonafideIssueWarning>?>(null) }
+    var completedTcCancelChecklist by remember { mutableStateOf<Pair<SchoolCertificateRecord, StudentLeavingEngine.TcCancelChecklist>?>(null) }
+
+    val selectedStudentDues = remember(
+        selectedStudent,
+        uiState.feeStructures,
+        uiState.studentFeeOverrides,
+        uiState.feeReceipts,
+        uiState.transportRoutes,
+        activeSchoolDocId,
+        session
+    ) {
+        val stu = selectedStudent ?: return@remember null
+        StudentLeavingEngine.summarizeAccountForLeaving(uiState.computeStudentFeeAccount(stu))
+    }
+
+    LaunchedEffect(selectedStudent?.id, selectedStudentDues?.computedTcDuesWording) {
+        if (selectedStudentDues != null) {
+            feeDuesStatus = selectedStudentDues.computedTcDuesWording
+            pendingProceedWithDuesReason = ""
+        }
+    }
 
     var registerSearch by remember { mutableStateOf("") }
     var registerTypeFilter by remember { mutableStateOf<CertificateType?>(null) }
@@ -402,9 +446,16 @@ fun CertificatesScreen(
                                     }
                                 }
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    AdaptiveTitleText(
-                                        text = stu.name,
-                                        style = MaterialTheme.typography.titleMedium
+                                    StudentNameWithStatus(
+                                        student = stu,
+                                        studentDocId = uiState.studentDocIdFor(stu.id),
+                                        certificates = uiState.schoolCertificates,
+                                        tcIndex = tcIndex,
+                                        schoolDocId = activeSchoolDocId,
+                                        isHindi = isHindi,
+                                        showBonafideChip = true,
+                                        sessionForBonafide = session,
+                                        nameStyle = MaterialTheme.typography.titleMedium
                                     )
                                     Text(
                                         text = "Adm: ${stu.admNo} • Class ${stu.className}-${stu.section} • Roll ${stu.rollNo}",
@@ -467,36 +518,21 @@ fun CertificatesScreen(
                                         contentPadding = PaddingValues(horizontal = spacing.md, vertical = spacing.md),
                                         modifier = Modifier.testTag("cert_pick_student_${stu.admNo}")
                                     ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween
-                                        ) {
-                                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                                AdaptiveTitleText(
-                                                    text = stu.name,
-                                                    style = MaterialTheme.typography.titleSmall
-                                                )
-                                                Text(
-                                                    text = "Adm ${stu.admNo} • ${stu.className}-${stu.section} • ${stu.fatherName.ifBlank { "—" }}",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = colors.textSecondary
-                                                )
-                                            }
-                                            if (!stu.isActiveStatus) {
-                                                Surface(
-                                                    color = colors.negativeAmountContainer,
-                                                    shape = RoundedCornerShape(radii.pill)
-                                                ) {
-                                                    Text(
-                                                        text = p10Label(isHindi, "छोड़ दिया", "Left"),
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = colors.negativeAmount,
-                                                        modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs)
-                                                    )
-                                                }
-                                            }
+                                        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            StudentNameWithStatus(
+                                                student = stu,
+                                                studentDocId = uiState.studentDocIdFor(stu.id),
+                                                certificates = uiState.schoolCertificates,
+                                                tcIndex = tcIndex,
+                                                schoolDocId = activeSchoolDocId,
+                                                isHindi = isHindi,
+                                                nameStyle = MaterialTheme.typography.titleSmall
+                                            )
+                                            Text(
+                                                text = "Adm ${stu.admNo} • ${stu.className}-${stu.section} • ${stu.fatherName.ifBlank { "—" }}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = colors.textSecondary
+                                            )
                                         }
                                     }
                                 }
@@ -550,12 +586,63 @@ fun CertificatesScreen(
                                     label = p10Label(isHindi, "पदोन्नति स्थिति (Promotion Status)", "Promotion Status"),
                                     singleLine = true
                                 )
-                                GlassTextField(
-                                    value = feeDuesStatus,
-                                    onValueChange = { feeDuesStatus = it },
-                                    label = p10Label(isHindi, "फीस बकाया स्थिति (Fee Dues Status)", "Fee Dues Status"),
-                                    singleLine = true
-                                )
+                                val computedDues = selectedStudentDues
+                                if (computedDues != null) {
+                                    val cs = MaterialTheme.colorScheme
+                                    Surface(
+                                        color = if (computedDues.isCleared) cs.secondaryContainer else cs.errorContainer,
+                                        contentColor = if (computedDues.isCleared) cs.onSecondaryContainer else cs.onErrorContainer,
+                                        shape = RoundedCornerShape(radii.md),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("cert_computed_dues_card")
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(spacing.md),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(
+                                                text = if (computedDues.isCleared) {
+                                                    p10Label(isHindi, "शुल्क बकाया जाँच: सभी शुल्क जमा (₹0)", "Fee Dues Check: All school dues cleared (₹0)")
+                                                } else {
+                                                    p10Label(
+                                                        isHindi,
+                                                        "शुल्क बकाया जाँच: ₹${computedDues.totalRemainingDueRs} बकाया है",
+                                                        "Fee Dues Check: ₹${computedDues.totalRemainingDueRs} pending"
+                                                    )
+                                                },
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Text(
+                                                text = p10Label(
+                                                    isHindi,
+                                                    "TC पर दर्ज स्थिति: \"${StudentLeavingEngine.resolveTcDuesWording(computedDues, feeDuesStatus)}\"",
+                                                    "TC wording (auto-computed): \"${StudentLeavingEngine.resolveTcDuesWording(computedDues, feeDuesStatus)}\""
+                                                ),
+                                                style = MaterialTheme.typography.bodySmall
+                                            )
+                                        }
+                                    }
+                                }
+                                if (!isOwner) {
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.errorContainer,
+                                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                        shape = RoundedCornerShape(radii.md),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            text = p10Label(
+                                                isHindi,
+                                                "केवल संस्था के मालिक (Owner) ही TC जारी या रद्द कर सकते हैं। आप Bonafide या Character प्रमाण पत्र जारी कर सकते हैं।",
+                                                "Only the Organisation Owner can issue or cancel a Transfer Certificate (TC). You can still issue Bonafide or Character certificates."
+                                            ),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            modifier = Modifier.padding(spacing.md)
+                                        )
+                                    }
+                                }
                             }
 
                             if (selectedCertType == CertificateType.TC || selectedCertType == CertificateType.CHARACTER) {
@@ -633,52 +720,87 @@ fun CertificatesScreen(
                         GlassButton(
                             text = if (isIssuing) {
                                 p10Label(isHindi, "जारी हो रहा है...", "Issuing...")
+                            } else if (selectedCertType == CertificateType.TC) {
+                                p10Label(isHindi, "TC जारी करें और Left करें (PDF)", "Issue TC & Mark Left (PDF)")
                             } else {
                                 p10Label(isHindi, "जारी करें और A4 PDF बनाएँ", "Issue & Generate A4 PDF")
                             },
                             leadingIcon = Icons.Default.PictureAsPdf,
-                            enabled = !isIssuing,
+                            enabled = !isIssuing && (selectedCertType != CertificateType.TC || isOwner),
                             onClick = {
                                 val stu = selectedStudent ?: return@GlassButton
-                                if (selectedCertType == CertificateType.TC && reasonForLeaving.trim().isEmpty()) {
-                                    formError = p10Label(isHindi, "कृपया विद्यालय छोड़ने का कारण लिखें।", "Please enter reason for leaving.")
-                                    return@GlassButton
-                                }
-                                isIssuing = true
+                                val vm = viewModel ?: return@GlassButton
                                 formError = null
-                                val vm = viewModel
-                                if (vm == null) {
-                                    isIssuing = false
-                                    return@GlassButton
-                                }
-                                vm.issueSchoolCertificate(
-                                    student = stu,
-                                    certificateType = selectedCertType,
-                                    issueDateIso = issueDateIso,
-                                    reasonForLeaving = reasonForLeaving,
-                                    lastAttendanceDateIso = lastAttendanceDateIso,
-                                    conduct = conduct,
-                                    promotionStatus = promotionStatus,
-                                    feeDuesStatus = feeDuesStatus,
-                                    remarks = remarks,
-                                    reissuedFromCert = reissuingFromCert
-                                ) { ok, err, savedCert ->
-                                    isIssuing = false
-                                    if (ok && savedCert != null) {
-                                        reissuingFromCert = null
-                                        if (onOpenCertificatePdf != null) {
-                                            onOpenCertificatePdf(savedCert)
-                                        } else {
-                                            vm.generateCertificateA4Pdf(savedCert)
-                                        }
-                                        if (savedCert.certificateType == CertificateType.TC && stu.isActiveStatus) {
-                                            markLeftDateIso = savedCert.issueDateIso.ifBlank { LeaveSubDateUtils.todayIso() }
-                                            markLeftReason = savedCert.reasonForLeaving.ifBlank { "TC ${savedCert.certificateNumber} issued" }
-                                            markLeftPromptTarget = stu to savedCert
-                                        }
-                                        selectedTab = 1
+
+                                if (selectedCertType == CertificateType.TC) {
+                                    if (!isOwner) {
+                                        formError = p10Label(isHindi, "केवल Owner ही TC जारी कर सकते हैं।", "Only the Organisation Owner can issue a TC.")
+                                        return@GlassButton
+                                    }
+                                    if (reasonForLeaving.trim().length < 3) {
+                                        formError = p10Label(isHindi, "कृपया विद्यालय छोड़ने का कारण लिखें।", "Please enter reason for leaving (min 3 characters).")
+                                        return@GlassButton
+                                    }
+                                    val dues = selectedStudentDues ?: vm.computeStudentLeavingDues(stu)
+                                    if (!dues.isCleared) {
+                                        pendingDuesWarningStudent = stu to dues
                                     } else {
-                                        formError = err
+                                        pendingProceedWithDuesReason = ""
+                                        feeDuesStatus = dues.computedTcDuesWording
+                                        pendingLeaveConfirmStudent = stu
+                                    }
+                                } else if (selectedCertType == CertificateType.BONAFIDE) {
+                                    val warning = vm.evaluateBonafideWarningsForStudent(stu)
+                                    if (warning.hasAnyWarning) {
+                                        pendingBonafideWarning = stu to warning
+                                    } else {
+                                        isIssuing = true
+                                        vm.issueSchoolCertificate(
+                                            student = stu,
+                                            certificateType = selectedCertType,
+                                            issueDateIso = issueDateIso,
+                                            reasonForLeaving = "",
+                                            lastAttendanceDateIso = lastAttendanceDateIso,
+                                            conduct = conduct,
+                                            promotionStatus = promotionStatus,
+                                            feeDuesStatus = "",
+                                            remarks = remarks,
+                                            reissuedFromCert = reissuingFromCert
+                                        ) { ok, err, savedCert ->
+                                            isIssuing = false
+                                            if (ok && savedCert != null) {
+                                                reissuingFromCert = null
+                                                if (onOpenCertificatePdf != null) onOpenCertificatePdf(savedCert)
+                                                else vm.generateCertificateA4Pdf(savedCert)
+                                                selectedTab = 1
+                                            } else {
+                                                formError = err
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    isIssuing = true
+                                    vm.issueSchoolCertificate(
+                                        student = stu,
+                                        certificateType = selectedCertType,
+                                        issueDateIso = issueDateIso,
+                                        reasonForLeaving = "",
+                                        lastAttendanceDateIso = lastAttendanceDateIso,
+                                        conduct = conduct,
+                                        promotionStatus = promotionStatus,
+                                        feeDuesStatus = "",
+                                        remarks = remarks,
+                                        reissuedFromCert = reissuingFromCert
+                                    ) { ok, err, savedCert ->
+                                        isIssuing = false
+                                        if (ok && savedCert != null) {
+                                            reissuingFromCert = null
+                                            if (onOpenCertificatePdf != null) onOpenCertificatePdf(savedCert)
+                                            else vm.generateCertificateA4Pdf(savedCert)
+                                            selectedTab = 1
+                                        } else {
+                                            formError = err
+                                        }
                                     }
                                 }
                             },
@@ -891,11 +1013,12 @@ fun CertificatesScreen(
                                 val livePhone = remember(cert.id, cert.studentId, entityLookup) {
                                     CertificateEngine.resolveLiveStudentPhonesForCertificate(cert, entityLookup).firstOrNull().orEmpty()
                                 }
+                                val canModifyThisCert = if (cert.certificateType == CertificateType.TC) isOwner else canEdit
                                 CertificateRegisterCard(
                                     cert = cert,
                                     liveStudentPhone = livePhone,
                                     isHindi = isHindi,
-                                    canEdit = canEdit,
+                                    canEdit = canModifyThisCert,
                                     deletedUserUids = uiState.deletedUserUids,
                                     onOpenPdf = {
                                         if (onOpenCertificatePdf != null) {
@@ -921,7 +1044,6 @@ fun CertificatesScreen(
                                         lastAttendanceDateIso = cert.lastAttendanceDateIso
                                         conduct = cert.conduct
                                         promotionStatus = cert.promotionStatus
-                                        feeDuesStatus = cert.feeDuesStatus
                                         remarks = cert.remarks
                                         reissuingFromCert = cert
                                         selectedTab = 0
@@ -937,28 +1059,54 @@ fun CertificatesScreen(
 
     if (cancelTargetCert != null) {
         val cert = cancelTargetCert!!
+        val isTc = cert.certificateType == CertificateType.TC
         GlassDialog(
             onDismissRequest = { cancelTargetCert = null },
             icon = Icons.Default.Cancel,
-            title = p10Label(isHindi, "प्रमाण पत्र रद्द करें?", "Cancel Certificate?"),
+            title = if (isTc) {
+                p10Label(isHindi, "TC रद्द करें और छात्र को पुनः सक्रिय करें?", "Cancel TC & Restore Student?")
+            } else {
+                p10Label(isHindi, "प्रमाण पत्र रद्द करें?", "Cancel Certificate?")
+            },
             subtitle = "${cert.certificateNumber} — ${cert.studentName} (${cert.certificateType.shortLabel})",
             confirmLabel = p10Label(isHindi, "रद्द करें", "Cancel Certificate"),
             isDestructiveConfirm = true,
             confirmTestTag = "cert_confirm_cancel_button",
             onConfirm = {
-                viewModel?.cancelSchoolCertificate(cert, cancelReasonText) { ok, err ->
-                    if (ok) cancelTargetCert = null else cancelError = err
+                if (isTc) {
+                    viewModel?.cancelTcAndRestoreStudent(cert, cancelReasonText) { ok, err, checklist ->
+                        if (ok) {
+                            cancelTargetCert = null
+                            if (checklist != null) {
+                                completedTcCancelChecklist = cert to checklist
+                            }
+                        } else {
+                            cancelError = err
+                        }
+                    }
+                } else {
+                    viewModel?.cancelSchoolCertificate(cert, cancelReasonText) { ok, err ->
+                        if (ok) cancelTargetCert = null else cancelError = err
+                    }
                 }
             },
             dismissLabel = p10Label(isHindi, "वापस", "Close"),
             onDismiss = { cancelTargetCert = null }
         ) {
             Text(
-                text = p10Label(
-                    isHindi,
-                    "प्रमाण पत्र हटाया नहीं जाएगा। यह रजिस्टर में 'रद्द (Cancelled)' दिखेगा और आप नया प्रमाण पत्र पुनः जारी कर सकेंगे।",
-                    "The certificate will remain in the register marked Cancelled, and you can then Re-issue a new one."
-                ),
+                text = if (isTc) {
+                    p10Label(
+                        isHindi,
+                        "TC हटाया नहीं जाएगा (सीरियल नंबर सुरक्षित रहेगा)। यह 'रद्द (Cancelled)' चिह्नित होगा और छात्र पुनः ACTIVE हो जाएंगे। परिवहन और पिकअप स्वतः बहाल नहीं होंगे।",
+                        "The TC will never be deleted (serial preserved). It will be marked Cancelled and the student restored to ACTIVE. Transport and pickup persons will NOT be silently restored."
+                    )
+                } else {
+                    p10Label(
+                        isHindi,
+                        "प्रमाण पत्र हटाया नहीं जाएगा। यह रजिस्टर में 'रद्द (Cancelled)' दिखेगा और आप नया प्रमाण पत्र पुनः जारी कर सकेंगे।",
+                        "The certificate will remain in the register marked Cancelled, and you can then Re-issue a new one."
+                    )
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary
             )
@@ -982,45 +1130,135 @@ fun CertificatesScreen(
         }
     }
 
-    if (markLeftPromptTarget != null) {
-        val (stu, cert) = markLeftPromptTarget!!
-        GlassDialog(
-            onDismissRequest = { markLeftPromptTarget = null },
-            icon = Icons.Default.WarningAmber,
-            title = p10Label(isHindi, "छात्र को 'विद्यालय छोड़ा (Left)' चिह्नित करें?", "Mark Student as Left School?"),
-            confirmLabel = p10Label(isHindi, "हाँ, Left मार्क करें", "Yes, Mark Left"),
-            confirmTestTag = "cert_mark_student_left_confirm",
-            onConfirm = {
-                viewModel?.markStudentLeftAfterTc(stu, markLeftDateIso, markLeftReason) { _, _ ->
-                    markLeftPromptTarget = null
+    if (pendingDuesWarningStudent != null) {
+        val (stu, dues) = pendingDuesWarningStudent!!
+        LeavingDuesWarningDialog(
+            student = stu,
+            duesSummary = dues,
+            isOwner = isOwner,
+            isHindi = isHindi,
+            onCollectNow = {
+                pendingDuesWarningStudent = null
+                onOpenFeeCollectionForStudent(stu)
+            },
+            onProceedAnyway = { overrideReason, customWording ->
+                pendingDuesWarningStudent = null
+                pendingProceedWithDuesReason = overrideReason
+                feeDuesStatus = StudentLeavingEngine.resolveTcDuesWording(dues, customWording)
+                pendingLeaveConfirmStudent = stu
+            },
+            onDismiss = { pendingDuesWarningStudent = null }
+        )
+    }
+
+    if (pendingLeaveConfirmStudent != null) {
+        val stu = pendingLeaveConfirmStudent!!
+        val stuDocId = uiState.studentDocIdFor(stu.id)
+        val dues = selectedStudentDues
+        val finalWording = if (dues != null) {
+            StudentLeavingEngine.resolveTcDuesWording(dues, feeDuesStatus)
+        } else {
+            StudentLeavingEngine.DUES_CLEARED_WORDING
+        }
+        val activePickupsCount = uiState.authorizedPickups.count {
+            it.schoolId == activeSchoolDocId && it.studentId == stuDocId && it.active
+        }
+        val openGatePassesCount = uiState.gatePasses.count {
+            it.schoolId == activeSchoolDocId && it.studentId == stuDocId && !it.isCancelled && it.dateIso >= issueDateIso
+        }
+        LeaveSchoolConfirmDialog(
+            student = stu,
+            issueTc = true,
+            initialDateIso = issueDateIso,
+            initialReason = reasonForLeaving,
+            tcDuesWording = finalWording,
+            activePickupsCount = activePickupsCount,
+            openGatePassesCount = openGatePassesCount,
+            isHindi = isHindi,
+            onConfirm = { confirmedDate, confirmedReason ->
+                pendingLeaveConfirmStudent = null
+                val vm = viewModel ?: return@LeaveSchoolConfirmDialog
+                isIssuing = true
+                vm.executeAtomicStudentLeave(
+                    student = stu,
+                    leftDateIso = confirmedDate,
+                    leftReason = confirmedReason,
+                    issueTc = true,
+                    lastAttendanceDateIso = lastAttendanceDateIso,
+                    conduct = conduct,
+                    promotionStatus = promotionStatus,
+                    remarks = remarks,
+                    duesSummary = dues,
+                    ownerSelectedTcDuesWording = finalWording,
+                    proceedWithDuesReason = pendingProceedWithDuesReason,
+                    reissuedFromCert = reissuingFromCert
+                ) { ok, err, execRes ->
+                    isIssuing = false
+                    if (ok) {
+                        reissuingFromCert = null
+                        pendingProceedWithDuesReason = ""
+                        val savedCert = execRes?.plan?.tcRecord
+                        if (savedCert != null) {
+                            if (onOpenCertificatePdf != null) onOpenCertificatePdf(savedCert)
+                            else vm.generateCertificateA4Pdf(savedCert)
+                        }
+                        selectedTab = 1
+                    } else {
+                        formError = err
+                    }
                 }
             },
-            dismissLabel = p10Label(isHindi, "अभी नहीं", "Not Now"),
-            dismissTestTag = "cert_mark_student_left_skip",
-            onDismiss = { markLeftPromptTarget = null }
-        ) {
-            Text(
-                text = p10Label(
-                    isHindi,
-                    "${stu.name} के लिए TC (${cert.certificateNumber}) जारी हो गया है। क्या आप Student Register में इन्हें 'Left' मार्क करना चाहते हैं?",
-                    "TC (${cert.certificateNumber}) has been issued for ${stu.name}. Would you like to mark them as 'Left' in the Student Register?"
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.textPrimary
-            )
-            GlassTextField(
-                value = markLeftDateIso,
-                onValueChange = { markLeftDateIso = it },
-                label = p10Label(isHindi, "छोड़ने की तिथि (YYYY-MM-DD)", "Left Date (YYYY-MM-DD)"),
-                singleLine = true
-            )
-            GlassTextField(
-                value = markLeftReason,
-                onValueChange = { markLeftReason = it },
-                label = p10Label(isHindi, "कारण", "Reason"),
-                singleLine = false
-            )
-        }
+            onDismiss = { pendingLeaveConfirmStudent = null }
+        )
+    }
+
+    if (pendingBonafideWarning != null) {
+        val (stu, warning) = pendingBonafideWarning!!
+        BonafideWarningConfirmDialog(
+            student = stu,
+            warning = warning,
+            isHindi = isHindi,
+            onConfirm = {
+                pendingBonafideWarning = null
+                val vm = viewModel ?: return@BonafideWarningConfirmDialog
+                isIssuing = true
+                vm.issueSchoolCertificate(
+                    student = stu,
+                    certificateType = CertificateType.BONAFIDE,
+                    issueDateIso = issueDateIso,
+                    reasonForLeaving = "",
+                    lastAttendanceDateIso = lastAttendanceDateIso,
+                    conduct = conduct,
+                    promotionStatus = promotionStatus,
+                    feeDuesStatus = "",
+                    remarks = remarks,
+                    reissuedFromCert = reissuingFromCert
+                ) { ok, err, savedCert ->
+                    isIssuing = false
+                    if (ok && savedCert != null) {
+                        reissuingFromCert = null
+                        if (onOpenCertificatePdf != null) onOpenCertificatePdf(savedCert)
+                        else vm.generateCertificateA4Pdf(savedCert)
+                        selectedTab = 1
+                    } else {
+                        formError = err
+                    }
+                }
+            },
+            onDismiss = { pendingBonafideWarning = null }
+        )
+    }
+
+    if (completedTcCancelChecklist != null) {
+        val (cert, checklist) = completedTcCancelChecklist!!
+        TcCancelChecklistDialog(
+            cert = cert,
+            checklist = checklist,
+            isHindi = isHindi,
+            onOpenTransport = onOpenTransport,
+            onOpenPickups = onOpenGatePickups,
+            onDismiss = { completedTcCancelChecklist = null }
+        )
     }
 }
 

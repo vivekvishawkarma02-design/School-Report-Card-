@@ -509,7 +509,7 @@ object HomeDailyWorkEngine {
 
         return students
             .asSequence()
-            .filter { it.isActiveStatus }
+            .filter { StudentLifecycle.isActive(it) }
             .mapNotNull { st ->
                 val docId = studentDocIdByLongId[st.id]?.takeIf { it.isNotBlank() } ?: "stu_${st.id}"
                 val resolved = entityLookup.resolveStudent(
@@ -574,7 +574,7 @@ object HomeDailyWorkEngine {
         limit: Int = 5
     ): List<HomeStudentSearchResult> {
         if (recentDocIds.isEmpty()) return emptyList()
-        val accessibleById = accessibleStudents.filter { it.isActiveStatus }.associateBy { it.id }
+        val accessibleById = accessibleStudents.filter { StudentLifecycle.isActive(it) }.associateBy { it.id }
         return recentDocIds.mapNotNull { docId ->
             val resolved = entityLookup.resolveStudent(studentIdOrKey = docId)
             val live = resolved.student ?: return@mapNotNull null
@@ -644,7 +644,7 @@ object HomeDailyWorkEngine {
     ): HomeDailyWorkSnapshot {
         val roleMode = resolveRoleMode(member, permissions)
         val activeSchoolName = activeSchool?.name ?: schoolNamesByDocId[activeSchoolDocId].orEmpty()
-        val activeStudents = sessionStudentsForActiveSchool.filter { it.isActiveStatus }
+        val activeStudents = sessionStudentsForActiveSchool.filter { StudentLifecycle.isActive(it) }
         val isEmptySchool = activeStudents.isEmpty()
 
         val savedStructure = feeStructures.firstOrNull {

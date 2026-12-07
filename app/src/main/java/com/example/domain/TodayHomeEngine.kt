@@ -246,7 +246,7 @@ object TodayHomeEngine {
         limit: Int = 8
     ): List<StudentEntity> {
         val trimmed = query.trim()
-        val activeStudents = students.filter { it.isActiveStatus }
+        val activeStudents = students.filter { StudentLifecycle.isActive(it) }
         if (trimmed.isEmpty()) return emptyList()
         val digitsOnly = trimmed.filter { it.isDigit() }
         val lower = trimmed.lowercase(Locale.US)
@@ -310,7 +310,7 @@ object TodayHomeEngine {
         val hasSchool = schools.any { it.active }
         val hasLogo = activeSchool != null && activeSchool.logoBase64.isNotBlank()
         val hasClasses = schoolClassesForActiveSchool.isNotEmpty()
-        val hasStudents = sessionStudentsForActiveSchool.any { it.isActiveStatus }
+        val hasStudents = sessionStudentsForActiveSchool.any { StudentLifecycle.isActive(it) }
 
         val savedStructure = feeStructures.firstOrNull {
             it.schoolId == activeSchoolDocId && it.session.equals(session, ignoreCase = true)
@@ -940,7 +940,7 @@ object TodayHomeEngine {
                 todayReceiptCount = todayFeeReceiptCount,
                 unsentDuesQueueCount = unsentQueue.size,
                 unsentDuesTotalRs = unsentQueue.sumOf { it.dueAmount },
-                totalActiveStudentsInSchool = sessionStudentsForActiveSchool.count { it.isActiveStatus }
+                totalActiveStudentsInSchool = sessionStudentsForActiveSchool.count { StudentLifecycle.isActive(it) }
             )
         } else {
             null

@@ -1,0 +1,419 @@
+package com.example.ui
+
+import androidx.lifecycle.viewModelScope
+import com.example.data.StudentEntity
+import com.example.data.cloud.LeaveSchoolExecutionResult
+import com.example.domain.FeeStructureConfig
+import com.example.domain.LeaveSubDateUtils
+import com.example.domain.SchoolCertificateRecord
+import com.example.domain.StudentLeavingEngine
+import com.example.domain.StudentLifecycle
+import com.example.util.friendlyFirestoreErrorMessage
+import kotlinx.coroutines.launch
+
+/**
+ * ViewModel extensions for the M7 unified student leaving lifecycle:
+ * - Computing student dues for TC warning via the single [com.example.domain.FeeCollectionEngine]
+ * - Evaluating Bonafide duplicate / after-TC warnings (Bonafide never removes student)
+ * - Executing ONE atomic "Leave School" batch (TC + Left, or Left without TC)
+ * - Executing Owner-only TC Cancel + Student Restoration (with post-cancel checklist)
+ * - Executing Owner-only Re-admission with N7 plan child-limit enforcement
+ */
+
+fun SchoolViewModel.computeStudentLeavingDues(
+    student: StudentEntity
+): StudentLeavingEngine.StudentLeavingDuesSummary {
+    val account = uiState.value.computeStudentFeeAccount(student)
+    return StudentLeavingEngine.summarizeAccountForLeaving(account)
+}
+
+fun SchoolViewModel.evaluateBonafideWarningsForStudent(
+    student: StudentEntity
+): StudentLeavingEngine.BonafideIssueWarning {
+    val state = uiState.value
+    val schoolDocId = activeSchoolRecord(student.schoolId)?.docId ?: state.activeSchoolDocId
+    val studentDocId = state.studentDocIdFor(student.id).ifBlank { student.id.toString() }
+    val session = student.session.ifBlank { state.filter.session }
+    return StudentLeavingEngine.evaluateBonafideWarnings(
+        student = student,
+        session = session,
+        studentDocId = studentDocId,
+        schoolDocId = schoolDocId,
+        certificates = state.schoolCertificates
+    )
+}
+
+/**
+ * Executes the ONE atomic "Leave School" step (with or without TC).
+ * Shows [com.example.ui.designsystem.LogoLoadingCard] via [SchoolViewModel.feedbackController]
+ * while the batch commits, emits all success/error banners via [feedbackController],
+ * and fires post-commit hooks without ever rolling back a committed leave.
+ */
+fun SchoolViewModel.executeAtomicStudentLeave(
+    student: StudentEntity,
+    leftDateIso: String,
+    leftReason: String,
+    issueTc: Boolean,
+    lastAttendanceDateIso: String = leftDateIso,
+    conduct: String = "Good",
+    promotionStatus: String = "",
+    remarks: String = "",
+    duesSummary: StudentLeavingEngine.StudentLeavingDuesSummary? = null,
+    ownerSelectedTcDuesWording: String = "",
+    proceedWithDuesReason: String = "",
+    reissuedFromCert: SchoolCertificateRecord? = null,
+    onResult: (Boolean, String?, LeaveSchoolExecutionResult?) -> Unit = { _, _, _ -> }
+) {
+    val state = uiState.value
+    val isHi = state.phase10HindiLabels
+    val rec = activeSchoolRecord(student.schoolId) ?: activeSchoolRecord() ?: run {
+        val msg = if (isHi) "स्कूल रिकॉर्ड नहीं मिला।" else "School not found."
+        feedbackController.showError(msg)
+        onResult(false, msg, null)
+        return
+    }
+    if (!state.isOwner) {
+        val msg = if (isHi) {
+            "केवल संस्था के मालिक (Owner) ही TC जारी कर सकते हैं या छात्र को 'छोड़ा (Left)' कर सकते हैं।"
+        } else {
+            "Only the Organisation Owner can issue a TC or mark a student as Left."
+        }
+        feedbackController.showError(msg)
+        onResult(false, msg, null)
+        return
+    }
+    val studentDocId = state.studentDocIdFor(student.id)
+    if (studentDocId.isBlank()) {
+        val msg = if (isHi) "छात्र का रिकॉर्ड अभी सिंक नहीं हुआ है।" else "Student record not synced yet."
+        feedbackController.showError(msg)
+        onResult(false, msg, null)
+        return
+    }
+
+    val session = student.session.ifBlank { state.filter.session }
+    val nodeCode = state.deviceNodeCode.ifBlank { offlinePrefs.getOrCreateDeviceNodeCode(currentUserId) }
+    val actorName = state.currentMember?.name?.ifBlank { state.currentMember.email } ?: "Owner"
+    val feeStructure = state.feeStructureForSchool(rec.docId, session)
+    val monthOrder = feeStructure.monthOrder.ifEmpty { StudentLeavingEngine.DEFAULT_MONTH_ORDER }
+
+    viewModelScope.launch {
+        feedbackController.showLoading(
+            if (isHi) {
+                if (issueTc) "TC जारी हो रहा है और छात्र रिकॉर्ड अपडेट हो रहा है..." else "छात्र को विद्यालय छोड़ने की प्रक्रिया पूरी हो रही है..."
+            } else {
+                if (issueTc) "Issuing TC and updating student records..." else "Updating student leaving records..."
+            }
+        )
+        try {
+            // Ensure linked pickup persons and gate passes are available even if Gate tab wasn't opened
+            val (pickups, gatePasses) = if (ModuleKey.GATE_VISITOR in _loadedModules.value) {
+                state.authorizedPickups to state.gatePasses
+            } else {
+                studentLeavingRepo.fetchStudentLinkedGateRecords(
+                    orgId = orgId,
+                    schoolDocId = rec.docId,
+                    studentDocId = studentDocId
+                )
+            }
+
+            val effectiveDues = duesSummary ?: if (issueTc) computeStudentLeavingDues(student) else null
+
+            val planResult = StudentLeavingEngine.planLeaveSchool(
+                StudentLeavingEngine.LeaveSchoolRequest(
+                    orgId = orgId,
+                    schoolDocId = rec.docId,
+                    studentDocId = studentDocId,
+                    student = student,
+                    session = session,
+                    leftDateIso = leftDateIso.trim().ifBlank { LeaveSubDateUtils.todayIso() },
+                    leftReason = leftReason,
+                    issueTc = issueTc,
+                    lastAttendanceDateIso = lastAttendanceDateIso.trim().ifBlank { leftDateIso.trim() },
+                    conduct = conduct,
+                    promotionStatus = promotionStatus,
+                    remarks = remarks,
+                    duesSummary = effectiveDues,
+                    ownerSelectedTcDuesWording = ownerSelectedTcDuesWording,
+                    proceedWithDuesReason = proceedWithDuesReason,
+                    reissuedFromCert = reissuedFromCert,
+                    deviceNodeCode = nodeCode,
+                    existingCertificates = state.schoolCertificates,
+                    studentPickups = pickups,
+                    studentGatePasses = gatePasses,
+                    monthOrder = monthOrder,
+                    actorUid = currentUserId,
+                    actorName = actorName,
+                    isOwner = state.isOwner
+                )
+            )
+
+            when (planResult) {
+                is StudentLeavingEngine.LeaveSchoolPlanResult.Rejected -> {
+                    val msg = if (isHi) planResult.messageHi else planResult.messageEn
+                    feedbackController.showError(msg)
+                    onResult(false, msg, null)
+                }
+
+                is StudentLeavingEngine.LeaveSchoolPlanResult.AlreadyCompleted -> {
+                    val tcTag = planResult.existingTcNumber.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
+                    val msg = if (isHi) {
+                        "${student.name} पहले ही विद्यालय छोड़ चुके हैं$tcTag।"
+                    } else {
+                        "${student.name} is already marked Left$tcTag."
+                    }
+                    feedbackController.showInfo(msg)
+                    onResult(true, null, null)
+                }
+
+                is StudentLeavingEngine.LeaveSchoolPlanResult.Ready -> {
+                    val execRes = studentLeavingRepo.executeLeaveSchoolPlan(planResult.plan)
+                    execRes.onSuccess { result ->
+                        val tcNo = result.plan.tcRecord?.certificateNumber.orEmpty()
+                        val successMsg = if (tcNo.isNotBlank()) {
+                            if (isHi) {
+                                "TC $tcNo जारी हुआ और ${student.name} को 'छोड़ा (Left)' किया गया।"
+                            } else {
+                                "Issued TC $tcNo and marked ${student.name} as Left."
+                            }
+                        } else {
+                            if (isHi) {
+                                "${student.name} को 'छोड़ा (Left)' चिह्नित किया गया।"
+                            } else {
+                                "Marked ${student.name} as Left School."
+                            }
+                        }
+                        feedbackController.showSuccess(successMsg)
+                        if (result.failedHooks.isNotEmpty()) {
+                            val hookNames = result.failedHooks.joinToString(", ") { it.hookName }
+                            feedbackController.showInfo(
+                                if (isHi) {
+                                    "छात्र छोड़ने की प्रक्रिया पूरी हुई, पर कुछ सहायक कार्य अधूरे रहे: $hookNames"
+                                } else {
+                                    "Leave saved; follow-up hook warning: $hookNames"
+                                }
+                            )
+                        }
+                        onResult(true, null, result)
+                    }.onFailure { err ->
+                        val msg = friendlyFirestoreErrorMessage(
+                            err,
+                            if (isHi) "प्रक्रिया पूरी नहीं हो सकी। कोई बदलाव नहीं किया गया।"
+                            else "Could not complete leave action. No changes were written."
+                        )
+                        feedbackController.showError(msg)
+                        onResult(false, msg, null)
+                    }
+                }
+            }
+        } finally {
+            feedbackController.hideLoading()
+        }
+    }
+}
+
+/**
+ * Owner-only atomic TC cancellation: marks TC CANCELLED (never deleted, serial preserved),
+ * restores student to ACTIVE (without silently restoring transport or pickups),
+ * writes audit log, and returns [StudentLeavingEngine.TcCancelChecklist].
+ */
+fun SchoolViewModel.cancelTcAndRestoreStudent(
+    cert: SchoolCertificateRecord,
+    cancelReason: String,
+    onResult: (Boolean, String?, StudentLeavingEngine.TcCancelChecklist?) -> Unit = { _, _, _ -> }
+) {
+    val state = uiState.value
+    val isHi = state.phase10HindiLabels
+    if (!state.isOwner) {
+        val msg = if (isHi) {
+            "केवल संस्था के मालिक (Owner) ही TC रद्द कर सकते हैं।"
+        } else {
+            "Only the Organisation Owner can cancel a Transfer Certificate."
+        }
+        feedbackController.showError(msg)
+        onResult(false, msg, null)
+        return
+    }
+    val student = state.allStudents.firstOrNull { st ->
+        state.studentDocIdFor(st.id) == cert.studentId ||
+            (st.admNo.equals(cert.studentAdmNo, ignoreCase = true) &&
+                activeSchoolRecord(st.schoolId)?.docId == cert.schoolId)
+    }
+    val studentDocId = student?.let { state.studentDocIdFor(it.id) }.orEmpty().ifBlank { cert.studentId }
+    val actorName = state.currentMember?.name?.ifBlank { state.currentMember.email } ?: "Owner"
+
+    viewModelScope.launch {
+        feedbackController.showLoading(
+            if (isHi) "TC रद्द हो रहा है और छात्र को पुनः सक्रिय किया जा रहा है..."
+            else "Cancelling TC and restoring student..."
+        )
+        try {
+            val closedPickups = if (ModuleKey.GATE_VISITOR in _loadedModules.value) {
+                state.authorizedPickups.filter {
+                    it.schoolId == cert.schoolId && it.studentId == studentDocId && !it.active
+                }
+            } else {
+                studentLeavingRepo.fetchStudentLinkedGateRecords(orgId, cert.schoolId, studentDocId)
+                    .first.filter { !it.active }
+            }
+
+            val planRes = StudentLeavingEngine.planCancelTc(
+                orgId = orgId,
+                cert = cert,
+                student = student,
+                studentDocId = studentDocId,
+                closedPickupsForStudent = closedPickups,
+                cancelReason = cancelReason,
+                actorUid = currentUserId,
+                actorName = actorName,
+                isOwner = state.isOwner
+            )
+
+            when (planRes) {
+                is StudentLeavingEngine.TcCancelPlanResult.Rejected -> {
+                    val msg = if (isHi) planRes.messageHi else planRes.messageEn
+                    feedbackController.showError(msg)
+                    onResult(false, msg, null)
+                }
+
+                is StudentLeavingEngine.TcCancelPlanResult.Ready -> {
+                    studentLeavingRepo.executeCancelTcPlan(planRes.plan)
+                        .onSuccess { committed ->
+                            val msg = if (isHi) {
+                                "TC ${cert.certificateNumber} रद्द हुआ और ${cert.studentName} पुनः सक्रिय (ACTIVE) हैं।"
+                            } else {
+                                "Cancelled TC ${cert.certificateNumber} and restored ${cert.studentName} to ACTIVE."
+                            }
+                            feedbackController.showSuccess(msg)
+                            onResult(true, null, committed.checklist)
+                        }
+                        .onFailure { err ->
+                            val msg = friendlyFirestoreErrorMessage(
+                                err,
+                                if (isHi) "TC रद्द नहीं हो सका।" else "Unable to cancel TC."
+                            )
+                            feedbackController.showError(msg)
+                            onResult(false, msg, null)
+                        }
+                }
+            }
+        } finally {
+            feedbackController.hideLoading()
+        }
+    }
+}
+
+/**
+ * Owner-only re-admission of a Left student into a chosen session/class/section.
+ * Checks N7 plan active-child limit BEFORE re-activating!
+ */
+fun SchoolViewModel.readmitLeftStudent(
+    student: StudentEntity,
+    targetSession: String,
+    targetClassName: String,
+    targetSection: String,
+    reason: String,
+    onPlanLimitBlocked: (String) -> Unit = {},
+    onResult: (Boolean, String?) -> Unit = { _, _ -> }
+) {
+    val state = uiState.value
+    val isHi = state.phase10HindiLabels
+    if (!state.isOwner) {
+        val msg = if (isHi) {
+            "केवल संस्था के मालिक (Owner) ही पुनः प्रवेश (Re-admission) कर सकते हैं।"
+        } else {
+            "Only the Organisation Owner can re-admit a Left student."
+        }
+        feedbackController.showError(msg)
+        onResult(false, msg)
+        return
+    }
+    val rec = activeSchoolRecord(student.schoolId) ?: activeSchoolRecord() ?: run {
+        val msg = if (isHi) "स्कूल रिकॉर्ड नहीं मिला।" else "School not found."
+        feedbackController.showError(msg)
+        onResult(false, msg)
+        return
+    }
+    val studentDocId = state.studentDocIdFor(student.id)
+    if (studentDocId.isBlank()) {
+        val msg = if (isHi) "छात्र का रिकॉर्ड सिंक नहीं हुआ है।" else "Student record not synced yet."
+        feedbackController.showError(msg)
+        onResult(false, msg)
+        return
+    }
+    val cleanSession = targetSession.trim().ifBlank { state.filter.session }
+    val clsDocId = rec.classes.firstOrNull {
+        it.name.equals(targetClassName.trim(), ignoreCase = true)
+    }?.id.orEmpty()
+    val actorName = state.currentMember?.name?.ifBlank { state.currentMember.email } ?: "Owner"
+
+    val currentActiveCount = StudentLifecycle.countActiveInSession(
+        students = state.allStudents,
+        currentSession = cleanSession,
+        studentDocIdByLongId = state.studentDocIdByLongId,
+        certificates = state.schoolCertificates,
+        schoolDocIdByLongId = state.schoolDocIdByLongId
+    )
+
+    val planRes = StudentLeavingEngine.planReadmitLeftStudent(
+        orgId = orgId,
+        schoolDocId = rec.docId,
+        studentDocId = studentDocId,
+        student = student,
+        targetSession = cleanSession,
+        targetClassName = targetClassName,
+        targetSection = targetSection,
+        targetClassDocId = clsDocId,
+        reason = reason,
+        actorUid = currentUserId,
+        actorName = actorName,
+        isOwner = state.isOwner,
+        effectivePlanStatus = state.orgPlanStatus,
+        currentActiveChildrenInSession = currentActiveCount
+    )
+
+    when (planRes) {
+        is StudentLeavingEngine.ReadmitPlanResult.PlanLimitBlocked -> {
+            val msg = if (isHi) planRes.messageHi else planRes.messageEn
+            feedbackController.showError(msg)
+            onPlanLimitBlocked(msg)
+            onResult(false, msg)
+        }
+
+        is StudentLeavingEngine.ReadmitPlanResult.Rejected -> {
+            val msg = if (isHi) planRes.messageHi else planRes.messageEn
+            feedbackController.showError(msg)
+            onResult(false, msg)
+        }
+
+        is StudentLeavingEngine.ReadmitPlanResult.Ready -> {
+            viewModelScope.launch {
+                feedbackController.showLoading(
+                    if (isHi) "${student.name} का पुनः प्रवेश हो रहा है..."
+                    else "Re-admitting ${student.name}..."
+                )
+                try {
+                    studentLeavingRepo.executeReadmitPlan(planRes.plan)
+                        .onSuccess {
+                            val msg = if (isHi) {
+                                "${student.name} का पुनः प्रवेश ($cleanSession • $targetClassName-$targetSection) पूरा हुआ।"
+                            } else {
+                                "Re-admitted ${student.name} to $cleanSession • $targetClassName-$targetSection."
+                            }
+                            feedbackController.showSuccess(msg)
+                            onResult(true, null)
+                        }
+                        .onFailure { err ->
+                            val msg = friendlyFirestoreErrorMessage(
+                                err,
+                                if (isHi) "पुनः प्रवेश पूरा नहीं हो सका।" else "Unable to re-admit student."
+                            )
+                            feedbackController.showError(msg)
+                            onResult(false, msg)
+                        }
+                } finally {
+                    feedbackController.hideLoading()
+                }
+            }
+        }
+    }
+}

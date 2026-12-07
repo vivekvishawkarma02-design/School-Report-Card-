@@ -173,18 +173,25 @@ data class StudentEntity(
     val transportOverrideRemark: String = "",
     val transportPriorMonthlyAmount: Int = 0, // previous rate for months before transportFeeEffectiveFromMonth
     val transportFeeEffectiveFromMonth: String = "", // month from which transportMonthlyAmount applies
-    val status: String = "ACTIVE", // "ACTIVE", "LEFT", or "ARCHIVED"
+    val status: String = com.example.domain.StudentLifecycle.STATUS_ACTIVE, // "ACTIVE", "LEFT", or "ARCHIVED"
     val leftDate: String = "",
-    val leftReason: String = ""
+    val leftReason: String = "",
+    // M7: Atomic leaving, TC linkage, resume marker, transport snapshot & append-only leaving audit history
+    val leftTcNumber: String = "",
+    val leftTcIssuedAtMs: Long = 0L,
+    val leftBy: String = "",
+    val leavingInProgress: Boolean = false,
+    val transportHistorySnapshot: String = "",
+    val leavingHistoryJson: String = ""
 ) {
     val isLeft: Boolean
-        get() = status.equals("LEFT", ignoreCase = true)
+        get() = com.example.domain.StudentLifecycle.isLeft(this)
 
     val isArchived: Boolean
-        get() = status.equals("ARCHIVED", ignoreCase = true)
+        get() = com.example.domain.StudentLifecycle.isArchived(this)
 
     val isActiveStatus: Boolean
-        get() = !isLeft && !isArchived
+        get() = com.example.domain.StudentLifecycle.isActive(this)
 }
 
 @Entity(

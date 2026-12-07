@@ -166,19 +166,22 @@ service cloud.firestore {
         ('studentRegister' in m.permissions && m.permissions.studentRegister == 'edit');
       let touchesArchive = ('status' in request.resource.data && request.resource.data.status == 'ARCHIVED') ||
         ('status' in resource.data && resource.data.status == 'ARCHIVED');
+      let touchesLeft = ('status' in request.resource.data && request.resource.data.status == 'LEFT') ||
+        ('status' in resource.data && resource.data.status == 'LEFT') ||
+        changed.hasAny(['leftDate', 'leftReason', 'leftTcNumber', 'leftTcIssuedAtMs', 'leftBy', 'leavingInProgress', 'transportHistorySnapshot', 'leavingHistoryJson']);
       return memberExists(orgId) && m.status == 'active' &&
         (isOwner || m.allSchools == true || schoolId in m.schools) && (
-        (canFullEdit && (!touchesArchive || isOwner) && changed.hasOnly([
+        (canFullEdit && (!touchesArchive || isOwner) && (!touchesLeft || isOwner) && changed.hasOnly([
           'classId', 'session', 'admNo', 'name', 'fatherName', 'motherName',
           'dob', 'mobile', 'secondMobile', 'address', 'photoBase64', 'className', 'section',
           'rollNo', 'admissionDate', 'previousSchool', 'siblingGroupId',
           'usesTransport', 'transportRouteId', 'transportRouteName', 'transportStopId', 'transportStopName',
           'transportTripType', 'transportMonthlyAmount', 'transportStartMonth', 'transportEndMonth',
           'transportFeeOverridden', 'transportOverrideRemark', 'transportPriorMonthlyAmount',
-          'transportFeeEffectiveFromMonth', 'status', 'leftDate', 'leftReason', 'sample', 'updatedAt'
+          'transportFeeEffectiveFromMonth', 'status', 'leftDate', 'leftReason',
+          'leftTcNumber', 'leftTcIssuedAtMs', 'leftBy', 'leavingInProgress',
+          'transportHistorySnapshot', 'leavingHistoryJson', 'sample', 'updatedAt'
         ])) ||
-        (!canFullEdit && 'certificates' in m.permissions && m.permissions.certificates == 'edit' &&
-          request.resource.data.status == 'LEFT' && changed.hasOnly(['status', 'leftDate', 'leftReason', 'updatedAt'])) ||
         (!canFullEdit && 'transport' in m.permissions && m.permissions.transport == 'edit' && changed.hasOnly([
           'usesTransport', 'transportRouteId', 'transportRouteName', 'transportStopId', 'transportStopName',
           'transportTripType', 'transportMonthlyAmount', 'transportStartMonth', 'transportEndMonth',
@@ -547,7 +550,9 @@ service cloud.firestore {
           'usesTransport', 'transportRouteId', 'transportRouteName', 'transportStopId', 'transportStopName',
           'transportTripType', 'transportMonthlyAmount', 'transportStartMonth', 'transportEndMonth',
           'transportFeeOverridden', 'transportOverrideRemark', 'transportPriorMonthlyAmount',
-          'transportFeeEffectiveFromMonth', 'status', 'leftDate', 'leftReason', 'sample', 'createdAt', 'updatedAt'
+          'transportFeeEffectiveFromMonth', 'status', 'leftDate', 'leftReason',
+          'leftTcNumber', 'leftTcIssuedAtMs', 'leftBy', 'leavingInProgress',
+          'transportHistorySnapshot', 'leavingHistoryJson', 'sample', 'createdAt', 'updatedAt'
         ]) &&
         data.schoolId == schoolId &&
         data.classId is string && data.classId.size() <= 128 &&
@@ -583,6 +588,12 @@ service cloud.firestore {
         (!('status' in data) || data.status in ['ACTIVE', 'LEFT', 'ARCHIVED']) &&
         (!('leftDate' in data) || (data.leftDate is string && data.leftDate.size() <= 40)) &&
         (!('leftReason' in data) || (data.leftReason is string && data.leftReason.size() <= 300)) &&
+        optStr(data, 'leftTcNumber', 60) &&
+        optInt(data, 'leftTcIssuedAtMs', 0, 999999999999999) &&
+        optStr(data, 'leftBy', 128) &&
+        optBool(data, 'leavingInProgress') &&
+        optStr(data, 'transportHistorySnapshot', 600) &&
+        optStr(data, 'leavingHistoryJson', 1800) &&
         data.sample is bool &&
         data.createdAt is timestamp && data.createdAt <= request.time &&
         data.updatedAt is timestamp && data.updatedAt <= request.time;
@@ -1485,25 +1496,27 @@ service cloud.firestore {
     }
 
     function isValidAuthorizedPickup(data) {
-      return hasKeysExact(data, [
+      return hasKeysOpt(data, [
           'schoolId', 'studentId', 'studentAdmNo', 'studentName', 'className', 'section',
           'personName', 'relation', 'mobile', 'photoBase64', 'updatedByUid', 'updatedByName', 'updatedAtMs', 'createdAt', 'updatedAt'
-        ]) &&
+        ], ['active', 'closedDateIso', 'closedReason']) &&
         isValidId(data.schoolId) && isValidId(data.studentId) && strM(data.studentAdmNo, 40) &&
         strR(data.studentName, 1, 120) && isClsSec(data, 16) &&
         strR(data.personName, 2, 120) && strR(data.relation, 1, 60) && strM(data.mobile, 24) &&
-        strM(data.photoBase64, 260000) && isUpdNameMs(data) && isValidTimestamp(data.createdAt);
+        strM(data.photoBase64, 260000) && optBool(data, 'active') &&
+        optStr(data, 'closedDateIso', 16) && optStr(data, 'closedReason', 200) &&
+        isUpdNameMs(data) && isValidTimestamp(data.createdAt);
     }
 
     function isValidGatePass(data) {
-      return hasKeysExact(data, [
+      return hasKeysOpt(data, [
           'passNumber', 'schoolId', 'session', 'dateIso', 'leaveTime',
           'studentId', 'studentAdmNo', 'studentName', 'className', 'section', 'rollNo',
           'reason', 'pickupPersonId', 'pickupPersonName', 'pickupRelation', 'pickupMobile',
           'isOneTimePickup', 'oneTimeNote', 'guardianPhoneConfirmed',
           'approvedByUid', 'approvedByName', 'markedHalfDayAttendance', 'attendanceNote',
           'createdByUid', 'createdByName', 'createdAtMs', 'createdAt', 'updatedAt'
-        ]) &&
+        ], ['status', 'cancelReason', 'cancelledAtMs', 'cancelledByUid', 'cancelledByName']) &&
         strR(data.passNumber, 4, 48) && isSchSes(data) &&
         isValidIsoDate(data.dateIso) && strR(data.leaveTime, 1, 24) &&
         isValidId(data.studentId) && strM(data.studentAdmNo, 40) && strR(data.studentName, 1, 120) &&
@@ -1514,6 +1527,9 @@ service cloud.firestore {
         (!data.isOneTimePickup || data.guardianPhoneConfirmed == true) &&
         strR(data.approvedByUid, 1, 128) && strR(data.approvedByName, 1, 120) &&
         data.markedHalfDayAttendance is bool && strM(data.attendanceNote, 240) &&
+        (!('status' in data) || data.status in ['ACTIVE', 'CANCELLED']) &&
+        optStr(data, 'cancelReason', 240) && optInt(data, 'cancelledAtMs', 0, 999999999999999) &&
+        optStr(data, 'cancelledByUid', 128) && optStr(data, 'cancelledByName', 120) &&
         isCreatedBySelf(data) && hasTs(data);
     }
 
@@ -2040,8 +2056,16 @@ service cloud.firestore {
 
       match /schoolCertificates/{certId} {
         allow get, list: if isSignedIn() && hasModuleView(orgId, 'certificates');
-        allow create: if okId(certId) && isValidSchoolCertificateCreate(incoming()) && canModSchoolWrite(orgId, 'certificates', incoming().schoolId);
-        allow update: if okId(certId) && canModSchoolWrite(orgId, 'certificates', existing().schoolId) && isValidIssuedCancel(incoming(), existing());
+        allow create: if okId(certId) && isValidSchoolCertificateCreate(incoming()) && (
+          incoming().certificateType == 'TC'
+            ? (isOrgOwner(orgId) && canAccessSchool(orgId, incoming().schoolId))
+            : canModSchoolWrite(orgId, 'certificates', incoming().schoolId)
+        );
+        allow update: if okId(certId) && isValidIssuedCancel(incoming(), existing()) && (
+          existing().certificateType == 'TC'
+            ? (isOrgOwner(orgId) && canAccessSchool(orgId, existing().schoolId))
+            : canModSchoolWrite(orgId, 'certificates', existing().schoolId)
+        );
         allow delete: if isOrgTeardown(orgId);
       }
 
@@ -2324,7 +2348,13 @@ service cloud.firestore {
       match /gatePasses/{passId} {
         allow get, list: if isSignedIn() && canReadGateForSchool(orgId, resource.data.schoolId);
         allow create: if okId(passId) && isValidGatePass(incoming()) && canWriteGateForSchool(orgId, incoming().schoolId);
-        allow update: if false;
+        allow update: if okId(passId) && isOrgOwner(orgId) && canAccessSchool(orgId, existing().schoolId) &&
+          (!('status' in existing()) || existing().status != 'CANCELLED') &&
+          incoming().status == 'CANCELLED' &&
+          incoming().cancelledByUid == request.auth.uid && strR(incoming().cancelledByName, 1, 120) &&
+          incoming().cancelledAtMs is int && incoming().cancelledAtMs > 0 && strR(incoming().cancelReason, 1, 240) &&
+          isValidTimestamp(incoming().updatedAt) &&
+          diffOnly(['status', 'cancelReason', 'cancelledAtMs', 'cancelledByUid', 'cancelledByName', 'updatedAt']);
         allow delete: if isOrgTeardown(orgId);
       }
 

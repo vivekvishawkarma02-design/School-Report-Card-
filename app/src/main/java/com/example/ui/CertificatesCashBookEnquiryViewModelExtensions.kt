@@ -64,8 +64,32 @@ fun SchoolViewModel.issueSchoolCertificate(
     feeDuesStatus: String,
     remarks: String,
     reissuedFromCert: SchoolCertificateRecord? = null,
+    proceedWithDuesReason: String = "",
     onResult: (Boolean, String?, SchoolCertificateRecord?) -> Unit = { _, _, _ -> }
 ) {
+    // M7: Issuing a TC MUST execute the ONE atomic "Leave School" step (Owner-only).
+    if (certificateType == CertificateType.TC) {
+        val computedDues = computeStudentLeavingDues(student)
+        executeAtomicStudentLeave(
+            student = student,
+            leftDateIso = issueDateIso.trim().ifBlank { LeaveSubDateUtils.todayIso() },
+            leftReason = reasonForLeaving.trim(),
+            issueTc = true,
+            lastAttendanceDateIso = lastAttendanceDateIso.trim().ifBlank { issueDateIso.trim() },
+            conduct = conduct,
+            promotionStatus = promotionStatus,
+            remarks = remarks,
+            duesSummary = computedDues,
+            ownerSelectedTcDuesWording = feeDuesStatus,
+            proceedWithDuesReason = proceedWithDuesReason,
+            reissuedFromCert = reissuedFromCert
+        ) { ok, err, execRes ->
+            onResult(ok, err, execRes?.plan?.tcRecord)
+        }
+        return
+    }
+
+    // Bonafide & Character certificates NEVER remove or mark a student as Left.
     val state = uiState.value
     val rec = activeSchoolRecord(student.schoolId) ?: activeSchoolRecord() ?: run {
         onResult(false, "School not found.", null)
@@ -88,6 +112,7 @@ fun SchoolViewModel.issueSchoolCertificate(
     )
     val docId = SchoolCertificateRecord.makeDocId(rec.docId, session, certNo)
     val nowMs = System.currentTimeMillis()
+    val cleanRemarks = com.example.domain.StudentLifecycle.scrubSensitiveIdNumbers(remarks).trim()
     val record = SchoolCertificateRecord(
         id = docId,
         schoolId = rec.docId,
@@ -108,12 +133,12 @@ fun SchoolViewModel.issueSchoolCertificate(
         rollNo = student.rollNo,
         admissionDate = student.admissionDate,
         address = student.address,
-        reasonForLeaving = reasonForLeaving.trim(),
+        reasonForLeaving = "",
         lastAttendanceDateIso = lastAttendanceDateIso.trim(),
         conduct = conduct.trim().ifBlank { "Good" },
         promotionStatus = promotionStatus.trim(),
         feeDuesStatus = feeDuesStatus.trim(),
-        remarks = remarks.trim(),
+        remarks = cleanRemarks,
         status = CertificateStatus.ISSUED,
         issuedByUid = currentUserId,
         issuedByName = actorName,
@@ -124,11 +149,13 @@ fun SchoolViewModel.issueSchoolCertificate(
     viewModelScope.launch {
         officeOpsRepo.issueCertificate(orgId, record)
             .onSuccess { saved ->
-                emitMessage("Issued ${certificateType.shortLabel} $certNo for ${student.name}")
+                feedbackController.showSuccess("Issued ${certificateType.shortLabel} $certNo for ${student.name}")
                 onResult(true, null, saved)
             }
             .onFailure { err ->
-                onResult(false, friendlyFirestoreErrorMessage(err, "Unable to issue certificate."), null)
+                val msg = friendlyFirestoreErrorMessage(err, "Unable to issue certificate.")
+                feedbackController.showError(msg)
+                onResult(false, msg, null)
             }
     }
 }
@@ -138,6 +165,13 @@ fun SchoolViewModel.cancelSchoolCertificate(
     cancelReason: String,
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
+    // M7: Cancelling a TC is Owner-only and atomically restores the student to ACTIVE.
+    if (cert.certificateType == CertificateType.TC) {
+        cancelTcAndRestoreStudent(cert, cancelReason) { ok, err, _ ->
+            onResult(ok, err)
+        }
+        return
+    }
     val state = uiState.value
     if (!OfficeOpsAccessEvaluator.canEditCertificates(state.accessProfile, cert.schoolId) && !state.canEditCertificates) {
         onResult(false, "You do not have permission to cancel certificates.")
@@ -152,11 +186,13 @@ fun SchoolViewModel.cancelSchoolCertificate(
     viewModelScope.launch {
         officeOpsRepo.cancelCertificate(orgId, cert.id, actorName, cancelReason.trim())
             .onSuccess {
-                emitMessage("Cancelled ${cert.certificateNumber}")
+                feedbackController.showSuccess("Cancelled ${cert.certificateNumber}")
                 onResult(true, null)
             }
             .onFailure { e ->
-                onResult(false, friendlyFirestoreErrorMessage(e, "Unable to cancel certificate."))
+                val msg = friendlyFirestoreErrorMessage(e, "Unable to cancel certificate.")
+                feedbackController.showError(msg)
+                onResult(false, msg)
             }
     }
 }
@@ -167,34 +203,13 @@ fun SchoolViewModel.markStudentLeftAfterTc(
     leftReason: String,
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
-    val state = uiState.value
-    val rec = activeSchoolRecord(student.schoolId) ?: run {
-        onResult(false, "School not found.")
-        return
-    }
-    val studentDocId = state.studentDocIdFor(student.id)
-    if (studentDocId.isBlank()) {
-        onResult(false, "Student record not synced yet.")
-        return
-    }
-    if (!state.canEditCertificates && !state.canEditStudentRegister) {
-        onResult(false, "You do not have permission to mark this student left.")
-        return
-    }
-    viewModelScope.launch {
-        academicRepo.markStudentLeftFromCertificate(
-            orgId = orgId,
-            schoolDocId = rec.docId,
-            studentDocId = studentDocId,
-            studentName = student.name,
-            leftDateIso = leftDateIso.trim().ifBlank { LeaveSubDateUtils.todayIso() },
-            leftReason = leftReason.trim().ifBlank { "Transfer Certificate issued" }
-        ).onSuccess {
-            emitMessage("Marked ${student.name} as Left School")
-            onResult(true, null)
-        }.onFailure { e ->
-            onResult(false, friendlyFirestoreErrorMessage(e, "Unable to mark student left."))
-        }
+    executeAtomicStudentLeave(
+        student = student,
+        leftDateIso = leftDateIso.trim().ifBlank { LeaveSubDateUtils.todayIso() },
+        leftReason = leftReason.trim().ifBlank { "Transfer Certificate issued" },
+        issueTc = false
+    ) { ok, err, _ ->
+        onResult(ok, err)
     }
 }
 

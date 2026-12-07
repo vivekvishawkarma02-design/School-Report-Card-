@@ -999,7 +999,7 @@ private fun ExamAdmitCardsTab(
     val schoolLongId = uiState.schoolRecordsByDocId[exam.schoolId]?.stableId ?: uiState.activeSchool.id
     val classStudents = remember(uiState.allStudents, schoolLongId, selectedClass) {
         uiState.allStudents
-            .filter { it.schoolId == schoolLongId && it.isActiveStatus && it.className.equals(selectedClass, ignoreCase = true) }
+            .filter { it.schoolId == schoolLongId && com.example.domain.StudentLifecycle.isActive(it) && it.className.equals(selectedClass, ignoreCase = true) }
             .map { st -> uiState.studentDocIdFor(st.id).ifBlank { st.admNo } to st }
     }
     val duesMap = remember(uiState.effectivePhase11FeeReceipts, uiState.effectivePhase11FeeStructures, uiState.effectivePhase11FeeOverrides, exam.schoolId, exam.session, classStudents) {

@@ -100,7 +100,7 @@ internal fun StudentRemarksMainTab(
             .filter {
                 it.schoolId == activeSchoolLongId &&
                     it.className.trim().equals(addClass, ignoreCase = true) &&
-                    it.isActiveStatus
+                    com.example.domain.StudentLifecycle.isActive(it)
             }
             .map { it.section.trim().uppercase(Locale.US).ifBlank { "A" } }
             .distinct()
@@ -124,7 +124,7 @@ internal fun StudentRemarksMainTab(
             .filter {
                 it.schoolId == activeSchoolLongId &&
                     it.session == session &&
-                    it.isActiveStatus &&
+                    com.example.domain.StudentLifecycle.isActive(it) &&
                     it.className.trim().equals(addClass, ignoreCase = true) &&
                     it.section.trim().ifBlank { "A" }.equals(addSection, ignoreCase = true)
             }

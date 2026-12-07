@@ -6,6 +6,7 @@ import com.example.data.cloud.CloudMarkEditLog
 import com.example.data.cloud.CloudSchoolRecord
 import com.example.data.cloud.StableDocId
 import com.example.domain.AppModule
+import com.example.domain.StudentLifecycle
 import com.example.domain.AssignmentWarning
 import com.example.domain.BackupReminderEngine
 import com.example.domain.BackupReminderStatus
@@ -101,7 +102,7 @@ fun SchoolUiState.diaryNotWrittenTodayForActiveSchool(
     val schLongId = schoolRecordsByDocId[schoolDocId]?.stableId ?: activeSchool.id
     val clsOrder = classesForSchool(schLongId).map { it.name }
     val activeStu = allStudents.filter {
-        it.schoolId == schLongId && it.session == filter.session && !it.isArchived
+        it.schoolId == schLongId && it.session == filter.session && !StudentLifecycle.isArchived(it)
     }
     return DiaryAndBirthdayEngine.computeDiaryNotWrittenToday(
         schoolId = schoolDocId,
@@ -125,7 +126,7 @@ fun SchoolUiState.birthdaySummaryForActiveSchool(
     val schName = schoolRecordsByDocId[schoolDocId]?.name ?: activeSchool.name
     val clsOrder = classesForSchool(schLongId).map { it.name }
     val activeStu = allStudents.filter {
-        it.schoolId == schLongId && it.session == filter.session && !it.isArchived
+        it.schoolId == schLongId && it.session == filter.session && !StudentLifecycle.isArchived(it)
     }
     val allTeachersForSchool = effectivePhase12Teachers.filter {
         it.schoolIds.isEmpty() || schoolDocId in it.schoolIds
@@ -422,7 +423,7 @@ fun SchoolUiState.computeClassTeacherTodayCards(todayIso: String = LeaveSubDateU
         val secStudentsCount = allStudents.count {
             it.schoolId == schLongId &&
                 it.session == filter.session &&
-                !it.isArchived &&
+                !StudentLifecycle.isArchived(it) &&
                 aliases.classesMatch(it.className, cls) &&
                 aliases.sectionsMatch(it.section, sec, cls)
         }
@@ -464,7 +465,7 @@ fun SchoolUiState.computeSectionRangeSummary(
         .filter {
             it.schoolId == schLongId &&
                 it.session == filter.session &&
-                !it.isArchived &&
+                !StudentLifecycle.isArchived(it) &&
                 aliases.classesMatch(it.className, className) &&
                 aliases.sectionsMatch(it.section, section, className)
         }
@@ -495,7 +496,7 @@ fun SchoolUiState.computeLowAttendanceRows(
     val schName = schoolRecordsByDocId[targetSchoolDocId]?.name ?: activeSchool.name
     val schLongId = schoolRecordsByDocId[targetSchoolDocId]?.stableId ?: activeSchool.id
     val students = allStudents
-        .filter { it.schoolId == schLongId && it.session == filter.session && !it.isArchived }
+        .filter { it.schoolId == schLongId && it.session == filter.session && !StudentLifecycle.isArchived(it) }
         .mapNotNull { st ->
             val docId = studentDocIdFor(st.id)
             if (docId.isBlank()) null else Triple(targetSchoolDocId, schName, docId to st)
@@ -640,7 +641,7 @@ private fun SchoolUiState.effectivePendingBundles(): List<SchoolAcademicBundleFo
         SchoolAcademicBundleForPending(
             schoolDocId = activeSchoolDocId,
             schoolName = activeSchool.name,
-            students = allStudents.filter { it.schoolId == activeSchool.id && !it.isArchived },
+            students = allStudents.filter { it.schoolId == activeSchool.id && !StudentLifecycle.isArchived(it) },
             marks = allMarks,
             subjectsByClass = subsByClass
         )
@@ -811,7 +812,7 @@ fun SchoolUiState.sectionsForSchoolClass(schoolId: Long, className: String): Lis
     val aliases = aliasSetForSchool(schoolDocId)
     val found = linkedSetOf("A")
     allStudents.filter {
-        it.schoolId == schoolId && !it.isArchived && aliases.classesMatch(it.className, className)
+        it.schoolId == schoolId && !StudentLifecycle.isArchived(it) && aliases.classesMatch(it.className, className)
     }.forEach {
         val sec = aliases.canonicalSectionName(it.section, className).uppercase()
         if (sec.isNotBlank()) found.add(sec)

@@ -396,7 +396,7 @@ object PendingMarksEngine {
 
             // Skip ARCHIVED / LEFT students so archived students do not create fake pending marks tasks
             val sessionStudents = bundle.students.filter {
-                it.isActiveStatus && it.session.equals(session, ignoreCase = true)
+                StudentLifecycle.isActiveInSession(it, session)
             }
             if (sessionStudents.isEmpty()) continue
 

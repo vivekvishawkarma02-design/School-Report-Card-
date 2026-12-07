@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.BuildConfig
 import com.example.domain.AppModule
 import com.example.domain.OrgRole
+import com.example.domain.StudentLifecycle
 import com.example.ui.designsystem.GlassBottomBarItem
 
 enum class NavSection(
@@ -239,8 +240,13 @@ object AppNavigationRegistry {
             statusBadge = { state ->
                 val activeCount = state.allStudents.count {
                     it.schoolId == state.activeSchool.id &&
-                        it.session.equals(state.filter.session, ignoreCase = true) &&
-                        it.isActiveStatus
+                        StudentLifecycle.isActiveInSession(
+                            student = it,
+                            currentSession = state.filter.session,
+                            studentDocId = state.studentDocIdFor(it.id),
+                            certificates = state.schoolCertificates,
+                            schoolDocId = state.activeSchoolDocId
+                        )
                 }
                 if (activeCount > 0) "$activeCount active" to false else null
             }

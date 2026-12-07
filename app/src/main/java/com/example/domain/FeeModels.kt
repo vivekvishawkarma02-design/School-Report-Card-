@@ -18,9 +18,9 @@ enum class StudentRegisterStatus(val code: String, val label: String) {
     ARCHIVED("ARCHIVED", "Archived");
 
     companion object {
-        fun fromRaw(raw: String?): StudentRegisterStatus = when {
-            raw.equals("LEFT", ignoreCase = true) -> LEFT
-            raw.equals("ARCHIVED", ignoreCase = true) -> ARCHIVED
+        fun fromRaw(raw: String?): StudentRegisterStatus = when (StudentLifecycle.normalizeStatus(raw)) {
+            StudentLifecycle.STATUS_LEFT -> LEFT
+            StudentLifecycle.STATUS_ARCHIVED -> ARCHIVED
             else -> ACTIVE
         }
     }

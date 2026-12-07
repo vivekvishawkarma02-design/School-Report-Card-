@@ -326,7 +326,7 @@ object CertificateEngine {
             session = cert.session
         )
         val liveStudent = resolved.student ?: return emptyList()
-        if (resolved.isRemoved || liveStudent.isArchived) return emptyList()
+        if (resolved.isRemoved || StudentLifecycle.isArchived(liveStudent)) return emptyList()
         return listOf(liveStudent.mobile.trim(), liveStudent.secondMobile.trim())
             .filter { it.isNotEmpty() }
             .distinct()
@@ -399,7 +399,7 @@ object CertificateEngine {
                     )
                 } else null
 
-                val liveStudent = resolved?.student?.takeIf { !resolved.isRemoved && !it.isArchived }
+                val liveStudent = resolved?.student?.takeIf { !resolved.isRemoved && !StudentLifecycle.isArchived(it) }
                 val livePhones = if (liveStudent != null) {
                     listOf(liveStudent.mobile.trim(), liveStudent.secondMobile.trim()).filter { it.isNotEmpty() }
                 } else {

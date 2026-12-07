@@ -188,14 +188,29 @@ fun StudentRegisterScreen(
             siblingGroupIdFilter = siblingGroupFilter,
             aliasSet = activeAliasSet
         )
-        if (statusFilter == null) base.filter { !it.isArchived } else base
+        if (statusFilter == null) base.filter { !com.example.domain.StudentLifecycle.isArchived(it) } else base
     }
 
-    val activeCount = remember(schoolStudents) { schoolStudents.count { it.isActiveStatus } }
-    val leftCount = remember(schoolStudents) { schoolStudents.count { it.isLeft } }
-    val archivedCount = remember(schoolStudents) { schoolStudents.count { it.isArchived } }
+    val tcIndex = remember(uiState.schoolCertificates) {
+        com.example.domain.StudentLifecycle.buildTcIssuedIndex(uiState.schoolCertificates)
+    }
+    val activeCount = remember(schoolStudents, tcIndex) {
+        schoolStudents.count {
+            com.example.domain.StudentLifecycle.isActive(it, studentDocId = uiState.studentDocIdFor(it.id), tcIndex = tcIndex, schoolDocId = activeSchoolDocId)
+        }
+    }
+    val leftCount = remember(schoolStudents, tcIndex) {
+        schoolStudents.count {
+            com.example.domain.StudentLifecycle.isLeft(it, studentDocId = uiState.studentDocIdFor(it.id), tcIndex = tcIndex, schoolDocId = activeSchoolDocId)
+        }
+    }
+    val archivedCount = remember(schoolStudents) { schoolStudents.count { com.example.domain.StudentLifecycle.isArchived(it) } }
     val nonArchivedCount = activeCount + leftCount
-    val transportCount = remember(schoolStudents) { schoolStudents.count { it.isActiveStatus && it.usesTransport } }
+    val transportCount = remember(schoolStudents, tcIndex) {
+        schoolStudents.count {
+            com.example.domain.StudentLifecycle.isActive(it, studentDocId = uiState.studentDocIdFor(it.id), tcIndex = tcIndex, schoolDocId = activeSchoolDocId) && it.usesTransport
+        }
+    }
 
     if (pdfState.isGenerating || pdfState.generatedFile != null || pdfState.error != null) {
         TimetablePdfPreviewDialog(
@@ -232,7 +247,7 @@ fun StudentRegisterScreen(
                     val chosen = filteredStudents.filter { it.id in selectedIdsForIdCards }
                     openIdCardPreviewForStudents(chosen, "Selected (${chosen.size})")
                 } else {
-                    val activeFiltered = filteredStudents.filter { it.isActiveStatus }
+                    val activeFiltered = filteredStudents.filter { com.example.domain.StudentLifecycle.isActive(it) }
                     openIdCardPreviewForStudents(
                         activeFiltered,
                         selectedClassFilter?.let { "Class $it" } ?: "All Filtered"
@@ -309,7 +324,7 @@ fun StudentRegisterScreen(
                 modifier = Modifier.testTag("register_filter_active")
             )
             GlassChip(
-                label = "Left ($leftCount)",
+                label = if (uiState.phase10HindiLabels) "छोड़ा / TC जारी ($leftCount)" else "Left / TC issued ($leftCount)",
                 selected = statusFilter == StudentRegisterStatus.LEFT,
                 onClick = { statusFilter = StudentRegisterStatus.LEFT },
                 modifier = Modifier.testTag("register_filter_left")
@@ -387,7 +402,7 @@ fun StudentRegisterScreen(
         }
 
         if (uiState.isOwner && selectedClassFilter != null) {
-            val activeInClass = remember(filteredStudents) { filteredStudents.filter { it.isActiveStatus } }
+            val activeInClass = remember(filteredStudents) { filteredStudents.filter { com.example.domain.StudentLifecycle.isActive(it) } }
             if (activeInClass.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(6.dp))
                 GlassButton(
@@ -499,12 +514,17 @@ fun StudentRegisterScreen(
                         canViewCertificates = uiState.canViewCertificates,
                         onOpenCertificates = { onOpenCertificatesForStudent(student) },
                         onOpenSessionHistory = { historyTarget = student },
-                        authorizedPickupsCount = pickupList.size,
+                        authorizedPickupsCount = pickupList.count { it.active },
                         onOpenAuthorizedPickups = { pickupTarget = student },
                         canViewRemarksForStudent = canViewStudentRemarks,
                         remarksCount = studentRemarksCount,
                         onOpenRemarks = { remarksTarget = student },
                         onOpenProfile = { onOpenStudentProfile(student) },
+                        studentDocId = targetDocKey,
+                        certificates = uiState.schoolCertificates,
+                        tcIndex = tcIndex,
+                        schoolDocId = activeSchoolDocId,
+                        isHindi = uiState.phase10HindiLabels,
                         modifier = Modifier.calmEnterOnce(index = idx)
                     )
                 }
@@ -574,7 +594,8 @@ fun StudentRegisterScreen(
         StudentStatusChangeDialog(
             viewModel = viewModel,
             student = statusChangeTarget!!,
-            onDismiss = { statusChangeTarget = null }
+            onDismiss = { statusChangeTarget = null },
+            onUpgradePlan = onOpenSubscriptionScreen
         )
     }
 
@@ -585,8 +606,8 @@ fun StudentRegisterScreen(
         EntitySafeDeleteDialog(
             summary = summary,
             isAdmin = uiState.isAdmin,
-            alternativeActionLabel = if (!st.isArchived && !summary.canHardDelete) "Archive Student" else null,
-            onAlternativeAction = if (!st.isArchived && !summary.canHardDelete) {
+            alternativeActionLabel = if (!com.example.domain.StudentLifecycle.isArchived(st) && !summary.canHardDelete) "Archive Student" else null,
+            onAlternativeAction = if (!com.example.domain.StudentLifecycle.isArchived(st) && !summary.canHardDelete) {
                 {
                     viewModel.archiveStudent(st)
                     deletingStudent = null
@@ -710,15 +731,29 @@ fun StudentRegisterScreen(
                                     text = "${person.personName} (${person.relation})",
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = colors.textPrimary
+                                    color = if (person.active) colors.textPrimary else colors.textSecondary
                                 )
                                 Text(
                                     text = person.mobile.ifBlank { "No mobile" },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.textSecondary
                                 )
+                                if (!person.active) {
+                                    val closedWhen = com.example.domain.StudentLifecycle.formatChipDate(person.closedDateIso)
+                                    val closedLabel = buildString {
+                                        append("Closed")
+                                        if (closedWhen.isNotBlank()) append(" · $closedWhen")
+                                        if (person.closedReason.isNotBlank()) append(" (${person.closedReason})")
+                                    }
+                                    Text(
+                                        text = closedLabel,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.warningMoneyDue
+                                    )
+                                }
                             }
-                            if (canEditRegister) {
+                            if (canEditRegister && person.active) {
                                 IconButton(
                                     onClick = { viewModel.deleteAuthorizedPickupPerson(person) },
                                     modifier = Modifier

@@ -748,7 +748,7 @@ object TransportEngine {
     ): List<TransportMigrationItem> {
         val firstMonth = firstChargedTransportMonth(structure).uppercase(Locale.US)
         return students
-            .filter { it.isActiveStatus && it.usesTransport && it.transportStartMonth.isBlank() }
+            .filter { StudentLifecycle.isActive(it) && it.usesTransport && it.transportStartMonth.isBlank() }
             .map { st ->
                 val resolvedRoute = resolveRoute(st, routes)
                 val migrated = st.copy(transportStartMonth = firstMonth)
@@ -856,7 +856,7 @@ object TransportEngine {
     }
 
     fun studentMatchesRoute(student: StudentEntity, route: TransportRouteRecord): Boolean {
-        if (!student.isActiveStatus || !student.usesTransport) return false
+        if (!StudentLifecycle.isActive(student) || !student.usesTransport) return false
         if (student.transportRouteId.isNotBlank()) return student.transportRouteId == route.id
         // Fallback match for students whose transportRouteName matches the route name
         return student.transportRouteName.equals(route.routeName, ignoreCase = true) ||
@@ -868,7 +868,7 @@ object TransportEngine {
         routes: List<TransportRouteRecord>,
         students: List<StudentEntity>
     ): TransportSchoolSummary {
-        val activeTransportStudents = students.filter { it.isActiveStatus && it.usesTransport }
+        val activeTransportStudents = students.filter { StudentLifecycle.isActive(it) && it.usesTransport }
         val matchedStudentIds = mutableSetOf<Long>()
         val summaries = routes.sortedBy { it.routeName.lowercase(Locale.US) }.map { route ->
             val assigned = activeTransportStudents
@@ -959,7 +959,7 @@ object TransportEngine {
         val dueByRoute = linkedMapOf<String, Int>()
 
         for ((stuDocId, student) in studentsWithDocIds) {
-            if (!student.isActiveStatus || !student.usesTransport) continue
+            if (!StudentLifecycle.isActive(student) || !student.usesTransport) continue
             if (!student.session.equals(structure.session, ignoreCase = true)) continue
             if (!classNameFilter.isNullOrBlank() && !aliasSet.classesMatch(student.className, classNameFilter)) continue
 
@@ -1080,7 +1080,7 @@ object TransportEngine {
         val routeDues = mutableMapOf<String, Int>()
 
         for ((stuDocId, student) in studentsWithDocIds) {
-            if (!student.isActiveStatus) continue
+            if (!StudentLifecycle.isActive(student)) continue
             if (!student.session.equals(session, ignoreCase = true)) continue
             val route = resolveRoute(student, schoolRoutes) ?: continue
             val acct = FeeCollectionEngine.computeStudentFeeAccount(

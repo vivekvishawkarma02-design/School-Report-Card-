@@ -8,6 +8,7 @@ import com.example.data.cloud.OrgAcademicRepository.StudentTransportPatch
 import com.example.domain.AppModule
 import com.example.domain.MemberAccessProfile
 import com.example.domain.OrgAccessEvaluator
+import com.example.domain.StudentLifecycle
 import com.example.util.OperationType
 import com.example.util.handleFirestoreError
 import com.google.firebase.firestore.DocumentSnapshot
@@ -264,12 +265,10 @@ internal class StudentsAndMarksCloudRepository(
             val ref = sync.db.collection("organisations").document(orgId)
                 .collection("schools").document(schoolDocId)
                 .collection("students").document(docId)
-            val normalizedStatus = when {
-                student.status.equals("LEFT", ignoreCase = true) -> "LEFT"
-                student.status.equals("ARCHIVED", ignoreCase = true) -> "ARCHIVED"
-                else -> "ACTIVE"
-            }
-            val preserveLeftFields = normalizedStatus == "LEFT" || normalizedStatus == "ARCHIVED"
+            val normalizedStatus = StudentLifecycle.normalizeStatus(student.status)
+            val preserveLeftFields = !StudentLifecycle.isActiveStatus(normalizedStatus)
+            val keepTransportWindow = student.usesTransport ||
+                (StudentLifecycle.isLeftStatus(normalizedStatus) && student.transportEndMonth.isNotBlank())
             val extendedFields = mapOf(
                 "secondMobile" to student.secondMobile.trim().take(40),
                 "admissionDate" to student.admissionDate.trim().take(40),
@@ -281,16 +280,22 @@ internal class StudentsAndMarksCloudRepository(
                 "transportStopId" to (if (student.usesTransport) student.transportStopId.trim().take(60) else ""),
                 "transportStopName" to (if (student.usesTransport) student.transportStopName.trim().take(80) else ""),
                 "transportTripType" to (if (student.usesTransport) student.transportTripType.trim().uppercase().ifBlank { "BOTH_WAYS" }.take(20) else "BOTH_WAYS"),
-                "transportMonthlyAmount" to (if (student.usesTransport) student.transportMonthlyAmount.coerceIn(0, 500_000).toLong() else 0L),
-                "transportStartMonth" to (if (student.usesTransport) student.transportStartMonth.trim().uppercase().take(10) else ""),
-                "transportEndMonth" to (if (student.usesTransport) student.transportEndMonth.trim().uppercase().take(10) else ""),
+                "transportMonthlyAmount" to (if (keepTransportWindow) student.transportMonthlyAmount.coerceIn(0, 500_000).toLong() else 0L),
+                "transportStartMonth" to (if (keepTransportWindow) student.transportStartMonth.trim().uppercase().take(10) else ""),
+                "transportEndMonth" to (if (keepTransportWindow) student.transportEndMonth.trim().uppercase().take(10) else ""),
                 "transportFeeOverridden" to (student.usesTransport && student.transportFeeOverridden),
                 "transportOverrideRemark" to (if (student.usesTransport && student.transportFeeOverridden) student.transportOverrideRemark.trim().take(240) else ""),
-                "transportPriorMonthlyAmount" to (if (student.usesTransport) student.transportPriorMonthlyAmount.coerceIn(0, 500_000).toLong() else 0L),
-                "transportFeeEffectiveFromMonth" to (if (student.usesTransport) student.transportFeeEffectiveFromMonth.trim().uppercase().take(10) else ""),
+                "transportPriorMonthlyAmount" to (if (keepTransportWindow) student.transportPriorMonthlyAmount.coerceIn(0, 500_000).toLong() else 0L),
+                "transportFeeEffectiveFromMonth" to (if (keepTransportWindow) student.transportFeeEffectiveFromMonth.trim().uppercase().take(10) else ""),
                 "status" to normalizedStatus,
                 "leftDate" to (if (preserveLeftFields) student.leftDate.trim().take(40) else ""),
-                "leftReason" to (if (preserveLeftFields) student.leftReason.trim().take(300) else "")
+                "leftReason" to (if (preserveLeftFields) StudentLifecycle.scrubSensitiveIdNumbers(student.leftReason).take(300) else ""),
+                "leftTcNumber" to (if (preserveLeftFields) student.leftTcNumber.trim().take(60) else ""),
+                "leftTcIssuedAtMs" to (if (preserveLeftFields) student.leftTcIssuedAtMs.coerceAtLeast(0L) else 0L),
+                "leftBy" to (if (preserveLeftFields) student.leftBy.trim().take(128) else ""),
+                "leavingInProgress" to (preserveLeftFields && student.leavingInProgress),
+                "transportHistorySnapshot" to student.transportHistorySnapshot.trim().take(600),
+                "leavingHistoryJson" to student.leavingHistoryJson.trim().take(1800)
             )
             if (existingDocId.isNullOrBlank()) {
                 val payload = mapOf(
@@ -367,9 +372,9 @@ internal class StudentsAndMarksCloudRepository(
                 .collection("schools").document(schoolDocId)
                 .collection("students").document(studentDocId)
             val updates = mapOf<String, Any>(
-                "status" to "LEFT",
+                "status" to StudentLifecycle.STATUS_LEFT,
                 "leftDate" to leftDateIso.trim().take(40),
-                "leftReason" to leftReason.trim().take(300),
+                "leftReason" to StudentLifecycle.scrubSensitiveIdNumbers(leftReason).take(300),
                 "updatedAt" to FieldValue.serverTimestamp()
             )
             val task = ref.update(updates)
@@ -568,14 +573,14 @@ internal class StudentsAndMarksCloudRepository(
                 .collection("students").document(studentDocId)
             val updates = if (archive) {
                 mapOf<String, Any>(
-                    "status" to "ARCHIVED",
+                    "status" to StudentLifecycle.STATUS_ARCHIVED,
                     "leftDate" to archivedDateIso.trim().take(40),
-                    "leftReason" to reason.trim().ifBlank { "Archived safely" }.take(300),
+                    "leftReason" to StudentLifecycle.scrubSensitiveIdNumbers(reason).ifBlank { "Archived safely" }.take(300),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             } else {
                 mapOf<String, Any>(
-                    "status" to "ACTIVE",
+                    "status" to StudentLifecycle.STATUS_ACTIVE,
                     "leftDate" to "",
                     "leftReason" to "",
                     "updatedAt" to FieldValue.serverTimestamp()
@@ -1015,12 +1020,7 @@ internal class StudentsAndMarksCloudRepository(
         val classDocId = doc.getString("classId").orEmpty()
         val stableStudentId = StableDocId.toLong(doc.id)
         val stableClassId = if (classDocId.isNotBlank()) StableDocId.toLong("${schoolDocId}_cls_$classDocId") else 0L
-        val rawStatus = doc.getString("status").orEmpty().uppercase()
-        val parsedStatus = when (rawStatus) {
-            "LEFT" -> "LEFT"
-            "ARCHIVED" -> "ARCHIVED"
-            else -> "ACTIVE"
-        }
+        val parsedStatus = StudentLifecycle.normalizeStatus(doc.getString("status"))
         return CloudStudentRecord(
             docId = doc.id,
             schoolDocId = schoolDocId,
@@ -1060,7 +1060,13 @@ internal class StudentsAndMarksCloudRepository(
                 transportFeeEffectiveFromMonth = doc.getString("transportFeeEffectiveFromMonth").orEmpty(),
                 status = parsedStatus,
                 leftDate = doc.getString("leftDate").orEmpty(),
-                leftReason = doc.getString("leftReason").orEmpty()
+                leftReason = doc.getString("leftReason").orEmpty(),
+                leftTcNumber = doc.getString("leftTcNumber").orEmpty(),
+                leftTcIssuedAtMs = (doc.getLong("leftTcIssuedAtMs") ?: 0L).coerceAtLeast(0L),
+                leftBy = doc.getString("leftBy").orEmpty(),
+                leavingInProgress = doc.getBoolean("leavingInProgress") ?: false,
+                transportHistorySnapshot = doc.getString("transportHistorySnapshot").orEmpty(),
+                leavingHistoryJson = doc.getString("leavingHistoryJson").orEmpty()
             ),
             createdAt = doc.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
         )

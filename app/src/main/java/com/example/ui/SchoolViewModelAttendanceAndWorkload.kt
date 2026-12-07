@@ -410,6 +410,30 @@ fun SchoolViewModel.saveDailyStudentAttendance(
         if (sid.isBlank()) null else sid to st
     }.toMap()
 
+    // M7: Block marking/editing attendance for Left or TC-issued students while keeping historical sheets readable.
+    val tcIndex = com.example.domain.StudentLifecycle.buildTcIssuedIndex(state.schoolCertificates)
+    val leftEditedNames = entries.keys.mapNotNull { sid ->
+        val st = studentsByDocId[sid] ?: return@mapNotNull null
+        val prevStatus = existingSheet?.entries?.get(sid)?.status
+        val newStatus = entries[sid]?.status
+        val isChanged = prevStatus != newStatus
+        if (isChanged && !com.example.domain.StudentLifecycle.isActive(st, studentDocId = sid, tcIndex = tcIndex, schoolDocId = schoolDocId)) {
+            st.name
+        } else {
+            null
+        }
+    }
+    if (leftEditedNames.isNotEmpty()) {
+        val isHi = state.phase10HindiLabels
+        val msg = if (isHi) {
+            "विद्यालय छोड़ चुके (Left / TC) छात्र की उपस्थिति दर्ज नहीं की जा सकती: ${leftEditedNames.take(2).joinToString(", ")}"
+        } else {
+            "Cannot mark attendance for Left / TC-issued student(s): ${leftEditedNames.take(2).joinToString(", ")}"
+        }
+        feedbackController.showError(msg)
+        return
+    }
+
     val changes = StudentAttendanceEngine.computeEditChanges(existingSheet, entries, studentsByDocId)
     val writeEditLog = StudentAttendanceEngine.shouldWritePostDayEditLog(
         sheetDateIso = dateIso,
@@ -518,7 +542,7 @@ fun SchoolViewModel.recalculateSectionTermAttendance(
     val secStudents = state.allStudents.filter {
         it.schoolId == schLongId &&
             it.session == state.filter.session &&
-            !it.isArchived &&
+            !com.example.domain.StudentLifecycle.isArchived(it) &&
             aliases.classesMatch(it.className, className) &&
             aliases.sectionsMatch(it.section, section, className)
     }
@@ -570,7 +594,7 @@ fun SchoolViewModel.generateDailyAttendancePdf(
         .filter {
             it.schoolId == schLongId &&
                 it.session == state.filter.session &&
-                !it.isArchived &&
+                !com.example.domain.StudentLifecycle.isArchived(it) &&
                 it.className.equals(className, ignoreCase = true) &&
                 it.section.equals(normSec, ignoreCase = true)
         }
@@ -616,7 +640,7 @@ fun SchoolViewModel.generateMonthlyRegisterPdf(
         .filter {
             it.schoolId == schLongId &&
                 it.session == state.filter.session &&
-                !it.isArchived &&
+                !com.example.domain.StudentLifecycle.isArchived(it) &&
                 it.className.equals(className, ignoreCase = true) &&
                 it.section.equals(normSec, ignoreCase = true)
         }

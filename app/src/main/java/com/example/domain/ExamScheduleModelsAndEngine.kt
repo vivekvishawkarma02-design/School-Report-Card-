@@ -479,7 +479,7 @@ object ExamScheduleEngine {
         mode: SeatingAllocationMode
     ): ExamSeatingRecord {
         val activeRooms = rooms.filter { it.active && it.capacity > 0 }.sortedBy { it.roomName.lowercase(Locale.US) }
-        val activeStudents = studentsWithDocIds.filter { it.second.isActiveStatus }
+        val activeStudents = studentsWithDocIds.filter { StudentLifecycle.isActive(it.second) }
 
         val orderedStudents: List<Pair<String, StudentEntity>> = when (mode) {
             SeatingAllocationMode.BY_ROLL_NUMBER -> activeStudents.sortedWith(
@@ -697,7 +697,7 @@ object ExamScheduleEngine {
         val threshold = exam.withholdAdmitCardAboveDuesRs
         val overrideSet = exam.admitCardOverrideStudentIds.toSet()
         return studentsWithDocIds
-            .filter { it.second.isActiveStatus }
+            .filter { StudentLifecycle.isActive(it.second) }
             .sortedWith(compareBy<Pair<String, StudentEntity>>({ it.second.section }, { it.second.rollNo }, { it.second.name }))
             .map { (docId, st) ->
                 val due = duesByStudentDocId[docId] ?: 0

@@ -59,6 +59,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.StudentEntity
 import com.example.domain.EntityLookup
+import com.example.domain.SchoolCertificateRecord
+import com.example.domain.StudentLifecycle
 import com.example.domain.TransportEngine
 import com.example.domain.TransportRouteRecord
 import com.example.ui.designsystem.AdaptiveTitleText
@@ -68,6 +70,7 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
+import com.example.ui.designsystem.StudentNameWithStatus
 import com.example.ui.theme.AppTheme
 
 @Composable
@@ -276,10 +279,15 @@ internal fun StudentRegisterCard(
     remarksCount: Int = 0,
     onOpenRemarks: () -> Unit = {},
     onOpenProfile: () -> Unit = {},
+    studentDocId: String = "",
+    certificates: List<SchoolCertificateRecord> = emptyList(),
+    tcIndex: StudentLifecycle.TcIssuedIndex? = null,
+    schoolDocId: String = "",
+    isHindi: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val isActive = student.isActiveStatus
-    val isArchived = student.isArchived
+    val isActive = StudentLifecycle.isActive(student, studentDocId = studentDocId, certificates = certificates, tcIndex = tcIndex, schoolDocId = schoolDocId)
+    val isArchived = StudentLifecycle.isArchived(student)
     val photoBitmap = remember(student.photoBase64) {
         decodeBase64Thumbnail(student.photoBase64)
     }
@@ -332,43 +340,17 @@ internal fun StudentRegisterCard(
                 Spacer(modifier = Modifier.width(12.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
-                    FlowRow(
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        AdaptiveTitleText(
-                            text = student.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        val colors = AppTheme.colors
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = when {
-                                isActive -> colors.positiveAmountContainer
-                                isArchived -> colors.warningMoneyDueContainer
-                                else -> colors.negativeAmountContainer
-                            }
-                        ) {
-                            Text(
-                                text = when {
-                                    isActive -> "Active"
-                                    isArchived -> "Archived"
-                                    else -> "Left"
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = when {
-                                    isActive -> colors.positiveAmount
-                                    isArchived -> colors.warningMoneyDue
-                                    else -> colors.negativeAmount
-                                },
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
+                    StudentNameWithStatus(
+                        student = student,
+                        studentDocId = studentDocId,
+                        certificates = certificates,
+                        tcIndex = tcIndex,
+                        schoolDocId = schoolDocId,
+                        isHindi = isHindi,
+                        nameStyle = MaterialTheme.typography.titleMedium,
+                        nameFontWeight = FontWeight.Bold,
+                        nameColor = AppTheme.colors.textPrimary
+                    )
                     Text(
                         text = "Adm No: ${student.admNo} • Class ${student.className}-${student.section} (Roll ${student.rollNo})",
                         style = MaterialTheme.typography.bodySmall,
@@ -536,13 +518,19 @@ internal fun StudentRegisterCard(
                         onClick = onChangeClassSection,
                         modifier = Modifier.testTag("register_change_class_${student.admNo}")
                     )
-                    GlassChip(
-                        label = if (isActive) "Mark Left" else "Reactivate",
-                        selected = false,
-                        leadingIcon = if (isActive) Icons.Filled.ExitToApp else Icons.Filled.CheckCircle,
-                        onClick = onChangeStatus,
-                        modifier = Modifier.testTag("register_status_${student.admNo}")
-                    )
+                    if (isOwner && !isArchived) {
+                        GlassChip(
+                            label = if (isActive) {
+                                if (isHindi) "विद्यालय छोड़ा (Left)" else "Mark Left"
+                            } else {
+                                if (isHindi) "पुनः प्रवेश (Re-admit)" else "Re-admit"
+                            },
+                            selected = false,
+                            leadingIcon = if (isActive) Icons.Filled.ExitToApp else Icons.Filled.CheckCircle,
+                            onClick = onChangeStatus,
+                            modifier = Modifier.testTag("register_status_${student.admNo}")
+                        )
+                    }
                     GlassChip(
                         label = "Siblings",
                         selected = false,

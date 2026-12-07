@@ -291,6 +291,8 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
             RequireModuleDemand(
                 viewModel,
                 ModuleKey.CERTIFICATES,
+                ModuleKey.FEES_DETAIL,
+                ModuleKey.TRANSPORT_DETAIL,
                 ModuleKey.SIGNATURE,
                 ModuleKey.DELETED_USERS
             )
@@ -299,6 +301,17 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
                 viewModel = viewModel,
                 initialStudentId = navState.certificateJumpStudentId,
                 onInitialStudentConsumed = { navState.certificateJumpStudentId = null },
+                onOpenFeeCollectionForStudent = { stu ->
+                    navState.feeJumpPreselectedStudent = stu
+                    navState.feeJumpInitialTab = 0
+                    navState.navigateSectionChild(AppRoutes.ROUTE_FEE_MANAGEMENT, uiState)
+                },
+                onOpenTransport = {
+                    navState.navigateSectionChild(AppRoutes.ROUTE_TRANSPORT, uiState)
+                },
+                onOpenGatePickups = {
+                    navState.navigateSectionChild(AppRoutes.ROUTE_GATE_PASS, uiState)
+                },
                 onBack = { navController.popBackStack() }
             )
         } else {

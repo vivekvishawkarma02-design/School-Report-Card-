@@ -85,6 +85,9 @@ import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.KeyNumberSummaryCard
+import androidx.compose.ui.text.style.TextDecoration
+import com.example.domain.StudentLifecycle
+import com.example.ui.designsystem.StudentNameWithStatus
 import com.example.ui.designsystem.SummaryDetailMetric
 import com.example.ui.theme.AppTheme
 import com.example.util.ImageUtils
@@ -300,9 +303,21 @@ private fun IssueEarlyLeavePassTab(
         raw.ifEmpty { listOf("1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th") }
     }
     var selectedClass by remember(allClasses) { mutableStateOf(allClasses.firstOrNull().orEmpty()) }
-    val sectionsForClass = remember(uiState.allStudents, activeSchoolLongId, selectedClass) {
+    val tcIndex = remember(uiState.schoolCertificates) {
+        StudentLifecycle.buildTcIssuedIndex(uiState.schoolCertificates)
+    }
+    val sectionsForClass = remember(uiState.allStudents, activeSchoolLongId, selectedClass, tcIndex, activeSchoolDocId) {
         uiState.allStudents
-            .filter { it.schoolId == activeSchoolLongId && it.className.trim().equals(selectedClass, ignoreCase = true) && it.isActiveStatus }
+            .filter {
+                it.schoolId == activeSchoolLongId &&
+                    it.className.trim().equals(selectedClass, ignoreCase = true) &&
+                    StudentLifecycle.isActive(
+                        student = it,
+                        studentDocId = uiState.studentDocIdFor(it.id),
+                        tcIndex = tcIndex,
+                        schoolDocId = activeSchoolDocId
+                    )
+            }
             .map { it.section.trim().uppercase(Locale.US).ifBlank { "A" } }
             .distinct()
             .sorted()
@@ -310,12 +325,17 @@ private fun IssueEarlyLeavePassTab(
     }
     var selectedSection by remember(sectionsForClass) { mutableStateOf(sectionsForClass.firstOrNull() ?: "A") }
 
-    val classStudents = remember(uiState.allStudents, activeSchoolLongId, session, selectedClass, selectedSection) {
+    val classStudents = remember(uiState.allStudents, activeSchoolLongId, session, selectedClass, selectedSection, tcIndex, activeSchoolDocId) {
         uiState.allStudents
             .filter {
                 it.schoolId == activeSchoolLongId &&
                     it.session == session &&
-                    it.isActiveStatus &&
+                    StudentLifecycle.isActive(
+                        student = it,
+                        studentDocId = uiState.studentDocIdFor(it.id),
+                        tcIndex = tcIndex,
+                        schoolDocId = activeSchoolDocId
+                    ) &&
                     it.className.trim().equals(selectedClass, ignoreCase = true) &&
                     it.section.trim().ifBlank { "A" }.equals(selectedSection, ignoreCase = true)
             }
@@ -337,6 +357,7 @@ private fun IssueEarlyLeavePassTab(
             val legacyKey = st.id.toString()
             uiState.authorizedPickups.filter {
                 it.schoolId == activeSchoolDocId &&
+                    it.active &&
                     (it.studentId == stDocKey || it.studentId == legacyKey)
             }
         }
@@ -1084,6 +1105,9 @@ private fun DailyGateRegisterTab(
         }
     }
 
+    val gateTcIndex = remember(uiState.schoolCertificates) {
+        StudentLifecycle.buildTcIssuedIndex(uiState.schoolCertificates)
+    }
     LazyColumn(
         modifier = modifier.windowInsetsPadding(WindowInsets.navigationBars),
         contentPadding = PaddingValues(horizontal = spacing.lg, vertical = spacing.md),
@@ -1204,6 +1228,11 @@ private fun DailyGateRegisterTab(
                     storedSection = pass.section,
                     storedAdmNo = pass.studentAdmNo
                 )
+                val matchedStudentEntity = remember(uiState.allStudents, uiState.studentDocIdByLongId, pass.studentId) {
+                    uiState.allStudents.firstOrNull { st ->
+                        uiState.studentDocIdFor(st.id) == pass.studentId || st.id.toString() == pass.studentId
+                    }
+                }
                 val resolvedPickup = if (!pass.isOneTimePickup && pass.pickupPersonId.isNotBlank()) {
                     entityLookup.resolveAuthorizedPickup(
                         pickupPersonId = pass.pickupPersonId,
@@ -1217,7 +1246,9 @@ private fun DailyGateRegisterTab(
                 val pickupDisplayName = resolvedPickup?.displayNameWithStatus ?: pass.pickupPersonName
                 val pickupRelation = resolvedPickup?.relation ?: pass.pickupRelation
                 val pickupMobile = resolvedPickup?.mobile ?: pass.pickupMobile
+                val isCancelled = pass.isCancelled
                 GlassCard(
+                    tintOverride = if (isCancelled) colors.negativeAmountContainer else null,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("gate_pass_card_${pass.passNumber}")
@@ -1228,31 +1259,62 @@ private fun DailyGateRegisterTab(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "${resolvedStu.displayNameWithStatus} (${resolvedStu.className}-${resolvedStu.section})",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.textPrimary
-                            )
-                            Text(
-                                text = "${pass.dateIso} • ${pass.leaveTime}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.textSecondary
-                            )
+                            if (matchedStudentEntity != null) {
+                                StudentNameWithStatus(
+                                    student = matchedStudentEntity,
+                                    studentDocId = uiState.studentDocIdFor(matchedStudentEntity.id),
+                                    certificates = uiState.schoolCertificates,
+                                    tcIndex = gateTcIndex,
+                                    schoolDocId = activeSchoolDocId,
+                                    isHindi = hi,
+                                    nameStyle = MaterialTheme.typography.titleSmall
+                                )
+                                Text(
+                                    text = "(${resolvedStu.className}-${resolvedStu.section}) • ${pass.dateIso} • ${pass.leaveTime}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.textSecondary
+                                )
+                            } else {
+                                Text(
+                                    text = "${resolvedStu.displayNameWithStatus} (${resolvedStu.className}-${resolvedStu.section})",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.textPrimary
+                                )
+                                Text(
+                                    text = "${pass.dateIso} • ${pass.leaveTime}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.textSecondary
+                                )
+                            }
                         }
                         Spacer(Modifier.width(spacing.sm))
                         Surface(
-                            color = colors.positiveAmountContainer,
+                            color = if (isCancelled) colors.negativeAmount else colors.positiveAmountContainer,
                             shape = RoundedCornerShape(6.dp)
                         ) {
                             Text(
-                                text = pass.passNumber,
+                                text = if (isCancelled) {
+                                    p10Label(hi, "रद्द • ${pass.passNumber}", "CANCELLED • ${pass.passNumber}")
+                                } else {
+                                    pass.passNumber
+                                },
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = colors.positiveAmount,
+                                textDecoration = if (isCancelled) TextDecoration.LineThrough else null,
+                                color = if (isCancelled) MaterialTheme.colorScheme.onError else colors.positiveAmount,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
                         }
+                    }
+
+                    if (isCancelled && pass.cancelReason.isNotBlank()) {
+                        Text(
+                            text = "${p10Label(hi, "रद्द कारण", "Cancelled")}: ${pass.cancelReason}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.negativeAmount
+                        )
                     }
 
                     Text(

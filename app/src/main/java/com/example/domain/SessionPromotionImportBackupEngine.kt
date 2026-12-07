@@ -767,7 +767,7 @@ object PromotionEngine {
         val classRank = classOrder.mapIndexed { i, c -> c.lowercase(Locale.US) to i }.toMap()
 
         val rawDrafts = studentsInFromSession
-            .filter { (_, st) -> st.session.equals(fromSession, ignoreCase = true) && !st.isArchived }
+            .filter { (_, st) -> st.session.equals(fromSession, ignoreCase = true) && !StudentLifecycle.isArchived(st) }
             .sortedWith(
                 compareBy<Pair<String, StudentEntity>> { classRank[it.second.className.lowercase(Locale.US)] ?: Int.MAX_VALUE }
                     .thenBy { it.second.className.lowercase(Locale.US) }
@@ -793,7 +793,7 @@ object PromotionEngine {
 
                 val nextClass = SessionTransitionEngine.nextClassInOrder(st.className, classOrder)
                 val proposed = when {
-                    !st.isActiveStatus -> PromotionDecision.LEFT
+                    !StudentLifecycle.isActive(st) -> PromotionDecision.LEFT
                     !perf.hasAnyAnnualMarks -> PromotionDecision.NEEDS_REVIEW
                     perf.overallResult == ResultStatus.PASS -> {
                         if (nextClass == null) PromotionDecision.PASSED_OUT else PromotionDecision.PROMOTED
@@ -896,7 +896,7 @@ object PromotionEngine {
         var promotedCount = 0
         var passedOutCount = 0
         val updated = drafts.map { d ->
-            if (d.student.isActiveStatus && d.hasAnyAnnualMarks && d.annualResultStatus == ResultStatus.PASS) {
+            if (StudentLifecycle.isActive(d.student) && d.hasAnyAnnualMarks && d.annualResultStatus == ResultStatus.PASS) {
                 val nextClass = SessionTransitionEngine.nextClassInOrder(d.student.className, classOrder)
                 if (nextClass == null) {
                     passedOutCount++
@@ -1234,8 +1234,8 @@ object PromotionEngine {
             val outgoingProm = matchedProms.firstOrNull { it.fromSession.equals(st.session, ignoreCase = true) }
             val statusLabel = when {
                 outgoingProm != null -> outgoingProm.decision.labelEn
-                st.isArchived -> "Archived"
-                !st.isActiveStatus -> "Left School"
+                StudentLifecycle.isArchived(st) -> "Archived"
+                !StudentLifecycle.isActive(st) -> "Left School"
                 else -> "Active"
             }
             bySession[st.session] = StudentSessionHistoryEntry(

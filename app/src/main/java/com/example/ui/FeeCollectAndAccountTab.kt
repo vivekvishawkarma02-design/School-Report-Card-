@@ -42,6 +42,7 @@ import com.example.domain.LeaveSubDateUtils
 import com.example.domain.PaymentMode
 import com.example.domain.SelectedOptionalSaleDraft
 import com.example.domain.StockEngine
+import com.example.domain.StudentLifecycle
 import com.example.domain.StudentRegisterEngine
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.EmptyState
@@ -163,21 +164,51 @@ internal fun FeeCollectAndAccountContent(
         uiState.feeStructureForSchool(schoolDocId, session)
     }
 
+    val tcIndex = remember(uiState.schoolCertificates) {
+        StudentLifecycle.buildTcIssuedIndex(uiState.schoolCertificates)
+    }
     val schoolStudents = remember(uiState.allStudents, uiState.activeSchool.id, session, preselectedStudent?.id) {
         uiState.allStudents.filter {
             it.schoolId == uiState.activeSchool.id &&
                 it.session.equals(session, ignoreCase = true) &&
-                (!it.isArchived || it.id == preselectedStudent?.id)
+                (!StudentLifecycle.isArchived(it) || it.id == preselectedStudent?.id)
+        }
+    }
+    val leftStudentCount = remember(schoolStudents, uiState.studentDocIdByLongId, tcIndex, schoolDocId) {
+        schoolStudents.count { st ->
+            !StudentLifecycle.isActive(
+                student = st,
+                studentDocId = uiState.studentDocIdFor(st.id),
+                tcIndex = tcIndex,
+                schoolDocId = schoolDocId
+            )
         }
     }
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedClassChip by remember { mutableStateOf<String?>(null) }
+    var showLeftStudents by remember(preselectedStudent?.id) {
+        mutableStateOf(
+            preselectedStudent != null && !StudentLifecycle.isActive(
+                student = preselectedStudent,
+                studentDocId = uiState.studentDocIdFor(preselectedStudent.id),
+                tcIndex = tcIndex,
+                schoolDocId = schoolDocId
+            )
+        )
+    }
     var selectedStudentId by remember(preselectedStudent?.id, schoolStudents) {
         mutableStateOf(
             preselectedStudent?.id
                 ?: uiState.selectedStudent?.id
-                ?: schoolStudents.firstOrNull { it.isActiveStatus }?.id
+                ?: schoolStudents.firstOrNull { st ->
+                    StudentLifecycle.isActive(
+                        student = st,
+                        studentDocId = uiState.studentDocIdFor(st.id),
+                        tcIndex = tcIndex,
+                        schoolDocId = schoolDocId
+                    )
+                }?.id
                 ?: schoolStudents.firstOrNull()?.id
         )
     }
@@ -188,9 +219,16 @@ internal fun FeeCollectAndAccountContent(
         }
     }
 
-    val filteredPickerStudents = remember(schoolStudents, searchQuery, selectedClassChip) {
+    val filteredPickerStudents = remember(schoolStudents, searchQuery, selectedClassChip, showLeftStudents, tcIndex, schoolDocId, preselectedStudent?.id) {
         val q = searchQuery.trim().lowercase()
         schoolStudents.filter { st ->
+            val isStActive = StudentLifecycle.isActive(
+                student = st,
+                studentDocId = uiState.studentDocIdFor(st.id),
+                tcIndex = tcIndex,
+                schoolDocId = schoolDocId
+            )
+            val statusMatch = showLeftStudents || isStActive || st.id == preselectedStudent?.id
             val clsMatch = selectedClassChip == null || st.className.equals(selectedClassChip, ignoreCase = true)
             val qMatch = q.isBlank() ||
                 st.name.lowercase().contains(q) ||
@@ -198,14 +236,23 @@ internal fun FeeCollectAndAccountContent(
                 st.mobile.lowercase().contains(q) ||
                 st.secondMobile.lowercase().contains(q) ||
                 st.fatherName.lowercase().contains(q)
-            clsMatch && qMatch
+            statusMatch && clsMatch && qMatch
         }.take(30)
     }
 
-    val currentStudent = remember(schoolStudents, selectedStudentId) {
+    val currentStudent = remember(schoolStudents, selectedStudentId, filteredPickerStudents) {
         schoolStudents.firstOrNull { it.id == selectedStudentId }
             ?: filteredPickerStudents.firstOrNull()
     }
+    val isCurrentStudentActive = remember(currentStudent, uiState.studentDocIdByLongId, tcIndex, schoolDocId) {
+        currentStudent != null && StudentLifecycle.isActive(
+            student = currentStudent,
+            studentDocId = uiState.studentDocIdFor(currentStudent.id),
+            tcIndex = tcIndex,
+            schoolDocId = schoolDocId
+        )
+    }
+    val canCollectForCurrentStudent = canEditFees && isCurrentStudentActive
 
     val account = remember(
         currentStudent,
@@ -370,6 +417,18 @@ internal fun FeeCollectAndAccountContent(
                             selected = selectedClassChip == null,
                             onClick = { selectedClassChip = null }
                         )
+                        if (leftStudentCount > 0) {
+                            GlassChip(
+                                label = if (uiState.phase10HindiLabels) {
+                                    "छोड़े / TC ($leftStudentCount)"
+                                } else {
+                                    "Left / TC issued ($leftStudentCount)"
+                                },
+                                selected = showLeftStudents,
+                                onClick = { showLeftStudents = !showLeftStudents },
+                                modifier = Modifier.testTag("fee_toggle_left_students_chip")
+                            )
+                        }
                         uiState.activeSchoolClassNames.forEach { cls ->
                             GlassChip(
                                 label = cls,
@@ -389,8 +448,16 @@ internal fun FeeCollectAndAccountContent(
                     ) {
                         filteredPickerStudents.forEach { st ->
                             val isSelected = currentStudent?.id == st.id
+                            val stDocId = uiState.studentDocIdFor(st.id)
+                            val stInactive = !StudentLifecycle.isActive(
+                                student = st,
+                                studentDocId = stDocId,
+                                tcIndex = tcIndex,
+                                schoolDocId = schoolDocId
+                            )
+                            val suffix = if (stInactive) " [Left/TC]" else ""
                             GlassChip(
-                                label = "${st.name} (${st.className}-${st.section} • ${st.admNo})",
+                                label = "${st.name}$suffix (${st.className}-${st.section} • ${st.admNo})",
                                 selected = isSelected,
                                 onClick = { selectedStudentId = st.id },
                                 modifier = Modifier.testTag("fee_student_chip_${st.admNo}")
@@ -430,6 +497,10 @@ internal fun FeeCollectAndAccountContent(
                         onQueueWhatsAppPrompt = { pendingWhatsAppSentPrompt = it },
                         schoolDocId = schoolDocId,
                         studentDocId = uiState.studentDocIdFor(currentStudent.id),
+                        certificates = uiState.schoolCertificates,
+                        tcIndex = tcIndex,
+                        isHindi = uiState.phase10HindiLabels,
+                        isStudentReadOnlyLeft = !isCurrentStudentActive,
                         onShareWhatsApp = onShareWhatsApp
                     )
                 }
@@ -441,7 +512,7 @@ internal fun FeeCollectAndAccountContent(
                         account = account,
                         monthOrder = structure.monthOrder,
                         tickedCellKeys = tickedCellKeys,
-                        canEditFees = canEditFees,
+                        canEditFees = canCollectForCurrentStudent,
                         onClearTicked = { tickedCellKeys.clear() },
                         onToggleCell = { c ->
                             if (c.cellKey in tickedCellKeys) tickedCellKeys.remove(c.cellKey)
@@ -451,7 +522,7 @@ internal fun FeeCollectAndAccountContent(
                 }
 
                 // 4. Optional Items Catalogue & Custom "Other Charges"
-                if (canEditFees) {
+                if (canCollectForCurrentStudent) {
                     item {
                         OptionalItemsAndCustomChargesSection(
                             currentStudentClassName = currentStudent.className,
@@ -471,40 +542,42 @@ internal fun FeeCollectAndAccountContent(
                 }
 
                 // 5. Concession & Payment Checkout Card
-                item {
-                    ConcessionAndCheckoutCard(
-                        structure = structure,
-                        draftResult = draftResult,
-                        isAdmin = uiState.isAdmin,
-                        currentMemberName = uiState.currentMember?.name,
-                        hasSelection = tickedCellKeys.isNotEmpty() || selectedOptionalItems.isNotEmpty() || customCharges.isNotEmpty(),
-                        belowZeroWarnings = belowZeroWarnings,
-                        allowBelowZeroStockOverride = allowBelowZeroStockOverride,
-                        onAllowBelowZeroStockOverrideChange = { allowBelowZeroStockOverride = it },
-                        concessionMode = concessionMode,
-                        onConcessionModeChange = { concessionMode = it },
-                        concessionInputText = concessionInputText,
-                        onConcessionInputTextChange = { concessionInputText = it },
-                        concessionTargetLineId = concessionTargetLineId,
-                        onConcessionTargetLineIdChange = { concessionTargetLineId = it },
-                        concessionRemark = concessionRemark,
-                        onConcessionRemarkChange = { concessionRemark = it },
-                        adminApprovalConfirmed = adminApprovalConfirmed,
-                        onAdminApprovalConfirmedChange = { adminApprovalConfirmed = it },
-                        partialPaymentCustomEnabled = partialPaymentCustomEnabled,
-                        onPartialPaymentCustomEnabledChange = { partialPaymentCustomEnabled = it },
-                        customAmountPaidText = customAmountPaidText,
-                        onCustomAmountPaidTextChange = { customAmountPaidText = it },
-                        paymentMode = paymentMode,
-                        onPaymentModeChange = { paymentMode = it },
-                        paymentModeRef = paymentModeRef,
-                        onPaymentModeRefChange = { paymentModeRef = it },
-                        receiptNote = receiptNote,
-                        onReceiptNoteChange = { receiptNote = it }
-                    )
+                if (canCollectForCurrentStudent) {
+                    item {
+                        ConcessionAndCheckoutCard(
+                            structure = structure,
+                            draftResult = draftResult,
+                            isAdmin = uiState.isAdmin,
+                            currentMemberName = uiState.currentMember?.name,
+                            hasSelection = tickedCellKeys.isNotEmpty() || selectedOptionalItems.isNotEmpty() || customCharges.isNotEmpty(),
+                            belowZeroWarnings = belowZeroWarnings,
+                            allowBelowZeroStockOverride = allowBelowZeroStockOverride,
+                            onAllowBelowZeroStockOverrideChange = { allowBelowZeroStockOverride = it },
+                            concessionMode = concessionMode,
+                            onConcessionModeChange = { concessionMode = it },
+                            concessionInputText = concessionInputText,
+                            onConcessionInputTextChange = { concessionInputText = it },
+                            concessionTargetLineId = concessionTargetLineId,
+                            onConcessionTargetLineIdChange = { concessionTargetLineId = it },
+                            concessionRemark = concessionRemark,
+                            onConcessionRemarkChange = { concessionRemark = it },
+                            adminApprovalConfirmed = adminApprovalConfirmed,
+                            onAdminApprovalConfirmedChange = { adminApprovalConfirmed = it },
+                            partialPaymentCustomEnabled = partialPaymentCustomEnabled,
+                            onPartialPaymentCustomEnabledChange = { partialPaymentCustomEnabled = it },
+                            customAmountPaidText = customAmountPaidText,
+                            onCustomAmountPaidTextChange = { customAmountPaidText = it },
+                            paymentMode = paymentMode,
+                            onPaymentModeChange = { paymentMode = it },
+                            paymentModeRef = paymentModeRef,
+                            onPaymentModeRefChange = { paymentModeRef = it },
+                            receiptNote = receiptNote,
+                            onReceiptNoteChange = { receiptNote = it }
+                        )
+                    }
                 }
 
-                // 6. Student Account Receipts History (Issued & Cancelled)
+                // 6. Student Account Receipts History (Issued & Cancelled) — always readable
                 item {
                     StudentReceiptsHistoryCard(
                         currentStudent = currentStudent,
@@ -512,7 +585,7 @@ internal fun FeeCollectAndAccountContent(
                         session = session,
                         schoolName = uiState.activeSchool.name,
                         feeReceiptTemplate = structure.messageTemplates.feeReceiptTemplate,
-                        canEditFees = canEditFees,
+                        canEditFees = canCollectForCurrentStudent,
                         onGenerateFeeReceiptPdf = onGenerateFeeReceiptPdf,
                         onEmitMessage = onEmitMessage,
                         onQueueWhatsAppPrompt = { pendingWhatsAppSentPrompt = it },
@@ -524,7 +597,7 @@ internal fun FeeCollectAndAccountContent(
         }
 
         // Sticky Glass Action Bar for Collect Fees checkout
-        if (currentStudent != null && account != null && canEditFees) {
+        if (currentStudent != null && account != null && canCollectForCurrentStudent) {
             val isDraftValid = draftResult != null &&
                 draftResult.validationError == null &&
                 draftResult.draftLines.isNotEmpty()

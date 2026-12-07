@@ -172,7 +172,7 @@ fun FeeReportsTab(
             .filter {
                 it.schoolId == uiState.activeSchool.id &&
                     it.session.equals(session, ignoreCase = true) &&
-                    it.isActiveStatus
+                    com.example.domain.StudentLifecycle.isActive(it)
             }
             .mapNotNull { st ->
                 val docId = uiState.studentDocIdFor(st.id)
@@ -865,7 +865,7 @@ fun FeeSendQueueAndNoticesTab(
             .filter {
                 it.schoolId == uiState.activeSchool.id &&
                     it.session.equals(session, ignoreCase = true) &&
-                    it.isActiveStatus
+                    com.example.domain.StudentLifecycle.isActive(it)
             }
             .mapNotNull { st ->
                 val docId = uiState.studentDocIdFor(st.id)

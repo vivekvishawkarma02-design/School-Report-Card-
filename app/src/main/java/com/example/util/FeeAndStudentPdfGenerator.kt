@@ -25,6 +25,7 @@ import com.example.domain.SignatureSlot
 import com.example.domain.StudentDueCellBreakdown
 import com.example.domain.StudentDuesListRow
 import com.example.domain.StudentFeeAccountSummary
+import com.example.domain.StudentLifecycle
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Locale
@@ -1306,7 +1307,7 @@ object FeeAndStudentPdfGenerator {
             if (st.usesTransport) "Rs. ${st.transportMonthlyAmount}" else "N/A"
         )
         drawFullRow("Transport Route Name:", if (st.usesTransport) st.transportRouteName.ifBlank { "-" } else "Not Applicable")
-        if (!st.isActiveStatus) {
+        if (!StudentLifecycle.isActive(st)) {
             drawFullRow("Left School Date:", st.leftDate.ifBlank { "-" }, "Reason for Leaving:", st.leftReason.ifBlank { "-" })
         }
 

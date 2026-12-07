@@ -1152,68 +1152,80 @@ internal fun StudentClassSectionChangeDialog(
 internal fun StudentStatusChangeDialog(
     viewModel: SchoolViewModel,
     student: StudentEntity,
+    onUpgradePlan: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
-    val colors = AppTheme.colors
-    val isCurrentlyActive = student.isActiveStatus
-    var leftDate by remember {
-        mutableStateOf(student.leftDate.ifBlank { LeaveSubDateUtils.todayIso() })
+    val uiState = viewModel.uiState.value
+    val isHindi = uiState.phase10HindiLabels
+    val schoolDocId = uiState.activeSchoolDocId
+    val stuDocId = uiState.studentDocIdFor(student.id)
+    val tcIndex = remember(uiState.schoolCertificates) {
+        com.example.domain.StudentLifecycle.buildTcIssuedIndex(uiState.schoolCertificates)
     }
-    var leftReason by remember { mutableStateOf(student.leftReason) }
-    var errorMsg by remember { mutableStateOf<String?>(null) }
+    val isCurrentlyActive = com.example.domain.StudentLifecycle.isActive(
+        student = student,
+        studentDocId = stuDocId,
+        tcIndex = tcIndex,
+        schoolDocId = schoolDocId
+    )
+    var planLimitError by remember { mutableStateOf<String?>(null) }
 
-    GlassDialog(
-        onDismissRequest = onDismiss,
-        title = if (isCurrentlyActive) "Mark Student as Left" else "Reactivate Student",
-        subtitle = student.name,
-        confirmLabel = if (isCurrentlyActive) "Confirm Left" else "Reactivate Student",
-        isDestructiveConfirm = isCurrentlyActive,
-        confirmTestTag = "register_status_confirm_button",
-        onConfirm = {
-            val targetStatus = if (isCurrentlyActive) StudentRegisterStatus.LEFT else StudentRegisterStatus.ACTIVE
-            viewModel.changeStudentRegisterStatus(
-                student = student,
-                newStatus = targetStatus,
-                leftDateIso = leftDate,
-                leftReason = leftReason
-            ) { ok, err ->
-                if (ok) onDismiss() else errorMsg = err
-            }
-        },
-        dismissLabel = "Cancel",
-        onDismiss = onDismiss
-    ) {
-        if (!errorMsg.isNullOrBlank()) {
-            Text(errorMsg!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+    if (isCurrentlyActive) {
+        val todayIso = remember { LeaveSubDateUtils.todayIso() }
+        val activePickups = uiState.authorizedPickups.count {
+            it.schoolId == schoolDocId && it.studentId == stuDocId && it.active
         }
-        if (isCurrentlyActive) {
-            Text(
-                "Student record and past fee receipts/report cards are preserved safely.",
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary
-            )
-            GlassTextField(
-                value = leftDate,
-                onValueChange = { leftDate = it },
-                label = "Date Left (YYYY-MM-DD) *",
-                singleLine = true,
-                modifier = Modifier.testTag("register_status_left_date_input")
-            )
-            GlassTextField(
-                value = leftReason,
-                onValueChange = { leftReason = it },
-                label = "Reason for Leaving *",
-                placeholder = "e.g., TC issued, family relocated, completed schooling",
-                singleLine = false,
-                modifier = Modifier.testTag("register_status_left_reason_input")
-            )
-        } else {
-            Text(
-                "Currently marked as Left on ${student.leftDate} (${student.leftReason}). Reactivating will mark ${student.name} as Active again.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.textPrimary
-            )
+        val openPasses = uiState.gatePasses.count {
+            it.schoolId == schoolDocId && it.studentId == stuDocId && !it.isCancelled && it.dateIso >= todayIso
         }
+        LeaveSchoolConfirmDialog(
+            student = student,
+            issueTc = false,
+            initialDateIso = student.leftDate.ifBlank { todayIso },
+            initialReason = student.leftReason,
+            activePickupsCount = activePickups,
+            openGatePassesCount = openPasses,
+            isHindi = isHindi,
+            onConfirm = { dateIso, reason ->
+                viewModel.executeAtomicStudentLeave(
+                    student = student,
+                    leftDateIso = dateIso,
+                    leftReason = reason,
+                    issueTc = false
+                ) { ok, _, _ ->
+                    if (ok) onDismiss()
+                }
+            },
+            onDismiss = onDismiss
+        )
+    } else {
+        val availableSessions = remember(uiState.allStudents, uiState.filter.session) {
+            (listOf(uiState.filter.session) + uiState.allStudents.map { it.session })
+                .filter { it.isNotBlank() }
+                .distinct()
+        }
+        ReadmitStudentDialog(
+            student = student,
+            availableSessions = availableSessions,
+            availableClasses = uiState.activeSchoolClassNames,
+            defaultSession = uiState.filter.session,
+            isHindi = isHindi,
+            planLimitBlockedMessage = planLimitError,
+            onUpgradePlan = onUpgradePlan,
+            onConfirm = { targetSession, targetClass, targetSec, reason ->
+                viewModel.readmitLeftStudent(
+                    student = student,
+                    targetSession = targetSession,
+                    targetClassName = targetClass,
+                    targetSection = targetSec,
+                    reason = reason,
+                    onPlanLimitBlocked = { blockedMsg -> planLimitError = blockedMsg }
+                ) { ok, _ ->
+                    if (ok) onDismiss()
+                }
+            },
+            onDismiss = onDismiss
+        )
     }
 }
 

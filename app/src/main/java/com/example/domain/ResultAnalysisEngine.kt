@@ -330,7 +330,7 @@ object ResultAnalysisAccessEvaluator {
         val sessionStudents = allStudents.filter { st ->
             st.schoolId == schoolStableId &&
                 st.session.equals(session, ignoreCase = true) &&
-                (st.isActiveStatus || (!st.isArchived && !sessionMarksByStudent[st.id].isNullOrEmpty()))
+                (StudentLifecycle.isActive(st) || (!StudentLifecycle.isArchived(st) && !sessionMarksByStudent[st.id].isNullOrEmpty()))
         }
 
         val isTeacher = TeacherWorkloadAccessEvaluator.isTeacherRestricted(member)

@@ -553,7 +553,7 @@ object EntityDeletionAnalyzer {
             entityTypeLabel = "Student",
             entityTitle = "${student.name} (Adm ${student.admNo} • ${student.className}-${student.section})",
             modules = modules,
-            recommendedAlternative = if (student.isArchived) {
+            recommendedAlternative = if (StudentLifecycle.isArchived(student)) {
                 "Student is already archived. All history stays preserved safely."
             } else {
                 "Archive student instead: hides from active lists, attendance & fee dues while keeping all receipts, marks & history intact."
@@ -630,7 +630,7 @@ object EntityDeletionAnalyzer {
             it.schoolId == schoolClass.schoolId && (it.classId == schoolClass.id || matchesClass(it.className))
         }
         val classStudentIds = classStudents.map { it.id }.toSet()
-        val activeCount = classStudents.count { it.isActiveStatus }
+        val activeCount = classStudents.count { StudentLifecycle.isActive(it) }
         val totalStudentsCount = classStudents.size
 
         val marksCount = allMarksWithSchool.count { (schId, mark) ->

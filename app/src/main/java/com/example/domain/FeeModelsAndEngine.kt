@@ -79,9 +79,9 @@ object StudentRegisterEngine {
                 st.section.equals(sectionFilter, ignoreCase = true) ||
                 aliasSet.sectionsMatch(st.section, sectionFilter, st.className)
             val matchesStatus = when (statusFilter) {
-                StudentRegisterStatusFilter.ACTIVE_ONLY -> st.isActiveStatus
-                StudentRegisterStatusFilter.LEFT_ONLY -> st.isLeft
-                StudentRegisterStatusFilter.ARCHIVED_ONLY -> st.isArchived
+                StudentRegisterStatusFilter.ACTIVE_ONLY -> StudentLifecycle.isActive(st)
+                StudentRegisterStatusFilter.LEFT_ONLY -> StudentLifecycle.isLeft(st)
+                StudentRegisterStatusFilter.ARCHIVED_ONLY -> StudentLifecycle.isArchived(st)
                 StudentRegisterStatusFilter.ALL -> true
             }
             val matchesTransport = when (transportFilter) {
@@ -104,7 +104,7 @@ object StudentRegisterEngine {
 
             matchesClass && matchesSection && matchesStatus && matchesTransport && matchesSibling && matchesSearch
         }.sortedWith(
-            compareBy<StudentEntity> { !it.isActiveStatus }
+            compareBy<StudentEntity> { !StudentLifecycle.isActive(it) }
                 .thenBy { it.className.lowercase(Locale.US) }
                 .thenBy { it.section.uppercase(Locale.US) }
                 .thenBy { it.rollNo }
@@ -182,8 +182,12 @@ object FeeCollectionEngine {
         } == true
 
         // Never silently hide Transport column when student.usesTransport is true (even if route is missing or fee == 0).
-        // For non-transport students (usesTransport == false), show Transport column ONLY if historical settled cells exist.
-        val showTransportColumn = student.usesTransport || hasExistingTransportSettlements || hasTransportOverrides
+        // For Left students removed from active routes, preserve historical transport window up to transportEndMonth.
+        val hasLeftHistoricalTransport = StudentLifecycle.isLeft(student) &&
+            !student.usesTransport &&
+            student.transportEndMonth.isNotBlank() &&
+            (student.transportMonthlyAmount > 0 || student.transportPriorMonthlyAmount > 0)
+        val showTransportColumn = student.usesTransport || hasLeftHistoricalTransport || hasExistingTransportSettlements || hasTransportOverrides
 
         val firstChargedTransport = TransportEngine.firstChargedTransportMonth(structure)
         val startIdx = if (student.transportStartMonth.isNotBlank()) {
@@ -243,7 +247,7 @@ object FeeCollectionEngine {
                 concByCellKey = concByCellKey,
                 aliasSet = aliasSet
             )
-            val inTransportWindow = student.usesTransport && (mIdx in startIdx..endIdx)
+            val inTransportWindow = (student.usesTransport || hasLeftHistoricalTransport) && (mIdx in startIdx..endIdx)
             val scheduledTransportAmountForMonth = when {
                 !inTransportWindow -> 0
                 effectiveFromIdx >= 0 && mIdx < effectiveFromIdx -> student.transportPriorMonthlyAmount.coerceAtLeast(0)

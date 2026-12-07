@@ -370,3 +370,41 @@ Banner ads are controlled by ONE central allow-list (`com.example.domain.AdBanne
 
 **Rewarded ad-free card placement:**
 - Mounted ONLY on `SchoolSubscriptionScreen.kt` (School Plan screen) under the FREE plan (hidden on paid plans and during the 7-day trial). Removed from `SchoolsScreen.kt` and `SettingsDataAndAccountGroups.kt`.
+
+---
+
+## Part F — Unified Student Lifecycle, Atomic Leaving & Post-Commit Hooks
+
+### 1. Single Canonical "Is Active" Engine (`domain/StudentLifecycle.kt`)
+Every screen, domain engine, PDF generator, and repository uses `StudentLifecycle` to determine student state — zero hand-written `status == "ACTIVE"` / `status == "LEFT"` checks exist outside `StudentLifecycle.kt` and `Entities.kt` (enforced by unit test):
+- **`StudentLifecycle.isActive(student, ...)`**: true iff `status == "ACTIVE"`, not `LEFT`, not `ARCHIVED`, and has no non-cancelled Transfer Certificate (TC).
+- **`StudentLifecycle.isActiveInSession(student, session, ...)`**: true iff `isActive` AND `student.session == session`. `SchoolPlanEngine.isStudentActiveInSession` delegates directly to this helper.
+- **`StudentLifecycle.resolveStatusBadge(...)`**: produces the canonical chip for `StudentNameWithStatus` (`"TC issued · 06 Dec 2026"` / `"Left · 06 Dec 2026"` / `"Archived"`).
+- **`StudentLifecycle.resolveBonafideMarker(...)`**: surfaces `"Bonafide issued · 06 Dec 2026"` on profiles without ever removing or deactivating the student.
+
+### 2. One Atomic "Leave School" Step (`domain/StudentLeavingEngine.kt` + `data/cloud/StudentLeavingRepository.kt`)
+Invoked when the Organisation Owner either **issues a TC** or **marks a student Left without TC** (mandatory reason, Owner-only):
+- **Single Firestore `WriteBatch`** (or deterministic `<= 450`-op chunks with `leavingInProgress` resume flag):
+  1. Updates student doc: `status = "LEFT"`, `leftDate`, `leftReason`, `leftTcNumber`, `leftTcIssuedAtMs`, `leftBy`, `leavingInProgress`, `usesTransport = false`, route/stop cleared, `transportEndMonth` capped at END of leaving month (preserving past unpaid transport dues while stopping future months), `transportHistorySnapshot`, and appended `leavingHistoryJson`.
+  2. Creates TC document in `schoolCertificates` (when issuing TC) with offline-safe numbering and **computed** dues wording from `FeeCollectionEngine` (`"All school dues cleared"` ONLY when due == ₹0; `"Dues pending: ₹X"` otherwise).
+  3. Soft-closes active `studentAuthorizedPickups` (`active = false`, `closedDateIso`, `closedReason = "Student left"` — never deleted).
+  4. Cancels open/future `gatePasses` (`dateIso >= leftDateIso && status != "CANCELLED"` -> `status = "CANCELLED"`, `cancelReason = "Student left"`).
+  5. Appends `auditLog` entry (`action = "studentLeft"`, plus `"tcProceedWithDues"` if Owner explicitly proceeded despite pending dues).
+- **Owner-only TC Cancel & Re-admission**:
+  - `planCancelTc` / `executeCancelTcPlan`: marks TC `CANCELLED` (never deleted, serial preserved), restores student to `ACTIVE`, appends `TC_CANCELLED` to `leavingHistoryJson`, does NOT silently restore transport or pickups, and surfaces `TcCancelChecklist` (`"Re-assign transport? Re-add pickup persons?"`).
+  - `planReadmitLeftStudent` / `executeReadmitPlan`: restores student to `ACTIVE` in chosen session/class/section, preserves dues & history, and enforces `SchoolPlanEngine.canAddActiveChildren` BEFORE re-activating.
+
+### 3. Post-Commit Hooks for Later Chapters (`domain/StudentLeavingHooks.kt`)
+Executed in deterministic order via `LeavingSideEffects.executeAll(context)` **after** the Firestore batch commits. Hook failures are logged and surfaced via `FeedbackController` — they **never** roll back a committed leave:
+
+| Order | Hook Interface | Default Implementation | Future Chapter Owner | Planned Responsibility |
+|---:|---|---|---|---|
+| 1 | `TransportQrTokenRevoker` | `NoOpTransportQrTokenRevoker` | Chapter 5 (Transport QR & Driver App) | Revoke student's boarding/deboarding QR secret token so old ID cards stop scanning immediately. |
+| 2 | `ParentLinkAccessUpdater` | `NoOpParentLinkAccessUpdater` | Chapter 6 (Parent App Link) | Switch parent app child link to read-only archive mode (past receipts/reports readable, live attendance/diary/chat stopped). |
+| 3 | `ChildSummaryDeactivator` | `NoOpChildSummaryDeactivator` | Chapter 6 (Parent Child Summary Doc) | Mark the parent-facing `childSummaries/{studentId}` projection inactive with `leftDate` and `tcNumber`. |
+
+### 4. Read / Write Budget
+- **New real-time listeners**: `0`
+- **Reads per Leave action**: `0` extra reads when Gate module is already loaded; `2` single-field-index one-shot queries (`studentAuthorizedPickups` + `gatePasses` by `studentId`, typically 0–5 docs) if Gate tab was never opened.
+- **Writes per Leave action**: `1` atomic `WriteBatch` containing `2 + TC(0/1) + activePickups + openFutureGatePasses + auditLog(1/2)` operations (typically `3–6` document writes).
+

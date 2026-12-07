@@ -433,6 +433,9 @@ fun UnifiedStudentProfileScreen(
                 // ==================== 1. HEADER (ALWAYS VISIBLE) ====================
                 StudentProfileAlwaysVisibleHeader(
                     student = student,
+                    studentDocId = stuDocKey,
+                    schoolDocId = schoolDocId,
+                    certificates = uiState.schoolCertificates,
                     entityLookup = entityLookup,
                     isHindi = isHindi,
                     isInitialized = uiState.isInitialized,
@@ -630,6 +633,9 @@ fun UnifiedStudentProfileScreen(
 @Composable
 private fun StudentProfileAlwaysVisibleHeader(
     student: StudentEntity,
+    studentDocId: String,
+    schoolDocId: String,
+    certificates: List<com.example.domain.SchoolCertificateRecord>,
     entityLookup: EntityLookup,
     isHindi: Boolean,
     isInitialized: Boolean,
@@ -698,52 +704,22 @@ private fun StudentProfileAlwaysVisibleHeader(
             }
 
             Column(modifier = Modifier.weight(1f)) {
-                FlowRow(
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                com.example.ui.designsystem.StudentNameWithStatus(
+                    student = student,
+                    studentDocId = studentDocId,
+                    certificates = certificates,
+                    schoolDocId = schoolDocId,
+                    isHindi = isHindi,
+                    showBonafideChip = true,
+                    showActiveBadge = true,
+                    sessionForBonafide = student.session,
+                    nameStyle = MaterialTheme.typography.titleMedium,
+                    nameFontWeight = FontWeight.Bold,
+                    nameColor = appColors.textPrimary,
+                    nameTestTag = "profile_header_student_name",
+                    chipTestTag = "profile_header_status_badge",
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    AdaptiveTitleText(
-                        text = student.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = appColors.textPrimary,
-                        modifier = Modifier.testTag("profile_header_student_name")
-                    )
-                    val isActive = student.isActiveStatus
-                    val isArchived = student.isArchived
-                    val badgeBg = when {
-                        isActive -> appColors.positiveAmountContainer
-                        isArchived -> appColors.warningMoneyDue.copy(alpha = 0.16f)
-                        else -> MaterialTheme.colorScheme.errorContainer
-                    }
-                    val badgeFg = when {
-                        isActive -> appColors.positiveAmount
-                        isArchived -> appColors.warningMoneyDue
-                        else -> MaterialTheme.colorScheme.onErrorContainer
-                    }
-                    val badgeLabel = when {
-                        isActive -> if (isHindi) "सक्रिय (Active)" else "Active"
-                        isArchived -> if (isHindi) "संग्रहीत (Archived)" else "Archived"
-                        else -> if (isHindi) "छोड़ दिया (Left)" else "Left"
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(badgeBg)
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = badgeLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = badgeFg,
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier.testTag("profile_header_status_badge")
-                        )
-                    }
-                }
+                )
 
                 val resolvedClass = entityLookup.resolveClassForStudent(student)
                 Text(

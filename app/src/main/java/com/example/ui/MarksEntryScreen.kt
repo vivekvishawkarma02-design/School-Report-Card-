@@ -79,6 +79,7 @@ import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTopBar
+import com.example.ui.designsystem.StudentNameWithStatus
 import com.example.ui.theme.AppTheme
 
 private enum class MarksEntryMode(val label: String) {
@@ -538,12 +539,21 @@ fun MarksEntryScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(
-                                    text = "${selectedStudent.name} (Roll ${selectedStudent.rollNo})",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = colors.textPrimary,
-                                    modifier = Modifier.weight(1f)
-                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    StudentNameWithStatus(
+                                        student = selectedStudent,
+                                        studentDocId = uiState.studentDocIdFor(selectedStudent.id),
+                                        certificates = uiState.schoolCertificates,
+                                        schoolDocId = uiState.activeSchoolDocId,
+                                        isHindi = uiState.phase10HindiLabels,
+                                        nameStyle = MaterialTheme.typography.titleSmall
+                                    )
+                                    Text(
+                                        text = "Roll ${selectedStudent.rollNo}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.textSecondary
+                                    )
+                                }
                                 Text(
                                     text = "${ReportCalculations.formatNumber(grandObt)}/$grandMax (${ReportCalculations.formatPercent(grandPct)}%)",
                                     style = MaterialTheme.typography.labelLarge,
@@ -710,12 +720,15 @@ private fun ClassMarkStudentCard(
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                         )
                     }
-                    Text(
-                        text = student.name,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                    StudentNameWithStatus(
+                        student = student,
+                        studentDocId = uiState.studentDocIdFor(student.id),
+                        certificates = uiState.schoolCertificates,
+                        schoolDocId = uiState.activeSchoolDocId,
+                        isHindi = uiState.phase10HindiLabels,
+                        nameStyle = MaterialTheme.typography.titleSmall,
+                        nameMaxLines = 1,
+                        modifier = Modifier.weight(1f)
                     )
                 }
                 Surface(

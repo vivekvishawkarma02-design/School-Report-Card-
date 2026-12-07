@@ -221,10 +221,43 @@ internal fun StudentProfileOverviewTab(
                     value = student.previousSchool
                 )
             }
-            if (!student.isActiveStatus) {
+            val isStudentActive = com.example.domain.StudentLifecycle.isActive(
+                student = student,
+                studentDocId = stuDocKey,
+                certificates = uiState.schoolCertificates,
+                schoolDocId = schoolDocId
+            )
+            if (!isStudentActive) {
                 ProfileKeyValueRow(
                     label = if (isHindi) "छोड़ने की तिथि / कारण" else "Left Date / Reason",
                     value = "${student.leftDate.ifBlank { "—" }} • ${student.leftReason.ifBlank { "—" }}"
+                )
+                if (student.leftTcNumber.isNotBlank()) {
+                    ProfileKeyValueRow(
+                        label = if (isHindi) "TC संख्या" else "TC Number",
+                        value = student.leftTcNumber
+                    )
+                }
+            }
+            val transportHistory = remember(student.transportHistorySnapshot) {
+                com.example.domain.StudentLifecycle.TransportHistorySnapshot.fromStorageString(student.transportHistorySnapshot)
+            }
+            if (transportHistory != null && transportHistory.hasRouteOrFare) {
+                ProfileKeyValueRow(
+                    label = if (isHindi) "पूर्व परिवहन इतिहास" else "Previous Transport History",
+                    value = "${transportHistory.routeName.ifBlank { "Route" }} (${transportHistory.stopName.ifBlank { "—" }}) • ${transportHistory.monthRangeLabel()} • ₹${transportHistory.monthlyAmount}/mo"
+                )
+            }
+            val leavingHistory = remember(student.leavingHistoryJson) {
+                com.example.domain.StudentLifecycle.parseLeavingHistory(student.leavingHistoryJson)
+            }
+            if (leavingHistory.isNotEmpty()) {
+                ProfileKeyValueRow(
+                    label = if (isHindi) "प्रवेश / छोड़ने का इतिहास" else "Leaving & Re-admission History",
+                    value = leavingHistory.joinToString("\n") { ev ->
+                        val tcTag = if (ev.tcNumber.isNotBlank()) " (${ev.tcNumber})" else ""
+                        "${ev.dateIso} • ${ev.eventType}$tcTag — ${ev.reason}"
+                    }
                 )
             }
         }
@@ -315,13 +348,28 @@ internal fun StudentProfileOverviewTab(
                             Text(
                                 text = "${pickup.personName} (${pickup.relation})",
                                 style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (pickup.active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             if (pickup.mobile.isNotBlank()) {
                                 Text(
                                     text = pickup.mobile,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (!pickup.active) {
+                                val closedWhen = com.example.domain.StudentLifecycle.formatChipDate(pickup.closedDateIso)
+                                val label = if (isHindi) {
+                                    "बंद" + if (closedWhen.isNotBlank()) " · $closedWhen" else ""
+                                } else {
+                                    "Closed" + if (closedWhen.isNotBlank()) " · $closedWhen" else ""
+                                }
+                                Text(
+                                    text = label + if (pickup.closedReason.isNotBlank()) " (${pickup.closedReason})" else "",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.error
                                 )
                             }
                         }

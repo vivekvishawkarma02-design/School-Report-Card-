@@ -25,6 +25,7 @@ import com.example.domain.SessionTransitionEngine
 import com.example.domain.SessionTransitionRecord
 import com.example.domain.SessionTransitionStatus
 import com.example.domain.StudentFeeOverride
+import com.example.domain.StudentLifecycle
 import com.example.util.OperationType
 import com.example.util.formatTaggedSyncError
 import com.example.util.friendlyFirestoreErrorMessage
@@ -966,7 +967,12 @@ class SessionPromotionAndBackupRepository(
         classDocId: String,
         student: StudentEntity
     ): Map<String, Any> {
-        val normalizedStatus = if (student.status.equals("LEFT", ignoreCase = true)) "LEFT" else "ACTIVE"
+        val normalizedStatus = if (StudentLifecycle.isLeftStatus(student.status)) {
+            StudentLifecycle.STATUS_LEFT
+        } else {
+            StudentLifecycle.STATUS_ACTIVE
+        }
+        val isLeft = StudentLifecycle.isLeftStatus(normalizedStatus)
         return mapOf(
             "schoolId" to schoolDocId,
             "classId" to classDocId.take(128),
@@ -1000,8 +1006,8 @@ class SessionPromotionAndBackupRepository(
             "transportPriorMonthlyAmount" to (if (student.usesTransport) student.transportPriorMonthlyAmount.coerceIn(0, 500_000).toLong() else 0L),
             "transportFeeEffectiveFromMonth" to (if (student.usesTransport) student.transportFeeEffectiveFromMonth.trim().uppercase().take(10) else ""),
             "status" to normalizedStatus,
-            "leftDate" to (if (normalizedStatus == "LEFT") student.leftDate.trim().take(40) else ""),
-            "leftReason" to (if (normalizedStatus == "LEFT") student.leftReason.trim().take(300) else ""),
+            "leftDate" to (if (isLeft) student.leftDate.trim().take(40) else ""),
+            "leftReason" to (if (isLeft) StudentLifecycle.scrubSensitiveIdNumbers(student.leftReason).take(300) else ""),
             "sample" to student.isSample,
             "createdAt" to FieldValue.serverTimestamp(),
             "updatedAt" to FieldValue.serverTimestamp()
@@ -1012,7 +1018,12 @@ class SessionPromotionAndBackupRepository(
         classDocId: String,
         student: StudentEntity
     ): Map<String, Any> {
-        val normalizedStatus = if (student.status.equals("LEFT", ignoreCase = true)) "LEFT" else "ACTIVE"
+        val normalizedStatus = if (StudentLifecycle.isLeftStatus(student.status)) {
+            StudentLifecycle.STATUS_LEFT
+        } else {
+            StudentLifecycle.STATUS_ACTIVE
+        }
+        val isLeft = StudentLifecycle.isLeftStatus(normalizedStatus)
         return mapOf(
             "classId" to classDocId.take(128),
             "session" to student.session.trim().take(30),
@@ -1045,8 +1056,8 @@ class SessionPromotionAndBackupRepository(
             "transportPriorMonthlyAmount" to (if (student.usesTransport) student.transportPriorMonthlyAmount.coerceIn(0, 500_000).toLong() else 0L),
             "transportFeeEffectiveFromMonth" to (if (student.usesTransport) student.transportFeeEffectiveFromMonth.trim().uppercase().take(10) else ""),
             "status" to normalizedStatus,
-            "leftDate" to (if (normalizedStatus == "LEFT") student.leftDate.trim().take(40) else ""),
-            "leftReason" to (if (normalizedStatus == "LEFT") student.leftReason.trim().take(300) else ""),
+            "leftDate" to (if (isLeft) student.leftDate.trim().take(40) else ""),
+            "leftReason" to (if (isLeft) StudentLifecycle.scrubSensitiveIdNumbers(student.leftReason).take(300) else ""),
             "sample" to student.isSample,
             "updatedAt" to FieldValue.serverTimestamp()
         )

@@ -306,7 +306,7 @@ fun SchoolViewModel.autoAllocateExamSeating(
     val candidates = state.allStudents
         .filter { st ->
             st.schoolId == schoolLongId &&
-                st.isActiveStatus &&
+                com.example.domain.StudentLifecycle.isActive(st) &&
                 (classSet.isEmpty() || st.className.trim().lowercase() in classSet)
         }
         .map { st -> state.studentDocIdFor(st.id).ifBlank { st.admNo } to st }
@@ -462,7 +462,7 @@ fun SchoolViewModel.computeStudentFeeDuesMapForSchool(
     val today = LeaveSubDateUtils.todayIso()
     val result = mutableMapOf<String, Int>()
     state.allStudents
-        .filter { it.schoolId == schoolLongId && it.isActiveStatus }
+        .filter { it.schoolId == schoolLongId && com.example.domain.StudentLifecycle.isActive(it) }
         .forEach { st ->
             val docId = state.studentDocIdFor(st.id).ifBlank { st.admNo }
             val ledger = FeeCollectionEngine.computeStudentFeeAccount(

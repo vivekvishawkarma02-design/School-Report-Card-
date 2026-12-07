@@ -20,7 +20,7 @@ import com.example.domain.MarkComponent
         CoScholasticEntity::class,
         TermInfoEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

@@ -804,7 +804,7 @@ fun TermAttendanceSummaryTab(
             .filter {
                 it.schoolId == schLongId &&
                     it.session == uiState.filter.session &&
-                    !it.isArchived &&
+                    !com.example.domain.StudentLifecycle.isArchived(it) &&
                     it.className.equals(selectedClassName, ignoreCase = true) &&
                     it.section.equals(normSec, ignoreCase = true)
             }

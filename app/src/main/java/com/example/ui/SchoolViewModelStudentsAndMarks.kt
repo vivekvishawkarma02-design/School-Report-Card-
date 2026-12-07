@@ -327,7 +327,7 @@ fun SchoolViewModel.prepareMarksCsvImportFromUri(uri: Uri) {
             }
             val parsed = BackupAndCsvManager.parseMarksCsv(
                 csvText = csvText,
-                students = state.allStudents.filter { it.schoolId == state.activeSchool.id && !it.isArchived },
+                students = state.allStudents.filter { it.schoolId == state.activeSchool.id && !com.example.domain.StudentLifecycle.isArchived(it) },
                 schoolClasses = state.activeSchoolClasses,
                 subjectsByGroupId = subjectsByGroupId,
                 defaultSession = state.filter.session,

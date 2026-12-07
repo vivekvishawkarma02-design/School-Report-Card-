@@ -23,6 +23,7 @@ import com.example.data.cloud.CloudSchoolRecord
 import com.example.data.cloud.StableDocId
 import com.example.domain.AdmissionEnquiryRecord
 import com.example.domain.AppModule
+import com.example.domain.StudentLifecycle
 import com.example.domain.AttendanceConflictNotice
 import com.example.domain.AttendanceSummary
 import com.example.domain.AuthorizedPickupPerson
@@ -780,7 +781,7 @@ data class SchoolUiState(
             val cal = calendarForSchool(schDocId, filter.session)
             val dayStatus = SchoolCalendarEngine.dayStatus(cal, todayIso)
             val schStudents = allStudents.filter {
-                it.schoolId == sch.id && it.session == filter.session && !it.isArchived
+                it.schoolId == sch.id && it.session == filter.session && !StudentLifecycle.isArchived(it)
             }
             val sectionsFromStudents = schStudents
                 .map {
@@ -981,7 +982,7 @@ data class SchoolUiState(
     }
 
     fun studentCountForSchool(schoolId: Long): Int =
-        allStudents.count { it.schoolId == schoolId && !it.isArchived }
+        allStudents.count { it.schoolId == schoolId && !StudentLifecycle.isArchived(it) }
 
     fun classCountForSchool(schoolId: Long): Int =
         schoolClasses.count { it.schoolId == schoolId }
@@ -990,14 +991,14 @@ data class SchoolUiState(
         val aliases = aliasSetForSchool(schoolDocIdByLongId[schoolClass.schoolId].orEmpty())
         return allStudents.count {
             it.schoolId == schoolClass.schoolId &&
-                !it.isArchived &&
+                !StudentLifecycle.isArchived(it) &&
                 (it.classId == schoolClass.id || aliases.classesMatch(it.className, schoolClass.name))
         }
     }
 
     val sessionStudents: List<StudentEntity>
         get() = allStudents.filter {
-            it.schoolId == activeSchool.id && it.session == filter.session && !it.isArchived
+            it.schoolId == activeSchool.id && it.session == filter.session && !StudentLifecycle.isArchived(it)
         }
 
     val filteredStudents: List<StudentEntity>
@@ -1083,7 +1084,7 @@ data class SchoolUiState(
         val classStudents = allStudents.filter {
             it.schoolId == schoolId &&
                 it.session == session &&
-                !it.isArchived &&
+                !StudentLifecycle.isArchived(it) &&
                 aliases.classesMatch(it.className, className) &&
                 aliases.sectionsMatch(it.section, section, className)
         }

@@ -137,7 +137,7 @@ fun FeeStructureTab(
         uiState.allStudents.filter {
             it.schoolId == uiState.activeSchool.id &&
                 it.session.equals(session, ignoreCase = true) &&
-                it.isActiveStatus
+                com.example.domain.StudentLifecycle.isActive(it)
         }
     }
     val schoolOverrides = remember(uiState.studentFeeOverrides, schoolDocId, session) {

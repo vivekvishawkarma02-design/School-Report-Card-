@@ -75,8 +75,12 @@ import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
+import com.example.domain.SchoolCertificateRecord
+import com.example.domain.StudentLifecycle
 import com.example.ui.designsystem.KeyNumberSummaryCard
+import com.example.ui.designsystem.StudentStatusChip
 import com.example.ui.designsystem.SummaryDetailMetric
+import com.example.ui.designsystem.resolveStudentStatusBadge
 import com.example.ui.theme.AppTheme
 
 @Composable
@@ -97,6 +101,10 @@ internal fun StudentFeeAccountSummaryCard(
     onQueueWhatsAppPrompt: (Triple<String, FeeMessageType, String>) -> Unit,
     schoolDocId: String = "",
     studentDocId: String = "",
+    certificates: List<SchoolCertificateRecord> = emptyList(),
+    tcIndex: StudentLifecycle.TcIssuedIndex? = null,
+    isHindi: Boolean = false,
+    isStudentReadOnlyLeft: Boolean = false,
     onShareWhatsApp: ((WhatsAppShareRequest) -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -150,6 +158,44 @@ internal fun StudentFeeAccountSummaryCard(
             )
         ),
         extraContent = {
+            val statusBadge = remember(currentStudent, studentDocId, certificates, tcIndex, schoolDocId) {
+                resolveStudentStatusBadge(
+                    student = currentStudent,
+                    studentDocId = studentDocId,
+                    certificates = certificates,
+                    tcIndex = tcIndex,
+                    schoolDocId = schoolDocId
+                )
+            }
+            if (statusBadge != null) {
+                StudentStatusChip(
+                    badge = statusBadge,
+                    isHindi = isHindi
+                )
+            }
+            if (isStudentReadOnlyLeft) {
+                GlassSurface(
+                    shape = RoundedCornerShape(radii.md),
+                    intensity = GlassIntensity.Subtle,
+                    tintOverride = colors.warningMoneyDueContainer,
+                    borderOverride = BorderStroke(1.dp, colors.warningMoneyDue.copy(alpha = 0.45f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("fee_left_student_readonly_banner")
+                ) {
+                    Text(
+                        text = if (isHindi) {
+                            "केवल देखने योग्य: यह छात्र विद्यालय छोड़ चुका है / TC जारी है। पुरानी रसीदें व बकाया देखा जा सकता है, पर नया शुल्क दर्ज करना बंद है।"
+                        } else {
+                            "Read-only: This student has left / TC issued. Past receipts and dues remain viewable, but new fee entry is blocked."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.onWarningMoneyDue,
+                        modifier = Modifier.padding(spacing.sm)
+                    )
+                }
+            }
             Text(
                 text = transportHeaderLine,
                 style = MaterialTheme.typography.bodySmall,
@@ -439,6 +485,9 @@ internal fun MonthlyFeeGridCard(
                 val cellsByMonth = remember(account.allCells) {
                     account.allCells.groupBy { it.monthCode }
                 }
+                val showTransportColumn = remember(currentStudent.usesTransport, account.allCells) {
+                    currentStudent.usesTransport || account.allCells.any { it.headType == FeeHeadType.TRANSPORT }
+                }
 
                 if (useStackedCards) {
                     // Stacked readable cards for narrow widths / large fonts
@@ -475,7 +524,7 @@ internal fun MonthlyFeeGridCard(
                                             onToggle = onToggleCell
                                         )
                                     }
-                                    if (currentStudent.usesTransport && transportCell != null) {
+                                    if (showTransportColumn && transportCell != null) {
                                         FeeGridTickableCell(
                                             cell = transportCell,
                                             isTicked = transportCell.cellKey in tickedCellKeys,
@@ -518,7 +567,7 @@ internal fun MonthlyFeeGridCard(
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f)
                         )
-                        if (currentStudent.usesTransport) {
+                        if (showTransportColumn) {
                             Text(
                                 text = "Transport",
                                 style = MaterialTheme.typography.labelMedium,
@@ -570,7 +619,7 @@ internal fun MonthlyFeeGridCard(
                                     )
                                 }
 
-                                if (currentStudent.usesTransport) {
+                                if (showTransportColumn) {
                                     Box(modifier = Modifier.weight(1f)) {
                                         FeeGridTickableCell(
                                             cell = transportCell,

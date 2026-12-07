@@ -1210,7 +1210,7 @@ object DiaryAndBirthdayEngine {
 
         // 1. Active students in this session
         activeStudents
-            .filter { it.isActiveStatus && (session.isBlank() || it.session == session) && it.className.isNotBlank() }
+            .filter { StudentLifecycle.isActive(it) && (session.isBlank() || it.session == session) && it.className.isNotBlank() }
             .forEach { st ->
                 val canonCls = aliasSet.canonicalClassName(st.className)
                 val canonSec = aliasSet.canonicalSectionName(st.section.trim().ifBlank { "A" }, canonCls)
@@ -1270,7 +1270,7 @@ object DiaryAndBirthdayEngine {
                     ?: ca?.subjectAssignments?.size
                     ?: 0
                 val stuCount = activeStudents.count {
-                    it.isActiveStatus &&
+                    StudentLifecycle.isActive(it) &&
                         (session.isBlank() || it.session == session) &&
                         aliasSet.classesMatch(it.className, cls) &&
                         aliasSet.sectionsMatch(it.section.trim().ifBlank { "A" }, sec, cls)
@@ -1522,7 +1522,7 @@ object DiaryAndBirthdayEngine {
 
     /**
      * Computes today's birthdays and the next [windowDays] (default 7) birthdays for students and staff:
-     * - Excludes students who have left (`status == "LEFT"` / `!student.isActiveStatus`)
+     * - Excludes students who have left (`!StudentLifecycle.isActive(student)`)
      * - Excludes students/teachers excluded in [config] or [extraExcludedStudentIds]
      * - Handles 29 February (celebrated on 28 Feb in non-leap years, 29 Feb in leap years)
      * - Handles December-to-January year rollover cleanly
@@ -1550,7 +1550,7 @@ object DiaryAndBirthdayEngine {
         val activeTemplate = if (useHindiTemplate) config.templateHi else config.templateEn
 
         val excludedStudentsCount = students.count {
-            it.isActiveStatus && (session.isBlank() || it.session == session) &&
+            StudentLifecycle.isActive(it) && (session.isBlank() || it.session == session) &&
                 (config.isStudentExcluded(it) || it.id in extraExcludedStudentIds)
         }
         val excludedTeachersCount = teachers.count {
@@ -1584,7 +1584,7 @@ object DiaryAndBirthdayEngine {
         if (canViewStudents) {
             students
                 .filter { st ->
-                    st.isActiveStatus &&
+                    StudentLifecycle.isActive(st) &&
                         (session.isBlank() || st.session == session) &&
                         !config.isStudentExcluded(st) &&
                         st.id !in extraExcludedStudentIds

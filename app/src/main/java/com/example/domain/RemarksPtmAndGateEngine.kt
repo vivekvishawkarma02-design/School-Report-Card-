@@ -397,6 +397,9 @@ data class AuthorizedPickupPerson(
     val relation: String,
     val mobile: String,
     val photoBase64: String = "",
+    val active: Boolean = true,
+    val closedDateIso: String = "",
+    val closedReason: String = "",
     val updatedByUid: String = "",
     val updatedByName: String = "",
     val updatedAtMs: Long = 0L,
@@ -407,7 +410,7 @@ data class AuthorizedPickupPerson(
     fun toFirestoreMap(
         createdAtTimestamp: Any,
         updatedAtTimestamp: Any
-    ): Map<String, Any> = mapOf(
+    ): Map<String, Any> = linkedMapOf<String, Any>(
         "schoolId" to schoolId.trim(),
         "studentId" to studentId.trim(),
         "studentAdmNo" to studentAdmNo.trim().take(40),
@@ -418,6 +421,9 @@ data class AuthorizedPickupPerson(
         "relation" to relation.trim().take(60),
         "mobile" to mobile.trim().take(24),
         "photoBase64" to photoBase64.take(260_000),
+        "active" to active,
+        "closedDateIso" to closedDateIso.trim().take(16),
+        "closedReason" to closedReason.trim().take(200),
         "updatedByUid" to updatedByUid.trim().take(128),
         "updatedByName" to updatedByName.trim().ifBlank { "Staff" }.take(120),
         "updatedAtMs" to updatedAtMs,
@@ -444,6 +450,9 @@ data class AuthorizedPickupPerson(
                 relation = (raw["relation"] as? String)?.trim().orEmpty().ifBlank { "Guardian" },
                 mobile = (raw["mobile"] as? String)?.trim().orEmpty(),
                 photoBase64 = (raw["photoBase64"] as? String).orEmpty(),
+                active = (raw["active"] as? Boolean) ?: true,
+                closedDateIso = (raw["closedDateIso"] as? String)?.trim().orEmpty(),
+                closedReason = (raw["closedReason"] as? String)?.trim().orEmpty(),
                 updatedByUid = (raw["updatedByUid"] as? String)?.trim().orEmpty(),
                 updatedByName = (raw["updatedByName"] as? String)?.trim().orEmpty(),
                 updatedAtMs = (raw["updatedAtMs"] as? Number)?.toLong() ?: 0L,
@@ -478,11 +487,19 @@ data class GatePassRecord(
     val approvedByName: String,
     val markedHalfDayAttendance: Boolean = false,
     val attendanceNote: String = "",
+    val status: String = STATUS_ACTIVE,
+    val cancelReason: String = "",
+    val cancelledAtMs: Long = 0L,
+    val cancelledByUid: String = "",
+    val cancelledByName: String = "",
     val createdByUid: String,
     val createdByName: String,
     val createdAtMs: Long = 0L,
     val isPendingSync: Boolean = false
 ) {
+    val isCancelled: Boolean
+        get() = status.equals(STATUS_CANCELLED, ignoreCase = true)
+
     val classSectionLabel: String
         get() = "${className.trim()}-${section.trim().ifBlank { "A" }}"
 
@@ -496,7 +513,7 @@ data class GatePassRecord(
     fun toFirestoreMap(
         createdAtTimestamp: Any,
         updatedAtTimestamp: Any
-    ): Map<String, Any> = mapOf(
+    ): Map<String, Any> = linkedMapOf<String, Any>(
         "passNumber" to passNumber.trim().take(48),
         "schoolId" to schoolId.trim(),
         "session" to session.trim(),
@@ -520,6 +537,11 @@ data class GatePassRecord(
         "approvedByName" to approvedByName.trim().ifBlank { "Principal / Office" }.take(120),
         "markedHalfDayAttendance" to markedHalfDayAttendance,
         "attendanceNote" to attendanceNote.trim().take(240),
+        "status" to status.trim().ifBlank { STATUS_ACTIVE }.take(24),
+        "cancelReason" to cancelReason.trim().take(240),
+        "cancelledAtMs" to cancelledAtMs,
+        "cancelledByUid" to cancelledByUid.trim().take(128),
+        "cancelledByName" to cancelledByName.trim().take(120),
         "createdByUid" to createdByUid.trim().take(128),
         "createdByName" to createdByName.trim().ifBlank { "Staff" }.take(120),
         "createdAtMs" to createdAtMs,
@@ -528,6 +550,9 @@ data class GatePassRecord(
     )
 
     companion object {
+        const val STATUS_ACTIVE = "ACTIVE"
+        const val STATUS_CANCELLED = "CANCELLED"
+
         fun fromMap(docId: String, raw: Map<*, *>?, isPendingSync: Boolean = false): GatePassRecord? {
             if (raw == null) return null
             val schoolId = (raw["schoolId"] as? String)?.trim().orEmpty()
@@ -560,6 +585,11 @@ data class GatePassRecord(
                 approvedByName = (raw["approvedByName"] as? String)?.trim().orEmpty().ifBlank { "Office" },
                 markedHalfDayAttendance = (raw["markedHalfDayAttendance"] as? Boolean) ?: false,
                 attendanceNote = (raw["attendanceNote"] as? String)?.trim().orEmpty(),
+                status = (raw["status"] as? String)?.trim().orEmpty().ifBlank { STATUS_ACTIVE },
+                cancelReason = (raw["cancelReason"] as? String)?.trim().orEmpty(),
+                cancelledAtMs = (raw["cancelledAtMs"] as? Number)?.toLong() ?: 0L,
+                cancelledByUid = (raw["cancelledByUid"] as? String)?.trim().orEmpty(),
+                cancelledByName = (raw["cancelledByName"] as? String)?.trim().orEmpty(),
                 createdByUid = (raw["createdByUid"] as? String)?.trim().orEmpty(),
                 createdByName = (raw["createdByName"] as? String)?.trim().orEmpty().ifBlank { "Staff" },
                 createdAtMs = (raw["createdAtMs"] as? Number)?.toLong() ?: 0L,
@@ -1402,7 +1432,7 @@ object RemarksPtmAndGateEngine {
         val todayVisitors = visitorEntries.filter { it.schoolId == schoolId && it.dateIso == todayIso }
         val inside = todayVisitors.count { it.status == VisitorStatus.IN }
         val signedOut = todayVisitors.count { it.status == VisitorStatus.OUT }
-        val todayPasses = gatePasses.count { it.schoolId == schoolId && it.dateIso == todayIso }
+        val todayPasses = gatePasses.count { it.schoolId == schoolId && it.dateIso == todayIso && !it.isCancelled }
         return TodayGateSummary(
             dateIso = todayIso,
             todayVisitorsTotal = todayVisitors.size,

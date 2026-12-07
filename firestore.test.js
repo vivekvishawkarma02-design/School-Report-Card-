@@ -2374,8 +2374,18 @@ test("Phase 9: Student Register (11th module) & Fees (10th module) permissions, 
     updatedAt: ts,
   }));
 
-  // Student Register editor can change status to LEFT with date & reason
+  // M7: Non-owner Student Register editor CANNOT mark student LEFT (Owner-only); regular edit works and Owner CAN mark LEFT
   await assertSucceeds(s1RegStudents.doc("stu_p9_reg_1").update({
+    section: "B",
+    updatedAt: ts,
+  }));
+  await assertFails(s1RegStudents.doc("stu_p9_reg_1").update({
+    status: "LEFT",
+    leftDate: "2026-10-15",
+    leftReason: "Transferred to Varanasi",
+    updatedAt: ts,
+  }));
+  await assertSucceeds(ownerOrg.collection("schools").doc(SCHOOL_1).collection("students").doc("stu_p9_reg_1").update({
     status: "LEFT",
     leftDate: "2026-10-15",
     leftReason: "Transferred to Varanasi",
@@ -2903,17 +2913,37 @@ test("17. Phase 10: Certificates, Cash Book & Enquiry RBAC, missing-key denial, 
   };
   const certDocId = `cert_${SCHOOL_1}_2026_2027_TC_2627_A1B_0001`;
 
-  // Cert Editor can read students in SCHOOL_1 and issue TC in SCHOOL_1, NOT SCHOOL_2
-  await assertSucceeds(certEdOrg.collection("schools").doc(SCHOOL_1).collection("students").doc("stu_p10_01").get());
-  await assertSucceeds(certEdOrg.collection("schoolCertificates").doc(certDocId).set(certPayload));
-  await assertFails(certEdOrg.collection("schoolCertificates").doc("cert_sch2").set({ ...certPayload, schoolId: SCHOOL_2 }));
+  const bonafidePayload = {
+    ...certPayload,
+    certificateType: "BONAFIDE",
+    certificateNumber: "BON-2627-A1B-0001",
+    reasonForLeaving: "",
+  };
+  const bonDocId = `cert_${SCHOOL_1}_2026_2027_BON_2627_A1B_0001`;
 
-  // Cert Editor can mark student LEFT (only status, leftDate, leftReason, updatedAt), NOT rename student
+  // Cert Editor can read students in SCHOOL_1 and issue BONAFIDE in SCHOOL_1 (NOT SCHOOL_2); TC is Owner-only (M7)
+  await assertSucceeds(certEdOrg.collection("schools").doc(SCHOOL_1).collection("students").doc("stu_p10_01").get());
+  await assertSucceeds(certEdOrg.collection("schoolCertificates").doc(bonDocId).set(bonafidePayload));
+  await assertFails(certEdOrg.collection("schoolCertificates").doc("cert_sch2").set({ ...bonafidePayload, schoolId: SCHOOL_2 }));
+  await assertFails(certEdOrg.collection("schoolCertificates").doc(certDocId).set(certPayload));
+  await assertSucceeds(ownerOrg.collection("schoolCertificates").doc(certDocId).set({
+    ...certPayload,
+    issuedByUid: OWNER_UID,
+    issuedByName: "Principal Owner",
+  }));
+
+  // M7: Cert Editor CANNOT rename student or mark student LEFT (Owner-only); Owner CAN mark student LEFT
   await assertFails(certEdOrg.collection("schools").doc(SCHOOL_1).collection("students").doc("stu_p10_01").update({
     name: "Hacked Name",
     updatedAt: ts,
   }));
-  await assertSucceeds(certEdOrg.collection("schools").doc(SCHOOL_1).collection("students").doc("stu_p10_01").update({
+  await assertFails(certEdOrg.collection("schools").doc(SCHOOL_1).collection("students").doc("stu_p10_01").update({
+    status: "LEFT",
+    leftDate: "2026-11-24",
+    leftReason: "TC issued",
+    updatedAt: ts,
+  }));
+  await assertSucceeds(ownerOrg.collection("schools").doc(SCHOOL_1).collection("students").doc("stu_p10_01").update({
     status: "LEFT",
     leftDate: "2026-11-24",
     leftReason: "TC issued",
@@ -2922,12 +2952,12 @@ test("17. Phase 10: Certificates, Cash Book & Enquiry RBAC, missing-key denial, 
 
   // Cert Viewer can read certificates, CANNOT issue or cancel
   await assertSucceeds(certVwOrg.collection("schoolCertificates").doc(certDocId).get());
-  await assertFails(certVwOrg.collection("schoolCertificates").doc("cert_vw_try").set({ ...certPayload, issuedByUid: CERT_VIEWER }));
+  await assertFails(certVwOrg.collection("schoolCertificates").doc("cert_vw_try").set({ ...bonafidePayload, issuedByUid: CERT_VIEWER }));
 
-  // Issued certificate is IMMUTABLE (no edit, no delete, no cancel without reason); cancel WITH reason succeeds
-  await assertFails(certEdOrg.collection("schoolCertificates").doc(certDocId).update({ conduct: "Excellent", updatedAt: ts }));
+  // Issued certificate is IMMUTABLE (no edit, no delete, no cancel without reason); non-owner cancels BONAFIDE, Owner cancels TC
+  await assertFails(certEdOrg.collection("schoolCertificates").doc(bonDocId).update({ conduct: "Excellent", updatedAt: ts }));
   await assertFails(ownerOrg.collection("schoolCertificates").doc(certDocId).delete());
-  await assertFails(certEdOrg.collection("schoolCertificates").doc(certDocId).update({
+  await assertFails(certEdOrg.collection("schoolCertificates").doc(bonDocId).update({
     status: "CANCELLED",
     cancelledAtMs: Date.now(),
     cancelledByUid: CERT_EDITOR,
@@ -2935,11 +2965,27 @@ test("17. Phase 10: Certificates, Cash Book & Enquiry RBAC, missing-key denial, 
     cancelReason: "",
     updatedAt: ts,
   }));
-  await assertSucceeds(certEdOrg.collection("schoolCertificates").doc(certDocId).update({
+  await assertSucceeds(certEdOrg.collection("schoolCertificates").doc(bonDocId).update({
     status: "CANCELLED",
     cancelledAtMs: Date.now(),
     cancelledByUid: CERT_EDITOR,
     cancelledByName: "Cert Clerk",
+    cancelReason: "Typo in father name",
+    updatedAt: ts,
+  }));
+  await assertFails(certEdOrg.collection("schoolCertificates").doc(certDocId).update({
+    status: "CANCELLED",
+    cancelledAtMs: Date.now(),
+    cancelledByUid: CERT_EDITOR,
+    cancelledByName: "Cert Clerk",
+    cancelReason: "Non-owner TC cancel blocked",
+    updatedAt: ts,
+  }));
+  await assertSucceeds(ownerOrg.collection("schoolCertificates").doc(certDocId).update({
+    status: "CANCELLED",
+    cancelledAtMs: Date.now(),
+    cancelledByUid: OWNER_UID,
+    cancelledByName: "Principal Owner",
     cancelReason: "Typo in father name",
     updatedAt: ts,
   }));
@@ -5057,3 +5103,282 @@ test("Phase 18: Class Diary ('classDiary') missing-key denial, automatic class/s
   );
   await assertFails(noKeyOrg.collection("birthdayWishes").doc(wishId).get());
 });
+
+// =============================================================================
+// M7: ATOMIC LEAVING SCHOOL, OWNER-ONLY TC / CANCEL / RESTORE, PICKUP SOFT-CLOSE,
+//     AND GATE PASS CANCEL RULES
+// =============================================================================
+test("M7: Owner-only TC issue/cancel, student leaving/restore, pickup soft-close, and gatePass cancellation", async () => {
+  const STAFF_UID = "uid_m7_staff_certs";
+  const OUTSIDER_UID = "uid_m7_outsider";
+
+  await seedOrgWithOwnerAndSchools();
+
+  const ts = pastDate();
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    const orgRef = db.collection("organisations").doc(ORG_ID);
+
+    // Non-owner staff member with students:edit, certificates:edit, gate:edit
+    await orgRef.collection("members").doc(STAFF_UID).set({
+      uid: STAFF_UID,
+      name: "Office Clerk",
+      email: "clerk@org1.com",
+      mobile: "9999900099",
+      role: "OFFICE_OPERATOR",
+      status: "active",
+      allSchools: true,
+      schools: [],
+      permissions: {
+        students: "edit",
+        studentRegister: "edit",
+        certificates: "edit",
+        gate: "edit",
+        marks: "view",
+        coScholastic: "none",
+        reports: "view",
+        timetable: "none",
+        teachers: "none",
+        settings: "none",
+        members: "none",
+      },
+      lastActiveAt: ts,
+      createdAt: ts,
+      updatedAt: ts,
+    });
+
+    await orgRef.collection("schools").doc(SCHOOL_1).collection("students").doc("stu_m7").set({
+      schoolId: SCHOOL_1,
+      classId: "cls_5",
+      session: "2026-2027",
+      admNo: "ADM-M7-01",
+      name: "Aarav Sharma",
+      fatherName: "Rajesh Sharma",
+      motherName: "Sunita Sharma",
+      dob: "2015-05-10",
+      mobile: "9876543210",
+      address: "Model Town",
+      photoBase64: "",
+      className: "5th",
+      section: "A",
+      rollNo: 1,
+      status: "ACTIVE",
+      usesTransport: true,
+      transportRouteId: "route_1",
+      transportRouteName: "North Route",
+      transportMonthlyAmount: 500,
+      sample: false,
+      createdAt: ts,
+      updatedAt: ts,
+    });
+
+    await orgRef.collection("studentAuthorizedPickups").doc("pk_m7_1").set({
+      schoolId: SCHOOL_1,
+      studentId: "stu_m7",
+      studentAdmNo: "ADM-M7-01",
+      studentName: "Aarav Sharma",
+      className: "5th",
+      section: "A",
+      personName: "Rajesh Sharma",
+      relation: "Father",
+      mobile: "9876543210",
+      photoBase64: "",
+      active: true,
+      closedDateIso: "",
+      closedReason: "",
+      updatedByUid: OWNER_UID,
+      updatedByName: "Owner",
+      updatedAtMs: 1755480000000,
+      createdAt: ts,
+      updatedAt: ts,
+    });
+
+    await orgRef.collection("gatePasses").doc("gp_m7_1").set({
+      schoolId: SCHOOL_1,
+      session: "2026-2027",
+      passNumber: "GP/2026-27/001",
+      sequenceNo: 1,
+      dateIso: "2026-08-20",
+      leaveTime: "12:30 PM",
+      studentId: "stu_m7",
+      studentName: "Aarav Sharma",
+      studentAdmNo: "ADM-M7-01",
+      className: "5th",
+      section: "A",
+      reason: "Medical checkup",
+      pickupPersonId: "pk_m7_1",
+      pickupPersonName: "Rajesh Sharma",
+      pickupRelation: "Father",
+      pickupMobile: "9876543210",
+      isOneTimePickup: false,
+      guardianPhoneConfirmed: false,
+      approvedByName: "Owner",
+      markedHalfDayAttendance: false,
+      status: "ACTIVE",
+      createdByUid: OWNER_UID,
+      createdByName: "Owner",
+      createdAtMs: 1755480000000,
+      createdAt: ts,
+      updatedAt: ts,
+    });
+  });
+
+  const ownerOrg = testEnv.authenticatedContext(OWNER_UID).firestore().collection("organisations").doc(ORG_ID);
+  const staffOrg = testEnv.authenticatedContext(STAFF_UID).firestore().collection("organisations").doc(ORG_ID);
+  const outsiderOrg = testEnv.authenticatedContext(OUTSIDER_UID).firestore().collection("organisations").doc(ORG_ID);
+
+  const tcPayload = (issuerUid, type = "TC", certNo = "TC-2627-A1-0001") => ({
+    schoolId: SCHOOL_1,
+    session: "2026-2027",
+    certificateType: type,
+    certificateNumber: certNo,
+    deviceNodeCode: "A1",
+    sequenceNo: 1,
+    issueDateIso: "2026-08-15",
+    studentId: "stu_m7",
+    studentName: "Aarav Sharma",
+    studentAdmNo: "ADM-M7-01",
+    fatherName: "Rajesh Sharma",
+    motherName: "Sunita Sharma",
+    dob: "2015-05-10",
+    className: "5th",
+    section: "A",
+    rollNo: 1,
+    admissionDate: "2020-04-01",
+    address: "Model Town",
+    reasonForLeaving: type === "TC" ? "Family relocated" : "",
+    lastAttendanceDateIso: type === "TC" ? "2026-08-14" : "",
+    conduct: "Good",
+    promotionStatus: "",
+    feeDuesStatus: "All school dues cleared",
+    remarks: type === "BONAFIDE" ? "Scholarship application" : "",
+    status: "ISSUED",
+    issuedByUid: issuerUid,
+    issuedByName: "Actor",
+    issuedAtMs: 1755480100000,
+    cancelledAtMs: 0,
+    cancelledByUid: "",
+    cancelledByName: "",
+    cancelReason: "",
+    reissuedFromCertId: "",
+    reissuedFromCertNumber: "",
+    createdAt: ts,
+    updatedAt: ts,
+  });
+
+  // 1. Non-owner staff CANNOT issue a TC, CANNOT mark student LEFT, CANNOT cancel gatePass
+  await assertFails(staffOrg.collection("schoolCertificates").doc("tc_m7_denied").set(tcPayload(STAFF_UID)));
+  await assertFails(
+    staffOrg.collection("schools").doc(SCHOOL_1).collection("students").doc("stu_m7").update({
+      status: "LEFT",
+      leftDate: "2026-08-15",
+      leftReason: "Relocated",
+      updatedAt: ts,
+    })
+  );
+  await assertFails(
+    staffOrg.collection("gatePasses").doc("gp_m7_1").update({
+      status: "CANCELLED",
+      cancelReason: "Student left",
+      cancelledAtMs: 1755480200000,
+      cancelledByUid: STAFF_UID,
+      cancelledByName: "Office Clerk",
+      updatedAt: ts,
+    })
+  );
+
+  // 2. Non-owner staff WITH certificates:edit CAN still issue a BONAFIDE certificate
+  await assertSucceeds(
+    staffOrg.collection("schoolCertificates").doc("bon_m7_1").set(
+      tcPayload(STAFF_UID, "BONAFIDE", "BON-2627-A1-0001")
+    )
+  );
+
+  // 3. Owner CAN atomically commit: student LEFT + TC create + pickup soft-close + gatePass cancel + auditLog
+  const batch = ownerOrg.firestore.batch();
+  batch.update(ownerOrg.collection("schools").doc(SCHOOL_1).collection("students").doc("stu_m7"), {
+    status: "LEFT",
+    leftDate: "2026-08-15",
+    leftReason: "Family relocated",
+    leftTcNumber: "TC-2627-A1-0001",
+    leftTcIssuedAtMs: 1755480100000,
+    leftBy: OWNER_UID,
+    leavingInProgress: false,
+    usesTransport: false,
+    transportRouteId: "",
+    transportRouteName: "",
+    transportEndMonth: "AUG",
+    transportHistorySnapshot: "route=North Route|fare=500",
+    leavingHistoryJson: "LEFT_WITH_TC|2026-08-15|TC-2627-A1-0001",
+    updatedAt: ts,
+  });
+  batch.set(ownerOrg.collection("schoolCertificates").doc("tc_m7_1"), tcPayload(OWNER_UID));
+  batch.update(ownerOrg.collection("studentAuthorizedPickups").doc("pk_m7_1"), {
+    active: false,
+    closedDateIso: "2026-08-15",
+    closedReason: "Student left",
+    updatedByUid: OWNER_UID,
+    updatedByName: "Owner",
+    updatedAtMs: 1755480200000,
+    updatedAt: ts,
+  });
+  batch.update(ownerOrg.collection("gatePasses").doc("gp_m7_1"), {
+    status: "CANCELLED",
+    cancelReason: "Student left",
+    cancelledAtMs: 1755480200000,
+    cancelledByUid: OWNER_UID,
+    cancelledByName: "Owner",
+    updatedAt: ts,
+  });
+  batch.set(ownerOrg.collection("auditLog").doc("audit_m7_left_1"), {
+    actorUid: OWNER_UID,
+    actorName: "Owner",
+    action: "studentLeft",
+    targetType: "student",
+    targetId: "stu_m7",
+    schoolId: SCHOOL_1,
+    summary: "Marked Aarav Sharma LEFT with TC TC/2026-27/001",
+    createdAt: ts,
+  });
+  await assertSucceeds(batch.commit());
+
+  // 4. TC can NEVER be deleted even by Owner, and non-owner CANNOT cancel a TC
+  await assertFails(ownerOrg.collection("schoolCertificates").doc("tc_m7_1").delete());
+  await assertFails(
+    staffOrg.collection("schoolCertificates").doc("tc_m7_1").update({
+      status: "CANCELLED",
+      cancelledAtMs: 1755480300000,
+      cancelledByUid: STAFF_UID,
+      cancelledByName: "Office Clerk",
+      cancelReason: "Staff tried cancelling TC",
+      updatedAt: ts,
+    })
+  );
+
+  // 5. Cross-org outsider is denied everywhere
+  await assertFails(outsiderOrg.collection("schoolCertificates").doc("tc_m7_1").get());
+  await assertFails(outsiderOrg.collection("gatePasses").doc("gp_m7_1").get());
+
+  // 6. Owner CAN cancel TC and restore student to ACTIVE in one batch
+  const cancelBatch = ownerOrg.firestore.batch();
+  cancelBatch.update(ownerOrg.collection("schoolCertificates").doc("tc_m7_1"), {
+    status: "CANCELLED",
+    cancelledAtMs: 1755480400000,
+    cancelledByUid: OWNER_UID,
+    cancelledByName: "Owner",
+    cancelReason: "Family stayed back",
+    updatedAt: ts,
+  });
+  cancelBatch.update(ownerOrg.collection("schools").doc(SCHOOL_1).collection("students").doc("stu_m7"), {
+    status: "ACTIVE",
+    leftDate: "",
+    leftReason: "",
+    leftTcNumber: "",
+    leftTcIssuedAtMs: 0,
+    leftBy: "",
+    leavingInProgress: false,
+    updatedAt: ts,
+  });
+  await assertSucceeds(cancelBatch.commit());
+});
+

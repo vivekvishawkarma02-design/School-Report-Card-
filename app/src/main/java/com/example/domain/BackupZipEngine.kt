@@ -262,7 +262,7 @@ object BackupExportZipEngine {
         students: List<Pair<String, StudentEntity>>,
         schoolNameByStableId: Map<Long, String>
     ): String = buildString {
-        appendLine("School,Session,Class,Section,Roll No,Admission No,Student Name,Father Name,Mother Name,DOB,Mobile,Second Mobile,Address,Uses Transport,Transport Route,Transport Monthly Rs,Status,Left Date,Left Reason")
+        appendLine("School,Session,Class,Section,Roll No,Admission No,Student Name,Father Name,Mother Name,DOB,Mobile,Second Mobile,Address,Uses Transport,Transport Route,Transport Monthly Rs,Status,Left Date,Left Reason,Left TC Number,Left By,Transport History")
         for ((_, st) in students.sortedWith(compareBy<Pair<String, StudentEntity>> { it.second.session }.thenBy { it.second.className }.thenBy { it.second.section }.thenBy { it.second.rollNo })) {
             appendLine(
                 listOf(
@@ -270,7 +270,8 @@ object BackupExportZipEngine {
                     st.session, st.className, st.section, st.rollNo.toString(), st.admNo,
                     st.name, st.fatherName, st.motherName, st.dob, st.mobile, st.secondMobile,
                     st.address, if (st.usesTransport) "Yes" else "No", st.transportRouteName,
-                    st.transportMonthlyAmount.toString(), st.status, st.leftDate, st.leftReason
+                    st.transportMonthlyAmount.toString(), st.status, st.leftDate, st.leftReason,
+                    st.leftTcNumber, st.leftBy, st.transportHistorySnapshot
                 ).joinToString(",") { csvEscape(it) }
             )
         }
@@ -338,7 +339,7 @@ object BackupExportZipEngine {
         val receiptsByKey = dataset.feeReceipts.groupBy { "${it.schoolId}|${it.session.lowercase(Locale.US)}|${it.studentId}" }
 
         for ((stuDocId, st) in dataset.students) {
-            if (!st.isActiveStatus) continue
+            if (!StudentLifecycle.isActive(st)) continue
             val schDocId = dataset.schoolDocIdByStableId[st.schoolId] ?: continue
             val struct = structureByKey["$schDocId|${st.session.lowercase(Locale.US)}"] ?: continue
             val ov = overrideByKey["$schDocId|${st.session.lowercase(Locale.US)}|$stuDocId"]

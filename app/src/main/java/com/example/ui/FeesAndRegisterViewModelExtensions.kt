@@ -97,48 +97,24 @@ fun SchoolViewModel.changeStudentRegisterStatus(
     leftReason: String,
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
-    val state = uiState.value
-    val rec = activeSchoolRecord(student.schoolId) ?: run {
-        onResult(false, "School not found.")
-        return
-    }
-    if (!FeeAccessEvaluator.canEditStudentRegister(state.accessProfile, rec.docId) && !state.canEditStudentRegister) {
-        onResult(false, "You do not have permission to change student status.")
-        return
-    }
     if (newStatus == StudentRegisterStatus.LEFT) {
-        if (leftDateIso.trim().isBlank()) {
-            onResult(false, "Please enter the leaving date.")
-            return
+        executeAtomicStudentLeave(
+            student = student,
+            leftDateIso = leftDateIso.trim(),
+            leftReason = leftReason.trim(),
+            issueTc = false
+        ) { ok, err, _ ->
+            onResult(ok, err)
         }
-        if (leftReason.trim().isBlank()) {
-            onResult(false, "Please enter the reason for leaving.")
-            return
-        }
-    }
-    val updated = if (newStatus == StudentRegisterStatus.LEFT) {
-        student.copy(
-            status = StudentRegisterStatus.LEFT.code,
-            leftDate = leftDateIso.trim(),
-            leftReason = leftReason.trim()
-        )
     } else {
-        student.copy(
-            status = StudentRegisterStatus.ACTIVE.code,
-            leftDate = "",
-            leftReason = ""
+        readmitLeftStudent(
+            student = student,
+            targetSession = student.session.ifBlank { uiState.value.filter.session },
+            targetClassName = student.className,
+            targetSection = student.section,
+            reason = leftReason.trim().ifBlank { "Re-admitted via Student Register" },
+            onResult = onResult
         )
-    }
-    saveStudent(updated) { ok, err ->
-        if (ok) {
-            val msg = if (newStatus == StudentRegisterStatus.LEFT) {
-                "Marked ${student.name} as Left (${leftDateIso.trim()})"
-            } else {
-                "Reactivated ${student.name}"
-            }
-            emitMessage(msg)
-        }
-        onResult(ok, err)
     }
 }
 
@@ -545,6 +521,17 @@ fun SchoolViewModel.issueFeeReceipt(
     }
     if (!FeeAccessEvaluator.canEditFees(state.accessProfile, schoolDocId) && !state.canEditFees) {
         onResult(false, "View-only access: only members with Edit access to Fees can collect fees.", null)
+        return
+    }
+    val tcIndex = com.example.domain.StudentLifecycle.buildTcIssuedIndex(state.schoolCertificates)
+    if (!com.example.domain.StudentLifecycle.isActive(student, studentDocId = studentDocId, tcIndex = tcIndex, schoolDocId = schoolDocId)) {
+        val msg = if (state.phase10HindiLabels) {
+            "${student.name} विद्यालय छोड़ चुके हैं (Left / TC)। पुरानी रसीदें देखी जा सकती हैं, पर नया शुल्क दर्ज नहीं किया जा सकता।"
+        } else {
+            "${student.name} has left school (Left / TC issued). Past receipts remain readable, but new fee collection is blocked."
+        }
+        feedbackController.showError(msg)
+        onResult(false, msg, null)
         return
     }
     if (draft.validationError != null) {

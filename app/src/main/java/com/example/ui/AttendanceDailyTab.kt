@@ -86,7 +86,10 @@ import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
+import com.example.domain.SchoolCertificateRecord
+import com.example.domain.StudentLifecycle
 import com.example.ui.designsystem.StickyGlassActionBar
+import com.example.ui.designsystem.StudentNameWithStatus
 import com.example.ui.theme.AppTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -133,7 +136,7 @@ fun DailyAttendanceTab(
         uiState.allStudents.filter {
             it.schoolId == selectedSchoolLongId &&
                 it.session == uiState.filter.session &&
-                !it.isArchived
+                !com.example.domain.StudentLifecycle.isArchived(it)
         }
     }
 
@@ -180,7 +183,11 @@ fun DailyAttendanceTab(
         viewModel?.ensureStudentAttendanceMonthLoaded(selectedDateIso.take(7))
     }
 
-    val sectionStudents: List<Pair<String, StudentEntity>> = remember(
+    val tcIndex = remember(uiState.schoolCertificates) {
+        StudentLifecycle.buildTcIssuedIndex(uiState.schoolCertificates)
+    }
+
+    val allSectionStudents: List<Pair<String, StudentEntity>> = remember(
         schoolStudents,
         effectiveClass,
         effectiveSection,
@@ -197,6 +204,29 @@ fun DailyAttendanceTab(
                 if (docId.isBlank()) null else docId to st
             }
     }
+
+    val activeSectionStudents: List<Pair<String, StudentEntity>> = remember(allSectionStudents, tcIndex, selectedSchoolDocId) {
+        allSectionStudents.filter { (docId, st) ->
+            StudentLifecycle.isActive(
+                student = st,
+                studentDocId = docId,
+                tcIndex = tcIndex,
+                schoolDocId = selectedSchoolDocId
+            )
+        }
+    }
+    val leftSectionStudents: List<Pair<String, StudentEntity>> = remember(allSectionStudents, tcIndex, selectedSchoolDocId) {
+        allSectionStudents.filterNot { (docId, st) ->
+            StudentLifecycle.isActive(
+                student = st,
+                studentDocId = docId,
+                tcIndex = tcIndex,
+                schoolDocId = selectedSchoolDocId
+            )
+        }
+    }
+    var showLeftStudents by remember(effectiveClass, effectiveSection) { mutableStateOf(false) }
+    val sectionStudents: List<Pair<String, StudentEntity>> = if (showLeftStudents) allSectionStudents else activeSectionStudents
 
     val calendar = uiState.calendarForSchool(selectedSchoolDocId, uiState.filter.session)
     val dayStatus = remember(calendar, selectedDateIso) {
@@ -240,7 +270,7 @@ fun DailyAttendanceTab(
             classTeacherDaysBackLimit = daysBackLimit
         )
     }
-    val canEditThisSheet = editDateError == null && !isNonWorkingDay && sectionStudents.isNotEmpty()
+    val canEditThisSheet = editDateError == null && !isNonWorkingDay && activeSectionStudents.isNotEmpty()
 
     val draftEntries = remember { mutableStateMapOf<String, StudentAttendanceEntry>() }
     var hasLocalChanges by remember { mutableStateOf(false) }
@@ -251,9 +281,9 @@ fun DailyAttendanceTab(
     var exceptionNoteInput by remember { mutableStateOf("Extra working day / Make-up class") }
     var activeStudentChooser by remember { mutableStateOf<Pair<String, StudentEntity>?>(null) }
 
-    LaunchedEffect(sheetDocId, savedSheet?.clientEditedAtMs, sectionStudents.map { it.first }) {
+    LaunchedEffect(sheetDocId, savedSheet?.clientEditedAtMs, allSectionStudents.map { it.first }) {
         draftEntries.clear()
-        for ((docId, _) in sectionStudents) {
+        for ((docId, _) in allSectionStudents) {
             val existing = savedSheet?.entries?.get(docId)
             draftEntries[docId] = existing ?: StudentAttendanceEntry(StudentAttendanceStatus.PRESENT)
         }
@@ -265,7 +295,7 @@ fun DailyAttendanceTab(
     var halfDayCount = 0
     var leaveCount = 0
     var absentCount = 0
-    for ((docId, _) in sectionStudents) {
+    for ((docId, _) in activeSectionStudents) {
         when ((draftEntries[docId] ?: StudentAttendanceEntry()).status) {
             StudentAttendanceStatus.PRESENT -> presentCount++
             StudentAttendanceStatus.LATE -> lateCount++
@@ -283,8 +313,8 @@ fun DailyAttendanceTab(
         }
     }
 
-    val absentStudents = remember(sectionStudents, draftEntries.toMap()) {
-        sectionStudents.mapNotNull { (docId, st) ->
+    val absentStudents = remember(activeSectionStudents, draftEntries.toMap()) {
+        activeSectionStudents.mapNotNull { (docId, st) ->
             val entry = draftEntries[docId]
             if (entry?.status == StudentAttendanceStatus.ABSENT) st else null
         }
@@ -776,18 +806,32 @@ fun DailyAttendanceTab(
                 }
             }
 
-            // Search box
+            // Search box + optional Left / TC issued toggle
             item {
-                GlassTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    label = "Search student by name or roll number",
-                    leadingIcon = Icons.Filled.Search,
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("attendance_student_search")
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                    GlassTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        label = "Search student by name or roll number",
+                        leadingIcon = Icons.Filled.Search,
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("attendance_student_search")
+                    )
+                    if (leftSectionStudents.isNotEmpty()) {
+                        GlassChip(
+                            label = if (uiState.phase10HindiLabels) {
+                                "छोड़े / TC जारी (${leftSectionStudents.size})"
+                            } else {
+                                "Left / TC issued (${leftSectionStudents.size})"
+                            },
+                            selected = showLeftStudents,
+                            onClick = { showLeftStudents = !showLeftStudents },
+                            modifier = Modifier.testTag("attendance_toggle_left_students_chip")
+                        )
+                    }
+                }
             }
 
             // Empty state or student list
@@ -795,9 +839,9 @@ fun DailyAttendanceTab(
                 item {
                     EmptyState(
                         icon = AppIcons.Attendance,
-                        title = if (sectionStudents.isEmpty()) "No Students in Section" else "No Matches Found",
+                        title = if (sectionStudents.isEmpty()) "No Active Students in Section" else "No Matches Found",
                         message = if (sectionStudents.isEmpty()) {
-                            "No students found in Class $effectiveClass-$effectiveSection for session ${uiState.filter.session}."
+                            "No active students found in Class $effectiveClass-$effectiveSection for session ${uiState.filter.session}."
                         } else {
                             "No students match \"$searchQuery\"."
                         }
@@ -806,11 +850,32 @@ fun DailyAttendanceTab(
             } else {
                 items(filteredStudents, key = { it.first }) { (docId, student) ->
                     val entry = draftEntries[docId] ?: StudentAttendanceEntry(StudentAttendanceStatus.PRESENT)
+                    val isStudentActive = StudentLifecycle.isActive(
+                        student = student,
+                        studentDocId = docId,
+                        tcIndex = tcIndex,
+                        schoolDocId = selectedSchoolDocId
+                    )
+                    val blockedLeftMsg = if (uiState.phase10HindiLabels) {
+                        "${student.name} विद्यालय छोड़ चुके हैं / TC जारी हो चुकी है — उपस्थिति केवल देखने योग्य है।"
+                    } else {
+                        "${student.name} has left / TC issued — attendance is read-only."
+                    }
                     StudentAttendanceRowCard(
                         student = student,
+                        studentDocId = docId,
+                        certificates = uiState.schoolCertificates,
+                        tcIndex = tcIndex,
+                        schoolDocId = selectedSchoolDocId,
+                        isHindi = uiState.phase10HindiLabels,
+                        isLeftOrInactive = !isStudentActive,
                         entry = entry,
-                        canEdit = canEditThisSheet,
+                        canEdit = canEditThisSheet && isStudentActive,
                         onCycleStatus = {
+                            if (!isStudentActive) {
+                                viewModel?.feedbackController?.showInfo(blockedLeftMsg)
+                                return@StudentAttendanceRowCard
+                            }
                             val next = entry.status.nextCycle()
                             draftEntries[docId] = entry.copy(
                                 status = next,
@@ -818,7 +883,13 @@ fun DailyAttendanceTab(
                             )
                             hasLocalChanges = true
                         },
-                        onOpenChooser = { activeStudentChooser = docId to student },
+                        onOpenChooser = {
+                            if (!isStudentActive) {
+                                viewModel?.feedbackController?.showInfo(blockedLeftMsg)
+                            } else {
+                                activeStudentChooser = docId to student
+                            }
+                        },
                         onShareAbsentMsg = {
                             val msg = buildGuardianAbsentText(student)
                             waController.share(
@@ -856,8 +927,12 @@ fun DailyAttendanceTab(
                             GlassButton(
                                 text = "Save",
                                 onClick = {
-                                    val mapToSave = sectionStudents.associate { (docId, _) ->
-                                        docId to (draftEntries[docId] ?: StudentAttendanceEntry(StudentAttendanceStatus.PRESENT))
+                                    val mapToSave = buildMap {
+                                        // Preserve historical entries for already-left students untouched
+                                        savedSheet?.entries?.forEach { (k, v) -> put(k, v) }
+                                        activeSectionStudents.forEach { (docId, _) ->
+                                            put(docId, draftEntries[docId] ?: StudentAttendanceEntry(StudentAttendanceStatus.PRESENT))
+                                        }
                                     }
                                     viewModel?.saveDailyStudentAttendance(
                                         schoolDocId = selectedSchoolDocId,
@@ -878,7 +953,7 @@ fun DailyAttendanceTab(
                             GlassButton(
                                 text = "Mark All Present",
                                 onClick = {
-                                    for ((docId, _) in sectionStudents) {
+                                    for ((docId, _) in activeSectionStudents) {
                                         draftEntries[docId] = StudentAttendanceEntry(StudentAttendanceStatus.PRESENT)
                                     }
                                     hasLocalChanges = true
@@ -898,7 +973,7 @@ fun DailyAttendanceTab(
                             GlassButton(
                                 text = "Mark All Present",
                                 onClick = {
-                                    for ((docId, _) in sectionStudents) {
+                                    for ((docId, _) in activeSectionStudents) {
                                         draftEntries[docId] = StudentAttendanceEntry(StudentAttendanceStatus.PRESENT)
                                     }
                                     hasLocalChanges = true
@@ -912,8 +987,11 @@ fun DailyAttendanceTab(
                             GlassButton(
                                 text = "Save",
                                 onClick = {
-                                    val mapToSave = sectionStudents.associate { (docId, _) ->
-                                        docId to (draftEntries[docId] ?: StudentAttendanceEntry(StudentAttendanceStatus.PRESENT))
+                                    val mapToSave = buildMap {
+                                        savedSheet?.entries?.forEach { (k, v) -> put(k, v) }
+                                        activeSectionStudents.forEach { (docId, _) ->
+                                            put(docId, draftEntries[docId] ?: StudentAttendanceEntry(StudentAttendanceStatus.PRESENT))
+                                        }
                                     }
                                     viewModel?.saveDailyStudentAttendance(
                                         schoolDocId = selectedSchoolDocId,
@@ -1206,6 +1284,12 @@ private fun CountMiniPill(label: String, count: Int, accent: Color, modifier: Mo
 @Composable
 private fun StudentAttendanceRowCard(
     student: StudentEntity,
+    studentDocId: String,
+    certificates: List<SchoolCertificateRecord>,
+    tcIndex: StudentLifecycle.TcIssuedIndex?,
+    schoolDocId: String,
+    isHindi: Boolean,
+    isLeftOrInactive: Boolean,
     entry: StudentAttendanceEntry,
     canEdit: Boolean,
     onCycleStatus: () -> Unit,
@@ -1217,17 +1301,18 @@ private fun StudentAttendanceRowCard(
     val spacing = AppTheme.spacing
     val radii = AppTheme.radii
 
-    val (bgColor, fgColor) = when (entry.status) {
-        StudentAttendanceStatus.PRESENT -> colors.positiveAmountContainer to colors.positiveAmount
-        StudentAttendanceStatus.ABSENT -> colors.negativeAmountContainer to colors.negativeAmount
-        StudentAttendanceStatus.LEAVE -> colors.secondaryContainer to colors.primaryAccent
-        StudentAttendanceStatus.LATE -> colors.warningMoneyDueContainer to colors.warningMoneyDue
-        StudentAttendanceStatus.HALF_DAY -> colors.secondaryContainer to colors.secondaryAccent
+    val (bgColor, fgColor) = when {
+        isLeftOrInactive -> colors.solidSubtleSurface to colors.textSecondary
+        entry.status == StudentAttendanceStatus.PRESENT -> colors.positiveAmountContainer to colors.positiveAmount
+        entry.status == StudentAttendanceStatus.ABSENT -> colors.negativeAmountContainer to colors.negativeAmount
+        entry.status == StudentAttendanceStatus.LEAVE -> colors.secondaryContainer to colors.primaryAccent
+        entry.status == StudentAttendanceStatus.LATE -> colors.warningMoneyDueContainer to colors.warningMoneyDue
+        else -> colors.secondaryContainer to colors.secondaryAccent
     }
 
     GlassCard(
         onClick = onOpenChooser,
-        enabled = canEdit,
+        enabled = canEdit || isLeftOrInactive,
         intensity = GlassIntensity.Regular,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -1255,13 +1340,15 @@ private fun StudentAttendanceRowCard(
                             }
                         }
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = student.name,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = colors.textPrimary,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
+                            StudentNameWithStatus(
+                                student = student,
+                                studentDocId = studentDocId,
+                                certificates = certificates,
+                                tcIndex = tcIndex,
+                                schoolDocId = schoolDocId,
+                                isHindi = isHindi,
+                                nameStyle = MaterialTheme.typography.bodyLarge,
+                                nameMaxLines = 2
                             )
                             val subText = buildString {
                                 append("Adm ${student.admNo}")
@@ -1294,7 +1381,7 @@ private fun StudentAttendanceRowCard(
                                 tint = colors.primaryAccent
                             )
                         }
-                        if (entry.status == StudentAttendanceStatus.ABSENT) {
+                        if (!isLeftOrInactive && entry.status == StudentAttendanceStatus.ABSENT) {
                             IconButton(
                                 onClick = onShareAbsentMsg,
                                 modifier = Modifier
@@ -1314,7 +1401,7 @@ private fun StudentAttendanceRowCard(
                             border = BorderStroke(1.dp, fgColor.copy(alpha = 0.45f)),
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
-                                .clickable(enabled = canEdit) { onCycleStatus() }
+                                .clickable(enabled = canEdit || isLeftOrInactive) { onCycleStatus() }
                                 .testTag("status_pill_roll_${student.rollNo}")
                         ) {
                             Box(
@@ -1322,7 +1409,7 @@ private fun StudentAttendanceRowCard(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "${entry.status.code} • ${entry.status.label}",
+                                    text = if (isLeftOrInactive) "Read-only" else "${entry.status.code} • ${entry.status.label}",
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold,
                                     color = fgColor,
@@ -1354,13 +1441,15 @@ private fun StudentAttendanceRowCard(
                     }
 
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = student.name,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                        StudentNameWithStatus(
+                            student = student,
+                            studentDocId = studentDocId,
+                            certificates = certificates,
+                            tcIndex = tcIndex,
+                            schoolDocId = schoolDocId,
+                            isHindi = isHindi,
+                            nameStyle = MaterialTheme.typography.bodyLarge,
+                            nameMaxLines = 1
                         )
                         val subText = buildString {
                             append("Adm ${student.admNo}")
@@ -1388,7 +1477,7 @@ private fun StudentAttendanceRowCard(
                         )
                     }
 
-                    if (entry.status == StudentAttendanceStatus.ABSENT) {
+                    if (!isLeftOrInactive && entry.status == StudentAttendanceStatus.ABSENT) {
                         IconButton(
                             onClick = onShareAbsentMsg,
                             modifier = Modifier
@@ -1409,7 +1498,7 @@ private fun StudentAttendanceRowCard(
                         border = BorderStroke(1.dp, fgColor.copy(alpha = 0.45f)),
                         modifier = Modifier
                             .heightIn(min = 48.dp)
-                            .clickable(enabled = canEdit) { onCycleStatus() }
+                            .clickable(enabled = canEdit || isLeftOrInactive) { onCycleStatus() }
                             .testTag("status_pill_roll_${student.rollNo}")
                     ) {
                         Box(
@@ -1417,7 +1506,7 @@ private fun StudentAttendanceRowCard(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "${entry.status.code} • ${entry.status.label}",
+                                text = if (isLeftOrInactive) "Read-only" else "${entry.status.code} • ${entry.status.label}",
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = fgColor,

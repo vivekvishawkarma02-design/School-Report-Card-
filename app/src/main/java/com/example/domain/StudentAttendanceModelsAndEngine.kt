@@ -1170,7 +1170,7 @@ object StudentAttendanceEngine {
             .filter { (schId, _, pair) ->
                 val st = pair.second
                 st.session.equals(session, ignoreCase = true) &&
-                    !st.isArchived &&
+                    !StudentLifecycle.isArchived(st) &&
                     (schoolIdFilter.isNullOrBlank() || schId == schoolIdFilter) &&
                     (classNameFilter.isNullOrBlank() || aliasSet.classesMatch(st.className, classNameFilter)) &&
                     (sectionFilter.isNullOrBlank() || aliasSet.sectionsMatch(st.section, sectionFilter, st.className))

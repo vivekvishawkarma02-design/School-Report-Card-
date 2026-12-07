@@ -170,7 +170,7 @@ fun RemarksAndPtmScreen(
     ) {
         allSchoolClasses.filter { cls ->
             val sections = uiState.allStudents
-                .filter { it.schoolId == activeSchoolLongId && it.className.trim().equals(cls, ignoreCase = true) && it.isActiveStatus }
+                .filter { it.schoolId == activeSchoolLongId && it.className.trim().equals(cls, ignoreCase = true) && com.example.domain.StudentLifecycle.isActive(it) }
                 .map { it.section.trim().uppercase(Locale.US).ifBlank { "A" } }
                 .distinct()
                 .ifEmpty { listOf("A") }

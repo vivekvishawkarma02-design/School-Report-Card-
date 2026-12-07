@@ -354,7 +354,7 @@ fun SchoolViewModel.computePtmStudentSuggestionsForScope(
     val classStudents = state.allStudents.filter { st ->
         st.schoolId == schLongId &&
             st.session == session &&
-            st.isActiveStatus &&
+            com.example.domain.StudentLifecycle.isActive(st) &&
             (isAllClasses || st.className.trim().equals(cleanClass, ignoreCase = true)) &&
             (isAllSections || st.section.trim().ifBlank { "A" }.equals(cleanSec, ignoreCase = true))
     }
@@ -700,6 +700,27 @@ fun SchoolViewModel.issueEarlyLeaveGatePass(
     }?.ifBlank { "Gate Staff" } ?: "Gate Staff"
     val actorProfile = state.effectiveRemarksGateActorProfile(actorUid, schoolDocId)
     val studentDocId = state.resolveStudentDocKey(student)
+    val tcIndex = com.example.domain.StudentLifecycle.buildTcIssuedIndex(state.schoolCertificates)
+    if (!com.example.domain.StudentLifecycle.isActive(student, studentDocId = studentDocId, tcIndex = tcIndex, schoolDocId = schoolDocId)) {
+        val msg = if (state.phase10HindiLabels) {
+            "${student.name} विद्यालय छोड़ चुके हैं (Left / TC) — नया गेट पास जारी नहीं किया जा सकता।"
+        } else {
+            "Cannot issue a gate pass for Left / TC-issued student (${student.name})."
+        }
+        feedbackController.showError(msg)
+        onResult(false, msg, null)
+        return
+    }
+    if (pickupFromAuthorizedList && authorizedPickupPerson != null && !authorizedPickupPerson.active) {
+        val msg = if (state.phase10HindiLabels) {
+            "यह अधिकृत व्यक्ति बंद (Closed) है। कृपया सक्रिय अधिकृत व्यक्ति चुनें।"
+        } else {
+            "Selected authorized pickup person is closed. Please choose an active pickup person."
+        }
+        feedbackController.showError(msg)
+        onResult(false, msg, null)
+        return
+    }
     val normSec = student.section.trim().uppercase(Locale.US).ifBlank { "A" }
 
     val existingPassNumbers = state.gatePasses
@@ -816,7 +837,7 @@ private fun SchoolViewModel.markStudentHalfDayForGatePass(
     val classStudents = state.allStudents.filter { st ->
         st.schoolId == schLongId &&
             st.session == session &&
-            st.isActiveStatus &&
+            com.example.domain.StudentLifecycle.isActive(st) &&
             st.className.trim().equals(className, ignoreCase = true) &&
             st.section.trim().ifBlank { "A" }.equals(normSec, ignoreCase = true)
     }

@@ -72,8 +72,8 @@ object FeeReportsAndQueueEngine {
         return studentsWithDocIds
             .filter { (_, st) ->
                 st.session.equals(structure.session, ignoreCase = true) &&
-                    !st.isArchived &&
-                    (includeLeftStudents || st.isActiveStatus) &&
+                    !StudentLifecycle.isArchived(st) &&
+                    (includeLeftStudents || StudentLifecycle.isActive(st)) &&
                     (classNameFilter.isNullOrBlank() || aliasSet.classesMatch(st.className, classNameFilter)) &&
                     (sectionFilter.isNullOrBlank() || aliasSet.sectionsMatch(st.section, sectionFilter, st.className))
             }
@@ -476,7 +476,7 @@ object FeeReportsAndQueueEngine {
                     )
                 } else null
 
-                val liveStudent = resolved?.student?.takeIf { !resolved.isRemoved && !it.isArchived }
+                val liveStudent = resolved?.student?.takeIf { !resolved.isRemoved && !StudentLifecycle.isArchived(it) }
                 val effectiveClassName = resolved?.className?.ifBlank { rcp.className } ?: rcp.className
                 val effectiveSection = resolved?.section?.ifBlank { rcp.section } ?: rcp.section
 

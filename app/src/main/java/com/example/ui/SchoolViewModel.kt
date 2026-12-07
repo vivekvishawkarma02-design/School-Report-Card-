@@ -336,6 +336,8 @@ class SchoolViewModel(
     internal val sessionBackupRepo: SessionPromotionAndBackupRepository get() = phase14Repo
     internal val diaryBirthdaysRepo: DiaryAndBirthdaysRepository get() = phase18Repo
     internal val remarksPtmGateRepo: RemarksPtmGateRepository get() = phase19Repo
+    internal val studentLeavingRepo: com.example.data.cloud.StudentLeavingRepository =
+        com.example.data.cloud.StudentLeavingRepository(orgRepo)
 
     internal val moduleDemandRegistry: ModuleDemandRegistry = ModuleDemandRegistry(scope = viewModelScope)
     internal val _loadedModules = MutableStateFlow<Set<ModuleKey>>(emptySet())
