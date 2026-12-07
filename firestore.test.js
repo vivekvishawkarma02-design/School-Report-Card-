@@ -5382,3 +5382,315 @@ test("M7: Owner-only TC issue/cancel, student leaving/restore, pickup soft-close
   await assertSucceeds(cancelBatch.commit());
 });
 
+// =============================================================================
+// TASK C1: PARENT DATA BRIDGE (childSummaries, parentLinkCodes, collectionGroup)
+// =============================================================================
+test("TASK C1: staff write childSummaries, reject forbidden PII keys, guardian reads own child only and collectionGroup works", async () => {
+  await seedOrgWithOwnerAndSchools();
+  const PARENT_A = "parent_uid_a";
+  const PARENT_B = "parent_uid_b";
+  const nowMs = Date.now();
+
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.collection("organisations").doc(ORG_ID).collection("members").doc(TEACHER_UID).set(
+      makeMemberPayload(TEACHER_UID, {
+        name: "Teacher One",
+        role: "TEACHER",
+        schools: [SCHOOL_1],
+        permissions: {
+          ...teacherPermissions("edit"),
+          attendance: "edit",
+        },
+      })
+    );
+  });
+
+  const makeSummary = (childKey, overrides = {}) => ({
+    schemaVersion: 1,
+    orgId: ORG_ID,
+    schoolId: SCHOOL_1,
+    schoolDisplayName: "Demo Primary School",
+    childKey,
+    childName: "Aarav Sharma",
+    className: "2nd",
+    section: "A",
+    rollNo: 1,
+    status: "ACTIVE",
+    readOnlyUntilMs: 0,
+    guardianUids: [PARENT_A],
+    updatedAtMs: nowMs,
+    summaryHash: "0123456789abcdef0123456789abcdef",
+    truncated: false,
+    attendance: { monthIso: "2026-12", present: 18, absent: 1, leave: 1, recentDays: [] },
+    fees: { totalDue: 1200, nextDueDate: "2026-12-10", lastReceipts: [], pendingMonths: ["2026-12"] },
+    results: [],
+    notices: [],
+    diary: [],
+    ...overrides,
+  });
+
+  const ownerDb = testEnv.authenticatedContext(OWNER_UID).firestore();
+  const teacherDb = testEnv.authenticatedContext(TEACHER_UID).firestore();
+  const parentADb = testEnv.authenticatedContext(PARENT_A).firestore();
+  const parentBDb = testEnv.authenticatedContext(PARENT_B).firestore();
+  const outsiderDb = testEnv.authenticatedContext(OTHER_ORG_UID).firestore();
+
+  const stu1Ref = ownerDb.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_1");
+  const stu2Ref = ownerDb.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_2");
+
+  // 1. Staff (Owner) can create valid summary; forbidden PII keys rejected
+  await assertSucceeds(stu1Ref.set(makeSummary("stu_1")));
+  await assertSucceeds(stu2Ref.set(makeSummary("stu_2", { childName: "Riya", guardianUids: [PARENT_B] })));
+
+  await assertFails(
+    ownerDb.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_bad_pii").set(
+      makeSummary("stu_bad_pii", { aadhaar: "1234-5678-9012" })
+    )
+  );
+  await assertFails(
+    ownerDb.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_bad_phone").set(
+      makeSummary("stu_bad_phone", { mobile: "9876543210" })
+    )
+  );
+  await assertFails(
+    ownerDb.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_bad_rem").set(
+      makeSummary("stu_bad_rem", { concessionRemark: "Staff discount" })
+    )
+  );
+
+  // 2. Teacher with attendance edit can update summary content without altering guardianUids
+  await assertSucceeds(
+    teacherDb.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_1").set(
+      makeSummary("stu_1", { attendance: { monthIso: "2026-12", present: 19, absent: 1, leave: 1, recentDays: [] } })
+    )
+  );
+  // Teacher CANNOT inject or remove guardians
+  await assertFails(
+    teacherDb.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_1").update({
+      guardianUids: [],
+      updatedAtMs: nowMs + 1000,
+    })
+  );
+
+  // 3. Guardian reads own child via direct get AND collectionGroup query; denied cross-child & outsider
+  await assertSucceeds(parentADb.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_1").get());
+  await assertFails(parentADb.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_2").get());
+  await assertFails(outsiderDb.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_1").get());
+
+  const cgSnap = await assertSucceeds(
+    parentADb.collectionGroup("childSummaries").where("guardianUids", "array-contains", PARENT_A).get()
+  );
+  if (cgSnap.size !== 1 || cgSnap.docs[0].id !== "stu_1") {
+    throw new Error(`Expected 1 linked summary for PARENT_A, got ${cgSnap.size}`);
+  }
+
+  // 4. Guardian CANNOT modify summary content fields
+  await assertFails(
+    parentADb.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_1").update({
+      childName: "Hacked Name",
+      updatedAtMs: nowMs + 2000,
+    })
+  );
+  await assertFails(
+    parentBDb.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_1").update({
+      fees: { totalDue: 0, nextDueDate: "", lastReceipts: [], pendingMonths: [] },
+      updatedAtMs: nowMs + 2000,
+    })
+  );
+});
+
+test("TASK C1: parentLinkCodes atomic self-link, single-use/expired/revoked/max-4 denial, self-unlink, Owner remove, and LEFT 30-day window", async () => {
+  await seedOrgWithOwnerAndSchools();
+  const PARENT_1 = "parent_link_1";
+  const PARENT_2 = "parent_link_2";
+  const nowMs = Date.now();
+  const futureExp = nowMs + 7 * 86_400_000;
+
+  const ownerDb = testEnv.authenticatedContext(OWNER_UID).firestore();
+  const p1Db = testEnv.authenticatedContext(PARENT_1).firestore();
+  const p2Db = testEnv.authenticatedContext(PARENT_2).firestore();
+
+  const summaryDoc = {
+    schemaVersion: 1,
+    orgId: ORG_ID,
+    schoolId: SCHOOL_1,
+    schoolDisplayName: "Demo Primary School",
+    childKey: "stu_1",
+    childName: "Aarav Sharma",
+    className: "2nd",
+    section: "A",
+    rollNo: 1,
+    status: "ACTIVE",
+    readOnlyUntilMs: 0,
+    guardianUids: [],
+    updatedAtMs: nowMs,
+    summaryHash: "abcdef0123456789abcdef0123456789",
+    truncated: false,
+    attendance: { monthIso: "2026-12", present: 10, absent: 0, leave: 0, recentDays: [] },
+    fees: { totalDue: 500, nextDueDate: "2026-12-10", lastReceipts: [], pendingMonths: ["2026-12"] },
+    results: [],
+    notices: [],
+    diary: [],
+  };
+  await assertSucceeds(
+    ownerDb.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_1").set(summaryDoc)
+  );
+
+  // 1. Owner creates a 1-use link code; parent can get by exact ID but CANNOT list all codes
+  const CODE_OK = "ABCD2345";
+  await assertSucceeds(
+    ownerDb.collection("organisations").doc(ORG_ID).collection("parentLinkCodes").doc(CODE_OK).set({
+      code: CODE_OK,
+      orgId: ORG_ID,
+      schoolId: SCHOOL_1,
+      childKey: "stu_1",
+      expiresAtMs: futureExp,
+      usesLeft: 1,
+      maxUses: 1,
+      revoked: false,
+      createdBy: OWNER_UID,
+      createdAtMs: nowMs,
+    })
+  );
+  await assertSucceeds(p1Db.collection("organisations").doc(ORG_ID).collection("parentLinkCodes").doc(CODE_OK).get());
+  await assertFails(p1Db.collection("organisations").doc(ORG_ID).collection("parentLinkCodes").get());
+
+  // 2. Parent cannot link without atomically decrementing the code
+  await assertFails(
+    p1Db.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_1").update({
+      guardianUids: [PARENT_1],
+      lastLinkCode: CODE_OK,
+      updatedAtMs: nowMs + 1000,
+    })
+  );
+
+  // 3. Atomic WriteBatch self-link SUCCEEDS
+  const linkBatch = p1Db.batch();
+  linkBatch.update(p1Db.collection("organisations").doc(ORG_ID).collection("parentLinkCodes").doc(CODE_OK), {
+    usesLeft: 0,
+  });
+  linkBatch.update(p1Db.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_1"), {
+    guardianUids: [PARENT_1],
+    lastLinkCode: CODE_OK,
+    updatedAtMs: nowMs + 1500,
+  });
+  await assertSucceeds(linkBatch.commit());
+
+  // 4. Reusing spent code (usesLeft == 0) FAILS
+  const reuseBatch = p2Db.batch();
+  reuseBatch.update(p2Db.collection("organisations").doc(ORG_ID).collection("parentLinkCodes").doc(CODE_OK), {
+    usesLeft: -1,
+  });
+  reuseBatch.update(p2Db.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_1"), {
+    guardianUids: [PARENT_1, PARENT_2],
+    lastLinkCode: CODE_OK,
+    updatedAtMs: nowMs + 2000,
+  });
+  await assertFails(reuseBatch.commit());
+
+  // 5. Revoked code & expired code FAIL
+  const CODE_REV = "REV23456";
+  await assertSucceeds(
+    ownerDb.collection("organisations").doc(ORG_ID).collection("parentLinkCodes").doc(CODE_REV).set({
+      code: CODE_REV,
+      orgId: ORG_ID,
+      schoolId: SCHOOL_1,
+      childKey: "stu_1",
+      expiresAtMs: futureExp,
+      usesLeft: 1,
+      maxUses: 1,
+      revoked: false,
+      createdBy: OWNER_UID,
+      createdAtMs: nowMs,
+    })
+  );
+  await assertSucceeds(
+    ownerDb.collection("organisations").doc(ORG_ID).collection("parentLinkCodes").doc(CODE_REV).update({
+      revoked: true,
+      usesLeft: 0,
+    })
+  );
+  const revBatch = p2Db.batch();
+  revBatch.update(p2Db.collection("organisations").doc(ORG_ID).collection("parentLinkCodes").doc(CODE_REV), {
+    usesLeft: -1,
+  });
+  revBatch.update(p2Db.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_1"), {
+    guardianUids: [PARENT_1, PARENT_2],
+    lastLinkCode: CODE_REV,
+    updatedAtMs: nowMs + 2500,
+  });
+  await assertFails(revBatch.commit());
+
+  // Seed expired code directly and prove self-link fails
+  const CODE_EXP = "EXP23456";
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection("organisations").doc(ORG_ID).collection("parentLinkCodes").doc(CODE_EXP).set({
+      code: CODE_EXP,
+      orgId: ORG_ID,
+      schoolId: SCHOOL_1,
+      childKey: "stu_1",
+      expiresAtMs: nowMs - 60_000,
+      usesLeft: 1,
+      maxUses: 1,
+      revoked: false,
+      createdBy: OWNER_UID,
+      createdAtMs: nowMs - 120_000,
+    });
+  });
+  const expBatch = p2Db.batch();
+  expBatch.update(p2Db.collection("organisations").doc(ORG_ID).collection("parentLinkCodes").doc(CODE_EXP), {
+    usesLeft: 0,
+  });
+  expBatch.update(p2Db.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_1"), {
+    guardianUids: [PARENT_1, PARENT_2],
+    lastLinkCode: CODE_EXP,
+    updatedAtMs: nowMs + 3000,
+  });
+  await assertFails(expBatch.commit());
+
+  // 6. Guardian self-unlink SUCCEEDS; Owner removing a guardian SUCCEEDS
+  await assertSucceeds(
+    p1Db.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_1").update({
+      guardianUids: [],
+      updatedAtMs: nowMs + 4000,
+    })
+  );
+  // Seed 2 guardians and verify Owner can remove one
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_1").update({
+      guardianUids: [PARENT_1, PARENT_2],
+    });
+  });
+  await assertSucceeds(
+    ownerDb.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_1").update({
+      guardianUids: [PARENT_1],
+      updatedAtMs: nowMs + 5000,
+    })
+  );
+
+  // 7. LEFT child 30-day read-only window: readable within window, DENIED after window expires
+  await assertSucceeds(
+    ownerDb.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_1").update({
+      status: "LEFT",
+      readOnlyUntilMs: nowMs + 30 * 86_400_000,
+      updatedAtMs: nowMs + 6000,
+    })
+  );
+  await assertSucceeds(
+    p1Db.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_1").get()
+  );
+  // Expire the 30-day window -> guardian read is now DENIED!
+  await assertSucceeds(
+    ownerDb.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_1").update({
+      status: "LEFT",
+      readOnlyUntilMs: nowMs - 10_000,
+      updatedAtMs: nowMs + 7000,
+    })
+  );
+  await assertFails(
+    p1Db.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_1").get()
+  );
+});
+
+

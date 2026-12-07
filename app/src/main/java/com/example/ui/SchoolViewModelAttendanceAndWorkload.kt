@@ -460,6 +460,13 @@ fun SchoolViewModel.saveDailyStudentAttendance(
         changes = changes
     ).onSuccess {
         upsertHistoricalStudentAttendanceSheet(sheet)
+        scheduleChildSummarySyncForClass(
+            schoolDocId = schoolDocId,
+            session = state.filter.session,
+            className = className,
+            section = normSec,
+            trigger = com.example.domain.ChildSummaryTrigger.ATTENDANCE
+        )
         val pTotal = sheet.presentCount + sheet.lateCount
         emitMessage("Saved Class $className-$normSec ($dateIso): $pTotal Present, ${sheet.absentCount} Absent")
         onSaved()

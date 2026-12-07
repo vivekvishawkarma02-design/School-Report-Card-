@@ -336,8 +336,47 @@ class SchoolViewModel(
     internal val sessionBackupRepo: SessionPromotionAndBackupRepository get() = phase14Repo
     internal val diaryBirthdaysRepo: DiaryAndBirthdaysRepository get() = phase18Repo
     internal val remarksPtmGateRepo: RemarksPtmGateRepository get() = phase19Repo
+    internal val parentLinkRepo: com.example.data.cloud.ParentLinkRepository =
+        com.example.data.cloud.ParentLinkRepository(orgRepo)
+    internal val childSummaryPublisher: com.example.data.cloud.ChildSummaryPublisher =
+        com.example.data.cloud.ChildSummaryPublisher(
+            writer = com.example.data.cloud.FirestoreChildSummaryBatchWriter { orgRepo.db },
+            scope = viewModelScope,
+            onQuietFailure = { msg -> feedbackController.showInfo(msg) }
+        )
+    val parentSyncProgress: StateFlow<com.example.data.cloud.ParentSyncProgress>
+        get() = childSummaryPublisher.syncProgress
+    internal val _childLinkStates = MutableStateFlow<Map<String, com.example.domain.ChildParentLinkState>>(emptyMap())
+    val childLinkStates: StateFlow<Map<String, com.example.domain.ChildParentLinkState>> = _childLinkStates.asStateFlow()
+    internal val _childLinkLoadingKeys = MutableStateFlow<Set<String>>(emptySet())
+    val childLinkLoadingKeys: StateFlow<Set<String>> = _childLinkLoadingKeys.asStateFlow()
+
     internal val studentLeavingRepo: com.example.data.cloud.StudentLeavingRepository =
-        com.example.data.cloud.StudentLeavingRepository(orgRepo)
+        com.example.data.cloud.StudentLeavingRepository(
+            orgRepo = orgRepo,
+            sideEffects = com.example.domain.LeavingSideEffects(
+                listOf(
+                    com.example.domain.NoOpTransportQrTokenRevoker,
+                    com.example.data.cloud.FirestoreParentLinkAccessUpdater(parentLinkRepo),
+                    com.example.data.cloud.FirestoreChildSummaryDeactivator(parentLinkRepo) { ctx ->
+                        val st = uiState.value.allStudents.firstOrNull {
+                            uiState.value.studentDocIdFor(it.id) == ctx.studentDocId
+                        } ?: return@FirestoreChildSummaryDeactivator null
+                        val leftStudent = st.copy(
+                            status = com.example.domain.StudentLifecycle.STATUS_LEFT,
+                            leftDate = ctx.leftDateIso
+                        )
+                        buildChildSummarySnapshot(
+                            student = leftStudent,
+                            studentDocId = ctx.studentDocId,
+                            schoolDocId = ctx.schoolDocId,
+                            state = uiState.value,
+                            nowMs = ctx.triggeredAtMs
+                        )
+                    }
+                )
+            )
+        )
 
     internal val moduleDemandRegistry: ModuleDemandRegistry = ModuleDemandRegistry(scope = viewModelScope)
     internal val _loadedModules = MutableStateFlow<Set<ModuleKey>>(emptySet())

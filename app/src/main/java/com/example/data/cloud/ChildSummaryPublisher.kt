@@ -1,0 +1,620 @@
+package com.example.data.cloud
+
+import android.util.Log
+import com.example.BuildConfig
+import com.example.domain.BuiltChildSummary
+import com.example.domain.ChildSummaryTrigger
+import com.example.domain.MemberAccessProfile
+import com.example.domain.ParentBridgeAccessPolicy
+import com.example.domain.TeacherAccessScope
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.tasks.await
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * Debug-only Firestore Write Meter complementing [ReadMeter].
+ * Tracks writes, hash-skipped writes, and failed/queued writes per logical collection.
+ */
+object WriteMeter {
+    private const val TAG = "WriteMeter"
+
+    private val writesPerCollection = ConcurrentHashMap<String, AtomicLong>()
+    private val skippedPerCollection = ConcurrentHashMap<String, AtomicLong>()
+    private val failuresPerCollection = ConcurrentHashMap<String, AtomicLong>()
+
+    fun recordWrite(collectionLabel: String, count: Int = 1) {
+        if (!BuildConfig.DEBUG) return
+        if (count <= 0) return
+        writesPerCollection.getOrPut(collectionLabel) { AtomicLong(0L) }.addAndGet(count.toLong())
+    }
+
+    fun recordSkippedUnchanged(collectionLabel: String, count: Int = 1) {
+        if (!BuildConfig.DEBUG) return
+        if (count <= 0) return
+        skippedPerCollection.getOrPut(collectionLabel) { AtomicLong(0L) }.addAndGet(count.toLong())
+    }
+
+    fun recordFailure(collectionLabel: String, count: Int = 1) {
+        if (!BuildConfig.DEBUG) return
+        if (count <= 0) return
+        failuresPerCollection.getOrPut(collectionLabel) { AtomicLong(0L) }.addAndGet(count.toLong())
+    }
+
+    fun writeCountsForDebug(): Map<String, Long> =
+        writesPerCollection.entries.associate { (k, v) -> k to v.get() }
+
+    fun skippedCountsForDebug(): Map<String, Long> =
+        skippedPerCollection.entries.associate { (k, v) -> k to v.get() }
+
+    fun failureCountsForDebug(): Map<String, Long> =
+        failuresPerCollection.entries.associate { (k, v) -> k to v.get() }
+
+    fun resetForDebug() {
+        writesPerCollection.clear()
+        skippedPerCollection.clear()
+        failuresPerCollection.clear()
+    }
+
+    fun buildSummaryLine(): String {
+        val keys = (writesPerCollection.keys + skippedPerCollection.keys + failuresPerCollection.keys).sorted()
+        if (keys.isEmpty()) return "WriteMeter: none"
+        return keys.joinToString(", ") { k ->
+            val w = writesPerCollection[k]?.get() ?: 0L
+            val s = skippedPerCollection[k]?.get() ?: 0L
+            val f = failuresPerCollection[k]?.get() ?: 0L
+            "$k(written=$w, skipped=$s, failed=$f)"
+        }
+    }
+
+    fun logSummaryNow(reason: String = "") {
+        if (!BuildConfig.DEBUG) return
+        runCatching {
+            val prefix = if (reason.isBlank()) "" else "[$reason] "
+            Log.d(TAG, "$prefix${buildSummaryLine()}")
+        }
+    }
+}
+
+data class ExistingSummaryMeta(
+    val exists: Boolean,
+    val summaryHash: String = ""
+)
+
+/**
+ * Abstraction over Firestore `WriteBatch` commits so [ChildSummaryPublisher] is 100% unit-testable
+ * without Android or a live Firebase network connection.
+ */
+interface ChildSummaryBatchWriter {
+    suspend fun readExistingMeta(orgId: String, childKey: String): ExistingSummaryMeta
+    suspend fun commitBatch(orgId: String, items: List<SummaryWriteOp>)
+}
+
+data class SummaryWriteOp(
+    val summary: BuiltChildSummary,
+    val mergePreservingGuardians: Boolean
+)
+
+class FirestoreChildSummaryBatchWriter(
+    private val dbProvider: () -> FirebaseFirestore
+) : ChildSummaryBatchWriter {
+
+    override suspend fun readExistingMeta(orgId: String, childKey: String): ExistingSummaryMeta {
+        val path = "organisations/$orgId/childSummaries"
+        val snap = dbProvider()
+            .collection("organisations")
+            .document(orgId)
+            .collection("childSummaries")
+            .document(childKey)
+            .get()
+            .await()
+        ReadMeter.recordOneShotGet(path, if (snap.exists()) 1 else 0)
+        return ExistingSummaryMeta(
+            exists = snap.exists(),
+            summaryHash = snap.getString("summaryHash").orEmpty()
+        )
+    }
+
+    override suspend fun commitBatch(orgId: String, items: List<SummaryWriteOp>) {
+        if (items.isEmpty()) return
+        val db = dbProvider()
+        val col = db.collection("organisations").document(orgId).collection("childSummaries")
+        val batch = db.batch()
+        for (op in items) {
+            val docRef = col.document(op.summary.childKey)
+            if (op.mergePreservingGuardians) {
+                // Merge without touching guardianUids so concurrent parent self-links are never overwritten.
+                val mergeMap = op.summary.payload.filterKeys { it != "guardianUids" }
+                batch.set(docRef, mergeMap, SetOptions.merge())
+            } else {
+                batch.set(docRef, op.summary.payload)
+            }
+        }
+        batch.commit().await()
+    }
+}
+
+data class ParentSyncProgress(
+    val isRunning: Boolean = false,
+    val processed: Int = 0,
+    val total: Int = 0,
+    val written: Int = 0,
+    val skippedUnchanged: Int = 0,
+    val failed: Int = 0,
+    val isCancelled: Boolean = false,
+    val isCompleted: Boolean = false,
+    val resumeIndex: Int = 0,
+    val lastError: String? = null
+) {
+    val fraction: Float
+        get() = if (total <= 0) 0f else (processed.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+
+    val canResume: Boolean
+        get() = !isRunning && isCancelled && resumeIndex in 1 until total
+}
+
+data class PublishFlushResult(
+    val written: Int = 0,
+    val skippedUnchanged: Int = 0,
+    val failed: Int = 0
+)
+
+/**
+ * Cost-safe, debounced, batched publisher for `organisations/{orgId}/childSummaries/{childKey}`.
+ *
+ * Guarantees:
+ * - Debounces burst edits (default 600 ms) and coalesces duplicate updates for the same child.
+ * - Batches writes in chunks of at most [MAX_BATCH_OPS] (400) operations per `WriteBatch`.
+ * - Skips writes when `summaryHash` matches the last published hash (in-memory or on Firestore).
+ * - Preserves `guardianUids` on existing docs via merge writes.
+ * - Queues failed writes for quiet background retry without crashing or blocking the UI.
+ * - Supports determinate, cancellable, resumable manual full sync for Owner/Admin.
+ */
+class ChildSummaryPublisher(
+    private val writer: ChildSummaryBatchWriter,
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val debounceMs: Long = DEFAULT_DEBOUNCE_MS,
+    private val retryDelayMs: Long = DEFAULT_RETRY_DELAY_MS,
+    private val maxBatchOps: Int = MAX_BATCH_OPS,
+    private val onQuietFailure: (String) -> Unit = {}
+) {
+    private val mutex = Mutex()
+    private val pendingByKey = LinkedHashMap<String, PendingSummaryEntry>()
+    private val retryQueue = LinkedHashMap<String, PendingSummaryEntry>()
+    private val lastPublishedHash = ConcurrentHashMap<String, String>()
+    private val knownDocExists = ConcurrentHashMap<String, Boolean>()
+
+    private var debounceJob: Job? = null
+    private var retryJob: Job? = null
+    private var manualSyncJob: Job? = null
+
+    private val _syncProgress = MutableStateFlow(ParentSyncProgress())
+    val syncProgress: StateFlow<ParentSyncProgress> = _syncProgress.asStateFlow()
+
+    private data class PendingSummaryEntry(
+        val orgId: String,
+        val summary: BuiltChildSummary,
+        val forceWrite: Boolean
+    )
+
+    private fun cacheKey(orgId: String, childKey: String): String = "$orgId::$childKey"
+
+    /**
+     * Checks role permission before enqueuing summaries for debounced publishing.
+     * Returns `true` if accepted (permitted), `false` if blocked by role policy.
+     */
+    fun enqueueIfPermitted(
+        orgId: String,
+        summaries: List<BuiltChildSummary>,
+        trigger: ChildSummaryTrigger,
+        actorProfile: MemberAccessProfile?,
+        schoolDocId: String,
+        className: String = "",
+        section: String = "",
+        teacherScope: TeacherAccessScope? = null,
+        forceWrite: Boolean = false
+    ): Boolean {
+        if (orgId.isBlank() || summaries.isEmpty()) return false
+        val allowed = ParentBridgeAccessPolicy.canTriggerPublish(
+            trigger = trigger,
+            profile = actorProfile,
+            schoolDocId = schoolDocId,
+            className = className,
+            section = section,
+            teacherScope = teacherScope
+        )
+        if (!allowed) return false
+        enqueue(orgId = orgId, summaries = summaries, forceWrite = forceWrite)
+        return true
+    }
+
+    /**
+     * Enqueues summaries for debounced, hash-deduplicated batched publishing.
+     */
+    fun enqueue(
+        orgId: String,
+        summaries: List<BuiltChildSummary>,
+        forceWrite: Boolean = false
+    ) {
+        if (orgId.isBlank() || summaries.isEmpty()) return
+        scope.launch {
+            mutex.withLock {
+                for (summary in summaries) {
+                    if (summary.childKey.isBlank()) continue
+                    val key = cacheKey(orgId, summary.childKey)
+                    val prev = pendingByKey[key]
+                    pendingByKey[key] = PendingSummaryEntry(
+                        orgId = orgId,
+                        summary = summary,
+                        forceWrite = forceWrite || (prev?.forceWrite == true)
+                    )
+                }
+                debounceJob?.cancel()
+                debounceJob = scope.launch {
+                    if (debounceMs > 0L) delay(debounceMs)
+                    flushPendingInternal()
+                }
+            }
+        }
+    }
+
+    /**
+     * Immediately flushes all pending and retry-queued summaries (useful in tests and explicit hooks).
+     */
+    suspend fun flushNow(): PublishFlushResult {
+        debounceJob?.cancel()
+        return flushPendingInternal(includeRetries = true)
+    }
+
+    /**
+     * Publishes a single summary immediately (used by M7 leaving hook and link-code creation bootstrap).
+     */
+    suspend fun publishImmediate(
+        orgId: String,
+        summary: BuiltChildSummary,
+        forceWrite: Boolean = false
+    ): Result<Boolean> {
+        if (orgId.isBlank() || summary.childKey.isBlank()) return Result.success(false)
+        return try {
+            val key = cacheKey(orgId, summary.childKey)
+            val resolved = resolveWriteOp(orgId, summary, forceWrite)
+            if (resolved == null) {
+                WriteMeter.recordSkippedUnchanged(COLLECTION_LABEL, 1)
+                return Result.success(false)
+            }
+            writer.commitBatch(orgId, listOf(resolved))
+            lastPublishedHash[key] = summary.summaryHash
+            knownDocExists[key] = true
+            WriteMeter.recordWrite(COLLECTION_LABEL, 1)
+            Result.success(true)
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (t: Throwable) {
+            WriteMeter.recordFailure(COLLECTION_LABEL, 1)
+            queueForRetry(PendingSummaryEntry(orgId, summary, forceWrite))
+            Result.failure(t)
+        }
+    }
+
+    /**
+     * Starts a cancellable, resumable, chunked manual sync for Owner/Admin.
+     */
+    fun startManualSync(
+        orgId: String,
+        summaries: List<BuiltChildSummary>,
+        resumeFromLastIndex: Boolean = false,
+        chunkSize: Int = MANUAL_SYNC_CHUNK_SIZE,
+        onFinished: (ParentSyncProgress) -> Unit = {}
+    ) {
+        if (orgId.isBlank()) return
+        manualSyncJob?.cancel()
+        val total = summaries.size
+        val startIdx = if (resumeFromLastIndex) {
+            _syncProgress.value.resumeIndex.coerceIn(0, total)
+        } else {
+            0
+        }
+        val prevState = if (resumeFromLastIndex && startIdx > 0) _syncProgress.value else ParentSyncProgress()
+        val safeChunkSize = chunkSize.coerceIn(1, maxBatchOps.coerceAtMost(MAX_BATCH_OPS))
+
+        _syncProgress.value = ParentSyncProgress(
+            isRunning = true,
+            processed = startIdx,
+            total = total,
+            written = prevState.written,
+            skippedUnchanged = prevState.skippedUnchanged,
+            failed = prevState.failed,
+            isCancelled = false,
+            isCompleted = false,
+            resumeIndex = startIdx
+        )
+
+        manualSyncJob = scope.launch {
+            var processed = startIdx
+            var written = prevState.written
+            var skipped = prevState.skippedUnchanged
+            var failed = prevState.failed
+            var lastErr: String? = null
+
+            try {
+                var idx = startIdx
+                while (idx < total) {
+                    if (!isActive) break
+                    val end = (idx + safeChunkSize).coerceAtMost(total)
+                    val slice = summaries.subList(idx, end)
+                    val opsToWrite = ArrayList<SummaryWriteOp>(slice.size)
+
+                    for (summary in slice) {
+                        if (!isActive) break
+                        try {
+                            val op = resolveWriteOp(orgId, summary, forceWrite = false)
+                            if (op == null) {
+                                skipped++
+                                WriteMeter.recordSkippedUnchanged(COLLECTION_LABEL, 1)
+                            } else {
+                                opsToWrite.add(op)
+                            }
+                        } catch (ce: CancellationException) {
+                            throw ce
+                        } catch (t: Throwable) {
+                            failed++
+                            lastErr = t.message
+                            WriteMeter.recordFailure(COLLECTION_LABEL, 1)
+                            queueForRetry(PendingSummaryEntry(orgId, summary, forceWrite = false))
+                        }
+                    }
+
+                    if (opsToWrite.isNotEmpty() && isActive) {
+                        for (batchChunk in opsToWrite.chunked(maxBatchOps.coerceAtMost(MAX_BATCH_OPS))) {
+                            try {
+                                writer.commitBatch(orgId, batchChunk)
+                                for (op in batchChunk) {
+                                    val k = cacheKey(orgId, op.summary.childKey)
+                                    lastPublishedHash[k] = op.summary.summaryHash
+                                    knownDocExists[k] = true
+                                }
+                                written += batchChunk.size
+                                WriteMeter.recordWrite(COLLECTION_LABEL, batchChunk.size)
+                            } catch (ce: CancellationException) {
+                                throw ce
+                            } catch (t: Throwable) {
+                                failed += batchChunk.size
+                                lastErr = t.message
+                                WriteMeter.recordFailure(COLLECTION_LABEL, batchChunk.size)
+                                batchChunk.forEach { op ->
+                                    queueForRetry(PendingSummaryEntry(orgId, op.summary, forceWrite = false))
+                                }
+                            }
+                        }
+                    }
+
+                    processed = end
+                    idx = end
+                    _syncProgress.value = ParentSyncProgress(
+                        isRunning = idx < total,
+                        processed = processed,
+                        total = total,
+                        written = written,
+                        skippedUnchanged = skipped,
+                        failed = failed,
+                        isCancelled = false,
+                        isCompleted = idx >= total,
+                        resumeIndex = if (idx >= total) 0 else idx,
+                        lastError = lastErr
+                    )
+                }
+
+                val finalState = ParentSyncProgress(
+                    isRunning = false,
+                    processed = processed,
+                    total = total,
+                    written = written,
+                    skippedUnchanged = skipped,
+                    failed = failed,
+                    isCancelled = false,
+                    isCompleted = true,
+                    resumeIndex = 0,
+                    lastError = lastErr
+                )
+                _syncProgress.value = finalState
+                onFinished(finalState)
+            } catch (_: CancellationException) {
+                val cancelledState = ParentSyncProgress(
+                    isRunning = false,
+                    processed = processed,
+                    total = total,
+                    written = written,
+                    skippedUnchanged = skipped,
+                    failed = failed,
+                    isCancelled = true,
+                    isCompleted = false,
+                    resumeIndex = processed,
+                    lastError = lastErr
+                )
+                _syncProgress.value = cancelledState
+                onFinished(cancelledState)
+            }
+        }
+    }
+
+    fun cancelManualSync() {
+        manualSyncJob?.cancel()
+    }
+
+    fun pendingRetryCount(): Int = retryQueue.size
+
+    fun markLocalHash(orgId: String, childKey: String, hash: String, exists: Boolean = true) {
+        val key = cacheKey(orgId, childKey)
+        if (hash.isNotBlank()) lastPublishedHash[key] = hash
+        knownDocExists[key] = exists
+    }
+
+    fun clearSessionCaches() {
+        lastPublishedHash.clear()
+        knownDocExists.clear()
+    }
+
+    // -------------------------------------------------------------------------
+    // INTERNALS
+    // -------------------------------------------------------------------------
+
+    private suspend fun flushPendingInternal(includeRetries: Boolean = false): PublishFlushResult {
+        val drained = mutex.withLock {
+            val items = ArrayList<PendingSummaryEntry>(pendingByKey.size + if (includeRetries) retryQueue.size else 0)
+            if (includeRetries && retryQueue.isNotEmpty()) {
+                items.addAll(retryQueue.values)
+                retryQueue.clear()
+            }
+            if (pendingByKey.isNotEmpty()) {
+                items.addAll(pendingByKey.values)
+                pendingByKey.clear()
+            }
+            items
+        }
+        if (drained.isEmpty()) return PublishFlushResult()
+
+        // Deduplicate by orgId::childKey keeping the latest entry
+        val dedup = LinkedHashMap<String, PendingSummaryEntry>()
+        for (item in drained) {
+            dedup[cacheKey(item.orgId, item.summary.childKey)] = item
+        }
+
+        var written = 0
+        var skipped = 0
+        var failed = 0
+        var anyFailureMessage: String? = null
+
+        val byOrg = dedup.values.groupBy { it.orgId }
+        val safeMaxOps = maxBatchOps.coerceIn(1, MAX_BATCH_OPS)
+
+        for ((orgId, orgEntries) in byOrg) {
+            val opsToWrite = ArrayList<SummaryWriteOp>(orgEntries.size)
+            for (entry in orgEntries) {
+                try {
+                    val op = resolveWriteOp(orgId, entry.summary, entry.forceWrite)
+                    if (op == null) {
+                        skipped++
+                        WriteMeter.recordSkippedUnchanged(COLLECTION_LABEL, 1)
+                    } else {
+                        opsToWrite.add(op)
+                    }
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (t: Throwable) {
+                    failed++
+                    anyFailureMessage = t.message
+                    WriteMeter.recordFailure(COLLECTION_LABEL, 1)
+                    queueForRetry(entry)
+                }
+            }
+
+            for (chunk in opsToWrite.chunked(safeMaxOps)) {
+                try {
+                    writer.commitBatch(orgId, chunk)
+                    for (op in chunk) {
+                        val key = cacheKey(orgId, op.summary.childKey)
+                        lastPublishedHash[key] = op.summary.summaryHash
+                        knownDocExists[key] = true
+                    }
+                    written += chunk.size
+                    WriteMeter.recordWrite(COLLECTION_LABEL, chunk.size)
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (t: Throwable) {
+                    failed += chunk.size
+                    anyFailureMessage = t.message
+                    WriteMeter.recordFailure(COLLECTION_LABEL, chunk.size)
+                    chunk.forEach { op ->
+                        queueForRetry(PendingSummaryEntry(orgId, op.summary, forceWrite = false))
+                    }
+                }
+            }
+        }
+
+        if (failed > 0) {
+            scheduleQuietRetry()
+            onQuietFailure(
+                "Parent data sync queued for retry ($failed pending)${anyFailureMessage?.let { ": $it" }.orEmpty()}"
+            )
+        }
+
+        return PublishFlushResult(written = written, skippedUnchanged = skipped, failed = failed)
+    }
+
+    private suspend fun resolveWriteOp(
+        orgId: String,
+        summary: BuiltChildSummary,
+        forceWrite: Boolean
+    ): SummaryWriteOp? {
+        val key = cacheKey(orgId, summary.childKey)
+        val cachedHash = lastPublishedHash[key]
+        val cachedExists = knownDocExists[key]
+
+        if (!forceWrite && cachedHash != null && cachedHash == summary.summaryHash && cachedExists == true) {
+            return null
+        }
+
+        val existsOnServer: Boolean = if (cachedExists != null) {
+            cachedExists
+        } else {
+            val meta = writer.readExistingMeta(orgId, summary.childKey)
+            knownDocExists[key] = meta.exists
+            if (meta.summaryHash.isNotBlank()) {
+                lastPublishedHash[key] = meta.summaryHash
+            }
+            if (!forceWrite && meta.exists && meta.summaryHash == summary.summaryHash) {
+                return null
+            }
+            meta.exists
+        }
+
+        return SummaryWriteOp(
+            summary = summary,
+            mergePreservingGuardians = existsOnServer
+        )
+    }
+
+    private suspend fun queueForRetry(entry: PendingSummaryEntry) {
+        mutex.withLock {
+            if (retryQueue.size >= MAX_RETRY_QUEUE_SIZE) {
+                val oldestKey = retryQueue.keys.firstOrNull()
+                if (oldestKey != null) retryQueue.remove(oldestKey)
+            }
+            retryQueue[cacheKey(entry.orgId, entry.summary.childKey)] = entry
+        }
+    }
+
+    private fun scheduleQuietRetry() {
+        if (retryJob?.isActive == true) return
+        retryJob = scope.launch {
+            if (retryDelayMs > 0L) delay(retryDelayMs)
+            val hasWork = mutex.withLock { retryQueue.isNotEmpty() }
+            if (hasWork) {
+                flushPendingInternal(includeRetries = true)
+            }
+        }
+    }
+
+    companion object {
+        const val COLLECTION_LABEL = "childSummaries"
+        const val MAX_BATCH_OPS = 400
+        const val MANUAL_SYNC_CHUNK_SIZE = 25
+        const val DEFAULT_DEBOUNCE_MS = 600L
+        const val DEFAULT_RETRY_DELAY_MS = 15_000L
+        const val MAX_RETRY_QUEUE_SIZE = 500
+    }
+}

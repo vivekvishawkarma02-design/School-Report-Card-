@@ -141,6 +141,13 @@ fun SchoolViewModel.saveClassDiaryEntry(
         actorName = actorName,
         teacherScope = state.effectiveOwnTeacherScope
     ).onSuccess { entry ->
+        scheduleChildSummarySyncForClass(
+            schoolDocId = schoolDocId,
+            session = session,
+            className = className,
+            section = section,
+            trigger = com.example.domain.ChildSummaryTrigger.DIARY
+        )
         val feedback = if (existing == null) {
             "Saved diary entry for ${entry.subjectName} (${entry.className}-${entry.section})."
         } else {

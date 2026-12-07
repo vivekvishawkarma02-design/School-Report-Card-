@@ -262,6 +262,17 @@ internal fun StudentProfileOverviewTab(
             }
         }
 
+        // Parent App Guardian Linking Card (TASK C1)
+        StudentProfileParentAppCard(
+            student = student,
+            stuDocKey = stuDocKey,
+            schoolDocId = schoolDocId,
+            uiState = uiState,
+            viewModel = viewModel,
+            whatsAppController = whatsAppController,
+            isHindi = isHindi
+        )
+
         // Siblings Card
         GlassCard(
             modifier = Modifier

@@ -283,6 +283,19 @@ fun SchoolViewModel.cancelTcAndRestoreStudent(
                             } else {
                                 "Cancelled TC ${cert.certificateNumber} and restored ${cert.studentName} to ACTIVE."
                             }
+                            if (student != null) {
+                                scheduleChildSummarySyncForStudent(
+                                    student = student.copy(
+                                        status = com.example.domain.StudentLifecycle.STATUS_ACTIVE,
+                                        leftDate = "",
+                                        leftReason = ""
+                                    ),
+                                    studentDocId = studentDocId,
+                                    schoolDocId = cert.schoolId,
+                                    trigger = com.example.domain.ChildSummaryTrigger.STUDENT_LEFT_OR_REJOIN,
+                                    forceWrite = true
+                                )
+                            }
                             feedbackController.showSuccess(msg)
                             onResult(true, null, committed.checklist)
                         }
@@ -399,6 +412,20 @@ fun SchoolViewModel.readmitLeftStudent(
                             } else {
                                 "Re-admitted ${student.name} to $cleanSession • $targetClassName-$targetSection."
                             }
+                            scheduleChildSummarySyncForStudent(
+                                student = student.copy(
+                                    status = com.example.domain.StudentLifecycle.STATUS_ACTIVE,
+                                    session = cleanSession,
+                                    className = targetClassName,
+                                    section = targetSection,
+                                    leftDate = "",
+                                    leftReason = ""
+                                ),
+                                studentDocId = studentDocId,
+                                schoolDocId = rec.docId,
+                                trigger = com.example.domain.ChildSummaryTrigger.STUDENT_LEFT_OR_REJOIN,
+                                forceWrite = true
+                            )
                             feedbackController.showSuccess(msg)
                             onResult(true, null)
                         }

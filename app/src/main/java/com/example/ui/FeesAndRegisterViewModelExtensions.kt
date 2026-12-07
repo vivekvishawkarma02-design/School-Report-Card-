@@ -638,6 +638,12 @@ fun SchoolViewModel.issueFeeReceipt(
             structureExistsInCloud = structureExistsInCloud
         )
         res.onSuccess { finalized ->
+            scheduleChildSummarySyncForStudent(
+                student = student,
+                studentDocId = studentDocId,
+                schoolDocId = schoolDocId,
+                trigger = com.example.domain.ChildSummaryTrigger.FEES
+            )
             emitMessage("Issued Receipt ${finalized.receiptNumber} (Rs. ${finalized.amountPaid})")
             onResult(true, null, finalized)
         }.onFailure { err ->
@@ -671,6 +677,11 @@ fun SchoolViewModel.cancelFeeReceipt(
             receipt = receipt,
             cancelReason = cancelReason.trim()
         ).onSuccess {
+            scheduleChildSummarySyncForStudentDocId(
+                studentDocId = receipt.studentId,
+                schoolDocId = receipt.schoolId,
+                trigger = com.example.domain.ChildSummaryTrigger.FEES
+            )
             emitMessage("Cancelled Receipt ${receipt.receiptNumber}. Cells are due again.")
             onResult(true, null)
         }.onFailure { err ->
@@ -1077,6 +1088,10 @@ fun SchoolViewModel.saveSchoolNotice(
             bodyText = bodyText,
             noticeDateIso = noticeDateIso.trim().ifBlank { LeaveSubDateUtils.todayIso() }
         ).onSuccess { notice ->
+            scheduleChildSummarySyncForSchool(
+                schoolDocId = schoolDocId,
+                trigger = com.example.domain.ChildSummaryTrigger.NOTICE
+            )
             emitMessage("Saved notice '${notice.title}'")
             onResult(true, null)
         }.onFailure { err ->

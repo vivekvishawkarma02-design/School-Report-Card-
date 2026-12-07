@@ -85,6 +85,12 @@ fun SchoolViewModel.saveStudent(student: StudentEntity, onResult: (Boolean, Stri
                 section = student.section.uppercase().ifEmpty { "A" },
                 selectedStudentId = StableDocId.toLong(docId)
             )
+            scheduleChildSummarySyncForStudent(
+                student = student,
+                studentDocId = docId,
+                schoolDocId = rec.docId,
+                trigger = com.example.domain.ChildSummaryTrigger.STUDENT_PROFILE
+            )
             emitMessage(if (existingDocId == null) "Added ${student.name}" else "Updated ${student.name}")
             onResult(true, null)
         }.onFailure { err ->
@@ -233,6 +239,12 @@ fun SchoolViewModel.saveMark(
                     previousRawValue = prev
                 )
             }
+            scheduleChildSummarySyncForStudent(
+                student = student,
+                studentDocId = stuDocId,
+                schoolDocId = rec.docId,
+                trigger = com.example.domain.ChildSummaryTrigger.RESULTS
+            )
         }.onFailure { err ->
             emitMessage(friendlyFirestoreErrorMessage(err, "Unable to save mark."))
         }

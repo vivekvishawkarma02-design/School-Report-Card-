@@ -249,6 +249,12 @@ internal fun SettingsDataBackupAccountGroupContent(
         if (uri != null) viewModel?.prepareBackupImportFromUri(uri)
     }
 
+    SettingsParentDataSyncCard(
+        uiState = uiState,
+        viewModel = viewModel,
+        isHindi = isHindi
+    )
+
     SectionHeader(
         title = if (isHindi) "डेटा बैकअप व स्प्रेडशीट आयात/निर्यात" else "Data Backups & Spreadsheet Import/Export",
         subtitle = if (isHindi) {

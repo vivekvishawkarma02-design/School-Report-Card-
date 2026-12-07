@@ -90,6 +90,8 @@ service cloud.firestore {
     function teacherDocPath(orgId, tid) { return /databases/$(database)/documents/organisations/$(orgId)/teachers/$(tid); }
     function cashBookSettingsPath(orgId, schoolId) { return /databases/$(database)/documents/organisations/$(orgId)/cashBookSettings/$('cbset_' + schoolId); }
     function salaryMonthLockPath(orgId, schoolId, ym) { return /databases/$(database)/documents/organisations/$(orgId)/salaryMonthLocks/$('sallock_' + schoolId + '_' + ym); }
+    function childSummaryPath(orgId, childKey) { return /databases/$(database)/documents/organisations/$(orgId)/childSummaries/$(childKey); }
+    function parentLinkCodePath(orgId, code) { return /databases/$(database)/documents/organisations/$(orgId)/parentLinkCodes/$(code); }
 
     function memberExists(orgId) { return isSignedIn() && exists(memberPath(orgId, request.auth.uid)); }
     function memberData(orgId) { return get(memberPath(orgId, request.auth.uid)).data; }
@@ -2414,6 +2416,135 @@ service cloud.firestore {
           isValidOrgPlanCacheUpdate(incoming(), existing());
         allow delete: if isOrgTeardown(orgId);
       }
+
+      // TASK C1: PARENT DATA BRIDGE (childSummaries + parentLinkCodes)
+      match /childSummaries/{childKey} {
+        allow get: if isSignedIn() && (
+          resource == null
+            ? isActiveMember(orgId)
+            : (canReadChildSummaryAsGuardian(resource.data) || canAccessSchool(orgId, resource.data.schoolId))
+        );
+        allow list: if isSignedIn() && (
+          canReadChildSummaryAsGuardian(resource.data) || canAccessSchool(orgId, resource.data.schoolId)
+        );
+        allow create: if okId(childKey) && canStaffWriteChildSummary(orgId, incoming().schoolId) &&
+          isValidChildSummary(incoming(), orgId, childKey);
+        allow update: if okId(childKey) && (
+          (incoming().schoolId == existing().schoolId &&
+            incoming().guardianUids == existing().guardianUids &&
+            canStaffWriteChildSummary(orgId, incoming().schoolId) &&
+            isValidChildSummary(incoming(), orgId, childKey)) ||
+          (diffOnly(['guardianUids', 'updatedAtMs']) &&
+            isValidStringList(incoming().guardianUids, 4) &&
+            incoming().guardianUids.size() <= existing().guardianUids.size() &&
+            incoming().guardianUids.hasOnly(existing().guardianUids) &&
+            incoming().updatedAtMs is int && incoming().updatedAtMs <= request.time.toMillis() + 300000 &&
+            canManageParentLinks(orgId, existing().schoolId)) ||
+          canGuardianSelfUnlink() ||
+          canGuardianSelfLink(orgId, childKey)
+        );
+        allow delete: if isOrgTeardown(orgId);
+      }
+
+      match /parentLinkCodes/{code} {
+        allow get: if okId(code);
+        allow list: if isSignedIn() && hasModuleView3(orgId, 'students', 'studentRegister', 'settings');
+        allow create: if okId(code) && canIssueParentCode(orgId, incoming().schoolId) &&
+          isValidParentLinkCode(incoming(), orgId, code);
+        allow update: if okId(code) && (
+          (canIssueParentCode(orgId, existing().schoolId) &&
+            diffOnly(['revoked', 'usesLeft']) && incoming().revoked == true && incoming().usesLeft == 0) ||
+          (diffOnly(['usesLeft']) && existing().revoked == false &&
+            existing().usesLeft > 0 && existing().expiresAtMs > request.time.toMillis() &&
+            incoming().usesLeft == existing().usesLeft - 1 &&
+            request.auth.uid in getAfter(childSummaryPath(orgId, existing().childKey)).data.guardianUids)
+        );
+        allow delete: if isOrgTeardown(orgId) || (okId(code) && isOrgOwner(orgId));
+      }
+    }
+
+    // TASK C1: COLLECTION-GROUP READ FOR LINKED GUARDIANS + HELPERS
+    function canReadChildSummaryAsGuardian(d) {
+      return isSignedIn() && request.auth.uid in d.guardianUids &&
+        (d.status == 'ACTIVE' || (d.status == 'LEFT' && request.time.toMillis() <= d.readOnlyUntilMs));
+    }
+    function mCanWriteChildSummary(m, schoolId) {
+      return mActSch(m, schoolId) && (
+        mIsOwner(m) || mEdit(m, 'students') || mEdit(m, 'studentRegister') || mEdit(m, 'fees') ||
+        mEdit(m, 'attendance') || mEdit(m, 'marks') || mEdit(m, 'classDiary') || mEdit(m, 'settings')
+      );
+    }
+    function canStaffWriteChildSummary(orgId, schoolId) {
+      return memberExists(orgId) && mCanWriteChildSummary(memberData(orgId), schoolId);
+    }
+    function mCanManageParentLinks(m, schoolId) {
+      return mActSch(m, schoolId) && (mIsOwner(m) || mEdit(m, 'settings'));
+    }
+    function canManageParentLinks(orgId, schoolId) {
+      return memberExists(orgId) && mCanManageParentLinks(memberData(orgId), schoolId);
+    }
+    function mCanIssueParentCode(m, schoolId) {
+      return mActSch(m, schoolId) &&
+        (mIsOwner(m) || mEdit(m, 'settings') || mEdit(m, 'students') || mEdit(m, 'studentRegister'));
+    }
+    function canIssueParentCode(orgId, schoolId) {
+      return memberExists(orgId) && mCanIssueParentCode(memberData(orgId), schoolId);
+    }
+    function isValidChildSummary(d, orgId, childKey) {
+      return hasKeysOpt(d, [
+          'schemaVersion', 'orgId', 'schoolId', 'schoolDisplayName', 'childKey', 'childName',
+          'className', 'section', 'rollNo', 'status', 'readOnlyUntilMs', 'guardianUids',
+          'updatedAtMs', 'summaryHash', 'truncated', 'attendance', 'fees', 'results', 'notices', 'diary'
+        ], ['photoUrl', 'nextEvent', 'transport', 'lastLinkCode']) &&
+        d.schemaVersion == 1 && d.orgId == orgId && d.childKey == childKey && isValidId(d.schoolId) &&
+        strR(d.schoolDisplayName, 1, 120) && strR(d.childName, 1, 100) &&
+        strM(d.className, 40) && strM(d.section, 12) && int0(d.rollNo) &&
+        optStr(d, 'photoUrl', 512) && optStr(d, 'lastLinkCode', 8) &&
+        d.status in ['ACTIVE', 'LEFT'] &&
+        (d.status == 'ACTIVE' ? d.readOnlyUntilMs == 0 : (d.readOnlyUntilMs is int && d.readOnlyUntilMs > 0)) &&
+        isValidStringList(d.guardianUids, 4) &&
+        d.updatedAtMs is int && d.updatedAtMs >= 1577836800000 && d.updatedAtMs <= request.time.toMillis() + 300000 &&
+        strR(d.summaryHash, 16, 128) && d.truncated is bool &&
+        mapM(d.attendance, 5) && mapM(d.fees, 4) && listM(d.results, 3) && listM(d.notices, 10) && listM(d.diary, 10) &&
+        (!('nextEvent' in d) || mapM(d.nextEvent, 3)) && (!('transport' in d) || mapM(d.transport, 3));
+    }
+    function isValidParentLinkCode(d, orgId, code) {
+      return hasKeysExact(d, ['code', 'orgId', 'schoolId', 'childKey', 'expiresAtMs', 'usesLeft', 'maxUses', 'revoked', 'createdBy', 'createdAtMs']) &&
+        d.code == code && strR(code, 6, 8) && d.orgId == orgId && isValidId(d.schoolId) && isValidId(d.childKey) &&
+        d.expiresAtMs is int && d.expiresAtMs > request.time.toMillis() && d.expiresAtMs <= request.time.toMillis() + 2678400000 &&
+        intR(d.maxUses, 1, 4) && intR(d.usesLeft, 1, 4) && d.usesLeft <= d.maxUses &&
+        d.revoked == false && d.createdBy == request.auth.uid && int0(d.createdAtMs);
+    }
+    function validLinkRedeem(orgId, childKey, code) {
+      let p = parentLinkCodePath(orgId, code);
+      let c = get(p).data;
+      return exists(p) && c.childKey == childKey && !c.revoked && c.usesLeft > 0 &&
+        c.expiresAtMs > request.time.toMillis() && getAfter(p).data.usesLeft == c.usesLeft - 1;
+    }
+    function canGuardianSelfLink(orgId, childKey) {
+      return isSignedIn() && existing().status == 'ACTIVE' &&
+        diffOnly(['guardianUids', 'lastLinkCode', 'updatedAtMs']) &&
+        !(request.auth.uid in existing().guardianUids) &&
+        request.auth.uid in incoming().guardianUids &&
+        incoming().guardianUids.size() == existing().guardianUids.size() + 1 &&
+        incoming().guardianUids.size() <= 4 &&
+        existing().guardianUids.hasOnly(incoming().guardianUids) &&
+        incoming().updatedAtMs is int && incoming().updatedAtMs <= request.time.toMillis() + 300000 &&
+        'lastLinkCode' in incoming() && strR(incoming().lastLinkCode, 6, 8) &&
+        validLinkRedeem(orgId, childKey, incoming().lastLinkCode);
+    }
+    function canGuardianSelfUnlink() {
+      return isSignedIn() && diffOnly(['guardianUids', 'updatedAtMs']) &&
+        request.auth.uid in existing().guardianUids &&
+        !(request.auth.uid in incoming().guardianUids) &&
+        incoming().guardianUids.size() == existing().guardianUids.size() - 1 &&
+        incoming().guardianUids.hasOnly(existing().guardianUids) &&
+        incoming().updatedAtMs is int && incoming().updatedAtMs <= request.time.toMillis() + 300000;
+    }
+
+    match /{path=**}/childSummaries/{childKey} {
+      allow get: if canReadChildSummaryAsGuardian(resource.data);
+      allow list: if isSignedIn() && request.auth.uid in resource.data.guardianUids;
     }
 
     // =========================================================================
