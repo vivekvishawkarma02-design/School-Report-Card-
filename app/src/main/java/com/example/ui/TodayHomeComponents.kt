@@ -98,16 +98,8 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
-import com.example.ui.theme.AbsentAmber
-import com.example.ui.theme.AbsentAmberContainer
 import com.example.ui.theme.AppTheme
-import com.example.ui.theme.FailRed
-import com.example.ui.theme.FailRedContainer
-import com.example.ui.theme.NavyDark
 import com.example.ui.theme.NavyPrimary
-import com.example.ui.theme.PassGreen
-import com.example.ui.theme.PassGreenContainer
-import com.example.ui.theme.SteelSecondary
 import com.example.ui.theme.calmEnterOnce
 import com.example.ui.theme.rememberCountUpOnce
 import java.text.NumberFormat
@@ -192,15 +184,12 @@ fun TodayHeroHeaderCard(
         SyncStatus.ERROR -> Triple(Color(0xFF7F1D1D).copy(alpha = 0.88f), Color(0xFFFECACA), Icons.Filled.ErrorOutline)
     }
 
+    val colors = AppTheme.colors
     Box(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(NavyDark, NavyPrimary, SteelSecondary)
-                )
-            )
+            .background(NavyPrimary)
             .padding(16.dp)
             .testTag("today_hero_header_card")
     ) {
@@ -329,8 +318,8 @@ fun TodayHeroHeaderCard(
                 if (guideState.shouldShowReopenChip) {
                     Surface(
                         shape = RoundedCornerShape(24.dp),
-                        color = AbsentAmberContainer,
-                        border = BorderStroke(1.dp, AbsentAmber.copy(alpha = 0.6f)),
+                        color = colors.warningMoneyDueContainer,
+                        border = BorderStroke(1.dp, colors.warningMoneyDue.copy(alpha = 0.6f)),
                         modifier = Modifier
                             .heightIn(min = 48.dp)
                             .minimumInteractiveComponentSize()
@@ -345,7 +334,7 @@ fun TodayHeroHeaderCard(
                             Icon(
                                 imageVector = Icons.Filled.Checklist,
                                 contentDescription = p10Label(isHindi, "सेटअप गाइड खोलें", "Open setup guide"),
-                                tint = AbsentAmber,
+                                tint = colors.onWarningContainer,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
@@ -355,7 +344,7 @@ fun TodayHeroHeaderCard(
                                     "Setup Guide (${guideState.completedCount}/${guideState.totalCount})"
                                 ),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFF4E2D00),
+                                color = colors.onWarningContainer,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 softWrap = false
@@ -470,7 +459,7 @@ fun FirstTimeSetupGuideCard(
                     .fillMaxWidth()
                     .height(8.dp)
                     .clip(RoundedCornerShape(4.dp)),
-                color = PassGreen,
+                color = colors.positiveAmount,
                 trackColor = MaterialTheme.colorScheme.primaryContainer
             )
 
@@ -502,12 +491,12 @@ private fun FirstTimeGuideStepRow(
     val colors = AppTheme.colors
     val radii = AppTheme.radii
     val bgColor = when {
-        step.isCompleted -> PassGreenContainer.copy(alpha = 0.45f)
-        isNextHighlighted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+        step.isCompleted -> colors.positiveAmountContainer
+        isNextHighlighted -> MaterialTheme.colorScheme.primaryContainer
         else -> colors.glassTintSubtle
     }
     val borderColor = when {
-        step.isCompleted -> PassGreen.copy(alpha = 0.35f)
+        step.isCompleted -> colors.positiveAmount.copy(alpha = 0.45f)
         isNextHighlighted -> MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
         else -> colors.glassSubtleBorder
     }
@@ -532,7 +521,7 @@ private fun FirstTimeGuideStepRow(
                 Icon(
                     imageVector = Icons.Filled.CheckCircle,
                     contentDescription = p10Label(isHindi, "पूरा हुआ", "Completed"),
-                    tint = PassGreen,
+                    tint = colors.onSuccessContainer,
                     modifier = Modifier.size(22.dp)
                 )
             } else {
@@ -666,9 +655,9 @@ fun OwnerAdminTodaySection(
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
                                 color = if (tiles.missingAttendanceSections.isEmpty() && tiles.totalSectionsAcrossSchools > 0) {
-                                    PassGreenContainer
+                                    colors.positiveAmountContainer
                                 } else {
-                                    AbsentAmberContainer
+                                    colors.warningMoneyDueContainer
                                 }
                             ) {
                                 Text(
@@ -677,9 +666,9 @@ fun OwnerAdminTodaySection(
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = if (tiles.missingAttendanceSections.isEmpty() && tiles.totalSectionsAcrossSchools > 0) {
-                                        PassGreen
+                                        colors.onSuccessContainer
                                     } else {
-                                        Color(0xFF4E2D00)
+                                        colors.onWarningContainer
                                     },
                                     maxLines = 1,
                                     softWrap = false,
@@ -762,7 +751,7 @@ fun OwnerAdminTodaySection(
                                             text = pctText,
                                             style = MaterialTheme.typography.labelLarge,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (sch.sectionsTaken == 0) AbsentAmber else PassGreen,
+                                            color = if (sch.sectionsTaken == 0) colors.warningMoneyDue else colors.positiveAmount,
                                             maxLines = 1,
                                             softWrap = false
                                         )
@@ -792,7 +781,7 @@ fun OwnerAdminTodaySection(
                                 ),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = AbsentAmber
+                                color = colors.warningMoneyDue
                             )
                             Row(
                                 modifier = Modifier
@@ -803,8 +792,8 @@ fun OwnerAdminTodaySection(
                                 tiles.missingAttendanceSections.take(12).forEach { sec ->
                                     Surface(
                                         shape = RoundedCornerShape(radii.md),
-                                        color = AbsentAmberContainer,
-                                        border = BorderStroke(1.dp, AbsentAmber.copy(alpha = 0.5f)),
+                                        color = colors.warningMoneyDueContainer,
+                                        border = BorderStroke(1.dp, colors.warningMoneyDue.copy(alpha = 0.5f)),
                                         modifier = Modifier
                                             .heightIn(min = 48.dp)
                                             .clip(RoundedCornerShape(radii.md))
@@ -821,14 +810,14 @@ fun OwnerAdminTodaySection(
                                                 text = "${sec.className}-${sec.section} (${sec.studentCount})",
                                                 style = MaterialTheme.typography.labelMedium,
                                                 fontWeight = FontWeight.Bold,
-                                                color = Color(0xFF4E2D00),
+                                                color = colors.onWarningContainer,
                                                 maxLines = 1,
                                                 softWrap = false
                                             )
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                                 contentDescription = null,
-                                                tint = Color(0xFF4E2D00),
+                                                tint = colors.onWarningContainer,
                                                 modifier = Modifier.size(14.dp)
                                             )
                                         }
@@ -855,8 +844,8 @@ fun OwnerAdminTodaySection(
                             "${tiles.todayFeeReceiptCount} receipt(s)"
                         ),
                         icon = Icons.Filled.AccountBalanceWallet,
-                        accentColor = PassGreen,
-                        containerTint = PassGreenContainer.copy(alpha = 0.45f),
+                        accentColor = colors.positiveAmount,
+                        containerTint = null,
                         onClick = onOpenFeeCollection,
                         modifier = mod.testTag("today_tile_fee_collection")
                     )
@@ -874,8 +863,8 @@ fun OwnerAdminTodaySection(
                             "${tiles.todayExpenseCount} entr(y/ies)"
                         ),
                         icon = Icons.Filled.AccountBalance,
-                        accentColor = FailRed,
-                        containerTint = FailRedContainer.copy(alpha = 0.4f),
+                        accentColor = colors.negativeAmount,
+                        containerTint = null,
                         onClick = onOpenCashBook,
                         modifier = mod.testTag("today_tile_expenses")
                     )
@@ -893,8 +882,8 @@ fun OwnerAdminTodaySection(
                             p10Label(isHindi, "कोई बकाया नहीं", "All fees cleared")
                         },
                         icon = Icons.Filled.Payments,
-                        accentColor = if (tiles.guardiansWithDuesCount > 0) AbsentAmber else PassGreen,
-                        containerTint = if (tiles.guardiansWithDuesCount > 0) AbsentAmberContainer.copy(alpha = 0.55f) else PassGreenContainer.copy(alpha = 0.35f),
+                        accentColor = if (tiles.guardiansWithDuesCount > 0) colors.warningMoneyDue else colors.positiveAmount,
+                        containerTint = null,
                         onClick = onOpenFeeDuesReport,
                         modifier = mod.testTag("today_tile_guardians_dues")
                     )
@@ -912,8 +901,8 @@ fun OwnerAdminTodaySection(
                             "${tiles.absentTeachersTodayCount} absent • ${tiles.pendingSubstitutionsTodayCount} subs pending"
                         ),
                         icon = Icons.Filled.HowToReg,
-                        accentColor = if (tiles.pendingSubstitutionsTodayCount > 0) FailRed else if (hasUrgent) AbsentAmber else PassGreen,
-                        containerTint = if (tiles.pendingSubstitutionsTodayCount > 0) FailRedContainer.copy(alpha = 0.45f) else null,
+                        accentColor = if (tiles.pendingSubstitutionsTodayCount > 0) colors.negativeAmount else if (hasUrgent) colors.warningMoneyDue else colors.positiveAmount,
+                        containerTint = null,
                         onClick = {
                             if (tiles.pendingSubstitutionsTodayCount > 0) onOpenTeacherSubstitutions()
                             else onOpenTeacherAttendance()
@@ -938,8 +927,8 @@ fun OwnerAdminTodaySection(
                             p10Label(isHindi, "आज कोई कॉल बाकी नहीं", "No follow-ups due")
                         },
                         icon = Icons.Filled.ContactPhone,
-                        accentColor = if (tiles.enquiryOverdueCount > 0) FailRed else colors.primaryAccent,
-                        containerTint = if (tiles.enquiryOverdueCount > 0) FailRedContainer.copy(alpha = 0.4f) else null,
+                        accentColor = if (tiles.enquiryOverdueCount > 0) colors.negativeAmount else colors.primaryAccent,
+                        containerTint = null,
                         onClick = onOpenEnquiry,
                         modifier = mod.testTag("today_tile_enquiry_followups")
                     )
@@ -958,8 +947,8 @@ fun OwnerAdminTodaySection(
                         bigValue = animatedLowStock.toString(),
                         subtitle = sub,
                         icon = Icons.Filled.Inventory2,
-                        accentColor = if (tiles.lowStockItemCount > 0) AbsentAmber else PassGreen,
-                        containerTint = if (tiles.lowStockItemCount > 0) AbsentAmberContainer.copy(alpha = 0.5f) else null,
+                        accentColor = if (tiles.lowStockItemCount > 0) colors.warningMoneyDue else colors.positiveAmount,
+                        containerTint = null,
                         onClick = onOpenStock,
                         modifier = mod.testTag("today_tile_low_stock")
                     )
@@ -1241,8 +1230,8 @@ fun TeacherTodayHeroSection(
                         p10Label(isHindi, "सभी अंक पूरे हैं", "All marks up to date")
                     },
                     icon = Icons.Filled.AssignmentLate,
-                    accentColor = if (teacherData.pendingMarksCount > 0) AbsentAmber else PassGreen,
-                    containerTint = if (teacherData.pendingMarksCount > 0) AbsentAmberContainer.copy(alpha = 0.5f) else PassGreenContainer.copy(alpha = 0.35f),
+                    accentColor = if (teacherData.pendingMarksCount > 0) colors.warningMoneyDue else colors.positiveAmount,
+                    containerTint = null,
                     onClick = onOpenPendingMarks,
                     modifier = mod.testTag("teacher_today_pending_marks")
                 )
@@ -1359,19 +1348,19 @@ fun TeacherTodayHeroSection(
                     ) {
                         LeaveCountChip(
                             label = p10Label(isHindi, "लंबित: ${teacherData.leaveStatus.pendingCount}", "Pending: ${teacherData.leaveStatus.pendingCount}"),
-                            bg = AbsentAmberContainer,
-                            fg = Color(0xFF4E2D00)
+                            bg = colors.warningMoneyDueContainer,
+                            fg = colors.onWarningContainer
                         )
                         LeaveCountChip(
                             label = p10Label(isHindi, "स्वीकृत: ${teacherData.leaveStatus.approvedCount}", "Approved: ${teacherData.leaveStatus.approvedCount}"),
-                            bg = PassGreenContainer,
-                            fg = PassGreen
+                            bg = colors.positiveAmountContainer,
+                            fg = colors.onSuccessContainer
                         )
                         if (teacherData.leaveStatus.rejectedCount > 0) {
                             LeaveCountChip(
                                 label = p10Label(isHindi, "अस्वीकृत: ${teacherData.leaveStatus.rejectedCount}", "Rejected: ${teacherData.leaveStatus.rejectedCount}"),
-                                bg = FailRedContainer,
-                                fg = FailRed
+                                bg = colors.negativeAmountContainer,
+                                fg = colors.onDangerContainer
                             )
                         }
                     }
@@ -1572,8 +1561,8 @@ fun FeeClerkTodayHeroSection(
                         "${feeClerkData.todayReceiptCount} receipt(s) today"
                     ),
                     icon = Icons.Filled.AccountBalanceWallet,
-                    accentColor = PassGreen,
-                    containerTint = PassGreenContainer.copy(alpha = 0.45f),
+                    accentColor = colors.positiveAmount,
+                    containerTint = null,
                     onClick = onOpenFeeCollection,
                     modifier = mod.testTag("fee_clerk_today_collection")
                 )
@@ -1593,8 +1582,8 @@ fun FeeClerkTodayHeroSection(
                         p10Label(isHindi, "सभी रिमाइंडर भेजे गए", "All reminders sent")
                     },
                     icon = Icons.Filled.MarkChatUnread,
-                    accentColor = if (feeClerkData.unsentDuesQueueCount > 0) AbsentAmber else PassGreen,
-                    containerTint = if (feeClerkData.unsentDuesQueueCount > 0) AbsentAmberContainer.copy(alpha = 0.5f) else PassGreenContainer.copy(alpha = 0.35f),
+                    accentColor = if (feeClerkData.unsentDuesQueueCount > 0) colors.warningMoneyDue else colors.positiveAmount,
+                    containerTint = null,
                     onClick = onOpenSendQueue,
                     modifier = mod.testTag("fee_clerk_unsent_dues")
                 )

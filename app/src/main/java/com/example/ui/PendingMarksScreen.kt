@@ -56,6 +56,8 @@ import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.KeyNumberSummaryCard
+import com.example.ui.designsystem.StatusChip
+import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.designsystem.SummaryDetailMetric
 import com.example.ui.theme.AppTheme
 
@@ -354,7 +356,7 @@ fun PendingMarksScreen(
 }
 
 @Composable
-private fun PendingMarksItemCard(
+internal fun PendingMarksItemCard(
     item: PendingMarksItem,
     showSchoolName: Boolean,
     showRemindButton: Boolean,
@@ -427,19 +429,12 @@ private fun PendingMarksItemCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Surface(
-                    shape = RoundedCornerShape(radii.sm),
-                    color = colors.warningMoneyDueContainer,
-                    border = BorderStroke(1.dp, colors.warningMoneyDue.copy(alpha = 0.4f))
-                ) {
-                    Text(
-                        text = item.exam.label,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.onWarningMoneyDue,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
+                StatusChip(
+                    text = item.exam.label,
+                    tone = StatusMessageTone.WARNING,
+                    cornerRadius = radii.sm,
+                    modifier = Modifier.testTag("pending_exam_chip_${item.className}_${item.section}_${item.subjectName}_${item.exam.name}")
+                )
             }
 
             Row(

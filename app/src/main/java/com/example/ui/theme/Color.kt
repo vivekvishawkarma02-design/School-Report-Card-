@@ -67,10 +67,10 @@ val GlassTextSecondaryLight = Color(0xFF3E5066)
 val GlassOutlineLight = Color(0xFF8BA0B8)
 val GlassOutlineSubtleLight = Color(0xFFD0DCE9)
 
-// Light Translucent / Smooth Glass Surfaces (clean crisp fills, >= 4.5:1 readability)
+// Light Smooth Surfaces (opaque flat card fills — zero fractional-alpha compositing grain)
 val GlassTintSubtleLight = Color(0xFFF3F7FB)      // Crisp subtle surface for nested rows & chips
-val GlassTintLight = Color(0xF5FFFFFF)            // ~96% crisp white card fill
-val GlassTintElevatedLight = Color(0xFAFFFFFF)    // ~98% elevated crisp white fill
+val GlassTintLight = Color(0xFFFFFFFF)            // Opaque crisp white card fill
+val GlassTintElevatedLight = Color(0xFFFFFFFF)    // Opaque elevated crisp white fill
 val GlassBorderLight = Color(0xFFD2DFEC)          // Single crisp 1dp rim
 val GlassHairlineBorderLight = Color(0xFFD8E3EE)  // Soft slate 1dp hairline
 val GlassHighlightLight = Color(0x33FFFFFF)
@@ -96,10 +96,10 @@ val GlassTextSecondaryDark = Color(0xFFB8C7D9)
 val GlassOutlineDark = Color(0xFF4F657E)
 val GlassOutlineSubtleDark = Color(0xFF283A4F)
 
-// Dark Smooth Glass Surfaces (rich slate fills — never washed-out grey or speckled)
+// Dark Smooth Surfaces (opaque rich slate fills — never washed-out grey or speckled)
 val GlassTintSubtleDark = Color(0xFF1A293B)       // Crisp opaque slate for nested rows & chips
-val GlassTintDark = Color(0xF2142232)             // ~95% rich deep slate card fill
-val GlassTintElevatedDark = Color(0xF718283B)     // ~97% elevated deep slate fill
+val GlassTintDark = Color(0xFF142232)             // Opaque rich deep slate card fill
+val GlassTintElevatedDark = Color(0xFF18283B)     // Opaque elevated deep slate fill
 val GlassBorderDark = Color(0xFF2B3F56)           // Single crisp 1dp rim
 val GlassHairlineBorderDark = Color(0xFF24374C)   // Clean subtle 1dp hairline
 val GlassHighlightDark = Color(0x14FFFFFF)

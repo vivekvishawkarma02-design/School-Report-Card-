@@ -674,7 +674,7 @@ private fun BirthdayPersonCard(
                         color = colors.textPrimary
                     )
                     Surface(
-                        color = if (isToday) colors.primaryAccent else colors.secondaryContainer,
+                        color = if (isToday) colors.infoContainer else colors.secondaryContainer,
                         shape = RoundedCornerShape(6.dp)
                     ) {
                         Text(
@@ -685,7 +685,7 @@ private fun BirthdayPersonCard(
                             },
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = if (isToday) colors.onWarningMoneyDue else colors.onSecondaryContainer,
+                            color = if (isToday) colors.onInfoContainer else colors.onSecondaryContainer,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }

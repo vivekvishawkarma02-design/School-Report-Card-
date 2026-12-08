@@ -220,7 +220,7 @@ fun LeaveAndSubstitutionsTab(
                     Text(
                         text = "Some leave/substitution edits were replaced by newer ones (${uiState.leaveSubConflicts.size}).",
                         style = MaterialTheme.typography.bodySmall,
-                        color = colors.onWarningMoneyDue,
+                        color = colors.onWarningContainer,
                         modifier = Modifier.weight(1f)
                     )
                     GlassButton(
@@ -232,7 +232,7 @@ fun LeaveAndSubstitutionsTab(
                         onClick = viewModel::dismissLeaveSubConflictBanner,
                         modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
-                        Icon(Icons.Filled.Close, contentDescription = "Dismiss conflict banner", tint = colors.onWarningMoneyDue)
+                        Icon(Icons.Filled.Close, contentDescription = "Dismiss conflict banner", tint = colors.onWarningContainer)
                     }
                 }
             }
@@ -712,9 +712,9 @@ private fun SubstitutionNeedCard(
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = when {
-                        item.needsSubstitute -> colors.negativeAmount
-                        item.existingSubstitution?.overrideUsed == true -> colors.onWarningMoneyDue
-                        else -> colors.positiveAmount
+                        item.needsSubstitute -> colors.onDangerContainer
+                        item.existingSubstitution?.overrideUsed == true -> colors.onWarningContainer
+                        else -> colors.onSuccessContainer
                     },
                     modifier = Modifier.padding(horizontal = spacing.sm, vertical = 4.dp)
                 )
@@ -738,7 +738,7 @@ private fun SubstitutionNeedCard(
                         text = item.statusNotice,
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = colors.negativeAmount
+                        color = colors.onDangerContainer
                     )
                 }
             }
@@ -759,13 +759,13 @@ private fun SubstitutionNeedCard(
                             text = "Substitute: ${item.existingSubstitution.substituteTeacherName}",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold,
-                            color = colors.textPrimary
+                            color = if (item.existingSubstitution.overrideUsed) colors.onWarningContainer else colors.onSuccessContainer
                         )
                         if (item.existingSubstitution.overrideUsed) {
                             Text(
                                 text = "OVERRIDE: ${item.existingSubstitution.overrideReason.ifBlank { "Manual assignment" }}",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = colors.onWarningMoneyDue,
+                                color = colors.onWarningContainer,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
@@ -1108,9 +1108,9 @@ private fun LeaveRecordCard(
     val spacing = AppTheme.spacing
     val radii = AppTheme.radii
     val (badgeBg, badgeFg) = when (leave.status) {
-        LeaveStatus.APPROVED -> colors.positiveAmountContainer to colors.positiveAmount
-        LeaveStatus.PENDING -> colors.warningMoneyDueContainer to colors.onWarningMoneyDue
-        LeaveStatus.REJECTED -> colors.negativeAmountContainer to colors.negativeAmount
+        LeaveStatus.APPROVED -> colors.positiveAmountContainer to colors.onSuccessContainer
+        LeaveStatus.PENDING -> colors.warningMoneyDueContainer to colors.onWarningContainer
+        LeaveStatus.REJECTED -> colors.negativeAmountContainer to colors.onDangerContainer
         LeaveStatus.CANCELLED -> colors.solidSubtleSurface to colors.textSecondary
     }
 

@@ -94,13 +94,9 @@ import com.example.ui.designsystem.GlassScrollableTabStrip
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.LoadingState
-import com.example.ui.theme.AbsentAmber
-import com.example.ui.theme.AbsentAmberContainer
+import com.example.ui.designsystem.StatusMessageBox
+import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AppTheme
-import com.example.ui.theme.FailRed
-import com.example.ui.theme.FailRedContainer
-import com.example.ui.theme.PassGreen
-import com.example.ui.theme.PassGreenContainer
 import com.example.ui.theme.calmEnterOnce
 import com.example.util.ImageUtils
 import kotlinx.coroutines.Dispatchers
@@ -257,19 +253,10 @@ fun OrgPickerAndOnboardingScreen(
                 ) {
                 if (state.errorMessage != null) {
                     item {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = FailRedContainer,
-                            border = BorderStroke(1.dp, FailRed.copy(alpha = 0.4f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = state.errorMessage,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = FailRed,
-                                modifier = Modifier.padding(12.dp)
-                            )
-                        }
+                        StatusMessageBox(
+                            tone = StatusMessageTone.DANGER,
+                            message = state.errorMessage
+                        )
                     }
                 }
 
@@ -368,25 +355,11 @@ fun OrgPickerAndOnboardingScreen(
                 // Local data notice if Phase 1 Room data exists on this phone
                 if (state.localMigrationSummary.hasDataToUpload) {
                     item {
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                            border = BorderStroke(1.dp, colors.primaryAccent.copy(alpha = 0.25f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Default.CloudDone, contentDescription = null, tint = colors.primaryAccent)
-                                Text(
-                                    text = "Existing local data found on this phone (${state.localMigrationSummary.schoolCount} school(s), ${state.localMigrationSummary.studentCount} student(s)). After creating an organisation, you can upload it to the cloud in one tap.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.textPrimary
-                                )
-                            }
-                        }
+                        StatusMessageBox(
+                            tone = StatusMessageTone.INFO,
+                            icon = Icons.Default.CloudDone,
+                            message = "Existing local data found on this phone (${state.localMigrationSummary.schoolCount} school(s), ${state.localMigrationSummary.studentCount} student(s)). After creating an organisation, you can upload it to the cloud in one tap."
+                        )
                     }
                 }
 
@@ -515,19 +488,19 @@ internal fun PendingJoinRequestCard(
     val isApproved = req.status.equals("approved", ignoreCase = true)
     val colors = AppTheme.colors
     val containerColor = when {
-        isApproved -> PassGreenContainer
-        isRejected -> FailRedContainer
-        else -> AbsentAmberContainer
+        isApproved -> colors.positiveAmountContainer
+        isRejected -> colors.negativeAmountContainer
+        else -> colors.warningMoneyDueContainer
     }
     val borderColor = when {
-        isApproved -> PassGreen.copy(alpha = 0.45f)
-        isRejected -> FailRed.copy(alpha = 0.45f)
-        else -> AbsentAmber.copy(alpha = 0.45f)
+        isApproved -> colors.positiveAmount.copy(alpha = 0.55f)
+        isRejected -> colors.negativeAmount.copy(alpha = 0.55f)
+        else -> colors.warningMoneyDue.copy(alpha = 0.55f)
     }
     val statusAccent = when {
-        isApproved -> PassGreen
-        isRejected -> FailRed
-        else -> AbsentAmber
+        isApproved -> colors.onSuccessContainer
+        isRejected -> colors.onDangerContainer
+        else -> colors.onWarningContainer
     }
     Surface(
         shape = RoundedCornerShape(AppTheme.radii.lg),
@@ -558,11 +531,7 @@ internal fun PendingJoinRequestCard(
                     AdaptiveTitleText(
                         text = req.orgName.ifBlank { req.orgCode },
                         style = MaterialTheme.typography.titleMedium,
-                        color = when {
-                            isApproved -> PassGreen
-                            isRejected -> FailRed
-                            else -> Color(0xFF4E2D00)
-                        }
+                        color = statusAccent
                     )
                     Text(
                         text = when {
@@ -572,11 +541,7 @@ internal fun PendingJoinRequestCard(
                         },
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = when {
-                            isApproved -> PassGreen
-                            isRejected -> FailRed
-                            else -> Color(0xFF6B4200)
-                        }
+                        color = statusAccent
                     )
                 }
             }
@@ -593,7 +558,7 @@ internal fun PendingJoinRequestCard(
                             text = "Note from Owner:",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = FailRed
+                            color = colors.negativeAmount
                         )
                         Text(
                             text = req.rejectionReason,
@@ -610,7 +575,7 @@ internal fun PendingJoinRequestCard(
                     else -> "School and student data remain completely hidden until the school Owner approves your request."
                 },
                 style = MaterialTheme.typography.labelSmall,
-                color = colors.textSecondary
+                color = statusAccent
             )
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -675,9 +640,14 @@ private fun BigOnboardingActionCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            val badgeBg = if (accent == colors.primaryAccent) {
+                MaterialTheme.colorScheme.primaryContainer
+            } else {
+                MaterialTheme.colorScheme.secondaryContainer
+            }
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = accent.copy(alpha = 0.14f),
+                color = badgeBg,
                 modifier = Modifier.size(54.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -842,18 +812,10 @@ fun CreateOrganisationScreen(
                 }
 
                 if (state.errorMessage != null) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = FailRedContainer,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = state.errorMessage,
-                            color = FailRed,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(12.dp)
-                        )
-                    }
+                    StatusMessageBox(
+                        tone = StatusMessageTone.DANGER,
+                        message = state.errorMessage
+                    )
                 }
 
                 // Section 1: Organisation Details
@@ -1164,18 +1126,10 @@ fun JoinOrganisationScreen(
                 }
 
                 if (state.errorMessage != null) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = FailRedContainer,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = state.errorMessage,
-                            color = FailRed,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(12.dp)
-                        )
-                    }
+                    StatusMessageBox(
+                        tone = StatusMessageTone.DANGER,
+                        message = state.errorMessage
+                    )
                 }
 
                 if (selectedTab == 0) {
@@ -1233,43 +1187,22 @@ fun JoinOrganisationScreen(
                                     Text(
                                         text = "No organisation found with code '${lookup.code}'. Please verify the code.",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = FailRed
+                                        color = colors.negativeAmount
                                     )
                                 }
                                 is JoinOrgLookupState.Invalid -> {
-                                    Text(lookup.reason, style = MaterialTheme.typography.bodySmall, color = FailRed)
+                                    Text(lookup.reason, style = MaterialTheme.typography.bodySmall, color = colors.negativeAmount)
                                 }
                                 is JoinOrgLookupState.Error -> {
-                                    Text(lookup.message, style = MaterialTheme.typography.bodySmall, color = FailRed)
+                                    Text(lookup.message, style = MaterialTheme.typography.bodySmall, color = colors.negativeAmount)
                                 }
                                 is JoinOrgLookupState.Found -> {
-                                    Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = PassGreenContainer,
-                                        border = BorderStroke(1.dp, PassGreen.copy(alpha = 0.4f)),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(12.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                        ) {
-                                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = PassGreen)
-                                            Column {
-                                                Text(
-                                                    text = "Organisation Found",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = PassGreen,
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                                AdaptiveTitleText(
-                                                    text = lookup.org.name,
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    color = colors.textPrimary
-                                                )
-                                            }
-                                        }
-                                    }
+                                    StatusMessageBox(
+                                        tone = StatusMessageTone.SUCCESS,
+                                        title = "Organisation Found",
+                                        message = lookup.org.name,
+                                        icon = Icons.Default.CheckCircle
+                                    )
 
                                     GlassTextField(
                                         value = displayName,
@@ -1318,7 +1251,7 @@ fun JoinOrganisationScreen(
                                         Text(
                                             text = formError!!,
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = FailRed,
+                                            color = colors.negativeAmount,
                                             modifier = Modifier.testTag("join_form_error")
                                         )
                                     }

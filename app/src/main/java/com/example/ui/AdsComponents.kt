@@ -96,6 +96,7 @@ import com.google.android.gms.ads.LoadAdError
  *   or when the soft keyboard (IME) is open.
  */
 val ADAPTIVE_BANNER_HORIZONTAL_MARGIN = 16.dp
+val ADAPTIVE_BANNER_HORIZONTAL_MARGIN_COMPACT = 12.dp
 val ADAPTIVE_BANNER_CORNER_RADIUS = 14.dp
 val ADAPTIVE_BANNER_INNER_HORIZONTAL_PADDING = 8.dp
 val ADAPTIVE_BANNER_INNER_TOP_MARGIN = 12.dp
@@ -104,7 +105,7 @@ val ADAPTIVE_BANNER_AD_CONTENT_HEIGHT = 56.dp
 val ADAPTIVE_BANNER_RESERVED_HEIGHT =
     ADAPTIVE_BANNER_INNER_TOP_MARGIN + ADAPTIVE_BANNER_AD_CONTENT_HEIGHT + ADAPTIVE_BANNER_INNER_BOTTOM_PADDING
 val ADAPTIVE_BANNER_TOP_MARGIN = 8.dp
-val ADAPTIVE_BANNER_BAR_GAP = 10.dp
+val ADAPTIVE_BANNER_BAR_GAP = 4.dp
 
 val AdBannerHorizontalMarginDpKey = SemanticsPropertyKey<Float>("AdBannerHorizontalMarginDp")
 val AdBannerInnerTopMarginDpKey = SemanticsPropertyKey<Float>("AdBannerInnerTopMarginDp")
@@ -142,7 +143,8 @@ fun AdaptiveAdBannerSlot(
 
     val context = LocalContext.current
     val colors = AppTheme.colors
-    val glass = AppTheme.glass
+    val glassCapability = com.example.ui.designsystem.GlassCapability.current()
+    val useSolidFallback = !glassCapability.liquidGlassEnabled || glassCapability.isLowRamDevice
     val floatingClearance = com.example.ui.designsystem.LocalFloatingBottomBarClearance.current
     val inEdgeToEdgeShell = com.example.ui.designsystem.LocalInEdgeToEdgeShell.current
     val navBottomInset = with(density) {
@@ -152,12 +154,19 @@ fun AdaptiveAdBannerSlot(
             .getBottom(this)
             .toDp()
     }
-    val pillTopFromBottom = com.example.ui.designsystem.GlassBottomBarDefaults.BarMaxHeight +
-        com.example.ui.designsystem.GlassBottomBarDefaults.FloatingBottomMargin +
-        navBottomInset
+    // Floating pill's visual top edge sits at measuredPillHeight + FloatingBottomMargin (10dp) + navBottomInset.
+    // Placing the ad card's bottom edge at pillTopFromBottom + ADAPTIVE_BANNER_BAR_GAP (4dp) creates a crisp 4dp gap.
+    val measuredPillTopFromBottom = com.example.ui.designsystem.LocalFloatingBottomBarTopFromBottom.current
+    val pillTopFromBottom = if (measuredPillTopFromBottom > 0.dp) {
+        measuredPillTopFromBottom
+    } else {
+        com.example.ui.designsystem.GlassBottomBarDefaults.BarMaxHeight +
+            com.example.ui.designsystem.GlassBottomBarDefaults.FloatingBottomMargin +
+            navBottomInset
+    }
     val bottomClearance = when {
-        floatingClearance > 0.dp -> maxOf(floatingClearance, pillTopFromBottom) + ADAPTIVE_BANNER_BAR_GAP
-        inEdgeToEdgeShell -> navBottomInset + 8.dp
+        floatingClearance > 0.dp -> pillTopFromBottom + ADAPTIVE_BANNER_BAR_GAP
+        inEdgeToEdgeShell -> navBottomInset + ADAPTIVE_BANNER_BAR_GAP
         else -> 0.dp
     }
     val runtimeReady = remember(context, bannerUnitId) {
@@ -165,47 +174,51 @@ fun AdaptiveAdBannerSlot(
     }
 
     val bannerShape = RoundedCornerShape(ADAPTIVE_BANNER_CORNER_RADIUS)
-    val borderColor = if (glass.glassEnabled) colors.glassSubtleBorder else colors.solidBorder
+    val borderColor = if (useSolidFallback) colors.solidBorder else colors.glassBorder
     val containerColor = MaterialTheme.colorScheme.surfaceContainerLow
 
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(
-                start = ADAPTIVE_BANNER_HORIZONTAL_MARGIN,
-                end = ADAPTIVE_BANNER_HORIZONTAL_MARGIN,
-                top = ADAPTIVE_BANNER_TOP_MARGIN,
-                bottom = bottomClearance
-            )
-            .height(ADAPTIVE_BANNER_RESERVED_HEIGHT)
-            .clip(bannerShape)
-            .clipToBounds()
-            .semantics {
-                this[AdBannerHorizontalMarginDpKey] = ADAPTIVE_BANNER_HORIZONTAL_MARGIN.value
-                this[AdBannerInnerTopMarginDpKey] = ADAPTIVE_BANNER_INNER_TOP_MARGIN.value
-                this[AdBannerCornerRadiusDpKey] = ADAPTIVE_BANNER_CORNER_RADIUS.value
-                this[AdBannerBarGapDpKey] = ADAPTIVE_BANNER_BAR_GAP.value
-            }
-            .testTag("${testTagPrefix}_banner_slot"),
-        shape = bannerShape,
-        color = containerColor,
-        border = BorderStroke(1.dp, borderColor),
-        tonalElevation = 1.dp
-    ) {
-        BoxWithConstraints(
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val resolvedHorizontalMargin =
+            com.example.ui.designsystem.GlassBottomBarDefaults.resolveHorizontalMargin(maxWidth)
+
+        Surface(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .padding(
-                    start = ADAPTIVE_BANNER_INNER_HORIZONTAL_PADDING,
-                    end = ADAPTIVE_BANNER_INNER_HORIZONTAL_PADDING,
-                    top = ADAPTIVE_BANNER_INNER_TOP_MARGIN,
-                    bottom = ADAPTIVE_BANNER_INNER_BOTTOM_PADDING
-                ),
-            contentAlignment = Alignment.Center
+                    start = resolvedHorizontalMargin,
+                    end = resolvedHorizontalMargin,
+                    top = ADAPTIVE_BANNER_TOP_MARGIN,
+                    bottom = bottomClearance
+                )
+                .height(ADAPTIVE_BANNER_RESERVED_HEIGHT)
+                .clip(bannerShape)
+                .clipToBounds()
+                .semantics {
+                    this[AdBannerHorizontalMarginDpKey] = resolvedHorizontalMargin.value
+                    this[AdBannerInnerTopMarginDpKey] = ADAPTIVE_BANNER_INNER_TOP_MARGIN.value
+                    this[AdBannerCornerRadiusDpKey] = ADAPTIVE_BANNER_CORNER_RADIUS.value
+                    this[AdBannerBarGapDpKey] = ADAPTIVE_BANNER_BAR_GAP.value
+                }
+                .testTag("${testTagPrefix}_banner_slot"),
+            shape = bannerShape,
+            color = containerColor,
+            border = BorderStroke(1.dp, borderColor),
+            tonalElevation = 0.dp
         ) {
-            // Compute adaptive banner width from the INSET inner container width (never full screen),
-            // so the creative always fits comfortably inside the rounded card even at 320dp.
-            val containerWidthDp = maxWidth.value.toInt().coerceAtLeast(240)
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(
+                        start = ADAPTIVE_BANNER_INNER_HORIZONTAL_PADDING,
+                        end = ADAPTIVE_BANNER_INNER_HORIZONTAL_PADDING,
+                        top = ADAPTIVE_BANNER_INNER_TOP_MARGIN,
+                        bottom = ADAPTIVE_BANNER_INNER_BOTTOM_PADDING
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                // Compute adaptive banner width from the INSET inner container width (never full screen),
+                // so the creative always fits comfortably inside the rounded card even at 320dp.
+                val containerWidthDp = maxWidth.value.toInt().coerceAtLeast(240)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -263,6 +276,7 @@ fun AdaptiveAdBannerSlot(
                 }
             }
         }
+    }
     }
 }
 

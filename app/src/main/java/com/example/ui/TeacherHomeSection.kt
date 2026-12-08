@@ -62,13 +62,9 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassIntensity
-import com.example.ui.theme.AbsentAmber
-import com.example.ui.theme.AbsentAmberContainer
+import com.example.ui.designsystem.StatusMessageBox
+import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AppTheme
-import com.example.ui.theme.FailRed
-import com.example.ui.theme.FailRedContainer
-import com.example.ui.theme.PassGreen
-import com.example.ui.theme.PassGreenContainer
 
 /**
  * "My Day" home card for any member linked to a Teacher profile.
@@ -215,15 +211,15 @@ fun TeacherMyDayHomeCard(
                 MyDayMetricPill(
                     label = "Substitutions",
                     value = "${summary.todaySubstitutions.size} today",
-                    container = if (summary.todaySubstitutions.isNotEmpty()) AbsentAmberContainer else MaterialTheme.colorScheme.surfaceVariant,
-                    content = if (summary.todaySubstitutions.isNotEmpty()) Color(0xFF4E2D00) else MaterialTheme.colorScheme.onSurfaceVariant
+                    container = if (summary.todaySubstitutions.isNotEmpty()) colors.warningMoneyDueContainer else MaterialTheme.colorScheme.surfaceVariant,
+                    content = if (summary.todaySubstitutions.isNotEmpty()) colors.onWarningContainer else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (canViewMarks) {
                     MyDayMetricPill(
                         label = "Pending Marks",
                         value = "${summary.pendingMarksTasks.size} task(s)",
-                        container = if (summary.pendingMarksTasks.isNotEmpty()) FailRedContainer else PassGreenContainer,
-                        content = if (summary.pendingMarksTasks.isNotEmpty()) FailRed else PassGreen
+                        container = if (summary.pendingMarksTasks.isNotEmpty()) colors.negativeAmountContainer else colors.positiveAmountContainer,
+                        content = if (summary.pendingMarksTasks.isNotEmpty()) colors.onDangerContainer else colors.onSuccessContainer
                     )
                 }
             }
@@ -232,8 +228,8 @@ fun TeacherMyDayHomeCard(
             if (summary.todaySubstitutions.isNotEmpty()) {
                 Surface(
                     shape = RoundedCornerShape(radii.md),
-                    color = AbsentAmberContainer.copy(alpha = 0.72f),
-                    border = BorderStroke(1.dp, AbsentAmber.copy(alpha = 0.45f)),
+                    color = colors.warningMoneyDueContainer,
+                    border = BorderStroke(1.dp, colors.warningMoneyDue.copy(alpha = 0.55f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("my_day_substitutions_section")
@@ -249,14 +245,14 @@ fun TeacherMyDayHomeCard(
                             Icon(
                                 imageVector = Icons.Filled.SwapHoriz,
                                 contentDescription = "Substitutions",
-                                tint = AbsentAmber,
+                                tint = colors.onWarningContainer,
                                 modifier = Modifier.size(18.dp)
                             )
                             AdaptiveTitleText(
                                 text = "Today's Substitutions Assigned to You (${summary.todaySubstitutions.size})",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF4E2D00)
+                                color = colors.onWarningContainer
                             )
                         }
                         summary.todaySubstitutions.forEach { sub ->
@@ -449,25 +445,11 @@ fun TeacherMyDayHomeCard(
                 }
 
                 if (summary.pendingMarksTasks.isEmpty()) {
-                    Surface(
-                        shape = RoundedCornerShape(radii.sm),
-                        color = PassGreenContainer.copy(alpha = 0.7f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = PassGreen, modifier = Modifier.size(18.dp))
-                            Text(
-                                text = "All assigned class-subject marks are up to date!",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = PassGreen,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
+                    StatusMessageBox(
+                        tone = StatusMessageTone.SUCCESS,
+                        message = "All assigned class-subject marks are up to date!",
+                        icon = Icons.Filled.CheckCircle
+                    )
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         summary.pendingMarksTasks.take(4).forEach { item ->
@@ -544,7 +526,7 @@ private fun MyDayPeriodRow(
         color = if (item.isSubstitution) MaterialTheme.colorScheme.surface else colors.glassTintSubtle,
         border = BorderStroke(
             1.dp,
-            if (item.isSubstitution) AbsentAmber.copy(alpha = 0.5f) else colors.glassSubtleBorder
+            if (item.isSubstitution) colors.warningMoneyDue.copy(alpha = 0.5f) else colors.glassSubtleBorder
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -557,7 +539,7 @@ private fun MyDayPeriodRow(
                 Icon(
                     imageVector = Icons.Filled.Schedule,
                     contentDescription = null,
-                    tint = if (item.isSubstitution) AbsentAmber else colors.primaryAccent,
+                    tint = if (item.isSubstitution) colors.warningMoneyDue else colors.primaryAccent,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
@@ -594,7 +576,7 @@ private fun MyDayPeriodRow(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (item.isSubstitution) AbsentAmber else colors.textSecondary,
+                        color = if (item.isSubstitution) colors.warningMoneyDue else colors.textSecondary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -674,7 +656,7 @@ fun AdminPendingMarksSummaryCard(
                 Icon(
                     imageVector = Icons.Filled.AssignmentLate,
                     contentDescription = "Pending marks summary",
-                    tint = if (totalPendingTasks > 0) AbsentAmber else PassGreen,
+                    tint = if (totalPendingTasks > 0) colors.warningMoneyDue else colors.positiveAmount,
                     modifier = Modifier.size(22.dp)
                 )
                 Column(modifier = Modifier.weight(1f)) {
@@ -710,7 +692,7 @@ fun AdminPendingMarksSummaryCard(
                                 val hasPending = sum.pendingTaskCount > 0
                                 Surface(
                                     shape = RoundedCornerShape(radii.sm),
-                                    color = if (hasPending) AbsentAmberContainer else PassGreenContainer,
+                                    color = if (hasPending) colors.warningMoneyDueContainer else colors.positiveAmountContainer,
                                     modifier = Modifier
                                         .weight(1f)
                                         .heightIn(min = 52.dp)
@@ -726,7 +708,7 @@ fun AdminPendingMarksSummaryCard(
                                         Text(
                                             text = sum.exam.label,
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = if (hasPending) Color(0xFF4E2D00) else PassGreen,
+                                            color = if (hasPending) colors.onWarningContainer else colors.onSuccessContainer,
                                             maxLines = 1,
                                             softWrap = false,
                                             overflow = TextOverflow.Ellipsis
@@ -736,7 +718,7 @@ fun AdminPendingMarksSummaryCard(
                                             text = sum.pendingTaskCount.toString(),
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (hasPending) AbsentAmber else PassGreen,
+                                            color = if (hasPending) colors.onWarningContainer else colors.onSuccessContainer,
                                             maxLines = 1,
                                             softWrap = false
                                         )
@@ -822,7 +804,7 @@ fun TeacherMyExamDutiesHomeCard(
                 val isToday = d.dateIso == todayIso
                 Surface(
                     shape = RoundedCornerShape(radii.sm),
-                    color = if (isToday) AbsentAmberContainer.copy(alpha = 0.7f) else colors.glassTintSubtle
+                    color = if (isToday) colors.warningMoneyDueContainer else colors.glassTintSubtle
                 ) {
                     Row(
                         modifier = Modifier
@@ -836,12 +818,12 @@ fun TeacherMyExamDutiesHomeCard(
                                 text = "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(d.dateIso)} • ${d.startTime}-${d.endTime}" + if (isToday) " (TODAY)" else "",
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = if (isToday) Color(0xFF4E2D00) else colors.primaryAccent
+                                color = if (isToday) colors.onWarningContainer else colors.primaryAccent
                             )
                             Text(
                                 text = "${d.examTitle} — ${d.roomName}",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = colors.textPrimary
+                                color = if (isToday) colors.onWarningContainer else colors.textPrimary
                             )
                         }
                     }

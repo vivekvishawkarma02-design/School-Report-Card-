@@ -71,14 +71,10 @@ import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.SchoolLogoBadge
+import com.example.ui.designsystem.StatusChip
+import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.designsystem.UniversalSchoolHeader
-import com.example.ui.theme.AbsentAmber
-import com.example.ui.theme.AbsentAmberContainer
 import com.example.ui.theme.AppTheme
-import com.example.ui.theme.FailRed
-import com.example.ui.theme.FailRedContainer
-import com.example.ui.theme.PassGreen
-import com.example.ui.theme.PassGreenContainer
 import com.example.util.ImageUtils
 
 @Composable
@@ -344,24 +340,17 @@ fun StudentPhotoThumbnail(
 
 @Composable
 fun ResultStatusBadge(status: ResultStatus, modifier: Modifier = Modifier) {
-    val (bg, fg) = when (status) {
-        ResultStatus.PASS -> PassGreenContainer to PassGreen
-        ResultStatus.FAIL -> FailRedContainer to FailRed
-        ResultStatus.PENDING -> AbsentAmberContainer to AbsentAmber
+    val tone = when (status) {
+        ResultStatus.PASS -> StatusMessageTone.SUCCESS
+        ResultStatus.FAIL -> StatusMessageTone.DANGER
+        ResultStatus.PENDING -> StatusMessageTone.WARNING
     }
-    Surface(
-        shape = RoundedCornerShape(6.dp),
-        color = bg,
+    StatusChip(
+        text = status.label,
+        tone = tone,
+        cornerRadius = 6.dp,
         modifier = modifier
-    ) {
-        Text(
-            text = status.label,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = fg,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-        )
-    }
+    )
 }
 
 @Composable

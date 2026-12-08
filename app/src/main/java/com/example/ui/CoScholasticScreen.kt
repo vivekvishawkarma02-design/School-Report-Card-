@@ -57,6 +57,8 @@ import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.GlassTopBar
+import com.example.ui.designsystem.StatusChip
+import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.designsystem.StickyGlassActionBar
 import com.example.ui.theme.AppTheme
 
@@ -345,19 +347,12 @@ fun CoScholasticScreen(
                                         modifier = Modifier.weight(1f)
                                     )
                                     if (uiState.activeSchoolAutoFillAttendance && effectiveAtt != null) {
-                                        Surface(
-                                            shape = RoundedCornerShape(radii.sm),
-                                            color = if (effectiveAtt.isManual) colors.warningMoneyDueContainer else colors.positiveAmountContainer,
+                                        StatusChip(
+                                            text = if (effectiveAtt.isManual) "Manual" else "Auto from Daily",
+                                            tone = if (effectiveAtt.isManual) StatusMessageTone.WARNING else StatusMessageTone.SUCCESS,
+                                            cornerRadius = radii.sm,
                                             modifier = Modifier.testTag("coscholastic_attendance_source_badge")
-                                        ) {
-                                            Text(
-                                                text = if (effectiveAtt.isManual) "Manual" else "Auto from Daily",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (effectiveAtt.isManual) colors.onWarningMoneyDue else colors.positiveAmount,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                            )
-                                        }
+                                        )
                                     }
                                 }
 

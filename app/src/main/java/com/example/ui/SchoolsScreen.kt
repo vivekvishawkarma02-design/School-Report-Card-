@@ -93,11 +93,11 @@ import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
+import com.example.ui.designsystem.StatusChip
+import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AbsentAmber
-import com.example.ui.theme.AbsentAmberContainer
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.PassGreen
-import com.example.ui.theme.PassGreenContainer
 import com.example.ui.theme.calmEnterOnce
 import com.example.util.ImageUtils
 import kotlinx.coroutines.Dispatchers
@@ -346,20 +346,11 @@ private fun SchoolListCard(
                             maxLines = 2,
                             modifier = Modifier.weight(1f, fill = false)
                         )
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = if (school.active) PassGreenContainer else AbsentAmberContainer
-                        ) {
-                            Text(
-                                text = if (school.active) "ACTIVE" else "INACTIVE",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = if (school.active) PassGreen else AbsentAmber,
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
+                        StatusChip(
+                            text = if (school.active) "ACTIVE" else "INACTIVE",
+                            tone = if (school.active) StatusMessageTone.SUCCESS else StatusMessageTone.WARNING,
+                            cornerRadius = 6.dp
+                        )
                     }
                     if (school.address.isNotBlank()) {
                         Text(

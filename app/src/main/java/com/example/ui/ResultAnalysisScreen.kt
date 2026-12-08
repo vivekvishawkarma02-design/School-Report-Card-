@@ -65,6 +65,8 @@ import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassScrollableTabStrip
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTopBar
+import com.example.ui.designsystem.StatusMessageBox
+import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AppTheme
 import com.example.util.ResultAnalysisPdfType
 import java.util.Locale
@@ -477,41 +479,32 @@ fun ResultAnalysisScreen(
                                     "Teacher scope: Showing analysis only for your assigned classes and subjects (${scopedData.allowedClasses.joinToString(", ")})."
                                 )
                             }
-                            GlassSurface(
-                                shape = RoundedCornerShape(radii.sm),
-                                intensity = GlassIntensity.Subtle,
-                                tintOverride = colors.primaryAccent.copy(alpha = 0.12f),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = scopeHint,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = colors.textPrimary,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                )
-                            }
+                            StatusMessageBox(
+                                tone = StatusMessageTone.INFO,
+                                message = scopeHint,
+                                cornerRadius = radii.sm,
+                                contentPadding = 8.dp
+                            )
                         }
                     }
                 }
 
                 if (bundle.hasIncompleteMarks && selectedTab != ResultAnalysisTab.MISSING) {
-                    GlassSurface(
-                        shape = RoundedCornerShape(radii.md),
-                        intensity = GlassIntensity.Subtle,
-                        tintOverride = colors.warningMoneyDueContainer,
-                        borderOverride = BorderStroke(1.dp, colors.warningMoneyDue.copy(alpha = 0.45f)),
+                    val incompleteMessage = p10Label(
+                        hi,
+                        "अंक अधूरे हैं: ${bundle.missingEntries}/${bundle.totalExpectedEntries} प्रविष्टियाँ बाकी (${bundle.overview.pendingCount} छात्र बिना अंक)।",
+                        "Marks incomplete: ${bundle.missingEntries}/${bundle.totalExpectedEntries} entries missing (${bundle.overview.pendingCount} student(s) pending)."
+                    )
+                    StatusMessageBox(
+                        tone = StatusMessageTone.WARNING,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("phase17_incomplete_marks_banner")
-                    ) {
-                        BoxWithConstraints(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp)
-                        ) {
+                    ) { palette ->
+                        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                             val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, fontScale)
                             if (tight) {
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -519,24 +512,22 @@ fun ResultAnalysisScreen(
                                         Icon(
                                             Icons.Default.WarningAmber,
                                             contentDescription = null,
-                                            tint = colors.warningMoneyDue,
+                                            tint = palette.iconTint,
                                             modifier = Modifier.size(20.dp)
                                         )
                                         Text(
-                                            text = p10Label(
-                                                hi,
-                                                "अंक अधूरे हैं: ${bundle.missingEntries}/${bundle.totalExpectedEntries} प्रविष्टियाँ बाकी (${bundle.overview.pendingCount} छात्र बिना अंक)।",
-                                                "Marks incomplete: ${bundle.missingEntries}/${bundle.totalExpectedEntries} entries missing (${bundle.overview.pendingCount} student(s) pending)."
-                                            ),
+                                            text = incompleteMessage,
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = colors.onWarningMoneyDue
+                                            color = palette.contentColor
                                         )
                                     }
                                     GlassButton(
                                         text = p10Label(hi, "देखें", "View Missing"),
                                         onClick = { selectedTab = ResultAnalysisTab.MISSING },
                                         variant = GlassButtonVariant.Secondary,
-                                        modifier = Modifier.fillMaxWidth()
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("result_analysis_view_missing_button")
                                     )
                                 }
                             } else {
@@ -548,23 +539,20 @@ fun ResultAnalysisScreen(
                                     Icon(
                                         Icons.Default.WarningAmber,
                                         contentDescription = null,
-                                        tint = colors.warningMoneyDue,
+                                        tint = palette.iconTint,
                                         modifier = Modifier.size(20.dp)
                                     )
                                     Text(
-                                        text = p10Label(
-                                            hi,
-                                            "अंक अधूरे हैं: ${bundle.missingEntries}/${bundle.totalExpectedEntries} प्रविष्टियाँ बाकी (${bundle.overview.pendingCount} छात्र बिना अंक)।",
-                                            "Marks incomplete: ${bundle.missingEntries}/${bundle.totalExpectedEntries} entries missing (${bundle.overview.pendingCount} student(s) pending)."
-                                        ),
+                                        text = incompleteMessage,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = colors.onWarningMoneyDue,
+                                        color = palette.contentColor,
                                         modifier = Modifier.weight(1f)
                                     )
                                     GlassButton(
                                         text = p10Label(hi, "देखें", "View Missing"),
                                         onClick = { selectedTab = ResultAnalysisTab.MISSING },
-                                        variant = GlassButtonVariant.Text
+                                        variant = GlassButtonVariant.Secondary,
+                                        modifier = Modifier.testTag("result_analysis_view_missing_button")
                                     )
                                 }
                             }

@@ -640,6 +640,13 @@ private fun HomeKpiCard(
     modifier: Modifier = Modifier
 ) {
     val colors = AppTheme.colors
+    val badgeContainer = when (accent) {
+        colors.positiveAmount -> colors.positiveAmountContainer
+        colors.warningMoneyDue -> colors.warningMoneyDueContainer
+        colors.negativeAmount -> colors.negativeAmountContainer
+        MaterialTheme.colorScheme.secondary -> colors.secondaryContainer
+        else -> colors.infoContainer
+    }
     GlassCard(
         modifier = modifier.testTag(cardTag),
         onClick = if (isLoading) null else onClick,
@@ -653,7 +660,7 @@ private fun HomeKpiCard(
         ) {
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = accent.copy(alpha = 0.14f),
+                color = badgeContainer,
                 modifier = Modifier.size(34.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -681,7 +688,7 @@ private fun HomeKpiCard(
                     .fillMaxWidth(0.65f)
                     .height(24.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(colors.textSecondary.copy(alpha = 0.18f))
+                    .background(colors.solidSubtleSurface)
                     .testTag(skeletonTag)
             )
             Box(
@@ -689,7 +696,7 @@ private fun HomeKpiCard(
                     .fillMaxWidth(0.85f)
                     .height(14.dp)
                     .clip(RoundedCornerShape(5.dp))
-                    .background(colors.textSecondary.copy(alpha = 0.12f))
+                    .background(colors.solidSubtleSurface)
             )
         } else {
             if (!hasPermission) {
@@ -875,14 +882,14 @@ private fun HomeShortcutTile(
         ) {
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                color = MaterialTheme.colorScheme.primaryContainer,
                 modifier = Modifier.size(34.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = iconForHomeShortcut(shortcut),
                         contentDescription = label,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -1131,6 +1138,8 @@ fun HomeNeedsAttentionSection(
                     HomeAttentionType.ENQUIRY_FOLLOWUPS_DUE -> Icons.Default.ContactPhone
                 }
                 val tone = if (item.isUrgent) colors.warningMoneyDue else MaterialTheme.colorScheme.primary
+                val badgeContainer = if (item.isUrgent) colors.warningMoneyDueContainer else colors.infoContainer
+                val badgeText = if (item.isUrgent) colors.onWarningContainer else colors.onInfoContainer
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = colors.glassTintSubtle,
@@ -1152,7 +1161,7 @@ fun HomeNeedsAttentionSection(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = tone.copy(alpha = 0.14f),
+                            color = badgeContainer,
                             modifier = Modifier.size(34.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -1183,13 +1192,13 @@ fun HomeNeedsAttentionSection(
                         }
                         Surface(
                             shape = RoundedCornerShape(999.dp),
-                            color = tone.copy(alpha = 0.16f)
+                            color = badgeContainer
                         ) {
                             Text(
                                 text = item.count.toString(),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = tone,
+                                color = badgeText,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
                         }
@@ -1283,13 +1292,13 @@ fun HomeTodayScheduleCard(
                         if (item.timeLabel.isNotBlank()) {
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                color = MaterialTheme.colorScheme.primaryContainer
                             ) {
                                 Text(
                                     text = item.timeLabel,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                 )
                             }
@@ -1655,7 +1664,7 @@ private fun EmptySchoolStepRow(
         ) {
             Surface(
                 shape = CircleShape,
-                color = if (completed) colors.positiveAmount.copy(alpha = 0.16f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                color = if (completed) colors.positiveAmountContainer else MaterialTheme.colorScheme.primaryContainer,
                 modifier = Modifier.size(32.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -1671,7 +1680,7 @@ private fun EmptySchoolStepRow(
                             text = stepNumber.toString(),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
                 }
@@ -1789,14 +1798,14 @@ fun HomeNoAccessCard(
         ) {
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                color = MaterialTheme.colorScheme.primaryContainer,
                 modifier = Modifier.size(48.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Default.Lock,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(24.dp)
                     )
                 }

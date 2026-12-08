@@ -48,8 +48,6 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.theme.AppTheme
-import com.example.ui.theme.PassGreen
-import com.example.ui.theme.PassGreenContainer
 
 /**
  * Class Teacher Home Card:
@@ -137,13 +135,13 @@ fun ClassTeacherAttendanceHomeCard(
                                     Icon(
                                         imageVector = Icons.Filled.CheckCircle,
                                         contentDescription = "Taken",
-                                        tint = PassGreen,
+                                        tint = colors.positiveAmount,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
                                         text = "Taken • ${card.presentEquivalent} P / ${card.absentCount} A (${card.presentPercent}%)",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = PassGreen,
+                                        color = colors.positiveAmount,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 }
@@ -354,13 +352,13 @@ fun AdminStudentAttendanceSummaryCard(
                     if (!isHoliday && summary.sectionsTaken > 0) {
                         Surface(
                             shape = RoundedCornerShape(999.dp),
-                            color = PassGreenContainer
+                            color = colors.positiveAmountContainer
                         ) {
                             Text(
                                 text = "${summary.presentPercent}% Present",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = PassGreen,
+                                color = colors.onSuccessContainer,
                                 maxLines = 1,
                                 softWrap = false,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
@@ -375,7 +373,7 @@ fun AdminStudentAttendanceSummaryCard(
                                 text = "0/${summary.totalSections} Taken",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
-                                color = colors.negativeAmount,
+                                color = colors.onDangerContainer,
                                 maxLines = 1,
                                 softWrap = false,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)

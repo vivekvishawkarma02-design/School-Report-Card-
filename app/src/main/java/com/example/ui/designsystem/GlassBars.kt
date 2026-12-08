@@ -112,6 +112,13 @@ val GlassBottomBarOpacityKey = SemanticsPropertyKey<Float>("GlassBottomBarOpacit
 val LocalFloatingBottomBarClearance = staticCompositionLocalOf { 0.dp }
 
 /**
+ * Exact distance from the bottom of the overlay host to the top edge of the floating [GlassBottomBar]
+ * pill (measured pill height + bottom margin + navigation bar inset), so bottom-anchored cards like
+ * the adaptive ad banner can maintain an exact 4dp gap above the pill across all font scales.
+ */
+val LocalFloatingBottomBarTopFromBottom = compositionLocalOf { 0.dp }
+
+/**
  * Optional deterministic override for soft-keyboard (IME) visibility in unit/Robolectric tests.
  */
 val LocalImeVisibleOverride = staticCompositionLocalOf<Boolean?> { null }
@@ -146,7 +153,11 @@ object GlassBottomBarDefaults {
     val FloatingBottomMargin: Dp = 10.dp
     val FloatingTopMargin: Dp = 4.dp
     val FloatingTotalReservedSpace: Dp = 84.dp
+    const val TranslucentPillAlpha: Float = 0.84f
     const val SLIDING_PILL_DURATION_MS: Int = 280
+
+    fun resolveHorizontalMargin(containerWidthDp: Dp): Dp =
+        if (containerWidthDp < 360.dp) FloatingHorizontalMarginCompact else FloatingHorizontalMarginRegular
 }
 
 /**
@@ -181,24 +192,38 @@ fun FloatingBottomBarOverlayBox(
     } else {
         0.dp
     }
+    var measuredPillHeightPx by remember { mutableIntStateOf(0) }
+    val measuredPillHeightDp = if (measuredPillHeightPx > 0) {
+        with(density) { measuredPillHeightPx.toDp() }
+    } else {
+        GlassBottomBarDefaults.BarMaxHeight
+    }
     val clearance = if (barVisible) {
         GlassBottomBarDefaults.FloatingTotalReservedSpace + bottomInsetDp
     } else {
         0.dp
     }
+    val pillTopFromBottom = if (barVisible) {
+        measuredPillHeightDp + GlassBottomBarDefaults.FloatingBottomMargin + bottomInsetDp
+    } else {
+        0.dp
+    }
 
-    CompositionLocalProvider(LocalFloatingBottomBarClearance provides clearance) {
+    CompositionLocalProvider(
+        LocalFloatingBottomBarClearance provides clearance,
+        LocalFloatingBottomBarTopFromBottom provides pillTopFromBottom
+    ) {
         Box(modifier = modifier.fillMaxSize()) {
             content()
             if (barVisible) {
                 val scrimBase = MaterialTheme.colorScheme.background
-                // Soft vertical fade scrim (non-touch-intercepting) so scrolling text fades cleanly
-                // before reaching the floating pill, without drawing a hard solid band around it.
+                // Soft vertical fade scrim (non-touch-intercepting) behind the floating pill
+                // so scrolling text fades cleanly without overlapping the ad card above.
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .height(104.dp + bottomInsetDp)
+                        .height(GlassBottomBarDefaults.FloatingTotalReservedSpace + bottomInsetDp)
                         .background(
                             Brush.verticalGradient(
                                 0.0f to Color.Transparent,
@@ -218,6 +243,11 @@ fun FloatingBottomBarOverlayBox(
                     interactionBlocked = interactionBlocked,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
+                        .onSizeChanged { size ->
+                            if (size.height != measuredPillHeightPx) {
+                                measuredPillHeightPx = size.height
+                            }
+                        }
                         .then(
                             if (bottomBarTestTag != null) Modifier.testTag(bottomBarTestTag)
                             else Modifier
@@ -465,11 +495,9 @@ fun GlassBottomBar(
     }
 
     val useSolidFallback = !glassCapability.liquidGlassEnabled || glassCapability.isLowRamDevice
-    val pillElevation = when {
-        useSolidFallback -> 0.dp
-        floating -> 6.dp
-        else -> 2.dp
-    }
+    // No hardware shadow on the translucent pill: Android's shadow caster dithers a noisy halo
+    // through translucent fills. Clean separation comes from the 1dp hairline border + fade scrim.
+    val pillElevation = 0.dp
 
     var measuredContainerWidthPx by remember { mutableIntStateOf(0) }
     val containerWidthDp = if (measuredContainerWidthPx > 0) {
@@ -477,13 +505,13 @@ fun GlassBottomBar(
     } else {
         screenWidthDp
     }
-    val resolvedHorizontalMargin = when {
-        !floating -> 0.dp
-        containerWidthDp < 360.dp -> GlassBottomBarDefaults.FloatingHorizontalMarginCompact
-        else -> GlassBottomBarDefaults.FloatingHorizontalMarginRegular
+    val resolvedHorizontalMargin = if (!floating) {
+        0.dp
+    } else {
+        GlassBottomBarDefaults.resolveHorizontalMargin(containerWidthDp)
     }
 
-    val resolvedPillOpacity = if (useSolidFallback) 1.0f else 0.96f
+    val resolvedPillOpacity = if (useSolidFallback) 1.0f else GlassBottomBarDefaults.TranslucentPillAlpha
     val resolvedPillTint = if (useSolidFallback) {
         colors.solidSurface
     } else {
@@ -602,11 +630,7 @@ fun GlassBottomBar(
                 )
             }
 
-            val indicatorColor = if (useSolidFallback) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.90f)
-            }
+            val indicatorColor = MaterialTheme.colorScheme.primaryContainer
 
             Box(
                 modifier = Modifier

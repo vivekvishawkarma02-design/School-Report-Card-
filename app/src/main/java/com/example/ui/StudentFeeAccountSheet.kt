@@ -78,6 +78,8 @@ import com.example.ui.designsystem.GlassSurface
 import com.example.domain.SchoolCertificateRecord
 import com.example.domain.StudentLifecycle
 import com.example.ui.designsystem.KeyNumberSummaryCard
+import com.example.ui.designsystem.StatusMessageBox
+import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.designsystem.StudentStatusChip
 import com.example.ui.designsystem.SummaryDetailMetric
 import com.example.ui.designsystem.resolveStudentStatusBadge
@@ -174,27 +176,18 @@ internal fun StudentFeeAccountSummaryCard(
                 )
             }
             if (isStudentReadOnlyLeft) {
-                GlassSurface(
-                    shape = RoundedCornerShape(radii.md),
-                    intensity = GlassIntensity.Subtle,
-                    tintOverride = colors.warningMoneyDueContainer,
-                    borderOverride = BorderStroke(1.dp, colors.warningMoneyDue.copy(alpha = 0.45f)),
+                StatusMessageBox(
+                    tone = StatusMessageTone.WARNING,
+                    icon = Icons.Default.Warning,
+                    message = if (isHindi) {
+                        "केवल देखने योग्य: यह छात्र विद्यालय छोड़ चुका है / TC जारी है। पुरानी रसीदें व बकाया देखा जा सकता है, पर नया शुल्क दर्ज करना बंद है।"
+                    } else {
+                        "Read-only: This student has left / TC issued. Past receipts and dues remain viewable, but new fee entry is blocked."
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("fee_left_student_readonly_banner")
-                ) {
-                    Text(
-                        text = if (isHindi) {
-                            "केवल देखने योग्य: यह छात्र विद्यालय छोड़ चुका है / TC जारी है। पुरानी रसीदें व बकाया देखा जा सकता है, पर नया शुल्क दर्ज करना बंद है।"
-                        } else {
-                            "Read-only: This student has left / TC issued. Past receipts and dues remain viewable, but new fee entry is blocked."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Medium,
-                        color = colors.onWarningMoneyDue,
-                        modifier = Modifier.padding(spacing.sm)
-                    )
-                }
+                )
             }
             Text(
                 text = transportHeaderLine,
@@ -212,63 +205,40 @@ internal fun StudentFeeAccountSummaryCard(
             }
 
             if (currentStudent.usesTransport && account.transportWarnings.isNotEmpty()) {
-                GlassSurface(
-                    shape = RoundedCornerShape(radii.md),
-                    intensity = GlassIntensity.Regular,
-                    tintOverride = colors.warningMoneyDueContainer,
-                    borderOverride = BorderStroke(1.dp, colors.warningMoneyDue.copy(alpha = 0.5f)),
+                StatusMessageBox(
+                    tone = StatusMessageTone.WARNING,
+                    icon = Icons.Default.Warning,
+                    title = "Transport setup needs attention: ${account.transportWarnings.joinToString(" • ") { it.labelEn }}",
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("fee_transport_warning_banner")
                 ) {
-                    Column(
-                        modifier = Modifier.padding(spacing.sm),
-                        verticalArrangement = Arrangement.spacedBy(spacing.xs)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(spacing.xs)
-                        ) {
-                            Icon(
-                                Icons.Default.Warning,
-                                contentDescription = "Transport warning",
-                                tint = colors.negativeAmount,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = "Transport setup needs attention: ${account.transportWarnings.joinToString(" • ") { it.labelEn }}",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.warningMoneyDue
-                            )
-                        }
-                        AdaptiveActionRow(
-                            actions = buildList {
-                                if (canViewStudentRegister) {
-                                    add(
-                                        AdaptiveActionItem(
-                                            id = "fix_register",
-                                            label = "Fix in Register",
-                                            onClick = onOpenStudentRegister,
-                                            variant = GlassButtonVariant.Secondary,
-                                            testTag = "fee_fix_transport_register_btn"
-                                        )
+                    AdaptiveActionRow(
+                        actions = buildList {
+                            if (canViewStudentRegister) {
+                                add(
+                                    AdaptiveActionItem(
+                                        id = "fix_register",
+                                        label = "Fix in Register",
+                                        onClick = onOpenStudentRegister,
+                                        variant = GlassButtonVariant.Secondary,
+                                        testTag = "fee_fix_transport_register_btn"
                                     )
-                                }
-                                if (canViewTransport) {
-                                    add(
-                                        AdaptiveActionItem(
-                                            id = "fix_transport",
-                                            label = "Open Transport",
-                                            onClick = onOpenTransport,
-                                            variant = GlassButtonVariant.Secondary,
-                                            testTag = "fee_fix_transport_module_btn"
-                                        )
-                                    )
-                                }
+                                )
                             }
-                        )
-                    }
+                            if (canViewTransport) {
+                                add(
+                                    AdaptiveActionItem(
+                                        id = "fix_transport",
+                                        label = "Open Transport",
+                                        onClick = onOpenTransport,
+                                        variant = GlassButtonVariant.Secondary,
+                                        testTag = "fee_fix_transport_module_btn"
+                                    )
+                                )
+                            }
+                        }
+                    )
                 }
             }
 

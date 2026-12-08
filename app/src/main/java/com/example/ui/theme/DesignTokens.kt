@@ -93,7 +93,10 @@ data class AppSemanticColors(
     val solidBorder: Color,
     val backdropOrbPrimary: Color,
     val backdropOrbSecondary: Color
-)
+) {
+    val onSuccessContainer: Color get() = onPositiveContainer
+    val onDangerContainer: Color get() = onNegativeContainer
+}
 
 /**
  * Resolved glass rendering configuration for the current device & Appearance preference.

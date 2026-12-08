@@ -55,6 +55,8 @@ import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.KeyNumberSummaryCard
+import com.example.ui.designsystem.StatusMessageBox
+import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.designsystem.SummaryDetailMetric
 import com.example.ui.theme.AppTheme
 import java.util.Locale
@@ -810,51 +812,24 @@ internal fun MissingMarksTabContent(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
-            GlassCard(
-                intensity = GlassIntensity.Regular,
-                tintOverride = if (bundle.hasIncompleteMarks) colors.warningMoneyDueContainer else colors.positiveAmountContainer,
-                borderOverride = BorderStroke(
-                    1.dp,
-                    if (bundle.hasIncompleteMarks) colors.warningMoneyDue.copy(alpha = 0.45f)
-                    else colors.positiveAmount.copy(alpha = 0.4f)
-                )
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(
-                        imageVector = if (bundle.hasIncompleteMarks) Icons.Default.WarningAmber else Icons.Default.CheckCircle,
-                        contentDescription = null,
-                        tint = if (bundle.hasIncompleteMarks) colors.warningMoneyDue else colors.positiveAmount
+            StatusMessageBox(
+                tone = if (bundle.hasIncompleteMarks) StatusMessageTone.WARNING else StatusMessageTone.SUCCESS,
+                icon = if (bundle.hasIncompleteMarks) Icons.Default.WarningAmber else Icons.Default.CheckCircle,
+                title = if (bundle.hasIncompleteMarks) {
+                    p10Label(
+                        hi,
+                        "${bundle.missingEntries} अंक प्रविष्टियाँ अधूरी हैं (${bundle.enteredEntries}/${bundle.totalExpectedEntries} दर्ज)",
+                        "${bundle.missingEntries} mark entries missing (${bundle.enteredEntries}/${bundle.totalExpectedEntries} entered)"
                     )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = if (bundle.hasIncompleteMarks) {
-                                p10Label(
-                                    hi,
-                                    "${bundle.missingEntries} अंक प्रविष्टियाँ अधूरी हैं (${bundle.enteredEntries}/${bundle.totalExpectedEntries} दर्ज)",
-                                    "${bundle.missingEntries} mark entries missing (${bundle.enteredEntries}/${bundle.totalExpectedEntries} entered)"
-                                )
-                            } else {
-                                p10Label(hi, "इस फ़िल्टर के सभी अंक पूरे हैं!", "All marks for this filter are complete!")
-                            },
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = if (bundle.hasIncompleteMarks) colors.onWarningMoneyDue else colors.positiveAmount
-                        )
-                        Text(
-                            text = p10Label(
-                                hi,
-                                "${bundle.missingRows.size} विषय-प्रविष्टि पंक्तियाँ बाकी हैं",
-                                "${bundle.missingRows.size} student-subject item(s) have missing components"
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary
-                        )
-                    }
-                }
-            }
+                } else {
+                    p10Label(hi, "इस फ़िल्टर के सभी अंक पूरे हैं!", "All marks for this filter are complete!")
+                },
+                message = p10Label(
+                    hi,
+                    "${bundle.missingRows.size} विषय-प्रविष्टि पंक्तियाँ बाकी हैं",
+                    "${bundle.missingRows.size} student-subject item(s) have missing components"
+                )
+            )
         }
 
         items(

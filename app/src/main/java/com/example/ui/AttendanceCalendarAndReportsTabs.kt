@@ -75,6 +75,9 @@ import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
+import com.example.ui.designsystem.StatusChip
+import com.example.ui.designsystem.StatusMessageBox
+import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.designsystem.StickyGlassActionBar
 import com.example.ui.theme.AppTheme
 import java.util.Locale
@@ -856,23 +859,18 @@ fun TermAttendanceSummaryTab(
                     color = colors.textSecondary
                 )
 
-                GlassSurface(
-                    shape = RoundedCornerShape(radii.sm),
-                    intensity = GlassIntensity.Subtle,
-                    tintOverride = if (autoFillOn) colors.positiveAmountContainer else colors.warningMoneyDueContainer,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = if (autoFillOn) {
-                            "Report Card Auto-Fill is ON for ${schoolRec?.name ?: uiState.activeSchool.name}. Daily totals (P=1, Lt=1, H=0.5, A/L=0) fill report cards automatically while manually typed values stay protected."
-                        } else {
-                            "Report Card Auto-Fill is OFF (default). Report cards use manually typed attendance until you enable the switch in Settings or tap Recalculate below."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (autoFillOn) colors.positiveAmount else colors.onWarningMoneyDue,
-                        modifier = Modifier.padding(spacing.sm)
-                    )
-                }
+                StatusMessageBox(
+                    tone = if (autoFillOn) StatusMessageTone.SUCCESS else StatusMessageTone.WARNING,
+                    message = if (autoFillOn) {
+                        "Report Card Auto-Fill is ON for ${schoolRec?.name ?: uiState.activeSchool.name}. Daily totals (P=1, Lt=1, H=0.5, A/L=0) fill report cards automatically while manually typed values stay protected."
+                    } else {
+                        "Report Card Auto-Fill is OFF (default). Report cards use manually typed attendance until you enable the switch in Settings or tap Recalculate below."
+                    },
+                    cornerRadius = radii.sm,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("term_attendance_autofill_status_box")
+                )
 
                 if (canRecalc && students.isNotEmpty()) {
                     GlassButton(
@@ -923,30 +921,19 @@ fun TermAttendanceSummaryTab(
                                 color = colors.textSecondary
                             )
                         }
-                        Surface(
-                            shape = RoundedCornerShape(radii.sm),
-                            color = when {
-                                eff.isManual -> colors.warningMoneyDueContainer
-                                eff.isAutoFilled -> colors.positiveAmountContainer
-                                else -> colors.solidSubtleSurface
-                            }
-                        ) {
-                            Text(
-                                text = when {
-                                    eff.isManual -> "Manual"
-                                    eff.isAutoFilled -> "Auto"
-                                    else -> "Saved"
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = when {
-                                    eff.isManual -> colors.warningMoneyDue
-                                    eff.isAutoFilled -> colors.positiveAmount
-                                    else -> colors.textSecondary
-                                },
-                                modifier = Modifier.padding(horizontal = spacing.sm, vertical = 4.dp)
-                            )
-                        }
+                        StatusChip(
+                            text = when {
+                                eff.isManual -> "Manual"
+                                eff.isAutoFilled -> "Auto"
+                                else -> "Saved"
+                            },
+                            tone = when {
+                                eff.isManual -> StatusMessageTone.WARNING
+                                eff.isAutoFilled -> StatusMessageTone.SUCCESS
+                                else -> StatusMessageTone.NEUTRAL
+                            },
+                            cornerRadius = radii.sm
+                        )
                     }
 
                     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {

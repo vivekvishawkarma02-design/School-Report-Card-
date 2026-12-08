@@ -56,7 +56,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asImageBitmap
@@ -206,15 +205,7 @@ fun SchoolLogoBadge(
                 Box(
                     modifier = Modifier
                         .size(size)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = shimmerAlpha),
-                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = shimmerAlpha)
-                                )
-                            )
-                        )
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = shimmerAlpha))
                 )
             }
             else -> {
@@ -552,8 +543,8 @@ fun UniversalSchoolHeader(
                         if (showReopenGuideButton && onReopenSetupGuide != null) {
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                                border = BorderStroke(1.dp, colors.primaryAccent.copy(alpha = 0.25f)),
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                border = BorderStroke(1.dp, colors.solidBorder),
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
                                     .clip(RoundedCornerShape(12.dp))
@@ -568,14 +559,14 @@ fun UniversalSchoolHeader(
                                     Icon(
                                         imageVector = Icons.Default.CheckCircle,
                                         contentDescription = null,
-                                        tint = colors.primaryAccent,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
                                         text = if (isHindi) "सेटअप गाइड" else "Setup guide",
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = colors.primaryAccent,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                                         maxLines = 1,
                                         softWrap = false,
                                         overflow = TextOverflow.Ellipsis
@@ -731,8 +722,8 @@ private fun HeaderLanguageToggleButton(
     val label = standardLanguageToggleLabel(isHindi)
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-        border = BorderStroke(1.dp, colors.primaryAccent.copy(alpha = 0.25f)),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        border = BorderStroke(1.dp, colors.solidBorder),
         modifier = Modifier
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(12.dp))
@@ -748,14 +739,14 @@ private fun HeaderLanguageToggleButton(
             Icon(
                 imageVector = Icons.Default.Translate,
                 contentDescription = if (isHindi) "भाषा बदलें" else "Switch language",
-                tint = colors.primaryAccent,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(16.dp)
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = colors.primaryAccent,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
                 maxLines = 1,
                 softWrap = false
             )

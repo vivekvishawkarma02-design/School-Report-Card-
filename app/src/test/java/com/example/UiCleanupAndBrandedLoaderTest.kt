@@ -518,7 +518,7 @@ class UiCleanupAndBrandedLoaderTest {
         composeRule.onNodeWithTag("floating_bottom_bar_scrim").assertIsDisplayed()
         composeRule.onNodeWithTag("test_floating_bar")
             .assertIsDisplayed()
-            .assert(SemanticsMatcher.expectValue(GlassBottomBarOpacityKey, 0.96f))
+            .assert(SemanticsMatcher.expectValue(GlassBottomBarOpacityKey, GlassBottomBarDefaults.TranslucentPillAlpha))
         assertEquals(GlassBottomBarDefaults.FloatingTotalReservedSpace, observedClearance)
     }
 

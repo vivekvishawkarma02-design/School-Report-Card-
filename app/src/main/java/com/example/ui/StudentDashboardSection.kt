@@ -63,13 +63,7 @@ import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassTextField
-import com.example.ui.theme.AbsentAmber
-import com.example.ui.theme.AbsentAmberContainer
 import com.example.ui.theme.AppTheme
-import com.example.ui.theme.FailRed
-import com.example.ui.theme.FailRedContainer
-import com.example.ui.theme.PassGreen
-import com.example.ui.theme.PassGreenContainer
 
 enum class DashboardStatusFilter(val label: String) {
     ALL("All"),
@@ -226,20 +220,20 @@ fun StudentSummaryDashboardCard(
     val colors = AppTheme.colors
     val (statusBg, statusFg, statusIcon, statusText) = when (summary.status) {
         StudentAcademicStatus.PASS -> QuadStatusStyle(
-            bg = PassGreenContainer,
-            fg = PassGreen,
+            bg = colors.positiveAmountContainer,
+            fg = colors.onSuccessContainer,
             icon = Icons.Default.CheckCircle,
             label = "PASS  •  ${ReportCalculations.formatPercent(summary.overallPercent)}% (${summary.overallGrade})"
         )
         StudentAcademicStatus.NEEDS_ATTENTION -> QuadStatusStyle(
-            bg = FailRedContainer,
-            fg = FailRed,
+            bg = colors.negativeAmountContainer,
+            fg = colors.onDangerContainer,
             icon = Icons.Default.ErrorOutline,
             label = "FAIL  •  ${ReportCalculations.formatPercent(summary.overallPercent)}% (${summary.overallGrade})"
         )
         StudentAcademicStatus.PENDING -> QuadStatusStyle(
-            bg = AbsentAmberContainer,
-            fg = AbsentAmber,
+            bg = colors.warningMoneyDueContainer,
+            fg = colors.onWarningContainer,
             icon = Icons.Default.HourglassEmpty,
             label = "PENDING  •  No Marks"
         )
@@ -407,10 +401,11 @@ private fun StudentQuickNavChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = AppTheme.colors
     Surface(
         shape = RoundedCornerShape(10.dp),
-        color = tint.copy(alpha = 0.11f),
-        border = BorderStroke(1.dp, tint.copy(alpha = 0.22f)),
+        color = colors.solidSubtleSurface,
+        border = BorderStroke(1.dp, colors.solidBorder),
         modifier = modifier
             .heightIn(min = 48.dp)
             .minimumInteractiveComponentSize()

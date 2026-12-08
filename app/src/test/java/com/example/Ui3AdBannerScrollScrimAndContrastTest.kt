@@ -110,9 +110,10 @@ class Ui3AdBannerScrollScrimAndContrastTest {
             "Inner top margin must be >= 12.dp so Google 'Test Ad' label never overlaps ad text",
             ADAPTIVE_BANNER_INNER_TOP_MARGIN >= 12.dp
         )
-        assertTrue(
-            "Gap between ad container and floating bottom bar must be >= 8.dp",
-            ADAPTIVE_BANNER_BAR_GAP >= 8.dp
+        assertEquals(
+            "Gap between ad container and floating bottom bar must be 4.dp (close, visually attached)",
+            4.dp,
+            ADAPTIVE_BANNER_BAR_GAP
         )
 
         composeRule.setContent {
@@ -137,15 +138,15 @@ class Ui3AdBannerScrollScrimAndContrastTest {
         val slotBounds = slotNode.getUnclippedBoundsInRoot()
         val semantics = slotNode.fetchSemanticsNode().config
 
-        assertEquals(16f, semantics.getOrNull(AdBannerHorizontalMarginDpKey) ?: 0f, 0.1f)
+        assertEquals(12f, semantics.getOrNull(AdBannerHorizontalMarginDpKey) ?: 0f, 0.1f)
         assertEquals(14f, semantics.getOrNull(AdBannerCornerRadiusDpKey) ?: 0f, 0.1f)
         assertTrue((semantics.getOrNull(AdBannerInnerTopMarginDpKey) ?: 0f) >= 12f)
-        assertTrue((semantics.getOrNull(AdBannerBarGapDpKey) ?: 0f) >= 8f)
+        assertEquals(4f, semantics.getOrNull(AdBannerBarGapDpKey) ?: 0f, 0.1f)
 
-        // Verify card is inset by 16dp on both sides (NOT full-bleed 0..320dp)
-        assertEquals("Left edge must be inset by 16.dp", 16f, slotBounds.left.value, 0.5f)
-        assertEquals("Right edge must be inset by 16.dp from 320.dp width", 304f, slotBounds.right.value, 0.5f)
-        assertEquals("Card width at 320.dp screen must be 288.dp", 288f, slotBounds.width.value, 0.5f)
+        // Verify card is inset by 12dp on both sides at compact 320dp width (matching floating bottom bar)
+        assertEquals("Left edge must be inset by 12.dp at 320.dp width", 12f, slotBounds.left.value, 0.5f)
+        assertEquals("Right edge must be inset by 12.dp from 320.dp width", 308f, slotBounds.right.value, 0.5f)
+        assertEquals("Card width at 320.dp screen must be 296.dp", 296f, slotBounds.width.value, 0.5f)
         assertEquals(
             "Reserved height must remain stable while loading",
             ADAPTIVE_BANNER_RESERVED_HEIGHT.value,
@@ -211,14 +212,18 @@ class Ui3AdBannerScrollScrimAndContrastTest {
         // Paid / ineligible slot is completely collapsed
         composeRule.onNodeWithTag("paid_hub_banner_slot").assertDoesNotExist()
 
-        // Active slot sits above the floating pill with >= 8.dp visible gap
+        // Active slot sits 4.dp above the floating pill and shares its left/right edges
         val slotBounds = composeRule.onNodeWithTag("active_hub_banner_slot").assertIsDisplayed().getUnclippedBoundsInRoot()
         val pillBounds = composeRule.onNodeWithTag("ui3_floating_pill").assertIsDisplayed().getUnclippedBoundsInRoot()
         val gapBetweenAdAndPill = pillBounds.top - slotBounds.bottom
-        assertTrue(
-            "Visible gap between ad card bottom and floating pill top must be >= 8.dp, got $gapBetweenAdAndPill",
-            gapBetweenAdAndPill >= 7.5.dp
+        assertEquals(
+            "Visible gap between ad card bottom and floating pill top must be 4.dp",
+            4f,
+            gapBetweenAdAndPill.value,
+            0.5f
         )
+        assertEquals("Ad card left edge must match floating pill left edge", pillBounds.left.value, slotBounds.left.value, 0.5f)
+        assertEquals("Ad card right edge must match floating pill right edge", pillBounds.right.value, slotBounds.right.value, 0.5f)
 
         // When keyboard (IME) opens, both the ad banner slot and floating pill hide cleanly
         imeOpen = true

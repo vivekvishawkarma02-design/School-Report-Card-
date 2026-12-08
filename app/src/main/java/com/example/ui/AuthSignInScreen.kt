@@ -81,16 +81,10 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassTextField
-import com.example.ui.theme.AbsentAmber
-import com.example.ui.theme.AbsentAmberContainer
+import com.example.ui.designsystem.StatusMessageBox
+import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AppTheme
-import com.example.ui.theme.FailRed
-import com.example.ui.theme.FailRedContainer
-import com.example.ui.theme.NavyDark
 import com.example.ui.theme.NavyPrimary
-import com.example.ui.theme.PassGreen
-import com.example.ui.theme.PassGreenContainer
-import com.example.ui.theme.SteelSecondary
 import com.example.ui.theme.calmEnterOnce
 import com.google.firebase.auth.AuthCredential
 
@@ -171,9 +165,7 @@ fun AuthScreen(
                             .fillMaxWidth()
                             .calmEnterOnce(index = 0)
                             .clip(RoundedCornerShape(radii.xl))
-                            .background(
-                                Brush.linearGradient(listOf(NavyDark, NavyPrimary, SteelSecondary))
-                            )
+                            .background(NavyPrimary)
                             .padding(horizontal = 24.dp, vertical = 22.dp)
                     ) {
                         Column(
@@ -245,74 +237,30 @@ fun AuthScreen(
                             }
 
                             if (authError != null) {
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = FailRedContainer,
-                                    border = BorderStroke(1.dp, FailRed.copy(alpha = 0.35f)),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("auth_error_banner")
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(12.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = FailRed)
-                                        Text(
-                                            text = authError.orEmpty(),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = FailRed
-                                        )
-                                    }
-                                }
+                                StatusMessageBox(
+                                    tone = StatusMessageTone.DANGER,
+                                    message = authError.orEmpty(),
+                                    icon = Icons.Default.ErrorOutline,
+                                    modifier = Modifier.testTag("auth_error_banner")
+                                )
                             }
 
                             if (authInfo != null) {
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = PassGreenContainer,
-                                    border = BorderStroke(1.dp, PassGreen.copy(alpha = 0.35f)),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("auth_info_banner")
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(12.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = PassGreen)
-                                        Text(
-                                            text = authInfo.orEmpty(),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = PassGreen
-                                        )
-                                    }
-                                }
+                                StatusMessageBox(
+                                    tone = StatusMessageTone.SUCCESS,
+                                    message = authInfo.orEmpty(),
+                                    icon = Icons.Default.CheckCircle,
+                                    modifier = Modifier.testTag("auth_info_banner")
+                                )
                             }
 
                             // Guided linking banner if Google Sign-In collided with an existing password account
                             if (pendingGoogleCredToLink != null) {
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = AbsentAmberContainer,
-                                    border = BorderStroke(1.dp, AbsentAmber.copy(alpha = 0.45f)),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(12.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(Icons.Default.Link, contentDescription = null, tint = AbsentAmber)
-                                        Text(
-                                            text = "Link Google Account: Enter your existing password below once to sign in and link Google to the exact same account (single set of memberships).",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = colors.textPrimary
-                                        )
-                                    }
-                                }
+                                StatusMessageBox(
+                                    tone = StatusMessageTone.WARNING,
+                                    message = "Link Google Account: Enter your existing password below once to sign in and link Google to the exact same account (single set of memberships).",
+                                    icon = Icons.Default.Link
+                                )
                             }
 
                             if (isCheckingAutoSignIn || isBusy) {
@@ -780,33 +728,17 @@ fun EmailVerificationGateScreen(
                         }
 
                         if (errorMessage != null) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = FailRedContainer,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = errorMessage.orEmpty(),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = FailRed,
-                                    modifier = Modifier.padding(10.dp)
-                                )
-                            }
+                            StatusMessageBox(
+                                tone = StatusMessageTone.DANGER,
+                                message = errorMessage.orEmpty()
+                            )
                         }
 
                         if (infoMessage != null) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = PassGreenContainer,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = infoMessage.orEmpty(),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = PassGreen,
-                                    modifier = Modifier.padding(10.dp)
-                                )
-                            }
+                            StatusMessageBox(
+                                tone = StatusMessageTone.SUCCESS,
+                                message = infoMessage.orEmpty()
+                            )
                         }
 
                         GlassButton(

@@ -373,13 +373,13 @@ fun DailyAttendanceTab(
                                     text = "Latest-Edit-Wins Sync Notice",
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold,
-                                    color = colors.onWarningMoneyDue
+                                    color = colors.onWarningContainer
                                 )
                                 val n = uiState.attendanceConflictNotices.last()
                                 Text(
                                     text = "${n.sectionLabel} (${n.date}) was updated by ${n.winningEditorName}. Showing latest saved attendance.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = colors.onWarningMoneyDue
+                                    color = colors.onWarningContainer
                                 )
                             }
                             GlassButton(

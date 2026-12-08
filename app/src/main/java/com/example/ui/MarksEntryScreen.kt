@@ -988,8 +988,8 @@ private fun MarkInputCell(
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         color = when {
-                            hasError -> colors.negativeAmount
-                            isAbsent -> colors.onWarningMoneyDue
+                            hasError -> colors.onDangerContainer
+                            isAbsent -> colors.onWarningContainer
                             else -> colors.textPrimary
                         }
                     ),

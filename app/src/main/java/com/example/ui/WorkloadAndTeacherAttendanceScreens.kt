@@ -762,12 +762,12 @@ fun TeacherAttendanceScreen(
                                 if (tight) {
                                     Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                                            AttendanceBadgeChip("Present: $presentCount", colors.positiveAmountContainer, colors.positiveAmount, Modifier.weight(1f))
-                                            AttendanceBadgeChip("Half: $halfDayCount", colors.warningMoneyDueContainer, colors.onWarningMoneyDue, Modifier.weight(1f))
+                                            AttendanceBadgeChip("Present: $presentCount", colors.positiveAmountContainer, colors.onSuccessContainer, Modifier.weight(1f))
+                                            AttendanceBadgeChip("Half: $halfDayCount", colors.warningMoneyDueContainer, colors.onWarningContainer, Modifier.weight(1f))
                                         }
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
                                             AttendanceBadgeChip("Leave: $leaveCount", colors.secondaryContainer, colors.onSecondaryContainer, Modifier.weight(1f))
-                                            AttendanceBadgeChip("Absent: $absentCount", colors.negativeAmountContainer, colors.negativeAmount, Modifier.weight(1f))
+                                            AttendanceBadgeChip("Absent: $absentCount", colors.negativeAmountContainer, colors.onDangerContainer, Modifier.weight(1f))
                                         }
                                     }
                                 } else {
@@ -775,10 +775,10 @@ fun TeacherAttendanceScreen(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(spacing.xs)
                                     ) {
-                                        AttendanceBadgeChip("Present: $presentCount", colors.positiveAmountContainer, colors.positiveAmount, Modifier.weight(1f))
-                                        AttendanceBadgeChip("Half: $halfDayCount", colors.warningMoneyDueContainer, colors.onWarningMoneyDue, Modifier.weight(1f))
+                                        AttendanceBadgeChip("Present: $presentCount", colors.positiveAmountContainer, colors.onSuccessContainer, Modifier.weight(1f))
+                                        AttendanceBadgeChip("Half: $halfDayCount", colors.warningMoneyDueContainer, colors.onWarningContainer, Modifier.weight(1f))
                                         AttendanceBadgeChip("Leave: $leaveCount", colors.secondaryContainer, colors.onSecondaryContainer, Modifier.weight(1f))
-                                        AttendanceBadgeChip("Absent: $absentCount", colors.negativeAmountContainer, colors.negativeAmount, Modifier.weight(1f))
+                                        AttendanceBadgeChip("Absent: $absentCount", colors.negativeAmountContainer, colors.onDangerContainer, Modifier.weight(1f))
                                     }
                                 }
                             }
@@ -1059,10 +1059,10 @@ internal fun DailyTeacherAttendanceCard(
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = when (row.effectiveStatus) {
-                        TeacherAttendanceStatus.PRESENT -> colors.positiveAmount
-                        TeacherAttendanceStatus.HALF_DAY -> colors.onWarningMoneyDue
+                        TeacherAttendanceStatus.PRESENT -> colors.onSuccessContainer
+                        TeacherAttendanceStatus.HALF_DAY -> colors.onWarningContainer
                         TeacherAttendanceStatus.ON_LEAVE -> colors.onSecondaryContainer
-                        TeacherAttendanceStatus.ABSENT -> colors.negativeAmount
+                        TeacherAttendanceStatus.ABSENT -> colors.onDangerContainer
                         TeacherAttendanceStatus.UNMARKED -> colors.textSecondary
                     },
                     modifier = Modifier.padding(horizontal = spacing.sm, vertical = 4.dp)
