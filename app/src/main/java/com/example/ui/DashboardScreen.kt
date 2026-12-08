@@ -333,11 +333,7 @@ fun DashboardScreen(
                 .toDp()
         }
     }
-    val navBottomInset = with(density) {
-        WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).getBottom(this).toDp()
-    }
-    val floatingClearance = com.example.ui.designsystem.LocalFloatingBottomBarClearance.current
-    val effectiveBottomClearance = maxOf(floatingClearance, navBottomInset)
+    val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
     val cutoutPadding = WindowInsets.displayCutout
         .only(WindowInsetsSides.Horizontal)
         .asPaddingValues()
@@ -375,7 +371,7 @@ fun DashboardScreen(
                         start = 16.dp + cutoutPadding.calculateStartPadding(layoutDirection),
                         top = 12.dp + topSafeInset,
                         end = 16.dp + cutoutPadding.calculateEndPadding(layoutDirection),
-                        bottom = 20.dp + effectiveBottomClearance
+                        bottom = scrollBottomPadding
                     ),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -737,10 +733,6 @@ fun DashboardScreen(
                                 }
                             }
                         }
-                    }
-
-                    item(key = "home_bottom_spacer") {
-                        Spacer(Modifier.height(16.dp))
                     }
                 }
             }

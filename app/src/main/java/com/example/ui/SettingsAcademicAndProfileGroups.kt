@@ -157,11 +157,17 @@ fun SettingsGroupDetailScreen(
                 }
             )
 
+            val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(
+                        start = 16.dp,
+                        top = 12.dp,
+                        end = 16.dp,
+                        bottom = scrollBottomPadding
+                    ),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 if (!canEditGroup) {
@@ -220,8 +226,6 @@ fun SettingsGroupDetailScreen(
                         onDeleteAccountClick = onDeleteAccountClick
                     )
                 }
-
-                Spacer(modifier = Modifier.height(24.dp))
             }
         }
     }
@@ -229,36 +233,16 @@ fun SettingsGroupDetailScreen(
 
 @Composable
 internal fun SettingsViewOnlyBanner(isHindi: Boolean) {
-    Surface(
-        color = AbsentAmberContainer,
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, AbsentAmber.copy(alpha = 0.45f)),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("settings_view_only_banner")
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Lock,
-                contentDescription = null,
-                tint = AbsentAmber,
-                modifier = Modifier.size(20.dp)
-            )
-            Text(
-                text = if (isHindi) {
-                    "केवल देखने की अनुमति (View-only): आप इन सेटिंग्स को देख सकते हैं। बदलाव करने के लिए स्कूल स्वामी (Owner) अनुमति आवश्यक है।"
-                } else {
-                    "View-only access: You can inspect these settings, but only the Owner or authorized staff with Edit access can modify them."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFF4E2D00)
-            )
-        }
-    }
+    com.example.ui.designsystem.StatusMessageBox(
+        tone = com.example.ui.designsystem.StatusMessageTone.WARNING,
+        icon = Icons.Default.Lock,
+        message = if (isHindi) {
+            "केवल देखने की अनुमति (View-only): आप इन सेटिंग्स को देख सकते हैं। बदलाव करने के लिए स्कूल स्वामी (Owner) अनुमति आवश्यक है।"
+        } else {
+            "View-only access: You can inspect these settings, but only the Owner or authorized staff with Edit access can modify them."
+        },
+        modifier = Modifier.testTag("settings_view_only_banner")
+    )
 }
 
 @Composable

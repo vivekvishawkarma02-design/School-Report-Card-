@@ -64,11 +64,9 @@ import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassTextField
-import com.example.ui.theme.AbsentAmber
-import com.example.ui.theme.AbsentAmberContainer
+import com.example.ui.designsystem.StatusMessageBox
+import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AppTheme
-import com.example.ui.theme.FailRed
-import com.example.ui.theme.FailRedContainer
 
 data class MemberAccessDialogResult(
     val role: OrgRole,
@@ -445,7 +443,7 @@ fun MemberAccessAndApprovalDialog(
                 Text(
                     text = customNameError,
                     style = MaterialTheme.typography.labelSmall,
-                    color = FailRed
+                    color = MaterialTheme.colorScheme.error
                 )
             }
             if (joinRequest != null && actorIsAdmin && selectedSavedRoleId.isBlank()) {
@@ -611,36 +609,33 @@ fun ConfirmPermissionReductionDialog(
         onDismiss = onDismiss,
         confirmTestTag = "confirm_reduce_permissions_button"
     ) {
-        Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = AbsentAmberContainer,
-            border = BorderStroke(1.dp, AbsentAmber.copy(alpha = 0.45f)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (diff.roleDemoted) {
-                    Text(
-                        text = "• Role lowered: ${diff.oldRole.label} → ${diff.newRole.label}",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.textPrimary
-                    )
-                }
-                if (diff.schoolsNarrowed) {
-                    Text(
-                        text = "• School access narrowed to fewer schools",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.textPrimary
-                    )
-                }
-                diff.reducedModules.forEach { change ->
-                    Text(
-                        text = "• ${change.module.label}: ${change.before.label} → ${change.after.label}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textPrimary
-                    )
-                }
+        StatusMessageBox(
+            tone = StatusMessageTone.WARNING,
+            cornerRadius = 10.dp,
+            contentPadding = 10.dp
+        ) { palette ->
+            if (diff.roleDemoted) {
+                Text(
+                    text = "• Role lowered: ${diff.oldRole.label} → ${diff.newRole.label}",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.contentColor
+                )
+            }
+            if (diff.schoolsNarrowed) {
+                Text(
+                    text = "• School access narrowed to fewer schools",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.contentColor
+                )
+            }
+            diff.reducedModules.forEach { change ->
+                Text(
+                    text = "• ${change.module.label}: ${change.before.label} → ${change.after.label}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.contentColor
+                )
             }
         }
         Text(
@@ -804,7 +799,7 @@ fun SavedRolesManagementSection(
                                     Icon(
                                         imageVector = Icons.Default.DeleteOutline,
                                         contentDescription = "Delete saved role ${role.name}",
-                                        tint = if (canDelete) FailRed else colors.textSecondary.copy(alpha = 0.4f)
+                                        tint = if (canDelete) MaterialTheme.colorScheme.error else colors.textSecondary.copy(alpha = 0.4f)
                                     )
                                 }
                             }
@@ -918,7 +913,7 @@ fun SavedRoleEditorDialog(
             modifier = Modifier.testTag("saved_role_name_input")
         )
         if (nameError != null) {
-            Text(text = nameError, style = MaterialTheme.typography.labelSmall, color = FailRed)
+            Text(text = nameError, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
         }
         GroupedModulePermissionsEditor(
             permissions = permissions,

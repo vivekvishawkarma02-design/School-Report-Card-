@@ -113,12 +113,7 @@ fun SectionHomePage(
                 modifier = Modifier.testTag("section_top_bar_${section.id}")
             )
 
-            val density = LocalDensity.current
-            val floatingClearance = com.example.ui.designsystem.LocalFloatingBottomBarClearance.current
-            val navBottomInset = with(density) {
-                WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).getBottom(this).toDp()
-            }
-            val bottomClearance = maxOf(floatingClearance, navBottomInset)
+            val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
@@ -128,7 +123,7 @@ fun SectionHomePage(
                     start = spacing.lg,
                     top = spacing.md,
                     end = spacing.lg,
-                    bottom = spacing.xl + bottomClearance
+                    bottom = scrollBottomPadding
                 ),
                 verticalArrangement = Arrangement.spacedBy(spacing.md)
             ) {
@@ -332,10 +327,7 @@ fun MyExamDutiesScreen(
                 modifier = Modifier.testTag("my_exam_duties_top_bar")
             )
 
-            val density = LocalDensity.current
-            val navBottomInset = with(density) {
-                WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).getBottom(this).toDp()
-            }
+            val dutiesBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
@@ -344,7 +336,7 @@ fun MyExamDutiesScreen(
                     start = spacing.lg,
                     top = spacing.md,
                     end = spacing.lg,
-                    bottom = spacing.xl + navBottomInset
+                    bottom = dutiesBottomPadding
                 ),
                 verticalArrangement = Arrangement.spacedBy(spacing.md)
             ) {

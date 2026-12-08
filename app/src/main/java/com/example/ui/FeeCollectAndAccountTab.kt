@@ -374,11 +374,17 @@ internal fun FeeCollectAndAccountContent(
             .fillMaxSize()
             .testTag("phase9_fee_collect_tab")
     ) {
+        val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentPadding = PaddingValues(spacing.md),
+            contentPadding = PaddingValues(
+                start = spacing.md,
+                top = spacing.md,
+                end = spacing.md,
+                bottom = scrollBottomPadding
+            ),
             verticalArrangement = Arrangement.spacedBy(spacing.md)
         ) {
             // 1. Student Picker Card

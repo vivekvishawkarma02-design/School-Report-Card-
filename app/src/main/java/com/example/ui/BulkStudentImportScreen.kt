@@ -277,7 +277,7 @@ fun BulkStudentImportScreen(
                 return@GlassBackdropCanvas
             }
 
-            val bottomClearance = maxOf(0.dp, LocalFloatingBottomBarClearance.current)
+            val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
@@ -286,7 +286,7 @@ fun BulkStudentImportScreen(
                     start = spacing.lg,
                     end = spacing.lg,
                     top = spacing.md,
-                    bottom = spacing.md + bottomClearance
+                    bottom = scrollBottomPadding
                 ),
                 verticalArrangement = Arrangement.spacedBy(spacing.md)
             ) {

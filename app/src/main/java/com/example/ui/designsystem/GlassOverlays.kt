@@ -79,7 +79,7 @@ fun GlassSheet(
         containerColor = containerColor,
         contentColor = colors.textPrimary,
         contentWindowInsets = { WindowInsets.navigationBars },
-        modifier = modifier
+        modifier = modifier.statusBarAndCutoutTopHorizontalPadding()
     ) {
         Column(
             modifier = Modifier
@@ -193,6 +193,7 @@ fun GlassDialog(
             modifier = modifier
                 .fillMaxWidth()
                 .statusBarAndCutoutTopHorizontalPadding()
+                .navigationBarsPadding()
                 .padding(horizontal = spacing.lg, vertical = spacing.lg)
                 .imePadding(),
             contentAlignment = Alignment.Center

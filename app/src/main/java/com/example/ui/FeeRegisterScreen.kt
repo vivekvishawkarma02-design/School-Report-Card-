@@ -303,7 +303,7 @@ fun FeeRegisterScreen(
                     start = spacing.lg,
                     end = spacing.lg,
                     top = spacing.sm,
-                    bottom = spacing.xl
+                    bottom = com.example.ui.designsystem.ScrollClearanceDefaults.BreathingGap
                 ),
                 verticalArrangement = Arrangement.spacedBy(spacing.sm)
             ) {
@@ -944,12 +944,20 @@ private fun FeeRegisterFooterTotalsBar(
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
     val density = LocalDensity.current
-    val floatingClearance = com.example.ui.designsystem.LocalFloatingBottomBarClearance.current
+    val floatingClearance = if (com.example.ui.designsystem.LocalBottomOverlayConsumedByHost.current) {
+        0.dp
+    } else {
+        com.example.ui.designsystem.LocalFloatingBottomBarClearance.current
+    }
     val inEdgeToEdgeShell = com.example.ui.designsystem.LocalInEdgeToEdgeShell.current
     val navBottomInset = with(density) {
         WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).getBottom(this).toDp()
     }
-    val bottomNavPadding = if (floatingClearance == 0.dp && inEdgeToEdgeShell) navBottomInset else 0.dp
+    val bottomNavPadding = if (floatingClearance == 0.dp && inEdgeToEdgeShell && !com.example.ui.designsystem.LocalBottomOverlayConsumedByHost.current) {
+        navBottomInset
+    } else {
+        0.dp
+    }
     Surface(
         tonalElevation = 6.dp,
         shadowElevation = 8.dp,

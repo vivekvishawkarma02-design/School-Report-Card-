@@ -154,11 +154,7 @@ fun MembersScreen(
     val fontScale = density.fontScale
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
-    val floatingClearance = com.example.ui.designsystem.LocalFloatingBottomBarClearance.current
-    val navBottomInset = with(density) {
-        WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).getBottom(this).toDp()
-    }
-    val bottomClearance = maxOf(floatingClearance, navBottomInset)
+    val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
 
     GlassBackdropCanvas(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -284,7 +280,7 @@ fun MembersScreen(
                                 start = spacing.lg,
                                 top = spacing.lg,
                                 end = spacing.lg,
-                                bottom = spacing.lg + bottomClearance
+                                bottom = scrollBottomPadding
                             ),
                             verticalArrangement = Arrangement.spacedBy(spacing.md)
                         ) {
@@ -336,7 +332,7 @@ fun MembersScreen(
                                 start = spacing.lg,
                                 top = spacing.lg,
                                 end = spacing.lg,
-                                bottom = spacing.lg + bottomClearance
+                                bottom = scrollBottomPadding
                             ),
                             verticalArrangement = Arrangement.spacedBy(spacing.md)
                         ) {
@@ -361,7 +357,7 @@ fun MembersScreen(
                             start = spacing.lg,
                             top = spacing.lg,
                             end = spacing.lg,
-                            bottom = spacing.lg + bottomClearance
+                            bottom = scrollBottomPadding
                         ),
                         verticalArrangement = Arrangement.spacedBy(spacing.md)
                     ) {
@@ -393,7 +389,7 @@ fun MembersScreen(
                             start = spacing.lg,
                             top = spacing.lg,
                             end = spacing.lg,
-                            bottom = spacing.lg + bottomClearance
+                            bottom = scrollBottomPadding
                         ),
                         verticalArrangement = Arrangement.spacedBy(spacing.md)
                     ) {
@@ -454,7 +450,7 @@ fun MembersScreen(
                                 start = spacing.lg,
                                 top = spacing.lg,
                                 end = spacing.lg,
-                                bottom = spacing.lg + bottomClearance
+                                bottom = scrollBottomPadding
                             ),
                             verticalArrangement = Arrangement.spacedBy(spacing.sm)
                         ) {
@@ -819,12 +815,16 @@ internal fun JoinRequestAdminCard(
                     )
                 }
                 Spacer(modifier = Modifier.width(spacing.sm))
-                Surface(shape = RoundedCornerShape(8.dp), color = AbsentAmberContainer) {
+                val pendingPalette = com.example.ui.designsystem.statusMessagePalette(
+                    com.example.ui.designsystem.StatusMessageTone.WARNING,
+                    colors
+                )
+                Surface(shape = RoundedCornerShape(8.dp), color = pendingPalette.containerColor) {
                     Text(
                         text = "Pending",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = AbsentAmber,
+                        color = pendingPalette.titleColor,
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -890,10 +890,13 @@ private fun InviteCodeCard(
         expired -> "Expired"
         else -> "Active"
     }
-    val (badgeBg, badgeFg) = when {
-        invite.used || expired -> FailRedContainer to FailRed
-        else -> PassGreenContainer to PassGreen
-    }
+    val badgePalette = com.example.ui.designsystem.statusMessagePalette(
+        if (invite.used || expired) com.example.ui.designsystem.StatusMessageTone.DANGER
+        else com.example.ui.designsystem.StatusMessageTone.SUCCESS,
+        colors
+    )
+    val badgeBg = badgePalette.containerColor
+    val badgeFg = badgePalette.titleColor
     val expFormatted = invite.expiresAt?.toDate()?.let {
         SimpleDateFormat("dd MMM, hh:mm a", Locale.US).format(it)
     } ?: "—"
@@ -1233,34 +1236,26 @@ fun MembersActionErrorDialog(
         confirmTestTag = "dismiss_members_error_dialog_button",
         modifier = Modifier.testTag("members_action_error_dialog")
     ) {
-        Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = FailRedContainer,
-            border = BorderStroke(1.dp, FailRed.copy(alpha = 0.45f)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(spacing.md),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
+        com.example.ui.designsystem.StatusMessageBox(
+            tone = com.example.ui.designsystem.StatusMessageTone.DANGER,
+            cornerRadius = 10.dp,
+            contentPadding = spacing.md
+        ) { errPalette ->
+            Text(
+                text = state.stepProgressEn,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = errPalette.titleColor,
+                modifier = Modifier.testTag("members_error_dialog_step_en")
+            )
+            if (state.stepProgressHi.isNotBlank()) {
                 Text(
-                    text = state.stepProgressEn,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = FailRed,
-                    modifier = Modifier.testTag("members_error_dialog_step_en")
+                    text = state.stepProgressHi,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = errPalette.contentColor,
+                    modifier = Modifier.testTag("members_error_dialog_step_hi")
                 )
-                if (state.stepProgressHi.isNotBlank()) {
-                    Text(
-                        text = state.stepProgressHi,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = FailRed,
-                        modifier = Modifier.testTag("members_error_dialog_step_hi")
-                    )
-                }
             }
         }
 

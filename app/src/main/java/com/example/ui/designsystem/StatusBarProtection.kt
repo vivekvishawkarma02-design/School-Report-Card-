@@ -36,9 +36,11 @@ import androidx.compose.ui.unit.dp
 val LocalStatusBarScrimMounted = compositionLocalOf { false }
 
 /**
- * Semantics keys exposing [StatusBarScrim] height and peak alpha for deterministic UI tests.
+ * Semantics keys exposing [StatusBarScrim] geometry and opacity for deterministic UI tests.
  */
 val StatusBarScrimHeightDpKey = SemanticsPropertyKey<Float>("StatusBarScrimHeightDp")
+val StatusBarScrimSolidHeightDpKey = SemanticsPropertyKey<Float>("StatusBarScrimSolidHeightDp")
+val StatusBarScrimFadeHeightDpKey = SemanticsPropertyKey<Float>("StatusBarScrimFadeHeightDp")
 val StatusBarScrimTopAlphaKey = SemanticsPropertyKey<Float>("StatusBarScrimTopAlpha")
 
 /**
@@ -72,37 +74,59 @@ fun Modifier.statusBarAndCutoutTopHorizontalPadding(): Modifier = composed {
 }
 
 /**
- * Non-interactive soft vertical gradient scrim sitting directly above scrolling content and below
- * the transparent status-bar icons (N6F-3 compliant — never a hard solid band).
+ * Non-interactive status-bar protection scrim sitting directly above scrolling content and below
+ * the transparent system status-bar icons so scrolled text NEVER bleeds behind or beside the
+ * clock/notification icons.
  *
  * - Light & dark theme aware via `MaterialTheme.colorScheme.background`.
- * - Height = status-bar / display-cutout top inset + [extraFadeHeight] (~16dp soft fade).
+ * - Solid opaque (`alpha = 1.0f`) for the full status-bar / display-cutout top inset height,
+ *   followed by a smooth [extraFadeHeight] (~20.dp) vertical fade to [Color.Transparent].
  * - Zero pointer/click handlers: all taps and gestures pass through unobstructed.
  */
 @Composable
 fun StatusBarScrim(
     modifier: Modifier = Modifier,
-    extraFadeHeight: Dp = 16.dp,
-    topAlpha: Float = 0.85f
+    extraFadeHeight: Dp = 20.dp,
+    topAlpha: Float = 1.0f,
+    topInsetOverride: Dp? = null
 ) {
-    val topInset = statusBarAndCutoutTopInsetDp()
-    val totalHeight = topInset + extraFadeHeight
+    val topInset = (topInsetOverride ?: statusBarAndCutoutTopInsetDp()).coerceAtLeast(0.dp)
+    val safeFade = extraFadeHeight.coerceAtLeast(0.dp)
+    val totalHeight = topInset + safeFade
     val baseColor = MaterialTheme.colorScheme.background
-    val clampedAlpha = topAlpha.coerceIn(0f, 0.92f)
+    val clampedAlpha = topAlpha.coerceIn(0f, 1.0f)
+
+    val solidStop = if (totalHeight > 0.dp && topInset > 0.dp) {
+        (topInset.value / totalHeight.value).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    val midFadeStop = (solidStop + (1f - solidStop) * 0.48f).coerceIn(solidStop, 1f)
+
+    val scrimBrush = if (solidStop > 0f) {
+        Brush.verticalGradient(
+            0.0f to baseColor.copy(alpha = clampedAlpha),
+            solidStop to baseColor.copy(alpha = clampedAlpha),
+            midFadeStop to baseColor.copy(alpha = clampedAlpha * 0.52f),
+            1.0f to Color.Transparent
+        )
+    } else {
+        Brush.verticalGradient(
+            0.0f to baseColor.copy(alpha = clampedAlpha),
+            0.52f to baseColor.copy(alpha = clampedAlpha * 0.52f),
+            1.0f to Color.Transparent
+        )
+    }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(totalHeight)
-            .background(
-                brush = Brush.verticalGradient(
-                    0.0f to baseColor.copy(alpha = clampedAlpha),
-                    0.62f to baseColor.copy(alpha = clampedAlpha * 0.52f),
-                    1.0f to Color.Transparent
-                )
-            )
+            .background(brush = scrimBrush)
             .semantics {
                 this[StatusBarScrimHeightDpKey] = totalHeight.value
+                this[StatusBarScrimSolidHeightDpKey] = topInset.value
+                this[StatusBarScrimFadeHeightDpKey] = safeFade.value
                 this[StatusBarScrimTopAlphaKey] = clampedAlpha
             }
             .testTag("status_bar_top_scrim")

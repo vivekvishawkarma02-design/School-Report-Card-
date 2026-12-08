@@ -74,13 +74,10 @@ import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassTextField
-import com.example.ui.theme.AbsentAmber
-import com.example.ui.theme.AbsentAmberContainer
+import com.example.ui.designsystem.StatusMessageBox
+import com.example.ui.designsystem.StatusMessageTone
+import com.example.ui.designsystem.statusMessagePalette
 import com.example.ui.theme.AppTheme
-import com.example.ui.theme.FailRed
-import com.example.ui.theme.FailRedContainer
-import com.example.ui.theme.PassGreen
-import com.example.ui.theme.PassGreenContainer
 import com.example.util.formatTechnicalLineLabel
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -106,12 +103,16 @@ fun SyncStatusChip(
     isHindi: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val (bg, fg, icon) = when (syncUiState.status) {
-        SyncStatus.ONLINE -> Triple(PassGreenContainer, PassGreen, Icons.Default.CloudDone)
-        SyncStatus.OFFLINE -> Triple(AbsentAmberContainer, AbsentAmber, Icons.Default.CloudOff)
-        SyncStatus.SYNCING -> Triple(AbsentAmberContainer, AbsentAmber, Icons.Default.CloudSync)
-        SyncStatus.ERROR -> Triple(FailRedContainer, FailRed, Icons.Default.ErrorOutline)
+    val colors = AppTheme.colors
+    val (tone, icon) = when (syncUiState.status) {
+        SyncStatus.ONLINE -> StatusMessageTone.SUCCESS to Icons.Default.CloudDone
+        SyncStatus.OFFLINE -> StatusMessageTone.WARNING to Icons.Default.CloudOff
+        SyncStatus.SYNCING -> StatusMessageTone.WARNING to Icons.Default.CloudSync
+        SyncStatus.ERROR -> StatusMessageTone.DANGER to Icons.Default.ErrorOutline
     }
+    val palette = statusMessagePalette(tone, colors)
+    val bg = palette.containerColor
+    val fg = palette.titleColor
     val label = if (isHindi) {
         when (syncUiState.status) {
             SyncStatus.ONLINE -> "ऑनलाइन"
@@ -166,32 +167,12 @@ fun OfflineActionNoticeBanner(
     message: String,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = AbsentAmberContainer,
-        border = BorderStroke(1.dp, AbsentAmber.copy(alpha = 0.45f)),
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("offline_action_notice_banner")
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.WifiOff,
-                contentDescription = "Offline",
-                tint = AbsentAmber,
-                modifier = Modifier.size(18.dp)
-            )
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
-    }
+    StatusMessageBox(
+        tone = StatusMessageTone.WARNING,
+        message = message,
+        icon = Icons.Default.WifiOff,
+        modifier = modifier.testTag("offline_action_notice_banner")
+    )
 }
 
 @Composable
@@ -202,9 +183,10 @@ fun ConflictNoticeBanner(
     modifier: Modifier = Modifier
 ) {
     if (conflicts.isEmpty()) return
+    val palette = statusMessagePalette(StatusMessageTone.WARNING, AppTheme.colors)
     Surface(
-        color = AbsentAmberContainer,
-        border = BorderStroke(1.dp, AbsentAmber.copy(alpha = 0.45f)),
+        color = palette.containerColor,
+        border = BorderStroke(1.dp, palette.borderColor),
         modifier = modifier
             .fillMaxWidth()
             .testTag("mark_conflict_banner")
@@ -219,7 +201,7 @@ fun ConflictNoticeBanner(
             Icon(
                 imageVector = Icons.Default.Info,
                 contentDescription = "Marks updated",
-                tint = AbsentAmber,
+                tint = palette.iconTint,
                 modifier = Modifier.size(18.dp)
             )
             Column(modifier = Modifier.weight(1f)) {
@@ -227,7 +209,7 @@ fun ConflictNoticeBanner(
                     text = "Some of your changes were replaced by newer ones",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = palette.titleColor
                 )
                 val first = conflicts.first()
                 val summary = if (conflicts.size == 1) {
@@ -238,7 +220,7 @@ fun ConflictNoticeBanner(
                 Text(
                     text = summary,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = palette.contentColor,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -256,7 +238,7 @@ fun ConflictNoticeBanner(
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = "Dismiss conflict notice",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = palette.contentColor,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -351,29 +333,23 @@ fun SyncStatusDetailDialog(
         )
 
         if (!syncUiState.errorMessage.isNullOrBlank()) {
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = FailRedContainer,
-                border = BorderStroke(1.dp, FailRed.copy(alpha = 0.4f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+            StatusMessageBox(
+                tone = StatusMessageTone.DANGER,
+                cornerRadius = 10.dp,
+                contentPadding = 10.dp
+            ) { palette ->
+                Text(
+                    text = syncUiState.errorMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.contentColor
+                )
+                if (!syncUiState.technicalErrorLine.isNullOrBlank()) {
                     Text(
-                        text = syncUiState.errorMessage,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = FailRed
+                        text = formatTechnicalLineLabel(syncUiState.technicalErrorLine, isHindi),
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                        color = palette.titleColor,
+                        modifier = Modifier.testTag("sync_error_technical_line")
                     )
-                    if (!syncUiState.technicalErrorLine.isNullOrBlank()) {
-                        Text(
-                            text = formatTechnicalLineLabel(syncUiState.technicalErrorLine, isHindi),
-                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-                            color = FailRed.copy(alpha = 0.85f),
-                            modifier = Modifier.testTag("sync_error_technical_line")
-                        )
-                    }
                 }
             }
         }
@@ -438,34 +414,24 @@ fun StudentMarksHistoryDialog(
     ) {
         val colors = AppTheme.colors
         if (conflicts.isNotEmpty()) {
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = AbsentAmberContainer,
-                border = BorderStroke(1.dp, AbsentAmber.copy(alpha = 0.4f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = "Replaced Offline Edits (Latest Edit Won)",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = AbsentAmber
-                    )
-                    conflicts.forEach { c ->
-                        val compLabel = MarkComponent.fromKey(c.componentKey)?.shortLabel ?: c.componentKey
-                        val resolvedConflictStu = if (c.studentDocId.isNotBlank()) {
-                            entityLookup.resolveStudent(c.studentDocId, storedName = c.studentName).displayNameWithStatus
-                        } else {
-                            c.studentName
-                        }
-                        Text(
-                            text = "• $resolvedConflictStu — ${c.subjectName} ($compLabel): your '${c.yourValue}' → '${c.winningValue}' by ${c.winnerName}",
-                            style = MaterialTheme.typography.bodySmall
-                        )
+            StatusMessageBox(
+                tone = StatusMessageTone.WARNING,
+                title = "Replaced Offline Edits (Latest Edit Won)",
+                cornerRadius = 10.dp,
+                contentPadding = 10.dp
+            ) { palette ->
+                conflicts.forEach { c ->
+                    val compLabel = MarkComponent.fromKey(c.componentKey)?.shortLabel ?: c.componentKey
+                    val resolvedConflictStu = if (c.studentDocId.isNotBlank()) {
+                        entityLookup.resolveStudent(c.studentDocId, storedName = c.studentName).displayNameWithStatus
+                    } else {
+                        c.studentName
                     }
+                    Text(
+                        text = "• $resolvedConflictStu — ${c.subjectName} ($compLabel): your '${c.yourValue}' → '${c.winningValue}' by ${c.winnerName}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.contentColor
+                    )
                 }
             }
         }
@@ -518,15 +484,16 @@ fun StudentMarksHistoryDialog(
                                 overflow = TextOverflow.Ellipsis
                             )
                             if (entry.hasPendingWrites) {
+                                val pendingPalette = statusMessagePalette(StatusMessageTone.WARNING, colors)
                                 Surface(
                                     shape = RoundedCornerShape(6.dp),
-                                    color = AbsentAmberContainer
+                                    color = pendingPalette.containerColor
                                 ) {
                                     Text(
                                         text = "Pending",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = AbsentAmber,
+                                        color = pendingPalette.titleColor,
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
                                     )
                                 }
@@ -640,7 +607,7 @@ fun LocalDataMigrationDialog(
             Text(
                 text = progress.error ?: progress.statusText,
                 style = MaterialTheme.typography.labelMedium,
-                color = if (progress.error != null) FailRed else colors.primaryAccent
+                color = if (progress.error != null) colors.negativeAmount else colors.primaryAccent
             )
         }
     }
@@ -689,70 +656,42 @@ fun DeleteOrganisationDialog(
         onDismiss = if (deleteState.isDeleting) null else onDismiss
     ) {
         // Red destructive warning card detailing everything permanently erased
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = FailRedContainer,
-            border = BorderStroke(1.dp, FailRed.copy(alpha = 0.45f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("delete_org_warning_card")
-        ) {
-            Column(
-                modifier = Modifier.padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = if (isHindi) {
-                        "चेतावनी: यह कार्रवाई वापस नहीं ली जा सकती!"
-                    } else {
-                        "Warning: This action cannot be undone!"
-                    },
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = FailRed
-                )
-                Text(
-                    text = if (isHindi) {
-                        "'$orgName' को डिलीट करने से इसके सभी स्कूल, छात्र, अंक, रिपोर्ट कार्ड, उपस्थिति, फ़ीस रसीदें, कैश बुक, सैलरी, प्रमाण-पत्र, हस्ताक्षर व स्कूल मुहर, रजिस्टर, स्टाफ़ सदस्य और '@$orgCode' कोड हमेशा के लिए मिट जाएंगे।"
-                    } else {
-                        "Deleting '$orgName' will permanently erase all its schools, students, marks, report cards, attendance, fee receipts, cash book, salary records, certificates, signatures & school seal, registers, staff memberships, and release '@$orgCode' forever."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = FailRed
-                )
-            }
-        }
+        StatusMessageBox(
+            tone = StatusMessageTone.DANGER,
+            title = if (isHindi) {
+                "चेतावनी: यह कार्रवाई वापस नहीं ली जा सकती!"
+            } else {
+                "Warning: This action cannot be undone!"
+            },
+            message = if (isHindi) {
+                "'$orgName' को डिलीट करने से इसके सभी स्कूल, छात्र, अंक, रिपोर्ट कार्ड, उपस्थिति, फ़ीस रसीदें, कैश बुक, सैलरी, प्रमाण-पत्र, हस्ताक्षर व स्कूल मुहर, रजिस्टर, स्टाफ़ सदस्य और '@$orgCode' कोड हमेशा के लिए मिट जाएंगे।"
+            } else {
+                "Deleting '$orgName' will permanently erase all its schools, students, marks, report cards, attendance, fee receipts, cash book, salary records, certificates, signatures & school seal, registers, staff memberships, and release '@$orgCode' forever."
+            },
+            modifier = Modifier.testTag("delete_org_warning_card")
+        )
 
         // Owner-only guard banner (never block silently)
         if (!isOwner) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = FailRedContainer,
-                border = BorderStroke(1.dp, FailRed.copy(alpha = 0.4f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = if (isHindi) {
-                        "केवल संस्थान का मालिक (Owner) ही पूरा संस्थान डिलीट कर सकता है।"
-                    } else {
-                        "Only the Organisation Owner can delete the whole organisation."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = FailRed,
-                    modifier = Modifier.padding(10.dp)
-                )
-            }
+            StatusMessageBox(
+                tone = StatusMessageTone.DANGER,
+                message = if (isHindi) {
+                    "केवल संस्थान का मालिक (Owner) ही पूरा संस्थान डिलीट कर सकता है।"
+                } else {
+                    "Only the Organisation Owner can delete the whole organisation."
+                }
+            )
         }
 
         // Live step-by-step progress card while deleting (replaces silent/frozen state)
         if (deleteState.isDeleting) {
             val fraction = (deleteState.stepIndex.coerceAtLeast(1).toFloat() /
                 deleteState.totalSteps.coerceAtLeast(1).toFloat()).coerceIn(0.05f, 1f)
+            val dangerPalette = statusMessagePalette(StatusMessageTone.DANGER, colors)
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = colors.solidSubtleSurface,
-                border = BorderStroke(1.dp, FailRed.copy(alpha = 0.35f)),
+                border = BorderStroke(1.dp, dangerPalette.borderColor),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("delete_org_progress_card")
@@ -769,12 +708,12 @@ fun DeleteOrganisationDialog(
                         },
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
-                        color = FailRed
+                        color = dangerPalette.titleColor
                     )
                     LinearProgressIndicator(
                         progress = { fraction },
-                        color = FailRed,
-                        trackColor = FailRedContainer,
+                        color = dangerPalette.titleColor,
+                        trackColor = dangerPalette.containerColor,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(
@@ -813,93 +752,83 @@ fun DeleteOrganisationDialog(
                     )
 
                     // Condition 1: Backup saved
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (backupExported) PassGreenContainer else AbsentAmberContainer,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                    StatusMessageBox(
+                        tone = if (backupExported) StatusMessageTone.SUCCESS else StatusMessageTone.WARNING,
+                        cornerRadius = 10.dp,
+                        contentPadding = 10.dp
+                    ) { backupPalette ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (backupExported) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                                    contentDescription = if (backupExported) "Backup saved" else "Backup required",
-                                    tint = if (backupExported) PassGreen else AbsentAmber,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Text(
-                                    text = if (backupExported) {
-                                        if (isHindi) "1. JSON बैकअप सेव हो गया है" else "1. Backup saved (JSON exported)"
-                                    } else {
-                                        if (isHindi) "1. पहले JSON बैकअप सेव करें (ज़रूरी)" else "1. Save a JSON backup first (Required)"
-                                    },
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (backupExported) PassGreen else AbsentAmber
-                                )
-                            }
-                            GlassButton(
+                            Icon(
+                                imageVector = if (backupExported) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                                contentDescription = if (backupExported) "Backup saved" else "Backup required",
+                                tint = backupPalette.iconTint,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
                                 text = if (backupExported) {
-                                    if (isHindi) "बैकअप दोबारा सेव करें" else "Export Backup Again"
+                                    if (isHindi) "1. JSON बैकअप सेव हो गया है" else "1. Backup saved (JSON exported)"
                                 } else {
-                                    if (isHindi) "JSON बैकअप सेव करें" else "Export Backup JSON"
+                                    if (isHindi) "1. पहले JSON बैकअप सेव करें (ज़रूरी)" else "1. Save a JSON backup first (Required)"
                                 },
-                                onClick = { exportLauncher.launch(suggestedBackupFileName) },
-                                variant = GlassButtonVariant.Secondary,
-                                leadingIcon = Icons.Default.Download,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("delete_org_export_backup_button")
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = backupPalette.titleColor
                             )
                         }
+                        GlassButton(
+                            text = if (backupExported) {
+                                if (isHindi) "बैकअप दोबारा सेव करें" else "Export Backup Again"
+                            } else {
+                                if (isHindi) "JSON बैकअप सेव करें" else "Export Backup JSON"
+                            },
+                            onClick = { exportLauncher.launch(suggestedBackupFileName) },
+                            variant = GlassButtonVariant.Secondary,
+                            leadingIcon = Icons.Default.Download,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("delete_org_export_backup_button")
+                        )
                     }
 
                     // Condition 2: Organisation code typed correctly
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (codeMatches) PassGreenContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                    StatusMessageBox(
+                        tone = if (codeMatches) StatusMessageTone.SUCCESS else StatusMessageTone.NEUTRAL,
+                        cornerRadius = 10.dp,
+                        contentPadding = 10.dp
+                    ) { codePalette ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (codeMatches) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                                    contentDescription = if (codeMatches) "Code matches" else "Code pending",
-                                    tint = if (codeMatches) PassGreen else colors.textSecondary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Text(
-                                    text = if (codeMatches) {
-                                        if (isHindi) "2. संस्थान कोड '$orgCode' सही टाइप किया गया" else "2. Code '$orgCode' typed correctly"
-                                    } else {
-                                        if (isHindi) "2. पुष्टि के लिए संस्थान कोड '$orgCode' टाइप करें" else "2. Type organisation code '$orgCode' to confirm"
-                                    },
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (codeMatches) PassGreen else colors.textPrimary
-                                )
-                            }
-                            GlassTextField(
-                                value = typedCode,
-                                onValueChange = { typedCode = it },
-                                label = if (isHindi) "संस्थान कोड ($orgCode)" else "Organisation code ($orgCode)",
-                                singleLine = true,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("delete_org_code_input")
+                            Icon(
+                                imageVector = if (codeMatches) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                                contentDescription = if (codeMatches) "Code matches" else "Code pending",
+                                tint = codePalette.iconTint,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = if (codeMatches) {
+                                    if (isHindi) "2. संस्थान कोड '$orgCode' सही टाइप किया गया" else "2. Code '$orgCode' typed correctly"
+                                } else {
+                                    if (isHindi) "2. पुष्टि के लिए संस्थान कोड '$orgCode' टाइप करें" else "2. Type organisation code '$orgCode' to confirm"
+                                },
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = codePalette.titleColor
                             )
                         }
+                        GlassTextField(
+                            value = typedCode,
+                            onValueChange = { typedCode = it },
+                            label = if (isHindi) "संस्थान कोड ($orgCode)" else "Organisation code ($orgCode)",
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("delete_org_code_input")
+                        )
                     }
                 }
             }
@@ -907,43 +836,34 @@ fun DeleteOrganisationDialog(
 
         // Real error card with technical line + Retry button on failure
         if (!deleteState.isDeleting && !deleteState.errorMessage.isNullOrBlank()) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = FailRedContainer,
-                border = BorderStroke(1.dp, FailRed.copy(alpha = 0.5f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("delete_org_error_card")
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+            StatusMessageBox(
+                tone = StatusMessageTone.DANGER,
+                modifier = Modifier.testTag("delete_org_error_card")
+            ) { errorPalette ->
+                Text(
+                    text = deleteState.errorMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = errorPalette.contentColor
+                )
+                if (!deleteState.technicalErrorLine.isNullOrBlank()) {
                     Text(
-                        text = deleteState.errorMessage,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = FailRed
+                        text = formatTechnicalLineLabel(deleteState.technicalErrorLine, isHindi),
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                        color = errorPalette.titleColor,
+                        modifier = Modifier.testTag("delete_org_error_technical_line")
                     )
-                    if (!deleteState.technicalErrorLine.isNullOrBlank()) {
-                        Text(
-                            text = formatTechnicalLineLabel(deleteState.technicalErrorLine, isHindi),
-                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-                            color = FailRed.copy(alpha = 0.85f),
-                            modifier = Modifier.testTag("delete_org_error_technical_line")
-                        )
-                    }
-                    if (bothConditionsMet) {
-                        GlassButton(
-                            text = if (isHindi) "फिर से प्रयास करें (Retry)" else "Retry Delete",
-                            onClick = { (onRetryDelete ?: onConfirmDelete)(typedCode) },
-                            variant = GlassButtonVariant.Secondary,
-                            leadingIcon = Icons.Default.Refresh,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("delete_org_retry_button")
-                        )
-                    }
+                }
+                if (bothConditionsMet) {
+                    GlassButton(
+                        text = if (isHindi) "फिर से प्रयास करें (Retry)" else "Retry Delete",
+                        onClick = { (onRetryDelete ?: onConfirmDelete)(typedCode) },
+                        variant = GlassButtonVariant.Secondary,
+                        leadingIcon = Icons.Default.Refresh,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("delete_org_retry_button")
+                    )
                 }
             }
         }
@@ -960,7 +880,8 @@ fun DeleteAccountDialog(
     onConfirmDeleteWithPassword: (password: String, deleteOwnedOrgsConfirmed: Boolean) -> Unit,
     onConfirmDeleteWithGoogle: (deleteOwnedOrgsConfirmed: Boolean) -> Unit,
     onTransferOwnershipClick: (() -> Unit)? = null,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isHindi: Boolean = false
 ) {
     val colors = AppTheme.colors
     val domainMemberships = remember(memberships) { memberships.map { it.toDomain() } }
@@ -988,21 +909,33 @@ fun DeleteAccountDialog(
 
     val showDeleteAction = !isSoleOwner || deleteWholeOrgConfirmed
     val confirmLabelText = if (!showDeleteAction) {
-        "Close"
+        if (isHindi) "बंद करें" else "Close"
     } else if (isDeleting) {
-        "Deleting…"
+        if (isHindi) "डिलीट हो रहा है…" else "Deleting…"
     } else {
         when {
-            isSoleOwner && reauthMethod == AuthMethod.GOOGLE -> "Verify Google & Delete Org + Account"
-            isSoleOwner -> "Verify & Delete Org + Account"
-            reauthMethod == AuthMethod.GOOGLE -> "Verify with Google & Delete"
-            else -> "Verify & Delete Account"
+            isSoleOwner && reauthMethod == AuthMethod.GOOGLE -> if (isHindi) {
+                "Google सत्यापित करें व संस्थान + खाता डिलीट करें"
+            } else {
+                "Verify Google & Delete Org + Account"
+            }
+            isSoleOwner -> if (isHindi) {
+                "सत्यापित करें व संस्थान + खाता डिलीट करें"
+            } else {
+                "Verify & Delete Org + Account"
+            }
+            reauthMethod == AuthMethod.GOOGLE -> if (isHindi) {
+                "Google से सत्यापित करें व डिलीट करें"
+            } else {
+                "Verify with Google & Delete"
+            }
+            else -> if (isHindi) "सत्यापित करें व खाता डिलीट करें" else "Verify & Delete Account"
         }
     }
 
     GlassDialog(
         onDismissRequest = { if (!isDeleting) onDismiss() },
-        title = "Delete My Account",
+        title = if (isHindi) "मेरा खाता डिलीट करें" else "Delete My Account",
         icon = Icons.Default.WarningAmber,
         confirmLabel = confirmLabelText,
         onConfirm = {
@@ -1017,149 +950,163 @@ fun DeleteAccountDialog(
         confirmEnabled = if (showDeleteAction) canSubmitDeletion else !isDeleting,
         isDestructiveConfirm = showDeleteAction,
         confirmTestTag = if (showDeleteAction) "confirm_delete_account_button" else "close_delete_account_button",
-        dismissLabel = if (showDeleteAction && !isDeleting) "Cancel" else null,
+        dismissLabel = if (showDeleteAction && !isDeleting) (if (isHindi) "रद्द करें" else "Cancel") else null,
         onDismiss = if (showDeleteAction && !isDeleting) onDismiss else null
     ) {
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = FailRedContainer,
-            border = BorderStroke(1.dp, FailRed.copy(alpha = 0.35f)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "What WILL be deleted immediately:",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = FailRed
-                )
-                Text(
-                    text = "• Your Firebase sign-in login (${userEmail.ifBlank { "current user" }}) and user profile\n• All organisation memberships, role permissions, teacher scopes & pending join requests\n• Local offline cache and preferences stored on this phone",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textPrimary
-                )
-            }
-        }
+        StatusMessageBox(
+            tone = StatusMessageTone.DANGER,
+            title = if (isHindi) {
+                "क्या तुरंत डिलीट हो जाएगा:"
+            } else {
+                "What WILL be deleted immediately:"
+            },
+            message = if (isHindi) {
+                "• आपका Firebase लॉगिन (${userEmail.ifBlank { "वर्तमान उपयोगकर्ता" }}) और प्रोफ़ाइल\n• सभी संस्थान सदस्यताएँ, भूमिका अनुमतियाँ, शिक्षक स्कोप और लंबित अनुरोध\n• इस फ़ोन में सहेजा गया ऑफ़लाइन कैश और प्राथमिकताएँ"
+            } else {
+                "• Your Firebase sign-in login (${userEmail.ifBlank { "current user" }}) and user profile\n• All organisation memberships, role permissions, teacher scopes & pending join requests\n• Local offline cache and preferences stored on this phone"
+            },
+            modifier = Modifier.testTag("delete_account_will_delete_box")
+        )
 
         if (!isSoleOwner) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                border = BorderStroke(1.dp, colors.primaryAccent.copy(alpha = 0.25f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "What will NOT be deleted (unless an Owner deletes the organisation):",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.primaryAccent
-                    )
-                    Text(
-                        text = "• School records you created (student marks, attendance sheets, fee receipts, certificates, cash book entries & audit logs) remain in the organisation so school work is not broken.\n• Your author name on those historical entries will display as \"${AuthorDisplayHelper.DELETED_USER_LABEL}\".",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textPrimary
-                    )
-                }
-            }
+            StatusMessageBox(
+                tone = StatusMessageTone.INFO,
+                title = if (isHindi) {
+                    "क्या डिलीट नहीं होगा (जब तक Owner संस्थान डिलीट न करे):"
+                } else {
+                    "What will NOT be deleted (unless an Owner deletes the organisation):"
+                },
+                message = if (isHindi) {
+                    "• आपके द्वारा बनाए गए स्कूल रिकॉर्ड (अंक, उपस्थिति, फ़ीस रसीदें, प्रमाण-पत्र, कैश बुक और ऑडिट लॉग) संस्थान में सुरक्षित रहेंगे।\n• उन पुराने रिकॉर्ड में आपका नाम \"${AuthorDisplayHelper.DELETED_USER_LABEL}\" दिखेगा।"
+                } else {
+                    "• School records you created (student marks, attendance sheets, fee receipts, certificates, cash book entries & audit logs) remain in the organisation so school work is not broken.\n• Your author name on those historical entries will display as \"${AuthorDisplayHelper.DELETED_USER_LABEL}\"."
+                },
+                modifier = Modifier.testTag("delete_account_will_not_delete_box")
+            )
         } else {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = AbsentAmberContainer,
-                border = BorderStroke(1.dp, AbsentAmber.copy(alpha = 0.45f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = "You are the Owner of: ${ownedOrgs.joinToString(", ") { "${it.orgName} (@${it.orgCode})" }}",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.textPrimary
-                    )
-                    Text(
-                        text = "Choose one option before deleting your account:",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textPrimary
-                    )
-                    if (onTransferOwnershipClick != null) {
-                        GlassButton(
-                            text = "1. Transfer Ownership First (Recommended)",
-                            onClick = {
-                                onDismiss()
-                                onTransferOwnershipClick()
-                            },
-                            enabled = !isDeleting,
-                            variant = GlassButtonVariant.Secondary,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("delete_account_transfer_ownership_button")
-                        )
+            StatusMessageBox(
+                tone = StatusMessageTone.WARNING,
+                title = if (isHindi) {
+                    "आप इनके स्वामी (Owner) हैं: ${ownedOrgs.joinToString(", ") { "${it.orgName} (@${it.orgCode})" }}"
+                } else {
+                    "You are the Owner of: ${ownedOrgs.joinToString(", ") { "${it.orgName} (@${it.orgCode})" }}"
+                },
+                modifier = Modifier.testTag("delete_account_owner_warning_box")
+            ) { warningPalette ->
+                Text(
+                    text = if (isHindi) {
+                        "अपना खाता डिलीट करने से पहले एक विकल्प चुनें:"
                     } else {
-                        Text(
-                            text = "1. Transfer Ownership (Recommended): Open your organisation → Members → select an active member → Make Owner.",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.textPrimary
-                        )
-                    }
-                }
-            }
-
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = if (deleteWholeOrgConfirmed) FailRedContainer else colors.solidSubtleSurface,
-                border = BorderStroke(1.dp, if (deleteWholeOrgConfirmed) FailRed else colors.solidBorder),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                        "Choose one option before deleting your account:"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = warningPalette.contentColor
+                )
+                if (onTransferOwnershipClick != null) {
+                    GlassButton(
+                        text = if (isHindi) {
+                            "1. पहले स्वामित्व ट्रांसफ़र करें (अनुशंसित)"
+                        } else {
+                            "1. Transfer Ownership First (Recommended)"
+                        },
+                        onClick = {
+                            onDismiss()
+                            onTransferOwnershipClick()
+                        },
+                        enabled = !isDeleting,
+                        variant = GlassButtonVariant.Secondary,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .clickable(enabled = !isDeleting) {
-                                deleteWholeOrgConfirmed = !deleteWholeOrgConfirmed
-                            }
-                            .testTag("delete_account_whole_org_checkbox_row")
-                    ) {
-                        Checkbox(
-                            checked = deleteWholeOrgConfirmed,
-                            onCheckedChange = { deleteWholeOrgConfirmed = it },
-                            enabled = !isDeleting,
-                            colors = CheckboxDefaults.colors(checkedColor = FailRed),
-                            modifier = Modifier.testTag("delete_account_whole_org_checkbox")
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "2. Delete the whole organisation(s) & all data instead",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = if (deleteWholeOrgConfirmed) FailRed else colors.textPrimary
-                        )
-                    }
+                            .testTag("delete_account_transfer_ownership_button")
+                    )
+                } else {
+                    Text(
+                        text = if (isHindi) {
+                            "1. स्वामित्व ट्रांसफ़र करें (अनुशंसित): संस्थान → Members → सक्रिय सदस्य चुनें → Make Owner।"
+                        } else {
+                            "1. Transfer Ownership (Recommended): Open your organisation → Members → select an active member → Make Owner."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = warningPalette.contentColor
+                    )
+                }
+            }
 
-                    if (deleteWholeOrgConfirmed) {
-                        Text(
-                            text = "PERMANENT WARNING — EVERYTHING BELOW WILL BE DESTROYED FOREVER:\n• All schools, classes, teachers, timetables & students\n• All marks, co-scholastic grades & attendance sheets\n• All fee structures, receipts, certificates, cash book & salary records\n• All staff memberships & invite codes (Tip: Export a JSON backup in Settings first if needed)",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = FailRed
-                        )
-                        val expectedPrompt = if (ownedOrgs.size == 1) {
+            // Paired selected (DANGER) vs unselected (NEUTRAL) surface: container, border,
+            // checkbox, title, and warning text ALL switch together for >= 4.5:1 WCAG contrast.
+            StatusMessageBox(
+                tone = if (deleteWholeOrgConfirmed) StatusMessageTone.DANGER else StatusMessageTone.NEUTRAL,
+                contentPadding = 10.dp,
+                modifier = Modifier.testTag("delete_account_whole_org_box")
+            ) { optionPalette ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clickable(enabled = !isDeleting) {
+                            deleteWholeOrgConfirmed = !deleteWholeOrgConfirmed
+                        }
+                        .testTag("delete_account_whole_org_checkbox_row")
+                ) {
+                    Checkbox(
+                        checked = deleteWholeOrgConfirmed,
+                        onCheckedChange = { deleteWholeOrgConfirmed = it },
+                        enabled = !isDeleting,
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = optionPalette.titleColor,
+                            checkmarkColor = if (colors.isDark) colors.onNegativeAmount else MaterialTheme.colorScheme.onError,
+                            uncheckedColor = optionPalette.contentColor
+                        ),
+                        modifier = Modifier.testTag("delete_account_whole_org_checkbox")
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = if (isHindi) {
+                            "2. इसके बजाय पूरा संस्थान व सारा डेटा डिलीट करें"
+                        } else {
+                            "2. Delete the whole organisation(s) & all data instead"
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = optionPalette.titleColor
+                    )
+                }
+
+                if (deleteWholeOrgConfirmed) {
+                    Text(
+                        text = if (isHindi) {
+                            "स्थायी चेतावनी — नीचे दिया गया सब कुछ हमेशा के लिए मिट जाएगा:\n• सभी स्कूल, कक्षाएँ, शिक्षक, समय-सारणी और छात्र\n• सभी अंक, सह-शैक्षिक ग्रेड और उपस्थिति रजिस्टर\n• सभी फ़ीस संरचना, रसीदें, प्रमाण-पत्र, कैश बुक और वेतन रिकॉर्ड\n• सभी स्टाफ़ सदस्यताएँ और इनवाइट कोड (सुझाव: पहले सेटिंग्स से JSON बैकअप सेव करें)"
+                        } else {
+                            "PERMANENT WARNING — EVERYTHING BELOW WILL BE DESTROYED FOREVER:\n• All schools, classes, teachers, timetables & students\n• All marks, co-scholastic grades & attendance sheets\n• All fee structures, receipts, certificates, cash book & salary records\n• All staff memberships & invite codes (Tip: Export a JSON backup in Settings first if needed)"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = optionPalette.contentColor
+                    )
+                    val expectedPrompt = if (ownedOrgs.size == 1) {
+                        if (isHindi) {
+                            "पुष्टि के लिए '${ownedOrgs.first().orgCode}' टाइप करें"
+                        } else {
                             "Type '${ownedOrgs.first().orgCode}' to confirm"
+                        }
+                    } else {
+                        if (isHindi) {
+                            "पुष्टि के लिए DELETE ALL ORGANISATIONS टाइप करें"
                         } else {
                             "Type DELETE ALL ORGANISATIONS to confirm"
                         }
-                        GlassTextField(
-                            value = typedOrgConfirmation,
-                            onValueChange = { typedOrgConfirmation = it },
-                            label = expectedPrompt,
-                            singleLine = true,
-                            enabled = !isDeleting,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("delete_account_org_confirm_input")
-                        )
                     }
+                    GlassTextField(
+                        value = typedOrgConfirmation,
+                        onValueChange = { typedOrgConfirmation = it },
+                        label = expectedPrompt,
+                        singleLine = true,
+                        enabled = !isDeleting,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("delete_account_org_confirm_input")
+                    )
                 }
             }
         }
@@ -1167,7 +1114,11 @@ fun DeleteAccountDialog(
         if (showDeleteAction) {
             if (reauthMethod == AuthMethod.EMAIL_PASSWORD) {
                 Text(
-                    text = "Re-authentication required — enter your password:",
+                    text = if (isHindi) {
+                        "पुनः सत्यापन आवश्यक — अपना पासवर्ड दर्ज करें:"
+                    } else {
+                        "Re-authentication required — enter your password:"
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = colors.textPrimary
@@ -1175,7 +1126,7 @@ fun DeleteAccountDialog(
                 GlassTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = "Current Password",
+                    label = if (isHindi) "वर्तमान पासवर्ड" else "Current Password",
                     singleLine = true,
                     enabled = !isDeleting,
                     trailingIcon = {
@@ -1196,18 +1147,14 @@ fun DeleteAccountDialog(
                         .testTag("delete_account_password_input")
                 )
             } else {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "Re-authentication required: Tapping the button below asks you to confirm with your Google account before deletion.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textPrimary,
-                        modifier = Modifier.padding(10.dp)
-                    )
-                }
+                StatusMessageBox(
+                    tone = StatusMessageTone.INFO,
+                    message = if (isHindi) {
+                        "पुनः सत्यापन आवश्यक: नीचे दिए गए बटन पर टैप करने पर डिलीट करने से पहले आपके Google खाते से पुष्टि माँगी जाएगी।"
+                    } else {
+                        "Re-authentication required: Tapping the button below asks you to confirm with your Google account before deletion."
+                    }
+                )
             }
         }
 
@@ -1216,20 +1163,11 @@ fun DeleteAccountDialog(
         }
 
         if (!errorMessage.isNullOrBlank()) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = FailRedContainer,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("delete_account_error")
-            ) {
-                Text(
-                    text = errorMessage,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = FailRed,
-                    modifier = Modifier.padding(10.dp)
-                )
-            }
+            StatusMessageBox(
+                tone = StatusMessageTone.DANGER,
+                message = errorMessage,
+                modifier = Modifier.testTag("delete_account_error")
+            )
         }
     }
 }

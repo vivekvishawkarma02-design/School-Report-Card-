@@ -31,13 +31,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassDialog
-import com.example.ui.theme.AbsentAmber
-import com.example.ui.theme.AbsentAmberContainer
+import com.example.ui.designsystem.StatusMessageBox
+import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AppTheme
-import com.example.ui.theme.FailRed
-import com.example.ui.theme.FailRedContainer
-import com.example.ui.theme.PassGreen
-import com.example.ui.theme.PassGreenContainer
 import com.example.util.BackupAndCsvManager
 
 @Composable
@@ -163,78 +159,49 @@ fun MarksCsvImportController(
             confirmTestTag = "confirm_marks_csv_import_button",
             dismissTestTag = "cancel_marks_csv_import_button"
         ) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = if (hasValid) PassGreenContainer else FailRedContainer,
-                border = BorderStroke(
-                    1.dp,
-                    if (hasValid) PassGreen.copy(alpha = 0.4f) else FailRed.copy(alpha = 0.4f)
+            StatusMessageBox(
+                tone = if (hasValid) StatusMessageTone.SUCCESS else StatusMessageTone.DANGER,
+                title = if (hasValid) {
+                    "Ready to import ${preview.validMarks.size} mark(s)"
+                } else {
+                    "No valid marks found in this CSV"
+                }
+            ) { palette ->
+                Text(
+                    text = "Matched Students: ${preview.matchedStudentCount}  •  Rows Checked: ${preview.processedRowCount}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.contentColor
                 )
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
+                if (preview.skippedEmptyCells > 0) {
                     Text(
-                        text = if (hasValid) {
-                            "Ready to import ${preview.validMarks.size} mark(s)"
-                        } else {
-                            "No valid marks found in this CSV"
-                        },
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (hasValid) PassGreen else FailRed
+                        text = "${preview.skippedEmptyCells} blank cell(s) ignored (existing marks preserved).",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.contentColor
                     )
-                    Text(
-                        text = "Matched Students: ${preview.matchedStudentCount}  •  Rows Checked: ${preview.processedRowCount}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    if (preview.skippedEmptyCells > 0) {
-                        Text(
-                            text = "${preview.skippedEmptyCells} blank cell(s) ignored (existing marks preserved).",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                 }
             }
 
             if (hasIssues) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = AbsentAmberContainer,
-                    border = BorderStroke(1.dp, AbsentAmber.copy(alpha = 0.45f))
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
+                StatusMessageBox(
+                    tone = StatusMessageTone.WARNING,
+                    title = "${preview.issues.size} Warning(s) — skipped automatically",
+                    cornerRadius = 10.dp,
+                    contentPadding = 10.dp
+                ) { warningPalette ->
+                    preview.issues.take(8).forEach { issue ->
                         Text(
-                            text = "${preview.issues.size} Warning(s) — skipped automatically",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF4E2D00)
+                            text = "• ${issue.summary}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = warningPalette.contentColor
                         )
-                        preview.issues.take(8).forEach { issue ->
-                            Text(
-                                text = "• ${issue.summary}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFF6B4200)
-                            )
-                        }
-                        if (preview.issues.size > 8) {
-                            Text(
-                                text = "… and ${preview.issues.size - 8} more warning(s).",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFF6B4200)
-                            )
-                        }
+                    }
+                    if (preview.issues.size > 8) {
+                        Text(
+                            text = "… and ${preview.issues.size - 8} more warning(s).",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = warningPalette.titleColor
+                        )
                     }
                 }
             }

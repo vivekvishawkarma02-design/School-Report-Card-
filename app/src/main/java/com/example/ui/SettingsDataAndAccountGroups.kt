@@ -293,34 +293,18 @@ internal fun SettingsDataBackupAccountGroupContent(
                     "Last backup: Never backed up yet"
                 }
 
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (uiState.isBackupOverdue) AbsentAmberContainer else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        if (uiState.isBackupOverdue) {
-                            Icon(Icons.Default.WarningAmber, contentDescription = null, tint = AbsentAmber, modifier = Modifier.size(20.dp))
-                        }
-                        Column {
-                            Text(
-                                text = lastBackupLabel,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = if (uiState.isBackupOverdue) Color(0xFF4E2D00) else MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Text(
-                                text = "Backups include schools, logos, classes, subjects, students, marks, attendance, and settings.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (uiState.isBackupOverdue) Color(0xFF6B4200) else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
+                com.example.ui.designsystem.StatusMessageBox(
+                    tone = if (uiState.isBackupOverdue) {
+                        com.example.ui.designsystem.StatusMessageTone.WARNING
+                    } else {
+                        com.example.ui.designsystem.StatusMessageTone.INFO
+                    },
+                    title = lastBackupLabel,
+                    message = "Backups include schools, logos, classes, subjects, students, marks, attendance, and settings.",
+                    icon = if (uiState.isBackupOverdue) Icons.Default.WarningAmber else null,
+                    cornerRadius = 10.dp,
+                    contentPadding = 10.dp
+                )
 
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -1056,37 +1040,18 @@ internal fun SettingsSecurityAndCrashDiagnosticsCard(
             }
 
             if (appLockState.deviceCapability == DeviceCredentialCapability.NO_SCREEN_LOCK) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = AbsentAmberContainer,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("settings_app_lock_no_screen_lock_banner")
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.WarningAmber,
-                            contentDescription = null,
-                            tint = AbsentAmber,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Text(
-                            text = if (isHindi) {
-                                "इस फ़ोन में स्क्रीन लॉक सेट नहीं है। ऐप लॉक चालू करने के लिए पहले Android Settings → Security में फ़िंगरप्रिंट, पिन या पैटर्न सेट करें।"
-                            } else {
-                                "No screen lock is set on this phone. Please set a phone PIN, pattern, or fingerprint in Android Settings → Security first."
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF4E2D00)
-                        )
-                    }
-                }
+                com.example.ui.designsystem.StatusMessageBox(
+                    tone = com.example.ui.designsystem.StatusMessageTone.WARNING,
+                    icon = Icons.Default.WarningAmber,
+                    message = if (isHindi) {
+                        "इस फ़ोन में स्क्रीन लॉक सेट नहीं है। ऐप लॉक चालू करने के लिए पहले Android Settings → Security में फ़िंगरप्रिंट, पिन या पैटर्न सेट करें।"
+                    } else {
+                        "No screen lock is set on this phone. Please set a phone PIN, pattern, or fingerprint in Android Settings → Security first."
+                    },
+                    cornerRadius = 10.dp,
+                    contentPadding = 10.dp,
+                    modifier = Modifier.testTag("settings_app_lock_no_screen_lock_banner")
+                )
             }
 
             // Grace delay chips (Immediately / 30 s / 2 min / 5 min)

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -551,8 +552,23 @@ internal fun OrganisationWorkspace(
                                         )
                                     }
 
+                                    val bannerSurface = com.example.domain.AdBannerAllowList.surfaceForRoute(currentRoute)
+                                    val bannerEligibility = bannerSurface?.let { workspaceAdsUiState.bannerEligibility(it) }
+                                    val density = androidx.compose.ui.platform.LocalDensity.current
+                                    val imeVisible = com.example.ui.designsystem.LocalImeVisibleOverride.current
+                                        ?: (WindowInsets.ime.getBottom(density) > 0)
+                                    val hubBannerSlotVisible = bannerSurface != null &&
+                                        !isSubScreen &&
+                                        bannerEligibility != null &&
+                                        isAdaptiveBannerSlotVisible(
+                                            eligibility = bannerEligibility,
+                                            bannerUnitId = workspaceAdsUiState.unitIds.bannerId,
+                                            imeVisible = imeVisible
+                                        )
+
                                     CompositionLocalProvider(
-                                        LocalStatusBarTopInsetConsumed provides showSchoolSwitcher
+                                        LocalStatusBarTopInsetConsumed provides showSchoolSwitcher,
+                                        com.example.ui.designsystem.LocalBottomOverlayConsumedByHost provides hubBannerSlotVisible
                                     ) {
                                         Box(
                                             modifier = Modifier
@@ -578,10 +594,9 @@ internal fun OrganisationWorkspace(
                                         }
                                     }
 
-                                    val bannerSurface = com.example.domain.AdBannerAllowList.surfaceForRoute(currentRoute)
-                                    if (bannerSurface != null && !isSubScreen) {
+                                    if (bannerSurface != null && !isSubScreen && bannerEligibility != null) {
                                         AdaptiveAdBannerSlot(
-                                            eligibility = workspaceAdsUiState.bannerEligibility(bannerSurface),
+                                            eligibility = bannerEligibility,
                                             canRequestAds = workspaceAdsUiState.canRequestAdsFromConsent,
                                             bannerUnitId = workspaceAdsUiState.unitIds.bannerId,
                                             testTagPrefix = "hub_${currentRoute.orEmpty()}"

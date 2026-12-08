@@ -130,20 +130,16 @@ fun SchoolsScreen(
 
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
-    val density = LocalDensity.current
-    val bannerEligibility = adsUiState.bannerEligibility(com.example.domain.AdScreenSurface.SCHOOL_CHOOSER)
-    val bannerRendered = !anyDataEntryDialogOpen &&
-        bannerEligibility.allowed &&
-        com.example.domain.AdUnitIdsConfig.isValidAdUnitId(adsUiState.unitIds.bannerId)
-    val navBottomInset = with(density) {
-        WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).getBottom(this).toDp()
-    }
-    val floatingClearance = com.example.ui.designsystem.LocalFloatingBottomBarClearance.current
-    val bottomClearance = if (bannerRendered) {
-        0.dp
-    } else {
-        maxOf(floatingClearance, navBottomInset)
-    }
+    val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding(
+        extraOverlayHeight = if (canEditSchools) {
+            com.example.ui.designsystem.ScrollClearanceDefaults.FabExtraClearance
+        } else {
+            0.dp
+        }
+    )
+    val fabBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding(
+        breathingGap = spacing.lg
+    )
 
     GlassBackdropCanvas(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -189,7 +185,7 @@ fun SchoolsScreen(
                                 start = spacing.lg,
                                 end = spacing.lg,
                                 top = spacing.md,
-                                bottom = 92.dp + bottomClearance
+                                bottom = scrollBottomPadding
                             ),
                             verticalArrangement = Arrangement.spacedBy(spacing.md)
                         ) {
@@ -233,7 +229,7 @@ fun SchoolsScreen(
                                 start = spacing.lg,
                                 top = spacing.lg,
                                 end = spacing.lg,
-                                bottom = spacing.lg + bottomClearance
+                                bottom = fabBottomPadding
                             )
                             .testTag("add_school_fab")
                     ) {

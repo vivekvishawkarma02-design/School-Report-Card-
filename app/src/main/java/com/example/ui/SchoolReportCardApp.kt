@@ -504,6 +504,9 @@ private fun AuthenticatedSessionHost(
                     deleteAccountError = null
                     showDeleteAccountDialog = false
                 }
+            },
+            isHindi = remember(offlinePrefs, showDeleteAccountDialog) {
+                offlinePrefs.getHindiLabelsEnabled(true)
             }
         )
     }

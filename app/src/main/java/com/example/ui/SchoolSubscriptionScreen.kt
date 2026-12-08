@@ -140,10 +140,7 @@ fun SchoolSubscriptionScreen(
     }
     var pendingConfirmEvaluation by remember { mutableStateOf<PlanSwitchEvaluation?>(null) }
 
-    val navBottomInset = with(density) {
-        WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).getBottom(this).toDp()
-    }
-    val bottomClearance = maxOf(navBottomInset, LocalFloatingBottomBarClearance.current)
+    val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
 
     val isPaidOrTrial = planStatus.state == SchoolPlanState.TRIAL_7D ||
         planStatus.currentPlan != SchoolPlanTier.AARAMBH ||
@@ -284,7 +281,7 @@ fun SchoolSubscriptionScreen(
                         start = spacing.lg,
                         end = spacing.lg,
                         top = spacing.md,
-                        bottom = spacing.md + bottomClearance
+                        bottom = scrollBottomPadding
                     ),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {

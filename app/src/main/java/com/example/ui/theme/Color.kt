@@ -110,21 +110,27 @@ val GlassOrbSecondaryDark = Color(0x338ECBF5)
 val DueWarningTextLight = Color(0xFF9A3412)
 val DueWarningOnSolidLight = Color(0xFFFFFFFF)
 val DueWarningContainerLight = Color(0xFFFFEDD5)
+val DueWarningOnContainerLight = Color(0xFF4E2207)
 
 val DueWarningTextDark = Color(0xFFFDBA74)
 val DueWarningOnSolidDark = Color(0xFF431407)
 val DueWarningContainerDark = Color(0xFF472108)
+val DueWarningOnContainerDark = Color(0xFFFFEDD5)
 
 val NegativeAmountTextLight = Color(0xFFB91C1C)
 val NegativeAmountOnSolidLight = Color(0xFFFFFFFF)
 val NegativeAmountContainerLight = Color(0xFFFEE2E2)
+val NegativeOnContainerLight = Color(0xFF5F0F12)
 
 val NegativeAmountTextDark = Color(0xFFFCA5A5)
 val NegativeAmountOnSolidDark = Color(0xFF450A0A)
 val NegativeAmountContainerDark = Color(0xFF4D1518)
+val NegativeOnContainerDark = Color(0xFFFFE4E6)
 
 val PositiveAmountTextLight = Color(0xFF146C3B)
 val PositiveAmountContainerLight = Color(0xFFDDF5E6)
+val PositiveOnContainerLight = Color(0xFF0B3B21)
 
 val PositiveAmountTextDark = Color(0xFF86EFAC)
 val PositiveAmountContainerDark = Color(0xFF113A24)
+val PositiveOnContainerDark = Color(0xFFDCFCE7)

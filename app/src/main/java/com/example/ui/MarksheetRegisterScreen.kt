@@ -361,10 +361,7 @@ fun MarksheetRegisterScreen(
             val navBottomInset = with(density) {
                 WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).getBottom(this).toDp()
             }
-            val bottomClearance = maxOf(
-                floatingClearance,
-                if (com.example.ui.designsystem.LocalInEdgeToEdgeShell.current) navBottomInset else 0.dp
-            )
+            val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
 
             LazyColumn(
                 modifier = Modifier
@@ -375,7 +372,7 @@ fun MarksheetRegisterScreen(
                     start = spacing.lg,
                     end = spacing.lg,
                     top = spacing.sm,
-                    bottom = spacing.xl + bottomClearance
+                    bottom = scrollBottomPadding
                 ),
                 verticalArrangement = Arrangement.spacedBy(spacing.sm)
             ) {

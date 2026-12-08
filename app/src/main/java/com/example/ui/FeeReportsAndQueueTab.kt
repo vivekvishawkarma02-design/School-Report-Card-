@@ -185,11 +185,17 @@ fun FeeReportsTab(
             .associateBy { it.studentId }
     }
 
+    val reportsBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .testTag("phase9_fee_reports_tab"),
-        contentPadding = PaddingValues(spacing.md),
+        contentPadding = PaddingValues(
+            start = spacing.md,
+            top = spacing.md,
+            end = spacing.md,
+            bottom = reportsBottomPadding
+        ),
         verticalArrangement = Arrangement.spacedBy(spacing.md)
     ) {
         item {
@@ -979,11 +985,17 @@ fun FeeSendQueueAndNoticesTab(
         uiState.schoolNotices.filter { it.schoolId == schoolDocId }
     }
 
+    val queueBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .testTag("phase9_send_queue_and_notices_tab"),
-        contentPadding = PaddingValues(spacing.md),
+        contentPadding = PaddingValues(
+            start = spacing.md,
+            top = spacing.md,
+            end = spacing.md,
+            bottom = queueBottomPadding
+        ),
         verticalArrangement = Arrangement.spacedBy(spacing.md)
     ) {
         item {

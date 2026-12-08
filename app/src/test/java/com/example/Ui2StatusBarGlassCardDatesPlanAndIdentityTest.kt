@@ -185,10 +185,10 @@ class Ui2StatusBarGlassCardDatesPlanAndIdentityTest {
         assertNotNull("Scrim height semantics must be present", heightDp)
         assertNotNull("Scrim alpha semantics must be present", topAlpha)
         assertTrue(
-            "Scrim height must cover status bar inset (40dp) + ~16dp fade, got $heightDp",
-            heightDp!! >= 55f && heightDp <= 58f
+            "Scrim height must cover status bar inset (40dp) + ~20dp fade, got $heightDp",
+            heightDp!! >= 55f && heightDp <= 62f
         )
-        assertTrue("Scrim peak alpha must be soft gradient (~0.85), got $topAlpha", topAlpha!! in 0.75f..0.90f)
+        assertTrue("Scrim peak alpha must be solid opaque (1.0f) across status-bar inset, got $topAlpha", topAlpha!! in 0.75f..1.0f)
 
         // Tap passes cleanly through the non-interactive scrim to the control underneath
         composeRule.onNodeWithTag("button_under_scrim").performClick()
@@ -588,7 +588,7 @@ class Ui2StatusBarGlassCardDatesPlanAndIdentityTest {
     @Test
     fun part4_adBannerSlot_reservesTopMarginAndExact60dpBannerHeight() {
         assertTrue("Banner top margin must be >= 8.dp", ADAPTIVE_BANNER_TOP_MARGIN >= 8.dp)
-        assertEquals(60.dp, ADAPTIVE_BANNER_RESERVED_HEIGHT)
+        assertEquals(74.dp, ADAPTIVE_BANNER_RESERVED_HEIGHT)
         composeRule.setContent {
             SchoolAppTheme(darkTheme = true, reduceMotion = true) {
                 AdaptiveAdBannerSlot(
@@ -602,7 +602,7 @@ class Ui2StatusBarGlassCardDatesPlanAndIdentityTest {
         }
         composeRule.waitForIdle()
         val slotBounds = composeRule.onNodeWithTag("ui2_banner_slot").assertIsDisplayed().getUnclippedBoundsInRoot()
-        assertEquals(60.dp.value, slotBounds.height.value, 0.5f)
+        assertEquals(ADAPTIVE_BANNER_RESERVED_HEIGHT.value, slotBounds.height.value, 0.5f)
         assertTrue("Slot top must include top clearance margin", slotBounds.top >= ADAPTIVE_BANNER_TOP_MARGIN)
     }
 

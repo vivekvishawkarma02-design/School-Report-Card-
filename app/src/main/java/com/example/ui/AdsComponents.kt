@@ -2,7 +2,9 @@ package com.example.ui
 
 import android.content.Intent
 import android.provider.Settings
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -11,13 +13,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemGestures
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
@@ -43,9 +49,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -79,12 +87,41 @@ import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.LoadAdError
 
 /**
- * Fixed reserved height for the adaptive banner container when ads are eligible & online.
- * Reserving fixed space prevents any layout shift when the banner loads asynchronously.
- * When ineligible (offline, paid org, ad-free reward, first 24h, forbidden screen), height collapses to 0.dp.
+ * Shared layout dimensions for the rounded adaptive banner card container.
+ * - Matches app card side margins ([ADAPTIVE_BANNER_HORIZONTAL_MARGIN] = 16.dp) and radius (14.dp).
+ * - Reserves [ADAPTIVE_BANNER_INNER_TOP_MARGIN] = 12.dp inside the container above the AdView so
+ *   Google's "Test Ad" badge never overlaps ad text.
+ * - Keeps fixed height ([ADAPTIVE_BANNER_RESERVED_HEIGHT] = 74.dp = 12.dp top + 56.dp ad + 6.dp bottom)
+ *   while loading to prevent layout shift, and collapses to 0.dp when ineligible, ad-free, offline,
+ *   or when the soft keyboard (IME) is open.
  */
-val ADAPTIVE_BANNER_RESERVED_HEIGHT = 60.dp
+val ADAPTIVE_BANNER_HORIZONTAL_MARGIN = 16.dp
+val ADAPTIVE_BANNER_CORNER_RADIUS = 14.dp
+val ADAPTIVE_BANNER_INNER_HORIZONTAL_PADDING = 8.dp
+val ADAPTIVE_BANNER_INNER_TOP_MARGIN = 12.dp
+val ADAPTIVE_BANNER_INNER_BOTTOM_PADDING = 6.dp
+val ADAPTIVE_BANNER_AD_CONTENT_HEIGHT = 56.dp
+val ADAPTIVE_BANNER_RESERVED_HEIGHT =
+    ADAPTIVE_BANNER_INNER_TOP_MARGIN + ADAPTIVE_BANNER_AD_CONTENT_HEIGHT + ADAPTIVE_BANNER_INNER_BOTTOM_PADDING
 val ADAPTIVE_BANNER_TOP_MARGIN = 8.dp
+val ADAPTIVE_BANNER_BAR_GAP = 10.dp
+
+val AdBannerHorizontalMarginDpKey = SemanticsPropertyKey<Float>("AdBannerHorizontalMarginDp")
+val AdBannerInnerTopMarginDpKey = SemanticsPropertyKey<Float>("AdBannerInnerTopMarginDp")
+val AdBannerCornerRadiusDpKey = SemanticsPropertyKey<Float>("AdBannerCornerRadiusDp")
+val AdBannerBarGapDpKey = SemanticsPropertyKey<Float>("AdBannerBarGapDp")
+
+/**
+ * Pure visibility check shared between [AdaptiveAdBannerSlot] and [WorkspaceShellScaffold] so the
+ * host knows whether the banner band is currently occupying space below the scroll viewport.
+ */
+fun isAdaptiveBannerSlotVisible(
+    eligibility: AdEligibilityResult,
+    bannerUnitId: String,
+    imeVisible: Boolean
+): Boolean = eligibility.allowed &&
+    AdUnitIdsConfig.isValidAdUnitId(bannerUnitId) &&
+    !imeVisible
 
 @Composable
 fun AdaptiveAdBannerSlot(
@@ -95,90 +132,133 @@ fun AdaptiveAdBannerSlot(
     modifier: Modifier = Modifier,
     useTestPlaceholderInRobolectric: Boolean = false
 ) {
-    if (!eligibility.allowed || !AdUnitIdsConfig.isValidAdUnitId(bannerUnitId)) {
+    val density = LocalDensity.current
+    val imeVisible = com.example.ui.designsystem.LocalImeVisibleOverride.current
+        ?: (WindowInsets.ime.getBottom(density) > 0)
+
+    if (!isAdaptiveBannerSlotVisible(eligibility, bannerUnitId, imeVisible)) {
         return
     }
 
     val context = LocalContext.current
-    val density = LocalDensity.current
     val colors = AppTheme.colors
+    val glass = AppTheme.glass
     val floatingClearance = com.example.ui.designsystem.LocalFloatingBottomBarClearance.current
     val inEdgeToEdgeShell = com.example.ui.designsystem.LocalInEdgeToEdgeShell.current
     val navBottomInset = with(density) {
-        WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).getBottom(this).toDp()
+        WindowInsets.navigationBars
+            .only(WindowInsetsSides.Bottom)
+            .union(WindowInsets.systemGestures.only(WindowInsetsSides.Bottom))
+            .getBottom(this)
+            .toDp()
     }
-    val bottomClearance = maxOf(
-        floatingClearance,
-        if (inEdgeToEdgeShell) navBottomInset else 0.dp
-    )
+    val pillTopFromBottom = com.example.ui.designsystem.GlassBottomBarDefaults.BarMaxHeight +
+        com.example.ui.designsystem.GlassBottomBarDefaults.FloatingBottomMargin +
+        navBottomInset
+    val bottomClearance = when {
+        floatingClearance > 0.dp -> maxOf(floatingClearance, pillTopFromBottom) + ADAPTIVE_BANNER_BAR_GAP
+        inEdgeToEdgeShell -> navBottomInset + 8.dp
+        else -> 0.dp
+    }
     val runtimeReady = remember(context, bannerUnitId) {
         AdMobController.isPlayServicesAvailable(context)
     }
 
+    val bannerShape = RoundedCornerShape(ADAPTIVE_BANNER_CORNER_RADIUS)
+    val borderColor = if (glass.glassEnabled) colors.glassSubtleBorder else colors.solidBorder
+    val containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = ADAPTIVE_BANNER_TOP_MARGIN)
-            .then(
-                if (bottomClearance > 0.dp) Modifier.padding(bottom = bottomClearance)
-                else Modifier
+            .padding(
+                start = ADAPTIVE_BANNER_HORIZONTAL_MARGIN,
+                end = ADAPTIVE_BANNER_HORIZONTAL_MARGIN,
+                top = ADAPTIVE_BANNER_TOP_MARGIN,
+                bottom = bottomClearance
             )
             .height(ADAPTIVE_BANNER_RESERVED_HEIGHT)
+            .clip(bannerShape)
+            .clipToBounds()
+            .semantics {
+                this[AdBannerHorizontalMarginDpKey] = ADAPTIVE_BANNER_HORIZONTAL_MARGIN.value
+                this[AdBannerInnerTopMarginDpKey] = ADAPTIVE_BANNER_INNER_TOP_MARGIN.value
+                this[AdBannerCornerRadiusDpKey] = ADAPTIVE_BANNER_CORNER_RADIUS.value
+                this[AdBannerBarGapDpKey] = ADAPTIVE_BANNER_BAR_GAP.value
+            }
             .testTag("${testTagPrefix}_banner_slot"),
-        color = colors.solidSubtleSurface,
+        shape = bannerShape,
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor),
         tonalElevation = 1.dp
     ) {
         BoxWithConstraints(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp),
+                .fillMaxSize()
+                .padding(
+                    start = ADAPTIVE_BANNER_INNER_HORIZONTAL_PADDING,
+                    end = ADAPTIVE_BANNER_INNER_HORIZONTAL_PADDING,
+                    top = ADAPTIVE_BANNER_INNER_TOP_MARGIN,
+                    bottom = ADAPTIVE_BANNER_INNER_BOTTOM_PADDING
+                ),
             contentAlignment = Alignment.Center
         ) {
-            val containerWidthDp = maxWidth.value.toInt().coerceAtLeast(300)
-            if (useTestPlaceholderInRobolectric || !runtimeReady || !canRequestAds) {
-                Spacer(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(ADAPTIVE_BANNER_RESERVED_HEIGHT - 4.dp)
-                        .testTag("${testTagPrefix}_banner_reserved_space")
-                )
-            } else {
-                var loadFailed by remember(bannerUnitId) { mutableStateOf(false) }
-                if (!loadFailed) {
-                    val adView = remember(context, bannerUnitId, containerWidthDp) {
-                        try {
-                            AdView(context).apply {
-                                adUnitId = bannerUnitId
-                                setAdSize(AdMobController.adaptiveBannerSize(context, containerWidthDp))
-                                adListener = object : AdListener() {
-                                    override fun onAdFailedToLoad(error: LoadAdError) {
-                                        loadFailed = true
+            // Compute adaptive banner width from the INSET inner container width (never full screen),
+            // so the creative always fits comfortably inside the rounded card even at 320dp.
+            val containerWidthDp = maxWidth.value.toInt().coerceAtLeast(240)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(ADAPTIVE_BANNER_AD_CONTENT_HEIGHT)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clipToBounds()
+                    .testTag("${testTagPrefix}_banner_ad_host"),
+                contentAlignment = Alignment.Center
+            ) {
+                if (useTestPlaceholderInRobolectric || !runtimeReady || !canRequestAds) {
+                    Spacer(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag("${testTagPrefix}_banner_reserved_space")
+                    )
+                } else {
+                    var loadFailed by remember(bannerUnitId) { mutableStateOf(false) }
+                    if (!loadFailed) {
+                        val adView = remember(context, bannerUnitId, containerWidthDp) {
+                            try {
+                                AdView(context).apply {
+                                    setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                                    adUnitId = bannerUnitId
+                                    setAdSize(AdMobController.adaptiveBannerSize(context, containerWidthDp))
+                                    adListener = object : AdListener() {
+                                        override fun onAdFailedToLoad(error: LoadAdError) {
+                                            loadFailed = true
+                                        }
+                                    }
+                                    loadAd(AdMobRequestFactory.buildZeroPiiAdRequest())
+                                }
+                            } catch (_: Throwable) {
+                                loadFailed = true
+                                null
+                            }
+                        }
+
+                        if (adView != null) {
+                            DisposableEffect(adView) {
+                                onDispose {
+                                    try {
+                                        adView.destroy()
+                                    } catch (_: Throwable) {
                                     }
                                 }
-                                loadAd(AdMobRequestFactory.buildZeroPiiAdRequest())
                             }
-                        } catch (_: Throwable) {
-                            loadFailed = true
-                            null
+                            AndroidView(
+                                factory = { adView },
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .testTag("${testTagPrefix}_banner_adview")
+                            )
                         }
-                    }
-
-                    if (adView != null) {
-                        DisposableEffect(adView) {
-                            onDispose {
-                                try {
-                                    adView.destroy()
-                                } catch (_: Throwable) {
-                                }
-                            }
-                        }
-                        AndroidView(
-                            factory = { adView },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(ADAPTIVE_BANNER_RESERVED_HEIGHT - 4.dp)
-                                .testTag("${testTagPrefix}_banner_adview")
-                        )
                     }
                 }
             }

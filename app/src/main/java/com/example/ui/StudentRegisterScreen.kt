@@ -438,10 +438,11 @@ fun StudentRegisterScreen(
                 }
             )
         } else {
+            val studentListBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(bottom = 84.dp)
+                contentPadding = PaddingValues(bottom = studentListBottomPadding)
             ) {
                 itemsIndexed(filteredStudents, key = { _, it -> it.id }) { idx, student ->
                     val siblings = remember(student.id, student.siblingGroupId, schoolStudents) {

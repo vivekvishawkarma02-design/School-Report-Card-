@@ -175,11 +175,17 @@ fun SettingsScreen(
                 }
             )
 
+            val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(
+                        start = 16.dp,
+                        top = 12.dp,
+                        end = 16.dp,
+                        bottom = scrollBottomPadding
+                    ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 GlassTextField(
@@ -320,8 +326,6 @@ fun SettingsScreen(
                         )
                     }
                 }
-
-                Spacer(modifier = Modifier.height(24.dp))
             }
         }
     }
