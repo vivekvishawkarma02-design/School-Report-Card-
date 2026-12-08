@@ -127,14 +127,21 @@ function main() {
       console.error(`FAIL: ${RULES_PATH} has ${errCount} compile error(s).`);
       process.exit(2);
     }
-    if (strippedAstBytes > LIMIT_BYTES) {
+    const guardHeadroom = LIMIT_BYTES - strippedAstBytes;
+    const firebaseHeadroom = FIREBASE_HARD_LIMIT - strippedAstBytes;
+    if (guardHeadroom < 0) {
       console.error(
         `FAIL: Compiled rules AST (${strippedAstBytes} bytes) exceeds CI guard limit (${LIMIT_BYTES} bytes; Firebase hard limit is ${FIREBASE_HARD_LIMIT} bytes).`
       );
       process.exit(3);
     }
+    if (guardHeadroom < 15000) {
+      console.warn(
+        `WARNING: Compiled rules AST headroom is low (${guardHeadroom} bytes under guard limit ${LIMIT_BYTES}; threshold 15000 bytes, ${firebaseHeadroom} bytes under Firebase hard limit ${FIREBASE_HARD_LIMIT}).`
+      );
+    }
     console.log(
-      `OK: Compiled rules AST (${strippedAstBytes} bytes) is ${LIMIT_BYTES - strippedAstBytes} bytes under guard limit (${LIMIT_BYTES} bytes) and ${FIREBASE_HARD_LIMIT - strippedAstBytes} bytes under Firebase hard limit (${FIREBASE_HARD_LIMIT} bytes).`
+      `OK: Compiled rules AST (${strippedAstBytes} bytes) is ${guardHeadroom} bytes under guard limit (${LIMIT_BYTES} bytes) and ${firebaseHeadroom} bytes under Firebase hard limit (${FIREBASE_HARD_LIMIT} bytes).`
     );
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });

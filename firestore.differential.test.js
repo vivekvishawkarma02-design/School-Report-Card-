@@ -1,0 +1,1205 @@
+/**
+ * TASK RULES-SLIM: Differential Equivalence Suite for firestore.rules.
+ *
+ * Exercises every collection, nested subcollection, collection-group rule, and
+ * cross-document batch across roles (OWNER, ADMIN_ALL, STAFF_S1_EDIT, STAFF_S1_VIEW,
+ * STAFF_S2_EDIT, STAFF_NONE, TEACHER_SCOPED, TEACHER_OTHER, REMOVED, GUARDIAN,
+ * OUTSIDER, ANON, APP_OWNER) and operations (get, list, create, update, delete, batch).
+ *
+ * Modes:
+ *   WRITE_SNAPSHOT=1 FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 node --test firestore.differential.test.js
+ *     -> Captures allow/deny decisions into tests/rules-decisions.snapshot.json
+ *
+ *   FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 node --test firestore.differential.test.js
+ *     -> Asserts 100% identical allow/deny decision table against tests/rules-decisions.snapshot.json
+ */
+
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+const { test, before, after } = require("node:test");
+const { initializeTestEnvironment } = require("@firebase/rules-unit-testing");
+
+const rulesPkgDir = path.dirname(require.resolve("@firebase/rules-unit-testing/package.json"));
+const firebaseCompat = require(require.resolve("firebase/compat/app", { paths: [rulesPkgDir, __dirname] })).default;
+require(require.resolve("firebase/compat/firestore", { paths: [rulesPkgDir, __dirname] }));
+
+const Timestamp = firebaseCompat.firestore.Timestamp;
+
+const PROJECT_ID = process.env.GCP_PROJECT || "demo-no-project";
+const RULES_PATH = process.env.RULES_FILE || path.join(__dirname, "firestore.rules");
+const SNAPSHOT_PATH = path.join(__dirname, "tests", "rules-decisions.snapshot.json");
+const WRITE_SNAPSHOT = process.env.WRITE_SNAPSHOT === "1";
+const [emulatorHost, emulatorPortStr] = (process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8085").split(":");
+const emulatorPort = parseInt(emulatorPortStr, 10);
+
+const ORG_ID = "org_diff_01";
+const ORG_CODE = "diff-school-01";
+const SCHOOL_1 = "sch_diff_1";
+const SCHOOL_2 = "sch_diff_2";
+
+const UID_OWNER = "uid_d_owner";
+const UID_ADMIN = "uid_d_admin";
+const UID_S1_EDIT = "uid_d_s1_edit";
+const UID_S1_VIEW = "uid_d_s1_view";
+const UID_S2_EDIT = "uid_d_s2_edit";
+const UID_NONE = "uid_d_none";
+const UID_TEACHER_SCOPED = "uid_d_tchr_scoped";
+const UID_TEACHER_OTHER = "uid_d_tchr_other";
+const UID_REMOVED = "uid_d_removed";
+const UID_GUARDIAN = "uid_d_guardian";
+const UID_OUTSIDER = "uid_d_outsider";
+const UID_INVITE_JOINER = "uid_d_inv_joiner";
+const UID_GUARDIAN_NEW = "uid_d_guard_new";
+const UID_APP_OWNER = "uid_d_app_owner";
+const UID_SALARY_EDIT = "uid_d_sal_edit";
+const UID_SALARY_VIEW = "uid_d_sal_view";
+
+const ALL_MODULES = [
+  "students", "marks", "coScholastic", "reports", "timetable", "teachers", "settings", "members",
+  "attendance", "fees", "studentRegister", "certificates", "cashBook", "enquiry",
+  "exams", "stock", "transport", "salary", "sessionPromotion", "resultAnalysis",
+  "classDiary", "studentRemarks", "gate",
+];
+
+function perms(valueOrMap = "none", overrides = {}) {
+  const out = {};
+  if (typeof valueOrMap === "string") {
+    for (const k of ALL_MODULES) out[k] = valueOrMap;
+  } else {
+    for (const k of ALL_MODULES) out[k] = "none";
+    Object.assign(out, valueOrMap);
+  }
+  return { ...out, ...overrides };
+}
+
+function pastTs(msAgo = 10000) {
+  return Timestamp.fromMillis(Date.now() - msAgo);
+}
+
+function futureTs(msAhead = 3600000) {
+  return Timestamp.fromMillis(Date.now() + msAhead);
+}
+
+function memberDoc(uid, role, permissions, { allSchools = false, schools = [SCHOOL_1], status = "active", assignedClassSubjects = [] } = {}) {
+  const ts = pastTs(20000);
+  return {
+    uid,
+    name: `User ${uid}`,
+    email: `${uid}@diff.test`,
+    mobile: "9000000000",
+    role,
+    status,
+    allSchools,
+    schools: allSchools ? [] : schools,
+    permissions,
+    teacherProfileCompleted: true,
+    teacherPhotoBase64: "",
+    requestedSubjects: [],
+    requestedClasses: [],
+    assignedClassSubjects,
+    lastActiveAt: ts,
+    createdAt: ts,
+    updatedAt: ts,
+  };
+}
+
+let testEnv;
+const recorded = {};
+
+async function probe(caseId, fn) {
+  let decision;
+  try {
+    await fn();
+    decision = "ALLOW";
+  } catch (err) {
+    decision = "DENY";
+  }
+  recorded[caseId] = decision;
+  return decision;
+}
+
+function makeContexts() {
+  return {
+    OWNER: testEnv.authenticatedContext(UID_OWNER, { email: "owner@diff.test", email_verified: true }).firestore(),
+    ADMIN: testEnv.authenticatedContext(UID_ADMIN, { email: "admin@diff.test", email_verified: true }).firestore(),
+    S1_EDIT: testEnv.authenticatedContext(UID_S1_EDIT, { email: "s1e@diff.test", email_verified: true }).firestore(),
+    S1_VIEW: testEnv.authenticatedContext(UID_S1_VIEW, { email: "s1v@diff.test", email_verified: true }).firestore(),
+    S2_EDIT: testEnv.authenticatedContext(UID_S2_EDIT, { email: "s2e@diff.test", email_verified: true }).firestore(),
+    NONE: testEnv.authenticatedContext(UID_NONE, { email: "none@diff.test", email_verified: true }).firestore(),
+    TCHR_S: testEnv.authenticatedContext(UID_TEACHER_SCOPED, { email: "ts@diff.test", email_verified: true }).firestore(),
+    TCHR_O: testEnv.authenticatedContext(UID_TEACHER_OTHER, { email: "to@diff.test", email_verified: true }).firestore(),
+    REMOVED: testEnv.authenticatedContext(UID_REMOVED, { email: "rem@diff.test", email_verified: true }).firestore(),
+    GUARDIAN: testEnv.authenticatedContext(UID_GUARDIAN, { email: "g@diff.test", email_verified: true }).firestore(),
+    OUTSIDER: testEnv.authenticatedContext(UID_OUTSIDER, { email: "out@diff.test", email_verified: true }).firestore(),
+    INV_JOINER: testEnv.authenticatedContext(UID_INVITE_JOINER, { email: "invj@diff.test", email_verified: true }).firestore(),
+    GUARDIAN_NEW: testEnv.authenticatedContext(UID_GUARDIAN_NEW, { email: "gn@diff.test", email_verified: true }).firestore(),
+    SAL_EDIT: testEnv.authenticatedContext(UID_SALARY_EDIT, { email: "se@diff.test", email_verified: true }).firestore(),
+    SAL_VIEW: testEnv.authenticatedContext(UID_SALARY_VIEW, { email: "sv@diff.test", email_verified: true }).firestore(),
+    APP_OWNER: testEnv.authenticatedContext(UID_APP_OWNER, { email: "vivekvishawkarma02@gmail.com", email_verified: true }).firestore(),
+    ANON: testEnv.unauthenticatedContext().firestore(),
+  };
+}
+
+async function seedWorld() {
+  await testEnv.clearFirestore();
+  const ts = pastTs(30000);
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayEpoch = Math.floor(Date.now() / 86400000);
+
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    const orgRef = db.doc(`organisations/${ORG_ID}`);
+
+    await db.doc(`orgCodes/${ORG_CODE}`).set({
+      orgId: ORG_ID,
+      name: "Diff School",
+      ownerUid: UID_OWNER,
+      createdAt: ts,
+    });
+    await orgRef.set({
+      name: "Diff School",
+      code: ORG_CODE,
+      ownerUid: UID_OWNER,
+      contactMobile: "9000000001",
+      contactEmail: "owner@diff.test",
+      settings: {
+        currentSession: "2026-2027",
+        sessionsCsv: "2026-2027",
+        passPercent: 33,
+        showPhotoAndAdmOnAnnual: false,
+        showClassRank: true,
+        lastBackupEpochMs: 0,
+      },
+      createdAt: ts,
+      updatedAt: ts,
+    });
+
+    await orgRef.collection("members").doc(UID_OWNER).set(memberDoc(UID_OWNER, "OWNER", perms("edit", { resultAnalysis: "view" }), { allSchools: true }));
+    await orgRef.collection("members").doc(UID_ADMIN).set(memberDoc(UID_ADMIN, "ADMIN", perms("edit", { salary: "none", resultAnalysis: "view" }), { allSchools: true }));
+    await orgRef.collection("members").doc(UID_S1_EDIT).set(memberDoc(UID_S1_EDIT, "OFFICE_OPERATOR", perms("edit", { salary: "none" }), { schools: [SCHOOL_1] }));
+    await orgRef.collection("members").doc(UID_S1_VIEW).set(memberDoc(UID_S1_VIEW, "OFFICE_OPERATOR", perms("view", { salary: "none" }), { schools: [SCHOOL_1] }));
+    await orgRef.collection("members").doc(UID_S2_EDIT).set(memberDoc(UID_S2_EDIT, "OFFICE_OPERATOR", perms("edit", { salary: "none" }), { schools: [SCHOOL_2] }));
+    await orgRef.collection("members").doc(UID_NONE).set(memberDoc(UID_NONE, "OFFICE_OPERATOR", perms("none"), { schools: [SCHOOL_1] }));
+    await orgRef.collection("members").doc(UID_TEACHER_SCOPED).set(memberDoc(
+      UID_TEACHER_SCOPED,
+      "TEACHER",
+      perms({ marks: "edit", coScholastic: "edit", attendance: "view", classDiary: "edit", studentRemarks: "edit", resultAnalysis: "view" }),
+      { schools: [SCHOOL_1], assignedClassSubjects: [`${SCHOOL_1}|5|Maths`] }
+    ));
+    await orgRef.collection("members").doc(UID_TEACHER_OTHER).set(memberDoc(
+      UID_TEACHER_OTHER,
+      "TEACHER",
+      perms({ marks: "edit", coScholastic: "edit", attendance: "view", classDiary: "view", studentRemarks: "view", resultAnalysis: "view" }),
+      { schools: [SCHOOL_1] }
+    ));
+    await orgRef.collection("members").doc(UID_REMOVED).set(memberDoc(UID_REMOVED, "OWNER", perms("edit"), { allSchools: true, status: "removed" }));
+    await orgRef.collection("members").doc(UID_SALARY_EDIT).set(memberDoc(UID_SALARY_EDIT, "OFFICE_OPERATOR", perms({ salary: "edit" }), { schools: [SCHOOL_1] }));
+    await orgRef.collection("members").doc(UID_SALARY_VIEW).set(memberDoc(UID_SALARY_VIEW, "OFFICE_OPERATOR", perms({ salary: "view" }), { schools: [SCHOOL_1] }));
+
+    await orgRef.collection("teacherScopes").doc(UID_TEACHER_SCOPED).set({
+      uid: UID_TEACHER_SCOPED,
+      teacherId: "tchr_scoped",
+      teacherName: "Scoped Teacher",
+      assignedClassSectionSubjects: [`${SCHOOL_1}|5|A|Maths`],
+      classTeacherSections: [`${SCHOOL_1}|5|A`],
+      updatedByUid: UID_OWNER,
+      updatedAt: ts,
+    });
+    await orgRef.collection("teacherScopes").doc(UID_TEACHER_OTHER).set({
+      uid: UID_TEACHER_OTHER,
+      teacherId: "tchr_other",
+      teacherName: "Other Teacher",
+      assignedClassSectionSubjects: [`${SCHOOL_1}|6|B|Hindi`],
+      classTeacherSections: [`${SCHOOL_1}|6|B`],
+      updatedByUid: UID_OWNER,
+      updatedAt: ts,
+    });
+
+    await orgRef.collection("schools").doc(SCHOOL_1).set({
+      schoolKey: SCHOOL_1,
+      name: "Main Campus",
+      address: "Road 1",
+      mobile: "90000",
+      email: "s1@diff.test",
+      logoBase64: "",
+      active: true,
+      classGroups: [],
+      classes: [],
+      openExamsForTeachers: ["UT1", "HALF_YEARLY"],
+      createdAt: ts,
+      updatedAt: ts,
+    });
+    await orgRef.collection("schools").doc(SCHOOL_2).set({
+      schoolKey: SCHOOL_2,
+      name: "Second Campus",
+      address: "Road 2",
+      mobile: "90001",
+      email: "s2@diff.test",
+      logoBase64: "",
+      active: true,
+      classGroups: [],
+      classes: [],
+      createdAt: ts,
+      updatedAt: ts,
+    });
+
+    // Seed school subcollections
+    const s1Ref = orgRef.collection("schools").doc(SCHOOL_1);
+    await s1Ref.collection("students").doc("stu_1").set({
+      schoolId: SCHOOL_1, classId: "c5", session: "2026-2027", admNo: "A1", name: "Aarav",
+      fatherName: "F", motherName: "M", dob: "2015-01-01", mobile: "9000000000", address: "Addr",
+      photoBase64: "", className: "5", section: "A", rollNo: 1, sample: false, createdAt: ts, updatedAt: ts,
+    });
+    await s1Ref.collection("students").doc("stu_del").set({
+      schoolId: SCHOOL_1, classId: "c5", session: "2026-2027", admNo: "A2", name: "Del",
+      fatherName: "F", motherName: "M", dob: "2015-01-01", mobile: "9000000000", address: "Addr",
+      photoBase64: "", className: "5", section: "A", rollNo: 2, sample: false, createdAt: ts, updatedAt: ts,
+    });
+    await s1Ref.collection("marks").doc("mrk_1").set({
+      studentId: "stu_1", schoolId: SCHOOL_1, className: "5", subjectName: "Maths", componentKey: "T1_UT",
+      rawValue: "18", updatedByUid: UID_OWNER, createdAt: ts, updatedAt: ts,
+    });
+    await s1Ref.collection("marks").doc("mrk_sci").set({
+      studentId: "stu_1", schoolId: SCHOOL_1, className: "5", subjectName: "Science", componentKey: "T1_UT",
+      rawValue: "16", updatedByUid: UID_OWNER, createdAt: ts, updatedAt: ts,
+    });
+    await s1Ref.collection("markEditLogs").doc("mlog_1").set({
+      markDocId: "mrk_1", studentId: "stu_1", studentName: "Aarav", schoolId: SCHOOL_1,
+      className: "5", subjectName: "Maths", componentKey: "T1_UT", oldValue: "17", newValue: "18",
+      editorUid: UID_OWNER, editorName: "Owner", clientEditedAtMs: 1000, createdAt: ts,
+    });
+    await s1Ref.collection("coScholastic").doc("co_1").set({
+      studentId: "stu_1", schoolId: SCHOOL_1, termNo: 1, areaCode: "ART", grade: "A",
+      updatedByUid: UID_OWNER, createdAt: ts, updatedAt: ts,
+    });
+    await s1Ref.collection("termInfo").doc("ti_1").set({
+      studentId: "stu_1", schoolId: SCHOOL_1, termNo: 1, daysPresent: 80, workingDays: 90,
+      remarks: "Good", promotedTo: "", reportDate: "2026-10-01", updatedByUid: UID_OWNER, createdAt: ts, updatedAt: ts,
+    });
+
+    // Org-level core docs
+    await db.doc(`users/${UID_OWNER}`).set({ uid: UID_OWNER, name: "Owner", email: "owner@diff.test", memberships: [], pendingRequests: [], createdAt: ts, updatedAt: ts });
+    await db.doc(`users/${UID_S1_EDIT}`).set({ uid: UID_S1_EDIT, name: "S1E", email: "s1e@diff.test", memberships: [], pendingRequests: [], createdAt: ts, updatedAt: ts });
+    await orgRef.collection("members").doc("mem_upd_1").set(memberDoc("mem_upd_1", "TEACHER", perms("none"), { schools: [SCHOOL_1] }));
+    await orgRef.collection("members").doc("mem_del_1").set(memberDoc("mem_del_1", "TEACHER", perms("none"), { schools: [SCHOOL_1] }));
+    await orgRef.collection("joinRequests").doc("req_1").set({
+      uid: "req_1", name: "Req", email: "r@diff.test", message: "Hi", requestedRole: "TEACHER", status: "pending", createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("inviteCodes").doc("INV001").set({
+      code: "INV001", orgId: ORG_ID, orgName: "Diff School", presetRole: "TEACHER", allSchools: false,
+      schools: [SCHOOL_1], permissions: perms("none"), createdByUid: UID_OWNER, expiresAt: futureTs(), usedByUid: "", createdAt: ts,
+    });
+    await orgRef.collection("savedRoles").doc("role_1").set({
+      name: "Clerk", permissions: perms("view"), createdByUid: UID_OWNER, updatedByUid: UID_OWNER, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("auditLog").doc("aud_1").set({
+      actorUid: UID_OWNER, actorName: "Owner", action: "INIT", targetType: "student", targetId: "stu_1", summary: "Init", createdAt: ts,
+    });
+    await orgRef.collection("deletedUsers").doc("del_u1").set({ uid: "del_u1", deletedAt: ts });
+
+    // Teachers & timetable & attendance
+    await orgRef.collection("teachers").doc("tchr_scoped").set({
+      name: "Scoped", mobile: "900", email: "ts@diff.test", photoBase64: "", subjects: ["Maths"], schoolIds: [SCHOOL_1],
+      maxPeriodsPerDay: 6, maxConsecutivePeriods: 3, weeklyOffDays: ["SUN"], active: true, linkedMemberUid: UID_TEACHER_SCOPED, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("teachers").doc(`tchr_member_${UID_TEACHER_OTHER}`).set({
+      name: "Other", mobile: "901", email: "to@diff.test", photoBase64: "", subjects: ["Hindi"], schoolIds: [SCHOOL_1],
+      maxPeriodsPerDay: 6, maxConsecutivePeriods: 3, weeklyOffDays: ["SUN"], active: true, linkedMemberUid: UID_TEACHER_OTHER, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("periodStructures").doc(SCHOOL_1).set({
+      schoolId: SCHOOL_1, workingDays: ["MON"], slotsByDay: { MON: [] }, updatedByUid: UID_OWNER, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("classAssignments").doc("ca_1").set({
+      schoolId: SCHOOL_1, className: "5", section: "A", classTeacherId: "tchr_scoped", subjectAssignments: [], updatedByUid: UID_OWNER, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("subjectRules").doc("sr_1").set({
+      schoolId: SCHOOL_1, subjectName: "Maths", preferredTimeOfDay: "MORNING", allowDoublePeriod: false, maxOncePerDay: true, updatedByUid: UID_OWNER, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("timetableCells").doc("tt_1").set({
+      schoolId: SCHOOL_1, session: "2026-2027", className: "5", section: "A", day: "MON", slotId: "p1",
+      subjectName: "Maths", teacherId: "tchr_scoped", teacherName: "Scoped", locked: false,
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("timetableLayouts").doc(SCHOOL_1).set({
+      schoolId: SCHOOL_1, workingDays: ["MON"], slotsByDay: { MON: [] }, updatedByUid: UID_OWNER, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("teacherLeaves").doc("lv_1").set({
+      teacherId: "tchr_scoped", teacherName: "Scoped", startDate: todayIso, endDate: todayIso, reasonType: "SICK", reasonNote: "Fever",
+      halfDay: false, halfDaySlotIds: [], status: "PENDING", requestedByUid: UID_TEACHER_SCOPED, requestedByName: "Scoped",
+      approvedByUid: "", approvedByName: "", approvedAtMs: 0, updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("substitutions").doc("sub_1").set({
+      date: todayIso, day: "MON", schoolId: SCHOOL_1, session: "2026-2027", className: "5", section: "A", slotId: "p1", slotLabel: "P1",
+      startMinutes: 480, endMinutes: 520, subjectName: "Maths", absentTeacherId: "tchr_scoped", absentTeacherName: "S", leaveId: "",
+      substituteTeacherId: "tchr_other", substituteTeacherName: "O", overrideUsed: false, overrideReason: "",
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("timetableUndoSnapshots").doc("undo_1").set({
+      schoolId: SCHOOL_1, session: "2026-2027", scopeLabel: "All", classNameFilter: "", sectionFilter: "", seedUsed: 1,
+      previousCells: [], affectedCellIds: [], createdByUid: UID_OWNER, createdByName: "Owner", createdAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("teacherAttendance").doc("ta_1").set({
+      date: todayIso, schoolId: SCHOOL_1, teacherId: "tchr_scoped", teacherName: "S", status: "PRESENT", note: "", linkedLeaveId: "",
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("schoolCalendars").doc("cal_1").set({
+      schoolId: SCHOOL_1, session: "2026-2027", workingDays: ["MON"], holidays: [], halfWorkingDays: [], workingDayExceptions: [],
+      term1StartDate: "2026-04-01", term1EndDate: "2026-09-30", term2StartDate: "2026-10-01", term2EndDate: "2027-03-31",
+      updatedByUid: UID_OWNER, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("studentAttendance").doc("sa_1").set({
+      schoolId: SCHOOL_1, session: "2026-2027", className: "5", section: "A", date: todayIso, dateEpochDay: todayEpoch,
+      entries: { stu_1: "P" }, presentCount: 1, absentCount: 0, leaveCount: 0, lateCount: 0, halfDayCount: 0, totalStudents: 1,
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("studentAttendanceEditLogs").doc("sal_1").set({
+      attendanceDocId: "sa_1", schoolId: SCHOOL_1, session: "2026-2027", className: "5", section: "A", date: todayIso,
+      editorUid: UID_OWNER, editorName: "Owner", summary: "Marked", changes: [{ id: "stu_1" }], clientEditedAtMs: 1000, createdAt: ts,
+    });
+
+    // Fees, certificates, cashbook, enquiry, exams, stock, transport
+    await orgRef.collection("feeStructures").doc("fs_1").set({
+      schoolId: SCHOOL_1, session: "2026-2027", monthOrder: ["APR"], chargedTuitionMonths: ["APR"], chargedTransportMonths: ["APR"],
+      tuitionByClassAndMonth: {}, examFees: [], optionalCatalogue: [], frozenPastCellAmountsByClass: {},
+      maxConcessionPercentWithoutAdminApproval: 20, messageTemplates: {},
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("studentFeeOverrides").doc("fo_1").set({
+      schoolId: SCHOOL_1, session: "2026-2027", studentId: "stu_1", studentName: "Aarav", cellOverrides: {}, remark: "Disc",
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("feeReceipts").doc("rcpt_1").set({
+      schoolId: SCHOOL_1, session: "2026-2027", receiptNumber: "R001", deviceNodeCode: "D1", sequenceNo: 1, receiptDateIso: todayIso,
+      studentId: "stu_1", studentName: "Aarav", studentAdmNo: "A1", fatherName: "F", className: "5", section: "A", rollNo: 1,
+      lineItems: [{ id: "l1" }], totalBeforeConcession: 1000, concessionMode: "NONE", concessionScope: "WHOLE_RECEIPT",
+      concessionTargetLineId: "", concessionInputValue: 0, concessionAmount: 0, concessionRemark: "",
+      concessionGivenByUid: "", concessionGivenByName: "", concessionApprovedByAdminUid: "", concessionApprovedByAdminName: "",
+      netPayableAmount: 1000, amountPaid: 1000, balanceDueOnReceipt: 0, paymentMode: "CASH", paymentNote: "",
+      status: "ISSUED", receivedByUid: UID_OWNER, receivedByName: "Owner", issuedAtMs: 1000,
+      cancelledAtMs: 0, cancelledByUid: "", cancelledByName: "", cancelReason: "", createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("feeMessageSentLogs").doc("fms_1").set({
+      schoolId: SCHOOL_1, session: "2026-2027", studentId: "stu_1", studentName: "Aarav", className: "5", section: "A",
+      guardianName: "F", normalizedMobile: "9000", messageType: "FEE_DUE_REMINDER", contextKey: "APR",
+      messageText: "Pay due", channel: "WHATSAPP", sentByUid: UID_OWNER, sentByName: "Owner", sentAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("schoolNotices").doc("not_1").set({
+      schoolId: SCHOOL_1, title: "Holiday", bodyText: "Closed", noticeDateIso: todayIso,
+      createdByUid: UID_OWNER, createdByName: "Owner", createdAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("schoolCertificates").doc("cert_tc").set({
+      schoolId: SCHOOL_1, session: "2026-2027", certificateType: "TC", certificateNumber: "TC01", deviceNodeCode: "D1", sequenceNo: 1,
+      issueDateIso: todayIso, studentId: "stu_1", studentName: "Aarav", studentAdmNo: "A1", fatherName: "F", motherName: "M", dob: "2015-01-01",
+      className: "5", section: "A", rollNo: 1, admissionDate: "2024-04-01", address: "Addr",
+      reasonForLeaving: "Transfer", lastAttendanceDateIso: todayIso, conduct: "Good", promotionStatus: "Promoted", feeDuesStatus: "Cleared", remarks: "",
+      status: "ISSUED", issuedByUid: UID_OWNER, issuedByName: "Owner", issuedAtMs: 1000,
+      cancelledAtMs: 0, cancelledByUid: "", cancelledByName: "", cancelReason: "", reissuedFromCertId: "", reissuedFromCertNumber: "",
+      createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("schoolCertificates").doc("cert_bon").set({
+      schoolId: SCHOOL_1, session: "2026-2027", certificateType: "BONAFIDE", certificateNumber: "BN01", deviceNodeCode: "D1", sequenceNo: 1,
+      issueDateIso: todayIso, studentId: "stu_1", studentName: "Aarav", studentAdmNo: "A1", fatherName: "F", motherName: "M", dob: "2015-01-01",
+      className: "5", section: "A", rollNo: 1, admissionDate: "2024-04-01", address: "Addr",
+      reasonForLeaving: "", lastAttendanceDateIso: todayIso, conduct: "Good", promotionStatus: "", feeDuesStatus: "", remarks: "",
+      status: "ISSUED", issuedByUid: UID_OWNER, issuedByName: "Owner", issuedAtMs: 1000,
+      cancelledAtMs: 0, cancelledByUid: "", cancelledByName: "", cancelReason: "", reissuedFromCertId: "", reissuedFromCertNumber: "",
+      createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("cashBookSettings").doc(`cbset_${SCHOOL_1}`).set({
+      schoolId: SCHOOL_1, expenseCategories: ["Stationery"], otherIncomeCategories: ["Misc"],
+      expenseApprovalLimitRs: 5000, defaultOpeningBalanceRs: 0,
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("cashBookEntries").doc("cb_gen").set({
+      schoolId: SCHOOL_1, dateIso: todayIso, entryType: "EXPENSE", category: "Stationery", amount: 500, paymentMode: "CASH",
+      note: "Pens", billPhotoBase64: "", status: "ACTIVE", approvedByAdminUid: "", approvedByAdminName: "", approvalNote: "",
+      createdByUid: UID_OWNER, createdByName: "Owner", createdAtMs: 1000, updatedByUid: UID_OWNER, updatedByName: "Owner",
+      lastEditReason: "", clientEditedAtMs: 1000, cancelledAtMs: 0, cancelledByUid: "", cancelledByName: "", cancelReason: "",
+      createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("cashBookEntries").doc("cb_trp").set({
+      schoolId: SCHOOL_1, dateIso: todayIso, entryType: "EXPENSE", category: "Fuel", amount: 500, paymentMode: "CASH",
+      note: "Diesel", billPhotoBase64: "", status: "ACTIVE", approvedByAdminUid: "", approvedByAdminName: "", approvalNote: "",
+      sourceModule: "TRANSPORT", transportRouteId: "rt_1", vehicleNumber: "UP32", transportCategory: "FUEL",
+      createdByUid: UID_OWNER, createdByName: "Owner", createdAtMs: 1000, updatedByUid: UID_OWNER, updatedByName: "Owner",
+      lastEditReason: "", clientEditedAtMs: 1000, cancelledAtMs: 0, cancelledByUid: "", cancelledByName: "", cancelReason: "",
+      createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("cashBookDayClosings").doc("cbd_1").set({
+      schoolId: SCHOOL_1, dateIso: todayIso, openingCashBalance: 1000, cashInTotal: 500, cashOutTotal: 200,
+      expectedClosingCash: 1300, countedCash: 1300, cashDifference: 0, nonCashInTotal: 0, nonCashOutTotal: 0, note: "",
+      closedByUid: UID_OWNER, closedByName: "Owner", closedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("cashBookAuditLogs").doc("cbal_trp").set({
+      schoolId: SCHOOL_1, action: "CREATE", targetId: "cb_trp", dateIso: todayIso, amount: 500, reason: "", summary: "Fuel",
+      actorUid: UID_OWNER, actorName: "Owner", sourceModule: "TRANSPORT", clientCreatedAtMs: 1000, createdAt: ts,
+    });
+    await orgRef.collection("enquirySettings").doc("enqs_1").set({
+      schoolId: SCHOOL_1, sources: ["Walk-in"], whatsappTemplate: "Hello {name}",
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("admissionEnquiries").doc("enq_1").set({
+      schoolId: SCHOOL_1, session: "2026-2027", childName: "Riya", classWanted: "1", guardianName: "Raj", mobile: "900",
+      source: "Walk-in", notes: "", enquiryDateIso: todayIso, nextFollowUpDateIso: todayIso, status: "NEW", lostReason: "",
+      convertedStudentDocId: "", convertedStudentAdmNo: "", convertedAtMs: 0,
+      createdByUid: UID_OWNER, createdByName: "Owner", createdAtMs: 1000,
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("examSchedules").doc("ex_1").set({
+      schoolId: SCHOOL_1, session: "2026-2027", examType: "UT_I", title: "UT 1", entries: [],
+      withholdAdmitCardAboveDuesRs: 0, admitCardOverrideStudentIds: [], admitCardInstructions: "",
+      createdByUid: UID_OWNER, updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, updatedAt: ts,
+    });
+    await orgRef.collection("examInvigilatorDuties").doc("duty_1").set({
+      schoolId: SCHOOL_1, session: "2026-2027", examId: "ex_1", examTitle: "UT 1", dateIso: todayIso,
+      startTime: "09:00", endTime: "11:00", roomId: "rm_1", roomName: "R1", teacherId: "tchr_scoped",
+      teacherUid: UID_TEACHER_SCOPED, teacherName: "Scoped", assignedManually: true,
+      updatedByUid: UID_OWNER, clientEditedAtMs: 1000, updatedAt: ts,
+    });
+    await orgRef.collection("transportRoutes").doc("rt_1").set({
+      schoolId: SCHOOL_1, routeName: "North", vehicleNumber: "UP32", vehicleType: "BUS", seatCapacity: 40,
+      driverName: "Ram", driverPhone: "900", monthlyFeeRs: 1000, stops: [], active: true,
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, updatedAt: ts,
+    });
+    await orgRef.collection("transportSettings").doc("tset_1").set({
+      schoolId: SCHOOL_1, expenseCategories: ["Fuel"], updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, updatedAt: ts,
+    });
+    await orgRef.collection("examRooms").doc("rm_1").set({
+      schoolId: SCHOOL_1, roomName: "Room 1", capacity: 30, active: true, updatedByUid: UID_OWNER, clientEditedAtMs: 1000, updatedAt: ts,
+    });
+    await orgRef.collection("examSeatings").doc("seat_1").set({
+      schoolId: SCHOOL_1, session: "2026-2027", examId: "ex_1", allocationMode: "BY_ROLL_NUMBER",
+      includedClasses: ["5"], roomIds: ["rm_1"], allocations: [], unallocatedStudentIds: [],
+      updatedByUid: UID_OWNER, clientEditedAtMs: 1000, updatedAt: ts,
+    });
+    await orgRef.collection("transportVehicleDocuments").doc("tvd_1").set({
+      schoolId: SCHOOL_1, routeId: "rt_1", vehicleNumber: "UP32", docType: "INSURANCE", documentNumber: "INS1",
+      expiryDateIso: todayIso, photoBase64: "", note: "", updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, updatedAt: ts,
+    });
+    await orgRef.collection("feeAuditLogs").doc("fal_1").set({
+      schoolId: SCHOOL_1, session: "2026-2027", action: "ISSUE", targetId: "rcpt_1", studentId: "stu_1", studentName: "Aarav",
+      summary: "Issued", actorUid: UID_OWNER, actorName: "Owner", clientCreatedAtMs: 1000, createdAt: ts,
+    });
+    await orgRef.collection("stockTransactions").doc("stk_1").set({
+      schoolId: SCHOOL_1, session: "2026-2027", itemId: "itm_1", itemName: "Tie", txType: "STOCK_IN", dateIso: todayIso,
+      quantityDelta: 10, unitCostRs: 50, totalCostRs: 500, supplier: "ABC", reason: "",
+      createdByUid: UID_OWNER, createdByName: "Owner", createdAtMs: 1000, createdAt: ts,
+    });
+
+    // Salary
+    await orgRef.collection("salaryRuleConfigs").doc("salcfg_1").set({
+      schoolId: SCHOOL_1, perDayBasis: "FIXED_30_DAYS", freeLeavesPerMonth: 1, halfDayAbsenceWeight: 0.5,
+      halfDayConsumesFreeLeave: true, lateDaysPerHalfDayPenalty: 3, fixedPerAbsentDayDeductionRs: 0,
+      defaultAllowances: [], defaultDeductions: [], allowTeachersToViewOwnSlips: false,
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, updatedAt: ts,
+    });
+    await orgRef.collection("staffSalaryProfiles").doc("salprof_1").set({
+      staffId: "tchr_scoped", staffName: "Scoped", designation: "Teacher", isTeachingStaff: true,
+      linkedMemberUid: UID_TEACHER_SCOPED, joiningDateIso: "2024-04-01", allSchools: false, schoolIds: [SCHOOL_1], primarySchoolId: SCHOOL_1,
+      basicMonthlySalaryRs: 20000, allowances: [], fixedDeductions: [], active: true,
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, updatedAt: ts,
+    });
+    await orgRef.collection("salaryMonthlyRecords").doc("salrec_1").set({
+      schoolId: SCHOOL_1, yearMonth: "2026-12", staffId: "tchr_scoped", staffName: "Scoped", designation: "Teacher",
+      staffUid: UID_TEACHER_SCOPED, joiningDateIso: "2024-04-01",
+      workingDaysInMonth: 26, presentDays: 25, absentDays: 1, onLeaveDays: 0, halfDays: 0, lateDays: 0,
+      freeLeavesApplied: 1, unpaidAbsenceDays: 0, perDayRateRs: 667,
+      basicSalaryRs: 20000, allowances: [], totalAllowancesRs: 0, grossEarningsRs: 20000,
+      attendanceDeductionRs: 0, fixedDeductions: [], totalFixedDeductionsRs: 0,
+      advanceDeductionRs: 0, linkedAdvanceIds: [], manualAdjustmentRs: 0, adjustmentRemark: "",
+      netPayableRs: 20000, status: "PENDING", paidDateIso: "", paymentMode: "CASH", paymentReference: "",
+      teacherSelfViewEnabled: true, lastLockOverrideReason: "",
+      updatedByUid: UID_OWNER, clientEditedAtMs: 1000, updatedAt: ts,
+    });
+    await orgRef.collection("staffSalaryAdvances").doc("saladv_1").set({
+      schoolId: SCHOOL_1, staffId: "tchr_scoped", staffName: "Scoped", staffUid: UID_TEACHER_SCOPED, advanceDateIso: todayIso,
+      principalAmountRs: 5000, monthlyInstalmentRs: 1000, repaidAmountRs: 0, repayments: [], paymentMode: "CASH", note: "",
+      status: "ACTIVE", createdByUid: UID_OWNER, createdByName: "Owner", updatedByUid: UID_OWNER, clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("salaryMonthLocks").doc(`sallock_${SCHOOL_1}_2026-11`).set({
+      schoolId: SCHOOL_1, yearMonth: "2026-11", locked: true, lockedByUid: UID_OWNER, lockedByName: "Owner", lockedAtMs: 1000,
+      note: "", updatedByUid: UID_OWNER, clientEditedAtMs: 1000, updatedAt: ts,
+    });
+    await orgRef.collection("salaryAuditLogs").doc("salaud_1").set({
+      schoolId: SCHOOL_1, yearMonth: "2026-12", staffId: "tchr_scoped", staffName: "Scoped", action: "CALC",
+      reason: "", summary: "Calculated", amountRs: 20000, actorUid: UID_OWNER, actorName: "Owner", clientCreatedAtMs: 1000, createdAt: ts,
+    });
+
+    // Session & promotion, bulk import, backup
+    await orgRef.collection("schoolClassOrders").doc(SCHOOL_1).set({
+      schoolId: SCHOOL_1, orderedClassNames: ["5"], updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, updatedAt: ts,
+    });
+    await orgRef.collection("sessionTransitions").doc("tr_1").set({
+      schoolId: SCHOOL_1, fromSession: "2025-2026", toSession: "2026-2027", startDateIso: "2026-04-01", endDateIso: "2027-03-31",
+      status: "COMPLETED", copyOptions: {}, totalStudentsEvaluated: 1, promotedCount: 1, gracePromotedCount: 0, detainedCount: 0,
+      leftCount: 0, passedOutCount: 0, totalDuesCarriedForwardRs: 0, totalBatches: 1, completedBatches: 1,
+      createdStudentDocIds: [], createdFeeOverrideDocIds: [], createdPromotionRecordIds: [],
+      createdFeeStructureDocId: "", createdCalendarDocId: "", previousCurrentSession: "2025-2026", previousSessionsCsv: "2025-2026",
+      appliedByUid: UID_OWNER, appliedByName: "Owner", appliedAtMs: 1000, undoExpiresAtMs: 2000,
+      undoneByUid: "", undoneByName: "", undoneAtMs: 0, updatedAt: ts,
+    });
+    await orgRef.collection("promotionRecords").doc("pr_1").set({
+      schoolId: SCHOOL_1, transitionId: "tr_1", fromSession: "2025-2026", toSession: "2026-2027",
+      oldStudentDocId: "stu_1", newStudentDocId: "stu_1", admNo: "A1", studentName: "Aarav", fatherName: "F", mobile: "900",
+      fromClassName: "4", fromSection: "A", fromRollNo: 1, toClassName: "5", toSection: "A", toRollNo: 1,
+      annualPercent: 85, annualResultStatus: "PASS", decision: "PROMOTED", isAlumni: false,
+      graceRemark: "", graceApprovedByUid: "", graceApprovedByName: "", carriedForwardDueRs: 0,
+      confirmedByUid: UID_OWNER, confirmedByName: "Owner", confirmedAtMs: 1000, updatedAt: ts,
+    });
+    await orgRef.collection("bulkImportLogs").doc("bi_1").set({
+      schoolId: SCHOOL_1, session: "2026-2027", fileName: "students.csv", totalRows: 10, addedCount: 10, updatedCount: 0,
+      skippedCount: 0, errorCount: 0, updateMatchingEnabled: false, actorUid: UID_OWNER, actorName: "Owner", importedAtMs: 1000, createdAt: ts,
+    });
+    await orgRef.collection("backupExportLogs").doc("be_1").set({
+      scope: "SCHOOL", schoolId: SCHOOL_1, fileName: "bak.zip", includedSalaryCsv: false, studentCount: 10, receiptCount: 5,
+      actorUid: UID_OWNER, actorName: "Owner", actorRole: "OWNER", exportedAtMs: 1000, createdAt: ts,
+    });
+
+    // Phase 18 & 19: Class Diary, Birthdays, Remarks, Meetings, Gate, Signatures, Marksheet Register, Plan, Parent Bridge
+    await orgRef.collection("classDiaryEntries").doc("cd_1").set({
+      schoolId: SCHOOL_1, session: "2026-2027", dateIso: todayIso, className: "5", section: "A", subjectName: "Maths",
+      classwork: "Ex 1", homework: "Ex 2", note: "", photoBase64: "",
+      authorUid: UID_TEACHER_SCOPED, authorName: "Scoped", createdAtMs: 1000,
+      updatedByUid: UID_TEACHER_SCOPED, updatedByName: "Scoped", updatedAtMs: 1000, editHistory: [], createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("classDiaryHistory").doc("cdh_1").set({
+      schoolId: SCHOOL_1, session: "2026-2027", entryId: "cd_1", dateIso: todayIso, className: "5", section: "A", subjectName: "Maths",
+      action: "CREATED", classwork: "Ex 1", homework: "Ex 2", note: "", previousClasswork: "", previousHomework: "", previousNote: "",
+      actorUid: UID_TEACHER_SCOPED, actorName: "Scoped", timestampMs: 1000, createdAt: ts,
+    });
+    await orgRef.collection("schoolBirthdayConfigs").doc(SCHOOL_1).set({
+      schoolId: SCHOOL_1, birthdayWishesEnabled: true, wishTemplateEn: "Happy Birthday {name}", wishTemplateHi: "Janmdin {name}",
+      excludedStudentKeys: [], excludedTeacherIds: [], staffDobByTeacherId: {},
+      updatedByUid: UID_OWNER, updatedByName: "Owner", updatedAtMs: 1000, updatedAt: ts,
+    });
+    await orgRef.collection("birthdayWishes").doc("bw_1").set({
+      schoolId: SCHOOL_1, personType: "STUDENT", personId: "stu_1", personName: "Aarav",
+      celebrationDateIso: todayIso, celebrationYear: 2026, wishedByUid: UID_OWNER, wishedByName: "Owner",
+      wishedAtMs: 1000, channel: "WHATSAPP", updatedAt: ts,
+    });
+    await orgRef.collection("studentRemarks").doc("rem_1").set({
+      schoolId: SCHOOL_1, session: "2026-2027", studentId: "stu_1", studentAdmNo: "A1", studentName: "Aarav",
+      className: "5", section: "A", rollNo: 1, dateIso: todayIso, category: "Discipline", note: "Neat work",
+      followUpDateIso: "", followUpCompleted: false, followUpCompletedNote: "",
+      status: "ACTIVE", cancelledReason: "", cancelledByUid: "", cancelledByName: "", cancelledAtMs: 0,
+      authorUid: UID_OWNER, authorName: "Owner", createdAtMs: 1000, updatedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("studentRemarkCategories").doc(SCHOOL_1).set({
+      schoolId: SCHOOL_1, categories: ["Discipline"], hideSummaryPdfFromNonAdmins: false,
+      updatedByUid: UID_OWNER, updatedByName: "Owner", updatedAtMs: 1000, updatedAt: ts,
+    });
+    await orgRef.collection("parentMeetings").doc("pm_class").set({
+      schoolId: SCHOOL_1, session: "2026-2027", title: "PTM", dateIso: todayIso, timeLabel: "10:00 AM",
+      className: "5", section: "A", agenda: "Progress", entries: [],
+      createdByUid: UID_OWNER, createdByName: "Owner", createdAtMs: 1000, updatedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("parentMeetings").doc("pm_all").set({
+      schoolId: SCHOOL_1, session: "2026-2027", title: "General PTM", dateIso: todayIso, timeLabel: "10:00 AM",
+      className: "ALL", section: "ALL", agenda: "Annual", entries: [],
+      createdByUid: UID_OWNER, createdByName: "Owner", createdAtMs: 1000, updatedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("studentAuthorizedPickups").doc("pk_1").set({
+      schoolId: SCHOOL_1, studentId: "stu_1", studentAdmNo: "A1", studentName: "Aarav", className: "5", section: "A",
+      personName: "Father", relation: "Father", mobile: "900", photoBase64: "",
+      updatedByUid: UID_OWNER, updatedByName: "Owner", updatedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("gatePasses").doc("gp_1").set({
+      passNumber: "GP01", schoolId: SCHOOL_1, session: "2026-2027", dateIso: todayIso, leaveTime: "12:00",
+      studentId: "stu_1", studentAdmNo: "A1", studentName: "Aarav", className: "5", section: "A", rollNo: 1,
+      reason: "Fever", pickupPersonId: "pk_1", pickupPersonName: "Father", pickupRelation: "Father", pickupMobile: "900",
+      isOneTimePickup: false, oneTimeNote: "", guardianPhoneConfirmed: true,
+      approvedByUid: UID_OWNER, approvedByName: "Owner", markedHalfDayAttendance: false, attendanceNote: "",
+      createdByUid: UID_OWNER, createdByName: "Owner", createdAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("visitorEntries").doc("vis_1").set({
+      schoolId: SCHOOL_1, dateIso: todayIso, visitorName: "Ramesh", mobile: "900", purpose: "Fee enquiry", whomToMeet: "Principal",
+      timeIn: "10:00", timeOut: "", status: "IN", photoBase64: "",
+      recordedByUid: UID_OWNER, recordedByName: "Owner", signedOutByUid: "", signedOutByName: "",
+      createdAtMs: 1000, updatedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("schoolSignatures").doc("sig_1").set({
+      schoolId: SCHOOL_1, slot: "PRINCIPAL", label: "Principal", teacherId: "",
+      imageBase64: "AAAAAAAAAAAAAAAA", widthPx: 200, heightPx: 80, effectiveFrom: todayIso,
+      active: true, createdBy: UID_OWNER, createdAt: ts,
+    });
+    await orgRef.collection("schoolSignaturePrintConfigs").doc(SCHOOL_1).set({
+      schoolId: SCHOOL_1, configJson: "{}", updatedBy: UID_OWNER, updatedAt: ts,
+    });
+    await orgRef.collection("marksheetCounters").doc("mc_1").set({
+      schoolId: SCHOOL_1, session: "2026-2027", lastSequenceNo: 1, updatedAt: ts,
+    });
+    await orgRef.collection("marksheetRegisters").doc("mr_1").set({
+      schoolId: SCHOOL_1, session: "2026-2027", studentId: "stu_1", studentName: "Aarav", studentAdmNo: "A1",
+      fatherName: "F", motherName: "M", className: "5", section: "A", rollNo: 1,
+      examsCovered: ["UT1"], examScopeKey: "UT1", templateLabel: "Standard",
+      subjectsSnapshot: [], marksHash: "hash1", totalObtained: 80, totalMax: 100, percentage: 80, grade: "A", resultStatus: "PASS",
+      serial: "MS-0001", sequenceNo: 1, status: "ISSUED", issuedAtMs: 1000, issuedByUid: UID_OWNER, issuedByName: "Owner",
+      cancelReason: "", cancelledAtMs: 0, cancelledByUid: "", cancelledByName: "",
+      replacedBySerial: "", replacesSerial: "", reprintCount: 0, lastReprintedAtMs: 0, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("subscription").doc("current").set({
+      planId: "aarambh", state: "TRIAL_7D", activeChildCount: 1, countedAtMs: 1000,
+      trialEndsAtMs: Date.now() + 86400000, createdAt: ts, updatedAt: ts,
+    });
+
+    // C1 Parent Bridge
+    const childBase = {
+      schemaVersion: 1, orgId: ORG_ID, schoolId: SCHOOL_1, schoolDisplayName: "Main Campus",
+      childName: "Aarav", className: "5", section: "A", rollNo: 1,
+      updatedAtMs: Date.now() - 5000, summaryHash: "0123456789abcdef", truncated: false,
+      attendance: {}, fees: {}, results: [], notices: [], diary: [],
+    };
+    await orgRef.collection("childSummaries").doc("ch_active").set({
+      ...childBase, childKey: "ch_active", status: "ACTIVE", readOnlyUntilMs: 0, guardianUids: [UID_GUARDIAN],
+    });
+    await orgRef.collection("childSummaries").doc("ch_left_valid").set({
+      ...childBase, childKey: "ch_left_valid", status: "LEFT", readOnlyUntilMs: Date.now() + 86400000, guardianUids: [UID_GUARDIAN],
+    });
+    await orgRef.collection("childSummaries").doc("ch_left_exp").set({
+      ...childBase, childKey: "ch_left_exp", status: "LEFT", readOnlyUntilMs: Date.now() - 1000, guardianUids: [UID_GUARDIAN],
+    });
+    await orgRef.collection("parentLinkCodes").doc("ABCD2345").set({
+      code: "ABCD2345", orgId: ORG_ID, schoolId: SCHOOL_1, childKey: "ch_active",
+      expiresAtMs: Date.now() + 86400000, usesLeft: 3, maxUses: 4, revoked: false, createdBy: UID_OWNER, createdAtMs: 1000,
+    });
+
+    await db.doc("appConfig/adsConfig").set({ globalEnabled: true });
+    await db.doc("subscriptionPurchaseLocks/lock_1").set({ a: 1 });
+    await db.doc("rewardedAdNonces/nonce_1").set({ a: 1 });
+    await db.doc("rewardedAdTransactions/tx_1").set({ a: 1 });
+  });
+}
+
+before(async () => {
+  testEnv = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: {
+      host: emulatorHost,
+      port: emulatorPort,
+      rules: fs.readFileSync(RULES_PATH, "utf8"),
+    },
+  });
+});
+
+after(async () => {
+  if (testEnv) await testEnv.cleanup();
+});
+
+test("Differential matrix across all collections and roles", async () => {
+  await seedWorld();
+  const c = makeContexts();
+  const ts = pastTs(3000);
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayEpoch = Math.floor(Date.now() / 86400000);
+  const orgP = `organisations/${ORG_ID}`;
+  const s1P = `${orgP}/schools/${SCHOOL_1}`;
+
+  // 1. Default deny & server-only collections & appConfig
+  for (const r of ["OWNER", "OUTSIDER", "ANON"]) {
+    await probe(`unknown_coll.get.${r}`, () => c[r].doc("unknownColl/x").get());
+    await probe(`subLocks.get.${r}`, () => c[r].doc("subscriptionPurchaseLocks/lock_1").get());
+    await probe(`rewardNonces.get.${r}`, () => c[r].doc("rewardedAdNonces/nonce_1").get());
+    await probe(`rewardTx.get.${r}`, () => c[r].doc("rewardedAdTransactions/tx_1").get());
+    await probe(`appConfig_other.get.${r}`, () => c[r].doc("appConfig/other").get());
+  }
+  for (const r of ["OWNER", "APP_OWNER", "ANON"]) {
+    await probe(`appConfig_ads.get.${r}`, () => c[r].doc("appConfig/adsConfig").get());
+    await probe(`appConfig_ads.update.${r}`, () => c[r].doc("appConfig/adsConfig").update({ todayBannerEnabled: true, updatedAt: ts }));
+  }
+  await probe(`appConfig_ads.list.APP_OWNER`, () => c.APP_OWNER.collection("appConfig").get());
+  await probe(`appConfig_ads.update_invalid.APP_OWNER`, () => c.APP_OWNER.doc("appConfig/adsConfig").update({ planTrialDays: 999 }));
+
+  // 2. users/{uid}
+  await probe("users.get.self", () => c.S1_EDIT.doc(`users/${UID_S1_EDIT}`).get());
+  await probe("users.get.other", () => c.OWNER.doc(`users/${UID_S1_EDIT}`).get());
+  await probe("users.list.OWNER", () => c.OWNER.collection("users").get());
+  await probe("users.create.self", () => c.OUTSIDER.doc(`users/${UID_OUTSIDER}`).set({ uid: UID_OUTSIDER, name: "Out", email: "o@t.co", memberships: [], pendingRequests: [], createdAt: ts, updatedAt: ts }));
+  await probe("users.create.mismatch_uid", () => c.OUTSIDER.doc("users/someone_else").set({ uid: "someone_else", name: "X", email: "x@t.co", memberships: [], pendingRequests: [], createdAt: ts, updatedAt: ts }));
+  await probe("users.update.self", () => c.S1_EDIT.doc(`users/${UID_S1_EDIT}`).update({ name: "S1E2", updatedAt: ts }));
+  await probe("users.update.bad_createdAt", () => c.S1_EDIT.doc(`users/${UID_S1_EDIT}`).update({ createdAt: ts, updatedAt: ts }));
+  await probe("users.delete.self", () => c.OUTSIDER.doc(`users/${UID_OUTSIDER}`).delete());
+  await probe("users.delete.other", () => c.OWNER.doc(`users/${UID_S1_EDIT}`).delete());
+
+  // 3. orgCodes/{code} & organisations/{orgId}
+  for (const r of ["OWNER", "OUTSIDER", "ANON"]) {
+    await probe(`orgCodes.get.${r}`, () => c[r].doc(`orgCodes/${ORG_CODE}`).get());
+  }
+  await probe("orgCodes.list.OWNER", () => c.OWNER.collection("orgCodes").get());
+  await probe("orgCodes.get_invalid_id.OWNER", () => c.OWNER.doc("orgCodes/AB").get());
+  await probe("orgCodes.update.OWNER", () => c.OWNER.doc(`orgCodes/${ORG_CODE}`).update({ name: "DiffRenamed" }));
+  await probe("orgCodes.update.OUTSIDER", () => c.OUTSIDER.doc(`orgCodes/${ORG_CODE}`).update({ name: "Hijack" }));
+
+  for (const r of ["OWNER", "ADMIN", "S1_EDIT", "NONE", "REMOVED", "OUTSIDER", "ANON"]) {
+    await probe(`org.get.${r}`, () => c[r].doc(orgP).get());
+  }
+  await probe("org.list.OWNER", () => c.OWNER.collection("organisations").get());
+  await probe("org.update.OWNER", () => c.OWNER.doc(orgP).update({ name: "Diff School 2", updatedAt: ts }));
+  await probe("org.update.S1_EDIT", () => c.S1_EDIT.doc(orgP).update({ name: "Diff School 3", updatedAt: ts }));
+  await probe("org.update.S1_VIEW", () => c.S1_VIEW.doc(orgP).update({ name: "No", updatedAt: ts }));
+  await probe("org.update_sub_forbidden.OWNER", () => c.OWNER.doc(orgP).update({ subscription: { status: "active" }, updatedAt: ts }));
+  await probe("org.delete.ADMIN", () => c.ADMIN.doc(orgP).delete());
+
+  // Atomic org create batch + teardown delete tested on org_new_diff
+  const newOrgId = "org_diff_new";
+  const newCode = "diff-new-01";
+  {
+    const batch = c.OUTSIDER.batch();
+    batch.set(c.OUTSIDER.doc(`orgCodes/${newCode}`), { orgId: newOrgId, name: "New Sch", ownerUid: UID_OUTSIDER, createdAt: ts });
+    batch.set(c.OUTSIDER.doc(`organisations/${newOrgId}`), {
+      name: "New Sch", code: newCode, ownerUid: UID_OUTSIDER, contactMobile: "", contactEmail: "",
+      settings: { currentSession: "2026-2027", sessionsCsv: "2026-2027", passPercent: 33, showPhotoAndAdmOnAnnual: false, showClassRank: true, lastBackupEpochMs: 0 },
+      createdAt: ts, updatedAt: ts,
+    });
+    batch.set(c.OUTSIDER.doc(`organisations/${newOrgId}/members/${UID_OUTSIDER}`), memberDoc(UID_OUTSIDER, "OWNER", perms("edit"), { allSchools: true }));
+    await probe("org_create_batch.OUTSIDER", () => batch.commit());
+  }
+
+  // 4. members, joinRequests, inviteCodes, savedRoles, auditLog, deletedUsers
+  for (const r of ["OWNER", "S1_EDIT", "S1_VIEW", "NONE", "REMOVED", "OUTSIDER"]) {
+    await probe(`members.get_other.${r}`, () => c[r].doc(`${orgP}/members/${UID_OWNER}`).get());
+    await probe(`members.list.${r}`, () => c[r].collection(`${orgP}/members`).get());
+  }
+  await probe("members.get_self.NONE", () => c.NONE.doc(`${orgP}/members/${UID_NONE}`).get());
+  await probe("members.create.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/members/m_new1`).set(memberDoc("m_new1", "TEACHER", perms("none", { salary: "none" }))));
+  await probe("members.create_salary_esc.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/members/m_new2`).set(memberDoc("m_new2", "TEACHER", perms("none", { salary: "edit" }))));
+  await probe("members.update.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/members/mem_upd_1`).update({ status: "removed", updatedAt: ts }));
+  await probe("members.update_self_adfree.NONE", () => c.NONE.doc(`${orgP}/members/${UID_NONE}`).update({
+    adFreeUntil: Timestamp.fromMillis(Date.now() + 3600000),
+    adsWatchedWindow: { windowStartAt: ts, countInWindow: 1, dailyDateKey: todayIso, dailyCount: 1, totalCount: 1, lastRewardedAt: firebaseCompat.firestore.FieldValue.serverTimestamp() },
+    updatedAt: ts,
+  }));
+  await probe("members.delete_other.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/members/mem_del_1`).delete());
+  await probe("members.delete_other.OWNER", () => c.OWNER.doc(`${orgP}/members/mem_del_1`).delete());
+
+  // invite redeem batch (use dedicated UID_INVITE_JOINER so OUTSIDER stays non-member)
+  {
+    const batch = c.INV_JOINER.batch();
+    batch.set(c.INV_JOINER.doc(`${orgP}/members/${UID_INVITE_JOINER}`), {
+      ...memberDoc(UID_INVITE_JOINER, "TEACHER", perms("none")), inviteCodeUsed: "INV001",
+    });
+    batch.update(c.INV_JOINER.doc(`${orgP}/inviteCodes/INV001`), { usedByUid: UID_INVITE_JOINER, usedAt: ts });
+    await probe("invite_redeem_batch.INV_JOINER", () => batch.commit());
+  }
+
+  for (const r of ["S1_EDIT", "S1_VIEW", "NONE", "OUTSIDER"]) {
+    await probe(`joinReq.get.${r}`, () => c[r].doc(`${orgP}/joinRequests/req_1`).get());
+  }
+  await probe("joinReq.create.OUTSIDER", () => c.OUTSIDER.doc(`${orgP}/joinRequests/${UID_OUTSIDER}`).set({
+    uid: UID_OUTSIDER, name: "Out", email: "o@t.co", message: "Hi", requestedRole: "TEACHER", status: "pending", createdAt: ts, updatedAt: ts,
+  }));
+  await probe("joinReq.update_approve.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/joinRequests/req_1`).update({ status: "approved", reviewedByUid: UID_S1_EDIT, updatedAt: ts }));
+  await probe("joinReq.update_approve.S1_VIEW", () => c.S1_VIEW.doc(`${orgP}/joinRequests/req_1`).update({ status: "rejected", updatedAt: ts }));
+
+  await probe("inviteCodes.get.OUTSIDER", () => c.OUTSIDER.doc(`${orgP}/inviteCodes/INV001`).get());
+  await probe("inviteCodes.list.S1_VIEW", () => c.S1_VIEW.collection(`${orgP}/inviteCodes`).get());
+  await probe("inviteCodes.list.NONE", () => c.NONE.collection(`${orgP}/inviteCodes`).get());
+  await probe("inviteCodes.create.ADMIN", () => c.ADMIN.doc(`${orgP}/inviteCodes/INV002`).set({
+    code: "INV002", orgId: ORG_ID, orgName: "Diff", presetRole: "TEACHER", allSchools: false, schools: [SCHOOL_1],
+    permissions: perms("none"), createdByUid: UID_ADMIN, expiresAt: futureTs(), usedByUid: "", createdAt: ts,
+  }));
+  await probe("inviteCodes.create.OWNER", () => c.OWNER.doc(`${orgP}/inviteCodes/INV003`).set({
+    code: "INV003", orgId: ORG_ID, orgName: "Diff", presetRole: "TEACHER", allSchools: false, schools: [SCHOOL_1],
+    permissions: perms("none"), createdByUid: UID_OWNER, expiresAt: futureTs(), usedByUid: "", createdAt: ts,
+  }));
+
+  await probe("savedRoles.list.S1_VIEW", () => c.S1_VIEW.collection(`${orgP}/savedRoles`).get());
+  await probe("savedRoles.create.OWNER", () => c.OWNER.doc(`${orgP}/savedRoles/role_2`).set({ name: "Cashier", permissions: perms("view"), createdByUid: UID_OWNER, updatedByUid: UID_OWNER, createdAt: ts, updatedAt: ts }));
+  await probe("savedRoles.create.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/savedRoles/role_3`).set({ name: "Cashier", permissions: perms("view"), createdByUid: UID_S1_EDIT, updatedByUid: UID_S1_EDIT, createdAt: ts, updatedAt: ts }));
+
+  for (const r of ["OWNER", "ADMIN", "S1_EDIT", "NONE"]) {
+    await probe(`auditLog.list.${r}`, () => c[r].collection(`${orgP}/auditLog`).get());
+  }
+  await probe("auditLog.create.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/auditLog/aud_2`).set({ actorUid: UID_S1_EDIT, actorName: "S1E", action: "TEST", targetType: "student", targetId: "s1", summary: "ok", createdAt: ts }));
+  await probe("auditLog.delete.OWNER", () => c.OWNER.doc(`${orgP}/auditLog/aud_1`).delete());
+
+  await probe("deletedUsers.list.NONE", () => c.NONE.collection(`${orgP}/deletedUsers`).get());
+  await probe("deletedUsers.create_self.NONE", () => c.NONE.doc(`${orgP}/deletedUsers/${UID_NONE}`).set({ uid: UID_NONE, deletedAt: ts }));
+  await probe("deletedUsers.create_other.OWNER", () => c.OWNER.doc(`${orgP}/deletedUsers/other`).set({ uid: "other", deletedAt: ts }));
+
+  // 5. schools + nested subcollections (students, marks, markEditLogs, coScholastic, termInfo)
+  for (const r of ["OWNER", "S1_EDIT", "S2_EDIT", "REMOVED", "OUTSIDER"]) {
+    await probe(`schools.get_s1.${r}`, () => c[r].doc(s1P).get());
+    await probe(`schools.list.${r}`, () => c[r].collection(`${orgP}/schools`).get());
+  }
+  await probe("schools.create.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/schools/sch_diff_3`).set({
+    schoolKey: "sch_diff_3", name: "B3", address: "A", mobile: "9", email: "b@s.co", logoBase64: "", active: true, classGroups: [], classes: [], createdAt: ts, updatedAt: ts,
+  }));
+  await probe("schools.update.S1_VIEW", () => c.S1_VIEW.doc(s1P).update({ name: "Nope", updatedAt: ts }));
+  await probe("schools.delete.ADMIN", () => c.ADMIN.doc(s1P).delete());
+
+  for (const r of ["OWNER", "S1_EDIT", "S1_VIEW", "S2_EDIT", "NONE", "TCHR_S", "OUTSIDER"]) {
+    await probe(`students.list.${r}`, () => c[r].collection(`${s1P}/students`).get());
+  }
+  const newStu = {
+    schoolId: SCHOOL_1, classId: "c5", session: "2026-2027", admNo: "A99", name: "Zoya",
+    fatherName: "F", motherName: "M", dob: "2015-02-02", mobile: "9000", address: "Addr",
+    photoBase64: "", className: "5", section: "A", rollNo: 9, sample: false, createdAt: ts, updatedAt: ts,
+  };
+  await probe("students.create.S1_EDIT", () => c.S1_EDIT.doc(`${s1P}/students/stu_cr1`).set(newStu));
+  await probe("students.create.S2_EDIT", () => c.S2_EDIT.doc(`${s1P}/students/stu_cr2`).set(newStu));
+  await probe("students.create.S1_VIEW", () => c.S1_VIEW.doc(`${s1P}/students/stu_cr3`).set(newStu));
+  await probe("students.create_invalid_roll.OWNER", () => c.OWNER.doc(`${s1P}/students/stu_cr4`).set({ ...newStu, rollNo: 0 }));
+  await probe("students.update_transport.S1_EDIT", () => c.S1_EDIT.doc(`${s1P}/students/stu_1`).update({ usesTransport: true, updatedAt: ts }));
+  await probe("students.delete.S1_VIEW", () => c.S1_VIEW.doc(`${s1P}/students/stu_del`).delete());
+  await probe("students.delete.S1_EDIT", () => c.S1_EDIT.doc(`${s1P}/students/stu_del`).delete());
+
+  for (const r of ["OWNER", "S1_EDIT", "S1_VIEW", "S2_EDIT", "TCHR_S", "TCHR_O", "NONE"]) {
+    await probe(`marks.get_maths.${r}`, () => c[r].doc(`${s1P}/marks/mrk_1`).get());
+    await probe(`marks.get_sci.${r}`, () => c[r].doc(`${s1P}/marks/mrk_sci`).get());
+    await probe(`marks.list.${r}`, () => c[r].collection(`${s1P}/marks`).get());
+  }
+  await probe("marks.create_scoped.TCHR_S", () => c.TCHR_S.doc(`${s1P}/marks/mrk_new1`).set({
+    studentId: "stu_1", schoolId: SCHOOL_1, className: "5", subjectName: "Maths", componentKey: "T1_UT", rawValue: "19", updatedByUid: UID_TEACHER_SCOPED, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("marks.create_closed_exam.TCHR_S", () => c.TCHR_S.doc(`${s1P}/marks/mrk_new2`).set({
+    studentId: "stu_1", schoolId: SCHOOL_1, className: "5", subjectName: "Maths", componentKey: "T2_EXAM", rawValue: "19", updatedByUid: UID_TEACHER_SCOPED, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("marks.update.S1_EDIT", () => c.S1_EDIT.doc(`${s1P}/marks/mrk_1`).update({ rawValue: "20", updatedByUid: UID_S1_EDIT, updatedAt: ts }));
+
+  await probe("markEditLogs.list.S1_VIEW", () => c.S1_VIEW.collection(`${s1P}/markEditLogs`).get());
+  await probe("markEditLogs.create.TCHR_S", () => c.TCHR_S.doc(`${s1P}/markEditLogs/mlog_2`).set({
+    markDocId: "mrk_1", studentId: "stu_1", studentName: "Aarav", schoolId: SCHOOL_1, className: "5", subjectName: "Maths",
+    componentKey: "T1_UT", oldValue: "18", newValue: "19", editorUid: UID_TEACHER_SCOPED, editorName: "S", clientEditedAtMs: 1000, createdAt: ts,
+  }));
+  await probe("markEditLogs.update.OWNER", () => c.OWNER.doc(`${s1P}/markEditLogs/mlog_1`).update({ newValue: "99" }));
+
+  for (const r of ["OWNER", "S1_VIEW", "TCHR_S", "TCHR_O", "S2_EDIT"]) {
+    await probe(`coScholastic.list.${r}`, () => c[r].collection(`${s1P}/coScholastic`).get());
+    await probe(`termInfo.list.${r}`, () => c[r].collection(`${s1P}/termInfo`).get());
+  }
+  await probe("coScholastic.create.TCHR_S", () => c.TCHR_S.doc(`${s1P}/coScholastic/co_2`).set({
+    studentId: "stu_1", schoolId: SCHOOL_1, termNo: 1, areaCode: "SPORTS", grade: "A", updatedByUid: UID_TEACHER_SCOPED, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("coScholastic.create.TCHR_O", () => c.TCHR_O.doc(`${s1P}/coScholastic/co_3`).set({
+    studentId: "stu_1", schoolId: SCHOOL_1, termNo: 1, areaCode: "SPORTS", grade: "A", updatedByUid: UID_TEACHER_OTHER, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("termInfo.update.TCHR_S", () => c.TCHR_S.doc(`${s1P}/termInfo/ti_1`).update({ daysPresent: 82, updatedByUid: UID_TEACHER_SCOPED, updatedAt: ts }));
+  await probe("termInfo.update.TCHR_O", () => c.TCHR_O.doc(`${s1P}/termInfo/ti_1`).update({ daysPresent: 82, updatedByUid: UID_TEACHER_OTHER, updatedAt: ts }));
+
+  // 6. All org-level collections (teachers .. parentLinkCodes)
+  const stdCols = [
+    ["teachers", `${orgP}/teachers/tchr_scoped`, `${orgP}/teachers`, "S1_EDIT", "S1_VIEW", "NONE", {
+      name: "T New", mobile: "9", email: "t@s.co", photoBase64: "", subjects: ["Eng"], schoolIds: [SCHOOL_1],
+      maxPeriodsPerDay: 6, maxConsecutivePeriods: 3, weeklyOffDays: ["SUN"], active: true, linkedMemberUid: "", createdAt: ts, updatedAt: ts,
+    }, { name: "Updated", updatedAt: ts }],
+    ["periodStructures", `${orgP}/periodStructures/${SCHOOL_1}`, `${orgP}/periodStructures`, "S1_EDIT", "S1_VIEW", "NONE", null, { workingDays: ["MON", "TUE"], updatedByUid: UID_S1_EDIT, updatedAt: ts }],
+    ["classAssignments", `${orgP}/classAssignments/ca_1`, `${orgP}/classAssignments`, "S1_EDIT", "S1_VIEW", "NONE", {
+      schoolId: SCHOOL_1, className: "6", section: "A", classTeacherId: "tchr_scoped", subjectAssignments: [], updatedByUid: UID_S1_EDIT, createdAt: ts, updatedAt: ts,
+    }, { classTeacherId: "tchr_other", updatedByUid: UID_S1_EDIT, updatedAt: ts }],
+    ["subjectRules", `${orgP}/subjectRules/sr_1`, `${orgP}/subjectRules`, "S1_EDIT", "S1_VIEW", "NONE", {
+      schoolId: SCHOOL_1, subjectName: "Hindi", preferredTimeOfDay: "MORNING", allowDoublePeriod: false, maxOncePerDay: true, updatedByUid: UID_S1_EDIT, createdAt: ts, updatedAt: ts,
+    }, { maxOncePerDay: false, updatedByUid: UID_S1_EDIT, updatedAt: ts }],
+    ["timetableCells", `${orgP}/timetableCells/tt_1`, `${orgP}/timetableCells`, "S1_EDIT", "S1_VIEW", "NONE", {
+      schoolId: SCHOOL_1, session: "2026-2027", className: "5", section: "A", day: "TUE", slotId: "p1", subjectName: "Maths",
+      teacherId: "tchr_scoped", teacherName: "S", locked: false, updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    }, { subjectName: "Eng", updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 2000, updatedAt: ts }],
+    ["timetableLayouts", `${orgP}/timetableLayouts/${SCHOOL_1}`, `${orgP}/timetableLayouts`, "S1_EDIT", "S1_VIEW", "NONE", null, { workingDays: ["MON", "TUE"], updatedByUid: UID_S1_EDIT, updatedAt: ts }],
+    ["teacherLeaves", `${orgP}/teacherLeaves/lv_1`, `${orgP}/teacherLeaves`, "S1_EDIT", "S1_VIEW", "NONE", {
+      teacherId: "tchr_scoped", teacherName: "S", startDate: todayIso, endDate: todayIso, reasonType: "SICK", reasonNote: "Fever",
+      halfDay: false, halfDaySlotIds: [], status: "PENDING", requestedByUid: UID_S1_EDIT, requestedByName: "S1E",
+      approvedByUid: "", approvedByName: "", approvedAtMs: 0, updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    }, { status: "APPROVED", approvedByUid: UID_S1_EDIT, approvedByName: "S1E", approvedAtMs: 2000, updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 2000, updatedAt: ts }],
+    ["substitutions", `${orgP}/substitutions/sub_1`, `${orgP}/substitutions`, "S1_EDIT", "S1_VIEW", "NONE", {
+      date: todayIso, day: "MON", schoolId: SCHOOL_1, session: "2026-2027", className: "5", section: "A", slotId: "p2", slotLabel: "P2",
+      startMinutes: 520, endMinutes: 560, subjectName: "Maths", absentTeacherId: "tchr_scoped", absentTeacherName: "S", leaveId: "",
+      substituteTeacherId: "tchr_other", substituteTeacherName: "O", overrideUsed: false, overrideReason: "",
+      updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    }, { substituteTeacherId: "t3", updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 2000, updatedAt: ts }],
+    ["timetableUndoSnapshots", `${orgP}/timetableUndoSnapshots/undo_1`, `${orgP}/timetableUndoSnapshots`, "S1_EDIT", "S1_VIEW", "NONE", {
+      schoolId: SCHOOL_1, session: "2026-2027", scopeLabel: "All", classNameFilter: "", sectionFilter: "", seedUsed: 1,
+      previousCells: [], affectedCellIds: [], createdByUid: UID_S1_EDIT, createdByName: "S1E", createdAtMs: 1000, createdAt: ts, updatedAt: ts,
+    }, { scopeLabel: "C5", updatedAt: ts }],
+    ["teacherScopes", `${orgP}/teacherScopes/${UID_TEACHER_SCOPED}`, `${orgP}/teacherScopes`, "S1_EDIT", "S1_VIEW", "NONE", {
+      uid: "mem_new_t", teacherId: "t1", teacherName: "T", assignedClassSectionSubjects: [], classTeacherSections: [], updatedByUid: UID_S1_EDIT, updatedAt: ts,
+    }, { teacherName: "Updated", updatedByUid: UID_S1_EDIT, updatedAt: ts }],
+    ["teacherAttendance", `${orgP}/teacherAttendance/ta_1`, `${orgP}/teacherAttendance`, "S1_EDIT", "S1_VIEW", "NONE", {
+      date: todayIso, schoolId: SCHOOL_1, teacherId: "tchr_other", teacherName: "O", status: "PRESENT", note: "", linkedLeaveId: "",
+      updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    }, { status: "ABSENT", updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 2000, updatedAt: ts }],
+    ["schoolCalendars", `${orgP}/schoolCalendars/cal_1`, `${orgP}/schoolCalendars`, "S1_EDIT", "S1_VIEW", "NONE", {
+      schoolId: SCHOOL_1, session: "2027-2028", workingDays: ["MON"], holidays: [], halfWorkingDays: [], workingDayExceptions: [],
+      term1StartDate: "2027-04-01", term1EndDate: "2027-09-30", term2StartDate: "2027-10-01", term2EndDate: "2028-03-31",
+      updatedByUid: UID_S1_EDIT, createdAt: ts, updatedAt: ts,
+    }, { workingDays: ["MON", "TUE"], updatedByUid: UID_S1_EDIT, updatedAt: ts }],
+    ["feeStructures", `${orgP}/feeStructures/fs_1`, `${orgP}/feeStructures`, "S1_EDIT", "S1_VIEW", "NONE", {
+      schoolId: SCHOOL_1, session: "2027-2028", monthOrder: ["APR"], chargedTuitionMonths: ["APR"], chargedTransportMonths: ["APR"],
+      tuitionByClassAndMonth: {}, examFees: [], optionalCatalogue: [], frozenPastCellAmountsByClass: {},
+      maxConcessionPercentWithoutAdminApproval: 20, messageTemplates: {}, updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    }, { maxConcessionPercentWithoutAdminApproval: 15, updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 2000, updatedAt: ts }],
+    ["studentFeeOverrides", `${orgP}/studentFeeOverrides/fo_1`, `${orgP}/studentFeeOverrides`, "S1_EDIT", "S1_VIEW", "NONE", {
+      schoolId: SCHOOL_1, session: "2026-2027", studentId: "stu_1", studentName: "Aarav", cellOverrides: {}, remark: "Disc2",
+      updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    }, { remark: "Disc3", updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 2000, updatedAt: ts }],
+    ["feeMessageSentLogs", `${orgP}/feeMessageSentLogs/fms_1`, `${orgP}/feeMessageSentLogs`, "S1_EDIT", "S1_VIEW", "NONE", {
+      schoolId: SCHOOL_1, session: "2026-2027", studentId: "stu_1", studentName: "Aarav", className: "5", section: "A",
+      guardianName: "F", normalizedMobile: "9000", messageType: "FEE_DUE_REMINDER", contextKey: "MAY",
+      messageText: "Pay due", channel: "WHATSAPP", sentByUid: UID_S1_EDIT, sentByName: "S1E", sentAtMs: 1000, createdAt: ts, updatedAt: ts,
+    }, { messageText: "Updated", updatedAt: ts }],
+    ["schoolNotices", `${orgP}/schoolNotices/not_1`, `${orgP}/schoolNotices`, "S1_EDIT", "S1_VIEW", "NONE", {
+      schoolId: SCHOOL_1, title: "Exam", bodyText: "Soon", noticeDateIso: todayIso,
+      createdByUid: UID_S1_EDIT, createdByName: "S1E", createdAtMs: 1000, createdAt: ts, updatedAt: ts,
+    }, { bodyText: "Monday", updatedAt: ts }],
+    ["cashBookSettings", `${orgP}/cashBookSettings/cbset_${SCHOOL_1}`, `${orgP}/cashBookSettings`, "S1_EDIT", "S1_VIEW", "NONE", null, { expenseCategories: ["Stationery", "Misc"], updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 2000, updatedAt: ts }],
+    ["cashBookDayClosings", `${orgP}/cashBookDayClosings/cbd_1`, `${orgP}/cashBookDayClosings`, "S1_EDIT", "S1_VIEW", "NONE", {
+      schoolId: SCHOOL_1, dateIso: "2026-12-01", openingCashBalance: 100, cashInTotal: 50, cashOutTotal: 20,
+      expectedClosingCash: 130, countedCash: 130, cashDifference: 0, nonCashInTotal: 0, nonCashOutTotal: 0, note: "",
+      closedByUid: UID_S1_EDIT, closedByName: "S1E", closedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    }, { note: "OK", updatedAt: ts }],
+    ["enquirySettings", `${orgP}/enquirySettings/enqs_1`, `${orgP}/enquirySettings`, "S1_EDIT", "S1_VIEW", "NONE", null, { sources: ["Walk-in", "Call"], updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 2000, updatedAt: ts }],
+    ["admissionEnquiries", `${orgP}/admissionEnquiries/enq_1`, `${orgP}/admissionEnquiries`, "S1_EDIT", "S1_VIEW", "NONE", {
+      schoolId: SCHOOL_1, session: "2026-2027", childName: "Kabir", classWanted: "2", guardianName: "Amit", mobile: "900",
+      source: "Walk-in", notes: "", enquiryDateIso: todayIso, nextFollowUpDateIso: todayIso, status: "NEW", lostReason: "",
+      convertedStudentDocId: "", convertedStudentAdmNo: "", convertedAtMs: 0,
+      createdByUid: UID_S1_EDIT, createdByName: "S1E", createdAtMs: 1000,
+      updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    }, { status: "CONTACTED", updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 2000, updatedAt: ts }],
+    ["examSchedules", `${orgP}/examSchedules/ex_1`, `${orgP}/examSchedules`, "S1_EDIT", "S1_VIEW", "NONE", {
+      schoolId: SCHOOL_1, session: "2026-2027", examType: "UT_II", title: "UT 2", entries: [],
+      withholdAdmitCardAboveDuesRs: 0, admitCardOverrideStudentIds: [], admitCardInstructions: "",
+      createdByUid: UID_S1_EDIT, updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 1000, updatedAt: ts,
+    }, { title: "UT 1 Rev", updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 2000, updatedAt: ts }],
+    ["examInvigilatorDuties", `${orgP}/examInvigilatorDuties/duty_1`, `${orgP}/examInvigilatorDuties`, "S1_EDIT", "S1_VIEW", "NONE", {
+      schoolId: SCHOOL_1, session: "2026-2027", examId: "ex_1", examTitle: "UT 1", dateIso: todayIso,
+      startTime: "12:00", endTime: "14:00", roomId: "rm_1", roomName: "R1", teacherId: "tchr_scoped",
+      teacherUid: UID_TEACHER_SCOPED, teacherName: "S", assignedManually: true, updatedByUid: UID_S1_EDIT, clientEditedAtMs: 1000, updatedAt: ts,
+    }, { roomName: "R2", updatedByUid: UID_S1_EDIT, clientEditedAtMs: 2000, updatedAt: ts }],
+    ["transportRoutes", `${orgP}/transportRoutes/rt_1`, `${orgP}/transportRoutes`, "S1_EDIT", "S1_VIEW", "NONE", {
+      schoolId: SCHOOL_1, routeName: "South", vehicleNumber: "UP33", vehicleType: "VAN", seatCapacity: 15,
+      driverName: "Shyam", driverPhone: "900", monthlyFeeRs: 800, stops: [], active: true,
+      updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 1000, updatedAt: ts,
+    }, { seatCapacity: 42, updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 2000, updatedAt: ts }],
+    ["transportSettings", `${orgP}/transportSettings/tset_1`, `${orgP}/transportSettings`, "S1_EDIT", "S1_VIEW", "NONE", null, { expenseCategories: ["Fuel", "Repair"], updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 2000, updatedAt: ts }],
+    ["examRooms", `${orgP}/examRooms/rm_1`, `${orgP}/examRooms`, "S1_EDIT", "S1_VIEW", "NONE", {
+      schoolId: SCHOOL_1, roomName: "Room 2", capacity: 35, active: true, updatedByUid: UID_S1_EDIT, clientEditedAtMs: 1000, updatedAt: ts,
+    }, { capacity: 32, updatedByUid: UID_S1_EDIT, clientEditedAtMs: 2000, updatedAt: ts }],
+    ["examSeatings", `${orgP}/examSeatings/seat_1`, `${orgP}/examSeatings`, "S1_EDIT", "S1_VIEW", "NONE", {
+      schoolId: SCHOOL_1, session: "2026-2027", examId: "ex_1", allocationMode: "BY_ROLL_NUMBER",
+      includedClasses: ["6"], roomIds: ["rm_1"], allocations: [], unallocatedStudentIds: [],
+      updatedByUid: UID_S1_EDIT, clientEditedAtMs: 1000, updatedAt: ts,
+    }, { allocationMode: "MIXED_BY_CLASS", updatedByUid: UID_S1_EDIT, clientEditedAtMs: 2000, updatedAt: ts }],
+    ["transportVehicleDocuments", `${orgP}/transportVehicleDocuments/tvd_1`, `${orgP}/transportVehicleDocuments`, "S1_EDIT", "S1_VIEW", "NONE", {
+      schoolId: SCHOOL_1, routeId: "rt_1", vehicleNumber: "UP32", docType: "PUC", documentNumber: "P1",
+      expiryDateIso: todayIso, photoBase64: "", note: "", updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 1000, updatedAt: ts,
+    }, { note: "Renewed", updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 2000, updatedAt: ts }],
+    ["feeAuditLogs", `${orgP}/feeAuditLogs/fal_1`, `${orgP}/feeAuditLogs`, "S1_EDIT", "S1_VIEW", "NONE", {
+      schoolId: SCHOOL_1, session: "2026-2027", action: "ISSUE", targetId: "rcpt_2", studentId: "stu_1", studentName: "Aarav",
+      summary: "Issued", actorUid: UID_S1_EDIT, actorName: "S1E", clientCreatedAtMs: 1000, createdAt: ts,
+    }, { summary: "Tamper" }],
+    ["stockTransactions", `${orgP}/stockTransactions/stk_1`, `${orgP}/stockTransactions`, "S1_EDIT", "S1_VIEW", "NONE", {
+      schoolId: SCHOOL_1, session: "2026-2027", itemId: "itm_2", itemName: "Belt", txType: "STOCK_IN", dateIso: todayIso,
+      quantityDelta: 5, unitCostRs: 40, totalCostRs: 200, supplier: "XYZ", reason: "",
+      createdByUid: UID_S1_EDIT, createdByName: "S1E", createdAtMs: 1000, createdAt: ts,
+    }, { quantityDelta: 99 }],
+    ["salaryRuleConfigs", `${orgP}/salaryRuleConfigs/salcfg_1`, `${orgP}/salaryRuleConfigs`, "SAL_EDIT", "SAL_VIEW", "S1_EDIT", {
+      schoolId: SCHOOL_1, perDayBasis: "FIXED_30_DAYS", freeLeavesPerMonth: 1, halfDayAbsenceWeight: 0.5,
+      halfDayConsumesFreeLeave: true, lateDaysPerHalfDayPenalty: 3, fixedPerAbsentDayDeductionRs: 0,
+      defaultAllowances: [], defaultDeductions: [], allowTeachersToViewOwnSlips: false,
+      updatedByUid: UID_SALARY_EDIT, updatedByName: "SE", clientEditedAtMs: 1000, updatedAt: ts,
+    }, { freeLeavesPerMonth: 2, updatedByUid: UID_SALARY_EDIT, updatedByName: "SE", clientEditedAtMs: 2000, updatedAt: ts }],
+    ["staffSalaryProfiles", `${orgP}/staffSalaryProfiles/salprof_1`, `${orgP}/staffSalaryProfiles`, "SAL_EDIT", "SAL_VIEW", "S1_EDIT", {
+      staffId: "tchr_other", staffName: "Other", designation: "Teacher", isTeachingStaff: true,
+      linkedMemberUid: UID_TEACHER_OTHER, joiningDateIso: "2024-04-01", allSchools: false, schoolIds: [SCHOOL_1], primarySchoolId: SCHOOL_1,
+      basicMonthlySalaryRs: 18000, allowances: [], fixedDeductions: [], active: true,
+      updatedByUid: UID_SALARY_EDIT, updatedByName: "SE", clientEditedAtMs: 1000, updatedAt: ts,
+    }, { basicMonthlySalaryRs: 22000, updatedByUid: UID_SALARY_EDIT, updatedByName: "SE", clientEditedAtMs: 2000, updatedAt: ts }],
+    ["salaryMonthlyRecords", `${orgP}/salaryMonthlyRecords/salrec_1`, `${orgP}/salaryMonthlyRecords`, "SAL_EDIT", "SAL_VIEW", "S1_EDIT", null, { status: "PAID", updatedByUid: UID_SALARY_EDIT, clientEditedAtMs: 2000, updatedAt: ts }],
+    ["staffSalaryAdvances", `${orgP}/staffSalaryAdvances/saladv_1`, `${orgP}/staffSalaryAdvances`, "SAL_EDIT", "SAL_VIEW", "S1_EDIT", null, { note: "Adj", updatedByUid: UID_SALARY_EDIT, clientEditedAtMs: 2000, updatedAt: ts }],
+    ["salaryMonthLocks", `${orgP}/salaryMonthLocks/sallock_${SCHOOL_1}_2026-11`, `${orgP}/salaryMonthLocks`, "SAL_EDIT", "SAL_VIEW", "S1_EDIT", null, { locked: false, lockedByUid: UID_SALARY_EDIT, updatedByUid: UID_SALARY_EDIT, clientEditedAtMs: 2000, updatedAt: ts }],
+    ["salaryAuditLogs", `${orgP}/salaryAuditLogs/salaud_1`, `${orgP}/salaryAuditLogs`, "SAL_EDIT", "SAL_VIEW", "S1_EDIT", {
+      schoolId: SCHOOL_1, yearMonth: "2026-12", staffId: "tchr_scoped", staffName: "S", action: "PAY",
+      reason: "", summary: "Paid", amountRs: 20000, actorUid: UID_SALARY_EDIT, actorName: "SE", clientCreatedAtMs: 1000, createdAt: ts,
+    }, { amountRs: 1 }],
+    ["schoolClassOrders", `${orgP}/schoolClassOrders/${SCHOOL_1}`, `${orgP}/schoolClassOrders`, "S1_EDIT", "S1_VIEW", "NONE", null, { orderedClassNames: ["5", "6"], updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 2000, updatedAt: ts }],
+    ["sessionTransitions", `${orgP}/sessionTransitions/tr_1`, `${orgP}/sessionTransitions`, "S1_EDIT", "S1_VIEW", "NONE", null, { completedBatches: 1, updatedAt: ts }],
+    ["promotionRecords", `${orgP}/promotionRecords/pr_1`, `${orgP}/promotionRecords`, "S1_EDIT", "S1_VIEW", "NONE", null, { confirmedByUid: UID_S1_EDIT, confirmedByName: "S1E", confirmedAtMs: 2000, updatedAt: ts }],
+    ["bulkImportLogs", `${orgP}/bulkImportLogs/bi_1`, `${orgP}/bulkImportLogs`, "S1_EDIT", "S1_VIEW", "NONE", {
+      schoolId: SCHOOL_1, session: "2026-2027", fileName: "f.csv", totalRows: 1, addedCount: 1, updatedCount: 0, skippedCount: 0, errorCount: 0,
+      updateMatchingEnabled: false, actorUid: UID_OWNER, actorName: "Owner", importedAtMs: 1000, createdAt: ts,
+    }, { totalRows: 2 }],
+    ["backupExportLogs", `${orgP}/backupExportLogs/be_1`, `${orgP}/backupExportLogs`, "S1_EDIT", "S1_VIEW", "NONE", {
+      scope: "SCHOOL", schoolId: SCHOOL_1, fileName: "b.zip", includedSalaryCsv: false, studentCount: 1, receiptCount: 1,
+      actorUid: UID_OWNER, actorName: "Owner", actorRole: "OWNER", exportedAtMs: 1000, createdAt: ts,
+    }, { studentCount: 2 }],
+    ["schoolBirthdayConfigs", `${orgP}/schoolBirthdayConfigs/${SCHOOL_1}`, `${orgP}/schoolBirthdayConfigs`, "S1_EDIT", "S1_VIEW", "NONE", null, { birthdayWishesEnabled: false, updatedByUid: UID_S1_EDIT, updatedByName: "S1E", updatedAtMs: 2000, updatedAt: ts }],
+    ["birthdayWishes", `${orgP}/birthdayWishes/bw_1`, `${orgP}/birthdayWishes`, "S1_EDIT", "S1_VIEW", "NONE", {
+      schoolId: SCHOOL_1, personType: "STUDENT", personId: "stu_1", personName: "Aarav", celebrationDateIso: todayIso, celebrationYear: 2026,
+      wishedByUid: UID_S1_VIEW, wishedByName: "S1V", wishedAtMs: 1000, channel: "COPY", updatedAt: ts,
+    }, { channel: "CARD", updatedAt: ts }],
+    ["studentAuthorizedPickups", `${orgP}/studentAuthorizedPickups/pk_1`, `${orgP}/studentAuthorizedPickups`, "S1_EDIT", "S1_VIEW", "NONE", {
+      schoolId: SCHOOL_1, studentId: "stu_1", studentAdmNo: "A1", studentName: "Aarav", className: "5", section: "A",
+      personName: "Mother", relation: "Mother", mobile: "901", photoBase64: "",
+      updatedByUid: UID_S1_EDIT, updatedByName: "S1E", updatedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    }, { mobile: "902", updatedByUid: UID_S1_EDIT, updatedByName: "S1E", updatedAtMs: 2000, updatedAt: ts }],
+    ["visitorEntries", `${orgP}/visitorEntries/vis_1`, `${orgP}/visitorEntries`, "S1_EDIT", "S1_VIEW", "NONE", {
+      schoolId: SCHOOL_1, dateIso: todayIso, visitorName: "Suresh", mobile: "900", purpose: "Meet", whomToMeet: "Admin",
+      timeIn: "11:00", timeOut: "", status: "IN", photoBase64: "",
+      recordedByUid: UID_S1_EDIT, recordedByName: "S1E", signedOutByUid: "", signedOutByName: "",
+      createdAtMs: 1000, updatedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    }, { status: "OUT", timeOut: "11:30", signedOutByUid: UID_S1_EDIT, signedOutByName: "S1E", updatedAtMs: 2000, updatedAt: ts }],
+  ];
+
+  for (const [col, docPath, listPath, editActor, viewActor, denyActor, createPayload, updatePayload] of stdCols) {
+    for (const r of ["OWNER", editActor, viewActor, "S2_EDIT", denyActor, "OUTSIDER"]) {
+      await probe(`${col}.get.${r}`, () => c[r].doc(docPath).get());
+      await probe(`${col}.list.${r}`, () => c[r].collection(listPath).get());
+    }
+    if (createPayload) {
+      await probe(`${col}.create.OWNER`, () => c.OWNER.doc(`${listPath}/new_owner_${col}`).set({ ...createPayload, ...(createPayload.createdByUid ? { createdByUid: UID_OWNER } : {}), ...(createPayload.actorUid ? { actorUid: UID_OWNER } : {}), ...(createPayload.updatedByUid ? { updatedByUid: UID_OWNER } : {}), ...(createPayload.sentByUid ? { sentByUid: UID_OWNER } : {}), ...(createPayload.wishedByUid ? { wishedByUid: UID_OWNER } : {}), ...(createPayload.recordedByUid ? { recordedByUid: UID_OWNER } : {}) }));
+      await probe(`${col}.create.${editActor}`, () => c[editActor].doc(`${listPath}/new_edit_${col}`).set(createPayload));
+      await probe(`${col}.create.${viewActor}`, () => c[viewActor].doc(`${listPath}/new_view_${col}`).set(createPayload));
+      await probe(`${col}.create.${denyActor}`, () => c[denyActor].doc(`${listPath}/new_deny_${col}`).set(createPayload));
+    }
+    await probe(`${col}.update.OWNER`, () => c.OWNER.doc(docPath).update({ ...updatePayload, ...(updatePayload.updatedByUid ? { updatedByUid: UID_OWNER } : {}), ...(updatePayload.signedOutByUid ? { signedOutByUid: UID_OWNER } : {}) }));
+    await probe(`${col}.update.${editActor}`, () => c[editActor].doc(docPath).update(updatePayload));
+    await probe(`${col}.update.${viewActor}`, () => c[viewActor].doc(docPath).update(updatePayload));
+    await probe(`${col}.delete.${viewActor}`, () => c[viewActor].doc(docPath).delete());
+    await probe(`${col}.delete.${editActor}`, () => c[editActor].doc(docPath).delete());
+    await probe(`${col}.delete.OWNER`, () => c.OWNER.doc(docPath).delete());
+  }
+
+  // 7. Special conditional & owner-only collections
+  // studentAttendance + editLogs
+  for (const r of ["OWNER", "S1_VIEW", "TCHR_S", "TCHR_O", "S2_EDIT", "NONE"]) {
+    await probe(`studentAttendance.get.${r}`, () => c[r].doc(`${orgP}/studentAttendance/sa_1`).get());
+  }
+  await probe("studentAttendance.list.TCHR_S_filtered", () => c.TCHR_S.collection(`${orgP}/studentAttendance`).where("schoolId", "==", SCHOOL_1).where("className", "==", "5").where("section", "==", "A").get());
+  await probe("studentAttendance.list.S1_VIEW", () => c.S1_VIEW.collection(`${orgP}/studentAttendance`).get());
+  await probe("studentAttendance.create.TCHR_S", () => c.TCHR_S.doc(`${orgP}/studentAttendance/sa_new`).set({
+    schoolId: SCHOOL_1, session: "2026-2027", className: "5", section: "A", date: "2026-12-01", dateEpochDay: todayEpoch,
+    entries: { stu_1: "P" }, presentCount: 1, absentCount: 0, leaveCount: 0, lateCount: 0, halfDayCount: 0, totalStudents: 1,
+    updatedByUid: UID_TEACHER_SCOPED, updatedByName: "S", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("studentAttendance.create.TCHR_O", () => c.TCHR_O.doc(`${orgP}/studentAttendance/sa_new2`).set({
+    schoolId: SCHOOL_1, session: "2026-2027", className: "5", section: "A", date: "2026-12-01", dateEpochDay: todayEpoch,
+    entries: { stu_1: "P" }, presentCount: 1, absentCount: 0, leaveCount: 0, lateCount: 0, halfDayCount: 0, totalStudents: 1,
+    updatedByUid: UID_TEACHER_OTHER, updatedByName: "O", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("studentAttendanceEditLogs.create.TCHR_S", () => c.TCHR_S.doc(`${orgP}/studentAttendanceEditLogs/sal_new`).set({
+    attendanceDocId: "sa_1", schoolId: SCHOOL_1, session: "2026-2027", className: "5", section: "A", date: todayIso,
+    editorUid: UID_TEACHER_SCOPED, editorName: "S", summary: "Marked", changes: [{ id: "stu_1" }], clientEditedAtMs: 1000, createdAt: ts,
+  }));
+  await probe("studentAttendanceEditLogs.update.OWNER", () => c.OWNER.doc(`${orgP}/studentAttendanceEditLogs/sal_1`).update({ summary: "X" }));
+
+  // feeReceipts, schoolCertificates, cashBookEntries, cashBookAuditLogs
+  await probe("feeReceipts.get.S1_VIEW", () => c.S1_VIEW.doc(`${orgP}/feeReceipts/rcpt_1`).get());
+  await probe("feeReceipts.update_cancel.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/feeReceipts/rcpt_1`).update({
+    status: "CANCELLED", cancelledAtMs: 2000, cancelledByUid: UID_S1_EDIT, cancelledByName: "S1E", cancelReason: "Wrong entry", updatedAt: ts,
+  }));
+  await probe("schoolCertificates.cancel_tc.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/schoolCertificates/cert_tc`).update({
+    status: "CANCELLED", cancelledAtMs: 2000, cancelledByUid: UID_S1_EDIT, cancelledByName: "S1E", cancelReason: "Typo", updatedAt: ts,
+  }));
+  await probe("schoolCertificates.cancel_bon.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/schoolCertificates/cert_bon`).update({
+    status: "CANCELLED", cancelledAtMs: 2000, cancelledByUid: UID_S1_EDIT, cancelledByName: "S1E", cancelReason: "Typo", updatedAt: ts,
+  }));
+  await probe("cashBookEntries.update_edit.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/cashBookEntries/cb_gen`).update({
+    amount: 450, lastEditReason: "Corrected", updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 2000, updatedAt: ts,
+  }));
+  await probe("cashBookEntries.get_trp.S1_VIEW", () => c.S1_VIEW.doc(`${orgP}/cashBookEntries/cb_trp`).get());
+  await probe("cashBookAuditLogs.get_trp.S1_VIEW", () => c.S1_VIEW.doc(`${orgP}/cashBookAuditLogs/cbal_trp`).get());
+
+  // classDiaryEntries, classDiaryHistory, studentRemarks, remarkCategories, parentMeetings, gatePasses
+  await probe("classDiaryEntries.get.TCHR_S", () => c.TCHR_S.doc(`${orgP}/classDiaryEntries/cd_1`).get());
+  await probe("classDiaryEntries.get.TCHR_O", () => c.TCHR_O.doc(`${orgP}/classDiaryEntries/cd_1`).get());
+  await probe("classDiaryEntries.update_author.TCHR_S", () => c.TCHR_S.doc(`${orgP}/classDiaryEntries/cd_1`).update({
+    homework: "Ex 2 & 3", updatedByUid: UID_TEACHER_SCOPED, updatedByName: "Scoped", updatedAtMs: 2000, updatedAt: ts,
+  }));
+  await probe("classDiaryHistory.create.TCHR_S", () => c.TCHR_S.doc(`${orgP}/classDiaryHistory/cdh_2`).set({
+    schoolId: SCHOOL_1, session: "2026-2027", entryId: "cd_1", dateIso: todayIso, className: "5", section: "A", subjectName: "Maths",
+    action: "EDITED", classwork: "Ex 1", homework: "Ex 2 & 3", note: "", previousClasswork: "Ex 1", previousHomework: "Ex 2", previousNote: "",
+    actorUid: UID_TEACHER_SCOPED, actorName: "Scoped", timestampMs: 2000, createdAt: ts,
+  }));
+
+  await probe("studentRemarks.get.TCHR_S", () => c.TCHR_S.doc(`${orgP}/studentRemarks/rem_1`).get());
+  await probe("studentRemarks.get.TCHR_O", () => c.TCHR_O.doc(`${orgP}/studentRemarks/rem_1`).get());
+  await probe("studentRemarks.update_followup.TCHR_S", () => c.TCHR_S.doc(`${orgP}/studentRemarks/rem_1`).update({
+    followUpCompleted: true, followUpCompletedNote: "Done", updatedAtMs: 2000, updatedAt: ts,
+  }));
+  await probe("studentRemarkCategories.get.TCHR_S", () => c.TCHR_S.doc(`${orgP}/studentRemarkCategories/${SCHOOL_1}`).get());
+  await probe("studentRemarkCategories.update.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/studentRemarkCategories/${SCHOOL_1}`).update({
+    categories: ["Discipline", "Academic"], updatedByUid: UID_S1_EDIT, updatedByName: "S1E", updatedAtMs: 2000, updatedAt: ts,
+  }));
+  await probe("studentRemarkCategories.update.OWNER", () => c.OWNER.doc(`${orgP}/studentRemarkCategories/${SCHOOL_1}`).update({
+    categories: ["Discipline", "Academic"], updatedByUid: UID_OWNER, updatedByName: "Owner", updatedAtMs: 2000, updatedAt: ts,
+  }));
+  await probe("parentMeetings.get_class.TCHR_S", () => c.TCHR_S.doc(`${orgP}/parentMeetings/pm_class`).get());
+  await probe("parentMeetings.get_class.TCHR_O", () => c.TCHR_O.doc(`${orgP}/parentMeetings/pm_class`).get());
+  await probe("parentMeetings.get_all.TCHR_S", () => c.TCHR_S.doc(`${orgP}/parentMeetings/pm_all`).get());
+  await probe("gatePasses.get.S1_VIEW", () => c.S1_VIEW.doc(`${orgP}/gatePasses/gp_1`).get());
+  await probe("gatePasses.update_cancel.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/gatePasses/gp_1`).update({
+    status: "CANCELLED", cancelReason: "No", cancelledAtMs: 2000, cancelledByUid: UID_S1_EDIT, cancelledByName: "S1E", updatedAt: ts,
+  }));
+  await probe("gatePasses.update_cancel.OWNER", () => c.OWNER.doc(`${orgP}/gatePasses/gp_1`).update({
+    status: "CANCELLED", cancelReason: "No", cancelledAtMs: 2000, cancelledByUid: UID_OWNER, cancelledByName: "Owner", updatedAt: ts,
+  }));
+
+  // schoolSignatures, schoolSignaturePrintConfigs, marksheetCounters, marksheetRegisters, subscription
+  await probe("schoolSignatures.get.TCHR_S", () => c.TCHR_S.doc(`${orgP}/schoolSignatures/sig_1`).get());
+  await probe("schoolSignatures.update.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/schoolSignatures/sig_1`).update({ active: false }));
+  await probe("schoolSignatures.update.OWNER", () => c.OWNER.doc(`${orgP}/schoolSignatures/sig_1`).update({ active: false }));
+  await probe("schoolSignaturePrintConfigs.get.TCHR_S", () => c.TCHR_S.doc(`${orgP}/schoolSignaturePrintConfigs/${SCHOOL_1}`).get());
+  await probe("schoolSignaturePrintConfigs.update.OWNER", () => c.OWNER.doc(`${orgP}/schoolSignaturePrintConfigs/${SCHOOL_1}`).update({ configJson: "{\"v\":1}", updatedBy: UID_OWNER, updatedAt: ts }));
+
+  await probe("marksheetCounters.list.S1_EDIT", () => c.S1_EDIT.collection(`${orgP}/marksheetCounters`).get());
+  await probe("marksheetCounters.list.OWNER", () => c.OWNER.collection(`${orgP}/marksheetCounters`).get());
+  await probe("marksheetCounters.update.OWNER", () => c.OWNER.doc(`${orgP}/marksheetCounters/mc_1`).update({ lastSequenceNo: 2, updatedAt: ts }));
+  await probe("marksheetRegisters.list.S1_EDIT", () => c.S1_EDIT.collection(`${orgP}/marksheetRegisters`).get());
+  await probe("marksheetRegisters.list.OWNER", () => c.OWNER.collection(`${orgP}/marksheetRegisters`).get());
+  await probe("marksheetRegisters.update_reprint.OWNER", () => c.OWNER.doc(`${orgP}/marksheetRegisters/mr_1`).update({ reprintCount: 1, lastReprintedAtMs: 2000, updatedAt: ts }));
+
+  for (const r of ["OWNER", "ADMIN", "S1_EDIT", "OUTSIDER"]) {
+    await probe(`subscription.get.${r}`, () => c[r].doc(`${orgP}/subscription/current`).get());
+  }
+  await probe("subscription.list.OWNER", () => c.OWNER.collection(`${orgP}/subscription`).get());
+  await probe("subscription.update.OWNER", () => c.OWNER.doc(`${orgP}/subscription/current`).update({ activeChildCount: 2, countedAtMs: 2000, updatedAt: ts }));
+
+  // childSummaries + parentLinkCodes + collectionGroup
+  for (const r of ["GUARDIAN", "S1_EDIT", "S2_EDIT", "OUTSIDER", "ANON"]) {
+    await probe(`childSummaries.get_active.${r}`, () => c[r].doc(`${orgP}/childSummaries/ch_active`).get());
+    await probe(`childSummaries.get_left_valid.${r}`, () => c[r].doc(`${orgP}/childSummaries/ch_left_valid`).get());
+    await probe(`childSummaries.get_left_exp.${r}`, () => c[r].doc(`${orgP}/childSummaries/ch_left_exp`).get());
+  }
+  await probe("childSummaries.get_missing.S1_VIEW", () => c.S1_VIEW.doc(`${orgP}/childSummaries/nonexistent_ch`).get());
+  await probe("childSummaries.get_missing.GUARDIAN", () => c.GUARDIAN.doc(`${orgP}/childSummaries/nonexistent_ch`).get());
+  await probe("childSummaries.collectionGroup.GUARDIAN", () => c.GUARDIAN.collectionGroup("childSummaries").where("guardianUids", "array-contains", UID_GUARDIAN).get());
+  await probe("childSummaries.collectionGroup.OUTSIDER", () => c.OUTSIDER.collectionGroup("childSummaries").where("guardianUids", "array-contains", UID_OUTSIDER).get());
+  await probe("parentLinkCodes.get.OUTSIDER", () => c.OUTSIDER.doc(`${orgP}/parentLinkCodes/ABCD2345`).get());
+  await probe("parentLinkCodes.list.S1_VIEW", () => c.S1_VIEW.collection(`${orgP}/parentLinkCodes`).get());
+  await probe("parentLinkCodes.list.OUTSIDER", () => c.OUTSIDER.collection(`${orgP}/parentLinkCodes`).get());
+
+  // Guardian link redeem batch + self-unlink (use dedicated UID_GUARDIAN_NEW)
+  {
+    const batch = c.GUARDIAN_NEW.batch();
+    batch.update(c.GUARDIAN_NEW.doc(`${orgP}/childSummaries/ch_active`), {
+      guardianUids: [UID_GUARDIAN, UID_GUARDIAN_NEW],
+      lastLinkCode: "ABCD2345",
+      updatedAtMs: Date.now() - 1000,
+    });
+    batch.update(c.GUARDIAN_NEW.doc(`${orgP}/parentLinkCodes/ABCD2345`), { usesLeft: 2 });
+    await probe("parent_link_redeem_batch.GUARDIAN_NEW", () => batch.commit());
+  }
+  await probe("childSummaries.guardian_unlink.GUARDIAN_NEW", () => c.GUARDIAN_NEW.doc(`${orgP}/childSummaries/ch_active`).update({
+    guardianUids: [UID_GUARDIAN],
+    updatedAtMs: Date.now() - 500,
+  }));
+
+  if (WRITE_SNAPSHOT) {
+    fs.mkdirSync(path.dirname(SNAPSHOT_PATH), { recursive: true });
+    fs.writeFileSync(SNAPSHOT_PATH, JSON.stringify(recorded, null, 2) + "\n", "utf8");
+    console.log(`Wrote ${Object.keys(recorded).length} decision snapshot entries to ${SNAPSHOT_PATH}`);
+  } else {
+    assert.ok(fs.existsSync(SNAPSHOT_PATH), `Missing snapshot file at ${SNAPSHOT_PATH}`);
+    const expected = JSON.parse(fs.readFileSync(SNAPSHOT_PATH, "utf8"));
+    const expectedKeys = Object.keys(expected).sort();
+    const actualKeys = Object.keys(recorded).sort();
+    assert.deepEqual(actualKeys, expectedKeys, "Mismatch in tested differential case keys");
+    const diffs = [];
+    for (const k of expectedKeys) {
+      if (recorded[k] !== expected[k]) {
+        diffs.push(`${k}: expected=${expected[k]} actual=${recorded[k]}`);
+      }
+    }
+    assert.equal(diffs.length, 0, `Differential mismatch(es) found (${diffs.length}/${expectedKeys.length}):\n` + diffs.join("\n"));
+    console.log(`Differential equivalence VERIFIED: ${expectedKeys.length}/${expectedKeys.length} identical decisions.`);
+  }
+});
