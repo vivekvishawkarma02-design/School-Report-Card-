@@ -218,7 +218,7 @@ class FixP1DeleteAndErrorsTest {
 
         assertEquals("ORG_DELETE_SUBCOLLECTIONS must have no duplicate names", orgCols.size, orgCols.toSet().size)
         assertEquals("SCHOOL_DELETE_SUBCOLLECTIONS must have no duplicate names", schoolCols.size, schoolCols.toSet().size)
-        assertEquals(66, orgCols.size)
+        assertEquals(67, orgCols.size)
         assertEquals(5, schoolCols.size)
 
         // Verify newly added / critical collections are included
@@ -229,7 +229,8 @@ class FixP1DeleteAndErrorsTest {
             "classDiaryEntries", "classDiaryHistory", "schoolBirthdayConfigs", "birthdayWishes",
             "studentRemarks", "studentRemarkCategories", "parentMeetings",
             "studentAuthorizedPickups", "gatePasses", "visitorEntries",
-            "schoolClassOrders", "sessionTransitions", "promotionRecords", "bulkImportLogs", "backupExportLogs"
+            "schoolClassOrders", "sessionTransitions", "promotionRecords", "bulkImportLogs", "backupExportLogs",
+            "studentInfo"
         )
         for (col in requiredOrgCols) {
             assertTrue("Missing org subcollection in delete list: $col", col in orgCols)

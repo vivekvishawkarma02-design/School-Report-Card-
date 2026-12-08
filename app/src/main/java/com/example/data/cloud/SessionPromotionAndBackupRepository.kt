@@ -25,6 +25,8 @@ import com.example.domain.SessionTransitionEngine
 import com.example.domain.SessionTransitionRecord
 import com.example.domain.SessionTransitionStatus
 import com.example.domain.StudentFeeOverride
+import com.example.domain.StudentInfoRecord
+import com.example.domain.StudentInfoValidator
 import com.example.domain.StudentLifecycle
 import com.example.util.OperationType
 import com.example.util.formatTaggedSyncError
@@ -652,7 +654,7 @@ class SessionPromotionAndBackupRepository(
     }
 
     // =========================================================================
-    // 4. BULK STUDENT IMPORT (Owner ONLY, Chunk-400 Idempotent Batches)
+    // 4. BULK STUDENT IMPORT (Owner ONLY, Chunk-200 Batches <= 400 ops)
     // =========================================================================
     suspend fun commitBulkStudentImport(
         orgId: String,
@@ -667,6 +669,9 @@ class SessionPromotionAndBackupRepository(
         updateMatchingEnabled: Boolean,
         actorName: String,
         onlyRowNumbers: Set<Int>? = null,
+        overwriteExistingNonEmpty: Boolean = false,
+        cachedStudentInfoByDocId: Map<String, StudentInfoRecord> = emptyMap(),
+        allStudentInfoLoadedForSchool: Boolean = false,
         onProgress: suspend (BulkImportProgressState) -> Unit = {}
     ): Result<BulkImportExecutionReport> {
         return try {
@@ -687,7 +692,45 @@ class SessionPromotionAndBackupRepository(
                 (it.action == ImportRowAction.ADD || it.action == ImportRowAction.UPDATE) &&
                     (onlyRowNumbers == null || it.rowNumber in onlyRowNumbers)
             }
-            val chunks = actionable.chunked(400)
+            val existingInfoMap: MutableMap<String, StudentInfoRecord> = if (actionable.any { it.values.hasAnyStudentInfoValues() }) {
+                if (allStudentInfoLoadedForSchool) {
+                    cachedStudentInfoByDocId.filterValues { it.schoolId == schoolId }.toMutableMap()
+                } else {
+                    val infoRepo = StudentInfoCloudRepository(orgRepo, auth)
+                    val loaded = mutableMapOf<String, StudentInfoRecord>()
+                    var cursor: DocumentSnapshot? = null
+                    var hasMore = true
+                    var pageGuard = 0
+                    while (hasMore) {
+                        val page = infoRepo.fetchStudentInfoPage(
+                            orgId = orgId,
+                            schoolDocId = schoolId,
+                            cursor = cursor
+                        ).getOrElse { emptyList<StudentInfoRecord>().let { StudentInfoPage(it, null, false) } }
+                        page.records.forEach { rec -> loaded[rec.studentId] = rec }
+                        cursor = page.lastSnapshot
+                        hasMore = page.hasMore && cursor != null
+                        pageGuard++
+                        if (pageGuard > 250) break
+                    }
+                    loaded
+                }
+            } else {
+                mutableMapOf()
+            }
+
+            fun pickField(existingVal: String?, incomingVal: String): String {
+                val ex = existingVal.orEmpty().trim()
+                val inc = incomingVal.trim()
+                return if (overwriteExistingNonEmpty) {
+                    inc.ifBlank { ex }
+                } else {
+                    ex.ifBlank { inc }
+                }
+            }
+
+            // 200 students x up to 2 writes (student + studentInfo) = max 400 WriteBatch ops (< 500 cap)
+            val chunks = actionable.chunked(200)
             val totalRowsToCommit = actionable.size
             onProgress(
                 BulkImportProgressState(
@@ -706,6 +749,7 @@ class SessionPromotionAndBackupRepository(
 
             chunks.forEachIndexed { chunkIdx, chunk ->
                 val batch = db.batch()
+                val pendingInfoForChunk = mutableListOf<StudentInfoRecord>()
                 for (row in chunk) {
                     val v = row.values
                     val classDocId = classDocIdByClassName[v.className]
@@ -722,8 +766,24 @@ class SessionPromotionAndBackupRepository(
                     val mobileToStore = row.normalizedMobile.ifBlank { v.mobile.trim() }
                     val secMobileToStore = row.normalizedSecondMobile.ifBlank { v.secondMobile.trim() }
 
+                    val targetStudentDocId: String
                     if (row.action == ImportRowAction.UPDATE && !row.matchedExistingDocId.isNullOrBlank()) {
-                        val existing = existingStudentsByDocId[row.matchedExistingDocId]
+                        targetStudentDocId = row.matchedExistingDocId
+                        val existing = existingStudentsByDocId[targetStudentDocId]
+                        val useExistingTransport = !overwriteExistingNonEmpty && existing != null &&
+                            (existing.usesTransport || existing.transportMonthlyAmount > 0)
+                        val resolvedUsesTransport = if (useExistingTransport) existing!!.usesTransport else v.usesTransport
+                        val resolvedTransportAmt = when {
+                            useExistingTransport -> existing!!.transportMonthlyAmount
+                            !v.usesTransport -> 0
+                            !overwriteExistingNonEmpty && (existing?.transportMonthlyAmount ?: 0) > 0 -> existing!!.transportMonthlyAmount
+                            else -> v.transportAmount
+                        }
+                        val resolvedTransportRoute = if (resolvedUsesTransport) {
+                            pickField(existing?.transportRouteName, v.transportRoute)
+                        } else {
+                            ""
+                        }
                         val merged = (existing ?: StudentEntity(
                             schoolId = schoolStableId,
                             session = session,
@@ -738,71 +798,121 @@ class SessionPromotionAndBackupRepository(
                             section = v.section,
                             rollNo = resolvedRoll
                         )).copy(
-                            name = v.name.ifBlank { existing?.name.orEmpty() },
-                            className = v.className.ifBlank { existing?.className.orEmpty() },
-                            section = v.section.ifBlank { existing?.section ?: "A" },
-                            rollNo = parsedRoll ?: (existing?.rollNo ?: resolvedRoll),
-                            fatherName = v.fatherName.ifBlank { existing?.fatherName.orEmpty() },
-                            motherName = v.motherName.ifBlank { existing?.motherName.orEmpty() },
-                            dob = v.dob.ifBlank { existing?.dob.orEmpty() },
-                            mobile = mobileToStore.ifBlank { existing?.mobile.orEmpty() },
-                            secondMobile = secMobileToStore.ifBlank { existing?.secondMobile.orEmpty() },
-                            address = v.address.ifBlank { existing?.address.orEmpty() },
-                            admissionDate = v.admissionDate.ifBlank { existing?.admissionDate.orEmpty() },
-                            previousSchool = v.previousSchool.ifBlank { existing?.previousSchool.orEmpty() },
-                            usesTransport = v.usesTransport,
-                            transportMonthlyAmount = if (v.usesTransport) v.transportAmount else 0,
-                            transportRouteName = if (v.usesTransport) v.transportRoute.ifBlank { existing?.transportRouteName.orEmpty() } else ""
+                            name = pickField(existing?.name, v.name),
+                            className = pickField(existing?.className, v.className),
+                            section = pickField(existing?.section, v.section).ifBlank { "A" },
+                            rollNo = if (overwriteExistingNonEmpty) {
+                                parsedRoll ?: (existing?.rollNo ?: resolvedRoll)
+                            } else {
+                                existing?.rollNo?.takeIf { it > 0 } ?: (parsedRoll ?: resolvedRoll)
+                            },
+                            fatherName = pickField(existing?.fatherName, v.fatherName),
+                            motherName = pickField(existing?.motherName, v.motherName),
+                            dob = pickField(existing?.dob, v.dob),
+                            mobile = pickField(existing?.mobile, mobileToStore),
+                            secondMobile = pickField(existing?.secondMobile, secMobileToStore),
+                            address = pickField(existing?.address, v.address),
+                            admissionDate = pickField(existing?.admissionDate, v.admissionDate),
+                            previousSchool = pickField(existing?.previousSchool, v.previousSchool),
+                            usesTransport = resolvedUsesTransport,
+                            transportMonthlyAmount = resolvedTransportAmt,
+                            transportRouteName = resolvedTransportRoute
                         )
                         batch.update(
-                            studentsCol.document(row.matchedExistingDocId),
+                            studentsCol.document(targetStudentDocId),
                             buildStudentUpdatePayload(classDocId = classDocId, student = merged)
                         )
                     } else {
-                        val newDocId = BulkStudentImportEngine.buildDeterministicStudentDocId(
+                        targetStudentDocId = BulkStudentImportEngine.buildDeterministicStudentDocId(
                             schoolId = schoolId,
                             session = session,
                             resolvedAdmNo = resolvedAdmNo,
                             row = row
                         )
-                        val entity = StudentEntity(
-                            schoolId = schoolStableId,
-                            session = session,
-                            admNo = resolvedAdmNo,
-                            name = v.name.trim(),
-                            fatherName = v.fatherName.trim(),
-                            motherName = v.motherName.trim(),
-                            dob = v.dob.trim(),
-                            mobile = mobileToStore,
-                            secondMobile = secMobileToStore,
-                            address = v.address.trim(),
-                            className = v.className.trim(),
-                            section = v.section.ifBlank { "A" },
-                            rollNo = resolvedRoll,
-                            admissionDate = v.admissionDate.trim(),
-                            previousSchool = v.previousSchool.trim(),
-                            usesTransport = v.usesTransport,
-                            transportRouteName = if (v.usesTransport) v.transportRoute.trim() else "",
-                            transportMonthlyAmount = if (v.usesTransport) v.transportAmount else 0,
-                            status = "ACTIVE"
-                        )
-                        if (newDocId in existingStudentsByDocId.keys) {
+                        val existing = existingStudentsByDocId[targetStudentDocId]
+                        if (existing != null) {
+                            val merged = existing.copy(
+                                name = pickField(existing.name, v.name),
+                                className = pickField(existing.className, v.className),
+                                section = pickField(existing.section, v.section).ifBlank { "A" },
+                                rollNo = if (overwriteExistingNonEmpty) (parsedRoll ?: existing.rollNo) else existing.rollNo.takeIf { it > 0 } ?: resolvedRoll,
+                                fatherName = pickField(existing.fatherName, v.fatherName),
+                                motherName = pickField(existing.motherName, v.motherName),
+                                dob = pickField(existing.dob, v.dob),
+                                mobile = pickField(existing.mobile, mobileToStore),
+                                secondMobile = pickField(existing.secondMobile, secMobileToStore),
+                                address = pickField(existing.address, v.address),
+                                admissionDate = pickField(existing.admissionDate, v.admissionDate),
+                                previousSchool = pickField(existing.previousSchool, v.previousSchool),
+                                usesTransport = if (overwriteExistingNonEmpty) v.usesTransport else (existing.usesTransport || v.usesTransport),
+                                transportRouteName = pickField(existing.transportRouteName, if (v.usesTransport) v.transportRoute else ""),
+                                transportMonthlyAmount = if (overwriteExistingNonEmpty) {
+                                    if (v.usesTransport) v.transportAmount else 0
+                                } else {
+                                    existing.transportMonthlyAmount.takeIf { it > 0 } ?: if (v.usesTransport) v.transportAmount else 0
+                                }
+                            )
                             batch.update(
-                                studentsCol.document(newDocId),
-                                buildStudentUpdatePayload(classDocId = classDocId, student = entity)
+                                studentsCol.document(targetStudentDocId),
+                                buildStudentUpdatePayload(classDocId = classDocId, student = merged)
                             )
                         } else {
+                            val entity = StudentEntity(
+                                schoolId = schoolStableId,
+                                session = session,
+                                admNo = resolvedAdmNo,
+                                name = v.name.trim(),
+                                fatherName = v.fatherName.trim(),
+                                motherName = v.motherName.trim(),
+                                dob = v.dob.trim(),
+                                mobile = mobileToStore,
+                                secondMobile = secMobileToStore,
+                                address = v.address.trim(),
+                                className = v.className.trim(),
+                                section = v.section.ifBlank { "A" },
+                                rollNo = resolvedRoll,
+                                admissionDate = v.admissionDate.trim(),
+                                previousSchool = v.previousSchool.trim(),
+                                usesTransport = v.usesTransport,
+                                transportRouteName = if (v.usesTransport) v.transportRoute.trim() else "",
+                                transportMonthlyAmount = if (v.usesTransport) v.transportAmount else 0,
+                                status = "ACTIVE"
+                            )
                             batch.set(
-                                studentsCol.document(newDocId),
+                                studentsCol.document(targetStudentDocId),
                                 buildStudentCreatePayload(schoolDocId = schoolId, classDocId = classDocId, student = entity)
                             )
                         }
+                    }
+
+                    if (v.hasAnyStudentInfoValues()) {
+                        val incomingInfo = v.toStudentInfoRecord(
+                            studentId = targetStudentDocId,
+                            schoolId = schoolId
+                        )
+                        val existingInfo = existingInfoMap[targetStudentDocId]
+                        val mergedInfo = mergeStudentInfoRecordForImport(
+                            existing = existingInfo,
+                            incoming = incomingInfo,
+                            overwriteExistingNonEmpty = overwriteExistingNonEmpty
+                        )
+                        StudentInfoCloudRepository.writeUpsertInBatch(
+                            batch = batch,
+                            db = db,
+                            orgId = orgId,
+                            record = mergedInfo,
+                            uid = uid,
+                            nowMs = nowMs,
+                            existsInFirestore = existingInfo != null
+                        )
+                        pendingInfoForChunk += mergedInfo
                     }
                 }
 
                 try {
                     batch.commit().await()
                     chunk.forEach { savedRowNumbers += it.rowNumber }
+                    pendingInfoForChunk.forEach { savedInfo -> existingInfoMap[savedInfo.studentId] = savedInfo }
                     if (_syncError.value != null) {
                         _syncError.value = null
                         lastRetryAction = null
@@ -898,6 +1008,77 @@ class SessionPromotionAndBackupRepository(
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    private fun mergeStudentInfoRecordForImport(
+        existing: StudentInfoRecord?,
+        incoming: StudentInfoRecord,
+        overwriteExistingNonEmpty: Boolean
+    ): StudentInfoRecord {
+        if (existing == null) return StudentInfoValidator.normalizedCopy(incoming)
+        fun pick(oldV: String, newV: String): String {
+            val o = oldV.trim()
+            val n = newV.trim()
+            return if (overwriteExistingNonEmpty) n.ifBlank { o } else o.ifBlank { n }
+        }
+        return StudentInfoValidator.normalizedCopy(
+            existing.copy(
+                studentId = incoming.studentId,
+                schoolId = incoming.schoolId,
+                pen = pick(existing.pen, incoming.pen),
+                apaarId = pick(existing.apaarId, incoming.apaarId),
+                aadhaarLast4 = StudentInfoValidator.sanitizeAadhaarLast4(pick(existing.aadhaarLast4, incoming.aadhaarLast4)),
+                aadhaarOnFile = existing.aadhaarOnFile || incoming.aadhaarOnFile,
+                birthRegNo = pick(existing.birthRegNo, incoming.birthRegNo),
+                gender = pick(existing.gender, incoming.gender),
+                bloodGroup = pick(existing.bloodGroup, incoming.bloodGroup),
+                nationality = pick(existing.nationality, incoming.nationality),
+                motherTongue = pick(existing.motherTongue, incoming.motherTongue),
+                socialCategory = pick(existing.socialCategory, incoming.socialCategory),
+                minorityGroup = pick(existing.minorityGroup, incoming.minorityGroup),
+                religion = pick(existing.religion, incoming.religion),
+                bplCard = if (overwriteExistingNonEmpty) (incoming.bplCard || existing.bplCard) else (existing.bplCard || incoming.bplCard),
+                bplNumber = pick(existing.bplNumber, incoming.bplNumber),
+                ewsEligible = if (overwriteExistingNonEmpty) (incoming.ewsEligible || existing.ewsEligible) else (existing.ewsEligible || incoming.ewsEligible),
+                cwsn = if (overwriteExistingNonEmpty) (incoming.cwsn || existing.cwsn) else (existing.cwsn || incoming.cwsn),
+                disabilityType = pick(existing.disabilityType, incoming.disabilityType),
+                freeTextbook = existing.freeTextbook || incoming.freeTextbook,
+                freeUniform = existing.freeUniform || incoming.freeUniform,
+                freeTransportFacility = existing.freeTransportFacility || incoming.freeTransportFacility,
+                scholarshipType = pick(existing.scholarshipType, incoming.scholarshipType),
+                guardianName = pick(existing.guardianName, incoming.guardianName),
+                guardianRelation = pick(existing.guardianRelation, incoming.guardianRelation),
+                parentEmail = pick(existing.parentEmail, incoming.parentEmail),
+                fatherQualification = pick(existing.fatherQualification, incoming.fatherQualification),
+                fatherOccupation = pick(existing.fatherOccupation, incoming.fatherOccupation),
+                motherQualification = pick(existing.motherQualification, incoming.motherQualification),
+                motherOccupation = pick(existing.motherOccupation, incoming.motherOccupation),
+                annualFamilyIncome = if (overwriteExistingNonEmpty) {
+                    if (incoming.annualFamilyIncome > 0L) incoming.annualFamilyIncome else existing.annualFamilyIncome
+                } else {
+                    if (existing.annualFamilyIncome > 0L) existing.annualFamilyIncome else incoming.annualFamilyIncome
+                },
+                bankAccountHolder = pick(existing.bankAccountHolder, incoming.bankAccountHolder),
+                bankName = pick(existing.bankName, incoming.bankName),
+                bankAccountNumber = pick(existing.bankAccountNumber, incoming.bankAccountNumber),
+                bankIfsc = pick(existing.bankIfsc, incoming.bankIfsc),
+                villageOrWard = pick(existing.villageOrWard, incoming.villageOrWard),
+                blockOrTaluka = pick(existing.blockOrTaluka, incoming.blockOrTaluka),
+                district = pick(existing.district, incoming.district),
+                stateName = pick(existing.stateName, incoming.stateName),
+                pincode = pick(existing.pincode, incoming.pincode),
+                habitation = pick(existing.habitation, incoming.habitation),
+                permanentAddress = pick(existing.permanentAddress, incoming.permanentAddress),
+                previousClass = pick(existing.previousClass, incoming.previousClass),
+                previousResult = pick(existing.previousResult, incoming.previousResult),
+                previousPercentage = pick(existing.previousPercentage, incoming.previousPercentage),
+                previousAttendanceDays = if (existing.previousAttendanceDays > 0) existing.previousAttendanceDays else incoming.previousAttendanceDays,
+                tcNumber = pick(existing.tcNumber, incoming.tcNumber),
+                tcDate = pick(existing.tcDate, incoming.tcDate),
+                mediumOfInstruction = pick(existing.mediumOfInstruction, incoming.mediumOfInstruction),
+                streamName = pick(existing.streamName, incoming.streamName)
+            )
+        )
     }
 
     // =========================================================================

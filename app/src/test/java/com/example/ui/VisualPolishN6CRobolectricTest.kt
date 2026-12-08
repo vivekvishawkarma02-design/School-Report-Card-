@@ -786,6 +786,12 @@ class VisualPolishN6CRobolectricTest {
                 viewModel = viewModel,
                 onBack = {}
             )
+            AppRoutes.ROUTE_UDISE_EXPORT -> UdiseExportScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onFixStudent = {},
+                onBack = {}
+            )
             else -> error("Unhandled route in RenderRouteScreen: $route")
         }
     }

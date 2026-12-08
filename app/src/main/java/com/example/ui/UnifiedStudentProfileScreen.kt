@@ -97,6 +97,7 @@ enum class StudentProfileTab(
     val titleHi: String
 ) {
     OVERVIEW("OVERVIEW", "Overview", "विवरण"),
+    COMPLETE_INFO("COMPLETE_INFO", "Complete Info", "संपूर्ण जानकारी"),
     FEES("FEES", "Fees", "शुल्क"),
     ATTENDANCE("ATTENDANCE", "Attendance", "उपस्थिति"),
     MARKS("MARKS", "Marks", "अंक"),
@@ -155,6 +156,9 @@ fun SchoolUiState.visibleStudentProfileTabs(student: StudentEntity): List<Studen
     val tabs = mutableListOf<StudentProfileTab>()
     if (canViewStudentProfile(student)) {
         tabs += StudentProfileTab.OVERVIEW
+        if (canViewStudentRegister || canView(AppModule.STUDENTS)) {
+            tabs += StudentProfileTab.COMPLETE_INFO
+        }
     }
     if (canViewFees) {
         tabs += StudentProfileTab.FEES
@@ -360,6 +364,14 @@ fun UnifiedStudentProfileScreen(
                 initialPage = initialPageIndex,
                 pageCount = { visibleTabs.size.coerceAtLeast(1) }
             )
+            LaunchedEffect(initialTab, visibleTabs) {
+                if (initialTab != null) {
+                    val idx = visibleTabs.indexOf(initialTab)
+                    if (idx >= 0 && pagerState.currentPage != idx) {
+                        pagerState.scrollToPage(idx)
+                    }
+                }
+            }
 
             val stuDocKey = remember(student.id, uiState.studentDocIdByLongId) {
                 uiState.studentDocIdFor(student.id).ifBlank { student.id.toString() }
@@ -528,6 +540,16 @@ fun UnifiedStudentProfileScreen(
                                 schoolDocId = schoolDocId,
                                 schoolStudents = schoolStudents,
                                 entityLookup = entityLookup,
+                                uiState = uiState,
+                                viewModel = viewModel,
+                                isHindi = isHindi,
+                                onEditStudent = { triggerEditStudent(student, false) }
+                            )
+
+                            StudentProfileTab.COMPLETE_INFO -> StudentProfileCompleteInfoTab(
+                                student = student,
+                                stuDocKey = stuDocKey,
+                                schoolDocId = schoolDocId,
                                 uiState = uiState,
                                 viewModel = viewModel,
                                 isHindi = isHindi,

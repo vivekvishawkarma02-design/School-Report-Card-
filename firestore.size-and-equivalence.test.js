@@ -451,6 +451,65 @@ test("2. Students (including extended transport fields), Marks, MarkEditLogs, Co
     "students non-transport field denied for [transport:edit]"
   );
 
+  // Full-entity update changing all updatable fields at once as OWNER must stay under 1,000 expressions
+  const actors3 = actorDbs();
+  await expectBool(
+    actors3.OWNER.db.doc(`organisations/${ORG_ID}/schools/${SCHOOL_1}/students/stu_seed`).update({
+      classId: "cls_6",
+      session: "2027-2028",
+      admNo: "ADM901",
+      name: "Kavya Verma Updated",
+      fatherName: "Suresh Verma Updated",
+      motherName: "Meena Verma Updated",
+      dob: "2016-05-13",
+      mobile: "9876500001",
+      secondMobile: "9876500002",
+      address: "Lane 9 Updated",
+      photoBase64: "",
+      className: "6",
+      section: "B",
+      rollNo: 14,
+      admissionDate: "2024-04-02",
+      previousSchool: "Secondary Academy",
+      siblingGroupId: "sib_2",
+      usesTransport: false,
+      transportRouteId: "route_east",
+      transportRouteName: "East Line",
+      transportStopId: "stop_9",
+      transportStopName: "Park",
+      transportTripType: "BOTH_WAYS",
+      transportMonthlyAmount: 1200,
+      transportStartMonth: "MAY",
+      transportEndMonth: "FEB",
+      transportFeeOverridden: false,
+      transportOverrideRemark: "Updated",
+      transportPriorMonthlyAmount: 900,
+      transportFeeEffectiveFromMonth: "SEP",
+      status: "LEFT",
+      leftDate: "2026-12-01",
+      leftReason: "Relocation",
+      leftTcNumber: "TC-99",
+      leftTcIssuedAtMs: 1700000000000,
+      leftBy: OWNER_UID,
+      leavingInProgress: false,
+      transportHistorySnapshot: "{}",
+      leavingHistoryJson: "[]",
+      sample: true,
+      updatedAt: pastTs(1000),
+    }),
+    true,
+    "students full-entity update (all 41 updatable keys) [OWNER]"
+  );
+  // Invalid changed field in partial update must still be rejected
+  await expectBool(
+    actors3.OWNER.db.doc(`organisations/${ORG_ID}/schools/${SCHOOL_1}/students/stu_seed`).update({
+      rollNo: 0,
+      updatedAt: pastTs(500),
+    }),
+    false,
+    "students invalid partial update (rollNo=0) denied [OWNER]"
+  );
+
   // marks
   await verifyMatrix({
     name: "marks",
@@ -1430,6 +1489,90 @@ test("7. Class Diary, Birthdays, Student Remarks, PTM, Gate & Remote Config equi
     actors.OWNER.db.doc(n5StuPath).update({ status: "ACTIVE", leftDate: "", leftReason: "", updatedAt: ts }),
     true,
     "N5 Owner can restore archived student"
+  );
+
+  // Task 1-KH: studentInfo RBAC matrix, 12-digit Aadhaar block, and 54-key expression budget check
+  await verifyMatrix({
+    name: "studentInfo",
+    moduleKey: "students",
+    docPath: (id) => `organisations/${ORG_ID}/studentInfo/${id}`,
+    seedDoc: (uid, _r, id) => ({
+      studentId: id, schoolId: SCHOOL_1,
+      identityIds: { gender: "MALE", aadhaarLast4: "4321", aadhaarOnFile: true, motherTongue: "Hindi" },
+      updatedByUid: uid, updatedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    }),
+    makeCreate: (uid, _r, id) => ({
+      studentId: id, schoolId: SCHOOL_1,
+      identityIds: { gender: "FEMALE", aadhaarLast4: "5678", aadhaarOnFile: true },
+      categoryFacilities: { socialCategory: "OBC" },
+      updatedByUid: uid, updatedAtMs: 2000, createdAt: ts, updatedAt: ts,
+    }),
+    makeUpdate: (uid) => ({
+      addressLocation: { district: "Jaipur", pincode: "302001" },
+      updatedByUid: uid, updatedAtMs: 3000, updatedAt: ts,
+    }),
+    allowRead:   { OWNER: true, ADMIN: true, EDIT: true, VIEW: true, NONE: false, OUTSIDER: false },
+    allowCreate: { OWNER: true, ADMIN: true, EDIT: true, VIEW: false, NONE: false, OUTSIDER: false },
+    allowUpdate: { OWNER: true, ADMIN: true, EDIT: true, VIEW: false, NONE: false, OUTSIDER: false },
+    allowDelete: { OWNER: true, ADMIN: false, EDIT: false, VIEW: false, NONE: false, OUTSIDER: false },
+  });
+
+  const siActors = actorDbs();
+  for (const r of ["OWNER", "ADMIN", "EDIT", "VIEW"]) {
+    await expectBool(
+      siActors[r].db.collection(`organisations/${ORG_ID}/studentInfo`).where("schoolId", "==", SCHOOL_1).limit(50).get(),
+      true,
+      `studentInfo scoped LIST [${r}]`
+    );
+  }
+  for (const r of ["NONE", "OUTSIDER"]) {
+    await expectBool(
+      siActors[r].db.collection(`organisations/${ORG_ID}/studentInfo`).where("schoolId", "==", SCHOOL_1).limit(50).get(),
+      false,
+      `studentInfo scoped LIST [${r}]`
+    );
+  }
+
+  const siFullPath = `organisations/${ORG_ID}/studentInfo/stu_kh_full`;
+  await expectBool(
+    actors.EDIT.db.doc(siFullPath).set({
+      studentId: "stu_kh_full", schoolId: SCHOOL_1,
+      identityIds: { aadhaarLast4: "123456789012", aadhaarOnFile: true },
+      updatedByUid: EDIT_UID, updatedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    }),
+    false,
+    "1-KH full 12-digit Aadhaar rejected in studentInfo rules"
+  );
+  await expectBool(
+    actors.EDIT.db.doc(siFullPath).set({
+      studentId: "stu_kh_full", schoolId: SCHOOL_1,
+      identityIds: {
+        pen: "12345678901", apaarId: "123456789012", aadhaarLast4: "4321", aadhaarOnFile: true,
+        birthRegNo: "BRN-100", gender: "FEMALE", bloodGroup: "O+", nationality: "Indian", motherTongue: "Hindi",
+      },
+      categoryFacilities: {
+        socialCategory: "GENERAL", minorityGroup: "NONE", religion: "Hindu", bplCard: false, bplNumber: "",
+        ewsEligible: false, cwsn: false, disabilityType: "", freeTextbook: true, freeUniform: true,
+        freeTransportFacility: false, scholarshipType: "",
+      },
+      familyBank: {
+        guardianName: "Ramesh Kumar", guardianRelation: "Father", parentEmail: "p@example.com",
+        fatherQualification: "Graduate", fatherOccupation: "Farmer", motherQualification: "12th",
+        motherOccupation: "Homemaker", annualFamilyIncome: 240000, bankAccountHolder: "Asha Kumari",
+        bankName: "SBI", bankAccountNumber: "12345678901", bankIfsc: "SBIN0001234",
+      },
+      addressLocation: {
+        villageOrWard: "Ward 4", blockOrTaluka: "Sanganer", district: "Jaipur", stateName: "Rajasthan",
+        pincode: "302001", habitation: "Main Colony", permanentAddress: "House 12, Jaipur",
+      },
+      previousAcademic: {
+        previousClass: "4", previousResult: "PASSED", previousPercentage: "88%", previousAttendanceDays: 210,
+        tcNumber: "TC-12", tcDate: "2026-04-01", mediumOfInstruction: "English", streamName: "",
+      },
+      updatedByUid: EDIT_UID, updatedAtMs: 2000, createdAt: ts, updatedAt: ts,
+    }),
+    true,
+    "1-KH full 5-group 54-field studentInfo write allowed under expression budget [EDIT]"
   );
 });
 

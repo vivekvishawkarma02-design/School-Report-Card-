@@ -663,6 +663,13 @@ async function seedWorld() {
       code: "ABCD2345", orgId: ORG_ID, schoolId: SCHOOL_1, childKey: "ch_active",
       expiresAtMs: Date.now() + 86400000, usesLeft: 3, maxUses: 4, revoked: false, createdBy: UID_OWNER, createdAtMs: 1000,
     });
+    await orgRef.collection("studentInfo").doc("stu_1").set({
+      studentId: "stu_1", schoolId: SCHOOL_1,
+      identityIds: { gender: "MALE", aadhaarLast4: "4321", aadhaarOnFile: true, motherTongue: "Hindi" },
+      categoryFacilities: { socialCategory: "GENERAL" },
+      addressLocation: { district: "Jaipur", pincode: "302001" },
+      updatedByUid: UID_OWNER, updatedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
 
     await db.doc("appConfig/adsConfig").set({ globalEnabled: true });
     await db.doc("subscriptionPurchaseLocks/lock_1").set({ a: 1 });
@@ -1182,6 +1189,32 @@ test("Differential matrix across all collections and roles", async () => {
     guardianUids: [UID_GUARDIAN],
     updatedAtMs: Date.now() - 500,
   }));
+
+  // studentInfo (TASK 1-KH): strictly staff with students/studentRegister access; guardians/outsiders denied
+  for (const r of ["OWNER", "ADMIN", "S1_VIEW", "S1_EDIT", "S2_EDIT", "NONE", "GUARDIAN", "OUTSIDER", "ANON"]) {
+    await probe(`studentInfo.get_existing.${r}`, () => c[r].doc(`${orgP}/studentInfo/stu_1`).get());
+  }
+  await probe("studentInfo.get_missing.S1_VIEW", () => c.S1_VIEW.doc(`${orgP}/studentInfo/stu_missing`).get());
+  await probe("studentInfo.get_missing.GUARDIAN", () => c.GUARDIAN.doc(`${orgP}/studentInfo/stu_missing`).get());
+  await probe("studentInfo.list.S1_VIEW", () => c.S1_VIEW.collection(`${orgP}/studentInfo`).where("schoolId", "==", SCHOOL_1).get());
+  await probe("studentInfo.list.GUARDIAN", () => c.GUARDIAN.collection(`${orgP}/studentInfo`).where("schoolId", "==", SCHOOL_1).get());
+  await probe("studentInfo.create.S1_VIEW", () => c.S1_VIEW.doc(`${orgP}/studentInfo/stu_2`).set({
+    studentId: "stu_2", schoolId: SCHOOL_1,
+    identityIds: { gender: "FEMALE", aadhaarLast4: "1234", aadhaarOnFile: true },
+    updatedByUid: UID_S1_VIEW, updatedAtMs: 2000, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("studentInfo.create.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/studentInfo/stu_2`).set({
+    studentId: "stu_2", schoolId: SCHOOL_1,
+    identityIds: { gender: "FEMALE", aadhaarLast4: "1234", aadhaarOnFile: true },
+    updatedByUid: UID_S1_EDIT, updatedAtMs: 2000, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("studentInfo.create.S2_EDIT_s1", () => c.S2_EDIT.doc(`${orgP}/studentInfo/stu_3`).set({
+    studentId: "stu_3", schoolId: SCHOOL_1,
+    identityIds: { gender: "MALE", aadhaarLast4: "9876", aadhaarOnFile: true },
+    updatedByUid: UID_S2_EDIT, updatedAtMs: 2000, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("studentInfo.delete.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/studentInfo/stu_1`).delete());
+  await probe("studentInfo.delete.OWNER", () => c.OWNER.doc(`${orgP}/studentInfo/stu_1`).delete());
 
   if (WRITE_SNAPSHOT) {
     fs.mkdirSync(path.dirname(SNAPSHOT_PATH), { recursive: true });

@@ -425,6 +425,7 @@ fun SchoolViewModel.commitBulkStudentImportRows(
     previewRows: List<BulkImportPreviewRow>,
     updateMatchingEnabled: Boolean,
     onlyRowNumbers: Set<Int>? = null,
+    overwriteExistingNonEmpty: Boolean = false,
     onProgress: (BulkImportProgressState) -> Unit = {},
     onResult: (Result<BulkImportExecutionReport>) -> Unit
 ) {
@@ -464,6 +465,7 @@ fun SchoolViewModel.commitBulkStudentImportRows(
         .associateBy { state.studentDocIdByLongId[it.id] ?: "stu_${it.id}" }
     val classDocIdByName = schoolRecord.classes.associate { it.name to it.id }
     val actorName = state.currentMember?.name?.ifBlank { "Owner" } ?: "Owner"
+    val hadStudentInfoPayload = targetRows.any { it.values.hasAnyStudentInfoValues() }
 
     viewModelScope.launch {
         val res = sessionBackupRepo.commitBulkStudentImport(
@@ -479,6 +481,9 @@ fun SchoolViewModel.commitBulkStudentImportRows(
             updateMatchingEnabled = updateMatchingEnabled,
             actorName = actorName,
             onlyRowNumbers = onlyRowNumbers,
+            overwriteExistingNonEmpty = overwriteExistingNonEmpty,
+            cachedStudentInfoByDocId = state.studentInfoByDocId,
+            allStudentInfoLoadedForSchool = schoolDocId in state.studentInfoLoadedSchools,
             onProgress = { progress ->
                 withContext(Dispatchers.Main.immediate) {
                     onProgress(progress)
@@ -486,6 +491,13 @@ fun SchoolViewModel.commitBulkStudentImportRows(
             }
         )
         res.onSuccess { rep ->
+            if (hadStudentInfoPayload && (rep.addedCount > 0 || rep.updatedCount > 0)) {
+                val wasSchoolLoaded = schoolDocId in _studentInfoLoadedSchools.value
+                _studentInfoLoadedSchools.value = _studentInfoLoadedSchools.value - schoolDocId
+                if (wasSchoolLoaded) {
+                    ensureAllStudentInfoLoadedForSchool(schoolDocId, forceRefresh = true)
+                }
+            }
             if (rep.hasChunkFailures) {
                 val msg = if (isHi) {
                     "${rep.addedCount + rep.updatedCount} छात्र सहेजे गए, पर ${rep.failedRowNumbers.size} पंक्तियाँ विफल रहीं। केवल विफल पंक्तियाँ पुनः प्रयास करें।"

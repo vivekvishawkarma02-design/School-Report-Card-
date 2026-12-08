@@ -69,6 +69,8 @@ import androidx.compose.ui.unit.dp
 import com.example.data.StudentEntity
 import com.example.domain.EntityLookup
 import com.example.domain.SchoolCertificateRecord
+import com.example.domain.StudentInfoRecord
+import com.example.domain.StudentInfoValidator
 import com.example.domain.StudentLifecycle
 import com.example.domain.TransportEngine
 import com.example.domain.TransportRouteRecord
@@ -305,6 +307,7 @@ internal fun StudentRegisterCard(
     certificates: List<SchoolCertificateRecord> = emptyList(),
     tcIndex: StudentLifecycle.TcIssuedIndex? = null,
     schoolDocId: String = "",
+    cachedStudentInfo: StudentInfoRecord? = null,
     isHindi: Boolean = false,
     modifier: Modifier = Modifier
 ) {
@@ -439,6 +442,36 @@ internal fun StudentRegisterCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+
+            if (cachedStudentInfo != null) {
+                val udiseComp = remember(student, cachedStudentInfo) {
+                    StudentInfoValidator.computeCompleteness(student, cachedStudentInfo)
+                }
+                val isUdiseComplete = udiseComp.isCompleteForUdise
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isUdiseComplete) colors.glassTintSubtle else colors.warningMoneyDueContainer,
+                    border = BorderStroke(
+                        1.dp,
+                        if (isUdiseComplete) colors.glassSubtleBorder else colors.warningMoneyDue.copy(alpha = 0.45f)
+                    ),
+                    modifier = Modifier.testTag("register_udise_badge_${student.admNo}")
+                ) {
+                    Text(
+                        text = if (isUdiseComplete) {
+                            if (isHindi) "UDISE+ पूर्ण (${udiseComp.filledCount}/${udiseComp.totalRequiredCount})"
+                            else "UDISE+ Complete (${udiseComp.filledCount}/${udiseComp.totalRequiredCount})"
+                        } else {
+                            if (isHindi) "UDISE+ अधूरा (${udiseComp.filledCount}/${udiseComp.totalRequiredCount})"
+                            else "UDISE+ Incomplete (${udiseComp.filledCount}/${udiseComp.totalRequiredCount})"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isUdiseComplete) colors.primaryAccent else colors.warningMoneyDue,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
             }
 
             if (student.usesTransport && trDisplay != null && resolvedRouteStop != null) {

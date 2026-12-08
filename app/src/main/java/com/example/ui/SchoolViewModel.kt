@@ -325,6 +325,8 @@ class SchoolViewModel(
     internal val phase19Repo: RemarksPtmGateRepository = RemarksPtmGateRepository(orgRepo),
     internal val signatureRepo: SignatureRepository = SignatureRepository(orgRepo),
     internal val marksheetRepo: MarksheetRegisterRepository = MarksheetRegisterRepository(orgRepo),
+    internal val studentInfoRepo: com.example.data.cloud.StudentInfoCloudRepository =
+        com.example.data.cloud.StudentInfoCloudRepository(orgRepo),
     private val startCloudObservers: Boolean = true,
     initialUiStateForTest: SchoolUiState? = null
 ) : ViewModel() {
@@ -565,6 +567,20 @@ class SchoolViewModel(
     internal val _isRefreshingPlanCount = MutableStateFlow(false)
     val isRefreshingPlanCount: StateFlow<Boolean> = _isRefreshingPlanCount.asStateFlow()
     internal var initialOwnerPlanFetched = false
+
+    // Task 1-KH: On-demand studentInfo state (no persistent Firestore listener)
+    internal val _studentInfoByDocId = MutableStateFlow<Map<String, com.example.domain.StudentInfoRecord>>(emptyMap())
+    internal val _studentInfoLoadingDocIds = MutableStateFlow<Set<String>>(emptySet())
+    internal val _studentInfoLoadedSchools = MutableStateFlow<Set<String>>(emptySet())
+    internal val _isBulkLoadingStudentInfo = MutableStateFlow(false)
+    internal val _studentInfoSliceFlow = combine(
+        _studentInfoByDocId,
+        _studentInfoLoadingDocIds,
+        _studentInfoLoadedSchools,
+        _isBulkLoadingStudentInfo
+    ) { byDoc, loadingIds, loadedSchools, isBulk ->
+        StudentInfoUiSlice(byDoc, loadingIds, loadedSchools, isBulk)
+    }
 
     private val _adsControlFlow = combine(
         _remoteAdsConfig,
@@ -1120,14 +1136,18 @@ class SchoolViewModel(
 
     val uiState: StateFlow<SchoolUiState> = combine(
         computedUiStateFlow,
-        orgPlanStatus,
-        _isRefreshingPlanCount,
+        combine(orgPlanStatus, _isRefreshingPlanCount) { p, r -> p to r },
+        _studentInfoSliceFlow,
         _testUiStateOverride,
         _membersActionErrorDialog
-    ) { computed, planSnap, refreshingPlan, override, errDialog ->
+    ) { computed, (planSnap, refreshingPlan), stuInfoSlice, override, errDialog ->
         val base = override ?: computed.copy(
             orgPlanStatus = planSnap,
-            isRefreshingPlanCount = refreshingPlan
+            isRefreshingPlanCount = refreshingPlan,
+            studentInfoByDocId = stuInfoSlice.byDocId,
+            studentInfoLoadingDocIds = stuInfoSlice.loadingDocIds,
+            studentInfoLoadedSchools = stuInfoSlice.loadedSchools,
+            isBulkLoadingStudentInfo = stuInfoSlice.isBulkLoading
         )
         if (errDialog != null) base.copy(membersActionErrorDialog = errDialog) else base
     }.stateIn(
@@ -1329,4 +1349,11 @@ private data class AdsSdkSnapshot(
     val rewardedLoading: Boolean,
     val localRewarded: com.example.domain.RewardedAdFreeState,
     val interstitialFreq: com.example.domain.InterstitialFrequencyState
+)
+
+internal data class StudentInfoUiSlice(
+    val byDocId: Map<String, com.example.domain.StudentInfoRecord> = emptyMap(),
+    val loadingDocIds: Set<String> = emptySet(),
+    val loadedSchools: Set<String> = emptySet(),
+    val isBulkLoading: Boolean = false
 )

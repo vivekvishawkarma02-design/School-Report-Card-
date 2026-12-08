@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.TableView
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.HorizontalDivider
@@ -62,6 +63,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.domain.AppModule
 import com.example.domain.ClassReportReadinessResult
 import com.example.domain.LeaveSubDateUtils
 import com.example.domain.ReportCalculations
@@ -98,6 +100,7 @@ fun ReportsScreen(
     uiState: SchoolUiState,
     viewModel: SchoolViewModel,
     onOpenMarksheetRegister: ((String?, String?) -> Unit)? = null,
+    onOpenUdiseExport: (() -> Unit)? = null,
     onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -242,6 +245,18 @@ fun ReportsScreen(
                                     color = colors.textSecondary
                                 )
                             }
+                        }
+                        if (onOpenUdiseExport != null && (uiState.isOwner || uiState.canEditStudentRegister || uiState.canEdit(AppModule.STUDENTS))) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            GlassButton(
+                                text = if (isHindi) "UDISE+ छात्र CSV निर्यात" else "UDISE+ Student CSV Export",
+                                onClick = onOpenUdiseExport,
+                                variant = GlassButtonVariant.Secondary,
+                                leadingIcon = Icons.Default.TableView,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("reports_open_udise_export_btn")
+                            )
                         }
                     }
                 }

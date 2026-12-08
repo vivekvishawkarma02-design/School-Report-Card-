@@ -346,7 +346,12 @@ data class SchoolUiState(
     val isLoadingMoreMarksheetRegisters: Boolean = false,
     // Task N7: Set C School Plan status & active-child count refresh indicator
     val orgPlanStatus: OrgPlanStatusSnapshot = OrgPlanStatusSnapshot(),
-    val isRefreshingPlanCount: Boolean = false
+    val isRefreshingPlanCount: Boolean = false,
+    // Task 1-KH: Extended Student Info (on-demand cache; zero persistent listeners)
+    val studentInfoByDocId: Map<String, com.example.domain.StudentInfoRecord> = emptyMap(),
+    val studentInfoLoadingDocIds: Set<String> = emptySet(),
+    val studentInfoLoadedSchools: Set<String> = emptySet(),
+    val isBulkLoadingStudentInfo: Boolean = false
 ) {
     val canViewFees: Boolean
         get() = activeOrg == null || FeeAccessEvaluator.canViewFees(accessProfile)

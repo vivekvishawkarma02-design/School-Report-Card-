@@ -408,3 +408,15 @@ Executed in deterministic order via `LeavingSideEffects.executeAll(context)` **a
 - **Reads per Leave action**: `0` extra reads when Gate module is already loaded; `2` single-field-index one-shot queries (`studentAuthorizedPickups` + `gatePasses` by `studentId`, typically 0–5 docs) if Gate tab was never opened.
 - **Writes per Leave action**: `1` atomic `WriteBatch` containing `2 + TC(0/1) + activePickups + openFutureGatePasses + auditLog(1/2)` operations (typically `3–6` document writes).
 
+---
+
+## Part G — Extended Student Info (UDISE+), Offline Duplicate Guard & UDISE+ Export
+
+Added in **TASK 1-KH** (`AppRoutes.ROUTE_UDISE_EXPORT` brings total routes to **49**; `organisations/{orgId}/studentInfo/{studentId}` brings collections to **75** while keeping `firestore.indexes.json` at `{"indexes": []}`):
+
+- **Domain Models & Validators (`domain/StudentInfoModels.kt`)**: `StudentInfoRecord` (48 fields across 5 collapsible groups, reusing `StudentEntity` core/family/address/previousSchool/transport fields), `StudentInfoValidator` (stores ONLY 4-digit `aadhaarLast4` + `aadhaarOnFile`, never a full 12-digit Aadhaar; 12 mandatory UDISE+ completeness checks; PEN/APAAR/IFSC/pincode/email/TC date validators).
+- **Offline Duplicate Detection (`domain/DuplicateStudentEngine.kt`)**: Zero-read, `< 100 ms` (at 3,000 students) in-memory matcher featuring Devanagari-to-Latin transliteration, phonetic normalization, Indian naming aliases (`Mohd`/`Mohammad`, etc.), 3 confidence tiers (`STRONG`, `POSSIBLE`, `WEAK`), sibling-safe mobile filtering, and two-tap confirmation (`ui/DuplicateStudentWarningDialog.kt`) wired into Student Register and Bulk Import.
+- **On-Demand Cloud Layer (`data/cloud/StudentInfoCloudRepository.kt`, `ui/StudentInfoAndUdiseViewModelExtensions.kt`)**: Zero persistent `.snapshots()` listeners; lazy single-doc `.get()` on **Complete Info** tab (`ui/StudentProfileCompleteInfoTab.kt`) and bounded paginated `.whereEqualTo("schoolId", schoolId).limit(50)` + `startAfter` triggered strictly on-demand by `"UDISE+ incomplete"` filter in `StudentRegisterScreen` or upon opening `UdiseExportScreen`.
+- **UDISE+ Export (`domain/UdiseExportEngine.kt`, `ui/UdiseExportScreen.kt`, `docs/UDISE_EXPORT_FORMAT.md`)**: Role-gated (`Owner` or `students` edit), flat editable column list with `aadhaarLast4` unchecked by default behind explicit DPDP confirmation dialog, validation issue list with direct `"Fix"` deep-links to `StudentProfileTab.COMPLETE_INFO`, and UTF-8 BOM CSV generated in chunks of `200` with cancellable determinate `LogoLoading`.
+- **Strict Isolation**: Extended `studentInfo` fields NEVER sync into Parent `childSummaries`, WhatsApp templates, Student ID cards, fee receipts/marksheets, or Crashlytics/audit payloads.
+

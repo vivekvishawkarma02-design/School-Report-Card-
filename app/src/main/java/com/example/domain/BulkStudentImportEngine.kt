@@ -41,7 +41,37 @@ enum class StudentImportField(
     TRANSPORT_AMOUNT("transportAmount", "Transport Monthly Rs.", "वाहन शुल्क"),
     TRANSPORT_ROUTE("transportRoute", "Transport Route", "वाहन रूट"),
     ADMISSION_DATE("admissionDate", "Admission Date", "प्रवेश तिथि"),
-    PREVIOUS_SCHOOL("previousSchool", "Previous School", "पिछला स्कूल")
+    PREVIOUS_SCHOOL("previousSchool", "Previous School", "पिछला स्कूल"),
+    GENDER("gender", "Gender", "लिंग"),
+    PEN("pen", "PEN (11 digits)", "PEN (11 अंक)"),
+    APAAR_ID("apaarId", "APAAR ID (12 digits)", "APAAR आईडी (12 अंक)"),
+    AADHAAR_LAST4("aadhaarLast4", "Aadhaar Last 4", "आधार अंतिम 4 अंक"),
+    BLOOD_GROUP("bloodGroup", "Blood Group", "ब्लड ग्रुप"),
+    MOTHER_TONGUE("motherTongue", "Mother Tongue", "मातृभाषा"),
+    SOCIAL_CATEGORY("socialCategory", "Social Category", "सामाजिक वर्ग"),
+    MINORITY_GROUP("minorityGroup", "Minority Group", "अल्पसंख्यक वर्ग"),
+    RELIGION("religion", "Religion", "धर्म"),
+    BPL_CARD("bplCard", "BPL Card (Yes/No)", "BPL कार्ड (हाँ/नहीं)"),
+    EWS_ELIGIBLE("ewsEligible", "EWS Eligible (Yes/No)", "EWS पात्र (हाँ/नहीं)"),
+    CWSN("cwsn", "CWSN (Yes/No)", "दिव्यांग / CWSN (हाँ/नहीं)"),
+    DISABILITY_TYPE("disabilityType", "Disability Type", "दिव्यांगता प्रकार"),
+    GUARDIAN_NAME("guardianName", "Guardian Name", "संरक्षक का नाम"),
+    PARENT_EMAIL("parentEmail", "Parent Email", "अभिभावक ईमेल"),
+    ANNUAL_FAMILY_INCOME("annualFamilyIncome", "Annual Family Income Rs.", "वार्षिक पारिवारिक आय"),
+    BANK_ACCOUNT_HOLDER("bankAccountHolder", "Bank Account Holder", "बैंक खाताधारक"),
+    BANK_NAME("bankName", "Bank Name", "बैंक का नाम"),
+    BANK_ACCOUNT_NUMBER("bankAccountNumber", "Bank Account No.", "बैंक खाता संख्या"),
+    BANK_IFSC("bankIfsc", "Bank IFSC", "बैंक IFSC"),
+    VILLAGE_OR_WARD("villageOrWard", "Village / Ward", "गाँव / वार्ड"),
+    BLOCK_OR_TALUKA("blockOrTaluka", "Block / Taluka", "ब्लॉक / तहसील"),
+    DISTRICT("district", "District", "जिला"),
+    STATE_NAME("stateName", "State", "राज्य"),
+    PINCODE("pincode", "Pincode", "पिनकोड"),
+    PREVIOUS_CLASS("previousClass", "Previous Class", "पिछली कक्षा"),
+    TC_NUMBER("tcNumber", "TC Number", "TC नंबर"),
+    TC_DATE("tcDate", "TC Date", "TC तिथि"),
+    MEDIUM_OF_INSTRUCTION("mediumOfInstruction", "Medium of Instruction", "शिक्षा का माध्यम"),
+    STREAM_NAME("streamName", "Stream (11th-12th)", "संकाय (Stream)")
 }
 
 data class DecodedTabularText(
@@ -69,7 +99,8 @@ enum class ImportRowProblemKind(
     INVALID_DATE("Invalid date format", "अमान्य जन्म/प्रवेश तिथि", "Date of Birth"),
     DUPLICATE_ADM_IN_FILE("Duplicate admission no. in file", "फ़ाइल में प्रवेश संख्या दोहराई गई", "Admission No."),
     EXISTING_ADM_CONFLICT("Admission no. already exists", "प्रवेश संख्या पहले से मौजूद है", "Admission No."),
-    DUPLICATE_STUDENT("Possible duplicate (Name + Father + DOB)", "समान छात्र (नाम + पिता + जन्मतिथि)", "Possible Duplicate")
+    DUPLICATE_STUDENT("Possible duplicate (Name + Father + DOB)", "समान छात्र (नाम + पिता + जन्मतिथि)", "Possible Duplicate"),
+    INVALID_UDISE_FIELD("UDISE+ / office field warning", "UDISE+ / कार्यालय विवरण सूचना", "UDISE+ Info")
 }
 
 data class ImportRowProblem(
@@ -109,8 +140,109 @@ data class ImportRowEditableValues(
     val transportAmount: Int = 0,
     val transportRoute: String = "",
     val admissionDate: String = "",
-    val previousSchool: String = ""
-)
+    val previousSchool: String = "",
+    val gender: String = "",
+    val pen: String = "",
+    val apaarId: String = "",
+    val aadhaarLast4: String = "",
+    val bloodGroup: String = "",
+    val motherTongue: String = "",
+    val socialCategory: String = "",
+    val minorityGroup: String = "",
+    val religion: String = "",
+    val bplCard: Boolean = false,
+    val ewsEligible: Boolean = false,
+    val cwsn: Boolean = false,
+    val disabilityType: String = "",
+    val guardianName: String = "",
+    val parentEmail: String = "",
+    val annualFamilyIncome: Long = 0L,
+    val bankAccountHolder: String = "",
+    val bankName: String = "",
+    val bankAccountNumber: String = "",
+    val bankIfsc: String = "",
+    val villageOrWard: String = "",
+    val blockOrTaluka: String = "",
+    val district: String = "",
+    val stateName: String = "",
+    val pincode: String = "",
+    val previousClass: String = "",
+    val tcNumber: String = "",
+    val tcDate: String = "",
+    val mediumOfInstruction: String = "",
+    val streamName: String = ""
+) {
+    fun hasAnyStudentInfoValues(): Boolean =
+        gender.isNotBlank() ||
+            pen.isNotBlank() ||
+            apaarId.isNotBlank() ||
+            aadhaarLast4.isNotBlank() ||
+            bloodGroup.isNotBlank() ||
+            motherTongue.isNotBlank() ||
+            socialCategory.isNotBlank() ||
+            minorityGroup.isNotBlank() ||
+            religion.isNotBlank() ||
+            bplCard ||
+            ewsEligible ||
+            cwsn ||
+            disabilityType.isNotBlank() ||
+            guardianName.isNotBlank() ||
+            parentEmail.isNotBlank() ||
+            annualFamilyIncome > 0L ||
+            bankAccountHolder.isNotBlank() ||
+            bankName.isNotBlank() ||
+            bankAccountNumber.isNotBlank() ||
+            bankIfsc.isNotBlank() ||
+            villageOrWard.isNotBlank() ||
+            blockOrTaluka.isNotBlank() ||
+            district.isNotBlank() ||
+            stateName.isNotBlank() ||
+            pincode.isNotBlank() ||
+            previousClass.isNotBlank() ||
+            tcNumber.isNotBlank() ||
+            tcDate.isNotBlank() ||
+            mediumOfInstruction.isNotBlank() ||
+            streamName.isNotBlank()
+
+    fun toStudentInfoRecord(studentId: String, schoolId: String): StudentInfoRecord =
+        StudentInfoValidator.normalizedCopy(
+            StudentInfoRecord(
+                studentId = studentId,
+                schoolId = schoolId,
+                pen = pen,
+                apaarId = apaarId,
+                aadhaarLast4 = StudentInfoValidator.sanitizeAadhaarLast4(aadhaarLast4),
+                aadhaarOnFile = aadhaarLast4.isNotBlank(),
+                gender = gender,
+                bloodGroup = bloodGroup,
+                motherTongue = motherTongue,
+                socialCategory = socialCategory,
+                minorityGroup = minorityGroup,
+                religion = religion,
+                bplCard = bplCard,
+                ewsEligible = ewsEligible,
+                cwsn = cwsn,
+                disabilityType = disabilityType,
+                guardianName = guardianName,
+                parentEmail = parentEmail,
+                annualFamilyIncome = annualFamilyIncome,
+                bankAccountHolder = bankAccountHolder,
+                bankName = bankName,
+                bankAccountNumber = bankAccountNumber,
+                bankIfsc = bankIfsc,
+                villageOrWard = villageOrWard,
+                blockOrTaluka = blockOrTaluka,
+                district = district,
+                stateName = stateName,
+                pincode = pincode,
+                previousClass = previousClass,
+                tcNumber = tcNumber,
+                tcDate = tcDate,
+                mediumOfInstruction = mediumOfInstruction,
+                streamName = streamName
+            )
+        )
+}
 
 data class BulkImportPreviewRow(
     val rowNumber: Int, // 1-based data row number (row 2 in spreadsheet)
@@ -279,19 +411,29 @@ object BulkStudentImportEngine {
             "Transport Amount / वाहन शुल्क",
             "Transport Route / रूट",
             "Admission Date / प्रवेश तिथि",
-            "Previous School / पिछला स्कूल"
+            "Previous School / पिछला स्कूल",
+            "Gender / लिंग",
+            "PEN",
+            "APAAR ID",
+            "Aadhaar Last 4 / आधार अंतिम 4 अंक",
+            "Mother Tongue / मातृभाषा",
+            "Social Category / सामाजिक वर्ग",
+            "District / जिला",
+            "Pincode / पिनकोड"
         ).joinToString(",") { csvEscape(it) }
 
         val row1 = listOf(
             "Aarav Sharma", "1st", "A", "1", "ADM-101",
             "Rajesh Sharma", "Sunita Sharma", "9839100001", "",
-            "2019-05-14", "Civil Lines, Ward 4", "Yes", "400", "Bus Route 1", "2026-04-02", ""
+            "2019-05-14", "Civil Lines, Ward 4", "Yes", "400", "Bus Route 1", "2026-04-02", "",
+            "Male", "", "", "4321", "Hindi", "General", "Indore", "452001"
         ).joinToString(",") { csvEscape(it) }
 
         val row2 = listOf(
             "Ananya Verma", "2nd", "A", "2", "ADM-102",
             "Mahesh Verma", "Kavita Verma", "+91 9839100002", "9839100099",
-            "2018-09-20", "Station Road", "No", "0", "", "2026-04-03", "Bal Vidya Mandir"
+            "2018-09-20", "Station Road", "No", "0", "", "2026-04-03", "Bal Vidya Mandir",
+            "Female", "", "", "8765", "Hindi", "OBC", "Indore", "452002"
         ).joinToString(",") { csvEscape(it) }
 
         return "\uFEFF$header\n$row1\n$row2\n"
@@ -633,8 +775,9 @@ object BulkStudentImportEngine {
                 it.contains("नाम") && !it.contains("पिता") && !it.contains("माता") && !it.contains("स्कूल")
         }
         matchFirst(StudentImportField.CLASS_NAME) {
-            it == "class" || it.startsWith("class") || it == "std" || it == "standard" ||
-                it.contains("grade") || it.contains("kaksha") || it.contains("कक्षा") || it.contains("क्लास")
+            !it.contains("previous") && !it.contains("पिछली") && !it.contains("पूर्व") &&
+                (it == "class" || it.startsWith("class") || it == "std" || it == "standard" ||
+                    it.contains("grade") || it.contains("kaksha") || it.contains("कक्षा") || it.contains("क्लास"))
         }
         matchFirst(StudentImportField.SECTION) {
             it.contains("section") || it == "sec" || it.startsWith("sec ") || it == "div" ||
@@ -654,21 +797,27 @@ object BulkStudentImportEngine {
                 it.contains("enrol")
         }
         matchFirst(StudentImportField.FATHER_NAME) {
-            it.contains("father") || it.contains("pita") || it.contains("पिता") ||
-                (it.contains("guardian") && it.contains("name")) ||
+            (it.contains("father") && !it.contains("qualification") && !it.contains("occupation")) ||
+                it.contains("pita") || it.contains("पिता") ||
                 (it.contains("parent") && it.contains("name"))
         }
         matchFirst(StudentImportField.MOTHER_NAME) {
-            it.contains("mother") || it.contains("mata") || it.contains("माता")
+            !it.contains("tongue") && !it.contains("मातृभाषा") &&
+                !it.contains("qualification") && !it.contains("occupation") &&
+                (it.contains("mother") || it.contains("mata") || it.contains("माता"))
+        }
+        matchFirst(StudentImportField.GUARDIAN_NAME) {
+            (it.contains("guardian") && it.contains("name")) || it.contains("संरक्षक")
         }
         matchFirst(StudentImportField.SECOND_MOBILE) {
             (it.contains("second") || it.contains("alt") || it.contains("emergency") || it.contains("दूसरा") || it.contains("वैकल्पिक")) &&
                 (it.contains("mobile") || it.contains("phone") || it.contains("contact") || it.contains("number") || it.contains("no") || it.contains("मोबाइल") || it.contains("फोन"))
         }
         matchFirst(StudentImportField.MOBILE) {
-            it.contains("mobile") || it.contains("phone") || it.contains("guardian") ||
-                it.contains("whatsapp") || it.contains("contact") || it == "cell" ||
-                it.contains("मोबाइल") || it.contains("फोन") || it.contains("दूरभाष") || it.contains("संपर्क")
+            !it.contains("email") && !it.contains("ईमेल") && !it.contains("name") && !it.contains("नाम") &&
+                (it.contains("mobile") || it.contains("phone") || it.contains("guardian") ||
+                    it.contains("whatsapp") || it.contains("contact") || it == "cell" ||
+                    it.contains("मोबाइल") || it.contains("फोन") || it.contains("दूरभाष") || it.contains("संपर्क"))
         }
         matchFirst(StudentImportField.DOB) {
             it.contains("dob") || it.contains("d.o.b") || it.contains("birth") || it.contains("जन्म")
@@ -693,7 +842,96 @@ object BulkStudentImportEngine {
                 (it.contains("date") || it.contains("dt") || it.contains("तिथि") || it.contains("दिनांक"))
         }
         matchFirst(StudentImportField.PREVIOUS_SCHOOL) {
-            it.contains("previous") || it.contains("prev") || it.contains("last school") || it.contains("पिछला") || it.contains("पूर्व विद्यालय")
+            it.contains("previous school") || it.contains("prev school") || it.contains("last school") ||
+                it.contains("पिछला स्कूल") || it.contains("पूर्व विद्यालय")
+        }
+        matchFirst(StudentImportField.GENDER) {
+            it == "gender" || it == "sex" || it.contains("gender") || it.contains("लिंग")
+        }
+        matchFirst(StudentImportField.PEN) {
+            it == "pen" || it.startsWith("pen ") || it.contains("permanent education") || it.contains("pen no")
+        }
+        matchFirst(StudentImportField.APAAR_ID) {
+            it.contains("apaar") || it.contains("abc id")
+        }
+        matchFirst(StudentImportField.AADHAAR_LAST4) {
+            it.contains("aadhaar") || it.contains("aadhar") || it.contains("आधार")
+        }
+        matchFirst(StudentImportField.BLOOD_GROUP) {
+            it.contains("blood") || it.contains("रक्त")
+        }
+        matchFirst(StudentImportField.MOTHER_TONGUE) {
+            it.contains("tongue") || it.contains("मातृभाषा")
+        }
+        matchFirst(StudentImportField.SOCIAL_CATEGORY) {
+            it.contains("category") || it.contains("caste") || it.contains("सामाजिक") || it.contains("वर्ग")
+        }
+        matchFirst(StudentImportField.MINORITY_GROUP) {
+            it.contains("minority") || it.contains("अल्पसंख्यक")
+        }
+        matchFirst(StudentImportField.RELIGION) {
+            it.contains("religion") || it.contains("धर्म")
+        }
+        matchFirst(StudentImportField.BPL_CARD) {
+            it.contains("bpl")
+        }
+        matchFirst(StudentImportField.EWS_ELIGIBLE) {
+            it.contains("ews")
+        }
+        matchFirst(StudentImportField.CWSN) {
+            it.contains("cwsn") || it.contains("दिव्यांग")
+        }
+        matchFirst(StudentImportField.DISABILITY_TYPE) {
+            it.contains("disability") || it.contains("दिव्यांगता")
+        }
+        matchFirst(StudentImportField.PARENT_EMAIL) {
+            it.contains("email") || it.contains("e-mail") || it.contains("ईमेल")
+        }
+        matchFirst(StudentImportField.ANNUAL_FAMILY_INCOME) {
+            it.contains("income") || it.contains("आय")
+        }
+        matchFirst(StudentImportField.BANK_ACCOUNT_HOLDER) {
+            it.contains("account holder") || it.contains("खाताधारक")
+        }
+        matchFirst(StudentImportField.BANK_ACCOUNT_NUMBER) {
+            (it.contains("account") || it.contains("a/c") || it.contains("ac no") || it.contains("खाता")) &&
+                (it.contains("no") || it.contains("num") || it.contains("संख्या"))
+        }
+        matchFirst(StudentImportField.BANK_IFSC) {
+            it.contains("ifsc")
+        }
+        matchFirst(StudentImportField.BANK_NAME) {
+            it.contains("bank") || it.contains("बैंक")
+        }
+        matchFirst(StudentImportField.VILLAGE_OR_WARD) {
+            it.contains("village") || it.contains("ward") || it.contains("गाँव") || it.contains("वार्ड")
+        }
+        matchFirst(StudentImportField.BLOCK_OR_TALUKA) {
+            it.contains("block") || it.contains("taluka") || it.contains("tehsil") || it.contains("ब्लॉक") || it.contains("तहसील")
+        }
+        matchFirst(StudentImportField.DISTRICT) {
+            it.contains("district") || it.contains("dist") || it.contains("जिला")
+        }
+        matchFirst(StudentImportField.STATE_NAME) {
+            it == "state" || it.contains("state name") || it.contains("राज्य")
+        }
+        matchFirst(StudentImportField.PINCODE) {
+            it.contains("pin") || it.contains("postal") || it.contains("zip") || it.contains("पिनकोड")
+        }
+        matchFirst(StudentImportField.PREVIOUS_CLASS) {
+            (it.contains("previous") || it.contains("prev") || it.contains("पिछली")) && (it.contains("class") || it.contains("कक्षा"))
+        }
+        matchFirst(StudentImportField.TC_NUMBER) {
+            it.contains("tc no") || it.contains("tc number") || it.contains("tc नंबर")
+        }
+        matchFirst(StudentImportField.TC_DATE) {
+            it.contains("tc date") || it.contains("tc तिथि")
+        }
+        matchFirst(StudentImportField.MEDIUM_OF_INSTRUCTION) {
+            it.contains("medium") || it.contains("माध्यम")
+        }
+        matchFirst(StudentImportField.STREAM_NAME) {
+            it.contains("stream") || it.contains("संकाय")
         }
         return mapped
     }
@@ -803,7 +1041,37 @@ object BulkStudentImportEngine {
             transportAmount = if (usesTransport) transportAmt else 0,
             transportRoute = if (usesTransport) get(StudentImportField.TRANSPORT_ROUTE) else "",
             admissionDate = get(StudentImportField.ADMISSION_DATE),
-            previousSchool = get(StudentImportField.PREVIOUS_SCHOOL)
+            previousSchool = get(StudentImportField.PREVIOUS_SCHOOL),
+            gender = StudentGender.fromRaw(get(StudentImportField.GENDER)).wireValue,
+            pen = get(StudentImportField.PEN).filter { it.isDigit() },
+            apaarId = get(StudentImportField.APAAR_ID).filter { it.isDigit() },
+            aadhaarLast4 = StudentInfoValidator.sanitizeAadhaarLast4(get(StudentImportField.AADHAAR_LAST4)),
+            bloodGroup = BloodGroupOption.fromRaw(get(StudentImportField.BLOOD_GROUP)).wireValue,
+            motherTongue = get(StudentImportField.MOTHER_TONGUE),
+            socialCategory = SocialCategory.fromRaw(get(StudentImportField.SOCIAL_CATEGORY)).wireValue,
+            minorityGroup = MinorityGroup.fromRaw(get(StudentImportField.MINORITY_GROUP)).wireValue,
+            religion = get(StudentImportField.RELIGION),
+            bplCard = parseYesNo(get(StudentImportField.BPL_CARD)),
+            ewsEligible = parseYesNo(get(StudentImportField.EWS_ELIGIBLE)),
+            cwsn = parseYesNo(get(StudentImportField.CWSN)),
+            disabilityType = get(StudentImportField.DISABILITY_TYPE),
+            guardianName = get(StudentImportField.GUARDIAN_NAME),
+            parentEmail = get(StudentImportField.PARENT_EMAIL),
+            annualFamilyIncome = get(StudentImportField.ANNUAL_FAMILY_INCOME).filter { it.isDigit() }.toLongOrNull() ?: 0L,
+            bankAccountHolder = get(StudentImportField.BANK_ACCOUNT_HOLDER),
+            bankName = get(StudentImportField.BANK_NAME),
+            bankAccountNumber = get(StudentImportField.BANK_ACCOUNT_NUMBER),
+            bankIfsc = get(StudentImportField.BANK_IFSC).uppercase(Locale.US),
+            villageOrWard = get(StudentImportField.VILLAGE_OR_WARD),
+            blockOrTaluka = get(StudentImportField.BLOCK_OR_TALUKA),
+            district = get(StudentImportField.DISTRICT),
+            stateName = get(StudentImportField.STATE_NAME),
+            pincode = get(StudentImportField.PINCODE).filter { it.isDigit() }.take(6),
+            previousClass = get(StudentImportField.PREVIOUS_CLASS),
+            tcNumber = get(StudentImportField.TC_NUMBER),
+            tcDate = get(StudentImportField.TC_DATE),
+            mediumOfInstruction = get(StudentImportField.MEDIUM_OF_INSTRUCTION),
+            streamName = get(StudentImportField.STREAM_NAME)
         )
     }
 
@@ -820,12 +1088,20 @@ object BulkStudentImportEngine {
         updateMatchingAdmNo: Boolean = false,
         editedOverrides: Map<Int, ImportRowEditableValues> = emptyMap(),
         skippedRowNumbers: Set<Int> = emptySet(),
-        rowActionOverrides: Map<Int, ImportRowActionOverride> = emptyMap()
+        rowActionOverrides: Map<Int, ImportRowActionOverride> = emptyMap(),
+        overwriteExistingNonEmpty: Boolean = true
     ): BulkImportPreviewSummary {
         val validClassLookup = validClassNames.associateBy { it.trim().lowercase(Locale.US) }
         val existingByAdmLower = existingStudentsInSession
             .filter { it.second.admNo.isNotBlank() }
             .associateBy { it.second.admNo.trim().lowercase(Locale.US) }
+        val existingDocIdByLongId = existingStudentsInSession.associate { it.second.id to it.first }
+        val existingSchoolId = existingStudentsInSession.firstOrNull()?.second?.schoolId ?: 1L
+        val duplicateIndex = if (existingStudentsInSession.isNotEmpty()) {
+            DuplicateStudentEngine.DuplicateStudentIndex.build(existingStudentsInSession.map { it.second })
+        } else {
+            null
+        }
 
         val existingByNameFatherDob = existingStudentsInSession.mapNotNull { pair ->
             val st = pair.second
@@ -837,10 +1113,10 @@ object BulkStudentImportEngine {
         val extracted = rawRows.mapIndexed { idx, row ->
             val rowNum = idx + 1
             val vals = editedOverrides[rowNum] ?: extractEditableRow(row, mapping)
-            rowNum to vals
+            Triple(rowNum, row, vals)
         }
         val admOccurrencesInFile = mutableMapOf<String, Int>()
-        for ((rowNum, vals) in extracted) {
+        for ((rowNum, _, vals) in extracted) {
             val ov = rowActionOverrides[rowNum] ?: ImportRowActionOverride.AUTO
             if (rowNum in skippedRowNumbers || ov == ImportRowActionOverride.SKIP) continue
             val admKey = vals.admNo.trim().lowercase(Locale.US)
@@ -851,7 +1127,7 @@ object BulkStudentImportEngine {
         val seenAdmInFile = mutableSetOf<String>()
         val seenNameFatherDobInFile = mutableMapOf<String, Int>()
 
-        val previewRows = extracted.map { (rowNum, rawVals) ->
+        val previewRows = extracted.map { (rowNum, rawRowCells, rawVals) ->
             val override = rowActionOverrides[rowNum] ?: ImportRowActionOverride.AUTO
             val isSkipped = (rowNum in skippedRowNumbers) || override == ImportRowActionOverride.SKIP
             val problems = mutableListOf<ImportRowProblem>()
@@ -861,12 +1137,16 @@ object BulkStudentImportEngine {
             val normalizedSection = normalizeImportSection(rawVals.section)
             val parsedDob = normalizeImportDate(rawVals.dob)
             val parsedAdmDate = normalizeImportDate(rawVals.admissionDate)
+            val parsedTcDate = normalizeImportDate(rawVals.tcDate)
+            val sanitizedLast4 = StudentInfoValidator.sanitizeAadhaarLast4(rawVals.aadhaarLast4)
 
             val resolvedVals = rawVals.copy(
                 className = canonicalClass ?: normalizedClass.ifBlank { rawVals.className },
                 section = normalizedSection,
                 dob = parsedDob ?: rawVals.dob.trim(),
-                admissionDate = parsedAdmDate ?: rawVals.admissionDate.trim()
+                admissionDate = parsedAdmDate ?: rawVals.admissionDate.trim(),
+                aadhaarLast4 = sanitizedLast4,
+                tcDate = parsedTcDate ?: rawVals.tcDate.trim()
             )
 
             if (!isSkipped) {
@@ -890,6 +1170,27 @@ object BulkStudentImportEngine {
                         ImportRowProblemKind.INVALID_DATE,
                         "Admission date '${rawVals.admissionDate}' could not be parsed. Use dd/MM/yyyy or yyyy-MM-dd."
                     )
+                }
+                val aadhaarCol = mapping[StudentImportField.AADHAAR_LAST4]
+                if (aadhaarCol != null) {
+                    val rawAadhaarDigits = rawRowCells.getOrNull(aadhaarCol).orEmpty().count { it.isDigit() }
+                    if (rawAadhaarDigits > 4 && sanitizedLast4.isNotEmpty()) {
+                        problems += ImportRowProblem(
+                            kind = ImportRowProblemKind.INVALID_UDISE_FIELD,
+                            message = "Full Aadhaar digits stripped for privacy; keeping only last 4 ($sanitizedLast4).",
+                            isBlocking = false
+                        )
+                    }
+                }
+                if (resolvedVals.hasAnyStudentInfoValues()) {
+                    StudentInfoValidator.validate(resolvedVals.toStudentInfoRecord("preview", "preview"))
+                        .forEach { issue ->
+                            problems += ImportRowProblem(
+                                kind = ImportRowProblemKind.INVALID_UDISE_FIELD,
+                                message = issue.messageEn,
+                                isBlocking = false
+                            )
+                        }
                 }
             }
 
@@ -946,12 +1247,12 @@ object BulkStudentImportEngine {
                             "Admission no. '${resolvedVals.admNo}' already belongs to ${existingMatch.second.name} (${existingMatch.second.className}). Enable 'Update matching admission numbers', switch row to Update, or Skip."
                         )
                     } else {
-                        computeUpdateDiffs(existingMatch.second, resolvedVals, normMobile, updateDiffs)
+                        computeUpdateDiffs(existingMatch.second, resolvedVals, normMobile, overwriteExistingNonEmpty, updateDiffs)
                     }
                 }
             }
 
-            // Soft yellow non-blocking warning on exact name + fatherName + dob (both DB & within-file; never mobile alone)
+            // Soft yellow non-blocking warning on exact/Hindi-English fuzzy duplicate (both DB & within-file; never mobile alone)
             val identityDob = parsedDob ?: ""
             val identityKey = if (!isSkipped) buildNameFatherDobKey(resolvedVals.name, resolvedVals.fatherName, identityDob) else null
             if (!isSkipped && identityKey != null) {
@@ -965,19 +1266,49 @@ object BulkStudentImportEngine {
                 } else {
                     seenNameFatherDobInFile[identityKey] = rowNum
                 }
-                if (!matchedByAdmNo) {
-                    val dbDup = existingByNameFatherDob[identityKey]
-                    if (dbDup != null) {
-                        matchedExistingDocId = dbDup.first
-                        if (override == ImportRowActionOverride.UPDATE) {
-                            computeUpdateDiffs(dbDup.second, resolvedVals, normMobile, updateDiffs)
-                        }
-                        problems += ImportRowProblem(
-                            kind = ImportRowProblemKind.DUPLICATE_STUDENT,
-                            message = "Possible duplicate in school: '${dbDup.second.name}' (Father: ${dbDup.second.fatherName}, DOB: $identityDob) already in ${dbDup.second.className}-${dbDup.second.section}.",
-                            isBlocking = false
-                        )
+            }
+            if (!isSkipped && !matchedByAdmNo) {
+                val exactDbDup = if (identityKey != null) existingByNameFatherDob[identityKey] else null
+                val fuzzyMatches = if (duplicateIndex != null) {
+                    duplicateIndex.findDuplicates(
+                        DuplicateCandidateInput(
+                            schoolId = existingSchoolId,
+                            name = resolvedVals.name,
+                            fatherName = resolvedVals.fatherName,
+                            motherName = resolvedVals.motherName,
+                            dob = identityDob,
+                            mobile = normMobile.ifBlank { resolvedVals.mobile },
+                            secondMobile = normSecondMobile.ifBlank { resolvedVals.secondMobile },
+                            admNo = resolvedVals.admNo,
+                            className = resolvedVals.className
+                        ),
+                        maxResults = 1
+                    ).filter { it.confidence == DuplicateConfidence.STRONG || it.confidence == DuplicateConfidence.MEDIUM }
+                } else {
+                    emptyList()
+                }
+                val topFuzzy = fuzzyMatches.firstOrNull()
+                if (exactDbDup != null) {
+                    matchedExistingDocId = exactDbDup.first
+                    if (override == ImportRowActionOverride.UPDATE) {
+                        computeUpdateDiffs(exactDbDup.second, resolvedVals, normMobile, overwriteExistingNonEmpty, updateDiffs)
                     }
+                    problems += ImportRowProblem(
+                        kind = ImportRowProblemKind.DUPLICATE_STUDENT,
+                        message = "Possible duplicate in school: '${exactDbDup.second.name}' (Father: ${exactDbDup.second.fatherName}, DOB: $identityDob) already in ${exactDbDup.second.className}-${exactDbDup.second.section}.",
+                        isBlocking = false
+                    )
+                } else if (topFuzzy != null) {
+                    val exStudent = topFuzzy.existingStudent
+                    matchedExistingDocId = existingDocIdByLongId[exStudent.id]
+                    if (override == ImportRowActionOverride.UPDATE) {
+                        computeUpdateDiffs(exStudent, resolvedVals, normMobile, overwriteExistingNonEmpty, updateDiffs)
+                    }
+                    problems += ImportRowProblem(
+                        kind = ImportRowProblemKind.DUPLICATE_STUDENT,
+                        message = "Possible duplicate (${topFuzzy.confidence.labelEn}): '${exStudent.name}' (${topFuzzy.reasonsEn.joinToString(", ")}) in ${exStudent.className}-${exStudent.section}.",
+                        isBlocking = false
+                    )
                 }
             }
 
@@ -1018,10 +1349,13 @@ object BulkStudentImportEngine {
         ex: StudentEntity,
         resolvedVals: ImportRowEditableValues,
         normMobile: String,
+        overwriteExistingNonEmpty: Boolean,
         out: MutableList<ImportFieldDiff>
     ) {
         fun diff(label: String, oldV: String, newV: String) {
-            if (newV.isNotBlank() && !oldV.trim().equals(newV.trim(), ignoreCase = false)) {
+            if (newV.isBlank()) return
+            if (!overwriteExistingNonEmpty && oldV.isNotBlank()) return
+            if (!oldV.trim().equals(newV.trim(), ignoreCase = false)) {
                 out += ImportFieldDiff(label, oldV.ifBlank { "—" }, newV)
             }
         }
@@ -1033,10 +1367,10 @@ object BulkStudentImportEngine {
         diff("DOB", ex.dob, resolvedVals.dob)
         diff("Mobile", ex.mobile, normMobile)
         diff("Address", ex.address, resolvedVals.address)
-        if (ex.usesTransport != resolvedVals.usesTransport) {
+        if ((overwriteExistingNonEmpty || !ex.usesTransport) && ex.usesTransport != resolvedVals.usesTransport) {
             out += ImportFieldDiff("Transport", if (ex.usesTransport) "Yes" else "No", if (resolvedVals.usesTransport) "Yes" else "No")
         }
-        if (ex.transportMonthlyAmount != resolvedVals.transportAmount) {
+        if ((overwriteExistingNonEmpty || ex.transportMonthlyAmount <= 0) && ex.transportMonthlyAmount != resolvedVals.transportAmount) {
             out += ImportFieldDiff("Transport Fee", "Rs.${ex.transportMonthlyAmount}", "Rs.${resolvedVals.transportAmount}")
         }
     }

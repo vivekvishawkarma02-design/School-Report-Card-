@@ -31,6 +31,7 @@ import com.example.domain.StudentAttendanceEntry
 import com.example.domain.StudentAttendanceSheet
 import com.example.domain.StudentAttendanceStatus
 import com.example.domain.StudentFeeAccountSummary
+import com.example.domain.StudentInfoValidator
 import com.example.domain.StudentLifecycle
 import com.example.domain.TeacherAccessScope
 import com.example.domain.TransportRouteRecord
@@ -745,6 +746,47 @@ class ParentDataBridgeC1UnitTest {
         assertTrue(docText.contains("childSummaries"))
         assertTrue(docText.contains("parentLinkCodes"))
         assertTrue(docText.contains("readOnlyUntilMs"))
+    }
+
+    @Test
+    fun `ChildSummaryEngine and Contract NEVER contain any extended studentInfo fields or group keys`() {
+        val forbiddenKeys = (StudentInfoValidator.ALL_FIELD_NAMES + listOf(
+            "identityIds",
+            "categoryFacilities",
+            "familyBank",
+            "addressLocation",
+            "previousAcademic"
+        )).toSet()
+
+        val allContractAllowedKeys = buildSet {
+            addAll(ChildSummaryContract.ALLOWED_TOP_LEVEL_KEYS)
+            addAll(ChildSummaryContract.ALLOWED_ATTENDANCE_KEYS)
+            addAll(ChildSummaryContract.ALLOWED_ATTENDANCE_DAY_KEYS)
+            addAll(ChildSummaryContract.ALLOWED_FEES_KEYS)
+            addAll(ChildSummaryContract.ALLOWED_RECEIPT_KEYS)
+            addAll(ChildSummaryContract.ALLOWED_RESULT_KEYS)
+            addAll(ChildSummaryContract.ALLOWED_NOTICE_KEYS)
+            addAll(ChildSummaryContract.ALLOWED_DIARY_KEYS)
+            addAll(ChildSummaryContract.ALLOWED_NEXT_EVENT_KEYS)
+            addAll(ChildSummaryContract.ALLOWED_TRANSPORT_KEYS)
+        }
+        val overlap = allContractAllowedKeys.intersect(forbiddenKeys)
+        assertTrue("ChildSummaryContract must NEVER permit studentInfo keys: $overlap", overlap.isEmpty())
+
+        val built = ChildSummaryEngine.buildSummary(makeInput())
+        fun collectMapKeys(node: Any?, out: MutableSet<String>) {
+            when (node) {
+                is Map<*, *> -> node.forEach { (k, v) ->
+                    if (k is String) out += k
+                    collectMapKeys(v, out)
+                }
+                is Iterable<*> -> node.forEach { collectMapKeys(it, out) }
+            }
+        }
+        val emittedKeys = mutableSetOf<String>()
+        collectMapKeys(built.payload, emittedKeys)
+        val emittedOverlap = emittedKeys.intersect(forbiddenKeys)
+        assertTrue("Emitted ChildSummary payload must NEVER include studentInfo keys: $emittedOverlap", emittedOverlap.isEmpty())
     }
 
     private fun resolveRepoRoot(): File {

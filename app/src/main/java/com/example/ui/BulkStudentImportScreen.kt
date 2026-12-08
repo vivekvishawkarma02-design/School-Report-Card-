@@ -115,6 +115,7 @@ fun BulkStudentImportScreen(
     var parseError by remember { mutableStateOf<String?>(null) }
     var columnMapping by remember { mutableStateOf<Map<StudentImportField, Int>>(emptyMap()) }
     var updateMatchingAdmNo by remember { mutableStateOf(false) }
+    var overwriteExistingNonEmpty by remember { mutableStateOf(false) }
     var editedOverrides by remember { mutableStateOf<Map<Int, ImportRowEditableValues>>(emptyMap()) }
     var skippedRowNumbers by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var rowActionOverrides by remember { mutableStateOf<Map<Int, ImportRowActionOverride>>(emptyMap()) }
@@ -207,6 +208,7 @@ fun BulkStudentImportScreen(
         validClassNames,
         existingInSession,
         updateMatchingAdmNo,
+        overwriteExistingNonEmpty,
         editedOverrides,
         skippedRowNumbers,
         rowActionOverrides
@@ -220,7 +222,8 @@ fun BulkStudentImportScreen(
             updateMatchingAdmNo = updateMatchingAdmNo,
             editedOverrides = editedOverrides,
             skippedRowNumbers = skippedRowNumbers,
-            rowActionOverrides = rowActionOverrides
+            rowActionOverrides = rowActionOverrides,
+            overwriteExistingNonEmpty = overwriteExistingNonEmpty
         )
     }
 
@@ -442,6 +445,7 @@ fun BulkStudentImportScreen(
                                                     fileName = rep.fileName,
                                                     previewRows = rep.rows,
                                                     updateMatchingEnabled = rep.updateMatchingEnabled,
+                                                    overwriteExistingNonEmpty = overwriteExistingNonEmpty,
                                                     onlyRowNumbers = rep.failedRowNumbers,
                                                     onProgress = { p -> importProgress = p }
                                                 ) { retryRes ->
@@ -573,6 +577,37 @@ fun BulkStudentImportScreen(
                                     modifier = Modifier.testTag("phase14_update_matching_switch")
                                 )
                             }
+                            HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.6f))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .padding(top = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = p10Label(hi, "पहले से भरे फ़ील्ड ओवरराइट करें", "Overwrite existing non-empty fields"),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.textPrimary
+                                    )
+                                    Text(
+                                        text = p10Label(
+                                            hi,
+                                            "बंद (सुरक्षित): केवल खाली फ़ील्ड भरता है। चालू: शीट के नए मान पुराने भरे मानों को बदल देंगे।",
+                                            "Off by default (safe): fills blank fields only. Turn on to replace already-filled fields."
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.textSecondary
+                                    )
+                                }
+                                Switch(
+                                    checked = overwriteExistingNonEmpty,
+                                    onCheckedChange = { overwriteExistingNonEmpty = it },
+                                    modifier = Modifier.testTag("phase14_overwrite_non_empty_switch")
+                                )
+                            }
                         }
                     }
 
@@ -677,13 +712,14 @@ fun BulkStudentImportScreen(
                                             completedRows = 0,
                                             totalRows = totalActionable,
                                             currentBatch = 1,
-                                            totalBatches = ((totalActionable + 399) / 400).coerceAtLeast(1)
+                                            totalBatches = ((totalActionable + 199) / 200).coerceAtLeast(1)
                                         )
                                         viewModel.commitBulkStudentImportRows(
                                             session = session,
                                             fileName = pf.fileName,
                                             previewRows = summary.rows,
                                             updateMatchingEnabled = updateMatchingAdmNo,
+                                            overwriteExistingNonEmpty = overwriteExistingNonEmpty,
                                             onProgress = { prog -> importProgress = prog }
                                         ) { res ->
                                             isCommitting = false

@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -58,6 +59,7 @@ import com.example.domain.IdCardSubjectData
 import com.example.domain.LeaveSubDateUtils
 import com.example.domain.PromotionEngine
 import com.example.domain.SignatureDocumentType
+import com.example.domain.StudentInfoValidator
 import com.example.domain.StudentRegisterEngine
 import com.example.domain.StudentRegisterStatus
 import com.example.domain.StudentRegisterStatusFilter
@@ -112,6 +114,7 @@ fun StudentRegisterScreen(
     var selectedSectionFilter by remember { mutableStateOf<String?>(null) }
     var transportFilter by remember { mutableStateOf<Boolean?>(null) }
     var siblingGroupFilter by remember { mutableStateOf<String?>(null) }
+    var incompleteUdiseOnly by remember { mutableStateOf(false) }
 
     var editingStudent by remember { mutableStateOf<StudentEntity?>(null) }
     var showAddEditDialog by remember { mutableStateOf(initialOpenAddStudentDialog && canEditRegister) }
@@ -159,6 +162,26 @@ fun StudentRegisterScreen(
         uiState.aliasSetForSchool(activeSchoolDocId)
     }
 
+    val schoolInfoLoaded = activeSchoolDocId in uiState.studentInfoLoadedSchools
+    val incompleteUdiseCount = remember(
+        schoolStudents,
+        schoolInfoLoaded,
+        uiState.studentInfoByDocId,
+        uiState.studentDocIdByLongId
+    ) {
+        if (!schoolInfoLoaded) {
+            0
+        } else {
+            schoolStudents.count { st ->
+                !com.example.domain.StudentLifecycle.isArchived(st) &&
+                    !StudentInfoValidator.computeCompleteness(
+                        st,
+                        uiState.studentInfoByDocId[uiState.resolveStudentDocKey(st)]
+                    ).isCompleteForUdise
+            }
+        }
+    }
+
     val filteredStudents = remember(
         schoolStudents,
         searchQuery,
@@ -167,6 +190,9 @@ fun StudentRegisterScreen(
         selectedSectionFilter,
         transportFilter,
         siblingGroupFilter,
+        incompleteUdiseOnly,
+        schoolInfoLoaded,
+        uiState.studentInfoByDocId,
         activeAliasSet
     ) {
         val base = StudentRegisterEngine.filterStudents(
@@ -188,7 +214,21 @@ fun StudentRegisterScreen(
             siblingGroupIdFilter = siblingGroupFilter,
             aliasSet = activeAliasSet
         )
-        if (statusFilter == null) base.filter { !com.example.domain.StudentLifecycle.isArchived(it) } else base
+        val nonArchived = if (statusFilter == null) {
+            base.filter { !com.example.domain.StudentLifecycle.isArchived(it) }
+        } else {
+            base
+        }
+        if (incompleteUdiseOnly && schoolInfoLoaded) {
+            nonArchived.filter { st ->
+                !StudentInfoValidator.computeCompleteness(
+                    st,
+                    uiState.studentInfoByDocId[uiState.resolveStudentDocKey(st)]
+                ).isCompleteForUdise
+            }
+        } else {
+            nonArchived
+        }
     }
 
     val tcIndex = remember(uiState.schoolCertificates) {
@@ -352,6 +392,23 @@ fun StudentRegisterScreen(
                 onClick = { transportFilter = if (transportFilter == true) null else true },
                 modifier = Modifier.testTag("register_filter_transport")
             )
+            GlassChip(
+                label = if (schoolInfoLoaded) {
+                    if (uiState.phase10HindiLabels) "UDISE+ अधूरा ($incompleteUdiseCount)" else "UDISE+ incomplete ($incompleteUdiseCount)"
+                } else {
+                    if (uiState.phase10HindiLabels) "UDISE+ अधूरा" else "UDISE+ incomplete"
+                },
+                selected = incompleteUdiseOnly,
+                isWarning = incompleteUdiseOnly,
+                onClick = {
+                    val next = !incompleteUdiseOnly
+                    incompleteUdiseOnly = next
+                    if (next && activeSchoolDocId !in uiState.studentInfoLoadedSchools) {
+                        viewModel.ensureAllStudentInfoLoadedForSchool(activeSchoolDocId)
+                    }
+                },
+                modifier = Modifier.testTag("register_filter_udise_incomplete")
+            )
             if (uiState.isOwner) {
                 GlassChip(
                     label = if (idCardSelectionMode) "Cancel ID Select" else "Select for ID Cards",
@@ -424,6 +481,25 @@ fun StudentRegisterScreen(
                         .testTag("register_print_class_id_cards_button")
                 )
             }
+        }
+
+        if (incompleteUdiseOnly && uiState.isBulkLoadingStudentInfo) {
+            Spacer(modifier = Modifier.height(6.dp))
+            LinearProgressIndicator(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("register_udise_loading_indicator")
+            )
+            Text(
+                text = if (uiState.phase10HindiLabels) {
+                    "UDISE+ जानकारी लोड हो रही है…"
+                } else {
+                    "Loading UDISE+ details for school…"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = AppTheme.colors.textSecondary,
+                modifier = Modifier.padding(top = 4.dp)
+            )
         }
 
         Spacer(modifier = Modifier.height(6.dp))
@@ -528,6 +604,7 @@ fun StudentRegisterScreen(
                         certificates = uiState.schoolCertificates,
                         tcIndex = tcIndex,
                         schoolDocId = activeSchoolDocId,
+                        cachedStudentInfo = uiState.studentInfoByDocId[targetDocKey],
                         isHindi = uiState.phase10HindiLabels,
                         modifier = Modifier.calmEnterOnce(index = idx)
                     )
@@ -580,6 +657,10 @@ fun StudentRegisterScreen(
             onOpenSubscriptionScreen = {
                 showAddEditDialog = false
                 onOpenSubscriptionScreen()
+            },
+            onOpenExistingStudent = { matched ->
+                showAddEditDialog = false
+                onOpenStudentProfile(matched)
             },
             onDismiss = { showAddEditDialog = false }
         )

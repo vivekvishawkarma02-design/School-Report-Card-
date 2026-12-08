@@ -446,6 +446,7 @@ class OrgCloudRepository(
             "schoolSignaturePrintConfigs",
             "marksheetRegisters",
             "marksheetCounters",
+            "studentInfo",
             "subscription"
         )
 

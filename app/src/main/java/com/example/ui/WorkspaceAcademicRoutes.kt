@@ -73,6 +73,32 @@ internal fun NavGraphBuilder.addWorkspaceAcademicAndStudentRoutes(
                     navState.marksheetRegisterJumpStudentLabel = stuLabel
                     navController.navigate(AppRoutes.ROUTE_MARKSHEET_REGISTER) { launchSingleTop = true }
                 } else null,
+                onOpenUdiseExport = if (AppNavigationRegistry.canAccessRoute(AppRoutes.ROUTE_UDISE_EXPORT, uiState)) {
+                    { navState.navigateSectionChild(AppRoutes.ROUTE_UDISE_EXPORT, uiState) }
+                } else null,
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
+    composable(AppRoutes.ROUTE_UDISE_EXPORT) {
+        val uiState = uiStateState.value
+        if (AppNavigationRegistry.canAccessRoute(AppRoutes.ROUTE_UDISE_EXPORT, uiState)) {
+            UdiseExportScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onFixStudent = { student ->
+                    navState.openStudentProfile(
+                        student = student,
+                        uiState = uiState,
+                        viewModel = viewModel,
+                        initialTab = StudentProfileTab.COMPLETE_INFO
+                    )
+                },
                 onBack = { navController.popBackStack() }
             )
         } else {
@@ -430,7 +456,9 @@ internal fun NavGraphBuilder.addWorkspaceAcademicAndStudentRoutes(
                 studentId = effectiveStudentId,
                 uiState = uiState,
                 viewModel = viewModel,
+                initialTab = navState.profileInitialTab,
                 onBack = {
+                    navState.profileInitialTab = null
                     if (!navController.popBackStack()) {
                         navState.navigateTopLevel(AppRoutes.ROUTE_DASHBOARD, uiState)
                     }

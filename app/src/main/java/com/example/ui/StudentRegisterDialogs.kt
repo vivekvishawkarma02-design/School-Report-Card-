@@ -80,6 +80,7 @@ internal fun StudentRegisterAddEditDialog(
     onNavigateToTransport: () -> Unit = {},
     focusTransportSection: Boolean = false,
     onOpenSubscriptionScreen: (() -> Unit)? = null,
+    onOpenExistingStudent: ((StudentEntity) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -145,6 +146,8 @@ internal fun StudentRegisterAddEditDialog(
     var overCapacityAcknowledged by remember { mutableStateOf(false) }
     var photoBase64 by remember { mutableStateOf(existingStudent?.photoBase64.orEmpty()) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+    var pendingDuplicateStudentToSave by remember { mutableStateOf<StudentEntity?>(null) }
+    var detectedDuplicates by remember { mutableStateOf<List<com.example.domain.DuplicateStudentMatch>>(emptyList()) }
 
     LaunchedEffect(existingStudent, className, section) {
         if (existingStudent == null) {
@@ -268,17 +271,80 @@ internal fun StudentRegisterAddEditDialog(
                 photoBase64 = photoBase64,
                 isSample = false
             )
-            viewModel.saveStudent(studentToSave) { ok, err ->
-                if (ok) {
-                    onDismiss()
-                } else {
-                    errorMsg = err
+            val performSave = { target: StudentEntity ->
+                viewModel.saveStudent(target) { ok, err ->
+                    if (ok) {
+                        onDismiss()
+                    } else {
+                        errorMsg = err
+                    }
                 }
             }
+
+            val shouldCheckDuplicates = existingStudent == null ||
+                !existingStudent.name.trim().equals(studentToSave.name, ignoreCase = true) ||
+                !existingStudent.admNo.trim().equals(studentToSave.admNo, ignoreCase = true) ||
+                !existingStudent.dob.trim().equals(studentToSave.dob, ignoreCase = true) ||
+                !existingStudent.fatherName.trim().equals(studentToSave.fatherName, ignoreCase = true) ||
+                !existingStudent.mobile.trim().equals(studentToSave.mobile, ignoreCase = true)
+
+            if (shouldCheckDuplicates) {
+                val matches = com.example.domain.DuplicateStudentEngine.findDuplicates(
+                    candidate = com.example.domain.DuplicateCandidateInput(
+                        schoolId = studentToSave.schoolId,
+                        name = studentToSave.name,
+                        fatherName = studentToSave.fatherName,
+                        motherName = studentToSave.motherName,
+                        dob = studentToSave.dob,
+                        mobile = studentToSave.mobile,
+                        secondMobile = studentToSave.secondMobile,
+                        admNo = studentToSave.admNo,
+                        className = studentToSave.className
+                    ),
+                    existingStudents = allSchoolStudents,
+                    excludeStudentId = existingStudent?.id
+                )
+                if (matches.isNotEmpty()) {
+                    detectedDuplicates = matches
+                    pendingDuplicateStudentToSave = studentToSave
+                    return@GlassDialog
+                }
+            }
+            performSave(studentToSave)
         },
         dismissLabel = "Cancel",
         onDismiss = onDismiss
     ) {
+        if (pendingDuplicateStudentToSave != null && detectedDuplicates.isNotEmpty()) {
+            DuplicateStudentWarningDialog(
+                matches = detectedDuplicates,
+                isHindi = isHindi,
+                onOpenExistingStudent = { matched ->
+                    pendingDuplicateStudentToSave = null
+                    detectedDuplicates = emptyList()
+                    onDismiss()
+                    onOpenExistingStudent?.invoke(matched)
+                },
+                onConfirmCreateAnyway = {
+                    val toSave = pendingDuplicateStudentToSave
+                    pendingDuplicateStudentToSave = null
+                    detectedDuplicates = emptyList()
+                    if (toSave != null) {
+                        viewModel.saveStudent(toSave) { ok, err ->
+                            if (ok) {
+                                onDismiss()
+                            } else {
+                                errorMsg = err
+                            }
+                        }
+                    }
+                },
+                onDismiss = {
+                    pendingDuplicateStudentToSave = null
+                    detectedDuplicates = emptyList()
+                }
+            )
+        }
         if (existingStudent == null && addLimitCheck != null && !addLimitCheck.allowed) {
             StudentPlanLimitBlockedBanner(
                 limitCheck = addLimitCheck,

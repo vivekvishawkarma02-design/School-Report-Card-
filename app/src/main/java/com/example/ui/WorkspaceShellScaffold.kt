@@ -94,6 +94,7 @@ internal class WorkspaceNavState(
     var remarksOpenCategoriesJump by mutableStateOf(false)
     var schoolProfileOpenSignaturesJump by mutableStateOf(false)
     var profileStudentId by mutableStateOf<Long?>(null)
+    var profileInitialTab by mutableStateOf<StudentProfileTab?>(null)
     var feeRegisterJumpDatePreset by mutableStateOf<FeeRegisterDatePreset?>(null)
     var feeRegisterJumpStudentId by mutableStateOf<String?>(null)
     var feeRegisterJumpStudentLabel by mutableStateOf<String?>(null)
@@ -122,9 +123,15 @@ internal class WorkspaceNavState(
         }
     }
 
-    fun openStudentProfile(student: StudentEntity, uiState: SchoolUiState, viewModel: SchoolViewModel) {
+    fun openStudentProfile(
+        student: StudentEntity,
+        uiState: SchoolUiState,
+        viewModel: SchoolViewModel,
+        initialTab: StudentProfileTab? = null
+    ) {
         if (!uiState.canViewStudentProfile(student)) return
         profileStudentId = student.id
+        profileInitialTab = initialTab
         viewModel.focusStudent(student)
         if (liveCurrentRoute != AppRoutes.ROUTE_STUDENT_PROFILE) {
             navController.navigate(AppRoutes.ROUTE_STUDENT_PROFILE) { launchSingleTop = true }

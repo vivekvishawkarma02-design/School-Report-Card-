@@ -231,20 +231,28 @@ service cloud.firestore {
       return mEx(orgId) && mAS(m, schoolId) && (mOw(m) || mView(m, k1) || mView(m, k2));
     }
 
-    function canUpdateStudent(orgId, schoolId) {
+    function canCreateStudent(orgId, schoolId) {
       let m = mDa(orgId);
-      let isOwner = m.role == 'OWNER';
+      return mEx(orgId) && mAS(m, schoolId) && (
+        mOw(m) || mEdit(m, 'students') || mEdit(m, 'studentRegister') ||
+        mEdit(m, 'enquiry') || mEdit(m, 'sessionPromotion')
+      );
+    }
+
+    function allowStudentUpdate(orgId, schoolId) {
       let inc = inD();
       let ex = exD();
-      let changed = inc.diff(ex).affectedKeys();
+      let ch = inc.diff(ex).affectedKeys();
+      let m = mDa(orgId);
+      let isOwner = m.role == 'OWNER';
       let canFullEdit = isOwner ||
         ('students' in m.permissions && m.permissions.students == 'edit') ||
         ('studentRegister' in m.permissions && m.permissions.studentRegister == 'edit');
       let touchesArchive = ('status' in inc && inc.status == 'ARCHIVED') || ('status' in ex && ex.status == 'ARCHIVED');
       let touchesLeft = ('status' in inc && inc.status == 'LEFT') || ('status' in ex && ex.status == 'LEFT') ||
-        changed.hasAny(['leftDate', 'leftReason', 'leftTcNumber', 'leftTcIssuedAtMs', 'leftBy', 'leavingInProgress', 'transportHistorySnapshot', 'leavingHistoryJson']);
-      return mEx(orgId) && m.status == 'active' && (isOwner || m.allSchools == true || schoolId in m.schools) && (
-        (canFullEdit && (!touchesArchive || isOwner) && (!touchesLeft || isOwner) && changed.hasOnly([
+        ch.hasAny(['leftDate', 'leftReason', 'leftTcNumber', 'leftTcIssuedAtMs', 'leftBy', 'leavingInProgress', 'transportHistorySnapshot', 'leavingHistoryJson']);
+      let authOk = mEx(orgId) && m.status == 'active' && (isOwner || m.allSchools == true || schoolId in m.schools) && (
+        (canFullEdit && (!touchesArchive || isOwner) && (!touchesLeft || isOwner) && ch.hasOnly([
           'classId', 'session', 'admNo', 'name', 'fatherName', 'motherName',
           'dob', 'mobile', 'secondMobile', 'address', 'photoBase64', 'className', 'section',
           'rollNo', 'admissionDate', 'previousSchool', 'siblingGroupId',
@@ -255,13 +263,26 @@ service cloud.firestore {
           'leftTcNumber', 'leftTcIssuedAtMs', 'leftBy', 'leavingInProgress',
           'transportHistorySnapshot', 'leavingHistoryJson', 'sample', 'updatedAt'
         ])) ||
-        (!canFullEdit && 'transport' in m.permissions && m.permissions.transport == 'edit' && changed.hasOnly([
+        (!canFullEdit && 'transport' in m.permissions && m.permissions.transport == 'edit' && ch.hasOnly([
           'usesTransport', 'transportRouteId', 'transportRouteName', 'transportStopId', 'transportStopName',
           'transportTripType', 'transportMonthlyAmount', 'transportStartMonth', 'transportEndMonth',
           'transportFeeOverridden', 'transportOverrideRemark', 'transportPriorMonthlyAmount',
           'transportFeeEffectiveFromMonth', 'updatedAt'
         ]))
       );
+      let full = ch.size() > 20;
+      return inc.schoolId == ex.schoolId && inc.createdAt == ex.createdAt &&
+        inc.schoolId == schoolId && authOk &&
+        inc.updatedAt is timestamp && inc.updatedAt <= request.time &&
+        ((!full && !ch.hasAny(['classId', 'session', 'admNo', 'name', 'fatherName', 'motherName'])) || vStuG1(inc)) &&
+        ((!full && !ch.hasAny(['dob', 'mobile', 'secondMobile', 'address', 'photoBase64'])) || vStuG2(inc)) &&
+        ((!full && !ch.hasAny(['className', 'section', 'rollNo', 'admissionDate', 'previousSchool', 'siblingGroupId', 'sample'])) || vStuG3(inc)) &&
+        ((!full && !ch.hasAny(['usesTransport', 'transportRouteId', 'transportRouteName', 'transportStopId', 'transportStopName',
+          'transportTripType', 'transportMonthlyAmount', 'transportStartMonth', 'transportEndMonth',
+          'transportFeeOverridden', 'transportOverrideRemark', 'transportPriorMonthlyAmount',
+          'transportFeeEffectiveFromMonth'])) || vStuTrp(inc)) &&
+        ((!full && !ch.hasAny(['status', 'leftDate', 'leftReason', 'leftTcNumber', 'leftTcIssuedAtMs', 'leftBy',
+          'leavingInProgress', 'transportHistorySnapshot', 'leavingHistoryJson'])) || vStuLife(inc));
     }
 
     function isExamOpenForTeacher(orgId, schoolId, componentKey) {
@@ -607,6 +628,61 @@ service cloud.firestore {
         oI(d, 'classTeacherAttendanceEditDaysBack', 0, 365) && hasTs(d);
     }
 
+    function vStuG1(d) {
+      return d.classId is string && d.classId.size() <= 128 &&
+        d.session is string && d.session.size() >= 4 && d.session.size() <= 30 &&
+        d.admNo is string && d.admNo.size() >= 1 && d.admNo.size() <= 60 &&
+        d.name is string && d.name.size() >= 1 && d.name.size() <= 120 &&
+        d.fatherName is string && d.fatherName.size() <= 120 &&
+        d.motherName is string && d.motherName.size() <= 120;
+    }
+
+    function vStuG2(d) {
+      return d.dob is string && d.dob.size() <= 40 &&
+        d.mobile is string && d.mobile.size() <= 40 &&
+        (!('secondMobile' in d) || (d.secondMobile is string && d.secondMobile.size() <= 40)) &&
+        d.address is string && d.address.size() <= 300 &&
+        d.photoBase64 is string && d.photoBase64.size() <= 220000;
+    }
+
+    function vStuG3(d) {
+      return d.className is string && d.className.size() >= 1 && d.className.size() <= 40 &&
+        d.section is string && d.section.size() >= 1 && d.section.size() <= 10 &&
+        d.rollNo is int && d.rollNo >= 1 && d.rollNo <= 9999 &&
+        (!('admissionDate' in d) || (d.admissionDate is string && d.admissionDate.size() <= 40)) &&
+        (!('previousSchool' in d) || (d.previousSchool is string && d.previousSchool.size() <= 160)) &&
+        (!('siblingGroupId' in d) || (d.siblingGroupId is string && d.siblingGroupId.size() <= 80)) &&
+        d.sample is bool;
+    }
+
+    function vStuTrp(d) {
+      return (!('usesTransport' in d) || d.usesTransport is bool) &&
+        (!('transportRouteId' in d) || (d.transportRouteId is string && d.transportRouteId.size() <= 128)) &&
+        (!('transportRouteName' in d) || (d.transportRouteName is string && d.transportRouteName.size() <= 120)) &&
+        (!('transportStopId' in d) || (d.transportStopId is string && d.transportStopId.size() <= 60)) &&
+        (!('transportStopName' in d) || (d.transportStopName is string && d.transportStopName.size() <= 80)) &&
+        (!('transportTripType' in d) || d.transportTripType in ['BOTH_WAYS', 'PICKUP_ONLY', 'DROP_ONLY']) &&
+        (!('transportMonthlyAmount' in d) || (d.transportMonthlyAmount is int && d.transportMonthlyAmount >= 0 && d.transportMonthlyAmount <= 500000)) &&
+        (!('transportStartMonth' in d) || (d.transportStartMonth is string && d.transportStartMonth.size() <= 10)) &&
+        (!('transportEndMonth' in d) || (d.transportEndMonth is string && d.transportEndMonth.size() <= 10)) &&
+        (!('transportFeeOverridden' in d) || d.transportFeeOverridden is bool) &&
+        (!('transportOverrideRemark' in d) || (d.transportOverrideRemark is string && d.transportOverrideRemark.size() <= 240)) &&
+        (!('transportPriorMonthlyAmount' in d) || (d.transportPriorMonthlyAmount is int && d.transportPriorMonthlyAmount >= 0 && d.transportPriorMonthlyAmount <= 500000)) &&
+        (!('transportFeeEffectiveFromMonth' in d) || (d.transportFeeEffectiveFromMonth is string && d.transportFeeEffectiveFromMonth.size() <= 10));
+    }
+
+    function vStuLife(d) {
+      return (!('status' in d) || d.status in ['ACTIVE', 'LEFT', 'ARCHIVED']) &&
+        (!('leftDate' in d) || (d.leftDate is string && d.leftDate.size() <= 40)) &&
+        (!('leftReason' in d) || (d.leftReason is string && d.leftReason.size() <= 300)) &&
+        (!('leftTcNumber' in d) || (d.leftTcNumber is string && d.leftTcNumber.size() <= 60)) &&
+        (!('leftTcIssuedAtMs' in d) || (d.leftTcIssuedAtMs is int && d.leftTcIssuedAtMs >= 0 && d.leftTcIssuedAtMs <= 999999999999999)) &&
+        (!('leftBy' in d) || (d.leftBy is string && d.leftBy.size() <= 128)) &&
+        (!('leavingInProgress' in d) || d.leavingInProgress is bool) &&
+        (!('transportHistorySnapshot' in d) || (d.transportHistorySnapshot is string && d.transportHistorySnapshot.size() <= 600)) &&
+        (!('leavingHistoryJson' in d) || (d.leavingHistoryJson is string && d.leavingHistoryJson.size() <= 1800));
+    }
+
     function isValidStudent(d, schoolId) {
       return d.keys().hasAll([
           'schoolId', 'classId', 'session', 'admNo', 'name', 'fatherName', 'motherName',
@@ -624,48 +700,9 @@ service cloud.firestore {
           'transportHistorySnapshot', 'leavingHistoryJson', 'sample', 'createdAt', 'updatedAt'
         ]) &&
         d.schoolId == schoolId &&
-        d.classId is string && d.classId.size() <= 128 &&
-        d.session is string && d.session.size() >= 4 && d.session.size() <= 30 &&
-        d.admNo is string && d.admNo.size() >= 1 && d.admNo.size() <= 60 &&
-        d.name is string && d.name.size() >= 1 && d.name.size() <= 120 &&
-        d.fatherName is string && d.fatherName.size() <= 120 &&
-        d.motherName is string && d.motherName.size() <= 120 &&
-        d.dob is string && d.dob.size() <= 40 &&
-        d.mobile is string && d.mobile.size() <= 40 &&
-        (!('secondMobile' in d) || (d.secondMobile is string && d.secondMobile.size() <= 40)) &&
-        d.address is string && d.address.size() <= 300 &&
-        d.photoBase64 is string && d.photoBase64.size() <= 220000 &&
-        d.className is string && d.className.size() >= 1 && d.className.size() <= 40 &&
-        d.section is string && d.section.size() >= 1 && d.section.size() <= 10 &&
-        d.rollNo is int && d.rollNo >= 1 && d.rollNo <= 9999 &&
-        (!('admissionDate' in d) || (d.admissionDate is string && d.admissionDate.size() <= 40)) &&
-        (!('previousSchool' in d) || (d.previousSchool is string && d.previousSchool.size() <= 160)) &&
-        (!('siblingGroupId' in d) || (d.siblingGroupId is string && d.siblingGroupId.size() <= 80)) &&
-        (!('usesTransport' in d) || d.usesTransport is bool) &&
-        (!('transportRouteId' in d) || (d.transportRouteId is string && d.transportRouteId.size() <= 128)) &&
-        (!('transportRouteName' in d) || (d.transportRouteName is string && d.transportRouteName.size() <= 120)) &&
-        (!('transportStopId' in d) || (d.transportStopId is string && d.transportStopId.size() <= 60)) &&
-        (!('transportStopName' in d) || (d.transportStopName is string && d.transportStopName.size() <= 80)) &&
-        (!('transportTripType' in d) || d.transportTripType in ['BOTH_WAYS', 'PICKUP_ONLY', 'DROP_ONLY']) &&
-        (!('transportMonthlyAmount' in d) || (d.transportMonthlyAmount is int && d.transportMonthlyAmount >= 0 && d.transportMonthlyAmount <= 500000)) &&
-        (!('transportStartMonth' in d) || (d.transportStartMonth is string && d.transportStartMonth.size() <= 10)) &&
-        (!('transportEndMonth' in d) || (d.transportEndMonth is string && d.transportEndMonth.size() <= 10)) &&
-        (!('transportFeeOverridden' in d) || d.transportFeeOverridden is bool) &&
-        (!('transportOverrideRemark' in d) || (d.transportOverrideRemark is string && d.transportOverrideRemark.size() <= 240)) &&
-        (!('transportPriorMonthlyAmount' in d) || (d.transportPriorMonthlyAmount is int && d.transportPriorMonthlyAmount >= 0 && d.transportPriorMonthlyAmount <= 500000)) &&
-        (!('transportFeeEffectiveFromMonth' in d) || (d.transportFeeEffectiveFromMonth is string && d.transportFeeEffectiveFromMonth.size() <= 10)) &&
-        (!('status' in d) || d.status in ['ACTIVE', 'LEFT', 'ARCHIVED']) &&
-        (!('leftDate' in d) || (d.leftDate is string && d.leftDate.size() <= 40)) &&
-        (!('leftReason' in d) || (d.leftReason is string && d.leftReason.size() <= 300)) &&
-        oS(d, 'leftTcNumber', 60) &&
-        oI(d, 'leftTcIssuedAtMs', 0, 999999999999999) &&
-        oS(d, 'leftBy', 128) &&
-        oB(d, 'leavingInProgress') &&
-        oS(d, 'transportHistorySnapshot', 600) &&
-        oS(d, 'leavingHistoryJson', 1800) &&
-        d.sample is bool &&
         d.createdAt is timestamp && d.createdAt <= request.time &&
-        d.updatedAt is timestamp && d.updatedAt <= request.time;
+        d.updatedAt is timestamp && d.updatedAt <= request.time &&
+        vStuG1(d) && vStuG2(d) && vStuG3(d) && vStuTrp(d) && vStuLife(d);
     }
 
     function isValidMark(d, schoolId) {
@@ -1921,11 +1958,8 @@ service cloud.firestore {
 
         match /students/{studentId} {
           allow get, list: if canReadStudents(orgId, schoolId);
-          allow create, update: if okId(studentId) && (
-            resource == null
-              ? (schW2(orgId, 'students', 'studentRegister', schoolId) || schW2(orgId, 'enquiry', 'sessionPromotion', schoolId))
-              : (ssC() && canUpdateStudent(orgId, schoolId))
-          ) && isValidStudent(inD(), schoolId);
+          allow create: if okId(studentId) && canCreateStudent(orgId, schoolId) && isValidStudent(inD(), schoolId);
+          allow update: if okId(studentId) && allowStudentUpdate(orgId, schoolId);
           allow delete: if okId(studentId) && schW3(orgId, 'students', 'studentRegister', 'sessionPromotion', schoolId);
         }
 
@@ -2353,6 +2387,21 @@ service cloud.firestore {
         );
         allow delete: if td(orgId) || (okId(code) && isOwn(orgId));
       }
+
+      // TASK 1-KH: EXTENDED STUDENT INFO (UDISE+, STRICTLY aadhaarLast4 ONLY)
+      match /studentInfo/{studentId} {
+        allow get: if okId(studentId) && (
+          resource == null
+            ? modV2(orgId, 'students', 'studentRegister')
+            : schR2(orgId, 'students', 'studentRegister', resource.data.schoolId)
+        );
+        allow list: if schR2(orgId, 'students', 'studentRegister', resource.data.schoolId);
+        allow create, update: if okId(studentId) && inD().studentId == studentId &&
+          schW2(orgId, 'students', 'studentRegister', inD().schoolId) &&
+          (resource == null || (inD().schoolId == exD().schoolId && sameCr())) &&
+          isValidStudentInfo();
+        allow delete: if td(orgId) || (okId(studentId) && isOwn(orgId));
+      }
     }
 
     // TASK C1: COLLECTION-GROUP READ FOR LINKED GUARDIANS + HELPERS
@@ -2419,6 +2468,38 @@ service cloud.firestore {
         me() in ex.guardianUids && !(me() in inc.guardianUids) &&
         inc.guardianUids.size() == ex.guardianUids.size() - 1 &&
         inc.guardianUids.hasOnly(ex.guardianUids) && msOk(inc.updatedAtMs);
+    }
+
+    function isValidStudentInfo() {
+      let d = request.resource.data;
+      let hasId = 'identityIds' in d;
+      let hasCat = 'categoryFacilities' in d;
+      let hasFam = 'familyBank' in d;
+      let hasLoc = 'addressLocation' in d;
+      let hasAcad = 'previousAcademic' in d;
+      return d.keys().hasAll([
+          'studentId', 'schoolId', 'updatedByUid', 'updatedAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        d.keys().hasOnly([
+          'studentId', 'schoolId', 'updatedByUid', 'updatedAtMs', 'createdAt', 'updatedAt',
+          'identityIds', 'categoryFacilities', 'familyBank', 'addressLocation', 'previousAcademic'
+        ]) &&
+        id2(d.studentId, d.schoolId) && d.updatedByUid == me() && int0(d.updatedAtMs) && hasTs(d) &&
+        (!hasId || (d.identityIds is map && d.identityIds.size() <= 9 &&
+          d.identityIds.keys().hasOnly(['pen', 'apaarId', 'aadhaarLast4', 'aadhaarOnFile', 'birthRegNo', 'gender', 'bloodGroup', 'nationality', 'motherTongue']) &&
+          (!('aadhaarLast4' in d.identityIds) || (d.identityIds.aadhaarLast4 is string && (d.identityIds.aadhaarLast4 == '' || d.identityIds.aadhaarLast4.matches('^[0-9]{4}$')))) &&
+          (!('aadhaarOnFile' in d.identityIds) || d.identityIds.aadhaarOnFile is bool) &&
+          (!('gender' in d.identityIds) || d.identityIds.gender in ['', 'MALE', 'FEMALE', 'TRANSGENDER']))) &&
+        (!hasCat || (d.categoryFacilities is map && d.categoryFacilities.size() <= 12 &&
+          d.categoryFacilities.keys().hasOnly(['socialCategory', 'minorityGroup', 'religion', 'bplCard', 'bplNumber', 'ewsEligible', 'cwsn', 'disabilityType', 'freeTextbook', 'freeUniform', 'freeTransportFacility', 'scholarshipType']))) &&
+        (!hasFam || (d.familyBank is map && d.familyBank.size() <= 12 &&
+          d.familyBank.keys().hasOnly(['guardianName', 'guardianRelation', 'parentEmail', 'fatherQualification', 'fatherOccupation', 'motherQualification', 'motherOccupation', 'annualFamilyIncome', 'bankAccountHolder', 'bankName', 'bankAccountNumber', 'bankIfsc']) &&
+          (!('annualFamilyIncome' in d.familyBank) || intR(d.familyBank.annualFamilyIncome, 0, 1000000000)))) &&
+        (!hasLoc || (d.addressLocation is map && d.addressLocation.size() <= 7 &&
+          d.addressLocation.keys().hasOnly(['villageOrWard', 'blockOrTaluka', 'district', 'stateName', 'pincode', 'habitation', 'permanentAddress']))) &&
+        (!hasAcad || (d.previousAcademic is map && d.previousAcademic.size() <= 8 &&
+          d.previousAcademic.keys().hasOnly(['previousClass', 'previousResult', 'previousPercentage', 'previousAttendanceDays', 'tcNumber', 'tcDate', 'mediumOfInstruction', 'streamName']) &&
+          (!('previousAttendanceDays' in d.previousAcademic) || intR(d.previousAcademic.previousAttendanceDays, 0, 366))));
     }
 
     match /{path=**}/childSummaries/{childKey} {

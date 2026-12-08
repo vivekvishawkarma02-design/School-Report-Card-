@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.TableView
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.Verified
@@ -938,6 +939,25 @@ object AppNavigationRegistry {
                     null
                 }
             }
+        ),
+        RouteInfo(
+            route = AppRoutes.ROUTE_UDISE_EXPORT,
+            parentSection = NavSection.MANAGE,
+            isTopLevelDestination = false,
+            titleEn = "UDISE+ Export",
+            titleHi = "UDISE+ निर्यात",
+            controllingModule = AppModule.STUDENTS,
+            needsSchool = true,
+            group = SectionCardGroup.MANAGE_DATA,
+            sortOrder = 55,
+            icon = Icons.Default.TableView,
+            testTag = "section_card_udise_export",
+            viewOnlyDescriptionEn = "Validate & export UDISE+ student CSV",
+            editDescriptionEn = "Validate 12 mandatory fields, check duplicates & export UDISE+ CSV",
+            viewOnlyDescriptionHi = "UDISE+ छात्र CSV सत्यापन व निर्यात",
+            editDescriptionHi = "12 अनिवार्य फ़ील्ड जाँच, डुप्लिकेट व UDISE+ CSV निर्यात",
+            canEditResolver = { it.isOwner || it.canEditStudentRegister || it.canEdit(AppModule.STUDENTS) },
+            canAccess = { it.isOwner || it.canEditStudentRegister || it.canEdit(AppModule.STUDENTS) }
         ),
         // ==================== SETTINGS GROUP SUB-ROUTES (8) ====================
         RouteInfo(

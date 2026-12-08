@@ -1275,6 +1275,10 @@ private fun SchoolViewModel.handleAccessRevokedAndWipeCache() {
     _otherSchoolsActiveCounts.value = emptyMap()
     moduleDemandRegistry.clear()
     _loadedModules.value = emptySet()
+    _studentInfoByDocId.value = emptyMap()
+    _studentInfoLoadingDocIds.value = emptySet()
+    _studentInfoLoadedSchools.value = emptySet()
+    _isBulkLoadingStudentInfo.value = false
     resetPaginationAndHistoryCache()
     viewModelScope.launch(Dispatchers.IO) {
         offlinePrefs.clearPendingMarkEditsForOrg(currentUserId, orgId)
@@ -1318,6 +1322,10 @@ private fun SchoolViewModel.handleAccessReducedAndWipeCache() {
         _phase19Snapshot.value = CloudRemarksPtmGateSnapshot()
         _signaturesSnapshot.value = CloudSignaturesSnapshot()
         _marksheetRegisterSnapshot.value = com.example.data.cloud.CloudMarksheetRegisterSnapshot()
+        _studentInfoByDocId.value = emptyMap()
+        _studentInfoLoadingDocIds.value = emptySet()
+        _studentInfoLoadedSchools.value = emptySet()
+        _isBulkLoadingStudentInfo.value = false
         _observerRestartTick.value += 1
         isResettingCache = false
         emitMessage("Your access was updated by the Owner. Cached data for removed access has been cleared.")
