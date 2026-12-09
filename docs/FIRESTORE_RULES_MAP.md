@@ -1,111 +1,85 @@
 # Firestore Rules Map (`firestore.rules`)
 
-Reference map of helper functions, collection rules, wildcard dispatchers, request read budgets, and authoring guidelines after the **TASK RULES-SLIM** refactor (zero allow/deny behaviour changes).
+Reference map of helper functions, collection rules, wildcard dispatchers, request read budgets, shortened symbol legend, and authoring guidelines after the **TASK RULES-SLIM-2** refactor (zero allow/deny behaviour changes).
 
 ## 1. Compiled AST Size & Headroom
 
-| Metric | Baseline (orig) | Refactored (`firestore.rules`) | Limit |
-|---|---:|---:|---:|
-| Source file size | `163,649 B` | `138,605 B` (`-25,044 B`) | — |
-| Full compiled AST | `~625 KB` | `588,466 B` | — |
-| Stripped compiled AST | `227,974 B` | `197,608 B` (`-30,366 B`) | CI guard `230,000 B` / Firebase `256,000 B` |
-| Headroom freed | `2,026 B` under guard | **`32,392 B`** under CI guard / **`58,392 B`** under Firebase hard limit | Guard warns below `15,000 B` |
+| Metric | Baseline (pre-SLIM-2) | Refactored (`firestore.rules`) | Delta / Limit |
+|---|---:|---:|---|
+| Source file size | `153,390 B` | `123,079 B` | `-30,311 B` (`2,560` lines) |
+| Full compiled AST | `649,811 B` | `587,423 B` | `-62,388 B` |
+| Stripped compiled AST | `218,554 B` | **`184,750 B`** | **`-33,804 B`** (`-15.47%`) |
+| Functions / `match` blocks | `308` / `59` | `334` / `55` | `errors = 0` |
+| Headroom under CI guard (`230,000 B`) | `11,446 B` | **`45,250 B`** | Guard warns below `15,000 B` |
+| Headroom under Firebase hard limit (`256,000 B`) | `37,446 B` | **`71,250 B`** | Hard platform cap |
+
+### Pass-by-Pass Stripped AST Reductions
+| Pass | Summary | Stripped AST | Delta |
+|---|---|---:|---:|
+| Baseline | Unmodified rules after 1-KH, 1-G-A, 1-G-B, C1 | `218,554 B` | — |
+| Pass A | Deduplicated student key arrays, `isValidStudentInfo` (`oMapK` + 5 tautological `size()` removals), `isValidStockTransaction` txType lists & `oI2`, RBAC helpers (`schR3`, `sSR`, `sSW`, `mSV`, `rStuE`, `wStuE`, `delOwn`), merged 4 org `match /{col}/{docId}` blocks into 1, removed dead top-level deny block & unused `ex` param | `213,676 B` | `-4,878 B` |
+| Pass B | Added compact combo helpers (`dfU`, `dfU4`, `iS`, `eS`, `sameS`, `strL1`, `kSC`, `kSF`, `kSUs`, `kSUu`, `kExTs`, `kExUTs`, `kCr`, `okOwn`, `mV3`, `mE3`, `canUpdDyn`), consolidated wildcard `create`/`update`/`delete` branches, merged `periodStructures`/`timetableLayouts` write rule | `207,497 B` | `-6,179 B` |
+| Pass B2 | Unified 7 infrequent org subcollection path builders via `pO2(orgId, col, id)` (keeping hot-path `pMem`/`pTS` direct) and added `eq`/`eq2`/`eqCS` immutability helpers | `204,603 B` | `-2,894 B` |
+| Pass C | Deterministic shortening of all 334 internal function names, per-function parameters/`let` locals (`a..z`), and 6 path wildcards (`{O}`, `{S}`, `{C}`, `{I}`, `{D=**}`, `{P=**}`) | `184,750 B` | `-19,853 B` |
 
 - `scripts/check-firestore-rules-size.mjs` enforces the `230,000 B` stripped AST ceiling and emits a `WARNING:` whenever headroom drops below `15,000 B`.
+- `firestore.differential.test.js` verifies **`1,268 / 1,268`** exact allow/deny decision parity against `tests/rules-decisions.snapshot.json` (generated from the unmodified `218,554 B` baseline), and all **16** emulator test files (`102 / 102` tests) pass.
 
 ---
 
-## 2. Helper Function Reference (293 Functions)
+## 2. Helper Function Reference (334 Functions)
+
+> Note: Logical names are shown below for readability. In `firestore.rules`, internal function names, locals, and path wildcards are shortened to 1–2 characters to save ~20 KB of compiled AST. See **Section 6 (Shortened Identifier Symbol Legend)** for the exact 1-to-1 mapping.
 
 ### 2.1 Auth, Request Aliases & Primitive Validators
-| Helper | Purpose |
-|---|---|
-| `isAuth()` | Returns true if `request.auth != null`. |
-| `me()` | Returns `request.auth.uid`. |
-| `inD()` | Returns `request.resource.data`. |
-| `exD()` | Returns `resource.data`. |
-| `strM(v, maxL)` | String with `size() <= maxL`. |
-| `strR(v, minL, maxL)` | String with `minL <= size() <= maxL`. |
-| `int0(v)` | Integer `>= 0`. |
-| `int1(v)` | Integer `>= 1`. |
-| `intR(v, minV, maxV)` | Integer in `[minV, maxV]`. |
-| `listM(v, maxL)` | List with `size() <= maxL`. |
-| `listR(v, minL, maxL)` | List with `minL <= size() <= maxL`. |
-| `mapM(v, maxL)` | Map with `size() <= maxL`. |
-| `sM2(a, b, m)` / `sM3(a, b, c, m)` | Check 2 or 3 strings with max length `m`. |
-| `sR2(a, b, lo, hi)` | Check 2 strings within length `[lo, hi]`. |
-| `s120(v)`, `s80(v)`, `s60(v)`, `s40(v)` | Required non-empty strings bounded at 120, 80, 60, or 40 chars. |
-| `sm24(v)`, `sm40(v)`, `sm120(v)`, `sm128(v)`, `sm160(v)`, `sm300(v)`, `sm260k(v)` | Optional-empty strings (`size() <= N`) for 24..260,000 chars. |
-| `b2(a, b)`, `b3(a, b, c)` | Check 2 or 3 booleans. |
-| `i02(a, b)`, `i04(a, b, c, d)` | Check 2 or 4 integers `>= 0`. |
-| `iR2(a, b, lo, hi)` | Check 2 integers in `[lo, hi]`. |
-| `lm2(a, b, m)`, `sl2(a, b, m)` | Check 2 lists (`listM`) or 2 string-lists (`strL`) up to `m`. |
-| `pairR(u, n)`, `pairM(u, n)`, `pairRM(u, n)` | Validate UID (`1..128` or `<=128`) + display name (`1..120` or `<=120`) pairs. |
+| Logical Helper | Short | Purpose |
+|---|---|---|
+| `isAuth()` | `b6` | Returns true if `request.auth != null`. |
+| `me()` | `B` | Returns `request.auth.uid`. |
+| `inD()` | `A` | Returns `request.resource.data`. |
+| `exD()` | `E` | Returns `resource.data`. |
+| `iS()` / `eS()` / `sameS()` | `a0` / `Q` / `f1` | Incoming `schoolId`, existing `schoolId`, and `inD().schoolId == exD().schoolId`. |
+| `strM(v, maxL)` / `strR(v, minL, maxL)` | `H` / `F` | String bounded at `<= maxL` or `[minL, maxL]`. |
+| `int0(v)` / `int1(v)` / `intR(v, lo, hi)` | `R` / `e7` / `T` | Integer `>= 0`, `>= 1`, or `[lo, hi]`. |
+| `listM(v, maxL)` / `listR(v, lo, hi)` / `mapM(v, maxL)` | `a3` / `q0` / `b5` | Bounded list/map size checks. |
+| `sM2`, `sM3`, `sR2` | `c0`, `F2`, `g0` | Multi-string max/range checks. |
+| `s120`, `s80`, `s60`, `s40` | `a4`, `b9`, `h3`, `m0` | Required non-empty strings bounded at 120, 80, 60, or 40 chars. |
+| `sm24`, `sm40`, `sm120`, `sm128`, `sm160`, `sm300`, `sm260k` | `f9`, `c1`, `c7`, `b4`, `h5`, `c8`, `h6` | Optional-empty strings (`size() <= N`) for 24..260,000 chars. |
+| `b2`, `b3`, `i02`, `i04`, `iR2`, `lm2`, `sl2` | `h8`, `j8`, `e6`, `f4`, `d4`, `i6`, `q9` | Batched boolean, integer, list, and string-list checks. |
+| `pairR`, `pairM`, `pairRM` | `f7`, `d7`, `h2` | Validate UID (`1..128` or `<=128`) + display name (`1..120` or `<=120`) pairs. |
 
 ### 2.2 Optional Keys, Keyset Enforcement & Immutability
-| Helper | Purpose |
-|---|---|
-| `oS(d, k, m)` / `oS2(d, a, b, m)` | Optional string field(s) capped at `m` chars. |
-| `oI(d, k, a, b)` / `oI2(d, a, b, lo, hi)` | Optional int field(s) within `[a, b]` or `[lo, hi]`. |
-| `oB(d, k)` / `oB2(d, a, b)` / `oB3(d, a, b, c)` | Optional bool field(s). |
-| `oTs(d, k)` | Optional past/present timestamp (`tsOk`). |
-| `oM(d, k, m)` / `oSL(d, k, m)` | Optional map (`mapM`) or string list (`strL`) capped at `m`. |
-| `kEx(d, ks)` | Exact keyset match (`d.size() == ks.size() && d.keys().hasAll(ks)`). |
-| `kOpt(d, req, opt)` | Required keys `req` present and total keys subset of `req + opt`. |
-| `df(ks)` | Update diff (`inD().diff(exD()).affectedKeys().hasOnly(ks)`). |
+| Logical Helper | Short | Purpose |
+|---|---|---|
+| `oS`, `oS2`, `oI`, `oI2`, `oB`, `oB2`, `oB3` | `V`, `j0`, `c6`, `l7`, `d2`, `F1`, `i8` | Optional string, int, and bool field validators. |
+| `oTs`, `oM`, `oSL`, `oMapK` | `e3`, `i9`, `f6`, `h1` | Optional timestamp, map, string-list, and bounded-keyset nested map checks. |
+| `kEx`, `kOpt`, `kExTs`, `kExUTs`, `kCr` | `a1`, `X`, `e8`, `g8`, `i1` | Exact/optional keyset checks with standard timestamp & creator bundles. |
+| `kSC`, `kSF`, `kSUs`, `kSUu`, `kCT`, `kFT`, `kUS`, `kUF`, `kUU` | `e9`, `l2`, `l4`, `i3`, `E3`, `g9`, `E7`, `l5`, `E8` | Combined keyset + editor-metadata/timestamp validators for create & update. |
+| `df`, `dfU`, `dfU4` | `d1`, `a9`, `k1` | Update diff (`affectedKeys().hasOnly(...)`) with optional editor-metadata suffixes. |
+| `eq`, `eq2`, `eqCS`, `sameCr`, `sameStu`, `ssC`, `sssC` | `e0`, `b7`, `g5`, `d0`, `h4`, `b3`, `e5` | Field immutability checks across updates (`createdAt`, `studentId`, `schoolId`, `session`, etc.). |
 
 ### 2.3 IDs, Timestamps, Enums & Audit Bundles
-| Helper | Purpose |
-|---|---|
-| `idOk(id)`, `id2(a, b)`, `id3(a, b, c)`, `okId(id)` | Safe doc/entity ID (`^[a-zA-Z0-9_\-]+$`, `1..128`); `okId` also requires `isAuth()`. |
-| `vOC(code)` | Valid org join code (`^[a-z0-9][a-z0-9\-]{2,28}[a-z0-9]$`, len `4..30`). |
-| `tsOk(ts)`, `hasTs(d)` | Server timestamp `<= request.time`; `hasTs` checks `createdAt` + `updatedAt`. |
-| `isoOk(val)`, `iso2(a, b)` | ISO date `^20[0-9]{2}-[0-1][0-9]-[0-3][0-9]$`. |
-| `vYM(ym)` | Year-month `^\d{4}-\d{2}$` (len 7). |
-| `pMode(v)`, `isDay(v)`, `isComp(v)`, `staffRole(r)` | Allowed enums for payment modes, weekdays, exam components, and non-owner staff roles (`OFFICE_OPERATOR`, `TEACHER`, `OTHER`). |
-| `strL(listVal, maxLen)` | Bounded list whose element 0 (when non-empty) is a string. |
-| `sfP(u, n)`, `sfPM(u, n, ms)` | Actor UID equals `me()`, required non-empty name, optional non-negative millis. |
-| `uUM(d)`, `uSS(d)`, `uSF(d)`, `hasCTs(d)`, `hasFTs(d)` | Standard `updatedByUid`/`updatedByName`/`clientEditedAtMs`/`updatedAt`/`createdAt` validators. |
-| `kUpd3()`, `kUpd4()`, `kUpdC5()`, `kUpdMs4()`, `kUpdU()` | Canonical key tuples for editor metadata and timestamp fields. |
-| `kCT`, `kFT`, `kUS`, `kUF`, `kUU` | Exact-keyset + editor-metadata combinations (`kEx` + strict/flex/UID-only create or update). |
-| `uNM(d)`, `cByS(d)`, `aByS(d)` | `updatedBy*` (with `updatedAtMs`), `createdBy*`, and `actor*` self-identity checks. |
-| `sSe(d)`, `csOk(d, maxS)` | Validates `(schoolId, session)` pair and `(className, section)` pair. |
-| `kCr3()`, `kCrTs5()`, `kCancel4()`, `kStu6()`, `kIssuedStu()` | Shared key arrays for creator, cancellation, student identity, and issued register docs. |
-| `isZeroCancel(d)`, `isZeroCancelFull(d)` | Asserts initial non-cancelled state on create. |
-| `msOk(ms)` | Int timestamp bounded at `<= request.time.toMillis() + 300000` (5m clock skew). |
-| `sameCr()`, `sameStu()`, `ssC()`, `sssC()` | Update immutability checks for `createdAt`, `studentId`, `schoolId`, and `session`. |
-| `vPerm(perms)`, `isValidSettingsMap(s)` | Validates the 8..23 module permission map and organisation `settings` object. |
+| Logical Helper | Short | Purpose |
+|---|---|---|
+| `idOk`, `id2`, `id3`, `okId`, `okOwn` | `J`, `e1`, `k4`, `G`, `a7` | Safe doc/entity ID (`^[a-zA-Z0-9_\-]+$`, `1..128`), auth-guarded ID, and `okId && isOwn`. |
+| `vOC`, `tsOk`, `hasTs`, `isoOk`, `iso2`, `vYM`, `msOk` | `j6`, `M`, `c4`, `a2`, `g7`, `r7`, `i7` | Org join code, timestamp `<= request.time`, ISO date, `YYYY-MM`, and bounded millis. |
+| `pMode`, `isDay`, `isComp`, `staffRole`, `strL`, `strL1` | `j1`, `o6`, `o4`, `g1`, `a8`, `d5` | Enums and bounded string lists (`strL1`: non-empty). |
+| `sfP`, `sfPM`, `uUM`, `uSS`, `uSF`, `uNM`, `cByS`, `aByS` | `f2`, `d9`, `h7`, `j5`, `r1`, `j4`, `g2`, `f3` | Actor self-identity (`uid == me()`) and editor/creator metadata validators. |
+| `sSe`, `csOk`, `isZeroCancel`, `isZeroCancelFull`, `vPerm`, `isValidSettingsMap` | `c2`, `c3`, `p3`, `p4`, `m6`, `B2` | School/session, class/section, initial non-cancelled state, permission map, and org settings. |
+| `kStuG1..3`, `kStuTrp`, `kStuLeft`, `kStuLife`, `kStuUpd`, `kStu6`, `kCr3`, `kCrTs5`, `kCancel4`, `kIssuedStu`, `kUpd3`, `kUpd4`, `kUpdC5`, `kUpdMs4`, `kUpdU` | see Sec. 6 | Shared canonical key tuples. |
 
 ### 2.4 Path Builders & RBAC Helpers
-| Helper | Purpose |
-|---|---|
-| `pOC`, `pMem`, `pOrg`, `pTS`, `pSch`, `pStu`, `pInv`, `pTch`, `pCBS`, `pSML`, `pCS`, `pPLC` | Document reference builders for orgCodes, members, orgs, teacherScopes, schools, students, inviteCodes, teachers, cashBookSettings, salaryMonthLocks, childSummaries, parentLinkCodes. |
-| `mEx(orgId)`, `mDa(orgId)`, `actM(orgId)`, `isOwn(orgId)`, `td(orgId)` | Membership existence, member data lookup, active status, active `OWNER` check, and sole-owner teardown (`!existsAfter(pOrg(orgId))`). |
-| `mOw(m)`, `mInSchool(m, schoolId)`, `mAS(m, schoolId)`, `mView(m, k)`, `mEdit(m, k)`, `isActiveTeacher(orgId)` | Pure in-memory member role, school-scope (`schools` / legacy `allowedSchoolIds`), and module-permission checks. |
-| `modV`, `modV2`, `modV3`, `modV5`, `modE`, `modE2`, `modE3`, `inSch` | Active-member org-wide view/edit checks and school-scope check. |
-| `actOwM(orgId, uid)`, `salOk(orgId, incomingPerms)` | Target-UID active owner verification; salary-privilege escalation guard. |
-| `schW`, `schW2`, `schW3`, `schR`, `schR2` | Combined school-scope + module edit/view checks for 1–3 modules. |
-| `canUpdateStudent(orgId, schoolId)` | Student update gate: Owner-only `LEFT`/`ARCHIVED` transitions; full edit vs transport-only field-diff split. |
-| `isExamOpenForTeacher`, `canEditMarkScope`, `hasAnyTeacherSubjectScope`, `canTeacherReadMarkByScope`, `canEditMarkDoc` | Enforces teacher subject/section scope and `schools.openExamsForTeachers` window on marks. |
-| `canReadStudents`, `canGetMark`, `canListMarks` | Multi-module + teacher-scope read gates for students and marks. |
-| `isCTSt`, `eCoS`, `isCTS`, `hasCT`, `isCTD` | Class-teacher scope resolution against `teacherScopes.classTeacherSections`. |
-| `canEditSchoolCalendar`, `canEditStudentAttendance`, `canRecalculateTermAttendance` | Attendance module & class-teacher days-back edit window enforcement. |
-| `isAppOwner()` | Token custom claim `appOwner == true` or verified app-owner email check for `appConfig/adsConfig`. |
-| `isValidOrgSubscriptionMap`, `isValidAdsWatchedWindow`, `isValidRemoteAdsConfig`, `isValidOrgPlanCreate`, `isValidOrgPlanCacheUpdate`, `isValidSelfAdFreeUpdate` | Ads, remote config, Play subscription read-only enforcement, N7 school plan trial/free initialization & child-count cache updates, and bounded self ad-free reward updates. |
-| `canInviteRedeemCreate`, `canActorUpdateMember`, `canUpdateMemberDoc`, `canWriteOrganisation`, `canUpdateOrganisation`, `canCreateMemberDoc`, `canUpdateJoinRequest` | Org creation/update/ownership-transfer, member onboarding/invite redemption/self-profile edits, and join-request workflows. |
-| `canListTeacherScopes`, `canWriteCertType`, `canEditSalaryProfileSch`, `canUpdateChildSummary` | Teacher-scope listing, Owner-only TC gate, multi-school salary profile gate, and 3-way `childSummaries` update router. |
-| `isCancelMeta`, `isCancelDiff6`, `isValidIssuedCancel` | Shared cancellation metadata + 6-key diff checks for issued receipts, certificates, and marksheets. |
-| `rDiary`, `wDiary`, `rBday`, `rRemC`, `wRemC`, `canReadAnyRemarksInSchool`, `canReadParentMeetingDoc`, `canWriteParentMeetingDoc`, `canReadAuthorizedPickups`, `canWriteAuthorizedPickups`, `canReadGateForSchool`, `canWriteGateForSchool`, `rSig`, `canUpdateCashBookEntry`, `canStaffWriteChildSummary`, `canIssueParentCode`, `canReadChildSummaryAsGuardian`, `validLinkRedeem`, `canGuardianSelfLink`, `canGuardianSelfUnlink` | Feature-specific RBAC & workflow gates for Diary, Birthdays, Student Remarks, PTMs, Pickups, Gate/Visitors, Signatures, Cash Book, and Parent Bridge (`childSummaries` / `parentLinkCodes`). |
-
-### 2.5 Entity Schema Validators & Wildcard Dispatchers
-- **Core & Academics**: `isValidUserAccount`, `isValidOrgCodeReservation`, `isValidOrganisation`, `isValidMember`, `isValidJoinRequest`, `isValidSavedRole`, `isValidInviteCode`, `isValidSchool`, `isValidStudent`, `isValidMark`, `isValidMarkEditLog`, `isValidCoScholastic`, `isValidTermInfo`, `isValidAuditEntry`, `isValidTeacher`, `isValidPeriodStructure`, `isValidClassAssignment`, `isValidSubjectRule`, `isValidTimetableCell`, `isValidTeacherLeave`, `isValidSubstitution`, `isValidTimetableUndoSnapshot`, `isValidTeacherScope`, `isValidTeacherAttendance`, `isValidSchoolCalendar`, `isValidStudentAttendance`, `isValidStudentAttendanceEditLog`.
-- **Fees, Cash Book, Certificates, Marksheets, Enquiry, Exams, Stock, Transport, Salary, Session**: `isValidFeeStructure`, `isValidFeePolicy`, `isValidStudentFeeOverride`, `isIssuedDocCore`, `isValidFeeReceiptCreate`, `canIssueReceiptWithConcession`, `isValidFeeMessageSentLog`, `isValidSchoolNotice`, `isValidFeeAuditLog`, `isValidSchoolCertificateCreate`, `isValidMarksheetCounter`, `isValidMarksheetRegisterCreate`, `isValidMarksheetRegisterUpdate`, `cashBookApprovalLimit`, `canRecordCashBookExpense`, `isValidCashBookSettings`, `isCashBookBodyCore`, `isValidCashBookEntryCreate`, `isValidCashBookDayClosing`, `isValidCashBookAuditLog`, `isValidEnquirySettings`, `isValidAdmissionEnquiry`, `isValidExamSchedule`, `isValidExamRoom`, `isValidExamSeating`, `isValidExamInvigilatorDuty`, `isValidStockTransaction`, `isValidTransportRoute`, `isValidTransportVehicleDocument`, `isValidTransportSettings`, `isSalaryMonthLockedInRules`, `isValidSalaryRuleConfig`, `isValidStaffSalaryProfile`, `isValidSalaryMonthlyRecord`, `isValidStaffSalaryAdvance`, `isValidSalaryMonthLock`, `isValidSalaryAuditLog`, `isValidSchoolClassOrder`, `isValidSessionTransition`, `isValidPromotionRecord`, `isValidBulkImportLog`, `isValidBackupExportLog`.
-- **Diary, Birthdays, Remarks, PTM, Gate, Signatures, Parent Bridge**: `isValidClassDiaryEntry`, `isValidClassDiaryHistory`, `isValidSchoolBirthdayConfig`, `isValidBirthdayWish`, `isValidStudentRemarkCreate`, `isValidSchoolRemarkCategoryConfig`, `isValidParentMeeting`, `isValidAuthorizedPickup`, `isValidGatePass`, `isValidVisitorEntry`, `isValidSchoolSignatureCreate`, `isValidSignaturePrintConfig`, `isValidChildSummary`, `isValidParentLinkCode`.
-- **4 Wildcard Dispatcher Families**:
-  - `isSchoolCfgCol(col)`, `canReadSchoolCfg`, `canWriteSchoolCfg`
-  - `isStdCrudCol(col)`, `isValidStdCrudDoc`, `stdCrudMod`, `canReadStdCrud`
-  - `isFeeOpsCol(col)`, `canReadFeeOps`, `feeOpsMod`, `isValidFeeOps`, `canWriteFeeOps`
-  - `isAppendLogCol(col)`, `canReadAppendLog`, `canCreateAppendLog`
+| Logical Helper | Short | Purpose |
+|---|---|---|
+| `pOC`, `pMem`, `pOrg`, `pTS`, `pSch`, `pStu`, `pO2` | `q3`, `c9`, `b8`, `d8`, `q4`, `l8`, `e4` | Document reference builders (`pO2(orgId, col, id)` handles infrequent subcollections; `pMem`/`pTS` remain direct for hot-path expression budgets). |
+| `mEx`, `mDa`, `actM`, `isOwn`, `td`, `delOwn` | `N`, `K`, `d3`, `W`, `b0`, `g3` | Membership lookup, active status, Owner check, sole-owner teardown (`!existsAfter(pOrg)`), and Owner-or-teardown delete guard. |
+| `mOw`, `mInSchool`, `mAS`, `mView`, `mEdit`, `mV3`, `mE3`, `mSV` | `U`, `E9`, `a6`, `b2`, `b1`, `c5`, `h0`, `q2` | Pure in-memory member role, school-scope, and module-permission checks. |
+| `modV`, `modV2`, `modV3`, `modV5`, `modE`, `modE2`, `modE3`, `inSch` | `L`, `f0`, `d6`, `l6`, `Y`, `q1`, `F0`, `a5` | Active-member org-wide view/edit checks and school-scope check. |
+| `schW`, `schW2`, `schW3`, `schR`, `schR2`, `schR3`, `sSR`, `sSW`, `rStuE`, `wStuE` | `Z`, `f8`, `j3`, `m2`, `m3`, `q8`, `m4`, `m5`, `q7`, `r8` | Combined school-scope + module edit/view checks for 1–3 modules and student-extension shortcuts. |
+| `actOwM`, `salOk`, `isActiveTeacher`, `isAppOwner` | `m8`, `m1`, `n9`, `o1` | Target active Owner check, salary privilege guard, active teacher check, app-owner check. |
+| `canReadStudents`, `canCreateStudent`, `allowStudentUpdate`, `canGetMark`, `canListMarks`, `canEditMarkDoc`, `canEditMarkScope`, `isExamOpenForTeacher`, `hasAnyTeacherSubjectScope`, `canTeacherReadMarkByScope` | see Sec. 6 | Student & marks read/write gates with teacher subject/section scope and open-exam windows. |
+| `isCTSt`, `eCoS`, `isCTS`, `hasCT`, `isCTD`, `canEditSchoolCalendar`, `canEditStudentAttendance`, `canRecalculateTermAttendance` | see Sec. 6 | Class-teacher scope and attendance days-back edit window enforcement. |
+| `isSchoolCfgCol`, `isStdCrudCol`, `isFeeOpsCol`, `isAppendLogCol`, `canUpdDyn`, `canReadSchoolCfg`, `canWriteSchoolCfg`, `canReadStdCrud`, `isValidStdCrudDoc`, `stdCrudMod`, `canReadFeeOps`, `canWriteFeeOps`, `feeOpsMod`, `isValidFeeOps`, `canReadAppendLog`, `canCreateAppendLog` | see Sec. 6 | Unified org-level `match /{C}/{I}` wildcard dispatcher with 4 fast `col in [...]` short-circuit guards. |
 
 ---
 
@@ -114,73 +88,76 @@ Reference map of helper functions, collection rules, wildcard dispatchers, reque
 ### 3.1 Top-Level & Collection-Group Paths
 | Match Path | Read (`get` / `list`) | Write (`create` / `update` / `delete`) |
 |---|---|---|
-| `/{document=**}` | `false` (default deny) | `false` (default deny) |
-| `/users/{uid}` | `get`: self (`me() == uid`); `list`: `false` | `create/update`: self + `isValidUserAccount`; `delete`: self |
-| `/orgCodes/{code}` | `get`: signed-in + `vOC(code)`; `list`: `false` | `create`: owner matches + `getAfter(org).ownerUid == me()`; `update`: owner-only `name`/`ownerUid` + `org` transfer consistency; `delete`: `exD().ownerUid == me()` |
-| `/organisations/{orgId}` | `get`: `actM(orgId)`; `list`: `false` | `canWriteOrganisation` (`create` atomic w/ `orgCode` + `OWNER` member; `update`: settings/session/ownership transfer, `subscription` immutable); `delete`: `isOwn(orgId)` |
-| `/{path=**}/childSummaries/{childKey}` | `get`: `canReadChildSummaryAsGuardian`; `list`: `me() in resource.data.guardianUids` (status/expiry enforced on doc eval) | Read-only collection group |
-| `/appConfig/{configId}` | `get`: `isAuth() && configId == 'adsConfig'`; `list`: `false` | `isAppOwner() && configId == 'adsConfig'` |
-| `/{col}/{docId}` (`subscriptionPurchaseLocks`, `rewardedAdNonces`, `rewardedAdTransactions`) | `false` | `false` (server-only via Admin SDK) |
+| `/{D=**}` (`/{document=**}`) | `false` (default deny) | `false` (default deny) |
+| `/users/{I}` | `get`: self (`me() == uid`); `list`: `false` | `create/update`: self + `isValidUserAccount`; `delete`: self |
+| `/orgCodes/{I}` | `get`: signed-in + `vOC(code)`; `list`: `false` | `create`: owner matches + `getAfter(org).ownerUid == me()`; `update`: owner-only `name`/`ownerUid` + `org` transfer consistency; `delete`: `exD().ownerUid == me()` |
+| `/organisations/{O}` | `get`: `actM(O)`; `list`: `false` | `canWriteOrganisation` (`create` atomic w/ `orgCode` + `OWNER` member; `update`: settings/session/ownership transfer, `subscription` immutable); `delete`: `isOwn(O)` |
+| `/{P=**}/childSummaries/{I}` | `get`: `canReadChildSummaryAsGuardian`; `list`: `me() in resource.data.guardianUids` (status/expiry enforced on doc eval) | Read-only collection group |
+| `/appConfig/{I}` | `get`: `isAuth() && I == 'adsConfig'`; `list`: `false` | `isAppOwner() && I == 'adsConfig'` |
 
-### 3.2 School-Nested Subcollections (`/organisations/{orgId}/schools/{schoolId}/...`)
+*(Note: `subscriptionPurchaseLocks`, `rewardedAdNonces`, and `rewardedAdTransactions` are implicitly denied to all clients by `/{D=**}` and accessed server-side via Admin SDK.)*
+
+### 3.2 School-Nested Subcollections (`/organisations/{O}/schools/{S}/...`)
 | Subcollection | Read | Write / Delete |
 |---|---|---|
-| `schools/{schoolId}` | `get`: `inSch`; `list`: active Owner or `allSchools == true` | `create`: bootstrap owner or `modE('settings')`; `update`: Owner (`classGroups`/`classes`/`renameAliases`), Settings editor, or Teachers (`classTeacherNamesBySection`); `delete`: Owner |
-| `.../students/{studentId}` | `canReadStudents` | `create`: `students`/`studentRegister`/`enquiry`/`sessionPromotion` school edit; `update`: `canUpdateStudent` + `isValidStudent`; `delete`: `students`/`studentRegister`/`sessionPromotion` |
-| `.../marks/{markId}` | `get`: `canGetMark`; `list`: `canListMarks` | `create/update`: `isValidMark` + `canEditMarkDoc`; `delete`: `canEditMarkDoc(exD())` |
-| `.../markEditLogs/{logId}` | `schR(orgId, 'marks', schoolId)` | `create`: `isValidMarkEditLog` + `canEditMarkDoc`; `update`: `false`; `delete`: teardown `td(orgId)` |
-| `.../coScholastic/{coId}` | `schR2('coScholastic', 'reports')` | `create/update/delete`: `eCoS(orgId, schoolId, studentId)` (`classTeacher` scope enforced for teachers) |
-| `.../termInfo/{termInfoId}` | `inSch` + (`coScholastic`/`reports`/`attendance` view or `hasCT`) | `create/update`: `eCoS` or `canRecalculateTermAttendance` (attendance-fields only); `delete`: `eCoS` |
+| `schools/{S}` | `get`: `inSch`; `list`: active Owner or `allSchools == true` | `create`: bootstrap owner or `modE('settings')`; `update`: Owner (`classGroups`/`classes`/`renameAliases`), Settings editor, or Teachers (`classTeacherNamesBySection`); `delete`: Owner |
+| `.../students/{I}` | `canReadStudents` | `create`: `canCreateStudent` (`students`/`studentRegister`/`enquiry`/`sessionPromotion` school edit); `update`: `allowStudentUpdate` + `isValidStudent`; `delete`: `students`/`studentRegister`/`sessionPromotion` |
+| `.../marks/{I}` | `get`: `canGetMark`; `list`: `canListMarks` | `create/update`: `isValidMark` + `canEditMarkDoc`; `delete`: `canEditMarkDoc(exD())` |
+| `.../markEditLogs/{I}` | `schR(O, 'marks', S)` | `create`: `isValidMarkEditLog` + `canEditMarkDoc`; `update`: `false`; `delete`: teardown `td(O)` |
+| `.../coScholastic/{I}` | `schR2('coScholastic', 'reports')` | `create/update/delete`: `eCoS(O, S, studentId)` (`classTeacher` scope enforced for teachers) |
+| `.../termInfo/{I}` | `inSch` + (`coScholastic`/`reports`/`attendance` view or `hasCT`) | `create/update`: `eCoS` or `canRecalculateTermAttendance` (attendance-fields only); `delete`: `eCoS` |
 
-### 3.3 Explicit `/organisations/{orgId}/...` Subcollections
+### 3.3 Explicit `/organisations/{O}/...` Subcollections
 | Subcollection | Read | Write / Delete |
 |---|---|---|
-| `members/{memberUid}` | `get`: self or `members` view; `list`: `members` view | `create`: `canCreateMemberDoc` (Owner bootstrap, `members` edit, or invite redeem); `update`: `canUpdateMemberDoc` (self ad-free `<=24h`, self profile, member admin edit w/ salary guard, Owner transfer); `delete`: Owner teardown or non-Owner by self/Owner |
-| `joinRequests/{reqUid}` | `get`: self or `members` view; `list`: `members` view | `create`: self pending request; `update`: `canUpdateJoinRequest`; `delete`: self or `members` edit |
-| `inviteCodes/{inviteCode}` | `get`: signed-in valid ID; `list`: `members` view | `create`: Owner; `update`: one-time self-redeem atomic w/ `members/{me()}`; `delete`: Owner |
-| `savedRoles/{roleId}` | `modV('members')` | `create/update`: Owner + `salOk`; `delete`: Owner or `td(orgId)` |
-| `auditLog/{entryId}` | `isOwn(orgId)` | `create`: `actM` or atomic org create; `update`: `false`; `delete`: `td(orgId)` |
-| `deletedUsers/{deletedUid}` | `actM(orgId)` | `create`: self active member; `update`: `false`; `delete`: `td(orgId)` |
-| `teachers/{teacherId}` | `teachers`/`exams`/`resultAnalysis`/`classDiary`/`salary`/`timetable` or self linked `timetable`/`marks` | `create/update`: `teachers` edit or active teacher self-profile (`tchr_member_{me()}`); `delete`: `teachers` edit |
-| `teacherLeaves/{leaveId}` | `modV3('timetable', 'exams', 'salary')` | `create/update`: `timetable` edit or self-teacher `PENDING`/`CANCELLED`; `delete`: `timetable` edit |
-| `teacherScopes/{memberUid}` | `get`: self `actM` or `canListTeacherScopes`; `list`: `canListTeacherScopes` | `create/update`: `modE2('teachers', 'members')`; `delete`: `modE2('teachers', 'members')` or self cleanup when removed |
-| `schoolCalendars/{calId}` | `attendance`/`reports`/`coScholastic`/`settings`/`sessionPromotion` or `hasCT` | `create/update`: `canEditSchoolCalendar`; `delete`: Owner |
-| `studentAttendance/{attId}` | `attendance`/`reports`/`coScholastic` school-scoped or `isCTD` | `create/update`: `canEditStudentAttendance` (date-window limit for teachers); `delete`: Owner |
-| `studentAttendanceEditLogs/{logId}` | `attendance` school-scoped or `isCTD` | `create`: Owner or `attendance` edit or `isCTD`; `update`: `false`; `delete`: `td(orgId)` |
-| `feeStructures/{structureId}` | `modV5('fees', 'stock', 'exams', 'transport', 'sessionPromotion')` | `create/update`: `fees`/`stock`/`sessionPromotion` (`stock` update restricted to `optionalCatalogue`); `delete`: Owner |
-| `feePolicy/{schoolId}` | `get`: `schR2('fees', 'settings', schoolId)`; `list`: `inSch` + `modV2('fees', 'settings')` | `create/update`: `schW2('fees', 'settings', schoolId)` + `isValidFeePolicy`; `delete`: `td(orgId)` or Owner |
-| `feeReceipts/{receiptId}` | `modV5('fees', 'cashBook', 'stock', 'exams', 'transport') \|\| modV('sessionPromotion')` | `create`: `fees` edit + `canIssueReceiptWithConcession` (`>20%` requires Owner approval), optional `policySnapshot`; `update`: cancel-only (`ISSUED -> CANCELLED`); `delete`: `td(orgId)` |
-| `schoolCertificates/{certId}` | `modV('certificates')` | `create`: `canWriteCertType` (`TC` Owner-only); `update`: `isValidIssuedCancel` + `canWriteCertType`; `delete`: `td(orgId)` |
-| `cashBookEntries/{entryId}` | `cashBook` view or `transport` view on `sourceModule == 'TRANSPORT'` | `create`: `cashBook` or `transport` expense + `canRecordCashBookExpense`; `update`: `canUpdateCashBookEntry`; `delete`: `td(orgId)` |
-| `cashBookAuditLogs/{logId}` | `cashBook` view or `transport` view on `TRANSPORT` | `create`: `cashBook` or `transport` edit on `TRANSPORT`; `update`: `false`; `delete`: `td(orgId)` |
-| `examInvigilatorDuties/{dutyId}` | `exams` view or active member own `teacherUid == me()` | `create/update/delete`: `schW('exams')` |
-| `salaryRuleConfigs/{configId}` | `modV('salary')` | `create/update`: `schW('salary')` (toggle `allowTeachersToViewOwnSlips` is Owner-only); `delete`: Owner |
-| `staffSalaryProfiles/{profileId}` | `modV('salary')` | `create/update`: `canEditSalaryProfileSch`; `delete`: Owner or `canEditSalaryProfileSch` |
-| `salaryMonthlyRecords/{recordId}` | `modV('salary')` or own record when `teacherSelfViewEnabled == true` | `create/update`: `schW('salary')` + month lock guard (Owner override/self-view toggle); `delete`: Owner |
-| `sessionTransitions/{transitionId}` | `modV('sessionPromotion')` | `create/update`: `schW('sessionPromotion')` (`UNDONE` Owner-only); `delete`: Owner |
-| `classDiaryEntries/{entryId}` | `rDiary` (school-scoped) | `create/update/delete`: `wDiary` (author-only edit/delete + Owner override) |
-| `birthdayWishes/{wishId}` | `rBday` (school-scoped) | `create/update/delete`: `rBday` |
-| `studentRemarks/{remarkId}` | `rRemC` (class teacher or `studentRemarks` view) | `create`: `wRemC`; `update`: `wRemC` follow-up completion or cancel-with-reason; `delete`: `td(orgId)` |
-| `parentMeetings/{meetingId}` | `canReadParentMeetingDoc` | `create/update`: `canWriteParentMeetingDoc`; `delete`: Owner + `inSch` |
-| `studentAuthorizedPickups/{pickupId}` | `canReadAuthorizedPickups` | `create/update/delete`: `canWriteAuthorizedPickups` |
-| `gatePasses/{passId}` | `canReadGateForSchool` | `create`: `canWriteGateForSchool`; `update`: Owner cancel-only (`ACTIVE -> CANCELLED`); `delete`: `td(orgId)` |
-| `visitorEntries/{visitorId}` | `canReadGateForSchool` | `create/update`: `canWriteGateForSchool` (`IN -> OUT`); `delete`: `td(orgId)` |
-| `schoolSignatures/{sigId}` | `rSig` | `create`: Owner; `update`: Owner deactivate (`active: true -> false`); `delete`: `td(orgId)` |
-| `schoolSignaturePrintConfigs/{schoolId}` | `rSig` | `create/update`: Owner; `delete`: `td(orgId)` |
-| `marksheetCounters/{counterId}` | `isOwn(orgId)` | `create/update`: Owner monotonic increment; `delete`: `td(orgId)` |
-| `marksheetRegisters/{recordId}` | `isOwn(orgId)` | `create`: Owner; `update`: Owner cancel / re-issue link / reprint increment; `delete`: `td(orgId)` |
-| `subscription/{docId}` | `get`: `docId == 'current' && isOwn(orgId)`; `list`: `false` | `create`: N7 `aarambh` `TRIAL_7D`/`FREE` <= 8d; `update`: activeChildCount cache only; `delete`: `td(orgId)` |
-| `childSummaries/{childKey}` | `get`: `actM` if missing else guardian or `inSch`; `list`: guardian or `inSch` | `create`: `canStaffWriteChildSummary` + `isValidChildSummary`; `update`: `canUpdateChildSummary`; `delete`: `td(orgId)` |
-| `parentLinkCodes/{code}` | `get`: `okId(code)`; `list`: `modV3('students', 'studentRegister', 'settings')` | `create`: `canIssueParentCode`; `update`: staff revoke OR atomic self-link decrement matching `getAfter(pCS(...))`; `delete`: `td(orgId)` or Owner |
-| `studentInfo/{studentId}` | `get`: `idOk(studentId)` + `actM` + `inSch` + (`students`/`studentRegister` view or Owner); `list`: `actM` + `inSch(exD().schoolId)` + (`students`/`studentRegister` view or Owner) | `create/update`: `idOk(studentId)` + `schW2('students', 'studentRegister')` + `isValidStudentInfoDoc(studentId)` (strict 4-digit `aadhaarLast4`, no full Aadhaar, no `studentId`/`schoolId` mutation); `delete`: `td(orgId)` or `schW2('students', 'studentRegister')` |
-| `stockTransfers/{transferId}` | `modV('stock')` + `inSch(fromSchoolId)` or `inSch(toSchoolId)` | `create/update`: Owner-only (`isOwn(orgId)`), `PENDING -> ACCEPTED \| CANCELLED` state machine, immutable `fromSchoolId`/`toSchoolId`/`itemId`/`qty`; `delete`: `td(orgId)` |
-| `studentDocuments/{studentId}` | `get`: `idOk(studentId)` + `actM` + `inSch` + `modV2('students', 'studentRegister')`; `list`: `actM` + `inSch(exD().schoolId)` + `modV2('students', 'studentRegister')` | `create/update`: `idOk(studentId)` + `schW2('students', 'studentRegister')` + `isValidStudentDocumentsDoc(studentId)` (`entries` map `<= 60`, `noteShort <= 80`, no file/image blobs); `delete`: `td(orgId)` or `schW2('students', 'studentRegister')` |
+| `members/{I}` | `get`: self or `members` view; `list`: `members` view | `create`: `canCreateMemberDoc` (Owner bootstrap, `members` edit, or invite redeem); `update`: `canUpdateMemberDoc` (self ad-free `<=24h`, self profile, member admin edit w/ salary guard, Owner transfer); `delete`: Owner teardown or non-Owner by self/Owner |
+| `joinRequests/{I}` | `get`: self or `members` view; `list`: `members` view | `create`: self pending request; `update`: `canUpdateJoinRequest`; `delete`: self or `members` edit |
+| `inviteCodes/{I}` | `get`: signed-in valid ID; `list`: `members` view | `create`: Owner; `update`: one-time self-redeem atomic w/ `members/{me()}`; `delete`: Owner |
+| `savedRoles/{I}` | `modV('members')` | `create/update`: Owner + `salOk`; `delete`: `delOwn(O, I)` |
+| `auditLog/{I}` | `isOwn(O)` | `create`: `actM` or atomic org create; `update`: `false`; `delete`: `td(O)` |
+| `deletedUsers/{I}` | `actM(O)` | `create`: self active member; `update`: `false`; `delete`: `td(O)` |
+| `teachers/{I}` | `teachers`/`exams`/`resultAnalysis`/`classDiary`/`salary`/`timetable` or self linked `timetable`/`marks` | `create/update`: `teachers` edit or active teacher self-profile (`tchr_member_{me()}`); `delete`: `teachers` edit |
+| `teacherLeaves/{I}` | `modV3('timetable', 'exams', 'salary')` | `create/update`: `timetable` edit or self-teacher `PENDING`/`CANCELLED`; `delete`: `timetable` edit |
+| `teacherScopes/{I}` | `get`: self `actM` or `canListTeacherScopes`; `list`: `canListTeacherScopes` | `create/update`: `modE2('teachers', 'members')`; `delete`: `modE2('teachers', 'members')` or self cleanup when removed |
+| `schoolCalendars/{I}` | `attendance`/`reports`/`coScholastic`/`settings`/`sessionPromotion` or `hasCT` | `create/update`: `canEditSchoolCalendar`; `delete`: Owner |
+| `studentAttendance/{I}` | `attendance`/`reports`/`coScholastic` school-scoped or `isCTD` | `create/update`: `canEditStudentAttendance` (date-window limit for teachers); `delete`: Owner |
+| `studentAttendanceEditLogs/{I}` | `attendance` school-scoped or `isCTD` | `create`: Owner or `attendance` edit or `isCTD`; `update`: `false`; `delete`: `td(O)` |
+| `feeStructures/{I}` | `modV5('fees', 'stock', 'exams', 'transport', 'sessionPromotion')` | `create/update`: `fees`/`stock`/`sessionPromotion` (`stock` update restricted to `optionalCatalogue`); `delete`: Owner |
+| `feePolicy/{S}` | `get`: `schR2('fees', 'settings', S)`; `list`: `inSch` + `modV2('fees', 'settings')` | `create/update`: `schW2('fees', 'settings', S)` + `isValidFeePolicy`; `delete`: `delOwn(O, S)` |
+| `feeReceipts/{I}` | `modV5('fees', 'cashBook', 'stock', 'exams', 'transport') \|\| modV('sessionPromotion')` | `create`: `fees` edit + `canIssueReceiptWithConcession` (`>20%` requires Owner approval), optional `policySnapshot`; `update`: cancel-only (`ISSUED -> CANCELLED`); `delete`: `td(O)` |
+| `schoolCertificates/{I}` | `modV('certificates')` | `create`: `canWriteCertType` (`TC` Owner-only); `update`: `isValidIssuedCancel` + `canWriteCertType`; `delete`: `td(O)` |
+| `cashBookEntries/{I}` | `cashBook` view or `transport` view on `sourceModule == 'TRANSPORT'` | `create`: `cashBook` or `transport` expense + `canRecordCashBookExpense`; `update`: `canUpdateCashBookEntry`; `delete`: `td(O)` |
+| `cashBookAuditLogs/{I}` | `cashBook` view or `transport` view on `TRANSPORT` | `create`: `cashBook` or `transport` edit on `TRANSPORT`; `update`: `false`; `delete`: `td(O)` |
+| `examInvigilatorDuties/{I}` | `exams` view or active member own `teacherUid == me()` | `create/update/delete`: `schW('exams')` |
+| `salaryRuleConfigs/{I}` | `modV('salary')` | `create/update`: `schW('salary')` (toggle `allowTeachersToViewOwnSlips` is Owner-only); `delete`: Owner |
+| `staffSalaryProfiles/{I}` | `modV('salary')` | `create/update`: `canEditSalaryProfileSch`; `delete`: Owner or `canEditSalaryProfileSch` |
+| `salaryMonthlyRecords/{I}` | `modV('salary')` or own record when `teacherSelfViewEnabled == true` | `create/update`: `schW('salary')` + month lock guard (Owner override/self-view toggle); `delete`: Owner |
+| `sessionTransitions/{I}` | `modV('sessionPromotion')` | `create/update`: `schW('sessionPromotion')` (`UNDONE` Owner-only); `delete`: Owner |
+| `classDiaryEntries/{I}` | `rDiary` (school-scoped) | `create/update/delete`: `wDiary` (author-only edit/delete + Owner override) |
+| `birthdayWishes/{I}` | `rBday` (school-scoped) | `create/update/delete`: `rBday` |
+| `studentRemarks/{I}` | `rRemC` (class teacher or `studentRemarks` view) | `create`: `wRemC`; `update`: `wRemC` follow-up completion or cancel-with-reason; `delete`: `td(O)` |
+| `parentMeetings/{I}` | `canReadParentMeetingDoc` | `create/update`: `canWriteParentMeetingDoc`; `delete`: Owner + `inSch` |
+| `studentAuthorizedPickups/{I}` | `sSR(O, 'gatePass', 'students', 'studentRegister')` | `create/update/delete`: `sSW(O, 'gatePass', 'students', 'studentRegister')` |
+| `gatePasses/{I}` | `schR3(O, 'gatePass', 'students', 'studentRegister', eS())` | `create`: `schW(O, 'gatePass', iS())`; `update`: Owner cancel-only (`ACTIVE -> CANCELLED`); `delete`: `td(O)` |
+| `visitorEntries/{I}` | `schR3(O, 'gatePass', 'students', 'studentRegister', eS())` | `create/update`: `schW(O, 'gatePass', ...)` (`IN -> OUT`); `delete`: `td(O)` |
+| `schoolSignatures/{I}` | `rSig` | `create`: Owner; `update`: Owner deactivate (`active: true -> false`); `delete`: `td(O)` |
+| `schoolSignaturePrintConfigs/{S}` | `rSig` | `create/update`: Owner; `delete`: `td(O)` |
+| `marksheetCounters/{I}` | `isOwn(O)` | `create/update`: Owner monotonic increment; `delete`: `td(O)` |
+| `marksheetRegisters/{I}` | `isOwn(O)` | `create`: Owner; `update`: Owner cancel / re-issue link / reprint increment; `delete`: `td(O)` |
+| `subscription/{I}` | `get`: `I == 'current' && isOwn(O)`; `list`: `false` | `create`: N7 `aarambh` `TRIAL_7D`/`FREE` <= 8d; `update`: activeChildCount cache only; `delete`: `td(O)` |
+| `childSummaries/{I}` | `get`: `actM` if missing else guardian or `inSch`; `list`: guardian or `inSch` | `create`: `canStaffWriteChildSummary` + `isValidChildSummary`; `update`: `canUpdateChildSummary`; `delete`: `td(O)` |
+| `parentLinkCodes/{I}` | `get`: `okId(I)`; `list`: `modV3('students', 'studentRegister', 'settings')` | `create`: `canIssueParentCode`; `update`: staff revoke OR atomic self-link decrement matching `getAfter(pCS(...))`; `delete`: `delOwn(O, I)` |
+| `studentInfo/{I}` | `rStuE(O, I)` (`idOk` + `actM` + `inSch` + `students`/`studentRegister` view or Owner) | `create/update`: `wStuE(O, I)` + `isValidStudentInfo` (strict 4-digit `aadhaarLast4`, no full Aadhaar, no `studentId`/`schoolId` mutation); `delete`: `delOwn(O, I)` |
+| `stockTransfers/{I}` | `modV(O, 'stock')` | `create/update`: Owner-only (`isOwn(O)`), `PENDING -> ACCEPTED \| CANCELLED` state machine, immutable `fromSchoolId`/`toSchoolId`/`itemId`/`qty`; `delete`: `td(O)` |
+| `documentTypes/{I}` | `modV3(O, 'students', 'studentRegister', 'settings')` | `create/update`: `schW2(O, 'students', 'studentRegister', iS())` + `isValidDocumentType`; `delete`: `schW2` or `delOwn(O, I)` |
+| `studentDocuments/{I}` | `rStuE(O, I)` (`idOk` + `actM` + `inSch` + `students`/`studentRegister` view or Owner) | `create/update`: `wStuE(O, I)` + `isValidStudentDocuments` (`entries` map `<= 60`, `noteShort <= 80`, no file/image blobs); `delete`: `delOwn(O, I)` |
 
-### 3.4 The 4 Wildcard Dispatchers under `/organisations/{orgId}/{col}/{docId}`
-1. **School-ID-keyed Configs (`isSchoolCfgCol`)**: `periodStructures` (`teachers`), `timetableLayouts` (`teachers`/`timetable`), `schoolClassOrders` (`sessionPromotion`), `schoolBirthdayConfigs` (`students`/`studentRegister`/`teachers`/`settings`), `studentRemarkCategories` (`isOwn` + `inSch`; delete `td(orgId)`), `stockSettings` (`stock`/`settings` view; write `stock` edit, toggling `allowNegativeStock` requires `settings` edit; delete `td(orgId)`).
-2. **Standard Module CRUD (`isStdCrudCol`)**: `classAssignments` (`teachers`), `subjectRules` (`teachers`), `timetableCells` (`timetable`), `substitutions` (`timetable`), `timetableUndoSnapshots` (`timetable`), `teacherAttendance` (`timetable`), `schoolNotices` (`fees`), `examSchedules` (`exams`), `examRooms` (`exams`), `examSeatings` (`exams`), `transportRoutes` (`transport`), `transportVehicleDocuments` (`transport`), `stockCategories` (`stock`), `stockItems` (`stock`, `fees` read), `stockSuppliers` (`stock`), `documentTypes` (`students`/`studentRegister`). (Reads include documented cross-module views in `canReadStdCrud`).
-3. **Fee / Enquiry / Salary-Ops (`isFeeOpsCol`)**: `studentFeeOverrides` (`fees`/`sessionPromotion`/`stock`, supports optional `stockDueCharges` list `<= 40`), `feeMessageSentLogs` (`fees`), `admissionEnquiries` (`enquiry`), `enquirySettings` (`enquiry`), `staffSalaryAdvances` (`salary`), `salaryMonthLocks` (`isOwn` + `inSch`), `promotionRecords` (`sessionPromotion`), `transportSettings` (`transport`), `cashBookSettings` (`cashBook` w/ Owner approval-limit guard), `cashBookDayClosings` (`cashBook`). (`transportSettings`, `cashBookSettings`, `cashBookDayClosings`, `enquirySettings` delete only on `td(orgId)`).
-4. **Append-Only Logs (`isAppendLogCol`, `allow update: if false`)**: `feeAuditLogs` (`fees`), `stockTransactions` (`stock` edit, 10 `txType`s including `ISSUE_*`/`RETURN`/`DAMAGE_LOST`/`STOCK_TAKE_ADJUST`/`TRANSFER_OUT`/`TRANSFER_IN` with `TRANSFER_*` Owner-only), `salaryAuditLogs` (`salary`), `bulkImportLogs` (Owner), `backupExportLogs` (Owner), `classDiaryHistory` (`wDiary`/`rDiary`). (`feeAuditLogs` and `stockTransactions` delete only on `td(orgId)`; others allow Owner delete).
+### 3.4 Unified Org Wildcard Dispatcher (`/organisations/{O}/{C}/{I}`)
+A single `match /{C}/{I}` block handles 4 collection families, each gated by a fast `C in [...]` short-circuit check so explicit-match collections skip wildcard evaluation in ~4 expressions:
+1. **School-ID-keyed Configs (`isSchoolCfgCol`)**: `periodStructures` (`teachers`), `timetableLayouts` (`teachers`/`timetable`), `schoolClassOrders` (`sessionPromotion`), `schoolBirthdayConfigs` (`students`/`studentRegister`/`teachers`/`settings`), `studentRemarkCategories` (`isOwn` + `inSch`; delete `td(O)`), `stockSettings` (`stock`/`settings` view; write `stock` edit, toggling `allowNegativeStock` requires `settings` edit; delete `td(O)`).
+2. **Standard Module CRUD (`isStdCrudCol`)**: `classAssignments` (`teachers`), `subjectRules` (`teachers`), `timetableCells` (`timetable`), `substitutions` (`timetable`), `timetableUndoSnapshots` (`timetable`), `teacherAttendance` (`timetable`), `schoolNotices` (`fees`), `examSchedules` (`exams`), `examRooms` (`exams`), `examSeatings` (`exams`), `transportRoutes` (`transport`), `transportVehicleDocuments` (`transport`), `stockCategories` (`stock`), `stockItems` (`stock`, `fees` read), `stockSuppliers` (`stock`). (Reads include documented cross-module views in `canReadStdCrud`).
+3. **Fee / Enquiry / Salary-Ops (`isFeeOpsCol`)**: `studentFeeOverrides` (`fees`/`sessionPromotion`/`stock`, supports optional `stockDueCharges` list `<= 40`), `feeMessageSentLogs` (`fees`), `admissionEnquiries` (`enquiry`), `enquirySettings` (`enquiry`), `staffSalaryAdvances` (`salary`), `salaryMonthLocks` (`isOwn` + `inSch`), `promotionRecords` (`sessionPromotion`), `transportSettings` (`transport`), `cashBookSettings` (`cashBook` w/ Owner approval-limit guard), `cashBookDayClosings` (`cashBook`). (`transportSettings`, `cashBookSettings`, `cashBookDayClosings`, `enquirySettings` delete only on `td(O)`).
+4. **Append-Only Logs (`isAppendLogCol`, update omitted -> denied)**: `feeAuditLogs` (`fees`), `stockTransactions` (`stock` edit, 10 `txType`s including `ISSUE_*`/`RETURN`/`DAMAGE_LOST`/`STOCK_TAKE_ADJUST`/`TRANSFER_OUT`/`TRANSFER_IN` with `TRANSFER_*` Owner-only), `salaryAuditLogs` (`salary`), `bulkImportLogs` (Owner), `backupExportLogs` (Owner), `classDiaryHistory` (`wDiary`/`rDiary`). (`feeAuditLogs` and `stockTransactions` delete only on `td(O)`; others allow `delOwn`).
 
 ---
 
@@ -190,9 +167,9 @@ Firestore enforces a hard limit of **10 document access calls per single-documen
 
 | Highest-Cost Path | Distinct Paths / Lookups Evaluated | Worst-Case Distinct Budget |
 |---|---:|---|
-| `/organisations/{orgId}` ownership transfer (`update`) | `members/{me()}` (pre + after), `members/{newOwner}` (pre + after), `orgCodes/{code}` (after) | **5** (`<= 10`) |
-| `.../marks/{markId}` (`create` / `update` as teacher) | `members/{me()}`, `schools/{schoolId}`, `teacherScopes/{me()}`, `students/{studentId}` | **4** (`<= 10`) |
-| `.../coScholastic`, `.../termInfo` (`write`), `cashBookEntries` (w/ admin approval), `studentAttendance` (as teacher) | `members/{me()}`, `teacherScopes/{me()}` or `cashBookSettings`, plus `students/{studentId}` or `schools/{schoolId}` or `members/{approver}` | **3** (`<= 10`) |
+| `/organisations/{O}` ownership transfer (`update`) | `members/{me()}` (pre + after), `members/{newOwner}` (pre + after), `orgCodes/{code}` (after) | **5** (`<= 10`) |
+| `.../marks/{I}` (`create` / `update` as teacher) | `members/{me()}`, `schools/{S}`, `teacherScopes/{me()}`, `students/{studentId}` | **4** (`<= 10`) |
+| `.../coScholastic`, `.../termInfo` (`write`), `cashBookEntries` (w/ admin approval), `studentAttendance` (as teacher) | `members/{me()}`, `teacherScopes/{me()}` or `cashBookSettings`, plus `students/{studentId}` or `schools/{S}` or `members/{approver}` | **3** (`<= 10`) |
 | `organisations` (`create`), `members` (`create` invite redeem), `feeReceipts` (>20% concession), `teacherLeaves` (`PENDING`), `salaryMonthlyRecords`, `childSummaries` (staff), `parentLinkCodes` (redeem) | `members/{me()}` (or none for parent redeem) + 1–2 cross-doc checks (`inviteCodes`/`childSummaries`/`orgCodes`/`salaryMonthLocks`) | **1–3** (`<= 10`) |
 
 All request paths remain strictly `<= 5` distinct document lookups (`<= 50%` of the single-request limit).
@@ -201,8 +178,152 @@ All request paths remain strictly `<= 5` distinct document lookups (`<= 50%` of 
 
 ## 5. Rules of Thumb for Future Chapters
 
-1. **Extend existing wildcard dispatchers before adding new `match` blocks**: New school-scoped CRUD collections fit directly into `isStdCrudCol`, `isSchoolCfgCol`, `isFeeOpsCol`, or `isAppendLogCol` with minimal AST cost.
-2. **Compose existing compact helpers**: Use `kOpt`/`kEx`/`kCT`/`kFT`/`kUU`, `sSe`, `csOk`, `schW`/`modV`/`modE`, and `sm*`/`oS*` helpers instead of duplicating raw `keys().hasAll`/`hasOnly` arrays or timestamp boilerplate.
+1. **Extend the unified wildcard dispatcher before adding new `match` blocks**: New school-scoped CRUD collections fit directly into `isStdCrudCol`, `isSchoolCfgCol`, `isFeeOpsCol`, or `isAppendLogCol` with minimal AST cost. Keep the fast `C in [...]` guards intact so non-wildcard collections short-circuit immediately.
+2. **Compose existing compact helpers**: Use `kOpt`/`kEx`/`kSC`/`kSF`/`kSUs`/`kSUu`/`kExTs`/`kExUTs`, `dfU`/`dfU4`, `eq`/`eq2`/`eqCS`, `pO2`, `sSe`, `csOk`, `schW`/`modV`/`modE`, and `sm*`/`oS*` helpers instead of duplicating raw `keys().hasAll`/`hasOnly` arrays or timestamp boilerplate.
 3. **Never introduce single-caller wrapper functions**: Keep 1-off logic inline; only extract a `function` when shared across 2+ rules/validators.
-4. **Watch the 1,000 runtime-expression ceiling on wide entities**: Avoid deep helper nesting or multiple runtime `.concat()` calls on `students`-sized validators (>35 fields) where both pre-condition RBAC and full payload schema run in one request. `canUpdateStudent` and `isValidStudent` share direct inline key checks and cached member reads so full-entity student updates remain well below 1,000 expressions.
+4. **Watch the 1,000 runtime-expression ceiling**: Every document under `/organisations/{O}/...` evaluates BOTH its explicit `match` block AND `match /{C}/{I}`, sharing a single 1,000-expression budget. Keep wide validators (`vStuG1..vStuLife`) and hot-path helpers (`pMem`, `pTS`, `sameCr`, `sameStu`, `sssC`) shallow and direct.
 5. **Run both guards before every push**: Run `node scripts/check-firestore-rules-size.mjs` (verify `strippedAst <= 230,000 B` and no `< 15 KB` warning) and `FIRESTORE_EMULATOR_HOST=... node --test firestore.differential.test.js`.
+
+---
+
+## 6. Shortened Identifier Symbol Legend (Pass C)
+
+In `firestore.rules`:
+- **Per-function parameters and `let` bindings** are shortened sequentially to single letters `a..z` (skipping reserved words).
+- **Path wildcards** use 6 single-letter tokens:
+  - `{O}` = `orgId`
+  - `{S}` = `schoolId`
+  - `{C}` = `col`
+  - `{I}` = leaf document ID (`uid`, `code`, `configId`, `memberUid`, `reqUid`, `inviteCode`, `roleId`, `entryId`, `deletedUid`, `teacherId`, `leaveId`, `calId`, `attId`, `logId`, `structureId`, `receiptId`, `certId`, `dutyId`, `profileId`, `recordId`, `transitionId`, `wishId`, `remarkId`, `meetingId`, `pickupId`, `passId`, `visitorId`, `sigId`, `counterId`, `childKey`, `studentId`, `transferId`, `docTypeId`, `markId`, `coId`, `termInfoId`, `docId`)
+  - `{D=**}` = `document=**`
+  - `{P=**}` = `path=**`
+- **All 334 internal function names** map 1-to-1 as follows (field names, string literals, and `database` are untouched):
+
+| Short | Original | Short | Original | Short | Original |
+|---|---|---|---|---|---|
+| `A` | `inD` | `B` | `me` | `E` | `exD` |
+| `F` | `strR` | `G` | `okId` | `H` | `strM` |
+| `J` | `idOk` | `K` | `mDa` | `L` | `modV` |
+| `M` | `tsOk` | `N` | `mEx` | `Q` | `eS` |
+| `R` | `int0` | `T` | `intR` | `U` | `mOw` |
+| `V` | `oS` | `W` | `isOwn` | `X` | `kOpt` |
+| `Y` | `modE` | `Z` | `schW` | `a0` | `iS` |
+| `a1` | `kEx` | `a2` | `isoOk` | `a3` | `listM` |
+| `a4` | `s120` | `a5` | `inSch` | `a6` | `mAS` |
+| `a7` | `okOwn` | `a8` | `strL` | `a9` | `dfU` |
+| `b0` | `td` | `b1` | `mEdit` | `b2` | `mView` |
+| `b3` | `ssC` | `b4` | `sm128` | `b5` | `mapM` |
+| `b6` | `isAuth` | `b7` | `eq2` | `b8` | `pOrg` |
+| `b9` | `s80` | `c0` | `sM2` | `c1` | `sm40` |
+| `c2` | `sSe` | `c3` | `csOk` | `c4` | `hasTs` |
+| `c5` | `mV3` | `c6` | `oI` | `c7` | `sm120` |
+| `c8` | `sm300` | `c9` | `pMem` | `d0` | `sameCr` |
+| `d1` | `df` | `d2` | `oB` | `d3` | `actM` |
+| `d4` | `iR2` | `d5` | `strL1` | `d6` | `modV3` |
+| `d7` | `pairM` | `d8` | `pTS` | `d9` | `sfPM` |
+| `e0` | `eq` | `e1` | `id2` | `e2` | `kUpd4` |
+| `e3` | `oTs` | `e4` | `pO2` | `e5` | `sssC` |
+| `e6` | `i02` | `e7` | `int1` | `e8` | `kExTs` |
+| `e9` | `kSC` | `f0` | `modV2` | `f1` | `sameS` |
+| `f2` | `sfP` | `f3` | `aByS` | `f4` | `i04` |
+| `f5` | `kCancel4` | `f6` | `oSL` | `f7` | `pairR` |
+| `f8` | `schW2` | `f9` | `sm24` | `g0` | `sR2` |
+| `g1` | `staffRole` | `g2` | `cByS` | `g3` | `delOwn` |
+| `g4` | `eCoS` | `g5` | `eqCS` | `g6` | `isCTD` |
+| `g7` | `iso2` | `g8` | `kExUTs` | `g9` | `kFT` |
+| `h0` | `mE3` | `h1` | `oMapK` | `h2` | `pairRM` |
+| `h3` | `s60` | `h4` | `sameStu` | `h5` | `sm160` |
+| `h6` | `sm260k` | `h7` | `uUM` | `h8` | `b2` |
+| `h9` | `hasCT` | `i0` | `isCTS` | `i1` | `kCr` |
+| `i2` | `kStu6` | `i3` | `kSUu` | `i4` | `kUpdC5` |
+| `i5` | `kUpdMs4` | `i6` | `lm2` | `i7` | `msOk` |
+| `i8` | `oB3` | `i9` | `oM` | `j0` | `oS2` |
+| `j1` | `pMode` | `j2` | `rBday` | `j3` | `schW3` |
+| `j4` | `uNM` | `j5` | `uSS` | `j6` | `vOC` |
+| `j7` | `wDiary` | `j8` | `b3` | `j9` | `canEditMarkDoc` |
+| `k0` | `canReadChildSummaryAsGuardian` | `k1` | `dfU4` | `k2` | `hasAnyTeacherSubjectScope` |
+| `k3` | `hasFTs` | `k4` | `id3` | `k5` | `isCancelMeta` |
+| `k6` | `isIssuedDocCore` | `k7` | `isStdCrudCol` | `k8` | `isValidIssuedCancel` |
+| `k9` | `kCr3` | `l0` | `kCrTs5` | `l1` | `kIssuedStu` |
+| `l2` | `kSF` | `l3` | `kStuTrp` | `l4` | `kSUs` |
+| `l5` | `kUF` | `l6` | `modV5` | `l7` | `oI2` |
+| `l8` | `pStu` | `l9` | `rSig` | `m0` | `s40` |
+| `m1` | `salOk` | `m2` | `schR` | `m3` | `schR2` |
+| `m4` | `sSR` | `m5` | `sSW` | `m6` | `vPerm` |
+| `m7` | `wRemC` | `m8` | `actOwM` | `m9` | `canEditSalaryProfileSch` |
+| `n0` | `canIssueParentCode` | `n1` | `canListTeacherScopes` | `n2` | `canReadAnyRemarksInSchool` |
+| `n3` | `canRecalculateTermAttendance` | `n4` | `canRecordCashBookExpense` | `n5` | `canStaffWriteChildSummary` |
+| `n6` | `canUpdDyn` | `n7` | `canWriteCertType` | `n8` | `hasCTs` |
+| `n9` | `isActiveTeacher` | `o0` | `isAppendLogCol` | `o1` | `isAppOwner` |
+| `o2` | `isCancelDiff6` | `o3` | `isCashBookBodyCore` | `o4` | `isComp` |
+| `o5` | `isCTSt` | `o6` | `isDay` | `o7` | `isFeeOpsCol` |
+| `o8` | `isSchoolCfgCol` | `o9` | `isValidChildSummary` | `p0` | `isValidJoinRequest` |
+| `p1` | `isValidMember` | `p2` | `isValidStockTransfer` | `p3` | `isZeroCancel` |
+| `p4` | `isZeroCancelFull` | `p5` | `kStuLeft` | `p6` | `kStuLife` |
+| `p7` | `kStuUpd` | `p8` | `kUpd3` | `p9` | `kUpdU` |
+| `q0` | `listR` | `q1` | `modE2` | `q2` | `mSV` |
+| `q3` | `pOC` | `q4` | `pSch` | `q5` | `rDiary` |
+| `q6` | `rRemC` | `q7` | `rStuE` | `q8` | `schR3` |
+| `q9` | `sl2` | `r0` | `stdCrudMod` | `r1` | `uSF` |
+| `r2` | `vStuG1` | `r3` | `vStuG2` | `r4` | `vStuG3` |
+| `r5` | `vStuLife` | `r6` | `vStuTrp` | `r7` | `vYM` |
+| `r8` | `wStuE` | `r9` | `allowStudentUpdate` | `s0` | `canActorUpdateMember` |
+| `s1` | `canCreateAppendLog` | `s2` | `canCreateMemberDoc` | `s3` | `canCreateStudent` |
+| `s4` | `canEditMarkScope` | `s5` | `canEditSchoolCalendar` | `s6` | `canEditStudentAttendance` |
+| `s7` | `canGetMark` | `s8` | `canGuardianSelfLink` | `s9` | `canGuardianSelfUnlink` |
+| `t0` | `canInviteRedeemCreate` | `t1` | `canIssueReceiptWithConcession` | `t2` | `canListMarks` |
+| `t3` | `canReadAppendLog` | `t4` | `canReadFeeOps` | `t5` | `canReadParentMeetingDoc` |
+| `t6` | `canReadSchoolCfg` | `t7` | `canReadStdCrud` | `t8` | `canReadStudents` |
+| `t9` | `canTeacherReadMarkByScope` | `u0` | `canUpdateCashBookEntry` | `u1` | `canUpdateChildSummary` |
+| `u2` | `canUpdateJoinRequest` | `u3` | `canUpdateMemberDoc` | `u4` | `canUpdateOrganisation` |
+| `u5` | `canWriteFeeOps` | `u6` | `canWriteOrganisation` | `u7` | `canWriteParentMeetingDoc` |
+| `u8` | `canWriteSchoolCfg` | `u9` | `cashBookApprovalLimit` | `v0` | `feeOpsMod` |
+| `v1` | `isExamOpenForTeacher` | `v2` | `isSalaryMonthLockedInRules` | `v3` | `isValidAdmissionEnquiry` |
+| `v4` | `isValidAdsWatchedWindow` | `v5` | `isValidAuditEntry` | `v6` | `isValidAuthorizedPickup` |
+| `v7` | `isValidBackupExportLog` | `v8` | `isValidBirthdayWish` | `v9` | `isValidBulkImportLog` |
+| `w0` | `isValidCashBookAuditLog` | `w1` | `isValidCashBookDayClosing` | `w2` | `isValidCashBookEntryCreate` |
+| `w3` | `isValidCashBookSettings` | `w4` | `isValidClassAssignment` | `w5` | `isValidClassDiaryEntry` |
+| `w6` | `isValidClassDiaryHistory` | `w7` | `isValidCoScholastic` | `w8` | `isValidDocumentType` |
+| `w9` | `isValidEnquirySettings` | `x0` | `isValidExamInvigilatorDuty` | `x1` | `isValidExamRoom` |
+| `x2` | `isValidExamSchedule` | `x3` | `isValidExamSeating` | `x4` | `isValidFeeAuditLog` |
+| `x5` | `isValidFeeMessageSentLog` | `x6` | `isValidFeeOps` | `x7` | `isValidFeePolicy` |
+| `x8` | `isValidFeeReceiptCreate` | `x9` | `isValidFeeStructure` | `y0` | `isValidGatePass` |
+| `y1` | `isValidInviteCode` | `y2` | `isValidMark` | `y3` | `isValidMarkEditLog` |
+| `y4` | `isValidMarksheetCounter` | `y5` | `isValidMarksheetRegisterCreate` | `y6` | `isValidMarksheetRegisterUpdate` |
+| `y7` | `isValidOrganisation` | `y8` | `isValidOrgCodeReservation` | `y9` | `isValidOrgPlanCacheUpdate` |
+| `z0` | `isValidOrgPlanCreate` | `z1` | `isValidOrgSubscriptionMap` | `z2` | `isValidParentLinkCode` |
+| `z3` | `isValidParentMeeting` | `z4` | `isValidPeriodStructure` | `z5` | `isValidPromotionRecord` |
+| `z6` | `isValidRemoteAdsConfig` | `z7` | `isValidSalaryAuditLog` | `z8` | `isValidSalaryMonthLock` |
+| `z9` | `isValidSalaryMonthlyRecord` | `A0` | `isValidSalaryRuleConfig` | `A1` | `isValidSavedRole` |
+| `A2` | `isValidSchool` | `A3` | `isValidSchoolBirthdayConfig` | `A4` | `isValidSchoolCalendar` |
+| `A5` | `isValidSchoolCertificateCreate` | `A6` | `isValidSchoolClassOrder` | `A7` | `isValidSchoolNotice` |
+| `A8` | `isValidSchoolRemarkCategoryConfig` | `A9` | `isValidSchoolSignatureCreate` | `B0` | `isValidSelfAdFreeUpdate` |
+| `B1` | `isValidSessionTransition` | `B2` | `isValidSettingsMap` | `B3` | `isValidSignaturePrintConfig` |
+| `B4` | `isValidStaffSalaryAdvance` | `B5` | `isValidStaffSalaryProfile` | `B6` | `isValidStdCrudDoc` |
+| `B7` | `isValidStockCategory` | `B8` | `isValidStockItem` | `B9` | `isValidStockSettings` |
+| `C0` | `isValidStockSupplier` | `C1` | `isValidStockTransaction` | `C2` | `isValidStudent` |
+| `C3` | `isValidStudentAttendance` | `C4` | `isValidStudentAttendanceEditLog` | `C5` | `isValidStudentDocuments` |
+| `C6` | `isValidStudentFeeOverride` | `C7` | `isValidStudentInfo` | `C8` | `isValidStudentRemarkCreate` |
+| `C9` | `isValidSubjectRule` | `D0` | `isValidSubstitution` | `D1` | `isValidTeacher` |
+| `D2` | `isValidTeacherAttendance` | `D3` | `isValidTeacherLeave` | `D4` | `isValidTeacherScope` |
+| `D5` | `isValidTermInfo` | `D6` | `isValidTimetableCell` | `D7` | `isValidTimetableUndoSnapshot` |
+| `D8` | `isValidTransportRoute` | `D9` | `isValidTransportSettings` | `E0` | `isValidTransportVehicleDocument` |
+| `E1` | `isValidUserAccount` | `E2` | `isValidVisitorEntry` | `E3` | `kCT` |
+| `E4` | `kStuG1` | `E5` | `kStuG2` | `E6` | `kStuG3` |
+| `E7` | `kUS` | `E8` | `kUU` | `E9` | `mInSchool` |
+| `F0` | `modE3` | `F1` | `oB2` | `F2` | `sM3` |
+| `F3` | `validLinkRedeem` | | | | |
+
+---
+
+## 7. Audit Findings (Preserved Behaviour — Not Silently Altered)
+
+1. **Dead/tautological branches removed safely (zero behaviour change)**:
+   - Removed unreachable top-level `match /{col}/{docId}` (`subscriptionPurchaseLocks`, `rewardedAdNonces`, `rewardedAdTransactions` `&& false`) because `match /{D=**}` already defaults to deny.
+   - Removed dead `allow update: if isAppendLogCol(col) && false;` inside the org wildcard block.
+   - Removed 5 tautological `size() <= N` checks inside `isValidStudentInfo` where `keys().hasOnly([...])` already enumerated exactly `N` distinct keys.
+   - Removed unused `ex` parameter from `isValidOrgPlanCacheUpdate`.
+2. **Behaviour vs previous documentation notes (behaviour left unchanged as required)**:
+   - `stockTransfers` read currently checks `modV(orgId, 'stock')` (org-wide stock viewers can read transfers across schools without an `inSch(fromSchoolId) || inSch(toSchoolId)` filter). Previous map doc described school-scoping on read; Section 3.3 now matches actual rule behaviour. Flagged for review if school-scoped read restriction is desired in a future security task.
+   - `studentInfo` and `studentDocuments` delete is Owner-or-teardown (`delOwn(orgId, studentId)`), rather than `schW2('students', 'studentRegister')`. Section 3.3 now reflects actual rule behaviour.
+   - `documentTypes` is an explicit `match /documentTypes/{I}` block (not inside `isStdCrudCol`). Section 3.3/3.4 now reflect actual rule placement.

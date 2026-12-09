@@ -712,6 +712,20 @@ async function seedWorld() {
       },
       updatedByUid: UID_OWNER, updatedByName: "Owner", updatedAtMs: 1000, createdAt: ts, updatedAt: ts,
     });
+    await orgRef.collection("feePolicy").doc(SCHOOL_1).set({
+      schoolId: SCHOOL_1, schemaVersion: 1, policyRevision: 1,
+      effectiveFromDateIso: "2026-04-01", roundingMode: "NEAREST",
+      lateFinePolicy: { enabled: true }, installmentPolicy: { enabled: false },
+      siblingDiscountPolicy: { enabled: false }, concessionPolicy: { enabled: true },
+      oneTimeAdmissionPolicy: { enabled: false },
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("stockTransfers").doc("sxfer_valid").set({
+      fromSchoolId: SCHOOL_1, toSchoolId: SCHOOL_2, itemId: "sitm_1", itemName: "Blazer",
+      variantKey: "", quantity: 2, unitCostPaise: 80000, transferGroupId: "grp_valid", note: "Valid",
+      status: "PENDING", createdByUid: UID_OWNER, createdByName: "Owner", createdAtMs: 1000,
+      resolvedByUid: "", resolvedByName: "", resolvedAtMs: 0, createdAt: ts, updatedAt: ts,
+    });
 
     await db.doc("appConfig/adsConfig").set({ globalEnabled: true });
     await db.doc("subscriptionPurchaseLocks/lock_1").set({ a: 1 });
@@ -1322,6 +1336,93 @@ test("Differential matrix across all collections and roles", async () => {
     updatedByUid: UID_GUARDIAN, updatedByName: "G", updatedAtMs: 2000, createdAt: ts, updatedAt: ts,
   }));
   await probe("studentDocuments.list.GUARDIAN", () => c.GUARDIAN.collection(`${orgP}/studentDocuments`).where("schoolId", "==", SCHOOL_1).get());
+  await probe("studentDocuments.update.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/studentDocuments/stu_1`).update({
+    entries: { dt_1: { status: "VERIFIED", updatedAtMs: 2000, updatedByUid: UID_S1_EDIT } },
+    updatedByUid: UID_S1_EDIT, updatedByName: "S1E", updatedAtMs: 2000, updatedAt: ts,
+  }));
+  await probe("studentDocuments.update.S1_VIEW", () => c.S1_VIEW.doc(`${orgP}/studentDocuments/stu_1`).update({
+    entries: {}, updatedByUid: UID_S1_VIEW, updatedByName: "S1V", updatedAtMs: 2000, updatedAt: ts,
+  }));
+
+  // TASK 1-G-A: feePolicy + feeReceipts (with policySnapshot & concession approval)
+  for (const r of ["OWNER", "ADMIN", "S1_EDIT", "S1_VIEW", "S2_EDIT", "NONE", "GUARDIAN", "OUTSIDER"]) {
+    await probe(`feePolicy.get.${r}`, () => c[r].doc(`${orgP}/feePolicy/${SCHOOL_1}`).get());
+  }
+  await probe("feePolicy.list.S1_VIEW", () => c.S1_VIEW.collection(`${orgP}/feePolicy`).where("schoolId", "==", SCHOOL_1).get());
+  await probe("feePolicy.list.GUARDIAN", () => c.GUARDIAN.collection(`${orgP}/feePolicy`).where("schoolId", "==", SCHOOL_1).get());
+  await probe("feePolicy.update.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/feePolicy/${SCHOOL_1}`).update({
+    policyRevision: 2, updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 2000, updatedAt: ts,
+  }));
+  await probe("feePolicy.update.S1_VIEW", () => c.S1_VIEW.doc(`${orgP}/feePolicy/${SCHOOL_1}`).update({
+    policyRevision: 3, updatedByUid: UID_S1_VIEW, updatedByName: "S1V", clientEditedAtMs: 2000, updatedAt: ts,
+  }));
+  await probe("feePolicy.create_s2.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/feePolicy/${SCHOOL_2}`).set({
+    schoolId: SCHOOL_2, schemaVersion: 1, policyRevision: 1,
+    effectiveFromDateIso: "", roundingMode: "UP",
+    lateFinePolicy: {}, installmentPolicy: {}, siblingDiscountPolicy: {}, concessionPolicy: {}, oneTimeAdmissionPolicy: {},
+    updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 2000, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("feePolicy.create_s2.OWNER", () => c.OWNER.doc(`${orgP}/feePolicy/${SCHOOL_2}`).set({
+    schoolId: SCHOOL_2, schemaVersion: 1, policyRevision: 1,
+    effectiveFromDateIso: "", roundingMode: "UP",
+    lateFinePolicy: {}, installmentPolicy: {}, siblingDiscountPolicy: {}, concessionPolicy: {}, oneTimeAdmissionPolicy: {},
+    updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 2000, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("feePolicy.delete.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/feePolicy/${SCHOOL_2}`).delete());
+  await probe("feePolicy.delete.OWNER", () => c.OWNER.doc(`${orgP}/feePolicy/${SCHOOL_2}`).delete());
+
+  const makeRcpt = (uid, name, concAmt, apprUid, apprName, extra = {}) => ({
+    schoolId: SCHOOL_1, session: "2026-2027", studentId: "stu_1", studentName: "Aarav", className: "5", section: "A",
+    sequenceNo: 2, studentAdmNo: "A1", fatherName: "F", rollNo: 1, status: "ISSUED",
+    receiptNumber: "RCP-002", deviceNodeCode: "D1", receiptDateIso: todayIso,
+    lineItems: [{ id: "l1", amount: 1000 }], totalBeforeConcession: 1000,
+    concessionMode: concAmt > 0 ? "RUPEES" : "NONE", concessionScope: "WHOLE_RECEIPT",
+    concessionTargetLineId: "", concessionInputValue: concAmt, concessionAmount: concAmt,
+    concessionRemark: concAmt > 0 ? "Sibling" : "", concessionGivenByUid: uid, concessionGivenByName: name,
+    concessionApprovedByAdminUid: apprUid, concessionApprovedByAdminName: apprName,
+    netPayableAmount: 1000 - concAmt, amountPaid: 1000 - concAmt, balanceDueOnReceipt: 0,
+    paymentMode: "CASH", paymentNote: "", receivedByUid: uid, receivedByName: name, issuedAtMs: 2000,
+    cancelledAtMs: 0, cancelledByUid: "", cancelledByName: "", cancelReason: "",
+    createdAt: ts, updatedAt: ts, ...extra,
+  });
+  await probe("feeReceipts.create_snap.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/feeReceipts/rcpt_snap`).set(
+    makeRcpt(UID_S1_EDIT, "S1E", 100, "", "", { policySnapshot: { policyRevision: 1, roundingMode: "NEAREST" } })
+  ));
+  await probe("feeReceipts.create_high_conc_no_appr.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/feeReceipts/rcpt_hc_bad`).set(
+    makeRcpt(UID_S1_EDIT, "S1E", 300, "", "")
+  ));
+  await probe("feeReceipts.create_high_conc_appr.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/feeReceipts/rcpt_hc_ok`).set(
+    makeRcpt(UID_S1_EDIT, "S1E", 300, UID_OWNER, "Owner")
+  ));
+  await probe("feeReceipts.create_high_conc.OWNER", () => c.OWNER.doc(`${orgP}/feeReceipts/rcpt_hc_own`).set(
+    makeRcpt(UID_OWNER, "Owner", 400, "", "")
+  ));
+
+  // stockTransactions new txTypes & stockTransfers valid owner flow
+  const makeStkTx = (uid, name, txType, qty, extra = {}) => ({
+    schoolId: SCHOOL_1, session: "2026-2027", itemId: "sitm_1", itemName: "Blazer",
+    txType, dateIso: todayIso, quantityDelta: qty, unitCostRs: 800, totalCostRs: 800,
+    supplier: "", reason: "Test reason", createdByUid: uid, createdByName: name, createdAtMs: 2000,
+    createdAt: ts, ...extra,
+  });
+  await probe("stockTransactions.create_issue.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/stockTransactions/stx_iss`).set(
+    makeStkTx(UID_S1_EDIT, "S1E", "ISSUE", -1, { studentId: "stu_1", unitPricePaise: 120000, totalPaise: 120000 })
+  ));
+  await probe("stockTransactions.create_xfer_out.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/stockTransactions/stx_xout_bad`).set(
+    makeStkTx(UID_S1_EDIT, "S1E", "TRANSFER_OUT", -1, { transferGroupId: "grp_1", counterpartySchoolId: SCHOOL_2 })
+  ));
+  await probe("stockTransactions.create_xfer_out.OWNER", () => c.OWNER.doc(`${orgP}/stockTransactions/stx_xout_ok`).set(
+    makeStkTx(UID_OWNER, "Owner", "TRANSFER_OUT", -1, { transferGroupId: "grp_1", counterpartySchoolId: SCHOOL_2 })
+  ));
+  await probe("stockTransfers.create_valid.OWNER", () => c.OWNER.doc(`${orgP}/stockTransfers/sxfer_ok`).set({
+    fromSchoolId: SCHOOL_1, toSchoolId: SCHOOL_2, itemId: "sitm_1", itemName: "Blazer",
+    variantKey: "", quantity: 2, unitCostPaise: 80000, transferGroupId: "grp_ok", note: "",
+    status: "PENDING", createdByUid: UID_OWNER, createdByName: "Owner", createdAtMs: 2000,
+    resolvedByUid: "", resolvedByName: "", resolvedAtMs: 0, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("stockTransfers.resolve_valid.OWNER", () => c.OWNER.doc(`${orgP}/stockTransfers/sxfer_valid`).update({
+    status: "ACCEPTED", resolvedByUid: UID_OWNER, resolvedByName: "Owner", resolvedAtMs: 2000, updatedAt: ts,
+  }));
 
   if (WRITE_SNAPSHOT) {
     fs.mkdirSync(path.dirname(SNAPSHOT_PATH), { recursive: true });
