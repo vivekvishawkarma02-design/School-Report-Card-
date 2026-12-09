@@ -49,7 +49,10 @@ internal fun NavGraphBuilder.addWorkspaceAcademicAndStudentRoutes(
                 onOpenStudentProfile = { student ->
                     navState.openStudentProfile(student, uiState, viewModel)
                 },
-                onBack = { navController.popBackStack() }
+                onBack = {
+                    navController.popBackStack()
+                    viewModel.onMarksScreenLeft(workspaceActivity)
+                }
             )
         } else {
             LaunchedEffect(Unit) {
@@ -264,7 +267,10 @@ internal fun NavGraphBuilder.addWorkspaceAcademicAndStudentRoutes(
             StudentAttendanceScreen(
                 uiState = uiState,
                 viewModel = viewModel,
-                onBack = { navController.popBackStack() },
+                onBack = {
+                    navController.popBackStack()
+                    viewModel.onDailyAttendanceScreenLeft(workspaceActivity)
+                },
                 initialSchoolDocId = navState.attendanceJumpSchoolDocId,
                 initialClassName = navState.attendanceJumpClassName,
                 initialSection = navState.attendanceJumpSection,
@@ -372,7 +378,10 @@ internal fun NavGraphBuilder.addWorkspaceAcademicAndStudentRoutes(
             ResultAnalysisScreen(
                 uiState = uiState,
                 viewModel = viewModel,
-                onBack = { navController.popBackStack() }
+                onBack = {
+                    navController.popBackStack()
+                    viewModel.onResultAnalysisBack(workspaceActivity)
+                }
             )
         } else {
             LaunchedEffect(Unit) {

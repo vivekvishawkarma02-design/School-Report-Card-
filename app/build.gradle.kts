@@ -50,6 +50,8 @@ android {
   val releaseAdmobBannerId = (System.getenv("ADMOB_BANNER_ID") ?: findProperty("ADMOB_BANNER_ID")?.toString()).orEmpty().trim()
   val releaseAdmobInterstitialId = (System.getenv("ADMOB_INTERSTITIAL_ID") ?: findProperty("ADMOB_INTERSTITIAL_ID")?.toString()).orEmpty().trim()
   val releaseAdmobRewardedId = (System.getenv("ADMOB_REWARDED_ID") ?: findProperty("ADMOB_REWARDED_ID")?.toString()).orEmpty().trim()
+  val releaseAdmobAppOpenId = (System.getenv("ADMOB_APP_OPEN_ID") ?: findProperty("ADMOB_APP_OPEN_ID")?.toString()).orEmpty().trim()
+  val releaseAdmobNativeId = (System.getenv("ADMOB_NATIVE_ID") ?: findProperty("ADMOB_NATIVE_ID")?.toString()).orEmpty().trim()
   fun quoteBuildConfig(v: String): String = "\"${v.replace("\\", "\\\\").replace("\"", "\\\"")}\""
 
   buildTypes {
@@ -69,6 +71,8 @@ android {
       buildConfigField("String", "ADMOB_BANNER_ID", quoteBuildConfig(releaseAdmobBannerId))
       buildConfigField("String", "ADMOB_INTERSTITIAL_ID", quoteBuildConfig(releaseAdmobInterstitialId))
       buildConfigField("String", "ADMOB_REWARDED_ID", quoteBuildConfig(releaseAdmobRewardedId))
+      buildConfigField("String", "ADMOB_APP_OPEN_ID", quoteBuildConfig(releaseAdmobAppOpenId))
+      buildConfigField("String", "ADMOB_NATIVE_ID", quoteBuildConfig(releaseAdmobNativeId))
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("release")
@@ -81,6 +85,8 @@ android {
       buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
       buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
       buildConfigField("String", "ADMOB_REWARDED_ID", "\"ca-app-pub-3940256099942544/5224354917\"")
+      buildConfigField("String", "ADMOB_APP_OPEN_ID", "\"ca-app-pub-3940256099942544/9257395921\"")
+      buildConfigField("String", "ADMOB_NATIVE_ID", "\"ca-app-pub-3940256099942544/2247696110\"")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")

@@ -18,6 +18,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ads.AdTriggers
 import com.example.data.cloud.OfflinePrefsStore
 import com.example.ui.SchoolReportCardApp
 import com.example.ui.theme.AppearancePrefsStore
@@ -60,13 +61,17 @@ fun applyOpaqueWindowBackground(window: Window?, isDarkTheme: Boolean) {
 class MainActivity : FragmentActivity() {
 
     override fun startActivity(intent: Intent?, options: Bundle?) {
-        AppLockController.notifyGlobalExternalIntentLaunched(intent?.action ?: "start_activity")
+        val action = intent?.action ?: "start_activity"
+        AppLockController.notifyGlobalExternalIntentLaunched(action)
+        AdTriggers.recordExternalInteractionReturn(action)
         super.startActivity(intent, options)
     }
 
     @Deprecated("Deprecated in Java")
     override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
-        AppLockController.notifyGlobalOverlaySheetLaunched(intent.action ?: "activity_result_picker")
+        val action = intent.action ?: "activity_result_picker"
+        AppLockController.notifyGlobalOverlaySheetLaunched(action)
+        AdTriggers.recordExternalInteractionReturn(action)
         @Suppress("DEPRECATION")
         super.startActivityForResult(intent, requestCode, options)
     }
@@ -74,6 +79,10 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         StartupSafetyManager.installGlobalExceptionHandler(applicationContext)
         val initialOfflinePrefs = OfflinePrefsStore(applicationContext)
+        AdTriggers.onColdStartActivityCreated(
+            prefs = initialOfflinePrefs,
+            currentVersionCode = BuildConfig.VERSION_CODE
+        )
         CrashReporter.initialize(
             context = applicationContext,
             prefsStore = initialOfflinePrefs
@@ -113,6 +122,16 @@ class MainActivity : FragmentActivity() {
                 onDispose {
                     lifecycleOwner.lifecycle.removeObserver(observer)
                 }
+            }
+
+            val previouslyLocked = remember { androidx.compose.runtime.mutableStateOf(appLockState.isLocked) }
+            LaunchedEffect(appLockState.isLocked) {
+                if (appLockState.isLocked) {
+                    AdTriggers.cancelPendingAppOpen()
+                } else if (previouslyLocked.value) {
+                    AdTriggers.recordExternalInteractionReturn("app_lock_unlock")
+                }
+                previouslyLocked.value = appLockState.isLocked
             }
 
             DisposableEffect(appLockState.isLocked) {

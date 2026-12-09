@@ -112,7 +112,13 @@ data class RemoteAdsConfig(
     val rewardedAdFreeEnabled: Boolean = true,
     val requireServerVerifiedRewards: Boolean = false,
     val planTrialDays: Int = 7,
-    val aseemInternalCap: Int = 3_000
+    val aseemInternalCap: Int = 3_000,
+    val adsInterstitialEnabled: Boolean = true,
+    val adsInterstitialMinGapSeconds: Int = 300,
+    val adsInterstitialMaxPerDay: Int = 4,
+    val adsAppOpenEnabled: Boolean = true,
+    val adsAppOpenMinGapMinutes: Int = 240,
+    val adsNativeEnabled: Boolean = true
 )
 
 /**
@@ -127,17 +133,19 @@ enum class AdScreenSurface(
     val allowsBanner: Boolean,
     val allowsPdfCloseInterstitial: Boolean
 ) {
-    // Allowed banner surfaces (strictly ONE banner per screen, ONLY the 5 top-level tabs)
+    // Allowed banner surfaces (strictly ONE banner per screen: 5 top-level hubs + 3 browse-only list/overview screens = max 8)
     TODAY_HOME(allowsBanner = true, allowsPdfCloseInterstitial = false),
     SECTION_STUDENTS(allowsBanner = true, allowsPdfCloseInterstitial = false),
     SECTION_ACADEMICS(allowsBanner = true, allowsPdfCloseInterstitial = false),
     SECTION_FINANCE(allowsBanner = true, allowsPdfCloseInterstitial = false),
     SECTION_MANAGE(allowsBanner = true, allowsPdfCloseInterstitial = false),
+    STUDENT_LIST(allowsBanner = true, allowsPdfCloseInterstitial = false),
+    PENDING_MARKS_LIST(allowsBanner = true, allowsPdfCloseInterstitial = false),
+    RESULT_ANALYSIS_OVERVIEW(allowsBanner = true, allowsPdfCloseInterstitial = false),
 
     // Inner/onboarding surfaces (banners strictly forbidden — kept for source compatibility)
     ORG_CHOOSER(allowsBanner = false, allowsPdfCloseInterstitial = false),
     SCHOOL_CHOOSER(allowsBanner = false, allowsPdfCloseInterstitial = false),
-    STUDENT_LIST(allowsBanner = false, allowsPdfCloseInterstitial = false),
     TEACHER_LIST(allowsBanner = false, allowsPdfCloseInterstitial = false),
     REPORT_LIST(allowsBanner = false, allowsPdfCloseInterstitial = false),
     TIMETABLE_VIEW(allowsBanner = false, allowsPdfCloseInterstitial = false),
@@ -175,19 +183,24 @@ enum class AdScreenSurface(
 }
 
 /**
- * Single source of truth for banner ad placement across the entire app.
- * Banners may ONLY render on the 5 top-level tab hubs:
- *   1. Home (`dashboard`)
- *   2. Students (`section_students`)
- *   3. Academics (`section_academics`)
- *   4. Finance & Ops (`section_finance`)
- *   5. Manage (`section_manage`)
+ * Single source of truth for banner ad placement across the entire app (max 8 screens).
+ * Banners may ONLY render on:
+ *   Hubs (5):
+ *     1. Home (`dashboard`)
+ *     2. Students (`section_students`)
+ *     3. Academics (`section_academics`)
+ *     4. Finance & Ops (`section_finance`)
+ *     5. Manage (`section_manage`)
+ *   Browse-only list/overview screens (3):
+ *     6. Student Register list (`student_register`)
+ *     7. Marks Pending list (`pending_marks`)
+ *     8. Result Analysis overview (`result_analysis`)
  *
- * Every inner management screen, form, Settings group, School Plan screen, onboarding screen,
- * PDF preview, and dialog is excluded automatically.
+ * Strictly excluded: login/onboarding, forms/data-entry, fee collection/payment, receipts,
+ * PDF/print previews, dialogs/sheets, App Lock, delete-account, Settings, and School Plan.
  */
 object AdBannerAllowList {
-    val ALLOWED_TOP_LEVEL_ROUTES: Set<String> = linkedSetOf(
+    val ALLOWED_HUB_ROUTES: Set<String> = linkedSetOf(
         "dashboard",
         "section_students",
         "section_academics",
@@ -195,8 +208,21 @@ object AdBannerAllowList {
         "section_manage"
     )
 
+    val ALLOWED_BROWSE_LIST_ROUTES: Set<String> = linkedSetOf(
+        "student_register",
+        "pending_marks",
+        "result_analysis"
+    )
+
+    val ALLOWED_TOP_LEVEL_ROUTES: Set<String> = ALLOWED_HUB_ROUTES
+
+    val ALLOWED_ROUTES: Set<String> = linkedSetOf<String>().apply {
+        addAll(ALLOWED_HUB_ROUTES)
+        addAll(ALLOWED_BROWSE_LIST_ROUTES)
+    }
+
     fun isRouteAllowed(route: String?): Boolean =
-        route != null && route in ALLOWED_TOP_LEVEL_ROUTES
+        route != null && route in ALLOWED_ROUTES
 
     fun surfaceForRoute(route: String?): AdScreenSurface? = when (route) {
         "dashboard" -> AdScreenSurface.TODAY_HOME
@@ -204,6 +230,9 @@ object AdBannerAllowList {
         "section_academics" -> AdScreenSurface.SECTION_ACADEMICS
         "section_finance" -> AdScreenSurface.SECTION_FINANCE
         "section_manage" -> AdScreenSurface.SECTION_MANAGE
+        "student_register" -> AdScreenSurface.STUDENT_LIST
+        "pending_marks" -> AdScreenSurface.PENDING_MARKS_LIST
+        "result_analysis" -> AdScreenSurface.RESULT_ANALYSIS_OVERVIEW
         else -> null
     }
 }
@@ -217,22 +246,28 @@ data class AdUnitIdsConfig(
     val bannerId: String,
     val interstitialId: String,
     val rewardedId: String,
-    val isDebugBuild: Boolean
+    val isDebugBuild: Boolean,
+    val appOpenId: String = "",
+    val nativeId: String = ""
 ) {
     val hasValidAppId: Boolean get() = isValidAdMobAppId(appId)
     val hasBannerUnit: Boolean get() = hasValidAppId && isValidAdUnitId(bannerId)
     val hasInterstitialUnit: Boolean get() = hasValidAppId && isValidAdUnitId(interstitialId)
     val hasRewardedUnit: Boolean get() = hasValidAppId && isValidAdUnitId(rewardedId)
+    val hasAppOpenUnit: Boolean get() = hasValidAppId && isValidAdUnitId(appOpenId)
+    val hasNativeUnit: Boolean get() = hasValidAppId && isValidAdUnitId(nativeId)
 
     /** True only if SDK initialisation is safe and at least one placement unit ID is present. */
     val isConfiguredForSdk: Boolean
-        get() = hasValidAppId && (hasBannerUnit || hasInterstitialUnit || hasRewardedUnit)
+        get() = hasValidAppId && (hasBannerUnit || hasInterstitialUnit || hasRewardedUnit || hasAppOpenUnit || hasNativeUnit)
 
     companion object {
         const val OFFICIAL_TEST_APP_ID = "ca-app-pub-3940256099942544~3347511713"
         const val OFFICIAL_TEST_BANNER_ID = "ca-app-pub-3940256099942544/9214589741"
         const val OFFICIAL_TEST_INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712"
         const val OFFICIAL_TEST_REWARDED_ID = "ca-app-pub-3940256099942544/5224354917"
+        const val OFFICIAL_TEST_APP_OPEN_ID = "ca-app-pub-3940256099942544/9257395921"
+        const val OFFICIAL_TEST_NATIVE_ID = "ca-app-pub-3940256099942544/2247696110"
 
         private val APP_ID_REGEX = Regex("^ca-app-pub-\\d{16}~\\d{10}$")
         private val UNIT_ID_REGEX = Regex("^ca-app-pub-\\d{16}/\\d{10}$")
@@ -255,7 +290,9 @@ data class AdUnitIdsConfig(
             bannerId = "",
             interstitialId = "",
             rewardedId = "",
-            isDebugBuild = false
+            isDebugBuild = false,
+            appOpenId = "",
+            nativeId = ""
         )
 
         val OFFICIAL_TEST = AdUnitIdsConfig(
@@ -263,7 +300,9 @@ data class AdUnitIdsConfig(
             bannerId = OFFICIAL_TEST_BANNER_ID,
             interstitialId = OFFICIAL_TEST_INTERSTITIAL_ID,
             rewardedId = OFFICIAL_TEST_REWARDED_ID,
-            isDebugBuild = true
+            isDebugBuild = true,
+            appOpenId = OFFICIAL_TEST_APP_OPEN_ID,
+            nativeId = OFFICIAL_TEST_NATIVE_ID
         )
     }
 }
@@ -777,6 +816,9 @@ object AdsPolicyEngine {
         AdScreenSurface.SECTION_ACADEMICS,
         AdScreenSurface.SECTION_FINANCE,
         AdScreenSurface.SECTION_MANAGE -> cfg.todayBannerEnabled
+        AdScreenSurface.STUDENT_LIST -> cfg.studentListBannerEnabled
+        AdScreenSurface.PENDING_MARKS_LIST,
+        AdScreenSurface.RESULT_ANALYSIS_OVERVIEW -> cfg.reportListBannerEnabled
         else -> false
     }
 }

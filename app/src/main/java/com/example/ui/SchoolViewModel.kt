@@ -775,6 +775,8 @@ class SchoolViewModel(
     internal var previousConfirmedProfile: MemberAccessProfile? = null
     internal var isResettingCache = false
     internal var lastSyncedScopeSignature: String = ""
+    internal var didSaveMarksInCurrentVisit = false
+    internal var didSaveDailyAttendanceInCurrentVisit = false
 
     private val coreCloudFlow = combine(
         _orgState,

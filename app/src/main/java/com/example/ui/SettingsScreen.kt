@@ -476,7 +476,8 @@ fun SettingsAboutAndLegalCard(
     versionName: String = "",
     versionCode: Int = 0,
     onOpenLegalDoc: (LegalDocType) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isHindi: Boolean = false
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
@@ -576,6 +577,10 @@ fun SettingsAboutAndLegalCard(
                 onClick = { onOpenLegalDoc(LegalDocType.DELETE_ACCOUNT) },
                 modifier = Modifier.testTag("settings_about_delete_account_button")
             )
+        }
+
+        if (com.example.BuildConfig.DEBUG) {
+            DebugAdsDiagnosticsSection(isHindi = isHindi)
         }
     }
 }

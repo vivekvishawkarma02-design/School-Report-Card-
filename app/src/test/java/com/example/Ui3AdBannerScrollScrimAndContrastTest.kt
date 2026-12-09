@@ -50,8 +50,10 @@ import com.example.ui.ADAPTIVE_BANNER_CORNER_RADIUS
 import com.example.ui.ADAPTIVE_BANNER_HORIZONTAL_MARGIN
 import com.example.ui.ADAPTIVE_BANNER_INNER_TOP_MARGIN
 import com.example.ui.ADAPTIVE_BANNER_RESERVED_HEIGHT
+import com.example.ui.ADAPTIVE_BANNER_TOP_MARGIN
 import com.example.ui.AdBannerBarGapDpKey
 import com.example.ui.AdBannerCornerRadiusDpKey
+import com.example.ui.AdBannerFramelessKey
 import com.example.ui.AdBannerHorizontalMarginDpKey
 import com.example.ui.AdBannerInnerTopMarginDpKey
 import com.example.ui.AdaptiveAdBannerSlot
@@ -106,12 +108,17 @@ class Ui3AdBannerScrollScrimAndContrastTest {
     fun part1_adBannerContainer_hasHorizontalMarginsRoundedCornersAndInnerTopMarginForTestAdLabel() {
         assertEquals(16.dp, ADAPTIVE_BANNER_HORIZONTAL_MARGIN)
         assertEquals(14.dp, ADAPTIVE_BANNER_CORNER_RADIUS)
+        assertEquals(
+            "Frameless banner must have 0.dp inner card top padding (no fake-fill frame)",
+            0.dp,
+            ADAPTIVE_BANNER_INNER_TOP_MARGIN
+        )
         assertTrue(
-            "Inner top margin must be >= 12.dp so Google 'Test Ad' label never overlaps ad text",
-            ADAPTIVE_BANNER_INNER_TOP_MARGIN >= 12.dp
+            "Plain outer top margin above creative must be >= 12.dp so Google 'Test Ad' label never clips",
+            ADAPTIVE_BANNER_TOP_MARGIN >= 12.dp
         )
         assertEquals(
-            "Gap between ad container and floating bottom bar must be 4.dp (close, visually attached)",
+            "Gap between ad creative and floating bottom bar must be 4.dp (close, visually attached)",
             4.dp,
             ADAPTIVE_BANNER_BAR_GAP
         )
@@ -140,15 +147,17 @@ class Ui3AdBannerScrollScrimAndContrastTest {
 
         assertEquals(12f, semantics.getOrNull(AdBannerHorizontalMarginDpKey) ?: 0f, 0.1f)
         assertEquals(14f, semantics.getOrNull(AdBannerCornerRadiusDpKey) ?: 0f, 0.1f)
-        assertTrue((semantics.getOrNull(AdBannerInnerTopMarginDpKey) ?: 0f) >= 12f)
+        assertEquals(true, semantics.getOrNull(AdBannerFramelessKey))
+        assertEquals(0f, semantics.getOrNull(AdBannerInnerTopMarginDpKey) ?: -1f, 0.1f)
         assertEquals(4f, semantics.getOrNull(AdBannerBarGapDpKey) ?: 0f, 0.1f)
 
-        // Verify card is inset by 12dp on both sides at compact 320dp width (matching floating bottom bar)
+        // Verify creative is inset by 12dp on both sides at compact 320dp width (matching floating bottom bar)
         assertEquals("Left edge must be inset by 12.dp at 320.dp width", 12f, slotBounds.left.value, 0.5f)
         assertEquals("Right edge must be inset by 12.dp from 320.dp width", 308f, slotBounds.right.value, 0.5f)
-        assertEquals("Card width at 320.dp screen must be 296.dp", 296f, slotBounds.width.value, 0.5f)
+        assertEquals("Creative width at 320.dp screen must be 296.dp", 296f, slotBounds.width.value, 0.5f)
+        assertTrue("Outer top margin must keep creative >= 12.dp below top", slotBounds.top >= 11.5.dp)
         assertEquals(
-            "Reserved height must remain stable while loading",
+            "Reserved height must match computed adaptive banner height",
             ADAPTIVE_BANNER_RESERVED_HEIGHT.value,
             slotBounds.height.value,
             0.5f
@@ -158,11 +167,13 @@ class Ui3AdBannerScrollScrimAndContrastTest {
             .onNodeWithTag("ui3_hub_banner_ad_host", useUnmergedTree = true)
             .assertIsDisplayed()
             .getUnclippedBoundsInRoot()
-        val innerTopGap = adHostBounds.top - slotBounds.top
-        assertTrue(
-            "AdView host must sit >= 12.dp below top of rounded ad card, got $innerTopGap",
-            innerTopGap >= 11.5.dp
+        assertEquals(
+            "Frameless AdView host must have 0.dp inner horizontal/top frame padding",
+            slotBounds.top.value,
+            adHostBounds.top.value,
+            0.5f
         )
+        assertEquals(slotBounds.width.value, adHostBounds.width.value, 0.5f)
         assertEquals(ADAPTIVE_BANNER_AD_CONTENT_HEIGHT.value, adHostBounds.height.value, 0.5f)
     }
 

@@ -459,6 +459,7 @@ fun SchoolViewModel.saveDailyStudentAttendance(
         writeEditLog = writeEditLog,
         changes = changes
     ).onSuccess {
+        didSaveDailyAttendanceInCurrentVisit = true
         upsertHistoricalStudentAttendanceSheet(sheet)
         scheduleChildSummarySyncForClass(
             schoolDocId = schoolDocId,

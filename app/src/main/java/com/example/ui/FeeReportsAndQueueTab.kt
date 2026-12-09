@@ -160,6 +160,35 @@ fun FeeReportsTab(
     val schoolCalendar = remember(uiState.schoolCalendars, schoolDocId, session) {
         uiState.calendarForSchool(schoolDocId, session)
     }
+    val adsUiState by viewModel.adsUiState.collectAsStateWithLifecycle()
+    val isFilteringDues = duesClassFilter != null ||
+        duesSectionFilter != null ||
+        duesMonthFilter != null ||
+        duesHeadFilter != null ||
+        duesWithLateFineOnly
+    val duesNativeDecision = remember(adsUiState, activeSubView, isFilteringDues) {
+        com.example.domain.NativeAdPlacementPolicy.evaluateEligibility(
+            listKey = "fee_reports_dues",
+            effectiveSubscription = adsUiState.effectiveSubscription,
+            rewardedState = adsUiState.rewardedState,
+            remoteConfig = adsUiState.remoteConfig,
+            unitIds = adsUiState.unitIds,
+            isOnline = adsUiState.isOnline,
+            canRequestAdsFromConsent = adsUiState.canRequestAdsFromConsent,
+            isSearchingOrFiltering = isFilteringDues || activeSubView != FeeReportSubView.DUES_LIST,
+            isSelectionMode = false,
+            firstInstallServerMs = adsUiState.firstInstallServerMs,
+            serverNowMs = adsUiState.serverNowMs,
+            debugBypassInstallGrace = adsUiState.unitIds.isDebugBuild && adsUiState.debugBypassInstallGrace
+        )
+    }
+    val duesNativeAds = rememberNativeAdPool(
+        listKey = "fee_reports_dues",
+        targetCount = if (duesNativeDecision.allowed) com.example.domain.NativeAdPlacementPolicy.MAX_ADS_PER_LIST else 0,
+        eligible = duesNativeDecision.allowed,
+        canRequestAds = adsUiState.canRequestAdsFromConsent,
+        unitIds = adsUiState.unitIds
+    )
 
     val exportDuesCsvLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/csv")
@@ -549,8 +578,34 @@ fun FeeReportsTab(
                         )
                     }
                 } else {
-                    items(duesRows.size, key = { idx -> duesRows[idx].studentDocId }) { idx ->
-                        val row = duesRows[idx]
+                    val interleavedDues = com.example.domain.NativeAdPlacementPolicy.interleave(
+                        items = duesRows,
+                        isEligible = duesNativeDecision.allowed && duesNativeAds.isNotEmpty(),
+                        isSearchingOrFiltering = isFilteringDues,
+                        isSelectionMode = false
+                    )
+                    items(
+                        count = interleavedDues.size,
+                        key = { idx ->
+                            when (val entry = interleavedDues[idx]) {
+                                is com.example.domain.NativeInterleavedRow.Content -> "due_${entry.item.studentDocId}"
+                                is com.example.domain.NativeInterleavedRow.NativeAdSlot -> "native_due_ad_${entry.slotIndex}"
+                            }
+                        }
+                    ) { idx ->
+                        when (val entry = interleavedDues[idx]) {
+                            is com.example.domain.NativeInterleavedRow.NativeAdSlot -> {
+                                val ad = duesNativeAds.getOrNull(entry.slotIndex)
+                                if (ad != null) {
+                                    NativeListAdCard(
+                                        nativeAd = ad,
+                                        isHindi = isHindi,
+                                        testTag = "fee_dues_native_ad_${entry.slotIndex}"
+                                    )
+                                }
+                            }
+                            is com.example.domain.NativeInterleavedRow.Content -> {
+                        val row = entry.item
                         val prevSessionDue = row.dueByHead[FeeHeadType.PREVIOUS_SESSION_DUE] ?: 0
                         val tuitionDue = row.dueByHead[FeeHeadType.TUITION] ?: 0
                         val transportDue = row.dueByHead[FeeHeadType.TRANSPORT] ?: 0
@@ -653,6 +708,8 @@ fun FeeReportsTab(
                                     leadingIcon = Icons.AutoMirrored.Filled.Send,
                                     modifier = Modifier.testTag("fee_report_dues_whatsapp_${row.student.admNo}")
                                 )
+                            }
+                        }
                             }
                         }
                     }

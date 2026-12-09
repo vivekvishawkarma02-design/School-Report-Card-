@@ -268,6 +268,31 @@ private fun AuthenticatedSessionHost(
         }
     }
 
+    LaunchedEffect(
+        sessionState.isOnline,
+        sessionAdsUiState.canRequestAdsFromConsent,
+        appLockState.isLocked
+    ) {
+        if (!appLockState.isLocked &&
+            sessionState.isOnline &&
+            sessionAdsUiState.canRequestAdsFromConsent
+        ) {
+            com.example.ads.AdTriggers.onColdStartAppOpenOpportunity(
+                activity = hostActivity,
+                context = appContext,
+                prefs = offlinePrefs,
+                remoteConfig = sessionAdsUiState.remoteConfig,
+                unitIds = sessionAdsUiState.unitIds,
+                isOnline = sessionState.isOnline,
+                canRequestAdsFromConsent = sessionAdsUiState.canRequestAdsFromConsent,
+                isAppLocked = appLockState.isLocked,
+                rewardedState = sessionAdsUiState.rewardedState,
+                serverNowMs = sessionAdsUiState.serverNowMs,
+                isParentFlow = false
+            )
+        }
+    }
+
     var subScreen by remember { mutableStateOf(OnboardingSubScreen.PICKER) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
     var isDeletingAccount by remember { mutableStateOf(false) }

@@ -587,8 +587,8 @@ class Ui2StatusBarGlassCardDatesPlanAndIdentityTest {
 
     @Test
     fun part4_adBannerSlot_reservesTopMarginAndExact60dpBannerHeight() {
-        assertTrue("Banner top margin must be >= 8.dp", ADAPTIVE_BANNER_TOP_MARGIN >= 8.dp)
-        assertEquals(74.dp, ADAPTIVE_BANNER_RESERVED_HEIGHT)
+        assertTrue("Banner top margin must be >= 12.dp", ADAPTIVE_BANNER_TOP_MARGIN >= 12.dp)
+        assertEquals(50.dp, ADAPTIVE_BANNER_RESERVED_HEIGHT)
         composeRule.setContent {
             SchoolAppTheme(darkTheme = true, reduceMotion = true) {
                 AdaptiveAdBannerSlot(
@@ -601,8 +601,11 @@ class Ui2StatusBarGlassCardDatesPlanAndIdentityTest {
             }
         }
         composeRule.waitForIdle()
-        val slotBounds = composeRule.onNodeWithTag("ui2_banner_slot").assertIsDisplayed().getUnclippedBoundsInRoot()
-        assertEquals(ADAPTIVE_BANNER_RESERVED_HEIGHT.value, slotBounds.height.value, 0.5f)
+        val slotNode = composeRule.onNodeWithTag("ui2_banner_slot").assertIsDisplayed()
+        val slotBounds = slotNode.getUnclippedBoundsInRoot()
+        val computedHeightDp = slotNode.fetchSemanticsNode().config[com.example.ui.AdBannerComputedHeightDpKey]
+        assertEquals(computedHeightDp, slotBounds.height.value, 0.5f)
+        assertTrue("Slot height must be >= default 50.dp", slotBounds.height >= ADAPTIVE_BANNER_RESERVED_HEIGHT)
         assertTrue("Slot top must include top clearance margin", slotBounds.top >= ADAPTIVE_BANNER_TOP_MARGIN)
     }
 

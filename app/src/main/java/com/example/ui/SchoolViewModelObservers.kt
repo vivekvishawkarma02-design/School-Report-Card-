@@ -146,6 +146,7 @@ internal fun SchoolViewModel.startObservers() {
                 _orgState.value = org
                 if (org != null) {
                     val domainSub = org.subscription.toDomain()
+                    offlinePrefs.setLastActiveOrgIdAnyUser(orgId)
                     offlinePrefs.setCachedOrgSubscription(orgId, domainSub)
                     if (domainSub.suppressesAllAds) {
                         com.example.ads.AdMobController.clearPreloadedAds()

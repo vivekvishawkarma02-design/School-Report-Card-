@@ -833,7 +833,18 @@ internal class OrgAuthAndMembershipRepository(
                         rewardedAdFreeEnabled = snap.getBoolean("rewardedAdFreeEnabled") ?: true,
                         requireServerVerifiedRewards = snap.getBoolean("requireServerVerifiedRewards") ?: false,
                         planTrialDays = (snap.getLong("planTrialDays")?.toInt() ?: SchoolPlanCatalog.DEFAULT_TRIAL_DAYS).coerceIn(0, 365),
-                        aseemInternalCap = (snap.getLong("aseemInternalCap")?.toInt() ?: SchoolPlanCatalog.DEFAULT_ASEEM_INTERNAL_CAP).coerceIn(1_001, 100_000)
+                        aseemInternalCap = (snap.getLong("aseemInternalCap")?.toInt() ?: SchoolPlanCatalog.DEFAULT_ASEEM_INTERNAL_CAP).coerceIn(1_001, 100_000),
+                        adsInterstitialEnabled = snap.getBoolean("ads_interstitial_enabled")
+                            ?: snap.getBoolean("pdfCloseInterstitialEnabled")
+                            ?: true,
+                        adsInterstitialMinGapSeconds = (snap.getLong("ads_interstitial_min_gap_seconds")?.toInt()
+                            ?: com.example.domain.InterstitialCapPolicy.DEFAULT_MIN_GAP_SECONDS).coerceIn(60, 3_600),
+                        adsInterstitialMaxPerDay = (snap.getLong("ads_interstitial_max_per_day")?.toInt()
+                            ?: com.example.domain.InterstitialCapPolicy.DEFAULT_MAX_PER_DAY).coerceIn(0, 10),
+                        adsAppOpenEnabled = snap.getBoolean("ads_app_open_enabled") ?: true,
+                        adsAppOpenMinGapMinutes = (snap.getLong("ads_app_open_min_gap_minutes")?.toInt()
+                            ?: com.example.domain.AppOpenCapPolicy.DEFAULT_MIN_GAP_MINUTES).coerceIn(60, 1_440),
+                        adsNativeEnabled = snap.getBoolean("ads_native_enabled") ?: true
                     )
                 }
             }

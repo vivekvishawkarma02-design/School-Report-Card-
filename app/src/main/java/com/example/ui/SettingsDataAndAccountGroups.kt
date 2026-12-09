@@ -694,7 +694,8 @@ internal fun SettingsDataBackupAccountGroupContent(
     SettingsAboutAndLegalCard(
         versionName = BuildConfig.VERSION_NAME,
         versionCode = BuildConfig.VERSION_CODE,
-        onOpenLegalDoc = onOpenLegalDoc
+        onOpenLegalDoc = onOpenLegalDoc,
+        isHindi = isHindi
     )
 
     // 8. Debug-only developer tools (Strictly excluded from production release builds)

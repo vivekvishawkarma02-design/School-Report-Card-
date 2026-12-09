@@ -326,7 +326,10 @@ class AdsDomainAndPolicyTest {
             AdScreenSurface.SECTION_STUDENTS,
             AdScreenSurface.SECTION_ACADEMICS,
             AdScreenSurface.SECTION_FINANCE,
-            AdScreenSurface.SECTION_MANAGE
+            AdScreenSurface.SECTION_MANAGE,
+            AdScreenSurface.STUDENT_LIST,
+            AdScreenSurface.PENDING_MARKS_LIST,
+            AdScreenSurface.RESULT_ANALYSIS_OVERVIEW
         )
         val allowedInterstitialSurfaces = setOf(
             AdScreenSurface.PDF_PREVIEW_CLOSED,

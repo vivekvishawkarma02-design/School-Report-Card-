@@ -635,12 +635,86 @@ fun StudentRegisterScreen(
             )
         } else {
             val studentListBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
+            val isSearchingOrFiltering = searchQuery.isNotBlank() ||
+                selectedClassFilter != null ||
+                selectedSectionFilter != null ||
+                transportFilter != null ||
+                siblingGroupFilter != null ||
+                incompleteUdiseOnly ||
+                documentsPendingOnly
+            val nativeEligibility = remember(adsUiState, isSearchingOrFiltering, idCardSelectionMode) {
+                com.example.domain.NativeAdPlacementPolicy.evaluateEligibility(
+                    listKey = "student_register",
+                    effectiveSubscription = adsUiState.effectiveSubscription,
+                    rewardedState = adsUiState.rewardedState,
+                    remoteConfig = adsUiState.remoteConfig,
+                    unitIds = adsUiState.unitIds,
+                    isOnline = adsUiState.isOnline,
+                    canRequestAdsFromConsent = adsUiState.canRequestAdsFromConsent,
+                    isSearchingOrFiltering = isSearchingOrFiltering,
+                    isSelectionMode = idCardSelectionMode,
+                    firstInstallServerMs = adsUiState.firstInstallServerMs,
+                    serverNowMs = adsUiState.serverNowMs,
+                    debugBypassInstallGrace = adsUiState.unitIds.isDebugBuild && adsUiState.debugBypassInstallGrace
+                )
+            }
+            val desiredNativeSlots = remember(filteredStudents.size, nativeEligibility.allowed, isSearchingOrFiltering, idCardSelectionMode) {
+                com.example.domain.NativeAdPlacementPolicy.computeAfterItemIndices(
+                    itemCount = filteredStudents.size,
+                    isEligible = nativeEligibility.allowed,
+                    isSearchingOrFiltering = isSearchingOrFiltering,
+                    isSelectionMode = idCardSelectionMode
+                ).size
+            }
+            val nativeAds = rememberNativeAdPool(
+                listKey = "student_register",
+                targetCount = desiredNativeSlots,
+                eligible = nativeEligibility.allowed && desiredNativeSlots > 0,
+                canRequestAds = adsUiState.canRequestAdsFromConsent,
+                unitIds = adsUiState.unitIds
+            )
+            val interleavedStudents = remember(
+                filteredStudents,
+                nativeEligibility.allowed,
+                nativeAds.size,
+                isSearchingOrFiltering,
+                idCardSelectionMode
+            ) {
+                com.example.domain.NativeAdPlacementPolicy.interleave(
+                    items = filteredStudents,
+                    isEligible = nativeEligibility.allowed && nativeAds.isNotEmpty(),
+                    isSearchingOrFiltering = isSearchingOrFiltering,
+                    isSelectionMode = idCardSelectionMode
+                )
+            }
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(bottom = studentListBottomPadding)
             ) {
-                itemsIndexed(filteredStudents, key = { _, it -> it.id }) { idx, student ->
+                itemsIndexed(
+                    items = interleavedStudents,
+                    key = { _, row ->
+                        when (row) {
+                            is com.example.domain.NativeInterleavedRow.Content -> "stu_${row.item.id}"
+                            is com.example.domain.NativeInterleavedRow.NativeAdSlot -> "native_stu_ad_${row.slotIndex}"
+                        }
+                    }
+                ) { _, row ->
+                    when (row) {
+                        is com.example.domain.NativeInterleavedRow.NativeAdSlot -> {
+                            val ad = nativeAds.getOrNull(row.slotIndex)
+                            if (ad != null) {
+                                NativeListAdCard(
+                                    nativeAd = ad,
+                                    isHindi = uiState.phase10HindiLabels,
+                                    testTag = "student_register_native_ad_${row.slotIndex}"
+                                )
+                            }
+                        }
+                        is com.example.domain.NativeInterleavedRow.Content -> {
+                    val idx = row.originalIndex
+                    val student = row.item
                     val siblings = remember(student.id, student.siblingGroupId, schoolStudents) {
                         StudentRegisterEngine.findSiblingsForStudent(student, schoolStudents)
                     }
@@ -728,6 +802,8 @@ fun StudentRegisterScreen(
                         isHindi = uiState.phase10HindiLabels,
                         modifier = Modifier.calmEnterOnce(index = idx)
                     )
+                        }
+                    }
                 }
             }
         }

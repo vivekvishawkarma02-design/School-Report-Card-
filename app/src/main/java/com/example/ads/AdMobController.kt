@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.util.Log
 import com.example.BuildConfig
+import com.example.domain.AdFormat
 import com.example.domain.AdUnitIdsConfig
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
@@ -13,6 +14,7 @@ import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.RequestConfiguration
+import com.google.android.gms.ads.appopen.AppOpenAd
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.gms.ads.rewarded.RewardedAd
@@ -27,6 +29,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.ceil
 
 /**
  * Pure factory for AdMob ad requests.
@@ -45,7 +48,9 @@ object AdMobRequestFactory {
         bannerId = BuildConfig.ADMOB_BANNER_ID,
         interstitialId = BuildConfig.ADMOB_INTERSTITIAL_ID,
         rewardedId = BuildConfig.ADMOB_REWARDED_ID,
-        isDebugBuild = BuildConfig.DEBUG
+        isDebugBuild = BuildConfig.DEBUG,
+        appOpenId = BuildConfig.ADMOB_APP_OPEN_ID,
+        nativeId = BuildConfig.ADMOB_NATIVE_ID
     )
 
     /**
@@ -94,6 +99,17 @@ object AdMobController {
 
     @Volatile
     private var preloadedRewarded: RewardedAd? = null
+
+    @Volatile
+    private var preloadedAppOpen: AppOpenAd? = null
+
+    @Volatile
+    private var preloadedAppOpenLoadedAtMs: Long = 0L
+
+    @Volatile
+    private var isAppOpenLoading: Boolean = false
+
+    private const val APP_OPEN_CACHE_MAX_AGE_MS: Long = 4L * 3_600_000L
 
     fun isPlayServicesAvailable(context: Context): Boolean = try {
         val status = GoogleApiAvailability.getInstance()
@@ -224,10 +240,12 @@ object AdMobController {
     }
 
     /**
-     * Computes an anchored adaptive banner AdSize for the given container width in dp.
+     * Computes an anchored adaptive banner AdSize for the given REAL available container width in dp.
+     * NEVER inflates width above the actual host width (inflating 280dp -> 300dp caused AdMob
+     * "Not enough space to show ad" rejections on compact screens).
      */
     fun adaptiveBannerSize(context: Context, widthDp: Int): AdSize {
-        val safeWidth = widthDp.coerceAtLeast(300)
+        val safeWidth = widthDp.coerceAtLeast(1)
         return try {
             AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, safeWidth)
         } catch (_: Throwable) {
@@ -236,7 +254,33 @@ object AdMobController {
     }
 
     /**
-     * Non-blocking preload for optional PDF-close interstitial.
+     * Computes the exact required container height in dp for [adSize] using `getHeightInPixels(context)`.
+     * Falls back to 50dp only if the SDK reports <= 0 (e.g. unit test stubs).
+     */
+    fun adaptiveBannerHeightDp(context: Context, adSize: AdSize): Int {
+        val density = try {
+            context.resources.displayMetrics.density.takeIf { it > 0f } ?: 1f
+        } catch (_: Throwable) {
+            1f
+        }
+        val heightPx = try {
+            adSize.getHeightInPixels(context)
+        } catch (_: Throwable) {
+            0
+        }
+        if (heightPx > 0) {
+            return ceil(heightPx / density).toInt().coerceAtLeast(1)
+        }
+        val fallbackDp = try {
+            adSize.height
+        } catch (_: Throwable) {
+            0
+        }
+        return if (fallbackDp > 0) fallbackDp else com.example.domain.AdBannerRetryPolicy.DEFAULT_BANNER_HEIGHT_DP
+    }
+
+    /**
+     * Non-blocking preload for natural-break interstitial (one ad at a time).
      */
     fun preloadInterstitialIfEligible(
         context: Context,
@@ -249,6 +293,7 @@ object AdMobController {
 
         initializeMobileAdsSdkOnce(context.applicationContext, unitIds)
         isInterstitialLoading = true
+        AdDiagnosticsStore.recordLoading(AdFormat.INTERSTITIAL, detail = "preload")
         try {
             InterstitialAd.load(
                 context.applicationContext,
@@ -258,19 +303,143 @@ object AdMobController {
                     override fun onAdLoaded(ad: InterstitialAd) {
                         isInterstitialLoading = false
                         preloadedInterstitial = ad
+                        AdDiagnosticsStore.recordLoaded(AdFormat.INTERSTITIAL, detail = "preloaded")
                     }
 
                     override fun onAdFailedToLoad(error: LoadAdError) {
                         isInterstitialLoading = false
                         preloadedInterstitial = null
-                        Log.d(TAG, "Interstitial failed to load (non-blocking): ${error.code}")
+                        AdDiagnosticsStore.recordFailed(
+                            format = AdFormat.INTERSTITIAL,
+                            errorCode = error.code,
+                            errorMessage = error.message,
+                            errorDomain = error.domain
+                        )
                     }
                 }
             )
         } catch (t: Throwable) {
             isInterstitialLoading = false
             preloadedInterstitial = null
-            Log.w(TAG, "Interstitial load skipped safely: ${t.message}")
+            AdDiagnosticsStore.recordFailed(
+                format = AdFormat.INTERSTITIAL,
+                errorCode = -1,
+                errorMessage = t.message.orEmpty()
+            )
+        }
+    }
+
+    fun isInterstitialReady(): Boolean = preloadedInterstitial != null
+
+    /**
+     * Non-blocking preload for conservative cold-start App-Open ad.
+     */
+    fun preloadAppOpenIfEligible(
+        context: Context,
+        eligible: Boolean,
+        unitIds: AdUnitIdsConfig = AdMobRequestFactory.currentBuildUnitIds()
+    ) {
+        if (!eligible || !unitIds.hasAppOpenUnit || !_canRequestAds.value) return
+        if (!isAdsRuntimeReady(context, unitIds)) return
+        if (isAppOpenAdReady() || isAppOpenLoading) return
+
+        initializeMobileAdsSdkOnce(context.applicationContext, unitIds)
+        isAppOpenLoading = true
+        AdDiagnosticsStore.recordLoading(AdFormat.APP_OPEN, detail = "preload")
+        try {
+            AppOpenAd.load(
+                context.applicationContext,
+                unitIds.appOpenId,
+                AdMobRequestFactory.buildZeroPiiAdRequest(),
+                object : AppOpenAd.AppOpenAdLoadCallback() {
+                    override fun onAdLoaded(ad: AppOpenAd) {
+                        isAppOpenLoading = false
+                        preloadedAppOpen = ad
+                        preloadedAppOpenLoadedAtMs = System.currentTimeMillis()
+                        AdDiagnosticsStore.recordLoaded(AdFormat.APP_OPEN, detail = "preloaded")
+                    }
+
+                    override fun onAdFailedToLoad(error: LoadAdError) {
+                        isAppOpenLoading = false
+                        preloadedAppOpen = null
+                        preloadedAppOpenLoadedAtMs = 0L
+                        AdDiagnosticsStore.recordFailed(
+                            format = AdFormat.APP_OPEN,
+                            errorCode = error.code,
+                            errorMessage = error.message,
+                            errorDomain = error.domain
+                        )
+                    }
+                }
+            )
+        } catch (t: Throwable) {
+            isAppOpenLoading = false
+            preloadedAppOpen = null
+            preloadedAppOpenLoadedAtMs = 0L
+            AdDiagnosticsStore.recordFailed(
+                format = AdFormat.APP_OPEN,
+                errorCode = -1,
+                errorMessage = t.message.orEmpty()
+            )
+        }
+    }
+
+    fun isAppOpenAdReady(nowMs: Long = System.currentTimeMillis()): Boolean {
+        val ad = preloadedAppOpen ?: return false
+        val age = nowMs - preloadedAppOpenLoadedAtMs
+        if (age < 0L || age >= APP_OPEN_CACHE_MAX_AGE_MS) {
+            preloadedAppOpen = null
+            preloadedAppOpenLoadedAtMs = 0L
+            return false
+        }
+        return ad != null
+    }
+
+    fun showPreloadedAppOpenIfReady(
+        activity: Activity?,
+        onShown: () -> Unit,
+        onDismissed: () -> Unit = {}
+    ): Boolean {
+        if (!isAppOpenAdReady()) return false
+        val ad = preloadedAppOpen ?: return false
+        if (activity == null || activity.isFinishing || activity.isDestroyed) return false
+        preloadedAppOpen = null
+        preloadedAppOpenLoadedAtMs = 0L
+        return try {
+            ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+                override fun onAdShowedFullScreenContent() {
+                    AdDiagnosticsStore.recordImpression(AdFormat.APP_OPEN)
+                    onShown()
+                }
+
+                override fun onAdImpression() {
+                    AdDiagnosticsStore.recordImpression(AdFormat.APP_OPEN, detail = "sdk_impression")
+                }
+
+                override fun onAdDismissedFullScreenContent() {
+                    onDismissed()
+                }
+
+                override fun onAdFailedToShowFullScreenContent(adError: AdError) {
+                    AdDiagnosticsStore.recordFailed(
+                        format = AdFormat.APP_OPEN,
+                        errorCode = adError.code,
+                        errorMessage = adError.message,
+                        errorDomain = adError.domain
+                    )
+                    onDismissed()
+                }
+            }
+            ad.show(activity)
+            true
+        } catch (t: Throwable) {
+            AdDiagnosticsStore.recordFailed(
+                format = AdFormat.APP_OPEN,
+                errorCode = -1,
+                errorMessage = t.message.orEmpty()
+            )
+            onDismissed()
+            false
         }
     }
 
@@ -288,17 +457,31 @@ object AdMobController {
         return try {
             ad.fullScreenContentCallback = object : FullScreenContentCallback() {
                 override fun onAdShowedFullScreenContent() {
+                    AdDiagnosticsStore.recordImpression(AdFormat.INTERSTITIAL)
                     onShown()
                 }
 
+                override fun onAdImpression() {
+                    AdDiagnosticsStore.recordImpression(AdFormat.INTERSTITIAL, detail = "sdk_impression")
+                }
+
                 override fun onAdFailedToShowFullScreenContent(adError: AdError) {
-                    Log.d(TAG, "Interstitial failed to show: ${adError.code}")
+                    AdDiagnosticsStore.recordFailed(
+                        format = AdFormat.INTERSTITIAL,
+                        errorCode = adError.code,
+                        errorMessage = adError.message,
+                        errorDomain = adError.domain
+                    )
                 }
             }
             ad.show(activity)
             true
         } catch (t: Throwable) {
-            Log.w(TAG, "Interstitial show failed safely: ${t.message}")
+            AdDiagnosticsStore.recordFailed(
+                format = AdFormat.INTERSTITIAL,
+                errorCode = -1,
+                errorMessage = t.message.orEmpty()
+            )
             false
         }
     }
@@ -408,6 +591,8 @@ object AdMobController {
     fun clearPreloadedAds() {
         preloadedInterstitial = null
         preloadedRewarded = null
+        preloadedAppOpen = null
+        preloadedAppOpenLoadedAtMs = 0L
     }
 }
 

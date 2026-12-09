@@ -259,6 +259,11 @@ class OfflinePrefsStore(context: Context) {
             .apply()
     }
 
+    fun hasCachedOrgSubscription(orgId: String): Boolean {
+        if (orgId.isBlank()) return false
+        return prefs.contains(keyOrgSubStatus(orgId)) || prefs.contains(keyOrgPlanDoc(orgId))
+    }
+
     fun hasAnyCachedAdFreeSubscription(orgIds: List<String>, serverNowMs: Long = 0L): Boolean =
         orgIds.any { id -> id.isNotBlank() && getCachedOrgSubscription(id).isEntitledAt(serverNowMs) }
 
@@ -411,6 +416,53 @@ class OfflinePrefsStore(context: Context) {
             .putString(KEY_INTERSTITIAL_DAILY_DATE, state.dailyDateKey)
             .putInt(KEY_INTERSTITIAL_DAILY_COUNT, state.dailyShownCount.coerceAtLeast(0))
             .apply()
+    }
+
+    fun loadInterstitialCapState(): com.example.domain.InterstitialCapState =
+        com.example.domain.InterstitialCapState(
+            lastShownMs = prefs.getLong(KEY_INTERSTITIAL_LOCAL_LAST_SHOWN_MS, 0L),
+            dailyLocalDate = prefs.getString(KEY_INTERSTITIAL_LOCAL_DATE, null).orEmpty(),
+            dailyShownCount = prefs.getInt(KEY_INTERSTITIAL_LOCAL_COUNT, 0).coerceAtLeast(0),
+            firstSessionOfDayStartMs = prefs.getLong(KEY_INTERSTITIAL_FIRST_SESSION_START_MS, 0L),
+            firstSessionLocalDate = prefs.getString(KEY_INTERSTITIAL_FIRST_SESSION_DATE, null).orEmpty()
+        )
+
+    fun saveInterstitialCapState(state: com.example.domain.InterstitialCapState) {
+        prefs.edit()
+            .putLong(KEY_INTERSTITIAL_LOCAL_LAST_SHOWN_MS, state.lastShownMs.coerceAtLeast(0L))
+            .putString(KEY_INTERSTITIAL_LOCAL_DATE, state.dailyLocalDate)
+            .putInt(KEY_INTERSTITIAL_LOCAL_COUNT, state.dailyShownCount.coerceAtLeast(0))
+            .putLong(KEY_INTERSTITIAL_FIRST_SESSION_START_MS, state.firstSessionOfDayStartMs.coerceAtLeast(0L))
+            .putString(KEY_INTERSTITIAL_FIRST_SESSION_DATE, state.firstSessionLocalDate)
+            .apply()
+    }
+
+    /**
+     * Records a cold app launch and returns Pair(newLaunchCount, previousVersionCodeBeforeThisLaunch).
+     * Used strictly for conservative returning-user App-Open ad gating (never first launch or post-update).
+     */
+    fun recordAppLaunchAndGetPreviousVersion(currentVersionCode: Int): Pair<Int, Int> {
+        val prevCount = prefs.getInt(KEY_APP_LAUNCH_COUNT, 0).coerceAtLeast(0)
+        val prevVersion = prefs.getInt(KEY_APP_LAST_SEEN_VERSION_CODE, 0).coerceAtLeast(0)
+        val nextCount = prevCount + 1
+        prefs.edit()
+            .putInt(KEY_APP_LAUNCH_COUNT, nextCount)
+            .putInt(KEY_APP_LAST_SEEN_VERSION_CODE, currentVersionCode.coerceAtLeast(1))
+            .apply()
+        return nextCount to prevVersion
+    }
+
+    fun getLastAppOpenShownMs(): Long = prefs.getLong(KEY_APP_OPEN_LAST_SHOWN_MS, 0L)
+
+    fun setLastAppOpenShownMs(shownAtMs: Long) {
+        prefs.edit().putLong(KEY_APP_OPEN_LAST_SHOWN_MS, shownAtMs.coerceAtLeast(0L)).apply()
+    }
+
+    fun getLastActiveOrgIdAnyUser(): String? = prefs.getString(KEY_LAST_ACTIVE_ORG_ID_GLOBAL, null)
+
+    fun setLastActiveOrgIdAnyUser(orgId: String) {
+        if (orgId.isBlank()) return
+        prefs.edit().putString(KEY_LAST_ACTIVE_ORG_ID_GLOBAL, orgId).apply()
     }
 
     fun getDebugSubscriptionSimulation(): com.example.domain.DebugSubscriptionSimulation =
@@ -797,6 +849,15 @@ class OfflinePrefsStore(context: Context) {
         private const val KEY_INTERSTITIAL_LAST_SHOWN_MS = "p16a_interstitial_last_shown_ms"
         private const val KEY_INTERSTITIAL_DAILY_DATE = "p16a_interstitial_daily_date"
         private const val KEY_INTERSTITIAL_DAILY_COUNT = "p16a_interstitial_daily_count"
+        private const val KEY_INTERSTITIAL_LOCAL_LAST_SHOWN_MS = "ads_interstitial_local_last_shown_ms"
+        private const val KEY_INTERSTITIAL_LOCAL_DATE = "ads_interstitial_local_date"
+        private const val KEY_INTERSTITIAL_LOCAL_COUNT = "ads_interstitial_local_count"
+        private const val KEY_INTERSTITIAL_FIRST_SESSION_START_MS = "ads_interstitial_first_session_start_ms"
+        private const val KEY_INTERSTITIAL_FIRST_SESSION_DATE = "ads_interstitial_first_session_date"
+        private const val KEY_APP_LAUNCH_COUNT = "ads_app_launch_count"
+        private const val KEY_APP_LAST_SEEN_VERSION_CODE = "ads_app_last_seen_version_code"
+        private const val KEY_APP_OPEN_LAST_SHOWN_MS = "ads_app_open_last_shown_ms"
+        private const val KEY_LAST_ACTIVE_ORG_ID_GLOBAL = "ads_last_active_org_id_global"
         private const val KEY_DEBUG_SUB_SIMULATION = "p16a_debug_sub_simulation"
         private const val KEY_DEBUG_BYPASS_INSTALL_GRACE = "p16a_debug_bypass_install_grace"
         private const val KEY_APP_LOCK_ENABLED = "q1b_app_lock_enabled"

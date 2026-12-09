@@ -229,6 +229,7 @@ fun SchoolViewModel.saveMark(
             clientEditedAtMs = nowMs
         )
         res.onSuccess {
+            didSaveMarksInCurrentVisit = true
             if (prev != validation.normalized) {
                 _lastUndo.value = MarkUndoSnapshot(
                     studentId = student.id,
@@ -410,6 +411,9 @@ fun SchoolViewModel.confirmMarksCsvImport() {
             }
         )
         res.onSuccess { count ->
+            if (count > 0) {
+                didSaveMarksInCurrentVisit = true
+            }
             val issueSuffix = if (preview.issues.isNotEmpty()) " (${preview.issues.size} warning(s) skipped)" else ""
             val accessSuffix = if (skippedForAccess > 0) " ($skippedForAccess outside your assigned scope skipped)" else ""
             emitMessage("Imported $count mark(s)$issueSuffix$accessSuffix")

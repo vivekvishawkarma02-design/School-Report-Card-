@@ -33,7 +33,9 @@ fun SchoolViewModel.setDebugBypassInstallGrace(bypass: Boolean) {
 
 fun SchoolViewModel.preloadPdfCloseInterstitialIfEligible() {
     val snap = adsUiState.value
-    val eligible = snap.pdfCloseInterstitialEligibility(pdfWasFinishedSuccessfully = true).allowed
+    val eligible = snap.pdfCloseInterstitialEligibility(pdfWasFinishedSuccessfully = true).allowed &&
+        snap.remoteConfig.adsInterstitialEnabled &&
+        snap.canRequestAdsFromConsent
     if (eligible) {
         com.example.ads.AdMobController.preloadInterstitialIfEligible(
             context = appContext,
@@ -43,28 +45,45 @@ fun SchoolViewModel.preloadPdfCloseInterstitialIfEligible() {
     }
 }
 
-fun SchoolViewModel.onFinishedPdfPreviewClosed(activity: android.app.Activity?, pdfWasFinishedSuccessfully: Boolean) {
+fun SchoolViewModel.preloadAppOpenIfEligible() {
     val snap = adsUiState.value
-    val eligibility = snap.pdfCloseInterstitialEligibility(pdfWasFinishedSuccessfully)
-    if (!eligibility.allowed) return
-    showCappedInterstitialOrPreload(activity)
+    val eligible = !snap.effectiveSubscription.suppressesAllAds &&
+        !snap.rewardedState.isAdFreeAt(snap.serverNowMs) &&
+        snap.remoteConfig.adsAppOpenEnabled &&
+        snap.isOnline &&
+        snap.canRequestAdsFromConsent &&
+        snap.unitIds.hasAppOpenUnit
+    if (eligible) {
+        com.example.ads.AdMobController.preloadAppOpenIfEligible(
+            context = appContext,
+            eligible = true,
+            unitIds = snap.unitIds
+        )
+    }
 }
 
-/**
- * Phase 16B: Optional interstitial ONLY when returning after finishing a list/view task
- * (never mid-task; capped at once per 8 minutes and max 8 per day per device).
- */
-fun SchoolViewModel.onTaskFinishedReturnFromList(activity: android.app.Activity?) {
+fun SchoolViewModel.onNaturalBreakInterstitial(
+    activity: android.app.Activity?,
+    reason: com.example.domain.AdNaturalBreakReason,
+    isParentFlow: Boolean = false,
+    isExitingApp: Boolean = false,
+    isTypingOrEditing: Boolean = false,
+    isPaymentOrReceiptInProgress: Boolean = false,
+    isDialogOrAppLockOpen: Boolean = false
+): Boolean {
     val snap = adsUiState.value
-    val eligibility = snap.taskFinishedReturnInterstitialEligibility()
-    if (!eligibility.allowed) return
-    showCappedInterstitialOrPreload(activity)
-}
-
-private fun SchoolViewModel.showCappedInterstitialOrPreload(activity: android.app.Activity?) {
-    val shown = com.example.ads.AdMobController.showPreloadedInterstitialIfReady(
+    return com.example.ads.AdTriggers.onNaturalBreak(
+        reason = reason,
         activity = activity,
-        onShown = {
+        context = appContext,
+        adsUiState = snap,
+        prefs = offlinePrefs,
+        isParentFlow = isParentFlow,
+        isExitingApp = isExitingApp,
+        isTypingOrEditing = isTypingOrEditing,
+        isPaymentOrReceiptInProgress = isPaymentOrReceiptInProgress,
+        isDialogOrAppLockOpen = isDialogOrAppLockOpen,
+        onShownRecordServerFreq = {
             val nowServer = com.example.domain.AdsPolicyEngine.serverNowMs(
                 System.currentTimeMillis(),
                 _serverClockOffsetMs.value
@@ -74,9 +93,49 @@ private fun SchoolViewModel.showCappedInterstitialOrPreload(activity: android.ap
             offlinePrefs.saveInterstitialFrequencyState(updatedFreq)
         }
     )
-    if (!shown) {
-        preloadPdfCloseInterstitialIfEligible()
-    }
+}
+
+fun SchoolViewModel.onFinishedPdfPreviewClosed(activity: android.app.Activity?, pdfWasFinishedSuccessfully: Boolean) {
+    if (!pdfWasFinishedSuccessfully) return
+    onNaturalBreakInterstitial(
+        activity = activity,
+        reason = com.example.domain.AdNaturalBreakReason.PDF_SHARED_OR_SAVED_RETURN
+    )
+}
+
+/**
+ * Natural-break interstitial ONLY when returning after finishing a long report / browse-only view.
+ */
+fun SchoolViewModel.onTaskFinishedReturnFromList(activity: android.app.Activity?) {
+    onNaturalBreakInterstitial(
+        activity = activity,
+        reason = com.example.domain.AdNaturalBreakReason.LONG_REPORT_BACK_OUT
+    )
+}
+
+fun SchoolViewModel.onMarksScreenLeft(activity: android.app.Activity?) {
+    if (!didSaveMarksInCurrentVisit) return
+    didSaveMarksInCurrentVisit = false
+    onNaturalBreakInterstitial(
+        activity = activity,
+        reason = com.example.domain.AdNaturalBreakReason.MARKS_SAVED_AND_LEFT
+    )
+}
+
+fun SchoolViewModel.onDailyAttendanceScreenLeft(activity: android.app.Activity?) {
+    if (!didSaveDailyAttendanceInCurrentVisit) return
+    didSaveDailyAttendanceInCurrentVisit = false
+    onNaturalBreakInterstitial(
+        activity = activity,
+        reason = com.example.domain.AdNaturalBreakReason.DAILY_ATTENDANCE_SAVED_AND_LEFT
+    )
+}
+
+fun SchoolViewModel.onResultAnalysisBack(activity: android.app.Activity?) {
+    onNaturalBreakInterstitial(
+        activity = activity,
+        reason = com.example.domain.AdNaturalBreakReason.LONG_REPORT_BACK_OUT
+    )
 }
 
 fun SchoolViewModel.watchRewardedAdForAdFreeTime(activity: android.app.Activity?) {

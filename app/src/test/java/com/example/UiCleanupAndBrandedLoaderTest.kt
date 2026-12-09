@@ -289,11 +289,21 @@ class UiCleanupAndBrandedLoaderTest {
             assertNotNull("Expected surface for $route", AdBannerAllowList.surfaceForRoute(route))
         }
 
-        val allNonHubRoutes = listOf(
+        val expectedBrowseListAllowed = setOf(
+            AppRoutes.ROUTE_STUDENT_REGISTER,
+            AppRoutes.ROUTE_PENDING_MARKS,
+            AppRoutes.ROUTE_RESULT_ANALYSIS
+        )
+        assertEquals(expectedAllowed + expectedBrowseListAllowed, AdBannerAllowList.ALLOWED_ROUTES)
+        expectedBrowseListAllowed.forEach { route ->
+            assertTrue("Expected browse-only route $route to allow banner", AdBannerAllowList.isRouteAllowed(route))
+            assertNotNull("Expected surface for $route", AdBannerAllowList.surfaceForRoute(route))
+        }
+
+        val allForbiddenInnerRoutes = listOf(
             AppRoutes.ROUTE_SCHOOLS,
             AppRoutes.ROUTE_SCHOOL_SUBSCRIPTION,
             AppRoutes.ROUTE_SETTINGS,
-            AppRoutes.ROUTE_STUDENT_REGISTER,
             AppRoutes.ROUTE_STUDENT_PROFILE,
             AppRoutes.ROUTE_TEACHERS,
             AppRoutes.ROUTE_TEACHER_PROFILE,
@@ -321,22 +331,23 @@ class UiCleanupAndBrandedLoaderTest {
             AppRoutes.ROUTE_MEMBERS,
             AppRoutes.ROUTE_BACKUP_EXPORT,
             AppRoutes.ROUTE_BULK_IMPORT,
-            AppRoutes.ROUTE_RESULT_ANALYSIS,
             AppRoutes.ROUTE_SETTINGS_SCHOOL_PROFILE,
             AppRoutes.ROUTE_SETTINGS_APPEARANCE,
             AppRoutes.ROUTE_SETTINGS_DATA_ACCOUNT,
             null,
             ""
         )
-        allNonHubRoutes.forEach { route ->
+        allForbiddenInnerRoutes.forEach { route ->
             assertFalse("Inner route '$route' MUST NOT allow banner ads", AdBannerAllowList.isRouteAllowed(route))
             assertNull("Inner route '$route' MUST map to null banner surface", AdBannerAllowList.surfaceForRoute(route))
         }
 
-        // AdScreenSurface inner enum entries must also disallow banners
+        // Approved browse-only surfaces allow banners; other inner surfaces stay disallowed
+        assertTrue(AdScreenSurface.STUDENT_LIST.allowsBanner)
+        assertTrue(AdScreenSurface.PENDING_MARKS_LIST.allowsBanner)
+        assertTrue(AdScreenSurface.RESULT_ANALYSIS_OVERVIEW.allowsBanner)
         assertFalse(AdScreenSurface.SCHOOL_CHOOSER.allowsBanner)
         assertFalse(AdScreenSurface.ORG_CHOOSER.allowsBanner)
-        assertFalse(AdScreenSurface.STUDENT_LIST.allowsBanner)
         assertFalse(AdScreenSurface.TEACHER_LIST.allowsBanner)
         assertFalse(AdScreenSurface.REPORT_LIST.allowsBanner)
         assertFalse(AdScreenSurface.TIMETABLE_VIEW.allowsBanner)

@@ -365,6 +365,7 @@ internal fun OrganisationWorkspace(
             )
             if (workspaceAdsUiState.canRequestAdsFromConsent) {
                 viewModel.preloadPdfCloseInterstitialIfEligible()
+                viewModel.preloadAppOpenIfEligible()
             }
         }
     }
@@ -564,23 +565,27 @@ internal fun OrganisationWorkspace(
                                         )
                                     }
 
+                                    LaunchedEffect(currentRoute) {
+                                        com.example.ads.AdTriggers.onRouteChanged(currentRoute)
+                                    }
+
                                     val bannerSurface = com.example.domain.AdBannerAllowList.surfaceForRoute(currentRoute)
                                     val bannerEligibility = bannerSurface?.let { workspaceAdsUiState.bannerEligibility(it) }
                                     val density = androidx.compose.ui.platform.LocalDensity.current
                                     val imeVisible = com.example.ui.designsystem.LocalImeVisibleOverride.current
                                         ?: (WindowInsets.ime.getBottom(density) > 0)
-                                    val hubBannerSlotVisible = bannerSurface != null &&
-                                        !isSubScreen &&
+                                    val bannerSlotAllowed = bannerSurface != null &&
                                         bannerEligibility != null &&
                                         isAdaptiveBannerSlotVisible(
                                             eligibility = bannerEligibility,
                                             bannerUnitId = workspaceAdsUiState.unitIds.bannerId,
                                             imeVisible = imeVisible
                                         )
+                                    var bannerOccupyingSpace by remember(currentRoute) { mutableStateOf(false) }
 
                                     CompositionLocalProvider(
                                         LocalStatusBarTopInsetConsumed provides showSchoolSwitcher,
-                                        com.example.ui.designsystem.LocalBottomOverlayConsumedByHost provides hubBannerSlotVisible
+                                        com.example.ui.designsystem.LocalBottomOverlayConsumedByHost provides (bannerSlotAllowed && bannerOccupyingSpace)
                                     ) {
                                         Box(
                                             modifier = Modifier
@@ -606,13 +611,20 @@ internal fun OrganisationWorkspace(
                                         }
                                     }
 
-                                    if (bannerSurface != null && !isSubScreen && bannerEligibility != null) {
+                                    if (bannerSurface != null && bannerEligibility != null) {
                                         AdaptiveAdBannerSlot(
                                             eligibility = bannerEligibility,
                                             canRequestAds = workspaceAdsUiState.canRequestAdsFromConsent,
                                             bannerUnitId = workspaceAdsUiState.unitIds.bannerId,
-                                            testTagPrefix = "hub_${currentRoute.orEmpty()}"
+                                            isOnline = uiState.isOnline,
+                                            routeLabel = currentRoute.orEmpty(),
+                                            testTagPrefix = "hub_${currentRoute.orEmpty()}",
+                                            onSlotVisibilityChanged = { visible ->
+                                                bannerOccupyingSpace = visible
+                                            }
                                         )
+                                    } else {
+                                        bannerOccupyingSpace = false
                                     }
                                 }
                             }
