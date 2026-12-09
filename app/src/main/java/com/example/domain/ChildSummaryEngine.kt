@@ -72,7 +72,15 @@ object ChildSummaryContract {
 
     val ALLOWED_ATTENDANCE_KEYS: Set<String> = setOf("monthIso", "present", "absent", "leave", "recentDays")
     val ALLOWED_ATTENDANCE_DAY_KEYS: Set<String> = setOf("date", "status")
-    val ALLOWED_FEES_KEYS: Set<String> = setOf("totalDue", "nextDueDate", "lastReceipts", "pendingMonths")
+    val ALLOWED_FEES_KEYS: Set<String> = setOf(
+        "totalDue",
+        "nextDueDate",
+        "lastReceipts",
+        "pendingMonths",
+        "lateFinePaise",
+        "nextInstallmentDueDate",
+        "nextInstallmentAmountPaise"
+    )
     val ALLOWED_RECEIPT_KEYS: Set<String> = setOf("receiptNo", "date", "amount", "mode")
     val ALLOWED_RESULT_KEYS: Set<String> = setOf("examName", "date", "totalObtained", "totalMax", "percent", "grade")
     val ALLOWED_NOTICE_KEYS: Set<String> = setOf("id", "title", "shortBody", "date")
@@ -129,14 +137,28 @@ data class ChildSummaryFeesBlock(
     val totalDue: Int = 0,
     val nextDueDate: String = "",
     val lastReceipts: List<ChildSummaryReceiptItem> = emptyList(),
-    val pendingMonths: List<String> = emptyList()
+    val pendingMonths: List<String> = emptyList(),
+    val lateFinePaise: Long = 0L,
+    val nextInstallmentDueDate: String = "",
+    val nextInstallmentAmountPaise: Long = 0L
 ) {
-    fun toMap(): Map<String, Any> = linkedMapOf(
+    fun toMap(): Map<String, Any> = linkedMapOf<String, Any>(
         "totalDue" to totalDue.coerceAtLeast(0),
         "nextDueDate" to nextDueDate.take(16),
         "lastReceipts" to lastReceipts.take(ChildSummaryContract.MAX_RECENT_RECEIPTS).map { it.toMap() },
         "pendingMonths" to pendingMonths.take(ChildSummaryContract.MAX_PENDING_MONTHS).map { it.take(24) }
-    )
+    ).apply {
+        if (lateFinePaise > 0L) {
+            put("lateFinePaise", lateFinePaise.coerceIn(0L, 1_000_000_000L))
+        }
+        val cleanInstDate = nextInstallmentDueDate.trim().take(20)
+        if (cleanInstDate.isNotEmpty()) {
+            put("nextInstallmentDueDate", cleanInstDate)
+        }
+        if (nextInstallmentAmountPaise > 0L) {
+            put("nextInstallmentAmountPaise", nextInstallmentAmountPaise.coerceIn(0L, 1_000_000_000L))
+        }
+    }
 }
 
 data class ChildSummaryResultItem(
@@ -232,7 +254,9 @@ data class ChildSummaryBuildInput(
     val examSchedules: List<ExamScheduleRecord> = emptyList(),
     val transportRoutes: List<TransportRouteRecord> = emptyList(),
     val certificates: List<SchoolCertificateRecord> = emptyList(),
-    val maxDocumentBytes: Int = ChildSummaryContract.MAX_DOCUMENT_BYTES
+    val maxDocumentBytes: Int = ChildSummaryContract.MAX_DOCUMENT_BYTES,
+    val feePolicy: FeePolicyConfig? = null,
+    val feeOverride: StudentFeeOverride? = null
 )
 
 data class BuiltChildSummary(
@@ -490,7 +514,13 @@ object ChildSummaryEngine {
         val feesBlock = buildFeesBlock(
             feeAccount = input.feeAccountSummary,
             feeStructure = input.feeStructure,
-            todayIso = input.todayIso
+            todayIso = input.todayIso,
+            student = input.student,
+            studentDocId = input.studentDocId,
+            session = input.session,
+            feePolicy = input.feePolicy,
+            feeOverride = input.feeOverride,
+            schoolCalendar = input.schoolCalendar
         )
 
         // For LEFT children, stop updating heavy blocks (attendance, results, notices, diary, nextEvent, transport).
@@ -745,7 +775,13 @@ object ChildSummaryEngine {
     private fun buildFeesBlock(
         feeAccount: StudentFeeAccountSummary?,
         feeStructure: FeeStructureConfig?,
-        todayIso: String
+        todayIso: String,
+        student: StudentEntity? = null,
+        studentDocId: String = "",
+        session: String = "",
+        feePolicy: FeePolicyConfig? = null,
+        feeOverride: StudentFeeOverride? = null,
+        schoolCalendar: SchoolCalendarConfig? = null
     ): ChildSummaryFeesBlock {
         if (feeAccount == null) return ChildSummaryFeesBlock()
         val recentReceipts = feeAccount.receipts
@@ -764,16 +800,61 @@ object ChildSummaryEngine {
             .map { ChildSummarySanitizer.sanitizeFreeText(it, 24) }
             .filter { it.isNotBlank() }
             .take(ChildSummaryContract.MAX_PENDING_MONTHS)
-        val nextDueDate = if (feeAccount.totalRemainingDue > 0) {
-            computeNextDueDateIso(todayIso, 10)
+        val lateFinePaise = FeePolicyEngine.computeAccountOverdueLateFinePaise(
+            policy = feePolicy,
+            student = student,
+            session = session,
+            account = feeAccount,
+            todayIso = todayIso,
+            schoolCalendar = schoolCalendar
+        )
+        val lateFineRupees = FeePolicyConfig.paiseToWholeRupees(
+            lateFinePaise,
+            feePolicy?.roundingMode ?: FeeRoundingMode.NEAREST
+        )
+        val totalDueWithFine = (feeAccount.totalRemainingDue + lateFineRupees).coerceAtLeast(0)
+
+        var nextInstallmentDue = ""
+        var nextInstallmentAmountPaise = 0L
+        if (feePolicy != null && feePolicy.installmentPolicy.enabled && student != null) {
+            val parts = FeePolicyEngine.computeInstallmentSchedule(
+                policy = feePolicy,
+                student = student,
+                studentDocId = studentDocId,
+                account = feeAccount,
+                asOfDateIso = todayIso,
+                override = feeOverride,
+                schoolCalendar = schoolCalendar
+            )
+            val nextPart = parts.firstOrNull {
+                it.status == InstallmentStatus.OVERDUE ||
+                    it.status == InstallmentStatus.PARTIAL ||
+                    it.status == InstallmentStatus.DUE
+            }
+            if (nextPart != null) {
+                nextInstallmentDue = nextPart.dueDateIso
+                nextInstallmentAmountPaise = (nextPart.remainingDuePaise + nextPart.lateFinePaise).coerceAtLeast(0L)
+            }
+        }
+
+        val defaultDueDay = if (feePolicy?.lateFinePolicy?.enabled == true) {
+            feePolicy.lateFinePolicy.defaultDueDayOfMonth.coerceIn(1, 28)
         } else {
-            ""
+            10
+        }
+        val nextDueDate = when {
+            nextInstallmentDue.isNotBlank() -> nextInstallmentDue
+            totalDueWithFine > 0 -> computeNextDueDateIso(todayIso, defaultDueDay)
+            else -> ""
         }
         return ChildSummaryFeesBlock(
-            totalDue = feeAccount.totalRemainingDue.coerceAtLeast(0),
+            totalDue = totalDueWithFine,
             nextDueDate = nextDueDate,
             lastReceipts = recentReceipts,
-            pendingMonths = pendingMonths
+            pendingMonths = pendingMonths,
+            lateFinePaise = lateFinePaise.coerceAtLeast(0L),
+            nextInstallmentDueDate = nextInstallmentDue,
+            nextInstallmentAmountPaise = nextInstallmentAmountPaise.coerceAtLeast(0L)
         )
     }
 

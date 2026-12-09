@@ -152,14 +152,17 @@ enum class SettingsGroupId(
                 state.canViewCashBook ||
                 state.canViewTransport ||
                 state.canViewSalary ||
-                state.canViewEnquiry
+                state.canViewEnquiry ||
+                state.canView(AppModule.SETTINGS) ||
+                state.isAdmin
         },
         canEdit = { state ->
             state.canEditFees ||
                 state.canEditCashBook ||
                 state.canEditTransport ||
                 state.canEditSalary ||
-                state.canEditEnquiry
+                state.canEditEnquiry ||
+                state.canEditFeePolicy
         },
         statusBadge = { state ->
             "${state.activeSchoolClassNames.size} classes"
@@ -242,6 +245,7 @@ enum class SettingsJumpAction {
     OPEN_SUBJECT_RULES,
     OPEN_MEMBERS,
     OPEN_FEE_STRUCTURE,
+    OPEN_FEE_POLICY_RULES,
     OPEN_FEE_TEMPLATES,
     OPEN_CASH_BOOK_SETTINGS,
     OPEN_TRANSPORT_SETTINGS,
@@ -554,6 +558,23 @@ object SettingsCatalog {
             action = SettingsJumpAction.OPEN_FEE_STRUCTURE,
             canAccess = { it.canViewFees },
             canEdit = { it.canEditFees }
+        ),
+        SettingsEntryMeta(
+            id = "fee_policy_rules_config",
+            group = SettingsGroupId.FEES_MONEY_TRANSPORT,
+            titleEn = "Fee Rules (Late Fine, Installments, Sibling, Scholarship & Admission)",
+            titleHi = "फ़ीस नियम (विलंब शुल्क, किस्तें, भाई-बहन छूट, छात्रवृत्ति व प्रवेश शुल्क)",
+            helperEn = "Configure optional school fee policy rules. Every rule defaults to OFF until enabled.",
+            helperHi = "स्कूल के वैकल्पिक फ़ीस नियम सेट करें। जब तक आप चालू न करें, सभी नियम बंद रहते हैं।",
+            keywordsEn = "FeePolicyConfig fee rules late fine installments sibling discount scholarship concession admission caution money",
+            keywordsHi = "फ़ीस नियम विलंब शुल्क किस्तें भाई बहन छूट छात्रवृत्ति प्रवेश शुल्क",
+            controllingModule = AppModule.FEES,
+            isScatteredConfigLink = false,
+            testTag = "settings_entry_fee_policy_rules",
+            icon = Icons.Default.Tune,
+            action = SettingsJumpAction.OPEN_FEE_POLICY_RULES,
+            canAccess = { it.canViewFees || it.canView(AppModule.SETTINGS) || it.isAdmin },
+            canEdit = { it.canEditFeePolicy }
         ),
         SettingsEntryMeta(
             id = "fee_whatsapp_templates",

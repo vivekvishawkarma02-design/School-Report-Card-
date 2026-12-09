@@ -636,32 +636,64 @@ internal fun CashBookTodayTab(
                     leadingIcon = AppIcons.CashBook,
                     isWarning = daySummary.closingBalance < 0,
                     keyValueTestTag = "cashbook_closing_balance_value",
-                    details = listOf(
-                        SummaryDetailMetric(
-                            label = p10Label(isHindi, "कुल आवक (In)", "Money In"),
-                            value = "₹${daySummary.totalMoneyIn}",
-                            accentColor = colors.positiveAmount,
-                            testTag = "cashbook_money_in_value"
-                        ),
-                        SummaryDetailMetric(
-                            label = p10Label(isHindi, "कुल खर्च (Out)", "Money Out"),
-                            value = "₹${daySummary.totalMoneyOut}",
-                            accentColor = colors.negativeAmount,
-                            testTag = "cashbook_money_out_value"
-                        ),
-                        SummaryDetailMetric(
-                            label = p10Label(isHindi, "फीस + अन्य", "Fees + Other"),
-                            value = p10Label(
-                                isHindi,
-                                "फीस ₹${daySummary.feeIncomeTotal} + अन्य ₹${daySummary.otherIncomeTotal}",
-                                "Fees ₹${daySummary.feeIncomeTotal} + Other ₹${daySummary.otherIncomeTotal}"
+                    details = buildList {
+                        add(
+                            SummaryDetailMetric(
+                                label = p10Label(isHindi, "कुल आवक (In)", "Money In"),
+                                value = "₹${daySummary.totalMoneyIn}",
+                                accentColor = colors.positiveAmount,
+                                testTag = "cashbook_money_in_value"
                             )
-                        ),
-                        SummaryDetailMetric(
-                            label = p10Label(isHindi, "खर्च एंट्री", "Expenses"),
-                            value = "${daySummary.activeExpenses.size} ${p10Label(isHindi, "एंट्री", "entries")}"
                         )
-                    )
+                        add(
+                            SummaryDetailMetric(
+                                label = p10Label(isHindi, "कुल खर्च (Out)", "Money Out"),
+                                value = "₹${daySummary.totalMoneyOut}",
+                                accentColor = colors.negativeAmount,
+                                testTag = "cashbook_money_out_value"
+                            )
+                        )
+                        add(
+                            SummaryDetailMetric(
+                                label = p10Label(isHindi, "फीस + अन्य", "Fees + Other"),
+                                value = p10Label(
+                                    isHindi,
+                                    "फीस ₹${daySummary.feeIncomeTotal} + अन्य ₹${daySummary.otherIncomeTotal}",
+                                    "Fees ₹${daySummary.feeIncomeTotal} + Other ₹${daySummary.otherIncomeTotal}"
+                                )
+                            )
+                        )
+                        if (daySummary.lateFineInFeeIncome > 0) {
+                            add(
+                                SummaryDetailMetric(
+                                    label = p10Label(isHindi, "विलंब शुल्क (फीस में)", "Late Fine (in Fees)"),
+                                    value = "₹${daySummary.lateFineInFeeIncome}"
+                                )
+                            )
+                        }
+                        if (daySummary.oneTimeInFeeIncome > 0) {
+                            add(
+                                SummaryDetailMetric(
+                                    label = p10Label(isHindi, "एकमुश्त शुल्क", "One-Time Fees"),
+                                    value = "₹${daySummary.oneTimeInFeeIncome}"
+                                )
+                            )
+                        }
+                        if (daySummary.refundableCautionLiability > 0) {
+                            add(
+                                SummaryDetailMetric(
+                                    label = p10Label(isHindi, "वापसी धरोहर दायित्व", "Caution Liability"),
+                                    value = "₹${daySummary.refundableCautionLiability}"
+                                )
+                            )
+                        }
+                        add(
+                            SummaryDetailMetric(
+                                label = p10Label(isHindi, "खर्च एंट्री", "Expenses"),
+                                value = "${daySummary.activeExpenses.size} ${p10Label(isHindi, "एंट्री", "entries")}"
+                            )
+                        )
+                    }
                 )
             }
 

@@ -168,6 +168,23 @@ fun LeavingDuesWarningDialog(
             }
         }
 
+        if (duesSummary.refundableCautionDueRs > 0) {
+            Spacer(modifier = Modifier.height(6.dp))
+            com.example.ui.designsystem.StatusMessageBox(
+                tone = com.example.ui.designsystem.StatusMessageTone.INFO,
+                icon = Icons.Default.AccountBalanceWallet,
+                title = if (isHindi) "वापसी देय (Refund due): ₹${duesSummary.refundableCautionDueRs}" else "Refund due: ₹${duesSummary.refundableCautionDueRs}",
+                message = if (isHindi) {
+                    "छात्र द्वारा जमा की गई वापसी योग्य जमानत (Caution money) — विद्यालय छोड़ने के समय अलग से लौटाएं।"
+                } else {
+                    "Refundable caution deposit paid by student — settle refund separately at leaving."
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("leaving_refundable_caution_banner")
+            )
+        }
+
         if (isOwner) {
             Spacer(modifier = Modifier.height(8.dp))
             if (!showOverrideForm) {
@@ -243,6 +260,7 @@ fun LeaveSchoolConfirmDialog(
     initialDateIso: String,
     initialReason: String,
     tcDuesWording: String = "",
+    refundableCautionDueRs: Int = 0,
     activePickupsCount: Int = 0,
     openGatePassesCount: Int = 0,
     isHindi: Boolean,
@@ -350,6 +368,21 @@ fun LeaveSchoolConfirmDialog(
                     )
                 }
             }
+        }
+
+        if (refundableCautionDueRs > 0) {
+            Spacer(modifier = Modifier.height(6.dp))
+            com.example.ui.designsystem.StatusMessageBox(
+                tone = com.example.ui.designsystem.StatusMessageTone.INFO,
+                icon = Icons.Default.AccountBalanceWallet,
+                title = if (isHindi) "वापसी देय (Refund due): ₹$refundableCautionDueRs" else "Refund due: ₹$refundableCautionDueRs",
+                message = if (isHindi) {
+                    "छात्र द्वारा जमा की गई वापसी योग्य जमानत (Caution money) — विद्यालय छोड़ते समय अलग से लौटाएं।"
+                } else {
+                    "Refundable caution deposit paid — settle refund separately at leaving."
+                },
+                modifier = Modifier.testTag("leave_school_refund_due_banner")
+            )
         }
 
         if (!issueTc) {

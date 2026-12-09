@@ -363,7 +363,7 @@ class SettingsReorganisationN2RobolectricTest {
             assertTrue("${group.id} card height (${bounds.height}) must be >= 48dp", bounds.height >= 48.dp)
         }
 
-        // Open Fees, Money & Transport group and verify all 6 scattered config links fit at 320dp @ 1.3x
+        // Open Fees, Money & Transport group and verify all 7 config links fit at 320dp @ 1.3x
         composeRule.onNodeWithTag(SettingsGroupId.FEES_MONEY_TRANSPORT.testTag)
             .performScrollTo()
             .performClick()
@@ -371,7 +371,7 @@ class SettingsReorganisationN2RobolectricTest {
 
         composeRule.onNodeWithTag("settings_group_detail_fees_money_transport").assertIsDisplayed()
         val feeEntries = SettingsCatalog.entriesForGroup(SettingsGroupId.FEES_MONEY_TRANSPORT, ownerState)
-        assertEquals(6, feeEntries.size)
+        assertEquals(7, feeEntries.size)
         feeEntries.forEach { entry ->
             val node = composeRule.onNodeWithTag(entry.testTag)
             node.performScrollTo()

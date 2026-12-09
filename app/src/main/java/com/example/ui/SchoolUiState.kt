@@ -47,6 +47,7 @@ import com.example.domain.ExamScheduleRecord
 import com.example.domain.ExamSeatingRecord
 import com.example.domain.FeeAuditLogRecord
 import com.example.domain.FeeMessageSentLog
+import com.example.domain.FeePolicyConfig
 import com.example.domain.FeeReceiptRecord
 import com.example.domain.FeeStructureConfig
 import com.example.domain.GatePassRecord
@@ -255,6 +256,7 @@ data class SchoolUiState(
     val studentDocIdByLongId: Map<Long, String> = emptyMap(),
     // Phase 9: Student Register & Fee Management
     val feeStructures: List<FeeStructureConfig> = emptyList(),
+    val feePolicies: List<FeePolicyConfig> = emptyList(),
     val studentFeeOverrides: List<StudentFeeOverride> = emptyList(),
     val feeReceipts: List<FeeReceiptRecord> = emptyList(),
     val feeMessageSentLogs: List<FeeMessageSentLog> = emptyList(),
@@ -636,7 +638,11 @@ data class SchoolUiState(
             transportVehicleDocs = transportVehicleDocuments,
             transportRoutes = transportRoutes,
             isFirstTimeGuideSkipped = isFirstTimeGuideSkipped,
-            aliasSet = aliasSetForSchool(activeSchDocId)
+            aliasSet = aliasSetForSchool(activeSchDocId),
+            feePolicy = feePolicyForSchool(activeSchDocId),
+            schoolCalendar = schoolCalendars.firstOrNull {
+                it.schoolId == activeSchDocId && it.session.equals(filter.session, ignoreCase = true)
+            }
         )
     }
 
@@ -767,7 +773,11 @@ data class SchoolUiState(
             classAssignments = classAssignments,
             classDiaryEntries = classDiaryEntries,
             ownTeacherScope = effectiveOwnTeacherScope,
-            aliasSet = aliasSet
+            aliasSet = aliasSet,
+            feePolicy = feePolicyForSchool(activeSchDocId),
+            schoolCalendar = schoolCalendars.firstOrNull {
+                it.schoolId == activeSchDocId && it.session.equals(filter.session, ignoreCase = true)
+            }
         )
     }
 

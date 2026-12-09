@@ -42,6 +42,7 @@ fun SchoolViewModel.buildChildSummarySnapshot(
         it.schoolId == schoolDocId && it.session.equals(session, ignoreCase = true)
     }
 
+    val studentFeeOverride = state.feeOverrideForStudent(studentDocId, schoolDocId, session)
     return ChildSummaryEngine.buildSummary(
         ChildSummaryBuildInput(
             orgId = orgId,
@@ -65,7 +66,9 @@ fun SchoolViewModel.buildChildSummarySnapshot(
             schoolCalendar = calendar,
             examSchedules = state.examSchedules,
             transportRoutes = state.transportRoutes,
-            certificates = state.schoolCertificates
+            certificates = state.schoolCertificates,
+            feePolicy = state.feePolicyForSchool(schoolDocId),
+            feeOverride = studentFeeOverride
         )
     )
 }

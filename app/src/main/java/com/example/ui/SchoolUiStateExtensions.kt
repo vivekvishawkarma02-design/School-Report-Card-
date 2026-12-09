@@ -17,7 +17,9 @@ import com.example.domain.EffectiveTermAttendance
 import com.example.domain.EnquirySettingsConfig
 import com.example.domain.ExamInvigilatorDutyRecord
 import com.example.domain.ExamType
+import com.example.domain.FeeAccessEvaluator
 import com.example.domain.FeeCollectionEngine
+import com.example.domain.FeePolicyConfig
 import com.example.domain.FeeReceiptRecord
 import com.example.domain.FeeStructureConfig
 import com.example.domain.LeaveStatus
@@ -264,6 +266,22 @@ fun SchoolUiState.feeStructureForSchool(
     val clsNames = classesForSchool(schLongId).map { it.name }
     return FeeStructureConfig.buildDefault(schoolDocId, session, clsNames)
 }
+
+fun SchoolUiState.feePolicyForSchool(schoolDocId: String = activeSchoolDocId): FeePolicyConfig =
+    feePolicies.firstOrNull { it.schoolId == schoolDocId || it.id == FeePolicyConfig.docId(schoolDocId) }
+        ?: FeePolicyConfig.defaultOff(schoolDocId)
+
+fun SchoolUiState.canEditFeePolicyForSchool(schoolDocId: String = activeSchoolDocId): Boolean {
+    if (activeOrg == null) return true
+    if (isOwner) return true
+    val docId = schoolDocId.ifBlank { activeSchoolDocId }
+    return FeeAccessEvaluator.canEditFees(accessProfile, docId) ||
+        (OrgAccessEvaluator.canEditModule(accessProfile, AppModule.SETTINGS) &&
+            OrgAccessEvaluator.canAccessSchool(accessProfile, docId))
+}
+
+val SchoolUiState.canEditFeePolicy: Boolean
+    get() = canEditFeePolicyForSchool(activeSchoolDocId)
 
 fun SchoolUiState.feeOverrideForStudent(
     studentDocId: String,

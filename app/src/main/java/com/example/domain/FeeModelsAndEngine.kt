@@ -676,6 +676,356 @@ object FeeCollectionEngine {
         )
     }
 
+    data class PolicyAwarePaymentDraftResult(
+        val draft: FeePaymentDraftComputation,
+        val calculation: FeePolicyCalculationResult? = null,
+        val policySnapshot: ReceiptPolicySnapshot? = null
+    )
+
+    fun computePolicyAwarePaymentDraft(
+        selectedGridCells: List<StudentFeeGridCell>,
+        selectedOptionalItems: List<SelectedOptionalSaleDraft>,
+        customCharges: List<CustomFeeChargeDraft>,
+        selectedOneTimeHeads: List<ComputedOneTimeFeeHeadStatus> = emptyList(),
+        policy: FeePolicyConfig? = null,
+        student: StudentEntity? = null,
+        studentDocId: String = "",
+        session: String = "",
+        asOfDateIso: String = LeaveSubDateUtils.todayIso(),
+        allSchoolStudentsWithDocIds: List<Pair<String, StudentEntity>> = emptyList(),
+        classOrder: List<String> = emptyList(),
+        override: StudentFeeOverride? = null,
+        receiptsForStudent: List<FeeReceiptRecord> = emptyList(),
+        schoolCalendar: SchoolCalendarConfig? = null,
+        accountForInstallments: StudentFeeAccountSummary? = null,
+        confirmHeuristicSiblingDiscount: Boolean = false,
+        applySiblingDiscountToggle: Boolean = true,
+        waiveLateFine: Boolean = false,
+        lateFineWaiveReason: String = "",
+        lateFineWaivedByUid: String = "",
+        lateFineWaivedByName: String = "",
+        concessionMode: ConcessionMode = ConcessionMode.NONE,
+        concessionScope: ConcessionScope = ConcessionScope.WHOLE_RECEIPT,
+        concessionTargetLineId: String = "",
+        concessionInputValue: Double = 0.0,
+        concessionRemark: String = "",
+        amountPaidInput: Int? = null,
+        maxConcessionPercentWithoutAdmin: Int = 20,
+        actorMember: MemberAccessProfile? = null,
+        hasExplicitAdminApproval: Boolean = false,
+        policyApprovedByOwner: Boolean = false,
+        aliasSet: NameAliasSet = NameAliasSet.EMPTY
+    ): PolicyAwarePaymentDraftResult {
+        val activeOneTimeSelected = selectedOneTimeHeads.filter {
+            it.isApplicableToStudent &&
+                it.state != OneTimeFeeCollectionState.ALREADY_PAID &&
+                it.state != OneTimeFeeCollectionState.NOT_APPLICABLE &&
+                it.remainingPaise >= 100L
+        }
+        val effectiveAsOf = FeePolicyEngine.resolveEffectiveAsOfDateIso(asOfDateIso, student)
+        val policyEffective = policy != null && !policy.isAllOff && FeePolicyEngine.isPolicyEffectiveOn(policy, effectiveAsOf)
+
+        if (!policyEffective && activeOneTimeSelected.isEmpty()) {
+            val legacyDraft = computePaymentDraft(
+                selectedGridCells = selectedGridCells,
+                selectedOptionalItems = selectedOptionalItems,
+                customCharges = customCharges,
+                concessionMode = concessionMode,
+                concessionScope = concessionScope,
+                concessionTargetLineId = concessionTargetLineId,
+                concessionInputValue = concessionInputValue,
+                concessionRemark = concessionRemark,
+                amountPaidInput = amountPaidInput,
+                maxConcessionPercentWithoutAdmin = maxConcessionPercentWithoutAdmin,
+                actorMember = actorMember,
+                hasExplicitAdminApproval = hasExplicitAdminApproval
+            )
+            return PolicyAwarePaymentDraftResult(
+                draft = legacyDraft,
+                calculation = null,
+                policySnapshot = null
+            )
+        }
+
+        val rawBaseLines = mutableListOf<FeeReceiptLineItem>()
+        for (cell in selectedGridCells) {
+            if (!cell.isTickable) continue
+            val lineId = "CELL_${cell.monthCode}_${cell.headType.key}"
+            rawBaseLines += FeeReceiptLineItem(
+                lineId = lineId,
+                lineType = FeeLineItemType.GRID_CELL,
+                monthCode = cell.monthCode,
+                headKey = cell.headType.key,
+                title = "${cell.headType.label} (${SessionMonthCode.shortLabelFor(cell.monthCode)})",
+                quantity = 1,
+                unitPrice = cell.remainingDue,
+                lineGrossAmount = cell.remainingDue
+            )
+        }
+        for (status in activeOneTimeSelected) {
+            val head = status.head
+            val amtRupees = FeePolicyConfig.paiseToWholeRupees(status.remainingPaise, policy?.roundingMode ?: FeeRoundingMode.NEAREST)
+            if (amtRupees <= 0) continue
+            rawBaseLines += FeeReceiptLineItem(
+                lineId = "ONETIME_${head.id}",
+                lineType = FeeLineItemType.ONE_TIME_ADMISSION,
+                monthCode = "ADM",
+                headKey = head.headKey(),
+                title = head.name,
+                quantity = 1,
+                unitPrice = amtRupees,
+                lineGrossAmount = amtRupees
+            )
+        }
+        for (opt in selectedOptionalItems) {
+            val qty = opt.quantity.coerceAtLeast(1)
+            val price = opt.unitPrice.coerceAtLeast(0)
+            val gross = qty * price
+            if (gross <= 0) continue
+            rawBaseLines += FeeReceiptLineItem(
+                lineId = "OPT_${opt.catalogueItem.id}_${opt.monthCode.uppercase(Locale.US)}",
+                lineType = FeeLineItemType.OPTIONAL_ITEM,
+                monthCode = opt.monthCode.uppercase(Locale.US),
+                headKey = "OPTIONAL_${opt.catalogueItem.id}",
+                title = "${opt.catalogueItem.name} (${SessionMonthCode.shortLabelFor(opt.monthCode)})",
+                quantity = qty,
+                unitPrice = price,
+                lineGrossAmount = gross,
+                catalogueItemId = opt.catalogueItem.id
+            )
+        }
+        for (cust in customCharges) {
+            val cleanName = cust.name.trim()
+            val amt = cust.amount.coerceAtLeast(0)
+            if (cleanName.isEmpty() || amt <= 0) continue
+            rawBaseLines += FeeReceiptLineItem(
+                lineId = "CUST_${cust.id}_${cust.monthCode.uppercase(Locale.US)}",
+                lineType = FeeLineItemType.CUSTOM_CHARGE,
+                monthCode = cust.monthCode.uppercase(Locale.US),
+                headKey = "CUSTOM_${StableDocId.sanitizeSegment(cleanName)}",
+                title = "$cleanName (${SessionMonthCode.shortLabelFor(cust.monthCode)})",
+                quantity = 1,
+                unitPrice = amt,
+                lineGrossAmount = amt,
+                saveToCatalogue = cust.addToCatalogue
+            )
+        }
+
+        val inputLines = rawBaseLines.map { item ->
+            FeePolicyInputLine(
+                lineId = item.lineId,
+                headKey = item.headKey,
+                title = item.title,
+                monthCode = item.monthCode,
+                baseAmountPaise = FeePolicyConfig.rupeesToPaise(item.lineGrossAmount),
+                isRefundableOneTime = item.lineType == FeeLineItemType.ONE_TIME_ADMISSION &&
+                    activeOneTimeSelected.any { it.head.headKey() == item.headKey && it.head.refundable }
+            )
+        }
+
+        val effectivePolicy = policy ?: FeePolicyConfig.allOff(studentDocId)
+        val rawBaseTotal = rawBaseLines.sumOf { it.lineGrossAmount }
+        val targetManualLine = if (concessionScope == ConcessionScope.SINGLE_LINE) {
+            rawBaseLines.firstOrNull { it.lineId == concessionTargetLineId } ?: rawBaseLines.firstOrNull()
+        } else null
+        val manualBase = if (concessionScope == ConcessionScope.SINGLE_LINE && targetManualLine != null) {
+            targetManualLine.lineGrossAmount
+        } else {
+            rawBaseTotal
+        }
+        val safeManualVal = concessionInputValue.coerceAtLeast(0.0)
+        val requestedManualConc = when (concessionMode) {
+            ConcessionMode.NONE -> 0
+            ConcessionMode.RUPEES -> safeManualVal.roundToInt().coerceIn(0, manualBase)
+            ConcessionMode.PERCENTAGE -> {
+                val pct = safeManualVal.coerceIn(0.0, 100.0)
+                floor((manualBase.toDouble() * pct / 100.0) + 0.5).toInt().coerceIn(0, manualBase)
+            }
+        }
+
+        val calc = FeePolicyEngine.evaluateFeeCalculation(
+            policy = effectivePolicy,
+            student = student,
+            studentDocId = studentDocId,
+            session = session.ifBlank { student?.session.orEmpty() },
+            asOfDateIso = effectiveAsOf,
+            inputLines = inputLines,
+            allSchoolStudentsWithDocIds = allSchoolStudentsWithDocIds,
+            classOrder = classOrder,
+            override = override,
+            receiptsForStudent = receiptsForStudent,
+            schoolCalendar = schoolCalendar,
+            confirmHeuristicSiblingDiscount = confirmHeuristicSiblingDiscount,
+            applySiblingDiscountToggle = applySiblingDiscountToggle,
+            waiveLateFine = waiveLateFine,
+            manualReceiptConcessionPaise = FeePolicyConfig.rupeesToPaise(requestedManualConc),
+            amountPaidEnteredPaise = amountPaidInput?.let { FeePolicyConfig.rupeesToPaise(it) },
+            accountForInstallments = accountForInstallments,
+            aliasSet = aliasSet
+        )
+
+        if (rawBaseLines.isEmpty() || rawBaseTotal <= 0) {
+            val emptyDraft = FeePaymentDraftComputation(
+                draftLines = emptyList(),
+                totalBeforeConcession = 0,
+                concessionAmount = 0,
+                effectiveConcessionPercent = 0.0,
+                requiresAdminApprovalForConcession = false,
+                netPayableAmount = 0,
+                amountPaid = 0,
+                balanceDueAfterPayment = 0,
+                allocatedLines = emptyList(),
+                validationError = "Tick at least one due fee cell, one-time fee, optional item, or custom charge."
+            )
+            return PolicyAwarePaymentDraftResult(
+                draft = emptyDraft,
+                calculation = calc,
+                policySnapshot = null
+            )
+        }
+
+        val autoEvalByLineId = calc.lineEvaluations.associateBy { it.lineId }
+        val linesAfterAuto = rawBaseLines.map { line ->
+            val ev = autoEvalByLineId[line.lineId]
+            val autoDisc = ((ev?.siblingDiscountRupees ?: 0) + (ev?.scholarshipConcessionRupees ?: 0))
+                .coerceIn(0, line.lineGrossAmount)
+            val netAfterAuto = (line.lineGrossAmount - autoDisc).coerceAtLeast(0)
+            line.copy(concessionAllocated = autoDisc, netPayableOnLine = netAfterAuto)
+        }
+
+        val manualConcBudget = calc.manualReceiptConcessionPaise.let { FeePolicyConfig.paiseToWholeRupees(it, calc.roundingMode) }
+        val linesWithAllConcessions = if (manualConcBudget <= 0) {
+            linesAfterAuto
+        } else if (concessionScope == ConcessionScope.SINGLE_LINE && targetManualLine != null) {
+            linesAfterAuto.map { line ->
+                if (line.lineId == targetManualLine.lineId) {
+                    val extra = manualConcBudget.coerceIn(0, line.netPayableOnLine)
+                    val totalC = line.concessionAllocated + extra
+                    line.copy(concessionAllocated = totalC, netPayableOnLine = (line.lineGrossAmount - totalC).coerceAtLeast(0))
+                } else line
+            }
+        } else {
+            val totalRemainingAfterAuto = linesAfterAuto.sumOf { it.netPayableOnLine }
+            var remainingManual = manualConcBudget.coerceIn(0, totalRemainingAfterAuto)
+            linesAfterAuto.mapIndexed { idx, line ->
+                val avail = line.netPayableOnLine
+                val extra = if (totalRemainingAfterAuto <= 0 || avail <= 0) {
+                    0
+                } else if (idx == linesAfterAuto.lastIndex) {
+                    remainingManual.coerceIn(0, avail)
+                } else {
+                    floor((manualConcBudget.toDouble() * avail.toDouble() / totalRemainingAfterAuto.toDouble()) + 0.5).toInt()
+                        .coerceIn(0, minOf(remainingManual, avail))
+                }
+                remainingManual -= extra
+                val totalC = line.concessionAllocated + extra
+                line.copy(concessionAllocated = totalC, netPayableOnLine = (line.lineGrossAmount - totalC).coerceAtLeast(0))
+            }
+        }
+
+        val lateFineRs = calc.lateFineChargedRupees
+        val finalDraftLines = if (lateFineRs > 0) {
+            val fineMonth = rawBaseLines.firstOrNull()?.monthCode?.ifBlank { "ADM" } ?: "APR"
+            linesWithAllConcessions + FeeReceiptLineItem(
+                lineId = "LATE_FINE_POLICY",
+                lineType = FeeLineItemType.LATE_FINE,
+                monthCode = fineMonth,
+                headKey = FeePolicyConfig.LATE_FINE_HEAD_KEY,
+                title = "Late Fine",
+                quantity = 1,
+                unitPrice = lateFineRs,
+                lineGrossAmount = lateFineRs,
+                concessionAllocated = 0,
+                netPayableOnLine = lateFineRs
+            )
+        } else {
+            linesWithAllConcessions
+        }
+
+        val totalBeforeConcession = finalDraftLines.sumOf { it.lineGrossAmount }
+        val totalConcessionAmount = finalDraftLines.sumOf { it.concessionAllocated }
+        val netPayable = (totalBeforeConcession - totalConcessionAmount).coerceAtLeast(0)
+        val resolvedAmountPaid = (amountPaidInput ?: netPayable).coerceIn(0, netPayable)
+        val balanceAfterPayment = (netPayable - resolvedAmountPaid).coerceAtLeast(0)
+
+        var remainingCashToAllocate = resolvedAmountPaid
+        val allocatedLines = finalDraftLines.map { line ->
+            val paidOnLine = minOf(remainingCashToAllocate, line.netPayableOnLine)
+            remainingCashToAllocate -= paidOnLine
+            val balOnLine = (line.netPayableOnLine - paidOnLine).coerceAtLeast(0)
+            line.copy(paidAllocated = paidOnLine, balanceDueAfterLine = balOnLine)
+        }
+
+        val effectiveConcessionPercent = if (totalBeforeConcession <= 0) 0.0
+        else (totalConcessionAmount.toDouble() * 100.0 / totalBeforeConcession.toDouble())
+        val manualOnlyPct = if (totalBeforeConcession <= 0) 0.0
+        else (manualConcBudget.toDouble() * 100.0 / totalBeforeConcession.toDouble())
+
+        val policyAutoCoversLimit = calc.combinedAutoDiscountPaise > 0L && policyApprovedByOwner && manualConcBudget == 0
+        val requiresAdminApproval = totalConcessionAmount > 0 &&
+            !policyAutoCoversLimit &&
+            effectiveConcessionPercent > maxConcessionPercentWithoutAdmin.toDouble() + 0.0001
+        val requiresManualAdminCheck = manualConcBudget > 0 &&
+            manualOnlyPct > maxConcessionPercentWithoutAdmin.toDouble() + 0.0001
+
+        val validationError = when {
+            requestedManualConc > 0 && concessionRemark.trim().isEmpty() ->
+                "Please enter a mandatory remark for the concession (for example: Sibling or Teacher's child)."
+            waiveLateFine && calc.lateFineWaivedPaise > 0L && lateFineWaiveReason.trim().length < 3 ->
+                "Please enter a late fine waiver reason (at least 3 characters)."
+            (requiresAdminApproval || requiresManualAdminCheck) && !FeeAccessEvaluator.isConcessionWithinMemberLimit(
+                member = actorMember,
+                effectiveConcessionPercent = effectiveConcessionPercent,
+                maxPercentWithoutAdmin = maxConcessionPercentWithoutAdmin,
+                hasExplicitAdminApproval = hasExplicitAdminApproval || policyAutoCoversLimit
+            ) ->
+                "Concession of ${String.format(Locale.US, "%.1f", effectiveConcessionPercent)}% exceeds the ${maxConcessionPercentWithoutAdmin}% limit and requires Owner approval."
+            netPayable > 0 && resolvedAmountPaid <= 0 ->
+                "Amount paid must be greater than Rs. 0."
+            amountPaidInput != null && amountPaidInput > netPayable ->
+                "Amount paid (Rs. $amountPaidInput) cannot exceed payable amount (Rs. $netPayable)."
+            else -> null
+        }
+
+        val snapshot = ReceiptPolicySnapshot(
+            policyVersion = calc.policyVersion,
+            policyEffectiveFromIso = calc.policyEffectiveFromIso,
+            basePaise = calc.baseTotalPaise,
+            siblingDiscountPaise = calc.siblingDiscountTotalPaise,
+            concessionPaise = calc.scholarshipConcessionTotalPaise,
+            concessionTypeId = calc.appliedConcessionType?.id.orEmpty(),
+            concessionTypeName = calc.appliedConcessionType?.name.orEmpty(),
+            lateFineComputedPaise = calc.lateFineComputedPaise,
+            lateFineChargedPaise = FeePolicyConfig.rupeesToPaise(lateFineRs),
+            lateFineWaivedPaise = calc.lateFineWaivedPaise,
+            lateFineWaiveReason = if (calc.lateFineWaivedPaise > 0L) lateFineWaiveReason.trim() else "",
+            lateFineWaivedByUid = if (calc.lateFineWaivedPaise > 0L) lateFineWaivedByUid.trim() else "",
+            lateFineWaivedByName = if (calc.lateFineWaivedPaise > 0L) lateFineWaivedByName.trim() else "",
+            oneTimeHeadIds = activeOneTimeSelected.map { it.head.id },
+            oneTimeTotalPaise = calc.oneTimeFeeTotalPaise,
+            refundableCautionPaise = calc.refundableCautionTotalPaise,
+            installmentPlanId = calc.installments.firstOrNull()?.planId ?: override?.installmentPlanId.orEmpty()
+        )
+
+        val draft = FeePaymentDraftComputation(
+            draftLines = finalDraftLines,
+            totalBeforeConcession = totalBeforeConcession,
+            concessionAmount = totalConcessionAmount,
+            effectiveConcessionPercent = effectiveConcessionPercent,
+            requiresAdminApprovalForConcession = requiresAdminApproval || requiresManualAdminCheck,
+            netPayableAmount = netPayable,
+            amountPaid = resolvedAmountPaid,
+            balanceDueAfterPayment = balanceAfterPayment,
+            allocatedLines = allocatedLines,
+            validationError = validationError
+        )
+        return PolicyAwarePaymentDraftResult(
+            draft = draft,
+            calculation = calc,
+            policySnapshot = snapshot.takeIf { it.hasAnyPolicyEffect || effectivePolicy.policyRevision > 1 }
+        )
+    }
+
     /**
      * Generates a running receipt number per school and session that is 100% collision-free
      * even when two or more phones collect fees offline simultaneously.

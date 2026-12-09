@@ -248,6 +248,11 @@ internal class WorkspaceNavState(
                     navigateSectionChild(AppRoutes.ROUTE_FEE_MANAGEMENT, uiState)
                 }
             }
+            SettingsJumpAction.OPEN_FEE_POLICY_RULES -> {
+                if (AppNavigationRegistry.canAccessRoute(AppRoutes.ROUTE_FEE_POLICY_RULES, uiState)) {
+                    navigateSectionChild(AppRoutes.ROUTE_FEE_POLICY_RULES, uiState)
+                }
+            }
             SettingsJumpAction.OPEN_FEE_TEMPLATES -> {
                 if (uiState.canViewFees) {
                     feeJumpInitialTab = 3

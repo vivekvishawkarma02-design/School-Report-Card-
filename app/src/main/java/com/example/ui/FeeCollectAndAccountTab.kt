@@ -37,9 +37,15 @@ import com.example.domain.CustomFeeChargeDraft
 import com.example.domain.FeeAccessEvaluator
 import com.example.domain.FeeCollectionEngine
 import com.example.domain.FeeMessageType
+import com.example.domain.FeePolicyConfig
+import com.example.domain.FeePolicyEngine
 import com.example.domain.FeeReceiptRecord
 import com.example.domain.LeaveSubDateUtils
+import com.example.domain.MemberStatus
+import com.example.domain.OneTimeFeeCollectionState
+import com.example.domain.OrgRole
 import com.example.domain.PaymentMode
+import com.example.domain.ReceiptPolicySnapshot
 import com.example.domain.SelectedOptionalSaleDraft
 import com.example.domain.StockEngine
 import com.example.domain.StudentLifecycle
@@ -108,7 +114,33 @@ fun FeeCollectAndAccountTab(
                 messageText = msg
             )
         },
-        onShareWhatsApp = { waController.share(it) }
+        onShareWhatsApp = { waController.share(it) },
+        onAssignStudentPolicy = { stu, concId, instPlanId ->
+            viewModel.saveStudentPolicyAssignments(
+                student = stu,
+                concessionTypeId = concId,
+                installmentPlanId = instPlanId
+            )
+        },
+        onIssueFeeReceiptWithPolicy = { st, draft, cMode, cScope, cLineId, cVal, cRem, cBy, cAdmUid, cAdmName, pMode, note, customList, snapshot, cb ->
+            viewModel.issueFeeReceipt(
+                student = st,
+                draft = draft,
+                concessionMode = cMode,
+                concessionScope = cScope,
+                concessionTargetLineId = cLineId,
+                concessionInputValue = cVal,
+                concessionRemark = cRem,
+                concessionGivenByName = cBy,
+                concessionApprovedByAdminUid = cAdmUid,
+                concessionApprovedByAdminName = cAdmName,
+                paymentMode = pMode,
+                note = note,
+                customChargesToCatalogue = customList,
+                policySnapshot = snapshot,
+                onResult = cb
+            )
+        }
     )
 }
 
@@ -152,7 +184,25 @@ internal fun FeeCollectAndAccountContent(
         contextKey: String,
         messageText: String
     ) -> Unit = { _, _, _, _, _, _, _, _, _, _ -> },
-    onShareWhatsApp: ((WhatsAppShareRequest) -> Unit)? = null
+    onShareWhatsApp: ((WhatsAppShareRequest) -> Unit)? = null,
+    onAssignStudentPolicy: (StudentEntity, String?, String?) -> Unit = { _, _, _ -> },
+    onIssueFeeReceiptWithPolicy: ((
+        student: StudentEntity,
+        draft: com.example.domain.FeePaymentDraftComputation,
+        concessionMode: ConcessionMode,
+        concessionScope: ConcessionScope,
+        concessionTargetLineId: String,
+        concessionInputValue: Double,
+        concessionRemark: String,
+        concessionGivenByName: String,
+        concessionApprovedByAdminUid: String,
+        concessionApprovedByAdminName: String,
+        paymentMode: PaymentMode,
+        note: String,
+        customChargesToCatalogue: List<CustomFeeChargeDraft>,
+        policySnapshot: ReceiptPolicySnapshot?,
+        onResult: (Boolean, String?, FeeReceiptRecord?) -> Unit
+    ) -> Unit)? = null
 ) {
     val spacing = AppTheme.spacing
 
@@ -264,10 +314,47 @@ internal fun FeeCollectAndAccountContent(
         currentStudent?.let { uiState.computeStudentFeeAccount(it) }
     }
 
+    val feePolicy = remember(uiState.feePolicies, schoolDocId) {
+        uiState.feePolicyForSchool(schoolDocId)
+    }
+    val todayIso = remember { LeaveSubDateUtils.todayIso() }
+    val policyEffective = remember(feePolicy, todayIso, currentStudent) {
+        !feePolicy.isAllOff && FeePolicyEngine.isPolicyEffectiveOn(
+            feePolicy,
+            FeePolicyEngine.resolveEffectiveAsOfDateIso(todayIso, currentStudent)
+        )
+    }
+    val schoolCalendar = remember(uiState.schoolCalendars, schoolDocId, session) {
+        uiState.calendarForSchool(schoolDocId, session)
+    }
+    val schoolStudentsWithDocIds = remember(schoolStudents, uiState.studentDocIdByLongId) {
+        schoolStudents.map { st -> uiState.studentDocIdFor(st.id) to st }
+    }
+    val currentStudentDocId = currentStudent?.let { uiState.studentDocIdFor(it.id) }.orEmpty()
+    val currentStudentOverride = remember(currentStudentDocId, uiState.studentFeeOverrides, schoolDocId, session) {
+        if (currentStudentDocId.isBlank()) null else uiState.feeOverrideForStudent(currentStudentDocId, schoolDocId, session)
+    }
+    val policyUpdatedByOwnerMember = remember(feePolicy.updatedByUid, uiState.orgMembers) {
+        uiState.orgMembers.firstOrNull { member ->
+            val mUid = member.uid.ifBlank { member.id }
+            mUid == feePolicy.updatedByUid &&
+                member.orgRole == OrgRole.OWNER &&
+                member.memberStatus == MemberStatus.ACTIVE
+        }
+    }
+    val policyApprovedByOwner = uiState.isOwner || policyUpdatedByOwnerMember != null
+
     // Selection states for Collect Fees
     val tickedCellKeys = remember(currentStudent?.id) { mutableStateListOf<String>() }
+    val selectedOneTimeHeadIds = remember(currentStudent?.id) { mutableStateListOf<String>() }
     val selectedOptionalItems = remember(currentStudent?.id) { mutableStateListOf<SelectedOptionalSaleDraft>() }
     val customCharges = remember(currentStudent?.id) { mutableStateListOf<CustomFeeChargeDraft>() }
+
+    var confirmHeuristicSibling by remember(currentStudent?.id) { mutableStateOf(false) }
+    var applyExplicitSibling by remember(currentStudent?.id) { mutableStateOf(true) }
+    var waiveLateFine by remember(currentStudent?.id) { mutableStateOf(false) }
+    var lateFineWaiveReason by remember(currentStudent?.id) { mutableStateOf("") }
+    var showLateFineWaiveDialog by remember(currentStudent?.id) { mutableStateOf(false) }
 
     var customChargeName by remember(currentStudent?.id) { mutableStateOf("") }
     var customChargeAmountText by remember(currentStudent?.id) { mutableStateOf("") }
@@ -297,11 +384,50 @@ internal fun FeeCollectAndAccountContent(
     var cancelingReceiptTarget by remember { mutableStateOf<FeeReceiptRecord?>(null) }
     var pendingWhatsAppSentPrompt by remember { mutableStateOf<Triple<String, FeeMessageType, String>?>(null) }
 
-    val draftResult = remember(
+    val oneTimeStatuses = remember(currentStudent, currentStudentDocId, feePolicy, uiState.feeReceipts, policyEffective) {
+        if (currentStudent == null || !policyEffective || !feePolicy.oneTimeAdmissionPolicy.enabled) emptyList()
+        else FeePolicyEngine.evaluateOneTimeFeeHeads(
+            policy = feePolicy,
+            student = currentStudent,
+            studentDocId = currentStudentDocId,
+            receiptsForStudent = account?.receipts ?: uiState.feeReceipts,
+            aliasSet = uiState.aliasSetForSchool(schoolDocId)
+        )
+    }
+    val selectedOneTimeStatuses = remember(oneTimeStatuses, selectedOneTimeHeadIds.toList()) {
+        oneTimeStatuses.filter { it.head.id in selectedOneTimeHeadIds }
+    }
+    val accountOverdueLateFineRupees = remember(account, feePolicy, currentStudent, schoolCalendar, todayIso, policyEffective) {
+        if (account == null || currentStudent == null || !policyEffective || !feePolicy.lateFinePolicy.enabled) 0
+        else FeePolicyConfig.paiseToWholeRupees(
+            FeePolicyEngine.computeAccountOverdueLateFinePaise(
+                policy = feePolicy,
+                student = currentStudent,
+                session = session,
+                account = account,
+                todayIso = todayIso,
+                schoolCalendar = schoolCalendar
+            ),
+            feePolicy.roundingMode
+        )
+    }
+
+    val policyDraftResult = remember(
         account,
+        feePolicy,
+        currentStudent,
+        currentStudentDocId,
+        currentStudentOverride,
+        schoolCalendar,
+        schoolStudentsWithDocIds,
         tickedCellKeys.toList(),
+        selectedOneTimeStatuses,
         selectedOptionalItems.toList(),
         customCharges.toList(),
+        confirmHeuristicSibling,
+        applyExplicitSibling,
+        waiveLateFine,
+        lateFineWaiveReason,
         concessionMode,
         concessionInputText,
         concessionTargetLineId,
@@ -311,7 +437,8 @@ internal fun FeeCollectAndAccountContent(
         structure.maxConcessionPercentWithoutAdminApproval,
         uiState.accessProfile,
         uiState.isAdmin,
-        adminApprovalConfirmed
+        adminApprovalConfirmed,
+        policyApprovedByOwner
     ) {
         if (account == null) null
         else {
@@ -322,10 +449,30 @@ internal fun FeeCollectAndAccountContent(
                 null
             }
             val scope = if (concessionTargetLineId.isBlank()) ConcessionScope.WHOLE_RECEIPT else ConcessionScope.SINGLE_LINE
-            FeeCollectionEngine.computePaymentDraft(
+            val waiveByUid = uiState.currentMember?.uid ?: currentUserId
+            val waiveByName = uiState.currentMember?.name?.ifBlank { uiState.currentMember.email }.orEmpty()
+            FeeCollectionEngine.computePolicyAwarePaymentDraft(
                 selectedGridCells = selectedCells,
                 selectedOptionalItems = selectedOptionalItems.toList(),
                 customCharges = customCharges.toList(),
+                selectedOneTimeHeads = selectedOneTimeStatuses,
+                policy = feePolicy,
+                student = currentStudent,
+                studentDocId = currentStudentDocId,
+                session = session,
+                asOfDateIso = todayIso,
+                allSchoolStudentsWithDocIds = schoolStudentsWithDocIds,
+                classOrder = uiState.activeSchoolClassNames,
+                override = currentStudentOverride,
+                receiptsForStudent = account.receipts,
+                schoolCalendar = schoolCalendar,
+                accountForInstallments = account,
+                confirmHeuristicSiblingDiscount = confirmHeuristicSibling,
+                applySiblingDiscountToggle = applyExplicitSibling,
+                waiveLateFine = waiveLateFine,
+                lateFineWaiveReason = lateFineWaiveReason,
+                lateFineWaivedByUid = waiveByUid,
+                lateFineWaivedByName = waiveByName,
                 concessionMode = concessionMode,
                 concessionScope = scope,
                 concessionTargetLineId = concessionTargetLineId,
@@ -334,10 +481,14 @@ internal fun FeeCollectAndAccountContent(
                 amountPaidInput = customAmt,
                 maxConcessionPercentWithoutAdmin = structure.maxConcessionPercentWithoutAdminApproval,
                 actorMember = uiState.accessProfile,
-                hasExplicitAdminApproval = uiState.isAdmin && adminApprovalConfirmed
+                hasExplicitAdminApproval = uiState.isAdmin && adminApprovalConfirmed,
+                policyApprovedByOwner = policyApprovedByOwner,
+                aliasSet = uiState.aliasSetForSchool(schoolDocId)
             )
         }
     }
+    val draftResult = policyDraftResult?.draft
+    val policyCalc = policyDraftResult?.calculation
 
     val concAmt = draftResult?.concessionAmount ?: 0
     val netPayable = draftResult?.netPayableAmount ?: 0
@@ -378,7 +529,8 @@ internal fun FeeCollectAndAccountContent(
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .testTag("fee_collect_list"),
             contentPadding = PaddingValues(
                 start = spacing.md,
                 top = spacing.md,
@@ -507,8 +659,93 @@ internal fun FeeCollectAndAccountContent(
                         tcIndex = tcIndex,
                         isHindi = uiState.phase10HindiLabels,
                         isStudentReadOnlyLeft = !isCurrentStudentActive,
+                        overdueLateFineRupees = accountOverdueLateFineRupees,
                         onShareWhatsApp = onShareWhatsApp
                     )
+                }
+
+                // 2B. Policy-driven cards (rendered ONLY when school has configured active policies)
+                if (policyEffective && !feePolicy.isAllOff) {
+                    if (feePolicy.installmentPolicy.enabled && policyCalc?.installments?.isNotEmpty() == true) {
+                        item {
+                            val ovInstId = currentStudentOverride?.installmentPlanId.orEmpty()
+                            val activeInstId = ovInstId.ifBlank { policyCalc.installments.firstOrNull()?.planId.orEmpty() }
+                            InstallmentPlanQuickCard(
+                                policy = feePolicy,
+                                installments = policyCalc.installments,
+                                assignedPlanId = activeInstId,
+                                hasStudentOverride = ovInstId.isNotBlank(),
+                                canEditFees = canCollectForCurrentStudent,
+                                isHindi = uiState.phase10HindiLabels,
+                                onApplyInstallmentMonths = { part ->
+                                    val matchingCells = if (part.coveredMonths.isNotEmpty()) {
+                                        account.allCells.filter { c ->
+                                            c.isTickable && part.coveredMonths.any { m -> m.equals(c.monthCode, ignoreCase = true) }
+                                        }
+                                    } else {
+                                        val targetRs = FeePolicyConfig.paiseToWholeRupees(part.remainingDuePaise, feePolicy.roundingMode)
+                                        var running = 0
+                                        account.allCells.filter { it.isTickable }.takeWhile { c ->
+                                            val keep = running < targetRs
+                                            if (keep) running += c.remainingDue
+                                            keep
+                                        }
+                                    }
+                                    matchingCells.forEach { c ->
+                                        if (c.cellKey !in tickedCellKeys) tickedCellKeys.add(c.cellKey)
+                                    }
+                                },
+                                onAssignStudentInstallmentPlan = { planId ->
+                                    onAssignStudentPolicy(currentStudent, null, planId)
+                                }
+                            )
+                        }
+                    }
+
+                    if (feePolicy.oneTimeAdmissionPolicy.enabled && canCollectForCurrentStudent) {
+                        item {
+                            OneTimeFeeHeadsSelectorCard(
+                                policy = feePolicy,
+                                statuses = oneTimeStatuses,
+                                selectedHeadIds = selectedOneTimeHeadIds,
+                                isHindi = uiState.phase10HindiLabels,
+                                onToggleHead = { st ->
+                                    if (st.state != OneTimeFeeCollectionState.ALREADY_PAID) {
+                                        if (st.head.id in selectedOneTimeHeadIds) selectedOneTimeHeadIds.remove(st.head.id)
+                                        else selectedOneTimeHeadIds.add(st.head.id)
+                                    }
+                                }
+                            )
+                        }
+                    }
+
+                    if (feePolicy.siblingDiscountPolicy.enabled && policyCalc?.siblingSuggestion != null && canCollectForCurrentStudent) {
+                        item {
+                            SiblingDiscountSuggestionCard(
+                                policy = feePolicy,
+                                suggestion = policyCalc.siblingSuggestion,
+                                applyExplicitSibling = applyExplicitSibling,
+                                confirmHeuristicSibling = confirmHeuristicSibling,
+                                isHindi = uiState.phase10HindiLabels,
+                                onApplyExplicitChange = { applyExplicitSibling = it },
+                                onConfirmHeuristicChange = { confirmHeuristicSibling = it }
+                            )
+                        }
+                    }
+
+                    if (feePolicy.concessionPolicy.enabled && canCollectForCurrentStudent) {
+                        item {
+                            StudentConcessionPolicyCard(
+                                policy = feePolicy,
+                                assignedConcession = policyCalc?.appliedConcessionType,
+                                canEditFees = canCollectForCurrentStudent,
+                                isHindi = uiState.phase10HindiLabels,
+                                onSelectConcessionType = { typeId ->
+                                    onAssignStudentPolicy(currentStudent, typeId, null)
+                                }
+                            )
+                        }
+                    }
                 }
 
                 // 3. Monthly Fee Grid
@@ -547,6 +784,28 @@ internal fun FeeCollectAndAccountContent(
                     }
                 }
 
+                if (policyEffective && feePolicy.lateFinePolicy.enabled && canCollectForCurrentStudent &&
+                    ((policyCalc?.lateFineComputedRupees ?: 0) > 0 || waiveLateFine)
+                ) {
+                    item {
+                        val canWaive = (feePolicy.lateFinePolicy.waivableByOwnerOrAdmin && uiState.isAdmin) ||
+                            feePolicy.lateFinePolicy.allowFeeEditorWaive
+                        LateFineSummaryAndWaiveCard(
+                            policy = feePolicy,
+                            lateFineComputedRupees = policyCalc?.lateFineComputedRupees ?: 0,
+                            lateFineWaived = waiveLateFine,
+                            waiveReason = lateFineWaiveReason,
+                            canUserWaive = canWaive,
+                            isHindi = uiState.phase10HindiLabels,
+                            onRequestWaiveDialog = { showLateFineWaiveDialog = true },
+                            onClearWaive = {
+                                waiveLateFine = false
+                                lateFineWaiveReason = ""
+                            }
+                        )
+                    }
+                }
+
                 // 5. Concession & Payment Checkout Card
                 if (canCollectForCurrentStudent) {
                     item {
@@ -555,7 +814,10 @@ internal fun FeeCollectAndAccountContent(
                             draftResult = draftResult,
                             isAdmin = uiState.isAdmin,
                             currentMemberName = uiState.currentMember?.name,
-                            hasSelection = tickedCellKeys.isNotEmpty() || selectedOptionalItems.isNotEmpty() || customCharges.isNotEmpty(),
+                            hasSelection = tickedCellKeys.isNotEmpty() ||
+                                selectedOneTimeStatuses.isNotEmpty() ||
+                                selectedOptionalItems.isNotEmpty() ||
+                                customCharges.isNotEmpty(),
                             belowZeroWarnings = belowZeroWarnings,
                             allowBelowZeroStockOverride = allowBelowZeroStockOverride,
                             onAllowBelowZeroStockOverrideChange = { allowBelowZeroStockOverride = it },
@@ -578,7 +840,9 @@ internal fun FeeCollectAndAccountContent(
                             paymentModeRef = paymentModeRef,
                             onPaymentModeRefChange = { paymentModeRef = it },
                             receiptNote = receiptNote,
-                            onReceiptNoteChange = { receiptNote = it }
+                            onReceiptNoteChange = { receiptNote = it },
+                            policyCalculation = policyCalc,
+                            isHindi = uiState.phase10HindiLabels
                         )
                     }
                 }
@@ -624,9 +888,41 @@ internal fun FeeCollectAndAccountContent(
                     enabled = isDraftValid && stockGatePassed && approvalOk,
                     onClick = {
                         val draft = draftResult ?: return@GlassButton
-                        val adminUid = if (draft.requiresAdminApprovalForConcession && uiState.isAdmin && adminApprovalConfirmed) {
-                            uiState.currentMember?.uid ?: currentUserId
-                        } else ""
+                        val effectiveConcessionMode = if (concessionMode == ConcessionMode.NONE && draft.concessionAmount > 0) {
+                            ConcessionMode.RUPEES
+                        } else {
+                            concessionMode
+                        }
+                        val effectiveConcessionInput = if (concessionMode == ConcessionMode.NONE && draft.concessionAmount > 0) {
+                            draft.concessionAmount.toDouble()
+                        } else {
+                            concessionInputText.toDoubleOrNull() ?: 0.0
+                        }
+                        val effectiveRemark = if (draft.concessionAmount > 0 && concessionRemark.trim().isEmpty()) {
+                            listOfNotNull(
+                                if ((policyCalc?.siblingDiscountTotalRupees ?: 0) > 0) "Sibling discount" else null,
+                                policyCalc?.appliedConcessionType?.name?.takeIf {
+                                    it.isNotBlank() && (policyCalc.scholarshipConcessionTotalRupees > 0)
+                                }
+                            ).joinToString(" + ").ifBlank { "School fee policy discount" }
+                        } else {
+                            concessionRemark
+                        }
+                        val adminUid = when {
+                            draft.requiresAdminApprovalForConcession && uiState.isAdmin && adminApprovalConfirmed ->
+                                uiState.currentMember?.uid ?: currentUserId
+                            draft.concessionAmount > 0 && (policyCalc?.combinedAutoDiscountPaise ?: 0L) > 0L && policyApprovedByOwner ->
+                                policyUpdatedByOwnerMember?.let { it.uid.ifBlank { it.id } }
+                                    ?: if (uiState.isOwner) (uiState.currentMember?.uid ?: currentUserId) else ""
+                            else -> ""
+                        }
+                        val effectiveAdminName = if (adminUid.isNotBlank()) {
+                            concessionApprovedByAdminName.ifBlank {
+                                policyUpdatedByOwnerMember?.name.orEmpty().ifBlank { "Owner" }
+                            }
+                        } else {
+                            concessionApprovedByAdminName
+                        }
                         val combinedNote = listOfNotNull(
                             paymentModeRef.trim().takeIf { it.isNotBlank() }?.let { "Ref: $it" },
                             receiptNote.trim().takeIf { it.isNotBlank() }
@@ -636,25 +932,14 @@ internal fun FeeCollectAndAccountContent(
                         } else {
                             ConcessionScope.SINGLE_LINE
                         }
-                        onIssueFeeReceipt(
-                            currentStudent,
-                            draft,
-                            concessionMode,
-                            concScope,
-                            concessionTargetLineId,
-                            concessionInputText.toDoubleOrNull() ?: 0.0,
-                            concessionRemark,
-                            concessionGivenByName,
-                            adminUid,
-                            concessionApprovedByAdminName,
-                            paymentMode,
-                            combinedNote,
-                            customCharges.toList()
-                        ) { ok, err, issuedReceipt ->
+                        val handleCallback: (Boolean, String?, FeeReceiptRecord?) -> Unit = { ok, err, issuedReceipt ->
                             if (ok && issuedReceipt != null) {
                                 tickedCellKeys.clear()
+                                selectedOneTimeHeadIds.clear()
                                 selectedOptionalItems.clear()
                                 customCharges.clear()
+                                waiveLateFine = false
+                                lateFineWaiveReason = ""
                                 concessionMode = ConcessionMode.NONE
                                 concessionInputText = ""
                                 concessionRemark = ""
@@ -667,6 +952,43 @@ internal fun FeeCollectAndAccountContent(
                                 onEmitMessage(err)
                             }
                         }
+                        val policyAction = onIssueFeeReceiptWithPolicy
+                        if (policyAction != null) {
+                            policyAction(
+                                currentStudent,
+                                draft,
+                                effectiveConcessionMode,
+                                concScope,
+                                concessionTargetLineId,
+                                effectiveConcessionInput,
+                                effectiveRemark,
+                                concessionGivenByName,
+                                adminUid,
+                                effectiveAdminName,
+                                paymentMode,
+                                combinedNote,
+                                customCharges.toList(),
+                                policyDraftResult?.policySnapshot,
+                                handleCallback
+                            )
+                        } else {
+                            onIssueFeeReceipt(
+                                currentStudent,
+                                draft,
+                                effectiveConcessionMode,
+                                concScope,
+                                concessionTargetLineId,
+                                effectiveConcessionInput,
+                                effectiveRemark,
+                                concessionGivenByName,
+                                adminUid,
+                                effectiveAdminName,
+                                paymentMode,
+                                combinedNote,
+                                customCharges.toList(),
+                                handleCallback
+                            )
+                        }
                     },
                     variant = GlassButtonVariant.Primary,
                     modifier = Modifier
@@ -676,6 +998,20 @@ internal fun FeeCollectAndAccountContent(
                 )
             }
         }
+    }
+
+    if (showLateFineWaiveDialog) {
+        LateFineWaiveReasonDialog(
+            fineRupees = policyCalc?.lateFineComputedRupees ?: 0,
+            initialReason = lateFineWaiveReason,
+            isHindi = uiState.phase10HindiLabels,
+            onConfirmWaive = { reason ->
+                waiveLateFine = true
+                lateFineWaiveReason = reason
+                showLateFineWaiveDialog = false
+            },
+            onDismiss = { showLateFineWaiveDialog = false }
+        )
     }
 
     // Cancel Receipt Mandatory Reason Dialog

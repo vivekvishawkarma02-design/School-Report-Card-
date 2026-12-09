@@ -39,6 +39,9 @@ object FeeReportsAndQueueEngine {
         val byMode = PaymentMode.entries.associateWith { mode ->
             active.filter { it.paymentMode == mode }.sumOf { it.amountPaid }
         }
+        val lateFineCollected = sumReceiptLateFineRupees(active)
+        val oneTimeCollected = sumReceiptOneTimeRupees(active)
+        val refundableCautionCollected = sumReceiptRefundableCautionRupees(active)
 
         return DayCollectionRegisterSummary(
             startDateIso = startDateIso,
@@ -48,7 +51,10 @@ object FeeReportsAndQueueEngine {
             totalByMode = byMode,
             totalGrossBeforeConcession = active.sumOf { it.totalBeforeConcession },
             totalConcessionGiven = active.sumOf { it.concessionAmount },
-            totalNetCollected = active.sumOf { it.amountPaid }
+            totalNetCollected = active.sumOf { it.amountPaid },
+            totalLateFineCollected = lateFineCollected,
+            totalOneTimeCollected = oneTimeCollected,
+            totalRefundableCautionCollected = refundableCautionCollected
         )
     }
 
@@ -66,9 +72,15 @@ object FeeReportsAndQueueEngine {
         minimumDueAmount: Int = 1,
         includeLeftStudents: Boolean = false,
         routes: List<TransportRouteRecord> = emptyList(),
-        aliasSet: NameAliasSet = NameAliasSet.EMPTY
+        aliasSet: NameAliasSet = NameAliasSet.EMPTY,
+        policy: FeePolicyConfig? = null,
+        todayIso: String = LeaveSubDateUtils.todayIso(),
+        schoolCalendar: SchoolCalendarConfig? = null,
+        withLateFineOnly: Boolean = false
     ): List<StudentDuesListRow> {
         val receiptsByStudent = receipts.groupBy { it.studentId }
+        val roundingMode = policy?.roundingMode ?: FeeRoundingMode.NEAREST
+        val lateFineEnabled = policy?.lateFinePolicy?.enabled == true
         return studentsWithDocIds
             .filter { (_, st) ->
                 st.session.equals(structure.session, ignoreCase = true) &&
@@ -95,6 +107,48 @@ object FeeReportsAndQueueEngine {
                 val totalDue = matchingCells.sumOf { it.remainingDue }
                 if (totalDue < minimumDueAmount.coerceAtLeast(1)) return@mapNotNull null
 
+                val lateFineRupees = if (lateFineEnabled && policy != null) {
+                    val finePaise = if (monthFilter.isNullOrBlank() && feeHeadFilter == null) {
+                        FeePolicyEngine.computeAccountOverdueLateFinePaise(
+                            policy = policy,
+                            student = student,
+                            session = structure.session,
+                            account = account,
+                            todayIso = todayIso,
+                            schoolCalendar = schoolCalendar
+                        )
+                    } else {
+                        val effectiveAsOf = FeePolicyEngine.resolveEffectiveAsOfDateIso(todayIso, student)
+                        if (!FeePolicyEngine.isPolicyEffectiveOn(policy, effectiveAsOf)) {
+                            0L
+                        } else {
+                            matchingCells.sumOf { cell ->
+                                val dueDate = FeePolicyEngine.resolveMonthlyHeadDueDateIso(
+                                    session = structure.session,
+                                    monthCode = cell.monthCode,
+                                    headKey = cell.headType.wireKey,
+                                    lateFineSpec = policy.lateFinePolicy
+                                )
+                                if (dueDate.isBlank()) 0L
+                                else FeePolicyEngine.computeLineLateFine(
+                                    lateFineSpec = policy.lateFinePolicy,
+                                    headKey = cell.headType.wireKey,
+                                    netOverdueAmountPaise = FeePolicyConfig.rupeesToPaise(cell.remainingDue),
+                                    dueDateIso = dueDate,
+                                    asOfDateIso = effectiveAsOf,
+                                    effectiveFromDateIso = policy.effectiveFromDateIso,
+                                    roundingMode = roundingMode,
+                                    schoolCalendar = schoolCalendar
+                                ).second
+                            }
+                        }
+                    }
+                    FeePolicyConfig.paiseToWholeRupees(finePaise, roundingMode)
+                } else {
+                    0
+                }
+                if (withLateFineOnly && lateFineRupees <= 0) return@mapNotNull null
+
                 val breakdowns = matchingCells.map { cell ->
                     StudentDueCellBreakdown(
                         monthCode = cell.monthCode,
@@ -116,7 +170,9 @@ object FeeReportsAndQueueEngine {
                     dueBreakdowns = breakdowns,
                     dueByHead = dueByHead,
                     dueMonths = dueMonths,
-                    totalDueAmount = totalDue
+                    totalDueAmount = totalDue,
+                    lateFineAmount = lateFineRupees,
+                    totalWithLateFineAmount = totalDue + lateFineRupees
                 )
             }
             .sortedWith(
@@ -126,37 +182,48 @@ object FeeReportsAndQueueEngine {
             )
     }
 
-    fun buildDuesListCsv(rows: List<StudentDuesListRow>, session: String): String {
+    fun buildDuesListCsv(
+        rows: List<StudentDuesListRow>,
+        session: String,
+        includeLateFineColumn: Boolean = rows.any { it.lateFineAmount > 0 }
+    ): String {
         fun esc(v: String): String {
             val clean = v.replace("\"", "\"\"")
             return if (clean.contains(',') || clean.contains('"') || clean.contains('\n')) "\"$clean\"" else clean
         }
         val sb = StringBuilder()
-        sb.appendLine("School,Session,Class,Section,Roll No,Admission No,Student Name,Guardian Name,Mobile,Due Months,Previous Session Due,Tuition Due,Transport Due,Exam Due,Total Due (Rs)")
+        if (includeLateFineColumn) {
+            sb.appendLine("School,Session,Class,Section,Roll No,Admission No,Student Name,Guardian Name,Mobile,Due Months,Previous Session Due,Tuition Due,Transport Due,Exam Due,Total Due (Rs),Late Fine (Rs),Total With Late Fine (Rs)")
+        } else {
+            sb.appendLine("School,Session,Class,Section,Roll No,Admission No,Student Name,Guardian Name,Mobile,Due Months,Previous Session Due,Tuition Due,Transport Due,Exam Due,Total Due (Rs)")
+        }
         for (r in rows) {
             val prevDue = r.dueByHead[FeeHeadType.PREVIOUS_SESSION_DUE] ?: 0
             val tuitionDue = r.dueByHead[FeeHeadType.TUITION] ?: 0
             val transportDue = r.dueByHead[FeeHeadType.TRANSPORT] ?: 0
             val examDue = FeeHeadType.examHeads.sumOf { r.dueByHead[it] ?: 0 }
-            sb.appendLine(
-                listOf(
-                    esc(r.schoolName),
-                    esc(session),
-                    esc(r.student.className),
-                    esc(r.student.section),
-                    r.student.rollNo.toString(),
-                    esc(r.student.admNo),
-                    esc(r.student.name),
-                    esc(r.student.fatherName.ifBlank { r.student.motherName }),
-                    esc(r.student.mobile),
-                    esc(r.dueMonths.joinToString(" ")),
-                    prevDue.toString(),
-                    tuitionDue.toString(),
-                    transportDue.toString(),
-                    examDue.toString(),
-                    r.totalDueAmount.toString()
-                ).joinToString(",")
-            )
+            val cols = buildList {
+                add(esc(r.schoolName))
+                add(esc(session))
+                add(esc(r.student.className))
+                add(esc(r.student.section))
+                add(r.student.rollNo.toString())
+                add(esc(r.student.admNo))
+                add(esc(r.student.name))
+                add(esc(r.student.fatherName.ifBlank { r.student.motherName }))
+                add(esc(r.student.mobile))
+                add(esc(r.dueMonths.joinToString(" ")))
+                add(prevDue.toString())
+                add(tuitionDue.toString())
+                add(transportDue.toString())
+                add(examDue.toString())
+                add(r.totalDueAmount.toString())
+                if (includeLateFineColumn) {
+                    add(r.lateFineAmount.toString())
+                    add(r.totalWithLateFineAmount.toString())
+                }
+            }
+            sb.appendLine(cols.joinToString(","))
         }
         return sb.toString()
     }
@@ -352,9 +419,36 @@ object FeeReportsAndQueueEngine {
         return when {
             headUpper == FeeHeadType.TUITION.key -> FeeRegisterTypeFilter.TUITION
             headUpper == FeeHeadType.TRANSPORT.key -> FeeRegisterTypeFilter.TRANSPORT
+            lineItem.lineType == FeeLineItemType.ONE_TIME_ADMISSION ||
+                headUpper.startsWith(OneTimeFeeHeadSpec.ONE_TIME_HEAD_PREFIX) -> FeeRegisterTypeFilter.ONE_TIME
+            lineItem.lineType == FeeLineItemType.LATE_FINE ||
+                headUpper == FeePolicyConfig.LATE_FINE_HEAD_KEY -> FeeRegisterTypeFilter.LATE_FINE
             else -> FeeRegisterTypeFilter.OTHER
         }
     }
+
+    internal fun sumReceiptLateFineRupees(receipts: List<FeeReceiptRecord>): Int =
+        receipts.filter { !it.isCancelled }.sumOf { rcp ->
+            val fromLines = rcp.lineItems
+                .filter { it.lineType == FeeLineItemType.LATE_FINE || it.headKey.equals(FeePolicyConfig.LATE_FINE_HEAD_KEY, ignoreCase = true) }
+                .sumOf { it.paidAllocated }
+            if (fromLines > 0) fromLines
+            else FeePolicyConfig.paiseToWholeRupees(rcp.policySnapshot?.lateFineChargedPaise ?: 0L)
+        }
+
+    internal fun sumReceiptOneTimeRupees(receipts: List<FeeReceiptRecord>): Int =
+        receipts.filter { !it.isCancelled }.sumOf { rcp ->
+            rcp.lineItems
+                .filter { it.lineType == FeeLineItemType.ONE_TIME_ADMISSION || it.headKey.startsWith(OneTimeFeeHeadSpec.ONE_TIME_HEAD_PREFIX, ignoreCase = true) }
+                .sumOf { it.paidAllocated }
+        }
+
+    internal fun sumReceiptRefundableCautionRupees(receipts: List<FeeReceiptRecord>): Int =
+        receipts.filter { !it.isCancelled }.sumOf { rcp ->
+            val snap = rcp.policySnapshot ?: return@sumOf 0
+            if (snap.refundableCautionPaise <= 0L) 0
+            else FeePolicyConfig.paiseToWholeRupees(snap.refundableCautionPaise)
+        }
 
     fun receiptFeeTypes(receipt: FeeReceiptRecord): Set<FeeRegisterTypeFilter> {
         if (receipt.lineItems.isEmpty()) return setOf(FeeRegisterTypeFilter.OTHER)
@@ -559,9 +653,10 @@ object FeeReportsAndQueueEngine {
             activeRows.filter { it.receipt.paymentMode == mode }.sumOf { it.receipt.amountPaid }
         }
 
+        val activeReceiptsList = activeRows.map { it.receipt }
         return FeeRegisterSummary(
             rows = matchedRows,
-            activeReceipts = activeRows.map { it.receipt },
+            activeReceipts = activeReceiptsList,
             cancelledReceipts = cancelledRows.map { it.receipt },
             totalRowCount = matchedRows.size,
             activeCount = activeRows.size,
@@ -572,7 +667,10 @@ object FeeReportsAndQueueEngine {
             totalCancelledAmount = cancelledRows.sumOf { it.receipt.amountPaid },
             totalByMode = byMode,
             effectiveFromDateIso = effectiveFrom,
-            effectiveToDateIso = effectiveTo
+            effectiveToDateIso = effectiveTo,
+            totalLateFineCollected = sumReceiptLateFineRupees(activeReceiptsList),
+            totalOneTimeCollected = sumReceiptOneTimeRupees(activeReceiptsList),
+            totalRefundableCautionCollected = sumReceiptRefundableCautionRupees(activeReceiptsList)
         )
     }
 }

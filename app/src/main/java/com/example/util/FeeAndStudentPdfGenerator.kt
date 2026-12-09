@@ -24,8 +24,6 @@ import com.example.domain.SessionMonthCode
 import com.example.domain.SignatureSlot
 import com.example.domain.StudentDueCellBreakdown
 import com.example.domain.StudentDuesListRow
-import com.example.domain.StudentFeeAccountSummary
-import com.example.domain.StudentLifecycle
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Locale
@@ -117,14 +115,14 @@ object FeeAndStudentPdfGenerator {
     private const val TEXT_SCALE = 4f
     private const val LETTER_SPACING_EM = 0.015f
 
-    private val COLOR_BAND = Color.parseColor("#1E3A5F")
-    private val COLOR_SUB_BAND = Color.parseColor("#334E68")
-    private val COLOR_TINT = Color.parseColor("#E6EEF8")
-    private val COLOR_ZEBRA = Color.parseColor("#F8FAFC")
-    private val COLOR_BORDER = Color.parseColor("#64748B")
-    private val COLOR_LIGHT_BORDER = Color.parseColor("#CBD5E1")
-    private val COLOR_TEXT = Color.parseColor("#0F172A")
-    private val COLOR_MUTED = Color.parseColor("#475569")
+    internal val COLOR_BAND = Color.parseColor("#1E3A5F")
+    internal val COLOR_SUB_BAND = Color.parseColor("#334E68")
+    internal val COLOR_TINT = Color.parseColor("#E6EEF8")
+    internal val COLOR_ZEBRA = Color.parseColor("#F8FAFC")
+    internal val COLOR_BORDER = Color.parseColor("#64748B")
+    internal val COLOR_LIGHT_BORDER = Color.parseColor("#CBD5E1")
+    internal val COLOR_TEXT = Color.parseColor("#0F172A")
+    internal val COLOR_MUTED = Color.parseColor("#475569")
     private val COLOR_PAID = Color.parseColor("#166534")
     private val COLOR_DUE = Color.parseColor("#B91C1C")
     private val COLOR_CONCESSION = Color.parseColor("#1D4ED8")
@@ -320,9 +318,29 @@ object FeeAndStudentPdfGenerator {
 
         y += 6f
 
+        val policyLine = r.policySnapshot?.takeIf { it.hasAnyPolicyEffect }?.let { snap ->
+            buildList {
+                if (snap.siblingDiscountPaise > 0L) {
+                    add("Sibling -Rs.${com.example.domain.FeePolicyConfig.paiseToWholeRupees(snap.siblingDiscountPaise)}")
+                }
+                if (snap.concessionPaise > 0L) {
+                    val label = snap.concessionTypeName.ifBlank { "Scholarship" }
+                    add("$label -Rs.${com.example.domain.FeePolicyConfig.paiseToWholeRupees(snap.concessionPaise)}")
+                }
+                if (snap.lateFineChargedPaise > 0L) {
+                    add("Late Fine +Rs.${com.example.domain.FeePolicyConfig.paiseToWholeRupees(snap.lateFineChargedPaise)}")
+                } else if (snap.lateFineWaivedPaise > 0L) {
+                    add("Fine Waived Rs.${com.example.domain.FeePolicyConfig.paiseToWholeRupees(snap.lateFineWaivedPaise)}")
+                }
+                if (snap.refundableCautionPaise > 0L) {
+                    add("Caution(Ref) Rs.${com.example.domain.FeePolicyConfig.paiseToWholeRupees(snap.refundableCautionPaise)}")
+                }
+            }.joinToString(" | ")
+        }.orEmpty()
+
         // Totals & Concession Summary Box
         val sumTop = y
-        val sumH = 74f
+        val sumH = if (policyLine.isNotBlank()) 84f else 74f
         canvas.drawRect(tLeft, sumTop, tRight, sumTop + sumH, tintFill)
         canvas.drawRect(tLeft, sumTop, tRight, sumTop + sumH, borderPaint)
 
@@ -334,7 +352,7 @@ object FeeAndStudentPdfGenerator {
         val rightBigPaidP = textPaint(9.5f, COLOR_PAID, bold = true, align = Paint.Align.RIGHT)
         val rightDueP = textPaint(7.8f, COLOR_DUE, bold = true, align = Paint.Align.RIGHT)
 
-        // Left side of summary box: Concession remark, payment note, received by
+        // Left side of summary box: Concession remark, policy breakdown, payment note, received by
         if (r.concessionAmount > 0) {
             val modeDesc = if (r.concessionMode == ConcessionMode.PERCENTAGE) {
                 "Concession (${String.format(Locale.US, "%.1f", r.concessionInputValue)}%)"
@@ -368,8 +386,17 @@ object FeeAndStudentPdfGenerator {
                 canvas,
                 "Overall Account Due: Rs. ${bundle.totalStudentRemainingDueAfterReceipt}",
                 leftSumX,
-                sumTop + 62f,
+                sumTop + 61f,
                 dueBoldP
+            )
+        }
+        if (policyLine.isNotBlank()) {
+            drawScaledText(
+                canvas,
+                fitText("Policy: $policyLine", footP, tW * 0.48f),
+                leftSumX,
+                sumTop + 74f,
+                footP
             )
         }
 
@@ -699,8 +726,10 @@ object FeeAndStudentPdfGenerator {
         val chqAmt = s.totalByMode[PaymentMode.CHEQUE] ?: 0
         val othAmt = s.totalByMode[PaymentMode.OTHER] ?: 0
 
-        canvas.drawRect(left, y, right, y + 32f, tintFill)
-        canvas.drawRect(left, y, right, y + 32f, borderPaint)
+        val hasPolicyTotals = s.totalLateFineCollected > 0 || s.totalOneTimeCollected > 0 || s.totalRefundableCautionCollected > 0
+        val barHeight = if (hasPolicyTotals) 44f else 32f
+        canvas.drawRect(left, y, right, y + barHeight, tintFill)
+        canvas.drawRect(left, y, right, y + barHeight, borderPaint)
         drawScaledText(
             canvas,
             "Active Receipts: ${s.activeReceipts.size}   |   Gross: Rs. ${s.totalGrossBeforeConcession}   |   Concession: Rs. ${s.totalConcessionGiven}   |   NET COLLECTED: Rs. ${s.totalNetCollected}",
@@ -715,7 +744,15 @@ object FeeAndStudentPdfGenerator {
             y + 26f,
             tdP
         )
-        y += 40f
+        if (hasPolicyTotals) {
+            val policyLine = buildList {
+                if (s.totalLateFineCollected > 0) add("Late Fine Collected: Rs. ${s.totalLateFineCollected}")
+                if (s.totalOneTimeCollected > 0) add("One-Time / Adm. Fees: Rs. ${s.totalOneTimeCollected}")
+                if (s.totalRefundableCautionCollected > 0) add("Refundable Caution Liability: Rs. ${s.totalRefundableCautionCollected}")
+            }.joinToString("   |   ")
+            drawScaledText(canvas, policyLine, left + 8f, y + 38f, tdP)
+        }
+        y += barHeight + 8f
 
         if (slice.activeRows.isNotEmpty() || s.activeReceipts.isEmpty()) {
             // Active Receipts Table Header
@@ -876,14 +913,17 @@ object FeeAndStudentPdfGenerator {
         val tdBoldP = textPaint(7.2f, COLOR_TEXT, bold = true)
 
         val grandTotal = bundle.rows.sumOf { it.totalDueAmount }
+        val totalLateFine = bundle.rows.sumOf { it.lateFineAmount }
+        val grandWithFine = bundle.rows.sumOf { it.totalWithLateFineAmount }
         val totalTuition = bundle.rows.sumOf { it.dueByHead[FeeHeadType.TUITION] ?: 0 }
         val totalTransport = bundle.rows.sumOf { it.dueByHead[FeeHeadType.TRANSPORT] ?: 0 }
         val totalExam = bundle.rows.sumOf { row ->
             FeeHeadType.examHeads.sumOf { row.dueByHead[it] ?: 0 }
         }
 
-        canvas.drawRect(left, y, right, y + 22f, tintFill)
-        canvas.drawRect(left, y, right, y + 22f, borderPaint)
+        val barH = if (totalLateFine > 0) 32f else 22f
+        canvas.drawRect(left, y, right, y + barH, tintFill)
+        canvas.drawRect(left, y, right, y + barH, borderPaint)
         drawScaledText(
             canvas,
             "Students with Dues: ${bundle.rows.size}   |   Tuition Due: Rs. $totalTuition   |   Transport Due: Rs. $totalTransport   |   Exam Due: Rs. $totalExam   |   TOTAL DUE: Rs. $grandTotal",
@@ -891,7 +931,16 @@ object FeeAndStudentPdfGenerator {
             y + 14.5f,
             tdBoldP
         )
-        y += 28f
+        if (totalLateFine > 0) {
+            drawScaledText(
+                canvas,
+                "Estimated Accrued Late Fine: Rs. $totalLateFine   |   TOTAL WITH LATE FINE: Rs. $grandWithFine",
+                left + 8f,
+                y + 26.5f,
+                tdP
+            )
+        }
+        y += barH + 6f
 
         val x0 = left
         val x1 = x0 + 22f   // #
@@ -939,7 +988,12 @@ object FeeAndStudentPdfGenerator {
                 drawScaledText(canvas, "$tuit", x6 + 3f, y + 11.5f, tdP)
                 drawScaledText(canvas, "$tran", x7 + 3f, y + 11.5f, tdP)
                 drawScaledText(canvas, "$exam", x8 + 3f, y + 11.5f, tdP)
-                drawScaledText(canvas, "Rs.${row.totalDueAmount}", x9 + 3f, y + 11.5f, tdBoldP)
+                val totalCellStr = if (row.lateFineAmount > 0) {
+                    "Rs.${row.totalDueAmount}+${row.lateFineAmount}"
+                } else {
+                    "Rs.${row.totalDueAmount}"
+                }
+                drawScaledText(canvas, fitText(totalCellStr, tdBoldP, (x10 - x9) - 4f), x9 + 3f, y + 11.5f, tdBoldP)
                 y += rowH
             }
         }
@@ -1167,217 +1221,13 @@ object FeeAndStudentPdfGenerator {
     }
 
     // =========================================================================
-    // 7. A4 STUDENT ADMISSION FORM PDF (595 x 842 pt)
+    // 7. A4 STUDENT ADMISSION FORM PDF (595 x 842 pt) — Extracted delegate
     // =========================================================================
-    fun generateAdmissionFormPdf(context: Context, bundle: AdmissionFormPdfBundle): File {
-        val dir = File(context.cacheDir, "phase9_register_pdfs").apply { mkdirs() }
-        val safeName = sanitize(bundle.student.name, "Student")
-        val outFile = File(dir, "Admission_Form_${safeName}.pdf")
-        val pdf = PdfDocument()
-        try {
-            val pageInfo = PdfDocument.PageInfo.Builder(A4_W, A4_H, 1).create()
-            val page = pdf.startPage(pageInfo)
-            drawAdmissionFormPage(page.canvas, bundle)
-            pdf.finishPage(page)
-            FileOutputStream(outFile).use { pdf.writeTo(it) }
-        } finally {
-            pdf.close()
-        }
-        return outFile
-    }
+    fun generateAdmissionFormPdf(context: Context, bundle: AdmissionFormPdfBundle): File =
+        StudentAdmissionFormPdfGenerator.generateAdmissionFormPdf(context, bundle)
 
-    fun renderAdmissionFormPreviewBitmap(bundle: AdmissionFormPdfBundle, scale: Int = 2): Bitmap {
-        val bmp = Bitmap.createBitmap(A4_W * scale, A4_H * scale, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bmp)
-        canvas.drawColor(Color.WHITE)
-        canvas.save()
-        canvas.scale(scale.toFloat(), scale.toFloat())
-        drawAdmissionFormPage(canvas, bundle)
-        canvas.restore()
-        return bmp
-    }
-
-    private fun drawAdmissionFormPage(canvas: Canvas, bundle: AdmissionFormPdfBundle) {
-        val st = bundle.student
-        val left = A4_MARGIN
-        val right = A4_W - A4_MARGIN
-        val contentW = right - left
-
-        val borderPaint = strokePaint(COLOR_BORDER, 1f)
-        val lightStroke = strokePaint(COLOR_LIGHT_BORDER, 0.8f)
-        val tintFill = fillPaint(COLOR_TINT)
-        val zebraFill = fillPaint(COLOR_ZEBRA)
-
-        canvas.drawRect(left, A4_MARGIN, right, A4_H - A4_MARGIN, borderPaint)
-
-        var y = drawA4SchoolHeader(
-            canvas = canvas,
-            school = bundle.school,
-            title = "STUDENT ADMISSION & REGISTER RECORD",
-            subtitle = "Academic Session: ${st.session.ifBlank { bundle.session }}"
-        )
-
-        val secTitleP = textPaint(8.5f, Color.WHITE, bold = true)
-        val labelP = textPaint(8f, COLOR_MUTED, bold = true)
-        val valP = textPaint(8.5f, COLOR_TEXT, bold = true)
-        val normP = textPaint(8f, COLOR_TEXT, bold = false)
-
-        // Photo Box on top-right
-        val photoBoxW = 86f
-        val photoBoxH = 104f
-        val photoLeft = right - 14f - photoBoxW
-        val photoTop = y + 4f
-        val photoRect = RectF(photoLeft, photoTop, photoLeft + photoBoxW, photoTop + photoBoxH)
-        canvas.drawRect(photoRect, zebraFill)
-        canvas.drawRect(photoRect, borderPaint)
-        val studentPhotoBmp = ImageUtils.decodeBase64ToBitmap(st.photoBase64)
-        if (studentPhotoBmp != null) {
-            val inset = RectF(photoLeft + 2f, photoTop + 2f, photoLeft + photoBoxW - 2f, photoTop + photoBoxH - 2f)
-            canvas.drawBitmap(studentPhotoBmp, null, inset, null)
-        } else {
-            val phP = textPaint(7.2f, COLOR_MUTED, bold = true, align = Paint.Align.CENTER)
-            drawScaledText(canvas, "STUDENT", photoRect.centerX(), photoRect.centerY() - 4f, phP)
-            drawScaledText(canvas, "PHOTO", photoRect.centerX(), photoRect.centerY() + 8f, phP)
-        }
-
-        // Top Enrollment Fields (left of photo box)
-        val infoW = photoLeft - left - 20f
-        fun drawFieldRow(yPos: Float, label1: String, val1: String, label2: String? = null, val2: String? = null) {
-            canvas.drawRect(left + 12f, yPos, left + 12f + infoW, yPos + 22f, lightStroke)
-            drawScaledText(canvas, label1, left + 18f, yPos + 14.5f, labelP)
-            drawScaledText(canvas, fitText(val1.ifBlank { "-" }, valP, if (label2 == null) infoW - 110f else infoW * 0.34f), left + 115f, yPos + 14.5f, valP)
-            if (label2 != null && val2 != null) {
-                val midX = left + 12f + infoW * 0.54f
-                drawScaledText(canvas, label2, midX, yPos + 14.5f, labelP)
-                drawScaledText(canvas, fitText(val2.ifBlank { "-" }, valP, infoW * 0.25f), midX + 82f, yPos + 14.5f, valP)
-            }
-        }
-
-        drawFieldRow(y + 4f, "Admission No:", st.admNo, "Adm. Date:", st.admissionDate.ifBlank { "-" })
-        drawFieldRow(y + 28f, "Student Name:", st.name)
-        drawFieldRow(y + 52f, "Class & Section:", "${st.className} - ${st.section}", "Roll No:", st.rollNo.toString())
-        drawFieldRow(y + 76f, "Date of Birth:", st.dob.ifBlank { "-" }, "Status:", st.status.ifBlank { "ACTIVE" })
-        y += 116f
-
-        // Section 2: Family & Contact Details
-        canvas.drawRect(left + 12f, y, right - 12f, y + 18f, fillPaint(COLOR_SUB_BAND))
-        drawScaledText(canvas, "PARENT / GUARDIAN & CONTACT INFORMATION", left + 18f, y + 12.5f, secTitleP)
-        y += 22f
-
-        val fullRowW = contentW - 24f
-        fun drawFullRow(label1: String, val1: String, label2: String? = null, val2: String? = null) {
-            canvas.drawRect(left + 12f, y, right - 12f, y + 22f, lightStroke)
-            drawScaledText(canvas, label1, left + 18f, y + 14.5f, labelP)
-            drawScaledText(
-                canvas,
-                fitText(val1.ifBlank { "-" }, valP, if (label2 == null) fullRowW - 130f else fullRowW * 0.35f),
-                left + 135f,
-                y + 14.5f,
-                valP
-            )
-            if (label2 != null && val2 != null) {
-                val midX = left + 12f + fullRowW * 0.54f
-                drawScaledText(canvas, label2, midX, y + 14.5f, labelP)
-                drawScaledText(canvas, fitText(val2.ifBlank { "-" }, valP, fullRowW * 0.26f), midX + 95f, y + 14.5f, valP)
-            }
-            y += 24f
-        }
-
-        drawFullRow("Father's Name:", st.fatherName)
-        drawFullRow("Mother's Name:", st.motherName)
-        drawFullRow("Guardian Mobile 1:", st.mobile, "Second Mobile:", st.secondMobile.ifBlank { "-" })
-        drawFullRow("Residential Address:", st.address)
-        drawFullRow("Previous School:", st.previousSchool.ifBlank { "-" })
-        drawFullRow(
-            "Sibling Link / Family:",
-            if (bundle.siblingNamesSummary.isNotBlank()) "${st.siblingGroupId} (${bundle.siblingNamesSummary})"
-            else st.siblingGroupId.ifBlank { "None linked" }
-        )
-
-        y += 6f
-        // Section 3: Transport & Status Details
-        canvas.drawRect(left + 12f, y, right - 12f, y + 18f, fillPaint(COLOR_SUB_BAND))
-        drawScaledText(canvas, "TRANSPORT & ENROLLMENT STATUS DETAILS", left + 18f, y + 12.5f, secTitleP)
-        y += 22f
-
-        drawFullRow(
-            "Uses School Transport:",
-            if (st.usesTransport) "YES" else "NO",
-            "Monthly Transport:",
-            if (st.usesTransport) "Rs. ${st.transportMonthlyAmount}" else "N/A"
-        )
-        drawFullRow("Transport Route Name:", if (st.usesTransport) st.transportRouteName.ifBlank { "-" } else "Not Applicable")
-        if (!StudentLifecycle.isActive(st)) {
-            drawFullRow("Left School Date:", st.leftDate.ifBlank { "-" }, "Reason for Leaving:", st.leftReason.ifBlank { "-" })
-        }
-
-        y += 14f
-        // Declaration Box
-        canvas.drawRect(left + 12f, y, right - 12f, y + 54f, tintFill)
-        canvas.drawRect(left + 12f, y, right - 12f, y + 54f, lightStroke)
-        drawScaledText(canvas, "DECLARATION BY PARENT / GUARDIAN", left + 18f, y + 14f, labelP)
-        drawScaledText(
-            canvas,
-            "I hereby declare that the particulars furnished above including the student's date of birth are true and correct,",
-            left + 18f,
-            y + 28f,
-            normP
-        )
-        drawScaledText(
-            canvas,
-            "and I agree to abide by the rules, fee schedule, and discipline guidelines of the school.",
-            left + 18f,
-            y + 41f,
-            normP
-        )
-
-        val sigY = A4_H - A4_MARGIN - 36f
-        canvas.drawLine(left + 24f, sigY, left + 160f, sigY, borderPaint)
-        drawScaledText(canvas, "Parent / Guardian Signature", left + 32f, sigY + 13f, labelP)
-
-        canvas.drawLine(left + 225f, sigY, left + 355f, sigY, borderPaint)
-        drawScaledText(canvas, "Admission Clerk", left + 255f, sigY + 13f, labelP)
-
-        canvas.drawLine(right - 165f, sigY, right - 24f, sigY, borderPaint)
-        drawScaledText(canvas, "Principal Signature & Seal", right - 152f, sigY + 13f, labelP)
-
-        val sigs = bundle.signatures
-        if (sigs != null && sigs.printEnabled) {
-            if (sigs.hasSlotConfigured(SignatureSlot.FEE_CLERK) || sigs.hasSlotConfigured(SignatureSlot.CUSTOM)) {
-                val clerkSlot = if (sigs.hasSlotConfigured(SignatureSlot.FEE_CLERK)) SignatureSlot.FEE_CLERK else SignatureSlot.CUSTOM
-                SignaturePdfDrawHelper.drawSignatureAboveLine(
-                    canvas = canvas,
-                    signatures = sigs,
-                    slot = clerkSlot,
-                    anchorX = left + 290f,
-                    lineY = sigY,
-                    maxWidthPt = 88f,
-                    maxHeightPt = 28f,
-                    centerAroundX = true
-                )
-            }
-            val rightSlot = sigs.configuredSlots.firstOrNull {
-                !it.isSeal && it != SignatureSlot.FEE_CLERK
-            } ?: SignatureSlot.PRINCIPAL
-            SignaturePdfDrawHelper.drawSignatureAboveLine(
-                canvas = canvas,
-                signatures = sigs,
-                slot = rightSlot,
-                anchorX = right - 94f,
-                lineY = sigY,
-                maxWidthPt = 92f,
-                maxHeightPt = 28f,
-                centerAroundX = true
-            )
-            SignaturePdfDrawHelper.drawSchoolSeal(
-                canvas = canvas,
-                signatures = sigs,
-                centerX = right - 185f,
-                centerY = sigY - 14f,
-                diameterPt = 42f
-            )
-        }
-    }
+    fun renderAdmissionFormPreviewBitmap(bundle: AdmissionFormPdfBundle, scale: Int = 2): Bitmap =
+        StudentAdmissionFormPdfGenerator.renderAdmissionFormPreviewBitmap(bundle, scale)
 
     // =========================================================================
     // 8. STUDENT ID CARDS PDF — Thin delegates to IdCardPdfGenerator (TASK Q1-c)
@@ -1391,7 +1241,7 @@ object FeeAndStudentPdfGenerator {
     // =========================================================================
     // SHARED DRAWING & TEXT HELPERS
     // =========================================================================
-    private fun drawA4SchoolHeader(
+    internal fun drawA4SchoolHeader(
         canvas: Canvas,
         school: SchoolEntity,
         title: String,
@@ -1438,7 +1288,7 @@ object FeeAndStudentPdfGenerator {
         drawScaledText(canvas, "Page $pageNo of $totalPages", A4_W - A4_MARGIN, y, rp)
     }
 
-    private fun textPaint(
+    internal fun textPaint(
         sizePt: Float,
         color: Int,
         bold: Boolean = false,
@@ -1452,12 +1302,12 @@ object FeeAndStudentPdfGenerator {
         this.letterSpacing = LETTER_SPACING_EM
     }
 
-    private fun fillPaint(color: Int): Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    internal fun fillPaint(color: Int): Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.style = Paint.Style.FILL
         this.color = color
     }
 
-    private fun strokePaint(color: Int, widthPt: Float): Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    internal fun strokePaint(color: Int, widthPt: Float): Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.style = Paint.Style.STROKE
         this.color = color
         this.strokeWidth = widthPt
@@ -1466,7 +1316,7 @@ object FeeAndStudentPdfGenerator {
     private fun measureTextPt(paint: Paint, text: String): Float =
         paint.measureText(text) / TEXT_SCALE
 
-    private fun fitText(text: String, paint: Paint, maxWidthPt: Float): String {
+    internal fun fitText(text: String, paint: Paint, maxWidthPt: Float): String {
         val clean = text.trim()
         if (clean.isEmpty() || maxWidthPt <= 6f) return ""
         if (measureTextPt(paint, clean) <= maxWidthPt) return clean
@@ -1485,7 +1335,7 @@ object FeeAndStudentPdfGenerator {
         return if (low <= 0) ellipsis else clean.substring(0, low).trimEnd() + ellipsis
     }
 
-    private fun drawScaledText(canvas: Canvas, text: String, xPt: Float, yPt: Float, paint: Paint) {
+    internal fun drawScaledText(canvas: Canvas, text: String, xPt: Float, yPt: Float, paint: Paint) {
         if (text.isEmpty()) return
         canvas.save()
         canvas.translate(xPt, yPt)
@@ -1494,6 +1344,6 @@ object FeeAndStudentPdfGenerator {
         canvas.restore()
     }
 
-    private fun sanitize(raw: String, fallback: String): String =
+    internal fun sanitize(raw: String, fallback: String): String =
         raw.replace(Regex("[^a-zA-Z0-9_-]"), "_").trim('_').ifBlank { fallback }
 }

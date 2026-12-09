@@ -90,6 +90,7 @@ object AppRoutes {
     const val ROUTE_FEE_REGISTER = "fee_register"
     const val ROUTE_MARKSHEET_REGISTER = "marksheet_register"
     const val ROUTE_UDISE_EXPORT = "udise_export"
+    const val ROUTE_FEE_POLICY_RULES = "fee_policy_rules"
 }
 
 private enum class OnboardingSubScreen {

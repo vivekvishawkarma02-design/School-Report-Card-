@@ -322,6 +322,22 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
         }
     }
 
+    composable(AppRoutes.ROUTE_FEE_POLICY_RULES) {
+        val uiState = uiStateState.value
+        if (AppNavigationRegistry.canAccessRoute(AppRoutes.ROUTE_FEE_POLICY_RULES, uiState)) {
+            RequireModuleDemand(viewModel, ModuleKey.FEES_DETAIL, ModuleKey.AUDIT_LOG)
+            FeePolicySettingsScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
     composable(AppRoutes.ROUTE_CERTIFICATES) {
         val uiState = uiStateState.value
         if (uiState.canViewCertificates) {

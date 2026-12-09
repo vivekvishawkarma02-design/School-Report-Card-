@@ -1044,6 +1044,7 @@ class SchoolViewModel(
             },
             studentDocIdByLongId = core.academicSnap.students.associate { it.entity.id to it.docId },
             feeStructures = admin.phase9.feeStructures,
+            feePolicies = admin.phase9.feePolicies,
             studentFeeOverrides = admin.phase9.studentFeeOverrides,
             feeReceipts = admin.phase9.feeReceipts,
             feeMessageSentLogs = mergedFeeMessageSentLogs,

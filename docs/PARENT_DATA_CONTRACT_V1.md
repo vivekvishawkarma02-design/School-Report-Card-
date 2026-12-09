@@ -54,8 +54,9 @@
 
 - **`attendance`** (5 keys):
   - `monthIso` (`YYYY-MM`), `present` (`Int`), `absent` (`Int`), `leave` (`Int`), `recentDays` (`List<{ date: "YYYY-MM-DD", status: "P"|"A"|"L"|"H" }>`, max 14).
-- **`fees`** (4 keys):
-  - `totalDue` (`Int`), `nextDueDate` (`YYYY-MM-DD` or `""`), `lastReceipts` (`List<{ receiptNo, date, amount, mode }>`, max 5, non-cancelled only), `pendingMonths` (`List<String>`, max 18).
+- **`fees`** (4 required + 3 optional keys):
+  - Required: `totalDue` (`Int`, includes net accrued late fine if any), `nextDueDate` (`YYYY-MM-DD` or `""`), `lastReceipts` (`List<{ receiptNo, date, amount, mode }>`, max 5, non-cancelled only), `pendingMonths` (`List<String>`, max 18).
+  - Optional (included ONLY when active/non-zero; internal concession reasons, scholarship names, sibling details, and approval notes are NEVER published): `lateFinePaise` (`Int >= 0`), `nextInstallmentDueDate` (`YYYY-MM-DD`), `nextInstallmentAmountPaise` (`Int >= 0`).
 - **`results`** (max 3 items):
   - `{ examName, date, totalObtained, totalMax, percent, grade }`.
 - **`notices`** (max 10 items):

@@ -789,7 +789,10 @@ data class CashBookDaySummary(
     val expectedClosingCash: Int,
     val nonCashInTotal: Int,
     val nonCashOutTotal: Int,
-    val savedClosing: CashBookDayClosingRecord?
+    val savedClosing: CashBookDayClosingRecord?,
+    val lateFineInFeeIncome: Int = 0,
+    val oneTimeInFeeIncome: Int = 0,
+    val refundableCautionLiability: Int = 0
 )
 
 data class CashBookDailyRollupRow(
@@ -912,6 +915,10 @@ object CashBookEngine {
         val closingBalance = opening + netDayBalance
         val savedClosing = dayClosings.firstOrNull { it.schoolId == schoolId && it.dateIso == dateIso }
 
+        val lateFineInFees = FeeReportsAndQueueEngine.sumReceiptLateFineRupees(dayReceipts)
+        val oneTimeInFees = FeeReportsAndQueueEngine.sumReceiptOneTimeRupees(dayReceipts)
+        val cautionInFees = FeeReportsAndQueueEngine.sumReceiptRefundableCautionRupees(dayReceipts)
+
         return CashBookDaySummary(
             dateIso = dateIso,
             openingBalance = opening,
@@ -932,7 +939,10 @@ object CashBookEngine {
             expectedClosingCash = expectedClosingCash,
             nonCashInTotal = nonCashIn,
             nonCashOutTotal = nonCashOut,
-            savedClosing = savedClosing
+            savedClosing = savedClosing,
+            lateFineInFeeIncome = lateFineInFees,
+            oneTimeInFeeIncome = oneTimeInFees,
+            refundableCautionLiability = cautionInFees
         )
     }
 

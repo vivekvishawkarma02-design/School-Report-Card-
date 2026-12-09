@@ -14,6 +14,8 @@ import com.example.domain.FeeMessageSentLog
 import com.example.domain.FeeMessageTemplates
 import com.example.domain.FeeMessageType
 import com.example.domain.FeePaymentDraftComputation
+import com.example.domain.FeePolicyConfig
+import com.example.domain.FeePolicyEngine
 import com.example.domain.FeeReceiptRecord
 import com.example.domain.FeeReceiptStatus
 import com.example.domain.FeeReportsAndQueueEngine
@@ -21,6 +23,7 @@ import com.example.domain.FeeStructureConfig
 import com.example.domain.LeaveSubDateUtils
 import com.example.domain.OptionalFeeCatalogueItem
 import com.example.domain.PaymentMode
+import com.example.domain.ReceiptPolicySnapshot
 import com.example.domain.SchoolNoticeRecord
 import com.example.domain.SignatureDocumentType
 import com.example.domain.StudentDueCellBreakdown
@@ -431,6 +434,130 @@ fun SchoolViewModel.deleteStudentFeeOverride(
     }
 }
 
+fun SchoolViewModel.saveFeePolicy(
+    updatedPolicy: FeePolicyConfig,
+    auditNote: String = "",
+    onResult: (Boolean, String?) -> Unit = { _, _ -> }
+) {
+    val state = uiState.value
+    val schoolDocId = updatedPolicy.schoolId.ifBlank { state.activeSchoolDocId }
+    if (schoolDocId.isBlank()) {
+        onResult(false, "No active school selected.")
+        return
+    }
+    if (!state.canEditFeePolicyForSchool(schoolDocId)) {
+        val msg = if (state.phase10HindiLabels) {
+            "फ़ीस नियम बदलने की अनुमति नहीं है।"
+        } else {
+            "You do not have permission to edit fee rules."
+        }
+        feedbackController.showError(msg)
+        onResult(false, msg)
+        return
+    }
+    val existing = state.feePolicies.firstOrNull {
+        it.schoolId == schoolDocId || it.id == FeePolicyConfig.docId(schoolDocId)
+    }
+    val issues = FeePolicyEngine.validatePolicy(updatedPolicy)
+    val firstBlocking = issues.firstOrNull { it.isBlocking }
+    if (firstBlocking != null) {
+        val msg = if (state.phase10HindiLabels) firstBlocking.messageHi else firstBlocking.messageEn
+        feedbackController.showError(msg)
+        onResult(false, msg)
+        return
+    }
+    val nextRevision = if (existing == null) {
+        updatedPolicy.policyRevision.coerceAtLeast(1)
+    } else {
+        (maxOf(existing.policyRevision, updatedPolicy.policyRevision) + 1).coerceAtMost(100_000)
+    }
+    val normalizedPolicy = updatedPolicy.copy(
+        id = FeePolicyConfig.docId(schoolDocId),
+        schoolId = schoolDocId,
+        policyRevision = nextRevision
+    )
+    val canWriteFeeAuditLog = FeeAccessEvaluator.canEditFees(state.accessProfile, schoolDocId) || state.canEditFees
+    viewModelScope.launch {
+        feesRepo.saveFeePolicy(
+            orgId = orgId,
+            policy = normalizedPolicy,
+            sessionForAudit = state.filter.session,
+            existsInCloud = existing != null,
+            canWriteFeeAuditLog = canWriteFeeAuditLog,
+            auditNote = auditNote.trim()
+        ).onSuccess {
+            emitMessage(
+                if (state.phase10HindiLabels) "फ़ीस नियम सहेजे गए (संस्करण $nextRevision)"
+                else "Saved Fee Rules (Revision $nextRevision)"
+            )
+            onResult(true, null)
+        }.onFailure { err ->
+            val msg = friendlyFirestoreErrorMessage(err, "Unable to save fee rules.")
+            feedbackController.showError(msg)
+            onResult(false, msg)
+        }
+    }
+}
+
+fun SchoolViewModel.saveStudentPolicyAssignments(
+    student: StudentEntity,
+    concessionTypeId: String?,
+    installmentPlanId: String?,
+    remark: String = "",
+    onResult: (Boolean, String?) -> Unit = { _, _ -> }
+) {
+    val state = uiState.value
+    val schoolDocId = state.schoolDocIdByLongId[student.schoolId] ?: state.activeSchoolDocId
+    val studentDocId = state.studentDocIdFor(student.id)
+    if (schoolDocId.isBlank() || studentDocId.isBlank()) {
+        onResult(false, "Student record is not synced yet.")
+        return
+    }
+    if (!FeeAccessEvaluator.canEditFees(state.accessProfile, schoolDocId) && !state.canEditFees) {
+        onResult(false, "You do not have permission to update student fee assignments.")
+        return
+    }
+    val existing = state.feeOverrideForStudent(studentDocId, schoolDocId, student.session)
+    val nextConcessionId = concessionTypeId?.trim() ?: existing?.concessionTypeId.orEmpty()
+    val nextInstallmentId = installmentPlanId?.trim() ?: existing?.installmentPlanId.orEmpty()
+    val effectiveRemark = remark.trim()
+        .ifBlank { existing?.remark?.trim().orEmpty() }
+        .ifBlank {
+            if (state.phase10HindiLabels) "छात्र फ़ीस नियम असाइनमेंट"
+            else "Student fee rule assignment"
+        }
+    val docId = StudentFeeOverride.makeDocId(schoolDocId, student.session, studentDocId)
+    val record = (existing ?: StudentFeeOverride(
+        id = docId,
+        schoolId = schoolDocId,
+        session = student.session,
+        studentId = studentDocId,
+        studentName = student.name
+    )).copy(
+        id = docId,
+        schoolId = schoolDocId,
+        session = student.session,
+        studentId = studentDocId,
+        studentName = student.name,
+        remark = effectiveRemark,
+        concessionTypeId = nextConcessionId,
+        installmentPlanId = nextInstallmentId
+    )
+    viewModelScope.launch {
+        feesRepo.saveStudentFeeOverride(orgId, record, existsInCloud = existing != null)
+            .onSuccess {
+                emitMessage(
+                    if (state.phase10HindiLabels) "${student.name} के फ़ीस नियम सहेजे गए"
+                    else "Updated fee rules for ${student.name}"
+                )
+                onResult(true, null)
+            }
+            .onFailure { err ->
+                onResult(false, friendlyFirestoreErrorMessage(err, "Unable to update student fee assignments."))
+            }
+    }
+}
+
 fun SchoolViewModel.saveFeeMessageTemplates(
     schoolDocId: String,
     session: String,
@@ -510,6 +637,7 @@ fun SchoolViewModel.issueFeeReceipt(
     note: String,
     customChargesToCatalogue: List<CustomFeeChargeDraft> = emptyList(),
     paymentDateIso: String = LeaveSubDateUtils.todayIso(),
+    policySnapshot: ReceiptPolicySnapshot? = null,
     onResult: (Boolean, String?, FeeReceiptRecord?) -> Unit = { _, _, _ -> }
 ) {
     val state = uiState.value
@@ -611,7 +739,8 @@ fun SchoolViewModel.issueFeeReceipt(
         status = FeeReceiptStatus.ISSUED,
         receivedByUid = uid,
         receivedByName = uname,
-        issuedAtMs = System.currentTimeMillis()
+        issuedAtMs = System.currentTimeMillis(),
+        policySnapshot = policySnapshot
     )
 
     val newCatalogueItems = customChargesToCatalogue
@@ -819,6 +948,9 @@ fun SchoolViewModel.generateDuesListPdfPreview(
         .filter { it.schoolId == schoolDocId && it.session.equals(state.filter.session, ignoreCase = true) }
         .associateBy { it.studentId }
 
+    val policy = state.feePolicyForSchool(schoolDocId)
+    val calendar = state.calendarForSchool(schoolDocId, state.filter.session)
+    val todayIso = LeaveSubDateUtils.todayIso()
     val rows = FeeReportsAndQueueEngine.buildDuesList(
         studentsWithDocIds = studentsWithDocIds,
         schoolDocId = schoolDocId,
@@ -829,7 +961,10 @@ fun SchoolViewModel.generateDuesListPdfPreview(
         classNameFilter = classNameFilter,
         sectionFilter = sectionFilter,
         monthFilter = monthCodeFilter,
-        feeHeadFilter = headTypeFilter
+        feeHeadFilter = headTypeFilter,
+        policy = policy,
+        todayIso = todayIso,
+        schoolCalendar = calendar
     )
     val filterTitle = buildList {
         if (!classNameFilter.isNullOrBlank()) add("Class $classNameFilter") else add("All Classes")
@@ -875,6 +1010,9 @@ fun SchoolViewModel.exportDuesListCsvToUri(
         .filter { it.schoolId == schoolDocId && it.session.equals(state.filter.session, ignoreCase = true) }
         .associateBy { it.studentId }
 
+    val policy = state.feePolicyForSchool(schoolDocId)
+    val calendar = state.calendarForSchool(schoolDocId, state.filter.session)
+    val todayIso = LeaveSubDateUtils.todayIso()
     val rows = FeeReportsAndQueueEngine.buildDuesList(
         studentsWithDocIds = studentsWithDocIds,
         schoolDocId = schoolDocId,
@@ -885,7 +1023,10 @@ fun SchoolViewModel.exportDuesListCsvToUri(
         classNameFilter = classNameFilter,
         sectionFilter = sectionFilter,
         monthFilter = monthCodeFilter,
-        feeHeadFilter = headTypeFilter
+        feeHeadFilter = headTypeFilter,
+        policy = policy,
+        todayIso = todayIso,
+        schoolCalendar = calendar
     )
     viewModelScope.launch {
         val ok = withContext(Dispatchers.IO) {

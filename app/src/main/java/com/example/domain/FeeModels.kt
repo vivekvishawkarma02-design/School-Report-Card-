@@ -58,6 +58,7 @@ enum class SessionMonthCode(val code: String, val shortLabel: String, val fullLa
     MAR("MAR", "Mar", "March");
 
     companion object {
+        const val PREV_DUE_CODE = "PREV"
         val defaultAprilToMarchOrder: List<String> = entries.map { it.code }
         val allCodesSet: Set<String> = entries.map { it.code }.toSet()
 
@@ -82,6 +83,9 @@ enum class FeeHeadType(val key: String, val label: String, val shortLabel: Strin
     EXAM_HY("EXAM_HY", "Half-Yearly Exam Fee", "Half-Yearly"),
     EXAM_YEARLY("EXAM_YEARLY", "Yearly Exam Fee", "Yearly"),
     PREVIOUS_SESSION_DUE("PREV_DUE", "Previous session dues", "Prev. Dues");
+
+    val wireKey: String
+        get() = key
 
     val isExamHead: Boolean
         get() = this == EXAM_UT1 || this == EXAM_UT2 || this == EXAM_HY || this == EXAM_YEARLY
@@ -485,6 +489,8 @@ data class StudentFeeOverride(
     val remark: String = "",
     val previousSessionDueAmount: Int = 0,
     val previousSessionDueLabel: String = "",
+    val concessionTypeId: String = "",
+    val installmentPlanId: String = "",
     val updatedByUid: String = "",
     val updatedByName: String = "",
     val clientEditedAtMs: Long = 0L,
@@ -507,6 +513,12 @@ data class StudentFeeOverride(
         if (previousSessionDueAmount > 0 || previousSessionDueLabel.isNotBlank()) {
             put("previousSessionDueAmount", previousSessionDueAmount.coerceAtLeast(0).toLong())
             put("previousSessionDueLabel", previousSessionDueLabel.trim().take(120))
+        }
+        if (concessionTypeId.isNotBlank()) {
+            put("concessionTypeId", concessionTypeId.trim().take(64))
+        }
+        if (installmentPlanId.isNotBlank()) {
+            put("installmentPlanId", installmentPlanId.trim().take(64))
         }
         put("updatedByUid", uid)
         put("updatedByName", editorName.take(120))
@@ -539,6 +551,8 @@ data class StudentFeeOverride(
                 remark = (data["remark"] as? String).orEmpty(),
                 previousSessionDueAmount = ((data["previousSessionDueAmount"] as? Number)?.toInt() ?: 0).coerceAtLeast(0),
                 previousSessionDueLabel = (data["previousSessionDueLabel"] as? String).orEmpty(),
+                concessionTypeId = (data["concessionTypeId"] as? String)?.trim().orEmpty(),
+                installmentPlanId = (data["installmentPlanId"] as? String)?.trim().orEmpty(),
                 updatedByUid = (data["updatedByUid"] as? String).orEmpty(),
                 updatedByName = (data["updatedByName"] as? String).orEmpty(),
                 clientEditedAtMs = (data["clientEditedAtMs"] as? Number)?.toLong() ?: 0L,
@@ -592,7 +606,9 @@ data class StudentFeeMonthRow(
 enum class FeeLineItemType(val wireValue: String) {
     GRID_CELL("GRID_CELL"),
     OPTIONAL_ITEM("OPTIONAL_ITEM"),
-    CUSTOM_CHARGE("CUSTOM_CHARGE");
+    CUSTOM_CHARGE("CUSTOM_CHARGE"),
+    ONE_TIME_ADMISSION("ONE_TIME_ADMISSION"),
+    LATE_FINE("LATE_FINE");
 
     companion object {
         fun fromRaw(raw: String?): FeeLineItemType =
@@ -604,7 +620,7 @@ data class FeeReceiptLineItem(
     val lineId: String,
     val lineType: FeeLineItemType,
     val monthCode: String,
-    val headKey: String, // e.g. TUITION, TRANSPORT, EXAM_UT1, OPTIONAL_cat_tie, CUSTOM
+    val headKey: String, // e.g. TUITION, TRANSPORT, EXAM_UT1, OPTIONAL_cat_tie, CUSTOM, ONETIME_<id>, LATE_FINE
     val title: String,
     val quantity: Int = 1,
     val unitPrice: Int,
@@ -618,6 +634,9 @@ data class FeeReceiptLineItem(
 ) {
     val gridCellKey: String?
         get() = if (lineType == FeeLineItemType.GRID_CELL) "${monthCode.uppercase(Locale.US)}|$headKey" else null
+
+    val cellKey: String
+        get() = "${monthCode.uppercase(Locale.US)}|$headKey"
 
     fun toMap(): Map<String, Any> = mapOf(
         "lineId" to lineId,
@@ -755,6 +774,7 @@ data class FeeReceiptRecord(
     val cancelledByUid: String = "",
     val cancelledByName: String = "",
     val cancelReason: String = "",
+    val policySnapshot: ReceiptPolicySnapshot? = null,
     val hasPendingWrites: Boolean = false
 ) {
     val isCancelled: Boolean get() = status == FeeReceiptStatus.CANCELLED
@@ -764,46 +784,49 @@ data class FeeReceiptRecord(
         return months.joinToString(", ").ifBlank { "-" }
     }
 
-    fun toCreateFirestoreMap(): Map<String, Any> = mapOf(
-        "schoolId" to schoolId,
-        "session" to session.trim().take(30),
-        "receiptNumber" to receiptNumber.trim().take(60),
-        "deviceNodeCode" to deviceNodeCode.trim().take(12),
-        "sequenceNo" to sequenceNo.coerceAtLeast(1).toLong(),
-        "receiptDateIso" to receiptDateIso.trim().take(10),
-        "studentId" to studentId,
-        "studentName" to studentName.trim().take(120),
-        "studentAdmNo" to studentAdmNo.trim().take(60),
-        "fatherName" to fatherName.trim().take(120),
-        "className" to className.trim().take(40),
-        "section" to section.trim().uppercase(Locale.US).ifBlank { "A" }.take(10),
-        "rollNo" to rollNo.coerceIn(1, 9999).toLong(),
-        "lineItems" to lineItems.map { it.toMap() },
-        "totalBeforeConcession" to totalBeforeConcession.coerceAtLeast(0).toLong(),
-        "concessionMode" to concessionMode.wireValue,
-        "concessionScope" to concessionScope.wireValue,
-        "concessionTargetLineId" to concessionTargetLineId.take(64),
-        "concessionInputValue" to concessionInputValue.coerceAtLeast(0.0),
-        "concessionAmount" to concessionAmount.coerceAtLeast(0).toLong(),
-        "concessionRemark" to concessionRemark.trim().take(300),
-        "concessionGivenByUid" to concessionGivenByUid.take(128),
-        "concessionGivenByName" to concessionGivenByName.trim().take(120),
-        "concessionApprovedByAdminUid" to concessionApprovedByAdminUid.take(128),
-        "concessionApprovedByAdminName" to concessionApprovedByAdminName.trim().take(120),
-        "netPayableAmount" to netPayableAmount.coerceAtLeast(0).toLong(),
-        "amountPaid" to amountPaid.coerceAtLeast(0).toLong(),
-        "balanceDueOnReceipt" to balanceDueOnReceipt.coerceAtLeast(0).toLong(),
-        "paymentMode" to paymentMode.wireValue,
-        "paymentNote" to paymentNote.trim().take(240),
-        "status" to FeeReceiptStatus.ISSUED.wireValue,
-        "receivedByUid" to receivedByUid,
-        "receivedByName" to receivedByName.trim().take(120),
-        "issuedAtMs" to issuedAtMs.coerceAtLeast(0L),
-        "cancelledAtMs" to 0L,
-        "cancelledByUid" to "",
-        "cancelledByName" to "",
-        "cancelReason" to ""
-    )
+    fun toCreateFirestoreMap(): Map<String, Any> = buildMap {
+        put("schoolId", schoolId)
+        put("session", session.trim().take(30))
+        put("receiptNumber", receiptNumber.trim().take(60))
+        put("deviceNodeCode", deviceNodeCode.trim().take(12))
+        put("sequenceNo", sequenceNo.coerceAtLeast(1).toLong())
+        put("receiptDateIso", receiptDateIso.trim().take(10))
+        put("studentId", studentId)
+        put("studentName", studentName.trim().take(120))
+        put("studentAdmNo", studentAdmNo.trim().take(60))
+        put("fatherName", fatherName.trim().take(120))
+        put("className", className.trim().take(40))
+        put("section", section.trim().uppercase(Locale.US).ifBlank { "A" }.take(10))
+        put("rollNo", rollNo.coerceIn(1, 9999).toLong())
+        put("lineItems", lineItems.map { it.toMap() })
+        put("totalBeforeConcession", totalBeforeConcession.coerceAtLeast(0).toLong())
+        put("concessionMode", concessionMode.wireValue)
+        put("concessionScope", concessionScope.wireValue)
+        put("concessionTargetLineId", concessionTargetLineId.take(64))
+        put("concessionInputValue", concessionInputValue.coerceAtLeast(0.0))
+        put("concessionAmount", concessionAmount.coerceAtLeast(0).toLong())
+        put("concessionRemark", concessionRemark.trim().take(300))
+        put("concessionGivenByUid", concessionGivenByUid.take(128))
+        put("concessionGivenByName", concessionGivenByName.trim().take(120))
+        put("concessionApprovedByAdminUid", concessionApprovedByAdminUid.take(128))
+        put("concessionApprovedByAdminName", concessionApprovedByAdminName.trim().take(120))
+        put("netPayableAmount", netPayableAmount.coerceAtLeast(0).toLong())
+        put("amountPaid", amountPaid.coerceAtLeast(0).toLong())
+        put("balanceDueOnReceipt", balanceDueOnReceipt.coerceAtLeast(0).toLong())
+        put("paymentMode", paymentMode.wireValue)
+        put("paymentNote", paymentNote.trim().take(240))
+        put("status", FeeReceiptStatus.ISSUED.wireValue)
+        put("receivedByUid", receivedByUid)
+        put("receivedByName", receivedByName.trim().take(120))
+        put("issuedAtMs", issuedAtMs.coerceAtLeast(0L))
+        put("cancelledAtMs", 0L)
+        put("cancelledByUid", "")
+        put("cancelledByName", "")
+        put("cancelReason", "")
+        if (policySnapshot != null) {
+            put("policySnapshot", policySnapshot.toMap())
+        }
+    }
 
     companion object {
         fun makeDocId(schoolId: String, session: String, receiptNumber: String): String =
@@ -861,6 +884,7 @@ data class FeeReceiptRecord(
                 cancelledByUid = (data["cancelledByUid"] as? String).orEmpty(),
                 cancelledByName = (data["cancelledByName"] as? String).orEmpty(),
                 cancelReason = (data["cancelReason"] as? String).orEmpty(),
+                policySnapshot = ReceiptPolicySnapshot.fromMap(data["policySnapshot"] as? Map<*, *>),
                 hasPendingWrites = hasPendingWrites
             )
         }
@@ -926,7 +950,10 @@ data class DayCollectionRegisterSummary(
     val totalByMode: Map<PaymentMode, Int>,
     val totalGrossBeforeConcession: Int,
     val totalConcessionGiven: Int,
-    val totalNetCollected: Int
+    val totalNetCollected: Int,
+    val totalLateFineCollected: Int = 0,
+    val totalOneTimeCollected: Int = 0,
+    val totalRefundableCautionCollected: Int = 0
 )
 
 data class StudentDueCellBreakdown(
@@ -944,7 +971,9 @@ data class StudentDuesListRow(
     val dueBreakdowns: List<StudentDueCellBreakdown>,
     val dueByHead: Map<FeeHeadType, Int>,
     val dueMonths: List<String>,
-    val totalDueAmount: Int
+    val totalDueAmount: Int,
+    val lateFineAmount: Int = 0,
+    val totalWithLateFineAmount: Int = totalDueAmount + lateFineAmount
 )
 
 data class ConcessionReportRow(
@@ -1218,6 +1247,8 @@ enum class FeeRegisterTypeFilter(
     ALL("ALL", "All Types", "सभी मद"),
     TUITION("TUITION", "Tuition", "ट्यूशन"),
     TRANSPORT("TRANSPORT", "Transport", "परिवहन"),
+    ONE_TIME("ONE_TIME", "One-Time / Adm.", "एकमुश्त / प्रवेश"),
+    LATE_FINE("LATE_FINE", "Late Fine", "विलंब शुल्क"),
     OTHER("OTHER", "Other / Exam", "अन्य / परीक्षा")
 }
 
@@ -1255,5 +1286,8 @@ data class FeeRegisterSummary(
     val totalCancelledAmount: Int,
     val totalByMode: Map<PaymentMode, Int>,
     val effectiveFromDateIso: String? = null,
-    val effectiveToDateIso: String? = null
+    val effectiveToDateIso: String? = null,
+    val totalLateFineCollected: Int = 0,
+    val totalOneTimeCollected: Int = 0,
+    val totalRefundableCautionCollected: Int = 0
 )

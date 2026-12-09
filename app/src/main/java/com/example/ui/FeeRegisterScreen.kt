@@ -1037,6 +1037,25 @@ private fun FeeRegisterFooterTotalsBar(
                     modifier = Modifier.testTag("fee_register_footer_mode_breakdown")
                 )
             }
+            if (summary.totalLateFineCollected > 0 || summary.totalOneTimeCollected > 0 || summary.totalRefundableCautionCollected > 0) {
+                val policyFooter = buildList {
+                    if (summary.totalLateFineCollected > 0) {
+                        add(p10Label(isHindi, "विलंब शुल्क: ₹${summary.totalLateFineCollected}", "Late Fine: ₹${summary.totalLateFineCollected}"))
+                    }
+                    if (summary.totalOneTimeCollected > 0) {
+                        add(p10Label(isHindi, "एकमुश्त: ₹${summary.totalOneTimeCollected}", "One-Time: ₹${summary.totalOneTimeCollected}"))
+                    }
+                    if (summary.totalRefundableCautionCollected > 0) {
+                        add(p10Label(isHindi, "वापसी धरोहर: ₹${summary.totalRefundableCautionCollected}", "Refundable Caution: ₹${summary.totalRefundableCautionCollected}"))
+                    }
+                }.joinToString(" • ")
+                Text(
+                    text = policyFooter,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.textSecondary,
+                    modifier = Modifier.testTag("fee_register_footer_policy_breakdown")
+                )
+            }
         }
     }
 }

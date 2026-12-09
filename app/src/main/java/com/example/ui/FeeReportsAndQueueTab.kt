@@ -151,6 +151,15 @@ fun FeeReportsTab(
     var duesSectionFilter by remember { mutableStateOf<String?>(null) }
     var duesMonthFilter by remember { mutableStateOf<String?>(null) }
     var duesHeadFilter by remember { mutableStateOf<FeeHeadType?>(null) }
+    var duesWithLateFineOnly by remember { mutableStateOf(false) }
+
+    val isHindi = uiState.phase10HindiLabels
+    val schoolPolicy = remember(uiState.feePolicies, schoolDocId) {
+        uiState.feePolicyForSchool(schoolDocId)
+    }
+    val schoolCalendar = remember(uiState.schoolCalendars, schoolDocId, session) {
+        uiState.calendarForSchool(schoolDocId, session)
+    }
 
     val exportDuesCsvLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/csv")
@@ -234,12 +243,22 @@ fun FeeReportsTab(
                         keyValue = "Rs. ${summary.totalNetCollected}",
                         badgeText = "${summary.activeReceipts.size} Receipts",
                         keyColor = colors.positiveAmount,
-                        details = PaymentMode.entries.map { mode ->
-                            SummaryDetailMetric(mode.label, "Rs. ${summary.totalByMode[mode] ?: 0}")
-                        } + listOf(
-                            SummaryDetailMetric("Concession", "Rs. ${summary.totalConcessionGiven}"),
-                            SummaryDetailMetric("Cancelled", "${summary.cancelledReceipts.size}", accentColor = if (summary.cancelledReceipts.isNotEmpty()) colors.negativeAmount else null)
-                        ),
+                        details = buildList {
+                            PaymentMode.entries.forEach { mode ->
+                                add(SummaryDetailMetric(mode.label, "Rs. ${summary.totalByMode[mode] ?: 0}"))
+                            }
+                            add(SummaryDetailMetric("Concession", "Rs. ${summary.totalConcessionGiven}"))
+                            if (summary.totalLateFineCollected > 0) {
+                                add(SummaryDetailMetric(p10Label(isHindi, "विलंब शुल्क", "Late Fine"), "Rs. ${summary.totalLateFineCollected}"))
+                            }
+                            if (summary.totalOneTimeCollected > 0) {
+                                add(SummaryDetailMetric(p10Label(isHindi, "एकमुश्त शुल्क", "One-Time"), "Rs. ${summary.totalOneTimeCollected}"))
+                            }
+                            if (summary.totalRefundableCautionCollected > 0) {
+                                add(SummaryDetailMetric(p10Label(isHindi, "वापसी धरोहर", "Caution (Ref)"), "Rs. ${summary.totalRefundableCautionCollected}"))
+                            }
+                            add(SummaryDetailMetric("Cancelled", "${summary.cancelledReceipts.size}", accentColor = if (summary.cancelledReceipts.isNotEmpty()) colors.negativeAmount else null))
+                        },
                         extraContent = {
                             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                                 val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
@@ -371,19 +390,37 @@ fun FeeReportsTab(
                     classNameFilter = duesClassFilter,
                     sectionFilter = duesSectionFilter,
                     monthFilter = duesMonthFilter,
-                    feeHeadFilter = duesHeadFilter
+                    feeHeadFilter = duesHeadFilter,
+                    policy = schoolPolicy,
+                    todayIso = LeaveSubDateUtils.todayIso(),
+                    schoolCalendar = schoolCalendar,
+                    withLateFineOnly = duesWithLateFineOnly
                 )
                 val grandTotalDue = duesRows.sumOf { it.totalDueAmount }
+                val totalLateFineDue = duesRows.sumOf { it.lateFineAmount }
+                val grandTotalWithLateFine = duesRows.sumOf { it.totalWithLateFineAmount }
 
                 item {
                     KeyNumberSummaryCard(
                         title = "Dues List Report",
                         subtitle = "${duesRows.size} Students matching filter",
                         leadingIcon = Icons.Default.Warning,
-                        keyLabel = "Total Outstanding Dues",
+                        keyLabel = if (totalLateFineDue > 0) "Total Dues (Incl. Fine ₹$grandTotalWithLateFine)" else "Total Outstanding Dues",
                         keyValue = "Rs. $grandTotalDue",
                         isWarning = grandTotalDue > 0,
                         keyColor = if (grandTotalDue > 0) colors.negativeAmount else colors.positiveAmount,
+                        details = if (totalLateFineDue > 0) {
+                            listOf(
+                                SummaryDetailMetric(
+                                    label = p10Label(isHindi, "विलंब शुल्क (अनुमानित)", "Est. Late Fine"),
+                                    value = "Rs. $totalLateFineDue"
+                                ),
+                                SummaryDetailMetric(
+                                    label = p10Label(isHindi, "कुल देय", "With Late Fine"),
+                                    value = "Rs. $grandTotalWithLateFine"
+                                )
+                            )
+                        } else emptyList(),
                         extraContent = {
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(spacing.sm),
@@ -491,6 +528,14 @@ fun FeeReportsTab(
                                     onClick = { duesHeadFilter = if (duesHeadFilter == ht) null else ht }
                                 )
                             }
+                            if (schoolPolicy.lateFinePolicy.enabled) {
+                                GlassChip(
+                                    label = p10Label(isHindi, "विलंब शुल्क सहित", "With late fine"),
+                                    selected = duesWithLateFineOnly,
+                                    onClick = { duesWithLateFineOnly = !duesWithLateFineOnly },
+                                    modifier = Modifier.testTag("fee_report_dues_late_fine_chip")
+                                )
+                            }
                         }
                     }
                 }
@@ -542,6 +587,9 @@ fun FeeReportsTab(
                             val breakdownLine = buildString {
                                 if (prevSessionDue > 0) append("Prev. Session: Rs.$prevSessionDue • ")
                                 append("Tuition: Rs.$tuitionDue • Transport: Rs.$transportDue • Exam: Rs.$examDue")
+                                if (row.lateFineAmount > 0) {
+                                    append(" • Late Fine: Rs.${row.lateFineAmount} (With Fine: Rs.${row.totalWithLateFineAmount})")
+                                }
                             }
                             Text(breakdownLine, style = MaterialTheme.typography.bodySmall)
                             Text(

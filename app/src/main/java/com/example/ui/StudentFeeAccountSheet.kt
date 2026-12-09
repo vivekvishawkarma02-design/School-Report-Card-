@@ -107,6 +107,7 @@ internal fun StudentFeeAccountSummaryCard(
     tcIndex: StudentLifecycle.TcIssuedIndex? = null,
     isHindi: Boolean = false,
     isStudentReadOnlyLeft: Boolean = false,
+    overdueLateFineRupees: Int = 0,
     onShareWhatsApp: ((WhatsAppShareRequest) -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -148,17 +149,30 @@ internal fun StudentFeeAccountSummaryCard(
         badgeText = if (account.totalRemainingDue > 0) "Due" else "Settled",
         isWarning = account.totalRemainingDue > 0,
         keyColor = if (account.totalRemainingDue > 0) colors.negativeAmount else colors.positiveAmount,
-        details = listOf(
-            SummaryDetailMetric(
-                label = "Paid on Grid",
-                value = "Rs. ${account.totalPaidOnGrid}",
-                accentColor = colors.positiveAmount
-            ),
-            SummaryDetailMetric(
-                label = "Scheduled Fee",
-                value = "Rs. ${account.totalScheduledFee}"
+        details = buildList {
+            add(
+                SummaryDetailMetric(
+                    label = "Paid on Grid",
+                    value = "Rs. ${account.totalPaidOnGrid}",
+                    accentColor = colors.positiveAmount
+                )
             )
-        ),
+            add(
+                SummaryDetailMetric(
+                    label = "Scheduled Fee",
+                    value = "Rs. ${account.totalScheduledFee}"
+                )
+            )
+            if (overdueLateFineRupees > 0) {
+                add(
+                    SummaryDetailMetric(
+                        label = if (isHindi) "अतिदेय विलंब शुल्क" else "Overdue Late Fine",
+                        value = "Rs. $overdueLateFineRupees",
+                        accentColor = colors.warningMoneyDue
+                    )
+                )
+            }
+        },
         extraContent = {
             val statusBadge = remember(currentStudent, studentDocId, certificates, tcIndex, schoolDocId) {
                 resolveStudentStatusBadge(
@@ -746,6 +760,25 @@ internal fun StudentReceiptsHistoryCard(
                                 color = colors.positiveAmount
                             )
                         }
+                        rcp.policySnapshot?.takeIf { it.hasAnyPolicyEffect }?.let { snap ->
+                            val parts = buildList {
+                                if (snap.siblingDiscountPaise > 0L) add("Sibling Disc: Rs.${snap.siblingDiscountPaise / 100L}")
+                                if (snap.concessionPaise > 0L) {
+                                    val cName = snap.concessionTypeName.ifBlank { "Scholarship" }
+                                    add("$cName: Rs.${snap.concessionPaise / 100L}")
+                                }
+                                if (snap.lateFineChargedPaise > 0L) add("Late Fine: Rs.${snap.lateFineChargedPaise / 100L}")
+                                if (snap.lateFineWaivedPaise > 0L) add("Fine Waived: Rs.${snap.lateFineWaivedPaise / 100L}")
+                                if (snap.refundableCautionPaise > 0L) add("Refundable Caution: Rs.${snap.refundableCautionPaise / 100L}")
+                            }
+                            if (parts.isNotEmpty()) {
+                                Text(
+                                    text = parts.joinToString(" • "),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.primaryAccent
+                                )
+                            }
+                        }
                         Text(
                             text = "Received by: ${rcp.receivedByName}" +
                                 if (rcp.balanceDueOnReceipt > 0) {
@@ -779,7 +812,7 @@ internal fun StudentReceiptsHistoryCard(
                                     text = "WhatsApp Receipt",
                                     onClick = {
                                         val guardian = rcp.fatherName.ifBlank { currentStudent.fatherName.ifBlank { currentStudent.motherName } }
-                                        val msg = FeeReportsAndQueueEngine.fillMessageTemplate(
+                                        val baseMsg = FeeReportsAndQueueEngine.fillMessageTemplate(
                                             template = feeReceiptTemplate,
                                             guardianName = guardian,
                                             studentName = rcp.studentName,
@@ -788,6 +821,14 @@ internal fun StudentReceiptsHistoryCard(
                                             monthsText = rcp.paidMonthsSummary(),
                                             schoolName = schoolName
                                         )
+                                        val snapSuffix = rcp.policySnapshot?.let { snap ->
+                                            val extra = buildList {
+                                                if (snap.lateFineChargedPaise > 0L) add("Late fine: Rs.${snap.lateFineChargedPaise / 100L}")
+                                                if (snap.refundableCautionPaise > 0L) add("Refundable caution: Rs.${snap.refundableCautionPaise / 100L}")
+                                            }
+                                            if (extra.isNotEmpty()) " (${extra.joinToString(", ")})" else ""
+                                        }.orEmpty()
+                                        val msg = baseMsg + snapSuffix
                                         val rawPhone = currentStudent.mobile.ifBlank { currentStudent.secondMobile }
                                         if (onShareWhatsApp != null) {
                                             onShareWhatsApp(

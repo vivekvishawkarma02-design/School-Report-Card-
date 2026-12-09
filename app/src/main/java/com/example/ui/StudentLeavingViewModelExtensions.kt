@@ -21,10 +21,22 @@ import kotlinx.coroutines.launch
  */
 
 fun SchoolViewModel.computeStudentLeavingDues(
-    student: StudentEntity
+    student: StudentEntity,
+    asOfDateIso: String = LeaveSubDateUtils.todayIso()
 ): StudentLeavingEngine.StudentLeavingDuesSummary {
-    val account = uiState.value.computeStudentFeeAccount(student)
-    return StudentLeavingEngine.summarizeAccountForLeaving(account)
+    val state = uiState.value
+    val account = state.computeStudentFeeAccount(student)
+    val schoolDocId = state.schoolDocIdByLongId[student.schoolId] ?: state.activeSchoolDocId
+    val session = student.session.ifBlank { state.filter.session }
+    val calendar = state.schoolCalendars.firstOrNull {
+        it.schoolId == schoolDocId && it.session.equals(session, ignoreCase = true)
+    }
+    return StudentLeavingEngine.summarizeAccountForLeaving(
+        account = account,
+        policy = state.feePolicyForSchool(schoolDocId),
+        asOfDateIso = asOfDateIso,
+        schoolCalendar = calendar
+    )
 }
 
 fun SchoolViewModel.evaluateBonafideWarningsForStudent(
@@ -116,7 +128,10 @@ fun SchoolViewModel.executeAtomicStudentLeave(
                 )
             }
 
-            val effectiveDues = duesSummary ?: if (issueTc) computeStudentLeavingDues(student) else null
+            val cleanLeftDate = leftDateIso.trim().ifBlank { LeaveSubDateUtils.todayIso() }
+            val effectiveDues = duesSummary ?: if (issueTc) {
+                computeStudentLeavingDues(student, asOfDateIso = cleanLeftDate)
+            } else null
 
             val planResult = StudentLeavingEngine.planLeaveSchool(
                 StudentLeavingEngine.LeaveSchoolRequest(

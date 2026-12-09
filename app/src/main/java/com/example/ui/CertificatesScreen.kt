@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Person
@@ -173,11 +174,22 @@ fun CertificatesScreen(
         uiState.studentFeeOverrides,
         uiState.feeReceipts,
         uiState.transportRoutes,
+        uiState.feePolicies,
+        uiState.schoolCalendars,
+        issueDateIso,
         activeSchoolDocId,
         session
     ) {
         val stu = selectedStudent ?: return@remember null
-        StudentLeavingEngine.summarizeAccountForLeaving(uiState.computeStudentFeeAccount(stu))
+        val calendar = uiState.schoolCalendars.firstOrNull {
+            it.schoolId == activeSchoolDocId && it.session.equals(session, ignoreCase = true)
+        }
+        StudentLeavingEngine.summarizeAccountForLeaving(
+            account = uiState.computeStudentFeeAccount(stu),
+            policy = uiState.feePolicyForSchool(activeSchoolDocId),
+            asOfDateIso = issueDateIso.ifBlank { LeaveSubDateUtils.todayIso() },
+            schoolCalendar = calendar
+        )
     }
 
     LaunchedEffect(selectedStudent?.id, selectedStudentDues?.computedTcDuesWording) {
@@ -623,6 +635,23 @@ fun CertificatesScreen(
                                                 style = MaterialTheme.typography.bodySmall
                                             )
                                         }
+                                    }
+                                    if (computedDues.refundableCautionDueRs > 0) {
+                                        com.example.ui.designsystem.StatusMessageBox(
+                                            tone = com.example.ui.designsystem.StatusMessageTone.INFO,
+                                            icon = Icons.Default.AccountBalanceWallet,
+                                            title = p10Label(
+                                                isHindi,
+                                                "वापसी देय (Refund due): ₹${computedDues.refundableCautionDueRs}",
+                                                "Refund due: ₹${computedDues.refundableCautionDueRs}"
+                                            ),
+                                            message = p10Label(
+                                                isHindi,
+                                                "जमा की गई वापसी योग्य जमानत (Caution money) — विद्यालय छोड़ते समय अलग से लौटाएं।",
+                                                "Refundable caution deposit paid — settle refund separately upon leaving."
+                                            ),
+                                            modifier = Modifier.testTag("cert_refundable_caution_banner")
+                                        )
                                     }
                                 }
                                 if (!isOwner) {
@@ -1172,6 +1201,7 @@ fun CertificatesScreen(
             initialDateIso = issueDateIso,
             initialReason = reasonForLeaving,
             tcDuesWording = finalWording,
+            refundableCautionDueRs = dues?.refundableCautionDueRs ?: 0,
             activePickupsCount = activePickupsCount,
             openGatePassesCount = openGatePassesCount,
             isHindi = isHindi,

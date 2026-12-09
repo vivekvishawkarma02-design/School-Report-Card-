@@ -792,6 +792,11 @@ class VisualPolishN6CRobolectricTest {
                 onFixStudent = {},
                 onBack = {}
             )
+            AppRoutes.ROUTE_FEE_POLICY_RULES -> FeePolicySettingsScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onBack = {}
+            )
             else -> error("Unhandled route in RenderRouteScreen: $route")
         }
     }

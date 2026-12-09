@@ -58,7 +58,8 @@ object StudentLeavingEngine {
         val totalRemainingDueRs: Int,
         val itemisedLines: List<LeavingDueLineItem>,
         val isCleared: Boolean,
-        val computedTcDuesWording: String
+        val computedTcDuesWording: String,
+        val refundableCautionDueRs: Int = 0
     )
 
     /**
@@ -72,7 +73,10 @@ object StudentLeavingEngine {
         override: StudentFeeOverride?,
         receiptsForStudent: List<FeeReceiptRecord>,
         routes: List<TransportRouteRecord> = emptyList(),
-        aliasSet: NameAliasSet = NameAliasSet.EMPTY
+        aliasSet: NameAliasSet = NameAliasSet.EMPTY,
+        policy: FeePolicyConfig? = null,
+        asOfDateIso: String = LeaveSubDateUtils.todayIso(),
+        schoolCalendar: SchoolCalendarConfig? = null
     ): StudentLeavingDuesSummary {
         val account = FeeCollectionEngine.computeStudentFeeAccount(
             structure = structure,
@@ -83,10 +87,20 @@ object StudentLeavingEngine {
             routes = routes,
             aliasSet = aliasSet
         )
-        return summarizeAccountForLeaving(account)
+        return summarizeAccountForLeaving(
+            account = account,
+            policy = policy,
+            asOfDateIso = asOfDateIso,
+            schoolCalendar = schoolCalendar
+        )
     }
 
-    fun summarizeAccountForLeaving(account: StudentFeeAccountSummary): StudentLeavingDuesSummary {
+    fun summarizeAccountForLeaving(
+        account: StudentFeeAccountSummary,
+        policy: FeePolicyConfig? = null,
+        asOfDateIso: String = LeaveSubDateUtils.todayIso(),
+        schoolCalendar: SchoolCalendarConfig? = null
+    ): StudentLeavingDuesSummary {
         val lines = mutableListOf<LeavingDueLineItem>()
 
         val prevDue = account.previousSessionDueCell?.remainingDue?.coerceAtLeast(0) ?: 0
@@ -135,9 +149,9 @@ object StudentLeavingEngine {
             )
         }
 
-        val totalDue = account.totalRemainingDue.coerceAtLeast(0)
+        val baseTotalDue = account.totalRemainingDue.coerceAtLeast(0)
         val itemisedSum = lines.sumOf { it.amountRs }
-        val residual = (totalDue - itemisedSum).coerceAtLeast(0)
+        val residual = (baseTotalDue - itemisedSum).coerceAtLeast(0)
         if (residual > 0) {
             lines += LeavingDueLineItem(
                 labelEn = "Other Pending Charges",
@@ -146,6 +160,40 @@ object StudentLeavingEngine {
                 headType = null
             )
         }
+
+        val lateFineRs = if (policy != null && policy.lateFinePolicy.enabled && baseTotalDue > 0) {
+            val finePaise = FeePolicyEngine.computeAccountOverdueLateFinePaise(
+                policy = policy,
+                student = account.student,
+                session = account.student.session,
+                account = account,
+                todayIso = asOfDateIso,
+                schoolCalendar = schoolCalendar
+            )
+            FeePolicyConfig.paiseToWholeRupees(finePaise, policy.roundingMode)
+        } else {
+            0
+        }
+        if (lateFineRs > 0) {
+            lines += LeavingDueLineItem(
+                labelEn = "Late Fine (as of leaving)",
+                labelHi = "विलंब शुल्क (विद्यालय छोड़ने तक)",
+                amountRs = lateFineRs,
+                headType = null
+            )
+        }
+
+        val cautionPaise = if (policy != null) {
+            FeePolicyEngine.computeRefundableCautionPaidPaise(policy, account.studentDocId, account.receipts)
+        } else {
+            account.receipts.filter { !it.isCancelled }.sumOf { it.policySnapshot?.refundableCautionPaise ?: 0L }
+        }
+        val cautionRefundDueRs = FeePolicyConfig.paiseToWholeRupees(
+            cautionPaise,
+            policy?.roundingMode ?: FeeRoundingMode.NEAREST
+        )
+
+        val totalDue = baseTotalDue + lateFineRs
         val isCleared = totalDue == 0
         val wording = if (isCleared) {
             DUES_CLEARED_WORDING
@@ -156,7 +204,8 @@ object StudentLeavingEngine {
             totalRemainingDueRs = totalDue,
             itemisedLines = lines,
             isCleared = isCleared,
-            computedTcDuesWording = wording
+            computedTcDuesWording = wording,
+            refundableCautionDueRs = cautionRefundDueRs
         )
     }
 

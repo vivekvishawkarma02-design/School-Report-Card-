@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.example.domain.ConcessionMode
 import com.example.domain.CustomFeeChargeDraft
 import com.example.domain.FeePaymentDraftComputation
+import com.example.domain.FeePolicyCalculationResult
 import com.example.domain.FeeReceiptRecord
 import com.example.domain.FeeStructureConfig
 import com.example.domain.PaymentMode
@@ -389,7 +390,9 @@ internal fun ConcessionAndCheckoutCard(
     paymentModeRef: String,
     onPaymentModeRefChange: (String) -> Unit,
     receiptNote: String,
-    onReceiptNoteChange: (String) -> Unit
+    onReceiptNoteChange: (String) -> Unit,
+    policyCalculation: FeePolicyCalculationResult? = null,
+    isHindi: Boolean = false
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
@@ -566,6 +569,18 @@ internal fun ConcessionAndCheckoutCard(
                 modifier = Modifier.padding(spacing.md),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                if (policyCalculation != null && (
+                        policyCalculation.siblingDiscountTotalRupees > 0 ||
+                            policyCalculation.scholarshipConcessionTotalRupees > 0 ||
+                            policyCalculation.lateFineComputedRupees > 0 ||
+                            policyCalculation.refundableCautionTotalRupees > 0
+                        )
+                ) {
+                    PolicyCheckoutBreakdownRows(
+                        calculation = policyCalculation,
+                        isHindi = isHindi
+                    )
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -574,12 +589,16 @@ internal fun ConcessionAndCheckoutCard(
                     Text("Rs. $subtotal", fontWeight = FontWeight.SemiBold)
                 }
                 if (concAmt > 0) {
+                    val autoRemarkFallback = listOfNotNull(
+                        if ((policyCalculation?.siblingDiscountTotalRupees ?: 0) > 0) "Sibling discount" else null,
+                        policyCalculation?.appliedConcessionType?.name?.takeIf { it.isNotBlank() && (policyCalculation.scholarshipConcessionTotalRupees > 0) }
+                    ).joinToString(" + ").ifBlank { "Policy discount" }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            "Less Concession (${concessionRemark.ifBlank { "No remark" }}):",
+                            "Less Concession (${concessionRemark.ifBlank { autoRemarkFallback }}):",
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.positiveAmount
                         )

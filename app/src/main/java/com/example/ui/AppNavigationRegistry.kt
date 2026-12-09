@@ -743,6 +743,29 @@ object AppNavigationRegistry {
             canAccess = { it.canViewFees }
         ),
         RouteInfo(
+            route = AppRoutes.ROUTE_FEE_POLICY_RULES,
+            parentSection = NavSection.FINANCE_OPS,
+            isTopLevelDestination = false,
+            titleEn = "Fee Rules & Policy",
+            titleHi = "फ़ीस नियम",
+            controllingModule = AppModule.FEES,
+            needsSchool = true,
+            group = SectionCardGroup.FINANCE_ACCOUNTS,
+            sortOrder = 18,
+            icon = Icons.Default.Tune,
+            testTag = "section_card_fee_policy_rules",
+            viewOnlyDescriptionEn = "View late fine, installments, sibling, scholarship & admission rules",
+            editDescriptionEn = "Configure late fine, installments, sibling, scholarship & admission fees",
+            viewOnlyDescriptionHi = "विलंब शुल्क, किस्तें, भाई-बहन, छात्रवृत्ति व प्रवेश नियम देखें",
+            editDescriptionHi = "विलंब शुल्क, किस्तें, भाई-बहन छूट, छात्रवृत्ति व प्रवेश शुल्क सेट करें",
+            canEditResolver = { it.canEditFeePolicy },
+            canAccess = { it.canViewFees || it.canView(AppModule.SETTINGS) || it.isAdmin },
+            statusBadge = { state ->
+                val policy = state.feePolicyForSchool(state.activeSchoolDocId)
+                if (policy.isAllOff) null else "Active" to false
+            }
+        ),
+        RouteInfo(
             route = AppRoutes.ROUTE_CASH_BOOK,
             parentSection = NavSection.FINANCE_OPS,
             isTopLevelDestination = false,

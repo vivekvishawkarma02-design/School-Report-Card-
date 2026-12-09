@@ -750,7 +750,7 @@ service cloud.firestore {
           'mark', 'student', 'member', 'access', 'school', 'organisation', 'migration', 'invite',
           'teacher', 'periodStructure', 'assignment', 'subjectRule', 'timetable', 'leave',
           'substitution', 'timetableUndo', 'teacherAttendance', 'teacherScope', 'schoolCalendar',
-          'studentAttendance', 'feeStructure', 'feeOverride', 'feeReceipt', 'feeNotice',
+          'studentAttendance', 'feeStructure', 'feePolicy', 'feeOverride', 'feeReceipt', 'feeNotice',
           'sessionTransition', 'promotion', 'bulkImport', 'backupExport',
           'schoolSignature', 'schoolSignaturePrintConfig', 'savedRole', 'marksheetRegister',
           'transportBatch', 'class', 'section', 'subject', 'examSchedule', 'examSeating',
@@ -906,13 +906,26 @@ service cloud.firestore {
         intR(d.maxConcessionPercentWithoutAdminApproval, 0, 100) && mapM(d.messageTemplates, 10);
     }
 
+    function isValidFeePolicy(d, schoolId) {
+      return kFT(d, [
+          'schoolId', 'schemaVersion', 'policyRevision', 'effectiveFromDateIso', 'roundingMode',
+          'lateFinePolicy', 'installmentPolicy', 'siblingDiscountPolicy', 'concessionPolicy', 'oneTimeAdmissionPolicy'
+        ]) &&
+        d.schoolId == schoolId && d.schemaVersion == 1 && intR(d.policyRevision, 1, 100000) &&
+        (d.effectiveFromDateIso == '' || isoOk(d.effectiveFromDateIso)) &&
+        d.roundingMode in ['NEAREST', 'UP', 'DOWN'] &&
+        mapM(d.lateFinePolicy, 16) && mapM(d.installmentPolicy, 5) &&
+        mapM(d.siblingDiscountPolicy, 6) && mapM(d.concessionPolicy, 4) && mapM(d.oneTimeAdmissionPolicy, 2);
+    }
+
     function isValidStudentFeeOverride(d) {
       return kOpt(d, [
           'schoolId', 'session', 'studentId', 'studentName', 'cellOverrides', 'remark'
-        ].concat(kUpdC5()), ['previousSessionDueAmount', 'previousSessionDueLabel']) &&
+        ].concat(kUpdC5()), ['previousSessionDueAmount', 'previousSessionDueLabel', 'concessionTypeId', 'installmentPlanId']) &&
         sSe(d) && idOk(d.studentId) &&
         sm120(d.studentName) && mapM(d.cellOverrides, 120) && strR(d.remark, 1, 300) &&
-        oI(d, 'previousSessionDueAmount', 0, 10000000) && oS(d, 'previousSessionDueLabel', 120) && hasFTs(d);
+        oI(d, 'previousSessionDueAmount', 0, 10000000) && oS(d, 'previousSessionDueLabel', 120) &&
+        oS2(d, 'concessionTypeId', 'installmentPlanId', 64) && hasFTs(d);
     }
 
     function isIssuedDocCore(d) {
@@ -921,14 +934,14 @@ service cloud.firestore {
     }
 
     function isValidFeeReceiptCreate(d) {
-      return kEx(d, kIssuedStu().concat([
+      return kOpt(d, kIssuedStu().concat([
           'receiptNumber', 'deviceNodeCode', 'receiptDateIso',
           'lineItems', 'totalBeforeConcession', 'concessionMode', 'concessionScope',
           'concessionTargetLineId', 'concessionInputValue', 'concessionAmount', 'concessionRemark',
           'concessionGivenByUid', 'concessionGivenByName', 'concessionApprovedByAdminUid', 'concessionApprovedByAdminName',
           'netPayableAmount', 'amountPaid', 'balanceDueOnReceipt', 'paymentMode', 'paymentNote',
           'receivedByUid', 'receivedByName', 'issuedAtMs'
-        ])) &&
+        ]), ['policySnapshot']) &&
         isIssuedDocCore(d) && strR(d.receiptNumber, 3, 60) && isoOk(d.receiptDateIso) &&
         idOk(d.studentId) && listR(d.lineItems, 1, 80) && int1(d.totalBeforeConcession) &&
         d.concessionMode in ['NONE', 'RUPEES', 'PERCENTAGE'] &&
@@ -939,6 +952,7 @@ service cloud.firestore {
         int0(d.netPayableAmount) && d.netPayableAmount == (d.totalBeforeConcession - d.concessionAmount) &&
         int1(d.amountPaid) && d.amountPaid <= d.netPayableAmount &&
         int0(d.balanceDueOnReceipt) && d.balanceDueOnReceipt == (d.netPayableAmount - d.amountPaid) &&
+        oM(d, 'policySnapshot', 20) &&
         pMode(d.paymentMode) && sfPM(d.receivedByUid, d.receivedByName, d.issuedAtMs);
     }
 
@@ -2149,6 +2163,14 @@ service cloud.firestore {
         allow delete: if okId(structureId) && isOwn(orgId);
       }
 
+      match /feePolicy/{schoolId} {
+        allow get: if okId(schoolId) && schR2(orgId, 'fees', 'settings', schoolId);
+        allow list: if inSch(orgId, resource.data.schoolId) && modV2(orgId, 'fees', 'settings');
+        allow create, update: if okId(schoolId) && schW2(orgId, 'fees', 'settings', schoolId) &&
+          (resource == null || ssC()) && isValidFeePolicy(inD(), schoolId);
+        allow delete: if td(orgId) || (okId(schoolId) && isOwn(orgId));
+      }
+
       match /feeReceipts/{receiptId} {
         allow get, list: if modV5(orgId, 'fees', 'cashBook', 'stock', 'exams', 'transport') || modV(orgId, 'sessionPromotion');
         allow create: if okId(receiptId) && isValidFeeReceiptCreate(inD()) &&
@@ -2434,7 +2456,11 @@ service cloud.firestore {
         strL(d.guardianUids, 4) &&
         msOk(d.updatedAtMs) && d.updatedAtMs >= 1577836800000 &&
         strR(d.summaryHash, 16, 128) && d.truncated is bool &&
-        mapM(d.attendance, 5) && mapM(d.fees, 4) && listM(d.results, 3) && lm2(d.notices, d.diary, 10) &&
+        mapM(d.attendance, 5) && mapM(d.fees, 7) &&
+        oI(d.fees, 'lateFinePaise', 0, 1000000000) &&
+        oS(d.fees, 'nextInstallmentDueDate', 20) &&
+        oI(d.fees, 'nextInstallmentAmountPaise', 0, 1000000000) &&
+        listM(d.results, 3) && lm2(d.notices, d.diary, 10) &&
         oM(d, 'nextEvent', 3) && oM(d, 'transport', 3);
     }
     function isValidParentLinkCode(d, orgId, code) {

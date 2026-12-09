@@ -1,7 +1,9 @@
 package com.example.data.cloud
 
+import com.example.domain.AppModule
 import com.example.domain.FeeAuditLogRecord
 import com.example.domain.FeeMessageSentLog
+import com.example.domain.FeePolicyConfig
 import com.example.domain.FeeReceiptRecord
 import com.example.domain.FeeReceiptStatus
 import com.example.domain.FeeStructureConfig
@@ -39,6 +41,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 data class CloudFeesSnapshot(
     val feeStructures: List<FeeStructureConfig> = emptyList(),
+    val feePolicies: List<FeePolicyConfig> = emptyList(),
     val studentFeeOverrides: List<StudentFeeOverride> = emptyList(),
     val feeReceipts: List<FeeReceiptRecord> = emptyList(),
     val messageSentLogs: List<FeeMessageSentLog> = emptyList(),
@@ -135,11 +138,67 @@ class FeesRepository(
         if (!OrgAccessEvaluator.isActive(member) || currentUid.isBlank()) {
             return flowOf(CloudFeesSnapshot())
         }
-        if (!FeeAccessEvaluator.canViewFees(member)) {
+        val canViewFeesModule = FeeAccessEvaluator.canViewFees(member)
+        val canViewSettingsModule = OrgAccessEvaluator.canViewModule(member, AppModule.SETTINGS)
+        if (!canViewFeesModule && !canViewSettingsModule) {
             return flowOf(CloudFeesSnapshot())
         }
 
         val orgRef = db.collection("organisations").document(orgId)
+
+        val feePoliciesFlow: Flow<FeesSnapshotSlice<List<FeePolicyConfig>>> = if (
+            OrgAccessEvaluator.isOwner(member) || member.allSchools
+        ) {
+            SharedCollectionListeners
+                .observeOrgCollection(db, orgId, "feePolicy")
+                .map { snap ->
+                    val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
+                    val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
+                    val items = snap.documents.mapNotNull { doc ->
+                        doc.data?.let { FeePolicyConfig.fromMap(doc.id, it, doc.metadata.hasPendingWrites()) }
+                    }.filter { OrgAccessEvaluator.canAccessSchool(member, it.schoolId) }
+                    FeesSnapshotSlice(items, if (hasPending) pCount.coerceAtLeast(1) else 0, snap.metadata.isFromCache())
+                }
+                .catch { e ->
+                    handleFlowError(e, "organisations/$orgId/feePolicy")
+                    emit(FeesSnapshotSlice(emptyList()))
+                }
+        } else if (member.allowedSchoolIds.isNotEmpty()) {
+            val allowedIds = member.allowedSchoolIds.distinct().take(10)
+            SharedCollectionListeners
+                .observeQuery(
+                    orgId = orgId,
+                    collectionPath = "organisations/$orgId/feePolicy",
+                    queryKey = "schools_${allowedIds.sorted().joinToString("_")}",
+                    includeMetadataChanges = true
+                ) {
+                    orgRef.collection("feePolicy").whereIn("schoolId", allowedIds)
+                }
+                .map { snap ->
+                    val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
+                    val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
+                    val items = snap.documents.mapNotNull { doc ->
+                        doc.data?.let { FeePolicyConfig.fromMap(doc.id, it, doc.metadata.hasPendingWrites()) }
+                    }.filter { OrgAccessEvaluator.canAccessSchool(member, it.schoolId) }
+                    FeesSnapshotSlice(items, if (hasPending) pCount.coerceAtLeast(1) else 0, snap.metadata.isFromCache())
+                }
+                .catch { e ->
+                    handleFlowError(e, "organisations/$orgId/feePolicy")
+                    emit(FeesSnapshotSlice(emptyList()))
+                }
+        } else {
+            flowOf(FeesSnapshotSlice(emptyList()))
+        }
+
+        if (!canViewFeesModule) {
+            return feePoliciesFlow.map { pol ->
+                CloudFeesSnapshot(
+                    feePolicies = pol.value,
+                    pendingWriteCount = pol.pendingCount,
+                    isFromCache = pol.isFromCache
+                )
+            }
+        }
 
         val structuresFlow: Flow<FeesSnapshotSlice<List<FeeStructureConfig>>> = SharedCollectionListeners
             .observeOrgCollection(db, orgId, "feeStructures")
@@ -275,15 +334,27 @@ class FeesRepository(
             flowOf(FeesSnapshotSlice(emptyList()))
         }
 
-        val leftCombo = combine(structuresFlow, overridesFlow, receiptsFlow) { s, o, r -> Triple(s, o, r) }
+        val leftCombo = combine(structuresFlow, feePoliciesFlow, overridesFlow, receiptsFlow) { s, p, o, r ->
+            listOf(s, p, o, r)
+        }
         val rightCombo = combine(sentLogsFlow, noticesFlow, auditLogsFlow) { m, n, a -> Triple(m, n, a) }
 
-        return combine(leftCombo, rightCombo) { (st, ov, rcp), (msg, not, aud) ->
-            val totalPending = st.pendingCount + ov.pendingCount + rcp.pendingCount +
+        return combine(leftCombo, rightCombo) { leftList, (msg, not, aud) ->
+            @Suppress("UNCHECKED_CAST")
+            val st = leftList[0] as FeesSnapshotSlice<List<FeeStructureConfig>>
+            @Suppress("UNCHECKED_CAST")
+            val pol = leftList[1] as FeesSnapshotSlice<List<FeePolicyConfig>>
+            @Suppress("UNCHECKED_CAST")
+            val ov = leftList[2] as FeesSnapshotSlice<List<StudentFeeOverride>>
+            @Suppress("UNCHECKED_CAST")
+            val rcp = leftList[3] as FeesSnapshotSlice<List<FeeReceiptRecord>>
+
+            val totalPending = st.pendingCount + pol.pendingCount + ov.pendingCount + rcp.pendingCount +
                 msg.pendingCount + not.pendingCount + aud.pendingCount
             val fromCache = st.isFromCache && rcp.isFromCache
             CloudFeesSnapshot(
                 feeStructures = st.value,
+                feePolicies = pol.value,
                 studentFeeOverrides = ov.value,
                 feeReceipts = rcp.value,
                 messageSentLogs = msg.value,
@@ -459,6 +530,87 @@ class FeesRepository(
                 targetId = docId,
                 summary = summary.take(300),
                 schoolId = config.schoolId
+            )
+            Result.success(docId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            Result.failure(e)
+        }
+    }
+
+    fun saveFeePolicy(
+        orgId: String,
+        policy: FeePolicyConfig,
+        sessionForAudit: String,
+        existsInCloud: Boolean,
+        canWriteFeeAuditLog: Boolean = true,
+        auditNote: String = ""
+    ): Result<String> {
+        val docId = FeePolicyConfig.docId(policy.schoolId)
+        val path = "organisations/$orgId/feePolicy/$docId"
+        return try {
+            val uid = requireUid()
+            val editorName = orgRepo.currentEditorName().take(120)
+            val nowMs = System.currentTimeMillis()
+            val orgRef = db.collection("organisations").document(orgId)
+            val ref = orgRef.collection("feePolicy").document(docId)
+            val updatedPolicy = policy.copy(
+                id = docId,
+                schoolId = docId,
+                updatedByUid = uid,
+                updatedByName = editorName,
+                clientEditedAtMs = nowMs
+            )
+            val payload = updatedPolicy.toFirestoreMap(includeCreatedAt = !existsInCloud)
+            val summary = buildString {
+                append("Updated school fee policy (rev ${updatedPolicy.policyRevision})")
+                if (updatedPolicy.effectiveFromDateIso.isNotBlank()) {
+                    append(", effective from ${updatedPolicy.effectiveFromDateIso}")
+                }
+                if (auditNote.isNotBlank()) {
+                    append(" — $auditNote")
+                }
+            }.take(350)
+
+            val runWrite = {
+                val batch = db.batch()
+                if (existsInCloud) {
+                    batch.update(ref, payload)
+                } else {
+                    batch.set(ref, payload)
+                }
+                if (canWriteFeeAuditLog) {
+                    val auditId = "faud_${nowMs}_${UUID.randomUUID().toString().take(6)}"
+                    val auditRef = orgRef.collection("feeAuditLogs").document(auditId)
+                    batch.set(
+                        auditRef,
+                        buildFeeAuditPayload(
+                            schoolId = docId,
+                            session = sessionForAudit.ifBlank { "2026-2027" },
+                            action = "FEE_POLICY_SAVED",
+                            targetId = docId,
+                            studentId = "",
+                            studentName = "",
+                            summary = summary,
+                            actorUid = uid,
+                            actorName = editorName,
+                            nowMs = nowMs
+                        )
+                    )
+                }
+                batch.commit()
+            }
+            val task = runWrite()
+            attachSyncListeners(task, OperationType.WRITE, path) { runWrite() }
+            orgRepo.logAuditNonBlocking(
+                orgId = orgId,
+                action = "FEE_POLICY_SAVED",
+                targetType = "feePolicy",
+                targetId = docId,
+                summary = summary.take(300),
+                schoolId = docId
             )
             Result.success(docId)
         } catch (e: CancellationException) {

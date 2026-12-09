@@ -640,7 +640,9 @@ object HomeDailyWorkEngine {
         classAssignments: List<ClassSectionAssignment>,
         classDiaryEntries: List<ClassDiaryEntryRecord>,
         ownTeacherScope: TeacherAccessScope?,
-        aliasSet: NameAliasSet = NameAliasSet.EMPTY
+        aliasSet: NameAliasSet = NameAliasSet.EMPTY,
+        feePolicy: FeePolicyConfig? = null,
+        schoolCalendar: SchoolCalendarConfig? = null
     ): HomeDailyWorkSnapshot {
         val roleMode = resolveRoleMode(member, permissions)
         val activeSchoolName = activeSchool?.name ?: schoolNamesByDocId[activeSchoolDocId].orEmpty()
@@ -746,12 +748,15 @@ object HomeDailyWorkEngine {
                 minimumDueAmount = 1,
                 includeLeftStudents = false,
                 routes = transportRoutes,
-                aliasSet = aliasSet
+                aliasSet = aliasSet,
+                policy = feePolicy,
+                todayIso = todayIso,
+                schoolCalendar = schoolCalendar
             )
         } else {
             emptyList()
         }
-        val totalDuesRs = duesRows.sumOf { it.totalDueAmount }
+        val totalDuesRs = duesRows.sumOf { it.totalWithLateFineAmount }
 
         val feeFollowUpQueue = if (permissions.canViewFees && activeSchoolDocId.isNotBlank()) {
             FeeReportsAndQueueEngine.buildSendQueue(

@@ -630,7 +630,9 @@ object TodayHomeEngine {
         isFirstTimeGuideSkipped: Boolean,
         transportVehicleDocs: List<TransportVehicleDocumentRecord> = emptyList(),
         transportRoutes: List<TransportRouteRecord> = emptyList(),
-        aliasSet: NameAliasSet = NameAliasSet.EMPTY
+        aliasSet: NameAliasSet = NameAliasSet.EMPTY,
+        feePolicy: FeePolicyConfig? = null,
+        schoolCalendar: SchoolCalendarConfig? = null
     ): TodayHomeSnapshot {
         val persona = resolvePersona(
             member = member,
@@ -658,7 +660,10 @@ object TodayHomeEngine {
                 minimumDueAmount = 1,
                 includeLeftStudents = false,
                 routes = transportRoutes,
-                aliasSet = aliasSet
+                aliasSet = aliasSet,
+                policy = feePolicy,
+                todayIso = todayIso,
+                schoolCalendar = schoolCalendar
             )
         } else {
             emptyList()
@@ -850,7 +855,7 @@ object TodayHomeEngine {
                 todayExpenseCount = cashDaySummary?.activeExpenses?.size ?: 0,
                 showGuardiansDuesTile = permissions.canViewFees,
                 guardiansWithDuesCount = if (permissions.canViewFees) duesRows.size else 0,
-                totalDuesAmountRs = if (permissions.canViewFees) duesRows.sumOf { it.totalDueAmount } else 0,
+                totalDuesAmountRs = if (permissions.canViewFees) duesRows.sumOf { it.totalWithLateFineAmount } else 0,
                 showTeacherAbsenceTile = showTeacherAbsence,
                 absentTeachersTodayCount = absentTeacherIds.size,
                 absentTeacherNames = absentTeacherNames,
