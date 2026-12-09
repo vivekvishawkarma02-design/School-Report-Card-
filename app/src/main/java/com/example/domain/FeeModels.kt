@@ -82,7 +82,8 @@ enum class FeeHeadType(val key: String, val label: String, val shortLabel: Strin
     EXAM_UT2("EXAM_UT2", "UT-II Exam Fee", "UT-II"),
     EXAM_HY("EXAM_HY", "Half-Yearly Exam Fee", "Half-Yearly"),
     EXAM_YEARLY("EXAM_YEARLY", "Yearly Exam Fee", "Yearly"),
-    PREVIOUS_SESSION_DUE("PREV_DUE", "Previous session dues", "Prev. Dues");
+    PREVIOUS_SESSION_DUE("PREV_DUE", "Previous session dues", "Prev. Dues"),
+    STOCK_DUE("STOCK_DUE", "Stock / Material Due", "Stock");
 
     val wireKey: String
         get() = key
@@ -336,7 +337,7 @@ data class FeeStructureConfig(
                     cfg.amountForClass(className, aliasSet)
                 } else 0
             }
-            FeeHeadType.PREVIOUS_SESSION_DUE -> 0
+            FeeHeadType.PREVIOUS_SESSION_DUE, FeeHeadType.STOCK_DUE -> 0
         }
     }
 
@@ -491,6 +492,7 @@ data class StudentFeeOverride(
     val previousSessionDueLabel: String = "",
     val concessionTypeId: String = "",
     val installmentPlanId: String = "",
+    val stockDueCharges: List<StudentStockDueCharge> = emptyList(),
     val updatedByUid: String = "",
     val updatedByName: String = "",
     val clientEditedAtMs: Long = 0L,
@@ -519,6 +521,9 @@ data class StudentFeeOverride(
         }
         if (installmentPlanId.isNotBlank()) {
             put("installmentPlanId", installmentPlanId.trim().take(64))
+        }
+        if (stockDueCharges.isNotEmpty()) {
+            put("stockDueCharges", stockDueCharges.take(40).map { it.toMap() })
         }
         put("updatedByUid", uid)
         put("updatedByName", editorName.take(120))
@@ -553,6 +558,9 @@ data class StudentFeeOverride(
                 previousSessionDueLabel = (data["previousSessionDueLabel"] as? String).orEmpty(),
                 concessionTypeId = (data["concessionTypeId"] as? String)?.trim().orEmpty(),
                 installmentPlanId = (data["installmentPlanId"] as? String)?.trim().orEmpty(),
+                stockDueCharges = (data["stockDueCharges"] as? List<*>)
+                    ?.mapNotNull { StudentStockDueCharge.fromMap(it) }
+                    .orEmpty(),
                 updatedByUid = (data["updatedByUid"] as? String).orEmpty(),
                 updatedByName = (data["updatedByName"] as? String).orEmpty(),
                 clientEditedAtMs = (data["clientEditedAtMs"] as? Number)?.toLong() ?: 0L,
@@ -905,6 +913,7 @@ data class StudentFeeAccountSummary(
     val receipts: List<FeeReceiptRecord>,
     val activeOverride: StudentFeeOverride?,
     val previousSessionDueCell: StudentFeeGridCell? = null,
+    val stockDueCells: List<StudentFeeGridCell> = emptyList(),
     val transportWarnings: List<TransportStudentAttentionFlag> = emptyList()
 )
 

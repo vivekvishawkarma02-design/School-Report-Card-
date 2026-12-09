@@ -921,11 +921,12 @@ service cloud.firestore {
     function isValidStudentFeeOverride(d) {
       return kOpt(d, [
           'schoolId', 'session', 'studentId', 'studentName', 'cellOverrides', 'remark'
-        ].concat(kUpdC5()), ['previousSessionDueAmount', 'previousSessionDueLabel', 'concessionTypeId', 'installmentPlanId']) &&
+        ].concat(kUpdC5()), ['previousSessionDueAmount', 'previousSessionDueLabel', 'concessionTypeId', 'installmentPlanId', 'stockDueCharges']) &&
         sSe(d) && idOk(d.studentId) &&
         sm120(d.studentName) && mapM(d.cellOverrides, 120) && strR(d.remark, 1, 300) &&
         oI(d, 'previousSessionDueAmount', 0, 10000000) && oS(d, 'previousSessionDueLabel', 120) &&
-        oS2(d, 'concessionTypeId', 'installmentPlanId', 64) && hasFTs(d);
+        oS2(d, 'concessionTypeId', 'installmentPlanId', 64) &&
+        (!('stockDueCharges' in d) || listM(d.stockDueCharges, 40)) && hasFTs(d);
     }
 
     function isIssuedDocCore(d) {
@@ -1169,16 +1170,95 @@ service cloud.firestore {
     }
 
     function isValidStockTransaction(d) {
-      return kEx(d, [
+      let allTx = [
+        'STOCK_IN', 'ADJUSTMENT', 'ISSUE', 'SALE', 'RETURN',
+        'DAMAGE_LOSS', 'TRANSFER_OUT', 'TRANSFER_IN', 'OPENING_BALANCE', 'STOCK_TAKE_ADJUSTMENT'
+      ];
+      return d.txType in allTx &&
+        d.quantityDelta is int && d.quantityDelta != 0 &&
+        (!(d.txType in ['STOCK_IN', 'RETURN', 'TRANSFER_IN']) || d.quantityDelta > 0) &&
+        (!(d.txType in ['ISSUE', 'SALE', 'DAMAGE_LOSS', 'TRANSFER_OUT']) || d.quantityDelta < 0) &&
+        kOpt(d, [
           'schoolId', 'session', 'itemId', 'itemName', 'txType', 'dateIso', 'quantityDelta',
           'unitCostRs', 'totalCostRs', 'supplier', 'reason', 'createdAt'
-        ].concat(kCr3())) &&
-        sSe(d) && strR(d.itemId, 1, 80) && strR(d.itemName, 1, 100) &&
-        d.txType in ['STOCK_IN', 'ADJUSTMENT'] && isoOk(d.dateIso) &&
-        d.quantityDelta is int && d.quantityDelta != 0 && (d.txType != 'STOCK_IN' || d.quantityDelta > 0) &&
+        ].concat(kCr3()), [
+          'variantKey', 'variantLabel', 'recipientType', 'studentId', 'staffId', 'classKey',
+          'recipientName', 'unitCostPaise', 'totalCostPaise', 'unitPricePaise', 'totalPaise',
+          'feeChargeMode', 'receiptId', 'feeHeadId', 'batchId', 'supplierId', 'invoiceNo',
+          'note', 'clientRequestId', 'transferGroupId', 'counterpartySchoolId'
+        ]) &&
+        sSe(d) && strR(d.itemId, 1, 80) && strR(d.itemName, 1, 100) && isoOk(d.dateIso) &&
         intR(d.unitCostRs, 0, 1000000) && intR(d.totalCostRs, 0, 100000000) &&
-        sm120(d.supplier) && sm300(d.reason) && (d.txType != 'ADJUSTMENT' || d.reason.size() >= 1) &&
+        oI(d, 'unitCostPaise', 0, 100000000) && oI(d, 'totalCostPaise', 0, 10000000000) &&
+        oI(d, 'unitPricePaise', 0, 100000000) && oI(d, 'totalPaise', 0, 10000000000) &&
+        sm120(d.supplier) && sm300(d.reason) && oS(d, 'note', 300) &&
+        (!(d.txType in ['ADJUSTMENT', 'DAMAGE_LOSS', 'STOCK_TAKE_ADJUSTMENT']) || d.reason.size() >= 1) &&
         cByS(d) && tsOk(d.createdAt);
+    }
+
+    function isValidStockCategory(d) {
+      return kCT(d, ['schoolId', 'name', 'sortOrder', 'active']) &&
+        idOk(d.schoolId) && strR(d.name, 1, 60) && intR(d.sortOrder, 0, 1000) && d.active is bool;
+    }
+
+    function isValidStockItem(d) {
+      return kOpt(d, [
+          'schoolId', 'categoryId', 'name', 'unit', 'sellingPricePaise', 'defaultCostPaise',
+          'lowStockThreshold', 'trackBySize', 'variants', 'feeLinkEnabled', 'feeHeadId',
+          'legacyCatalogueItemId', 'active'
+        ].concat(kUpdC5()), ['sku', 'description']) &&
+        idOk(d.schoolId) && sm128(d.categoryId) && strR(d.name, 1, 100) && strR(d.unit, 1, 24) &&
+        iR2(d.sellingPricePaise, d.defaultCostPaise, 0, 100000000) &&
+        intR(d.lowStockThreshold, 0, 100000) &&
+        b3(d.trackBySize, d.feeLinkEnabled, d.active) &&
+        listM(d.variants, 30) &&
+        sm128(d.feeHeadId) && strM(d.legacyCatalogueItemId, 80) &&
+        oS(d, 'sku', 40) && oS(d, 'description', 240) && hasFTs(d);
+    }
+
+    function isValidStockSupplier(d) {
+      return kCT(d, ['schoolId', 'name', 'phone', 'notes', 'active']) &&
+        idOk(d.schoolId) && s120(d.name) && sm24(d.phone) && sm300(d.notes) && d.active is bool;
+    }
+
+    function isValidStockSettings(d, schoolId) {
+      return kCT(d, ['schoolId', 'allowNegativeStock', 'defaultLowStockThreshold', 'customUnits']) &&
+        d.schoolId == schoolId && idOk(d.schoolId) &&
+        d.allowNegativeStock is bool && intR(d.defaultLowStockThreshold, 0, 10000) && strL(d.customUnits, 25);
+    }
+
+    function isValidStockTransfer(d) {
+      return kEx(d, [
+          'fromSchoolId', 'toSchoolId', 'itemId', 'itemName', 'variantKey', 'quantity',
+          'unitCostPaise', 'transferGroupId', 'note', 'status',
+          'resolvedByUid', 'resolvedByName', 'resolvedAtMs'
+        ].concat(kCrTs5())) &&
+        id3(d.fromSchoolId, d.toSchoolId, d.itemId) &&
+        d.fromSchoolId != d.toSchoolId &&
+        strR(d.itemName, 1, 100) && strM(d.variantKey, 48) &&
+        intR(d.quantity, 1, 100000) && intR(d.unitCostPaise, 0, 100000000) &&
+        idOk(d.transferGroupId) && sm300(d.note) &&
+        d.status in ['PENDING', 'ACCEPTED', 'CANCELLED'] &&
+        pairM(d.resolvedByUid, d.resolvedByName) && int0(d.resolvedAtMs) &&
+        cByS(d) && hasTs(d);
+    }
+
+    function isValidDocumentType(d) {
+      return kCT(d, [
+          'schoolId', 'name', 'required', 'applicableTo', 'applicableClasses',
+          'hasExpiry', 'sortOrder', 'active'
+        ]) &&
+        idOk(d.schoolId) && s80(d.name) &&
+        d.applicableTo in ['ALL', 'NEW_ADMISSIONS_ONLY', 'SELECTED_CLASSES', 'TRANSPORT_ONLY'] &&
+        strL(d.applicableClasses, 40) &&
+        b3(d.required, d.hasExpiry, d.active) &&
+        intR(d.sortOrder, 0, 1000);
+    }
+
+    function isValidStudentDocuments(d) {
+      return kOpt(d, ['studentId', 'schoolId', 'entries', 'updatedByUid', 'updatedAtMs', 'createdAt', 'updatedAt'], ['updatedByName']) &&
+        id2(d.studentId, d.schoolId) && mapM(d.entries, 60) &&
+        d.updatedByUid == me() && oS(d, 'updatedByName', 120) && int0(d.updatedAtMs) && hasTs(d);
     }
 
     function isValidTransportRoute(d) {
@@ -1614,8 +1694,8 @@ service cloud.firestore {
         );
     }
 
-    function isSchoolCfgCol(col) { return col in ['periodStructures', 'timetableLayouts', 'schoolClassOrders', 'schoolBirthdayConfigs', 'studentRemarkCategories']; }
-    function isStdCrudCol(col) { return col in ['classAssignments', 'subjectRules', 'timetableCells', 'substitutions', 'timetableUndoSnapshots', 'teacherAttendance', 'schoolNotices', 'examSchedules', 'transportRoutes', 'examRooms', 'examSeatings', 'transportVehicleDocuments']; }
+    function isSchoolCfgCol(col) { return col in ['periodStructures', 'timetableLayouts', 'schoolClassOrders', 'schoolBirthdayConfigs', 'studentRemarkCategories', 'stockSettings']; }
+    function isStdCrudCol(col) { return col in ['classAssignments', 'subjectRules', 'timetableCells', 'substitutions', 'timetableUndoSnapshots', 'teacherAttendance', 'schoolNotices', 'examSchedules', 'transportRoutes', 'examRooms', 'examSeatings', 'transportVehicleDocuments', 'stockCategories', 'stockItems', 'stockSuppliers']; }
     function isFeeOpsCol(col) { return col in ['studentFeeOverrides', 'feeMessageSentLogs', 'admissionEnquiries', 'staffSalaryAdvances', 'salaryMonthLocks', 'promotionRecords', 'transportSettings', 'cashBookSettings', 'cashBookDayClosings', 'enquirySettings']; }
     function isAppendLogCol(col) { return col in ['feeAuditLogs', 'stockTransactions', 'salaryAuditLogs', 'bulkImportLogs', 'backupExportLogs', 'classDiaryHistory']; }
 
@@ -1631,18 +1711,25 @@ service cloud.firestore {
         (col == 'transportRoutes' && isValidTransportRoute(d)) ||
         (col == 'examRooms' && isValidExamRoom(d)) ||
         (col == 'examSeatings' && isValidExamSeating(d)) ||
-        (col == 'transportVehicleDocuments' && isValidTransportVehicleDocument(d));
+        (col == 'transportVehicleDocuments' && isValidTransportVehicleDocument(d)) ||
+        (col == 'stockCategories' && isValidStockCategory(d) && (resource == null || ssC())) ||
+        (col == 'stockItems' && isValidStockItem(d) && (resource == null || ssC())) ||
+        (col == 'stockSuppliers' && isValidStockSupplier(d) && (resource == null || ssC()));
     }
     function stdCrudMod(col) {
       return col in ['classAssignments', 'subjectRules'] ? 'teachers' :
         (col in ['timetableCells', 'substitutions', 'timetableUndoSnapshots', 'teacherAttendance'] ? 'timetable' :
-          (col == 'schoolNotices' ? 'fees' : (col in ['transportRoutes', 'transportVehicleDocuments'] ? 'transport' : 'exams')));
+          (col == 'schoolNotices' ? 'fees' :
+            (col in ['transportRoutes', 'transportVehicleDocuments'] ? 'transport' :
+              (col in ['stockCategories', 'stockItems', 'stockSuppliers'] ? 'stock' : 'exams'))));
     }
     function canReadStdCrud(orgId, col) {
       return (col in ['timetableCells', 'substitutions'] && modV(orgId, 'timetable')) ||
         (col in ['examSchedules', 'examRooms', 'examSeatings'] && modV(orgId, 'exams')) ||
         (col == 'schoolNotices' && modV(orgId, 'fees')) ||
         (col == 'transportVehicleDocuments' && modV(orgId, 'transport')) ||
+        (col in ['stockCategories', 'stockItems'] && modV2(orgId, 'stock', 'fees')) ||
+        (col == 'stockSuppliers' && modV(orgId, 'stock')) ||
         (col == 'timetableUndoSnapshots' && modE(orgId, 'timetable')) ||
         (col == 'teacherAttendance' && modV2(orgId, 'timetable', 'salary')) ||
         (col == 'subjectRules' && (modV(orgId, 'teachers') || modE(orgId, 'timetable'))) ||
@@ -1654,7 +1741,8 @@ service cloud.firestore {
         (col == 'timetableLayouts' && modV(orgId, 'timetable')) ||
         (col == 'schoolClassOrders' && modV(orgId, 'sessionPromotion')) ||
         (col == 'schoolBirthdayConfigs' && rBday(orgId, docId)) ||
-        (col == 'studentRemarkCategories' && canReadAnyRemarksInSchool(orgId, docId));
+        (col == 'studentRemarkCategories' && canReadAnyRemarksInSchool(orgId, docId)) ||
+        (col == 'stockSettings' && modV2(orgId, 'stock', 'settings'));
     }
     function canWriteSchoolCfg(orgId, col, docId) {
       return okId(docId) && (
@@ -1663,7 +1751,10 @@ service cloud.firestore {
         (col == 'schoolClassOrders' && isValidSchoolClassOrder(inD(), docId) && schW(orgId, 'sessionPromotion', docId)) ||
         (col == 'schoolBirthdayConfigs' && isValidSchoolBirthdayConfig(inD(), docId) &&
           (schW3(orgId, 'students', 'studentRegister', 'teachers', docId) || schW(orgId, 'settings', docId))) ||
-        (col == 'studentRemarkCategories' && isValidSchoolRemarkCategoryConfig(inD(), docId) && isOwn(orgId) && inSch(orgId, docId))
+        (col == 'studentRemarkCategories' && isValidSchoolRemarkCategoryConfig(inD(), docId) && isOwn(orgId) && inSch(orgId, docId)) ||
+        (col == 'stockSettings' && isValidStockSettings(inD(), docId) && schW2(orgId, 'stock', 'settings', docId) &&
+          (resource == null ? (!inD().allowNegativeStock || schW(orgId, 'settings', docId)) :
+            (ssC() && (inD().allowNegativeStock == exD().allowNegativeStock || schW(orgId, 'settings', docId)))))
       );
     }
     function canReadFeeOps(orgId, col) {
@@ -1697,7 +1788,7 @@ service cloud.firestore {
     function canWriteFeeOps(orgId, col, docId) {
       let inc = inD();
       return okId(docId) && isValidFeeOps(col, inc) && (
-        col == 'studentFeeOverrides' ? schW2(orgId, 'fees', 'sessionPromotion', inc.schoolId) :
+        col == 'studentFeeOverrides' ? schW3(orgId, 'fees', 'sessionPromotion', 'stock', inc.schoolId) :
         (col == 'salaryMonthLocks' ? (isOwn(orgId) && inSch(orgId, inc.schoolId)) :
           (schW(orgId, feeOpsMod(col), inc.schoolId) && (
             col != 'cashBookSettings' || isOwn(orgId) ||
@@ -1716,7 +1807,9 @@ service cloud.firestore {
       let inc = inD();
       return okId(docId) && (
         (col == 'feeAuditLogs' && isValidFeeAuditLog(inc) && schW(orgId, 'fees', inc.schoolId)) ||
-        (col == 'stockTransactions' && isValidStockTransaction(inc) && schW(orgId, 'stock', inc.schoolId)) ||
+        (col == 'stockTransactions' &&
+          (!(inc.txType in ['TRANSFER_OUT', 'TRANSFER_IN']) || isOwn(orgId)) &&
+          schW(orgId, 'stock', inc.schoolId) && isValidStockTransaction(inc)) ||
         (col == 'salaryAuditLogs' && isValidSalaryAuditLog(inc) && schW(orgId, 'salary', inc.schoolId)) ||
         (col == 'bulkImportLogs' && isOwn(orgId) && isValidBulkImportLog(inc)) ||
         (col == 'backupExportLogs' && isOwn(orgId) && isValidBackupExportLog(inc)) ||
@@ -2052,7 +2145,7 @@ service cloud.firestore {
         allow get, list: if isSchoolCfgCol(col) && canReadSchoolCfg(orgId, col, docId);
         allow create, update: if isSchoolCfgCol(col) && canWriteSchoolCfg(orgId, col, docId);
         allow delete: if isSchoolCfgCol(col) && (
-          (col == 'studentRemarkCategories' && td(orgId)) || (okId(docId) && (
+          (col in ['studentRemarkCategories', 'stockSettings'] && td(orgId)) || (okId(docId) && (
             (col in ['schoolClassOrders', 'schoolBirthdayConfigs'] && isOwn(orgId)) ||
             (col == 'periodStructures' && schW(orgId, 'teachers', docId)) ||
             (col == 'timetableLayouts' && schW2(orgId, 'teachers', 'timetable', docId))
@@ -2422,6 +2515,46 @@ service cloud.firestore {
           schW2(orgId, 'students', 'studentRegister', inD().schoolId) &&
           (resource == null || (inD().schoolId == exD().schoolId && sameCr())) &&
           isValidStudentInfo();
+        allow delete: if td(orgId) || (okId(studentId) && isOwn(orgId));
+      }
+
+      // TASK 1-G-B: INTER-SCHOOL STOCK TRANSFERS (OWNER-ONLY CREATE/RESOLVE)
+      match /stockTransfers/{transferId} {
+        allow get, list: if modV(orgId, 'stock');
+        allow create: if okId(transferId) && isOwn(orgId) && isValidStockTransfer(inD()) &&
+          inD().status == 'PENDING' && inD().resolvedByUid == '' && inD().resolvedByName == '' && inD().resolvedAtMs == 0 &&
+          inSch(orgId, inD().fromSchoolId) && inSch(orgId, inD().toSchoolId);
+        allow update: if okId(transferId) && isOwn(orgId) && isValidStockTransfer(inD()) &&
+          exD().status == 'PENDING' && inD().status in ['ACCEPTED', 'CANCELLED'] &&
+          inD().fromSchoolId == exD().fromSchoolId && inD().toSchoolId == exD().toSchoolId &&
+          inD().itemId == exD().itemId && inD().quantity == exD().quantity &&
+          inD().transferGroupId == exD().transferGroupId && sameCr() &&
+          inD().resolvedByUid == me() && s120(inD().resolvedByName) &&
+          df(['status', 'resolvedByUid', 'resolvedByName', 'resolvedAtMs', 'updatedAt']);
+        allow delete: if td(orgId);
+      }
+
+      // TASK 1-G-B (M10): SCHOOL DOCUMENT TYPES & STUDENT DOCUMENT CHECKLISTS (NO SCANS/PHOTOS/AADHAAR)
+      match /documentTypes/{docTypeId} {
+        allow get, list: if modV2(orgId, 'students', 'studentRegister');
+        allow create, update: if okId(docTypeId) && isValidDocumentType(inD()) &&
+          (schW2(orgId, 'students', 'studentRegister', inD().schoolId) || schW(orgId, 'settings', inD().schoolId)) &&
+          (resource == null || ssC());
+        allow delete: if td(orgId) || (okId(docTypeId) &&
+          (schW2(orgId, 'students', 'studentRegister', exD().schoolId) || isOwn(orgId)));
+      }
+
+      match /studentDocuments/{studentId} {
+        allow get: if okId(studentId) && (
+          resource == null
+            ? modV2(orgId, 'students', 'studentRegister')
+            : schR2(orgId, 'students', 'studentRegister', resource.data.schoolId)
+        );
+        allow list: if schR2(orgId, 'students', 'studentRegister', resource.data.schoolId);
+        allow create, update: if okId(studentId) && inD().studentId == studentId &&
+          schW2(orgId, 'students', 'studentRegister', inD().schoolId) &&
+          (resource == null || (inD().schoolId == exD().schoolId && sameCr())) &&
+          isValidStudentDocuments(inD());
         allow delete: if td(orgId) || (okId(studentId) && isOwn(orgId));
       }
     }

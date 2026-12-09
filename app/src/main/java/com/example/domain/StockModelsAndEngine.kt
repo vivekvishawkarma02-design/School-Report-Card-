@@ -1,16 +1,121 @@
 package com.example.domain
 
+import java.util.Locale
+
 // ============================================================================
-// STOCK (UNIFIED WITH OPTIONAL FEE ITEMS)
+// STOCK TRANSACTIONS & LEGACY COMPATIBLE LEDGER ENGINE
 // ============================================================================
 
-enum class StockTransactionType(val wireValue: String, val englishLabel: String, val hindiLabel: String) {
-    STOCK_IN("STOCK_IN", "Purchase (Stock In)", "खरीद (Stock In)"),
-    ADJUSTMENT("ADJUSTMENT", "Manual Adjustment", "मैनुअल सुधार");
+enum class StockTransactionType(
+    val wireValue: String,
+    val englishLabel: String,
+    val hindiLabel: String,
+    val requiresPositiveDelta: Boolean = false,
+    val requiresNegativeDelta: Boolean = false,
+    val requiresReason: Boolean = false,
+    val isOwnerOnly: Boolean = false
+) {
+    STOCK_IN(
+        wireValue = "STOCK_IN",
+        englishLabel = "Purchase (Stock In)",
+        hindiLabel = "खरीद (Stock In)",
+        requiresPositiveDelta = true
+    ),
+    ADJUSTMENT(
+        wireValue = "ADJUSTMENT",
+        englishLabel = "Manual Adjustment",
+        hindiLabel = "मैनुअल सुधार",
+        requiresReason = true
+    ),
+    ISSUE(
+        wireValue = "ISSUE",
+        englishLabel = "Issue Out",
+        hindiLabel = "जारी (Issue)",
+        requiresNegativeDelta = true
+    ),
+    SALE(
+        wireValue = "SALE",
+        englishLabel = "Sale",
+        hindiLabel = "बिक्री (Sale)",
+        requiresNegativeDelta = true
+    ),
+    RETURN(
+        wireValue = "RETURN",
+        englishLabel = "Return In",
+        hindiLabel = "वापसी (Return)",
+        requiresPositiveDelta = true
+    ),
+    DAMAGE_LOSS(
+        wireValue = "DAMAGE_LOSS",
+        englishLabel = "Damage / Loss",
+        hindiLabel = "क्षति / हानि",
+        requiresNegativeDelta = true,
+        requiresReason = true
+    ),
+    TRANSFER_OUT(
+        wireValue = "TRANSFER_OUT",
+        englishLabel = "Transfer Out",
+        hindiLabel = "स्थानांतरण (बाहर)",
+        requiresNegativeDelta = true,
+        isOwnerOnly = true
+    ),
+    TRANSFER_IN(
+        wireValue = "TRANSFER_IN",
+        englishLabel = "Transfer In",
+        hindiLabel = "स्थानांतरण (अंदर)",
+        requiresPositiveDelta = true,
+        isOwnerOnly = true
+    ),
+    OPENING_BALANCE(
+        wireValue = "OPENING_BALANCE",
+        englishLabel = "Opening Balance",
+        hindiLabel = "प्रारंभिक स्टॉक"
+    ),
+    STOCK_TAKE_ADJUSTMENT(
+        wireValue = "STOCK_TAKE_ADJUSTMENT",
+        englishLabel = "Stock-Take Variance",
+        hindiLabel = "स्टॉक मिलान सुधार",
+        requiresReason = true
+    );
 
     companion object {
-        fun fromRaw(raw: String?): StockTransactionType =
-            if (raw.equals("ADJUSTMENT", ignoreCase = true)) ADJUSTMENT else STOCK_IN
+        fun fromRaw(raw: String?): StockTransactionType {
+            val clean = raw?.trim().orEmpty()
+            return entries.firstOrNull { it.wireValue.equals(clean, ignoreCase = true) } ?: STOCK_IN
+        }
+    }
+}
+
+enum class StockRecipientType(
+    val wireValue: String,
+    val labelEn: String,
+    val labelHi: String
+) {
+    NONE("", "None", "कोई नहीं"),
+    STUDENT("STUDENT", "Student", "छात्र"),
+    STAFF("STAFF", "Staff / Teacher", "स्टाफ / शिक्षक"),
+    CLASS_SECTION("CLASS_SECTION", "Class / Section", "कक्षा / वर्ग"),
+    SCHOOL_TRANSFER("SCHOOL_TRANSFER", "Branch Transfer", "शाखा स्थानांतरण");
+
+    companion object {
+        fun fromRaw(raw: String?): StockRecipientType =
+            entries.firstOrNull { it.wireValue.equals(raw?.trim(), ignoreCase = true) } ?: NONE
+    }
+}
+
+enum class StockFeeChargeMode(
+    val wireValue: String,
+    val labelEn: String,
+    val labelHi: String
+) {
+    NONE("", "Not billed", "शुल्क नहीं"),
+    FREE("FREE", "Free / Included", "निःशुल्क / शामिल"),
+    ADD_TO_FEE_DUES("ADD_TO_FEE_DUES", "Add to Fee Dues", "शुल्क बकाया में जोड़ें"),
+    COLLECT_NOW("COLLECT_NOW", "Collect Now (Receipt)", "अभी भुगतान लें (रसीद)");
+
+    companion object {
+        fun fromRaw(raw: String?): StockFeeChargeMode =
+            entries.firstOrNull { it.wireValue.equals(raw?.trim(), ignoreCase = true) } ?: NONE
     }
 }
 
@@ -22,32 +127,81 @@ data class StockTransactionRecord(
     val itemName: String,
     val txType: StockTransactionType,
     val dateIso: String, // YYYY-MM-DD
-    val quantityDelta: Int, // > 0 for STOCK_IN; non-zero (+/-) for ADJUSTMENT
+    val quantityDelta: Int,
     val unitCostRs: Int = 0,
     val totalCostRs: Int = 0,
     val supplier: String = "",
-    val reason: String = "", // mandatory for ADJUSTMENT
+    val reason: String = "", // mandatory for ADJUSTMENT / DAMAGE_LOSS / STOCK_TAKE_ADJUSTMENT
     val createdByUid: String = "",
     val createdByName: String = "",
     val createdAtMs: Long = 0L,
-    val hasPendingWrites: Boolean = false
+    val hasPendingWrites: Boolean = false,
+    // Universal Stock optional fields (omitted from Firestore payload when blank/0 to stay 100% legacy-compatible)
+    val variantKey: String = "",
+    val variantLabel: String = "",
+    val recipientType: StockRecipientType = StockRecipientType.NONE,
+    val studentId: String = "",
+    val staffId: String = "",
+    val classKey: String = "",
+    val recipientName: String = "",
+    val unitCostPaise: Long = 0L,
+    val totalCostPaise: Long = 0L,
+    val unitPricePaise: Long = 0L,
+    val totalPaise: Long = 0L,
+    val feeChargeMode: StockFeeChargeMode = StockFeeChargeMode.NONE,
+    val receiptId: String = "",
+    val feeHeadId: String = "",
+    val batchId: String = "",
+    val supplierId: String = "",
+    val invoiceNo: String = "",
+    val note: String = "",
+    val clientRequestId: String = "",
+    val transferGroupId: String = "",
+    val counterpartySchoolId: String = ""
 ) {
-    fun toFirestoreMap(): Map<String, Any> = mapOf(
-        "schoolId" to schoolId,
-        "session" to session.trim().take(30),
-        "itemId" to itemId.trim().take(80),
-        "itemName" to itemName.trim().take(100),
-        "txType" to txType.wireValue,
-        "dateIso" to dateIso.trim().take(10),
-        "quantityDelta" to quantityDelta.toLong(),
-        "unitCostRs" to unitCostRs.coerceAtLeast(0).toLong(),
-        "totalCostRs" to totalCostRs.coerceAtLeast(0).toLong(),
-        "supplier" to supplier.trim().take(120),
-        "reason" to reason.trim().take(300),
-        "createdByUid" to createdByUid,
-        "createdByName" to createdByName.trim().take(120),
-        "createdAtMs" to createdAtMs
-    )
+    val effectiveUnitCostPaise: Long
+        get() = if (unitCostPaise > 0L) unitCostPaise else unitCostRs.coerceAtLeast(0).toLong() * 100L
+
+    val effectiveTotalCostPaise: Long
+        get() = if (totalCostPaise > 0L) totalCostPaise else totalCostRs.coerceAtLeast(0).toLong() * 100L
+
+    fun toFirestoreMap(): Map<String, Any> = buildMap {
+        put("schoolId", schoolId)
+        put("session", session.trim().take(30))
+        put("itemId", itemId.trim().take(80))
+        put("itemName", itemName.trim().take(100))
+        put("txType", txType.wireValue)
+        put("dateIso", dateIso.trim().take(10))
+        put("quantityDelta", quantityDelta.toLong())
+        put("unitCostRs", unitCostRs.coerceAtLeast(0).toLong())
+        put("totalCostRs", totalCostRs.coerceAtLeast(0).toLong())
+        put("supplier", supplier.trim().take(120))
+        put("reason", reason.trim().take(300))
+        put("createdByUid", createdByUid)
+        put("createdByName", createdByName.trim().take(120))
+        put("createdAtMs", createdAtMs)
+        if (variantKey.isNotBlank()) put("variantKey", variantKey.trim().take(48))
+        if (variantLabel.isNotBlank()) put("variantLabel", variantLabel.trim().take(48))
+        if (recipientType != StockRecipientType.NONE) put("recipientType", recipientType.wireValue)
+        if (studentId.isNotBlank()) put("studentId", studentId.trim().take(128))
+        if (staffId.isNotBlank()) put("staffId", staffId.trim().take(128))
+        if (classKey.isNotBlank()) put("classKey", classKey.trim().take(40))
+        if (recipientName.isNotBlank()) put("recipientName", recipientName.trim().take(120))
+        if (unitCostPaise > 0L) put("unitCostPaise", unitCostPaise.coerceAtLeast(0L))
+        if (totalCostPaise > 0L) put("totalCostPaise", totalCostPaise.coerceAtLeast(0L))
+        if (unitPricePaise > 0L) put("unitPricePaise", unitPricePaise.coerceAtLeast(0L))
+        if (totalPaise > 0L) put("totalPaise", totalPaise.coerceAtLeast(0L))
+        if (feeChargeMode != StockFeeChargeMode.NONE) put("feeChargeMode", feeChargeMode.wireValue)
+        if (receiptId.isNotBlank()) put("receiptId", receiptId.trim().take(128))
+        if (feeHeadId.isNotBlank()) put("feeHeadId", feeHeadId.trim().take(120))
+        if (batchId.isNotBlank()) put("batchId", batchId.trim().take(128))
+        if (supplierId.isNotBlank()) put("supplierId", supplierId.trim().take(128))
+        if (invoiceNo.isNotBlank()) put("invoiceNo", invoiceNo.trim().take(128))
+        if (note.isNotBlank()) put("note", note.trim().take(300))
+        if (clientRequestId.isNotBlank()) put("clientRequestId", clientRequestId.trim().take(128))
+        if (transferGroupId.isNotBlank()) put("transferGroupId", transferGroupId.trim().take(128))
+        if (counterpartySchoolId.isNotBlank()) put("counterpartySchoolId", counterpartySchoolId.trim().take(128))
+    }
 
     companion object {
         fun fromMap(docId: String, data: Map<String, Any>?, hasPendingWrites: Boolean = false): StockTransactionRecord? {
@@ -71,17 +225,46 @@ data class StockTransactionRecord(
                 createdByUid = (data["createdByUid"] as? String).orEmpty(),
                 createdByName = (data["createdByName"] as? String).orEmpty(),
                 createdAtMs = (data["createdAtMs"] as? Number)?.toLong() ?: 0L,
-                hasPendingWrites = hasPendingWrites
+                hasPendingWrites = hasPendingWrites,
+                variantKey = (data["variantKey"] as? String)?.trim().orEmpty(),
+                variantLabel = (data["variantLabel"] as? String)?.trim().orEmpty(),
+                recipientType = StockRecipientType.fromRaw(data["recipientType"] as? String),
+                studentId = (data["studentId"] as? String)?.trim().orEmpty(),
+                staffId = (data["staffId"] as? String)?.trim().orEmpty(),
+                classKey = (data["classKey"] as? String)?.trim().orEmpty(),
+                recipientName = (data["recipientName"] as? String)?.trim().orEmpty(),
+                unitCostPaise = (data["unitCostPaise"] as? Number)?.toLong()?.coerceAtLeast(0L) ?: 0L,
+                totalCostPaise = (data["totalCostPaise"] as? Number)?.toLong()?.coerceAtLeast(0L) ?: 0L,
+                unitPricePaise = (data["unitPricePaise"] as? Number)?.toLong()?.coerceAtLeast(0L) ?: 0L,
+                totalPaise = (data["totalPaise"] as? Number)?.toLong()?.coerceAtLeast(0L) ?: 0L,
+                feeChargeMode = StockFeeChargeMode.fromRaw(data["feeChargeMode"] as? String),
+                receiptId = (data["receiptId"] as? String)?.trim().orEmpty(),
+                feeHeadId = (data["feeHeadId"] as? String)?.trim().orEmpty(),
+                batchId = (data["batchId"] as? String)?.trim().orEmpty(),
+                supplierId = (data["supplierId"] as? String)?.trim().orEmpty(),
+                invoiceNo = (data["invoiceNo"] as? String)?.trim().orEmpty(),
+                note = (data["note"] as? String)?.trim().orEmpty(),
+                clientRequestId = (data["clientRequestId"] as? String)?.trim().orEmpty(),
+                transferGroupId = (data["transferGroupId"] as? String)?.trim().orEmpty(),
+                counterpartySchoolId = (data["counterpartySchoolId"] as? String)?.trim().orEmpty()
             )
         }
     }
 }
 
-enum class StockLedgerKind(val label: String) {
-    PURCHASE_IN("Stock In"),
-    RECEIPT_SALE_OUT("Fee Receipt Sale"),
-    RECEIPT_CANCEL_RETURN("Receipt Cancelled (Returned)"),
-    MANUAL_ADJUSTMENT("Manual Adjustment")
+enum class StockLedgerKind(val label: String, val labelHi: String = label) {
+    PURCHASE_IN("Stock In", "खरीद"),
+    RECEIPT_SALE_OUT("Fee Receipt Sale", "फ़ीस रसीद बिक्री"),
+    RECEIPT_CANCEL_RETURN("Receipt Cancelled (Returned)", "रसीद रद्द (वापसी)"),
+    MANUAL_ADJUSTMENT("Manual Adjustment", "मैनुअल सुधार"),
+    ISSUE_OUT("Issued", "जारी"),
+    DIRECT_SALE_OUT("Stock Sale", "स्टॉक बिक्री"),
+    RETURN_IN("Return", "वापसी"),
+    DAMAGE_LOSS_OUT("Damage / Loss", "क्षति / हानि"),
+    TRANSFER_OUT("Transfer Out", "शाखा स्थानांतरण (-)"),
+    TRANSFER_IN("Transfer In", "शाखा स्थानांतरण (+)"),
+    OPENING_BALANCE("Opening Balance", "प्रारंभिक स्टॉक"),
+    STOCK_TAKE("Stock-Take", "स्टॉक मिलान")
 }
 
 data class StockLedgerEvent(
@@ -93,7 +276,11 @@ data class StockLedgerEvent(
     val kind: StockLedgerKind,
     val quantityDelta: Int,
     val detail: String,
-    val actorName: String
+    val actorName: String,
+    val variantLabel: String = "",
+    val recipientName: String = "",
+    val receiptId: String = "",
+    val valuePaise: Long = 0L
 )
 
 data class StockItemSummary(
@@ -139,9 +326,9 @@ object StockEngine {
     }
 
     /**
-     * Computes live stock balances for every item in the unified `optionalCatalogue`:
-     * `currentStock = openingStock + purchasedIn + manualAdjustmentsNet - activeReceiptSoldQty`.
-     * Cancelled receipts automatically return their sold quantity (they are excluded from active sales).
+     * Computes live stock balances for every item in the legacy `optionalCatalogue`.
+     * Prevents double-deduction for receipts already linked to a SALE StockTransactionRecord,
+     * and reverses cancelled receipts automatically.
      */
     fun computeStockSummary(
         schoolId: String,
@@ -156,10 +343,13 @@ object StockEngine {
         val scopedReceipts = feeReceipts.filter {
             it.schoolId == schoolId && (it.session.isBlank() || it.session.equals(session, ignoreCase = true))
         }
+        val receiptsById = scopedReceipts.associateBy { it.id }
+        val txLinkedReceiptIds = scopedTx.mapNotNull { it.receiptId.takeIf(String::isNotBlank) }.toSet()
 
         val activeSoldByItem = mutableMapOf<String, Int>()
         val cancelledReturnedByItem = mutableMapOf<String, Int>()
         for (rcp in scopedReceipts) {
+            if (rcp.id in txLinkedReceiptIds) continue
             for (line in rcp.lineItems) {
                 val itemId = matchCatalogueItemId(line, catalogue) ?: continue
                 val qty = line.quantity.coerceAtLeast(1)
@@ -173,19 +363,44 @@ object StockEngine {
 
         return catalogue.filter { !it.hidden }.map { item ->
             val itemTx = scopedTx.filter { it.itemId == item.id }
-            val purchasedIn = itemTx.filter { it.txType == StockTransactionType.STOCK_IN }.sumOf { it.quantityDelta.coerceAtLeast(0) }
-            val purchaseSpend = itemTx.filter { it.txType == StockTransactionType.STOCK_IN }.sumOf { it.totalCostRs.coerceAtLeast(0) }
-            val adjNet = itemTx.filter { it.txType == StockTransactionType.ADJUSTMENT }.sumOf { it.quantityDelta }
+            val purchasedIn = itemTx
+                .filter { it.txType == StockTransactionType.STOCK_IN || it.txType == StockTransactionType.TRANSFER_IN }
+                .sumOf { it.quantityDelta.coerceAtLeast(0) }
+            val purchaseSpend = itemTx
+                .filter { it.txType == StockTransactionType.STOCK_IN }
+                .sumOf {
+                    if (it.totalCostPaise > 0L) (it.totalCostPaise / 100L).toInt()
+                    else it.totalCostRs.coerceAtLeast(0)
+                }
+            val openingFromTx = itemTx
+                .filter { it.txType == StockTransactionType.OPENING_BALANCE }
+                .sumOf { it.quantityDelta }
+            var cancelledTxRet = 0
+            val otherNet = itemTx
+                .filter {
+                    it.txType != StockTransactionType.STOCK_IN &&
+                        it.txType != StockTransactionType.TRANSFER_IN &&
+                        it.txType != StockTransactionType.OPENING_BALANCE
+                }
+                .sumOf { tx ->
+                    val linkedReceipt = tx.receiptId.takeIf(String::isNotBlank)?.let { receiptsById[it] }
+                    if (linkedReceipt?.isCancelled == true && tx.quantityDelta < 0) {
+                        cancelledTxRet += -tx.quantityDelta
+                        0
+                    } else {
+                        tx.quantityDelta
+                    }
+                }
             val soldActive = activeSoldByItem[item.id] ?: 0
-            val cancelledRet = cancelledReturnedByItem[item.id] ?: 0
-            val current = item.openingStock + purchasedIn + adjNet - soldActive
+            val cancelledRet = (cancelledReturnedByItem[item.id] ?: 0) + cancelledTxRet
+            val current = item.openingStock + openingFromTx + purchasedIn + otherNet - soldActive
             StockItemSummary(
                 item = item,
-                openingStock = item.openingStock,
+                openingStock = item.openingStock + openingFromTx,
                 purchasedIn = purchasedIn,
                 soldOnReceipts = soldActive,
                 cancelledReturnCount = cancelledRet,
-                manualAdjustmentsNet = adjNet,
+                manualAdjustmentsNet = otherNet,
                 currentStock = current,
                 isLowStock = current <= item.lowStockLevel,
                 totalPurchaseSpendRs = purchaseSpend,
@@ -203,39 +418,94 @@ object StockEngine {
     ): List<StockLedgerEvent> {
         val events = mutableListOf<StockLedgerEvent>()
         val itemNames = catalogue.associate { it.id to it.name }
+        val scopedTx = transactions.filter {
+            it.schoolId == schoolId && (it.session.isBlank() || it.session.equals(session, ignoreCase = true))
+        }
+        val scopedReceipts = feeReceipts.filter {
+            it.schoolId == schoolId && (it.session.isBlank() || it.session.equals(session, ignoreCase = true))
+        }
+        val receiptsById = scopedReceipts.associateBy { it.id }
+        val txLinkedReceiptIds = scopedTx.mapNotNull { it.receiptId.takeIf(String::isNotBlank) }.toSet()
 
-        transactions
-            .filter { it.schoolId == schoolId && (it.session.isBlank() || it.session.equals(session, ignoreCase = true)) }
-            .forEach { tx ->
+        scopedTx.forEach { tx ->
+            val kind = when (tx.txType) {
+                StockTransactionType.STOCK_IN -> StockLedgerKind.PURCHASE_IN
+                StockTransactionType.ADJUSTMENT -> StockLedgerKind.MANUAL_ADJUSTMENT
+                StockTransactionType.ISSUE -> StockLedgerKind.ISSUE_OUT
+                StockTransactionType.SALE -> StockLedgerKind.DIRECT_SALE_OUT
+                StockTransactionType.RETURN -> StockLedgerKind.RETURN_IN
+                StockTransactionType.DAMAGE_LOSS -> StockLedgerKind.DAMAGE_LOSS_OUT
+                StockTransactionType.TRANSFER_OUT -> StockLedgerKind.TRANSFER_OUT
+                StockTransactionType.TRANSFER_IN -> StockLedgerKind.TRANSFER_IN
+                StockTransactionType.OPENING_BALANCE -> StockLedgerKind.OPENING_BALANCE
+                StockTransactionType.STOCK_TAKE_ADJUSTMENT -> StockLedgerKind.STOCK_TAKE
+            }
+            val iName = itemNames[tx.itemId] ?: tx.itemName
+            val detail = buildString {
+                if (tx.variantLabel.isNotBlank()) append("[${tx.variantLabel}] ")
+                if (tx.recipientName.isNotBlank()) append("${tx.recipientName}")
+                if (tx.supplier.isNotBlank()) {
+                    if (isNotEmpty()) append(" • ")
+                    append("Supplier: ${tx.supplier}")
+                }
+                if (tx.invoiceNo.isNotBlank()) {
+                    if (isNotEmpty()) append(" • ")
+                    append("Inv: ${tx.invoiceNo}")
+                }
+                val costRs = if (tx.totalCostPaise > 0L) tx.totalCostPaise / 100L else tx.totalCostRs.toLong()
+                if (costRs > 0L) {
+                    if (isNotEmpty()) append(" • ")
+                    append("Cost: ₹$costRs")
+                } else if (tx.totalPaise > 0L) {
+                    if (isNotEmpty()) append(" • ")
+                    append("₹${StockMoneyFormat.formatRupees(tx.totalPaise)}")
+                }
+                if (tx.reason.isNotBlank()) {
+                    if (isNotEmpty()) append(" • ")
+                    append(tx.reason)
+                }
+                if (tx.note.isNotBlank() && tx.note != tx.reason) {
+                    if (isNotEmpty()) append(" • ")
+                    append(tx.note)
+                }
+            }.ifBlank { tx.txType.englishLabel }
+
+            events += StockLedgerEvent(
+                id = "tx_${tx.id}",
+                dateIso = tx.dateIso,
+                timestampMs = tx.createdAtMs,
+                itemId = tx.itemId,
+                itemName = iName,
+                kind = kind,
+                quantityDelta = tx.quantityDelta,
+                detail = detail,
+                actorName = tx.createdByName,
+                variantLabel = tx.variantLabel,
+                recipientName = tx.recipientName,
+                receiptId = tx.receiptId,
+                valuePaise = if (tx.totalPaise > 0L) tx.totalPaise else tx.effectiveTotalCostPaise
+            )
+            val linkedReceipt = tx.receiptId.takeIf(String::isNotBlank)?.let { receiptsById[it] }
+            if (linkedReceipt?.isCancelled == true && tx.quantityDelta < 0) {
                 events += StockLedgerEvent(
-                    id = "tx_${tx.id}",
-                    dateIso = tx.dateIso,
-                    timestampMs = tx.createdAtMs,
+                    id = "tx_cancel_${tx.id}",
+                    dateIso = linkedReceipt.receiptDateIso.ifBlank { tx.dateIso },
+                    timestampMs = if (linkedReceipt.cancelledAtMs > 0L) linkedReceipt.cancelledAtMs else tx.createdAtMs + 1L,
                     itemId = tx.itemId,
-                    itemName = itemNames[tx.itemId] ?: tx.itemName,
-                    kind = if (tx.txType == StockTransactionType.STOCK_IN) StockLedgerKind.PURCHASE_IN else StockLedgerKind.MANUAL_ADJUSTMENT,
-                    quantityDelta = tx.quantityDelta,
-                    detail = if (tx.txType == StockTransactionType.STOCK_IN) {
-                        buildString {
-                            if (tx.supplier.isNotBlank()) append("Supplier: ${tx.supplier}")
-                            if (tx.totalCostRs > 0) {
-                                if (isNotEmpty()) append(" • ")
-                                append("Cost: ₹${tx.totalCostRs}")
-                            }
-                            if (tx.reason.isNotBlank()) {
-                                if (isNotEmpty()) append(" • ")
-                                append(tx.reason)
-                            }
-                        }.ifBlank { "Purchase" }
-                    } else {
-                        tx.reason
-                    },
-                    actorName = tx.createdByName
+                    itemName = iName,
+                    kind = StockLedgerKind.RECEIPT_CANCEL_RETURN,
+                    quantityDelta = -tx.quantityDelta,
+                    detail = "Cancelled ${linkedReceipt.receiptNumber} (${linkedReceipt.cancelReason})",
+                    actorName = linkedReceipt.cancelledByName,
+                    variantLabel = tx.variantLabel,
+                    recipientName = tx.recipientName,
+                    receiptId = linkedReceipt.id
                 )
             }
+        }
 
-        feeReceipts
-            .filter { it.schoolId == schoolId && (it.session.isBlank() || it.session.equals(session, ignoreCase = true)) }
+        scopedReceipts
+            .filter { it.id !in txLinkedReceiptIds }
             .forEach { rcp ->
                 rcp.lineItems.forEachIndexed { idx, line ->
                     val itemId = matchCatalogueItemId(line, catalogue) ?: return@forEachIndexed
@@ -250,7 +520,10 @@ object StockEngine {
                         kind = StockLedgerKind.RECEIPT_SALE_OUT,
                         quantityDelta = -qty,
                         detail = "Receipt ${rcp.receiptNumber} • ${rcp.studentName} (${rcp.className}-${rcp.section})",
-                        actorName = rcp.receivedByName
+                        actorName = rcp.receivedByName,
+                        recipientName = rcp.studentName,
+                        receiptId = rcp.id,
+                        valuePaise = line.lineGrossAmount.coerceAtLeast(0).toLong() * 100L
                     )
                     if (rcp.isCancelled) {
                         events += StockLedgerEvent(
@@ -262,7 +535,9 @@ object StockEngine {
                             kind = StockLedgerKind.RECEIPT_CANCEL_RETURN,
                             quantityDelta = +qty,
                             detail = "Cancelled ${rcp.receiptNumber} (${rcp.cancelReason})",
-                            actorName = rcp.cancelledByName
+                            actorName = rcp.cancelledByName,
+                            recipientName = rcp.studentName,
+                            receiptId = rcp.id
                         )
                     }
                 }
@@ -300,12 +575,15 @@ object StockEngine {
         quantityDelta: Int,
         reason: String
     ): String? {
-        if (txType == StockTransactionType.STOCK_IN && quantityDelta <= 0) {
-            return "Purchase quantity must be greater than 0."
+        if (quantityDelta == 0) return "Quantity change cannot be 0."
+        if (txType.requiresPositiveDelta && quantityDelta <= 0) {
+            return "${txType.englishLabel} quantity must be greater than 0."
         }
-        if (txType == StockTransactionType.ADJUSTMENT) {
-            if (quantityDelta == 0) return "Adjustment quantity cannot be 0."
-            if (reason.trim().isEmpty()) return "Please enter a reason for manual stock adjustment."
+        if (txType.requiresNegativeDelta && quantityDelta >= 0) {
+            return "${txType.englishLabel} quantity must be negative."
+        }
+        if (txType.requiresReason && reason.trim().isEmpty()) {
+            return "Please enter a reason for ${txType.englishLabel.lowercase(Locale.US)}."
         }
         return null
     }

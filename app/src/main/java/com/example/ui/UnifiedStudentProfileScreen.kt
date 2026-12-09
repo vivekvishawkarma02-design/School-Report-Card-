@@ -102,6 +102,7 @@ enum class StudentProfileTab(
     ATTENDANCE("ATTENDANCE", "Attendance", "उपस्थिति"),
     MARKS("MARKS", "Marks", "अंक"),
     TRANSPORT("TRANSPORT", "Transport", "परिवहन"),
+    DOCUMENTS("DOCUMENTS", "Documents", "दस्तावेज़"),
     RECORDS("RECORDS", "Records", "रिकॉर्ड")
 }
 
@@ -171,6 +172,9 @@ fun SchoolUiState.visibleStudentProfileTabs(student: StudentEntity): List<Studen
     }
     if (canViewTransport) {
         tabs += StudentProfileTab.TRANSPORT
+    }
+    if (canViewStudentRegister || canView(AppModule.STUDENTS)) {
+        tabs += StudentProfileTab.DOCUMENTS
     }
     val canViewAnyRecords = canViewCertificates ||
         canViewRemarksForStudent(student) ||
@@ -377,6 +381,11 @@ fun UnifiedStudentProfileScreen(
                 uiState.studentDocIdFor(student.id).ifBlank { student.id.toString() }
             }
             val schoolDocId = uiState.activeSchoolDocId
+            LaunchedEffect(stuDocKey, schoolDocId) {
+                if (uiState.canViewStudentRegister || uiState.canView(AppModule.STUDENTS)) {
+                    viewModel?.loadStudentDocumentsForStudent(stuDocKey, schoolDocId)
+                }
+            }
             val entityLookup = rememberEntityLookup(
                 uiState = uiState,
                 schoolDocId = schoolDocId,
@@ -604,6 +613,67 @@ fun UnifiedStudentProfileScreen(
                                 isHindi = isHindi,
                                 onEditTransport = { triggerEditStudent(student, true) }
                             )
+
+                            StudentProfileTab.DOCUMENTS -> {
+                                val docTypes = remember(uiState.documentTypesBySchool, schoolDocId) {
+                                    uiState.documentTypesForSchool(schoolDocId)
+                                }
+                                val docSummary = remember(
+                                    student,
+                                    stuDocKey,
+                                    schoolDocId,
+                                    uiState.documentTypesBySchool,
+                                    uiState.studentDocumentsByDocId,
+                                    todayIso
+                                ) {
+                                    uiState.studentDocumentSummaryFor(
+                                        student = student,
+                                        studentDocId = stuDocKey,
+                                        schoolDocId = schoolDocId,
+                                        todayIso = todayIso
+                                    )
+                                }
+                                StudentDocumentsProfileTab(
+                                    student = student,
+                                    stuDocKey = stuDocKey,
+                                    schoolDocId = schoolDocId,
+                                    schoolName = uiState.activeSchool.name,
+                                    availableClasses = uiState.activeSchoolClassNames,
+                                    docTypes = docTypes,
+                                    summary = docSummary,
+                                    canEdit = uiState.canEditStudentRegister,
+                                    isHindi = isHindi,
+                                    onUpdateEntry = { docTypeId, entry ->
+                                        viewModel?.updateStudentDocumentEntry(stuDocKey, docTypeId, entry)
+                                    },
+                                    onSaveDocType = { cfg, onDone ->
+                                        viewModel?.saveDocumentType(cfg) { ok, _ -> onDone(ok) }
+                                    },
+                                    onApplyQuickStart = { keys, onDone ->
+                                        viewModel?.applyDocumentQuickStartTypes(keys) { ok, _ -> onDone(ok) }
+                                    },
+                                    onSendWhatsAppReminder = if (student.mobile.isNotBlank()) {
+                                        { msg ->
+                                            val guardian = student.fatherName.ifBlank { student.motherName }
+                                            waController.share(
+                                                WhatsAppShareRequest(
+                                                    schoolDocId = schoolDocId,
+                                                    studentDocId = stuDocKey,
+                                                    studentName = student.name,
+                                                    className = student.className,
+                                                    section = student.section,
+                                                    guardianName = guardian,
+                                                    rawMobile = student.mobile,
+                                                    messageType = WhatsAppMessageType.GENERAL_ANNOUNCEMENT,
+                                                    contextDetail = "pending_documents",
+                                                    initialMessage = msg,
+                                                    promptSentConfirmation = true
+                                                )
+                                            )
+                                        }
+                                    } else null
+                                )
+                            }
 
                             StudentProfileTab.RECORDS -> StudentProfileRecordsTab(
                                 student = student,

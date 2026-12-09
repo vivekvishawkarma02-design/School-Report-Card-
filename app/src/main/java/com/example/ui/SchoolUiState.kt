@@ -353,7 +353,18 @@ data class SchoolUiState(
     val studentInfoByDocId: Map<String, com.example.domain.StudentInfoRecord> = emptyMap(),
     val studentInfoLoadingDocIds: Set<String> = emptySet(),
     val studentInfoLoadedSchools: Set<String> = emptySet(),
-    val isBulkLoadingStudentInfo: Boolean = false
+    val isBulkLoadingStudentInfo: Boolean = false,
+    // Universal Stock Catalog (lazy listener gated on ModuleKey.STOCK)
+    val stockCategories: List<com.example.domain.StockCategory> = emptyList(),
+    val stockItems: List<com.example.domain.StockItem> = emptyList(),
+    val stockSuppliers: List<com.example.domain.StockSupplier> = emptyList(),
+    val stockSettingsList: List<com.example.domain.StockSettings> = emptyList(),
+    val stockTransfers: List<com.example.domain.StockTransferRecord> = emptyList(),
+    // Student Document Tracker (M10 — on-demand cache; zero persistent listeners)
+    val documentTypesBySchool: Map<String, List<com.example.domain.DocumentTypeConfig>> = emptyMap(),
+    val studentDocumentsByDocId: Map<String, com.example.domain.StudentDocumentsRecord> = emptyMap(),
+    val studentDocumentsLoadedSchools: Set<String> = emptySet(),
+    val isLoadingStudentDocuments: Boolean = false
 ) {
     val canViewFees: Boolean
         get() = activeOrg == null || FeeAccessEvaluator.canViewFees(accessProfile)
@@ -777,7 +788,8 @@ data class SchoolUiState(
             feePolicy = feePolicyForSchool(activeSchDocId),
             schoolCalendar = schoolCalendars.firstOrNull {
                 it.schoolId == activeSchDocId && it.session.equals(filter.session, ignoreCase = true)
-            }
+            },
+            lowStockCount = lowStockCountForSchool(activeSchDocId, filter.session)
         )
     }
 

@@ -845,7 +845,11 @@ object AppNavigationRegistry {
             viewOnlyDescriptionHi = "स्टॉक सारांश व PDF देखें",
             editDescriptionHi = "खरीद, बिक्री व कम स्टॉक चेतावनी",
             canEditResolver = { it.canEditStock },
-            canAccess = { it.canViewStock }
+            canAccess = { it.canViewStock },
+            statusBadge = { state ->
+                val lowCount = state.lowStockCountForSchool()
+                if (lowCount > 0) "$lowCount low" to true else null
+            }
         ),
 
         // ==================== MANAGE SECTION SUB-SCREENS ====================

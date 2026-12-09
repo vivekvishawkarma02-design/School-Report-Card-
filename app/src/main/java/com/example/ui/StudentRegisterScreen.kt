@@ -63,6 +63,7 @@ import com.example.domain.StudentInfoValidator
 import com.example.domain.StudentRegisterEngine
 import com.example.domain.StudentRegisterStatus
 import com.example.domain.StudentRegisterStatusFilter
+import com.example.util.PdfExportHelper
 import com.example.domain.StudentRemarkRecord
 import com.example.domain.StudentTransportFilter
 import com.example.ui.designsystem.GlassBackdropCanvas
@@ -115,6 +116,10 @@ fun StudentRegisterScreen(
     var transportFilter by remember { mutableStateOf<Boolean?>(null) }
     var siblingGroupFilter by remember { mutableStateOf<String?>(null) }
     var incompleteUdiseOnly by remember { mutableStateOf(false) }
+    var documentsPendingOnly by remember { mutableStateOf(false) }
+    var showDocTypesManager by remember { mutableStateOf(false) }
+    var showDocQuickStart by remember { mutableStateOf(false) }
+    var showDocBulkUpdate by remember { mutableStateOf(false) }
 
     var editingStudent by remember { mutableStateOf<StudentEntity?>(null) }
     var showAddEditDialog by remember { mutableStateOf(initialOpenAddStudentDialog && canEditRegister) }
@@ -182,6 +187,25 @@ fun StudentRegisterScreen(
         }
     }
 
+    val docsLoadedForSchool = activeSchoolDocId in uiState.studentDocumentsLoadedSchools
+    val todayIsoForDocs = remember { LeaveSubDateUtils.todayIso() }
+    val pendingDocumentsCount = remember(
+        schoolStudents,
+        docsLoadedForSchool,
+        uiState.documentTypesBySchool,
+        uiState.studentDocumentsByDocId,
+        todayIsoForDocs
+    ) {
+        if (!docsLoadedForSchool) {
+            0
+        } else {
+            schoolStudents.count { st ->
+                com.example.domain.StudentLifecycle.isActive(st) &&
+                    uiState.studentDocumentSummaryFor(st, todayIso = todayIsoForDocs).hasPendingRequired
+            }
+        }
+    }
+
     val filteredStudents = remember(
         schoolStudents,
         searchQuery,
@@ -193,6 +217,10 @@ fun StudentRegisterScreen(
         incompleteUdiseOnly,
         schoolInfoLoaded,
         uiState.studentInfoByDocId,
+        documentsPendingOnly,
+        docsLoadedForSchool,
+        uiState.documentTypesBySchool,
+        uiState.studentDocumentsByDocId,
         activeAliasSet
     ) {
         val base = StudentRegisterEngine.filterStudents(
@@ -219,7 +247,7 @@ fun StudentRegisterScreen(
         } else {
             base
         }
-        if (incompleteUdiseOnly && schoolInfoLoaded) {
+        val afterUdise = if (incompleteUdiseOnly && schoolInfoLoaded) {
             nonArchived.filter { st ->
                 !StudentInfoValidator.computeCompleteness(
                     st,
@@ -228,6 +256,14 @@ fun StudentRegisterScreen(
             }
         } else {
             nonArchived
+        }
+        if (documentsPendingOnly && docsLoadedForSchool) {
+            afterUdise.filter { st ->
+                com.example.domain.StudentLifecycle.isActive(st) &&
+                    uiState.studentDocumentSummaryFor(st, todayIso = todayIsoForDocs).hasPendingRequired
+            }
+        } else {
+            afterUdise
         }
     }
 
@@ -409,6 +445,23 @@ fun StudentRegisterScreen(
                 },
                 modifier = Modifier.testTag("register_filter_udise_incomplete")
             )
+            GlassChip(
+                label = if (docsLoadedForSchool) {
+                    if (uiState.phase10HindiLabels) "लंबित दस्तावेज़ ($pendingDocumentsCount)" else "Documents pending ($pendingDocumentsCount)"
+                } else {
+                    if (uiState.phase10HindiLabels) "लंबित दस्तावेज़" else "Documents pending"
+                },
+                selected = documentsPendingOnly,
+                isWarning = documentsPendingOnly,
+                onClick = {
+                    val next = !documentsPendingOnly
+                    documentsPendingOnly = next
+                    if (next) {
+                        viewModel.loadAllStudentDocumentsForActiveSchool()
+                    }
+                },
+                modifier = Modifier.testTag("register_filter_documents_pending")
+            )
             if (uiState.isOwner) {
                 GlassChip(
                     label = if (idCardSelectionMode) "Cancel ID Select" else "Select for ID Cards",
@@ -457,6 +510,73 @@ fun StudentRegisterScreen(
                         selectedClassFilter = if (selectedClassFilter.equals(cls, ignoreCase = true)) null else cls
                         selectedSectionFilter = null
                     }
+                )
+            }
+        }
+
+        if (documentsPendingOnly) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .testTag("register_documents_actions_row"),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (canEditRegister) {
+                    GlassChip(
+                        label = p10Label(uiState.phase10HindiLabels, "दस्तावेज़ प्रकार", "Manage Types"),
+                        selected = false,
+                        onClick = {
+                            viewModel.loadDocumentTypesForSchool(activeSchoolDocId)
+                            showDocTypesManager = true
+                        },
+                        modifier = Modifier.testTag("register_docs_manage_types_chip")
+                    )
+                    GlassChip(
+                        label = p10Label(uiState.phase10HindiLabels, "सामूहिक चिह्नित करें", "Bulk Mark"),
+                        selected = false,
+                        onClick = {
+                            viewModel.loadAllStudentDocumentsForActiveSchool()
+                            showDocBulkUpdate = true
+                        },
+                        modifier = Modifier.testTag("register_docs_bulk_mark_chip")
+                    )
+                }
+                GlassChip(
+                    label = p10Label(uiState.phase10HindiLabels, "लंबित PDF", "Pending PDF"),
+                    selected = false,
+                    onClick = {
+                        viewModel.generatePendingDocumentsPdf(classFilter = selectedClassFilter.orEmpty()) { file ->
+                            if (file != null) {
+                                PdfExportHelper.shareFile(
+                                    context,
+                                    file,
+                                    "application/pdf",
+                                    p10Label(uiState.phase10HindiLabels, "लंबित दस्तावेज़ PDF साझा करें", "Share Pending Documents PDF")
+                                )
+                            }
+                        }
+                    },
+                    modifier = Modifier.testTag("register_docs_pending_pdf_chip")
+                )
+                GlassChip(
+                    label = p10Label(uiState.phase10HindiLabels, "लंबित CSV", "Pending CSV"),
+                    selected = false,
+                    onClick = {
+                        viewModel.exportPendingDocumentsCsv(classFilter = selectedClassFilter.orEmpty()) { file ->
+                            if (file != null) {
+                                PdfExportHelper.shareFile(
+                                    context,
+                                    file,
+                                    "text/csv",
+                                    p10Label(uiState.phase10HindiLabels, "लंबित दस्तावेज़ CSV साझा करें", "Share Pending Documents CSV")
+                                )
+                            }
+                        }
+                    },
+                    modifier = Modifier.testTag("register_docs_pending_csv_chip")
                 )
             }
         }
@@ -974,5 +1094,59 @@ fun StudentRegisterScreen(
                 }
             }
         }
+    }
+
+    if (showDocTypesManager) {
+        StudentDocumentTypesManagerDialog(
+            schoolDocId = activeSchoolDocId,
+            docTypes = uiState.documentTypesForSchool(activeSchoolDocId),
+            availableClasses = uiState.activeSchoolClassNames,
+            isHindi = uiState.phase10HindiLabels,
+            onDismiss = { showDocTypesManager = false },
+            onSaveDocType = { cfg, onDone ->
+                viewModel.saveDocumentType(cfg) { ok, _ -> onDone(ok) }
+            },
+            onOpenQuickStart = {
+                showDocTypesManager = false
+                showDocQuickStart = true
+            }
+        )
+    }
+
+    if (showDocQuickStart) {
+        StudentDocumentQuickStartDialog(
+            isHindi = uiState.phase10HindiLabels,
+            onDismiss = { showDocQuickStart = false },
+            onApply = { keys ->
+                viewModel.applyDocumentQuickStartTypes(keys) { ok, _ ->
+                    if (ok) showDocQuickStart = false
+                }
+            }
+        )
+    }
+
+    if (showDocBulkUpdate) {
+        val activeFilteredDocIds = remember(filteredStudents, uiState.studentDocIdByLongId) {
+            filteredStudents
+                .filter { com.example.domain.StudentLifecycle.isActive(it) }
+                .mapNotNull { uiState.studentDocIdFor(it.id).takeIf(String::isNotBlank) }
+        }
+        StudentDocumentBulkUpdateDialog(
+            studentCount = activeFilteredDocIds.size,
+            docTypes = uiState.documentTypesForSchool(activeSchoolDocId),
+            isHindi = uiState.phase10HindiLabels,
+            onDismiss = { showDocBulkUpdate = false },
+            onApply = { docTypeId, status, originalHeld, note ->
+                viewModel.bulkMarkStudentDocuments(
+                    studentDocIds = activeFilteredDocIds,
+                    docTypeId = docTypeId,
+                    status = status,
+                    originalHeld = originalHeld,
+                    noteShort = note
+                ) { ok, _ ->
+                    if (ok) showDocBulkUpdate = false
+                }
+            }
+        )
     }
 }

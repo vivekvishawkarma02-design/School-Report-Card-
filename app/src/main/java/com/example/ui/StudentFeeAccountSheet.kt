@@ -466,6 +466,56 @@ internal fun MonthlyFeeGridCard(
                     }
                 }
 
+                account.stockDueCells.forEach { stockCell ->
+                    GlassSurface(
+                        shape = RoundedCornerShape(radii.md),
+                        intensity = GlassIntensity.Subtle,
+                        tintOverride = if (stockCell.remainingDue > 0) colors.warningMoneyDueContainer else colors.positiveAmountContainer,
+                        borderOverride = BorderStroke(
+                            1.dp,
+                            if (stockCell.remainingDue > 0) colors.warningMoneyDue.copy(alpha = 0.45f)
+                            else colors.positiveAmount.copy(alpha = 0.45f)
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("stock_due_row_${stockCell.monthCode}")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(spacing.sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.sm)
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stockCell.label,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (stockCell.remainingDue > 0) colors.warningMoneyDue else colors.positiveAmount
+                                )
+                                Text(
+                                    text = if (stockCell.remainingDue > 0) {
+                                        "${stockCell.overrideRemark} • Scheduled ₹${stockCell.scheduledAmount} • Paid ₹${stockCell.paidAmount + stockCell.concessionAllocated}"
+                                    } else {
+                                        "Stock charge cleared (₹${stockCell.scheduledAmount})"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.textSecondary
+                                )
+                            }
+                            Box(modifier = Modifier.width(136.dp)) {
+                                FeeGridTickableCell(
+                                    cell = stockCell,
+                                    isTicked = stockCell.cellKey in tickedCellKeys,
+                                    enabled = canEditFees,
+                                    onToggle = onToggleCell
+                                )
+                            }
+                        }
+                    }
+                }
+
                 val cellsByMonth = remember(account.allCells) {
                     account.allCells.groupBy { it.monthCode }
                 }

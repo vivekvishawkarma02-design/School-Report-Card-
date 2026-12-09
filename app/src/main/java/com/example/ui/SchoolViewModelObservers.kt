@@ -1193,6 +1193,35 @@ internal fun SchoolViewModel.startObservers() {
                 }
             }
     }
+
+    // 26. Universal Stock Catalog (lazy: strictly gated on ModuleKey.STOCK so Home cold-open attaches 0 extra listeners)
+    viewModelScope.launch {
+        combine(
+            _observerRestartTick,
+            _ownMember.map { it?.toAccessProfile() }.distinctUntilChanged(),
+            moduleDemandRegistry.activeModules.map { ModuleKey.STOCK in it }.distinctUntilChanged()
+        ) { tick, profile, demanded ->
+            StockCatalogObserverKey(tick, profile, demanded)
+        }
+            .distinctUntilChanged()
+            .flatMapLatest { key ->
+                val profile = key.profile
+                if (profile == null || !com.example.domain.CampusOpsAccessEvaluator.canViewStock(profile)) {
+                    flowOf(com.example.data.cloud.CloudStockCatalogSnapshot())
+                } else if (!key.demanded) {
+                    emptyFlow()
+                } else {
+                    stockCatalogRepo.observeStockCatalogData(orgId, profile)
+                        .catch { e ->
+                            handleListenerError(e, "stockItems")
+                            emit(com.example.data.cloud.CloudStockCatalogSnapshot())
+                        }
+                }
+            }
+            .collect { snap ->
+                _stockCatalogSnapshot.value = snap
+            }
+    }
 }
 
 private fun SchoolViewModel.evaluateLeaveSubConflicts(snap: CloudLeavesSubsSnapshot) {
@@ -1279,6 +1308,11 @@ private fun SchoolViewModel.handleAccessRevokedAndWipeCache() {
     _studentInfoLoadingDocIds.value = emptySet()
     _studentInfoLoadedSchools.value = emptySet()
     _isBulkLoadingStudentInfo.value = false
+    _stockCatalogSnapshot.value = com.example.data.cloud.CloudStockCatalogSnapshot()
+    _documentTypesBySchool.value = emptyMap()
+    _studentDocumentsByDocId.value = emptyMap()
+    _studentDocumentsLoadedSchools.value = emptySet()
+    _isLoadingStudentDocuments.value = false
     resetPaginationAndHistoryCache()
     viewModelScope.launch(Dispatchers.IO) {
         offlinePrefs.clearPendingMarkEditsForOrg(currentUserId, orgId)
@@ -1326,6 +1360,11 @@ private fun SchoolViewModel.handleAccessReducedAndWipeCache() {
         _studentInfoLoadingDocIds.value = emptySet()
         _studentInfoLoadedSchools.value = emptySet()
         _isBulkLoadingStudentInfo.value = false
+        _stockCatalogSnapshot.value = com.example.data.cloud.CloudStockCatalogSnapshot()
+        _documentTypesBySchool.value = emptyMap()
+        _studentDocumentsByDocId.value = emptyMap()
+        _studentDocumentsLoadedSchools.value = emptySet()
+        _isLoadingStudentDocuments.value = false
         _observerRestartTick.value += 1
         isResettingCache = false
         emitMessage("Your access was updated by the Owner. Cached data for removed access has been cleared.")
@@ -1363,9 +1402,10 @@ fun SchoolViewModel.retrySync() {
     val retriedPhase19 = phase19Repo.retrySync()
     val retriedSigs = signatureRepo.retrySync()
     val retriedMarksheet = marksheetRepo.retrySync()
+    val retriedStockCatalog = stockCatalogRepo.retrySync()
     academicRepo.retrySync { msg ->
         emitMessage(
-            if (retriedPhase4 || retriedPhase5 || retriedPhase6 || retriedTeacherAtt || retriedStudentAtt || retriedPhase9 || retriedPhase10 || retriedPhase11 || retriedPhase12 || retriedPhase14 || retriedPhase18 || retriedPhase19 || retriedSigs || retriedMarksheet) {
+            if (retriedPhase4 || retriedPhase5 || retriedPhase6 || retriedTeacherAtt || retriedStudentAtt || retriedPhase9 || retriedPhase10 || retriedPhase11 || retriedPhase12 || retriedPhase14 || retriedPhase18 || retriedPhase19 || retriedSigs || retriedMarksheet || retriedStockCatalog) {
                 "Retrying pending sync…"
             } else {
                 msg
@@ -1390,6 +1430,7 @@ fun SchoolViewModel.clearSyncError() {
     phase19Repo.clearSyncError()
     signatureRepo.clearSyncError()
     marksheetRepo.clearSyncError()
+    stockCatalogRepo.clearSyncError()
 }
 
 private fun SchoolViewModel.handleListenerError(e: Throwable, sub: String) {
@@ -1468,6 +1509,12 @@ private data class SignatureObserverKey(
 )
 
 private data class MarksheetRegisterObserverKey(
+    val tick: Int,
+    val profile: MemberAccessProfile?,
+    val demanded: Boolean
+)
+
+private data class StockCatalogObserverKey(
     val tick: Int,
     val profile: MemberAccessProfile?,
     val demanded: Boolean

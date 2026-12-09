@@ -327,6 +327,10 @@ class SchoolViewModel(
     internal val marksheetRepo: MarksheetRegisterRepository = MarksheetRegisterRepository(orgRepo),
     internal val studentInfoRepo: com.example.data.cloud.StudentInfoCloudRepository =
         com.example.data.cloud.StudentInfoCloudRepository(orgRepo),
+    internal val stockCatalogRepo: com.example.data.cloud.StockCatalogRepository =
+        com.example.data.cloud.StockCatalogRepository(orgRepo),
+    internal val studentDocRepo: com.example.data.cloud.StudentDocumentRepository =
+        com.example.data.cloud.StudentDocumentRepository(orgRepo),
     private val startCloudObservers: Boolean = true,
     initialUiStateForTest: SchoolUiState? = null
 ) : ViewModel() {
@@ -580,6 +584,31 @@ class SchoolViewModel(
         _isBulkLoadingStudentInfo
     ) { byDoc, loadingIds, loadedSchools, isBulk ->
         StudentInfoUiSlice(byDoc, loadingIds, loadedSchools, isBulk)
+    }
+
+    // Universal Stock Catalog (lazy listener gated on ModuleKey.STOCK)
+    internal val _stockCatalogSnapshot = MutableStateFlow(com.example.data.cloud.CloudStockCatalogSnapshot())
+
+    // Student Document Tracker (M10 — on-demand cache; zero persistent listeners)
+    internal val _documentTypesBySchool = MutableStateFlow<Map<String, List<com.example.domain.DocumentTypeConfig>>>(emptyMap())
+    internal val _studentDocumentsByDocId = MutableStateFlow<Map<String, com.example.domain.StudentDocumentsRecord>>(emptyMap())
+    internal val _studentDocumentsLoadedSchools = MutableStateFlow<Set<String>>(emptySet())
+    internal val _isLoadingStudentDocuments = MutableStateFlow(false)
+    internal val _stockAndDocsSliceFlow = combine(
+        _studentInfoSliceFlow,
+        _stockCatalogSnapshot,
+        _documentTypesBySchool,
+        _studentDocumentsByDocId,
+        combine(_studentDocumentsLoadedSchools, _isLoadingStudentDocuments) { loaded, loading -> loaded to loading }
+    ) { stuInfo, stockSnap, docTypes, stuDocs, (docLoadedSchools, docLoading) ->
+        StudentInfoStockDocsSlice(
+            studentInfo = stuInfo,
+            stockCatalog = stockSnap,
+            documentTypesBySchool = docTypes,
+            studentDocumentsByDocId = stuDocs,
+            studentDocumentsLoadedSchools = docLoadedSchools,
+            isLoadingStudentDocuments = docLoading
+        )
     }
 
     private val _adsControlFlow = combine(
@@ -1138,17 +1167,28 @@ class SchoolViewModel(
     val uiState: StateFlow<SchoolUiState> = combine(
         computedUiStateFlow,
         combine(orgPlanStatus, _isRefreshingPlanCount) { p, r -> p to r },
-        _studentInfoSliceFlow,
+        _stockAndDocsSliceFlow,
         _testUiStateOverride,
         _membersActionErrorDialog
-    ) { computed, (planSnap, refreshingPlan), stuInfoSlice, override, errDialog ->
+    ) { computed, (planSnap, refreshingPlan), extraSlice, override, errDialog ->
+        val stuInfoSlice = extraSlice.studentInfo
+        val stockSnap = extraSlice.stockCatalog
         val base = override ?: computed.copy(
             orgPlanStatus = planSnap,
             isRefreshingPlanCount = refreshingPlan,
             studentInfoByDocId = stuInfoSlice.byDocId,
             studentInfoLoadingDocIds = stuInfoSlice.loadingDocIds,
             studentInfoLoadedSchools = stuInfoSlice.loadedSchools,
-            isBulkLoadingStudentInfo = stuInfoSlice.isBulkLoading
+            isBulkLoadingStudentInfo = stuInfoSlice.isBulkLoading,
+            stockCategories = stockSnap.categories,
+            stockItems = stockSnap.items,
+            stockSuppliers = stockSnap.suppliers,
+            stockSettingsList = stockSnap.settings,
+            stockTransfers = stockSnap.transfers,
+            documentTypesBySchool = extraSlice.documentTypesBySchool,
+            studentDocumentsByDocId = extraSlice.studentDocumentsByDocId,
+            studentDocumentsLoadedSchools = extraSlice.studentDocumentsLoadedSchools,
+            isLoadingStudentDocuments = extraSlice.isLoadingStudentDocuments
         )
         if (errDialog != null) base.copy(membersActionErrorDialog = errDialog) else base
     }.stateIn(
@@ -1357,4 +1397,13 @@ internal data class StudentInfoUiSlice(
     val loadingDocIds: Set<String> = emptySet(),
     val loadedSchools: Set<String> = emptySet(),
     val isBulkLoading: Boolean = false
+)
+
+internal data class StudentInfoStockDocsSlice(
+    val studentInfo: StudentInfoUiSlice = StudentInfoUiSlice(),
+    val stockCatalog: com.example.data.cloud.CloudStockCatalogSnapshot = com.example.data.cloud.CloudStockCatalogSnapshot(),
+    val documentTypesBySchool: Map<String, List<com.example.domain.DocumentTypeConfig>> = emptyMap(),
+    val studentDocumentsByDocId: Map<String, com.example.domain.StudentDocumentsRecord> = emptyMap(),
+    val studentDocumentsLoadedSchools: Set<String> = emptySet(),
+    val isLoadingStudentDocuments: Boolean = false
 )

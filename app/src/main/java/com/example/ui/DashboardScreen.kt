@@ -279,6 +279,7 @@ fun DashboardScreen(
             HomeAttentionType.TODAY_BIRTHDAYS -> onNavigateToBirthdays()
             HomeAttentionType.FEE_FOLLOWUPS_DUE -> onOpenFeeManagementTab(3, null)
             HomeAttentionType.ENQUIRY_FOLLOWUPS_DUE -> onNavigateToEnquiry()
+            HomeAttentionType.LOW_STOCK_ITEMS -> onNavigateToStock()
         }
     }
 

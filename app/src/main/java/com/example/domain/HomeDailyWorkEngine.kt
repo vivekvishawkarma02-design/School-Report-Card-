@@ -282,7 +282,8 @@ enum class HomeAttentionType {
     TRANSPORT_DOCS_EXPIRING,
     TODAY_BIRTHDAYS,
     FEE_FOLLOWUPS_DUE,
-    ENQUIRY_FOLLOWUPS_DUE
+    ENQUIRY_FOLLOWUPS_DUE,
+    LOW_STOCK_ITEMS
 }
 
 data class HomeAttentionItem(
@@ -642,7 +643,8 @@ object HomeDailyWorkEngine {
         ownTeacherScope: TeacherAccessScope?,
         aliasSet: NameAliasSet = NameAliasSet.EMPTY,
         feePolicy: FeePolicyConfig? = null,
-        schoolCalendar: SchoolCalendarConfig? = null
+        schoolCalendar: SchoolCalendarConfig? = null,
+        lowStockCount: Int = 0
     ): HomeDailyWorkSnapshot {
         val roleMode = resolveRoleMode(member, permissions)
         val activeSchoolName = activeSchool?.name ?: schoolNamesByDocId[activeSchoolDocId].orEmpty()
@@ -940,6 +942,20 @@ object HomeDailyWorkEngine {
                         )
                     )
                 }
+            }
+            if (lowStockCount > 0) {
+                add(
+                    HomeAttentionItem(
+                        type = HomeAttentionType.LOW_STOCK_ITEMS,
+                        count = lowStockCount,
+                        titleEn = "Low stock alert",
+                        titleHi = "कम स्टॉक चेतावनी",
+                        subtitleEn = "$lowStockCount item(s) at or below reorder level",
+                        subtitleHi = "$lowStockCount वस्तुएँ न्यूनतम स्तर पर या नीचे हैं",
+                        isUrgent = true,
+                        testTag = "home_attention_low_stock"
+                    )
+                )
             }
         }
 

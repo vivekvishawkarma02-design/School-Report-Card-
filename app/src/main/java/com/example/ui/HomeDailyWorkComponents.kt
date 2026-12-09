@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.HowToReg
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.NotificationsActive
@@ -1136,6 +1137,7 @@ fun HomeNeedsAttentionSection(
                     HomeAttentionType.TODAY_BIRTHDAYS -> Icons.Default.Cake
                     HomeAttentionType.FEE_FOLLOWUPS_DUE -> Icons.Default.Payments
                     HomeAttentionType.ENQUIRY_FOLLOWUPS_DUE -> Icons.Default.ContactPhone
+                    HomeAttentionType.LOW_STOCK_ITEMS -> Icons.Default.Inventory2
                 }
                 val tone = if (item.isUrgent) colors.warningMoneyDue else MaterialTheme.colorScheme.primary
                 val badgeContainer = if (item.isUrgent) colors.warningMoneyDueContainer else colors.infoContainer

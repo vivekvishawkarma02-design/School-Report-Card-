@@ -874,3 +874,83 @@ fun SchoolUiState.teacherWorkloads(warnings: List<AssignmentWarning>? = null): L
 
 fun SchoolUiState.markEditLogsForStudent(studentId: Long): List<CloudMarkEditLog> =
     markEditLogs.filter { StableDocId.toLong(it.studentId) == studentId }
+
+fun SchoolUiState.stockSettingsForSchool(schoolDocId: String = activeSchoolDocId): com.example.domain.StockSettings =
+    stockSettingsList.firstOrNull { it.schoolId == schoolDocId }
+        ?: com.example.domain.StockSettings.defaultFor(schoolDocId)
+
+fun SchoolUiState.unifiedStockSummariesForSchool(
+    schoolDocId: String = activeSchoolDocId,
+    session: String = filter.session
+): List<com.example.domain.StockUnifiedItemSummary> {
+    val structure = effectivePhase11FeeStructures.firstOrNull {
+        it.schoolId == schoolDocId && it.session.equals(session, ignoreCase = true)
+    } ?: effectivePhase11FeeStructures.firstOrNull { it.schoolId == schoolDocId }
+    return com.example.domain.StockCatalogEngine.buildUnifiedItemSummaries(
+        schoolId = schoolDocId,
+        categories = stockCategories,
+        items = stockItems,
+        legacyCatalogue = structure?.optionalCatalogue.orEmpty(),
+        transactions = stockTransactions,
+        receipts = effectivePhase11FeeReceipts
+    )
+}
+
+fun SchoolUiState.lowStockCountForSchool(
+    schoolDocId: String = activeSchoolDocId,
+    session: String = filter.session
+): Int {
+    if (!canViewStock || schoolDocId.isBlank()) return 0
+    return unifiedStockSummariesForSchool(schoolDocId, session).count { it.isLowStock }
+}
+
+fun SchoolUiState.documentTypesForSchool(
+    schoolDocId: String = activeSchoolDocId
+): List<com.example.domain.DocumentTypeConfig> =
+    documentTypesBySchool[schoolDocId].orEmpty()
+
+fun SchoolUiState.studentDocumentSummaryFor(
+    student: StudentEntity,
+    studentDocId: String = studentDocIdFor(student.id),
+    schoolDocId: String = activeSchoolDocId,
+    todayIso: String = LeaveSubDateUtils.todayIso()
+): com.example.domain.StudentDocumentSummary = com.example.domain.StudentDocumentEngine.summarizeStudentDocuments(
+    student = student,
+    studentDocId = studentDocId,
+    docTypes = documentTypesForSchool(schoolDocId),
+    record = studentDocumentsByDocId[studentDocId],
+    todayIso = todayIso,
+    aliasSet = aliasSetForSchool(schoolDocId)
+)
+
+fun SchoolUiState.originalDocumentsToReturnForStudent(
+    studentDocId: String,
+    schoolDocId: String = activeSchoolDocId
+): List<String> = com.example.domain.StudentDocumentEngine.originalDocumentsToReturnOnLeaving(
+    docTypes = documentTypesForSchool(schoolDocId),
+    record = studentDocumentsByDocId[studentDocId]
+)
+
+fun SchoolUiState.pendingDocumentRowsForActiveSchool(
+    classFilter: String = "",
+    pendingOnly: Boolean = true,
+    todayIso: String = LeaveSubDateUtils.todayIso()
+): List<com.example.domain.ClassDocumentPendingRow> {
+    val schoolDocId = activeSchoolDocId
+    val docTypes = documentTypesForSchool(schoolDocId)
+    if (docTypes.isEmpty()) return emptyList()
+    val studentsInSchool = allStudents.filter {
+        it.schoolId == activeSchool.id && it.session.equals(filter.session, ignoreCase = true)
+    }
+    return com.example.domain.StudentDocumentEngine.buildClassPendingRows(
+        students = studentsInSchool,
+        studentDocIdByLongId = studentDocIdByLongId,
+        docTypes = docTypes,
+        recordsByStudentId = studentDocumentsByDocId,
+        todayIso = todayIso,
+        classFilter = classFilter,
+        pendingOnly = pendingOnly,
+        aliasSet = aliasSetForSchool(schoolDocId)
+    )
+}
+

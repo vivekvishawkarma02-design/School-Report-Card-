@@ -263,6 +263,7 @@ fun LeaveSchoolConfirmDialog(
     refundableCautionDueRs: Int = 0,
     activePickupsCount: Int = 0,
     openGatePassesCount: Int = 0,
+    originalDocumentsToReturn: List<String> = emptyList(),
     isHindi: Boolean,
     onConfirm: (dateIso: String, reason: String) -> Unit,
     onDismiss: () -> Unit
@@ -382,6 +383,25 @@ fun LeaveSchoolConfirmDialog(
                     "Refundable caution deposit paid — settle refund separately at leaving."
                 },
                 modifier = Modifier.testTag("leave_school_refund_due_banner")
+            )
+        }
+
+        if (originalDocumentsToReturn.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            com.example.ui.designsystem.StatusMessageBox(
+                tone = com.example.ui.designsystem.StatusMessageTone.WARNING,
+                icon = Icons.Default.WarningAmber,
+                title = if (isHindi) {
+                    "लौटाने योग्य मूल दस्तावेज़ (${originalDocumentsToReturn.size})"
+                } else {
+                    "Documents to Return (${originalDocumentsToReturn.size})"
+                },
+                message = if (isHindi) {
+                    "विद्यालय के पास रखे मूल दस्तावेज़ छात्र/अभिभावक को लौटाएं: ${originalDocumentsToReturn.joinToString(", ")}"
+                } else {
+                    "Original documents held by the school to hand back on leaving: ${originalDocumentsToReturn.joinToString(", ")}"
+                },
+                modifier = Modifier.testTag("leave_school_documents_to_return_banner")
             )
         }
 

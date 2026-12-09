@@ -320,8 +320,36 @@ object FeeCollectionEngine {
             )
         } else null
 
+        val stockDueCells: List<StudentFeeGridCell> = override?.stockDueCharges.orEmpty().mapNotNull { charge ->
+            val stockMonthCode = "STK_${charge.chargeId.trim().uppercase(Locale.US).take(12)}"
+            val cellKey = "$stockMonthCode|${FeeHeadType.STOCK_DUE.key}"
+            val paid = (paidByCellKey[cellKey] ?: 0).coerceAtLeast(0)
+            val conc = (concByCellKey[cellKey] ?: 0).coerceAtLeast(0)
+            val scheduled = maxOf(charge.amountRs.coerceAtLeast(0), paid + conc)
+            if (scheduled <= 0) return@mapNotNull null
+            val remaining = (scheduled - (paid + conc)).coerceAtLeast(0)
+            val state = when {
+                remaining == 0 -> FeeCellState.PAID
+                (paid + conc) > 0 -> FeeCellState.PARTLY_PAID
+                else -> FeeCellState.DUE
+            }
+            StudentFeeGridCell(
+                monthCode = stockMonthCode,
+                headType = FeeHeadType.STOCK_DUE,
+                label = charge.displayTitle,
+                scheduledAmount = scheduled,
+                paidAmount = paid,
+                concessionAllocated = conc,
+                remainingDue = remaining,
+                state = state,
+                isOverriddenForStudent = true,
+                overrideRemark = if (charge.dateIso.isNotBlank()) "Stock issued on ${charge.dateIso}" else "Stock due"
+            )
+        }
+
         val allApplicableCells = buildList {
             if (previousDueCell != null) add(previousDueCell)
+            addAll(stockDueCells)
             addAll(monthRows.flatMap { it.allApplicableCells() })
         }
         val totalScheduled = allApplicableCells.sumOf { it.scheduledAmount }
@@ -331,6 +359,9 @@ object FeeCollectionEngine {
         val dueMonths = buildList {
             if (previousDueCell != null && previousDueCell.remainingDue > 0) {
                 add("Prev. Dues")
+            }
+            if (stockDueCells.any { it.remainingDue > 0 }) {
+                add("Stock")
             }
             monthRows
                 .filter { row -> row.allApplicableCells().any { it.remainingDue > 0 } }
@@ -359,6 +390,7 @@ object FeeCollectionEngine {
             receipts = sortedReceipts,
             activeOverride = override,
             previousSessionDueCell = previousDueCell,
+            stockDueCells = stockDueCells,
             transportWarnings = transportWarnings
         )
     }
@@ -388,7 +420,7 @@ object FeeCollectionEngine {
                 val cfg = structure.examFees.firstOrNull { it.examHeadKey.equals(headType.key, ignoreCase = true) }
                 cfg != null && cfg.monthCode.equals(monthCode, ignoreCase = true) && cfg.amountForClass(student.className, aliasSet) > 0
             }
-            FeeHeadType.PREVIOUS_SESSION_DUE -> false
+            FeeHeadType.PREVIOUS_SESSION_DUE, FeeHeadType.STOCK_DUE -> false
         }
 
         val overriddenAmount = override?.overrideFor(monthCode, headType)

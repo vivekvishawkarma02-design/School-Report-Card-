@@ -671,6 +671,48 @@ async function seedWorld() {
       updatedByUid: UID_OWNER, updatedAtMs: 1000, createdAt: ts, updatedAt: ts,
     });
 
+    // TASK 1-G-B: Universal Stock + Student Document Tracker (M10)
+    await orgRef.collection("stockCategories").doc("scat_1").set({
+      schoolId: SCHOOL_1, name: "Uniforms", sortOrder: 1, active: true,
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("stockItems").doc("sitm_1").set({
+      schoolId: SCHOOL_1, categoryId: "scat_1", name: "Blazer", unit: "pcs",
+      sellingPricePaise: 120000, defaultCostPaise: 80000, lowStockThreshold: 5,
+      trackBySize: false, variants: [], feeLinkEnabled: true, feeHeadId: "",
+      legacyCatalogueItemId: "", active: true,
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("stockSuppliers").doc("ssup_1").set({
+      schoolId: SCHOOL_1, name: "Apex Traders", phone: "9000011111", notes: "", active: true,
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("stockSettings").doc(SCHOOL_1).set({
+      schoolId: SCHOOL_1, allowNegativeStock: false, defaultLowStockThreshold: 5,
+      customUnits: ["pcs", "set"],
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("stockTransfers").doc("sxfer_1").set({
+      fromSchoolId: SCHOOL_1, toSchoolId: SCHOOL_2, itemId: "sitm_1", itemName: "Blazer",
+      variantKey: "", variantLabel: "", quantity: 4, status: "PENDING",
+      transferGroupId: "grp_1", note: "Branch stock",
+      createdByUid: UID_OWNER, createdByName: "Owner", createdAtMs: 1000,
+      resolvedByUid: "", resolvedByName: "", resolvedAtMs: 0,
+      createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("documentTypes").doc("dt_1").set({
+      schoolId: SCHOOL_1, name: "Birth Certificate", required: true,
+      applicableTo: "ALL", applicableClasses: [], hasExpiry: false, sortOrder: 1, active: true,
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("studentDocuments").doc("stu_1").set({
+      schoolId: SCHOOL_1, studentId: "stu_1",
+      entries: {
+        dt_1: { status: "RECEIVED", receivedDateIso: todayIso, originalHeld: true, noteShort: "Verified", updatedAtMs: 1000, updatedByUid: UID_OWNER },
+      },
+      updatedByUid: UID_OWNER, updatedByName: "Owner", updatedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+
     await db.doc("appConfig/adsConfig").set({ globalEnabled: true });
     await db.doc("subscriptionPurchaseLocks/lock_1").set({ a: 1 });
     await db.doc("rewardedAdNonces/nonce_1").set({ a: 1 });
@@ -1215,6 +1257,71 @@ test("Differential matrix across all collections and roles", async () => {
   }));
   await probe("studentInfo.delete.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/studentInfo/stu_1`).delete());
   await probe("studentInfo.delete.OWNER", () => c.OWNER.doc(`${orgP}/studentInfo/stu_1`).delete());
+
+  // TASK 1-G-B: Universal Stock + Student Document Tracker (7 new collections)
+  for (const r of ["OWNER", "S1_EDIT", "S1_VIEW", "S2_EDIT", "NONE", "GUARDIAN", "OUTSIDER"]) {
+    await probe(`stockCategories.get.${r}`, () => c[r].doc(`${orgP}/stockCategories/scat_1`).get());
+    await probe(`stockItems.get.${r}`, () => c[r].doc(`${orgP}/stockItems/sitm_1`).get());
+    await probe(`stockSuppliers.get.${r}`, () => c[r].doc(`${orgP}/stockSuppliers/ssup_1`).get());
+    await probe(`stockSettings.get.${r}`, () => c[r].doc(`${orgP}/stockSettings/${SCHOOL_1}`).get());
+    await probe(`stockTransfers.get.${r}`, () => c[r].doc(`${orgP}/stockTransfers/sxfer_1`).get());
+    await probe(`documentTypes.get.${r}`, () => c[r].doc(`${orgP}/documentTypes/dt_1`).get());
+    await probe(`studentDocuments.get.${r}`, () => c[r].doc(`${orgP}/studentDocuments/stu_1`).get());
+  }
+  await probe("stockCategories.create.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/stockCategories/scat_2`).set({
+    schoolId: SCHOOL_1, name: "Books", sortOrder: 2, active: true,
+    updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 2000, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("stockCategories.create.S1_VIEW", () => c.S1_VIEW.doc(`${orgP}/stockCategories/scat_3`).set({
+    schoolId: SCHOOL_1, name: "Denied", sortOrder: 3, active: true,
+    updatedByUid: UID_S1_VIEW, updatedByName: "S1V", clientEditedAtMs: 2000, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("stockItems.create.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/stockItems/sitm_2`).set({
+    schoolId: SCHOOL_1, categoryId: "scat_1", name: "Tie", unit: "pcs",
+    sellingPricePaise: 15000, defaultCostPaise: 9000, lowStockThreshold: 5,
+    trackBySize: false, variants: [], feeLinkEnabled: true, feeHeadId: "",
+    legacyCatalogueItemId: "", active: true,
+    updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 2000, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("stockSuppliers.create.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/stockSuppliers/ssup_2`).set({
+    schoolId: SCHOOL_1, name: "New Supplier", phone: "9000022222", notes: "", active: true,
+    updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 2000, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("stockSettings.update_threshold.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/stockSettings/${SCHOOL_1}`).update({
+    defaultLowStockThreshold: 8, updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 2000, updatedAt: ts,
+  }));
+  await probe("stockSettings.toggle_negative.OWNER", () => c.OWNER.doc(`${orgP}/stockSettings/${SCHOOL_1}`).update({
+    allowNegativeStock: true, updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 2000, updatedAt: ts,
+  }));
+  await probe("stockTransfers.create.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/stockTransfers/sxfer_bad`).set({
+    fromSchoolId: SCHOOL_1, toSchoolId: SCHOOL_2, itemId: "sitm_1", itemName: "Blazer",
+    variantKey: "", variantLabel: "", quantity: 2, status: "PENDING",
+    transferGroupId: "grp_bad", note: "",
+    createdByUid: UID_S1_EDIT, createdByName: "S1E", createdAtMs: 2000,
+    resolvedByUid: "", resolvedByName: "", resolvedAtMs: 0, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("stockTransfers.resolve.OWNER", () => c.OWNER.doc(`${orgP}/stockTransfers/sxfer_1`).update({
+    status: "ACCEPTED", resolvedByUid: UID_OWNER, resolvedByName: "Owner", resolvedAtMs: 2000, updatedAt: ts,
+  }));
+  await probe("documentTypes.create.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/documentTypes/dt_2`).set({
+    schoolId: SCHOOL_1, name: "Previous TC", required: true,
+    applicableTo: "ALL", applicableClasses: [], hasExpiry: false, sortOrder: 2, active: true,
+    updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 2000, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("documentTypes.create.S1_VIEW", () => c.S1_VIEW.doc(`${orgP}/documentTypes/dt_3`).set({
+    schoolId: SCHOOL_1, name: "Denied", required: true,
+    applicableTo: "ALL", applicableClasses: [], hasExpiry: false, sortOrder: 3, active: true,
+    updatedByUid: UID_S1_VIEW, updatedByName: "S1V", clientEditedAtMs: 2000, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("studentDocuments.create.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/studentDocuments/stu_2`).set({
+    schoolId: SCHOOL_1, studentId: "stu_2", entries: {},
+    updatedByUid: UID_S1_EDIT, updatedByName: "S1E", updatedAtMs: 2000, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("studentDocuments.create.GUARDIAN", () => c.GUARDIAN.doc(`${orgP}/studentDocuments/stu_3`).set({
+    schoolId: SCHOOL_1, studentId: "stu_3", entries: {},
+    updatedByUid: UID_GUARDIAN, updatedByName: "G", updatedAtMs: 2000, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("studentDocuments.list.GUARDIAN", () => c.GUARDIAN.collection(`${orgP}/studentDocuments`).where("schoolId", "==", SCHOOL_1).get());
 
   if (WRITE_SNAPSHOT) {
     fs.mkdirSync(path.dirname(SNAPSHOT_PATH), { recursive: true });

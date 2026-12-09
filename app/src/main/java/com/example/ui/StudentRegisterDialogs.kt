@@ -99,6 +99,11 @@ internal fun StudentRegisterAddEditDialog(
         val cur = currentSessionMonthCode()
         if (chargedMonths.any { it.equals(cur, ignoreCase = true) }) cur else chargedMonths.first()
     }
+    LaunchedEffect(uiState.activeSchoolDocId, existingStudent == null) {
+        if (existingStudent == null && uiState.activeSchoolDocId.isNotBlank()) {
+            viewModel.loadDocumentTypesForSchool(uiState.activeSchoolDocId)
+        }
+    }
 
     var name by remember { mutableStateOf(existingStudent?.name.orEmpty()) }
     var admNo by remember { mutableStateOf(existingStudent?.admNo.orEmpty()) }
@@ -765,6 +770,32 @@ internal fun StudentRegisterAddEditDialog(
                 onCreateRouteShortcut = onNavigateToTransport
             )
         }
+
+        if (existingStudent == null) {
+            val admissionRequiredDocs = remember(uiState.documentTypesBySchool, uiState.activeSchoolDocId, className, usesTransport) {
+                uiState.documentTypesForSchool(uiState.activeSchoolDocId)
+                    .filter { it.active && it.required }
+                    .map { it.name }
+            }
+            if (admissionRequiredDocs.isNotEmpty()) {
+                com.example.ui.designsystem.StatusMessageBox(
+                    tone = com.example.ui.designsystem.StatusMessageTone.INFO,
+                    title = p10Label(
+                        isHindi,
+                        "प्रवेश दस्तावेज़ चेकलिस्ट (${admissionRequiredDocs.size})",
+                        "Admission Document Checklist (${admissionRequiredDocs.size})"
+                    ),
+                    message = p10Label(
+                        isHindi,
+                        "आवश्यक दस्तावेज़: ${admissionRequiredDocs.joinToString(", ")} — प्रवेश के बाद छात्र प्रोफ़ाइल के 'दस्तावेज़' टैब में स्थिति चिह्नित करें।",
+                        "Required documents: ${admissionRequiredDocs.joinToString(", ")} — mark received status under Student Profile → Documents after saving."
+                    ),
+                    modifier = Modifier
+                        .padding(top = spacing.sm)
+                        .testTag("admission_documents_checklist_preview")
+                )
+            }
+        }
     }
 }
 
@@ -1237,6 +1268,11 @@ internal fun StudentStatusChangeDialog(
     var planLimitError by remember { mutableStateOf<String?>(null) }
 
     if (isCurrentlyActive) {
+        LaunchedEffect(stuDocId, schoolDocId) {
+            if (stuDocId.isNotBlank()) {
+                viewModel.loadStudentDocumentsForStudent(stuDocId, schoolDocId)
+            }
+        }
         val todayIso = remember { LeaveSubDateUtils.todayIso() }
         val activePickups = uiState.authorizedPickups.count {
             it.schoolId == schoolDocId && it.studentId == stuDocId && it.active
@@ -1244,6 +1280,7 @@ internal fun StudentStatusChangeDialog(
         val openPasses = uiState.gatePasses.count {
             it.schoolId == schoolDocId && it.studentId == stuDocId && !it.isCancelled && it.dateIso >= todayIso
         }
+        val originalsToReturn = uiState.originalDocumentsToReturnForStudent(stuDocId, schoolDocId)
         LeaveSchoolConfirmDialog(
             student = student,
             issueTc = false,
@@ -1251,6 +1288,7 @@ internal fun StudentStatusChangeDialog(
             initialReason = student.leftReason,
             activePickupsCount = activePickups,
             openGatePassesCount = openPasses,
+            originalDocumentsToReturn = originalsToReturn,
             isHindi = isHindi,
             onConfirm = { dateIso, reason ->
                 viewModel.executeAtomicStudentLeave(

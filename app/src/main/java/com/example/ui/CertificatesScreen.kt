@@ -1195,6 +1195,12 @@ fun CertificatesScreen(
         val openGatePassesCount = uiState.gatePasses.count {
             it.schoolId == activeSchoolDocId && it.studentId == stuDocId && !it.isCancelled && it.dateIso >= issueDateIso
         }
+        LaunchedEffect(stuDocId, activeSchoolDocId) {
+            if (stuDocId.isNotBlank()) {
+                viewModel?.loadStudentDocumentsForStudent(stuDocId, activeSchoolDocId)
+            }
+        }
+        val originalsToReturn = uiState.originalDocumentsToReturnForStudent(stuDocId, activeSchoolDocId)
         LeaveSchoolConfirmDialog(
             student = stu,
             issueTc = true,
@@ -1204,6 +1210,7 @@ fun CertificatesScreen(
             refundableCautionDueRs = dues?.refundableCautionDueRs ?: 0,
             activePickupsCount = activePickupsCount,
             openGatePassesCount = openGatePassesCount,
+            originalDocumentsToReturn = originalsToReturn,
             isHindi = isHindi,
             onConfirm = { confirmedDate, confirmedReason ->
                 pendingLeaveConfirmStudent = null

@@ -113,6 +113,16 @@ object StudentLeavingEngine {
             )
         }
 
+        val stockDueSum = account.stockDueCells.sumOf { it.remainingDue.coerceAtLeast(0) }
+        if (stockDueSum > 0) {
+            lines += LeavingDueLineItem(
+                labelEn = "Stock / Material Dues",
+                labelHi = "स्टॉक / सामग्री बकाया",
+                amountRs = stockDueSum,
+                headType = FeeHeadType.STOCK_DUE
+            )
+        }
+
         val tuitionCells = account.monthRows.map { it.tuitionCell }.filter { it.remainingDue > 0 }
         val tuitionSum = tuitionCells.sumOf { it.remainingDue }
         if (tuitionSum > 0) {
