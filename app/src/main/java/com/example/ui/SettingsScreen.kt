@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.PrivacyTip
@@ -477,7 +478,8 @@ fun SettingsAboutAndLegalCard(
     versionCode: Int = 0,
     onOpenLegalDoc: (LegalDocType) -> Unit,
     modifier: Modifier = Modifier,
-    isHindi: Boolean = false
+    isHindi: Boolean = false,
+    onOpenParentLinkCheck: (() -> Unit)? = null
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
@@ -525,6 +527,26 @@ fun SettingsAboutAndLegalCard(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(spacing.sm)
         ) {
+            if (onOpenParentLinkCheck != null) {
+                GlassListItem(
+                    headline = if (isHindi) "अभिभावक-लिंक जाँच (Parent link check)" else "Parent link check / अभिभावक-लिंक जाँच",
+                    supportingText = if (isHindi) {
+                        "7-चरण एंड-टू-एंड Firestore नियम व डेटा सत्यापन (Owner/Admin)"
+                    } else {
+                        "7-step end-to-end Firestore rules & payload self-test (Owner/Admin)"
+                    },
+                    leadingIcon = Icons.Default.FactCheck,
+                    trailingContent = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = colors.textSecondary
+                        )
+                    },
+                    onClick = onOpenParentLinkCheck,
+                    modifier = Modifier.testTag("settings_about_parent_link_check_button")
+                )
+            }
             GlassListItem(
                 headline = "Privacy Policy",
                 leadingIcon = Icons.Default.PrivacyTip,

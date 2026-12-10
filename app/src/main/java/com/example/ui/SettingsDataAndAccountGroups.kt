@@ -235,6 +235,10 @@ internal fun SettingsDataBackupAccountGroupContent(
     var showPrivacyAdChoicesDialog by remember { mutableStateOf(false) }
     var privacyFeedback by remember { mutableStateOf<String?>(null) }
     var showDebugTestCrashConfirm by remember { mutableStateOf(false) }
+    var showParentLinkSelfTestDialog by remember { mutableStateOf(false) }
+    val isOwnerOrAdminForParentCheck = remember(uiState.accessProfile) {
+        com.example.domain.ParentBridgeAccessPolicy.isOwnerOrAdmin(uiState.accessProfile)
+    }
 
     val exportBackupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -251,7 +255,10 @@ internal fun SettingsDataBackupAccountGroupContent(
     SettingsParentDataSyncCard(
         uiState = uiState,
         viewModel = viewModel,
-        isHindi = isHindi
+        isHindi = isHindi,
+        onOpenParentLinkCheck = if (isOwnerOrAdminForParentCheck) {
+            { showParentLinkSelfTestDialog = true }
+        } else null
     )
 
     SectionHeader(
@@ -695,8 +702,19 @@ internal fun SettingsDataBackupAccountGroupContent(
         versionName = BuildConfig.VERSION_NAME,
         versionCode = BuildConfig.VERSION_CODE,
         onOpenLegalDoc = onOpenLegalDoc,
-        isHindi = isHindi
+        isHindi = isHindi,
+        onOpenParentLinkCheck = if (isOwnerOrAdminForParentCheck) {
+            { showParentLinkSelfTestDialog = true }
+        } else null
     )
+
+    if (showParentLinkSelfTestDialog) {
+        ParentLinkSelfTestDialog(
+            uiState = uiState,
+            viewModel = viewModel,
+            onDismiss = { showParentLinkSelfTestDialog = false }
+        )
+    }
 
     // 8. Debug-only developer tools (Strictly excluded from production release builds)
     if (BuildConfig.DEBUG) {

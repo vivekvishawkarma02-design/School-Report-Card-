@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AssignmentInd
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.EventNote
+import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Info
@@ -30,7 +31,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -60,11 +64,16 @@ fun SectionHomePage(
     uiState: SchoolUiState,
     onNavigateToRoute: (String) -> Unit,
     onOpenLegalDoc: (LegalDocType) -> Unit = {},
+    viewModel: SchoolViewModel? = null,
     modifier: Modifier = Modifier
 ) {
     val isHindi = uiState.phase10HindiLabels
     val spacing = AppTheme.spacing
     val colors = AppTheme.colors
+    var showParentLinkSelfTestDialog by remember { mutableStateOf(false) }
+    val isOwnerOrAdminForParentCheck = remember(uiState.accessProfile) {
+        com.example.domain.ParentBridgeAccessPolicy.isOwnerOrAdmin(uiState.accessProfile)
+    }
 
     val cards = remember(section, uiState) {
         AppNavigationRegistry.cardsForSection(section, uiState)
@@ -243,6 +252,26 @@ fun SectionHomePage(
                             }
                         }
 
+                        if (isOwnerOrAdminForParentCheck) {
+                            item(key = "manage_about_parent_link_check") {
+                                GlassListItem(
+                                    headline = p10Label(
+                                        isHindi,
+                                        "अभिभावक-लिंक जाँच (Parent link check)",
+                                        "Parent link check / अभिभावक-लिंक जाँच"
+                                    ),
+                                    supportingText = p10Label(
+                                        isHindi,
+                                        "7-चरण एंड-टू-एंड Firestore नियम व डेटा सत्यापन (Owner/Admin)",
+                                        "7-step end-to-end Firestore rules & payload self-test (Owner/Admin)"
+                                    ),
+                                    leadingIcon = Icons.Default.FactCheck,
+                                    onClick = { showParentLinkSelfTestDialog = true },
+                                    modifier = Modifier.testTag("manage_about_parent_link_check")
+                                )
+                            }
+                        }
+
                         item(key = "manage_legal_privacy") {
                             GlassListItem(
                                 headline = p10Label(isHindi, "गोपनीयता नीति", "Privacy Policy"),
@@ -285,6 +314,13 @@ fun SectionHomePage(
                     }
                 }
             }
+        }
+        if (showParentLinkSelfTestDialog) {
+            ParentLinkSelfTestDialog(
+                uiState = uiState,
+                viewModel = viewModel,
+                onDismiss = { showParentLinkSelfTestDialog = false }
+            )
         }
     }
 }

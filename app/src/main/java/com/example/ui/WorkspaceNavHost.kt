@@ -427,7 +427,8 @@ internal fun WorkspaceNavHost(
                     navState.resetJumpArgsBeforeOpening(route)
                     navState.navigateSectionChild(route, uiState)
                 },
-                onOpenLegalDoc = onOpenLegalDoc
+                onOpenLegalDoc = onOpenLegalDoc,
+                viewModel = viewModel
             )
         }
 

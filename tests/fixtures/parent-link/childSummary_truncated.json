@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_1",
+  "schoolId": "sch_1",
+  "schoolDisplayName": "Sunrise Public School",
+  "childKey": "stu_10",
+  "childName": "Aarav Sharma",
+  "className": "5th",
+  "section": "A",
+  "rollNo": 7,
+  "status": "ACTIVE",
+  "readOnlyUntilMs": 0,
+  "guardianUids": [
+    "parent_1"
+  ],
+  "updatedAtMs": 1796800000000,
+  "summaryHash": "84326e53620e795fa497a7bf53dd0dd8e8ce3e92821a0e10c323b79439e7a8dd",
+  "truncated": true,
+  "attendance": {
+    "monthIso": "2026-12",
+    "present": 1,
+    "absent": 0,
+    "leave": 0,
+    "recentDays": [
+      {
+        "date": "2026-12-05",
+        "status": "P"
+      }
+    ]
+  },
+  "fees": {
+    "totalDue": 900,
+    "nextDueDate": "2026-12-10",
+    "lastReceipts": [
+      {
+        "receiptNo": "RCP-2026-101",
+        "date": "2026-12-01",
+        "amount": 1200,
+        "mode": "UPI"
+      }
+    ],
+    "pendingMonths": [
+      "JAN"
+    ]
+  },
+  "results": [],
+  "notices": [
+    {
+      "id": "n_25",
+      "title": "Notice 25 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA…",
+      "shortBody": "Body 25 BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+      "date": "2026-12-01"
+    }
+  ],
+  "diary": [
+    {
+      "id": "d_1",
+      "date": "2026-12-01",
+      "subject": "Subject 1",
+      "shortText": "HW: HW DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+    }
+  ],
+  "transport": {
+    "busName": "North Bus",
+    "busNumber": "UP32 AB 1234",
+    "stopName": "Station Chowk"
+  }
+}

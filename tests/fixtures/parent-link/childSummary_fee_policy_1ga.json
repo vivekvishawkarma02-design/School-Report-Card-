@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_1",
+  "schoolId": "sch_1",
+  "schoolDisplayName": "Sunrise Public School",
+  "childKey": "stu_10",
+  "childName": "Aarav Sharma",
+  "className": "5th",
+  "section": "A",
+  "rollNo": 7,
+  "status": "ACTIVE",
+  "readOnlyUntilMs": 0,
+  "guardianUids": [
+    "parent_1"
+  ],
+  "updatedAtMs": 1796800000000,
+  "summaryHash": "ecee71b94f2c21c75ff9143252e7bb5a8a696c7615a97176fff5a9339ca1ef6f",
+  "truncated": false,
+  "attendance": {
+    "monthIso": "2026-12",
+    "present": 1,
+    "absent": 0,
+    "leave": 0,
+    "recentDays": [
+      {
+        "date": "2026-12-05",
+        "status": "P"
+      }
+    ]
+  },
+  "fees": {
+    "totalDue": 5850,
+    "nextDueDate": "2026-07-15",
+    "lastReceipts": [],
+    "pendingMonths": [
+      "Apr",
+      "May",
+      "Jun",
+      "Jul"
+    ],
+    "lateFinePaise": 75000,
+    "nextInstallmentDueDate": "2026-07-15",
+    "nextInstallmentAmountPaise": 255000
+  },
+  "results": [],
+  "notices": [],
+  "diary": [],
+  "transport": {
+    "busName": "North Bus",
+    "busNumber": "UP32 AB 1234",
+    "stopName": "Station Chowk"
+  }
+}

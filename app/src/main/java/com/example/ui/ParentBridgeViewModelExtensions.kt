@@ -2,25 +2,34 @@ package com.example.ui
 
 import androidx.lifecycle.viewModelScope
 import com.example.data.StudentEntity
+import com.example.data.cloud.FirestoreParentLinkSelfTestBackend
 import com.example.data.cloud.ParentSyncProgress
 import com.example.domain.BuiltChildSummary
 import com.example.domain.ChildParentLinkState
 import com.example.domain.ChildSummaryBuildInput
+import com.example.domain.ChildSummaryContract
 import com.example.domain.ChildSummaryEngine
 import com.example.domain.ChildSummaryTrigger
 import com.example.domain.LeaveSubDateUtils
 import com.example.domain.ParentBridgeAccessPolicy
+import com.example.domain.ParentLinkBootstrapStep
 import com.example.domain.ParentLinkCodeRecord
+import com.example.domain.ParentLinkErrorMapper
+import com.example.domain.ParentLinkOperation
+import com.example.domain.ParentLinkSelfTestBackend
+import com.example.domain.ParentLinkSelfTestReport
+import com.example.domain.ParentLinkSelfTestRunner
 import com.example.domain.StudentLifecycle
-import com.example.util.friendlyFirestoreErrorMessage
 import kotlinx.coroutines.launch
 
 /**
- * ViewModel extensions for TASK C1 — Parent Data Bridge:
+ * ViewModel extensions for Parent Data Bridge & TASK L2 Diagnostics:
  * - Builds [BuiltChildSummary] strictly from already-loaded in-memory state (zero full-collection reads).
  * - Debounces & batches summary writes via [SchoolViewModel.childSummaryPublisher].
- * - Provides single-child guardian link code creation, revocation, and Owner/Admin guardian removal.
- * - Provides Owner/Admin manual "Sync parent data" with determinate progress, cancel, and resume.
+ * - Provides single-child guardian link code creation (with 2-step determinate bootstrap progress),
+ *   revocation, single-student summary bootstrap, and Owner/Admin guardian removal with optimistic UI updates.
+ * - Maps all Firestore and domain failures through [ParentLinkErrorMapper] for exact per-operation bilingual messages.
+ * - Provides live 7-step self-test execution via [ParentLinkSelfTestRunner].
  */
 
 fun SchoolViewModel.buildChildSummarySnapshot(
@@ -28,7 +37,8 @@ fun SchoolViewModel.buildChildSummarySnapshot(
     studentDocId: String,
     schoolDocId: String,
     state: SchoolUiState = uiState.value,
-    nowMs: Long = System.currentTimeMillis()
+    nowMs: Long = System.currentTimeMillis(),
+    existingGuardiansOverride: List<String>? = null
 ): BuiltChildSummary {
     val school = state.schoolById(student.schoolId) ?: state.activeSchool
     val session = student.session.ifBlank { state.filter.session }
@@ -43,6 +53,9 @@ fun SchoolViewModel.buildChildSummarySnapshot(
     }
 
     val studentFeeOverride = state.feeOverrideForStudent(studentDocId, schoolDocId, session)
+    val existingGuardians = existingGuardiansOverride
+        ?: _childLinkStates.value[studentDocId]?.guardianUids.orEmpty()
+
     return ChildSummaryEngine.buildSummary(
         ChildSummaryBuildInput(
             orgId = orgId,
@@ -53,7 +66,7 @@ fun SchoolViewModel.buildChildSummarySnapshot(
             session = session,
             todayIso = todayIso,
             nowMs = nowMs,
-            existingGuardianUids = _childLinkStates.value[studentDocId]?.guardianUids.orEmpty(),
+            existingGuardianUids = existingGuardians,
             existingPhotoUrl = null,
             attendanceSheets = state.studentAttendanceSheets,
             feeAccountSummary = feeAccount,
@@ -219,14 +232,133 @@ fun SchoolViewModel.scheduleChildSummarySyncForSchool(
 // SINGLE-CHILD GUARDIAN LINKING (STUDENT PROFILE)
 // =============================================================================
 
-fun SchoolViewModel.loadChildParentLinkState(childKey: String) {
+fun SchoolViewModel.loadChildParentLinkState(
+    childKey: String,
+    userInitiated: Boolean = false
+) {
     if (orgId.isBlank() || childKey.isBlank()) return
+    // Guard against duplicate concurrent refresh calls for the same childKey
+    if (childKey in _childLinkLoadingKeys.value && !userInitiated) return
+
+    val state = uiState.value
+    val isHi = state.phase10HindiLabels
+    val student = state.allStudents.firstOrNull { state.studentDocIdFor(it.id) == childKey }
+    val schoolDocId = if (student != null) {
+        activeSchoolRecord(student.schoolId)?.docId ?: state.activeSchoolDocId
+    } else {
+        state.activeSchoolDocId
+    }
+    val canListCodes = ParentBridgeAccessPolicy.canListLinkCodes(state.accessProfile, schoolDocId)
+
     viewModelScope.launch {
         _childLinkLoadingKeys.value = _childLinkLoadingKeys.value + childKey
         try {
-            parentLinkRepo.fetchChildLinkState(orgId = orgId, childKey = childKey)
-                .onSuccess { linkState ->
-                    _childLinkStates.value = _childLinkStates.value + (childKey to linkState)
+            parentLinkRepo.fetchChildLinkState(
+                orgId = orgId,
+                childKey = childKey,
+                canListCodes = canListCodes,
+                accessProfile = state.accessProfile,
+                schoolDocId = schoolDocId
+            ).onSuccess { linkState ->
+                _childLinkStates.value = _childLinkStates.value + (childKey to linkState)
+                if (userInitiated && linkState.lastError != null) {
+                    feedbackController.showError(linkState.lastError.message(isHi))
+                }
+            }.onFailure { err ->
+                val mapped = ParentLinkErrorMapper.mapError(
+                    operation = ParentLinkOperation.GET_SUMMARY,
+                    throwable = err,
+                    accessProfile = state.accessProfile,
+                    schoolDocId = schoolDocId
+                )
+                val prev = _childLinkStates.value[childKey] ?: ChildParentLinkState(childKey = childKey)
+                _childLinkStates.value = _childLinkStates.value + (
+                    childKey to prev.copy(lastError = mapped, bootstrapStep = null)
+                )
+                if (userInitiated) {
+                    feedbackController.showError(mapped.message(isHi))
+                }
+            }
+        } finally {
+            _childLinkLoadingKeys.value = _childLinkLoadingKeys.value - childKey
+        }
+    }
+}
+
+/**
+ * Explicitly prepares and writes `childSummaries/{childKey}` for a single student
+ * ("Create summary now / अभी सारांश बनाएँ" action when no summary exists yet).
+ */
+fun SchoolViewModel.bootstrapSingleStudentSummaryNow(
+    student: StudentEntity,
+    onResult: (Boolean, String?) -> Unit = { _, _ -> }
+) {
+    val state = uiState.value
+    val isHi = state.phase10HindiLabels
+    val schoolDocId = activeSchoolRecord(student.schoolId)?.docId ?: state.activeSchoolDocId
+    val childKey = state.studentDocIdFor(student.id)
+
+    if (orgId.isBlank() || childKey.isBlank() || schoolDocId.isBlank()) {
+        val msg = if (isHi) "छात्र का रिकॉर्ड अभी सिंक नहीं हुआ है।" else "Student record is not synced yet."
+        feedbackController.showError(msg)
+        onResult(false, msg)
+        return
+    }
+    if (!ParentBridgeAccessPolicy.canWriteChildSummary(state.accessProfile, schoolDocId)) {
+        val mapped = ParentLinkErrorMapper.mapError(
+            operation = ParentLinkOperation.BOOTSTRAP_SUMMARY,
+            throwable = com.google.firebase.firestore.FirebaseFirestoreException(
+                "Permission denied",
+                com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
+            ),
+            accessProfile = state.accessProfile,
+            schoolDocId = schoolDocId
+        )
+        feedbackController.showError(mapped.message(isHi))
+        onResult(false, mapped.message(isHi))
+        return
+    }
+
+    viewModelScope.launch {
+        _childLinkLoadingKeys.value = _childLinkLoadingKeys.value + childKey
+        val prev = _childLinkStates.value[childKey] ?: ChildParentLinkState(childKey = childKey)
+        _childLinkStates.value = _childLinkStates.value + (
+            childKey to prev.copy(
+                bootstrapStep = ParentLinkBootstrapStep.PREPARING_PARENT_DATA,
+                lastError = null
+            )
+        )
+        try {
+            val nowMs = System.currentTimeMillis()
+            val summary = buildChildSummarySnapshot(student, childKey, schoolDocId, state, nowMs)
+            childSummaryPublisher.publishImmediate(orgId, summary, forceWrite = true)
+                .onSuccess {
+                    _childLinkStates.value = _childLinkStates.value + (
+                        childKey to prev.copy(
+                            summaryExists = true,
+                            updatedAtMs = nowMs,
+                            bootstrapStep = null,
+                            lastError = null
+                        )
+                    )
+                    feedbackController.showSuccess(
+                        if (isHi) "अभिभावक सारांश तैयार हो गया है।" else "Parent summary created and synced."
+                    )
+                    loadChildParentLinkState(childKey)
+                    onResult(true, null)
+                }
+                .onFailure { err ->
+                    val mapped = ParentLinkErrorMapper.mapError(
+                        operation = ParentLinkOperation.BOOTSTRAP_SUMMARY,
+                        throwable = err,
+                        accessProfile = state.accessProfile,
+                        schoolDocId = schoolDocId
+                    )
+                    _childLinkStates.value = _childLinkStates.value + (
+                        childKey to prev.copy(bootstrapStep = null, lastError = mapped)
+                    )
+                    feedbackController.showError(mapped.message(isHi))
+                    onResult(false, mapped.message(isHi))
                 }
         } finally {
             _childLinkLoadingKeys.value = _childLinkLoadingKeys.value - childKey
@@ -245,11 +377,16 @@ fun SchoolViewModel.generateParentLinkCodeForStudent(
     val childKey = state.studentDocIdFor(student.id)
 
     if (!ParentBridgeAccessPolicy.canGenerateOrRevokeLinkCode(state.accessProfile, schoolDocId)) {
-        val msg = if (isHi) {
-            "लिंक कोड बनाने के लिए Owner / Admin अनुमति आवश्यक है।"
-        } else {
-            "Owner or Admin access is required to create a Parent App link code."
-        }
+        val mapped = ParentLinkErrorMapper.mapError(
+            operation = ParentLinkOperation.CREATE_CODE,
+            throwable = com.google.firebase.firestore.FirebaseFirestoreException(
+                "Permission denied",
+                com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
+            ),
+            accessProfile = state.accessProfile,
+            schoolDocId = schoolDocId
+        )
+        val msg = mapped.message(isHi)
         feedbackController.showError(msg)
         onResult(false, null, msg)
         return
@@ -262,23 +399,27 @@ fun SchoolViewModel.generateParentLinkCodeForStudent(
     }
     val tcIndex = StudentLifecycle.buildTcIssuedIndex(state.schoolCertificates)
     if (!StudentLifecycle.isActive(student, studentDocId = childKey, tcIndex = tcIndex, schoolDocId = schoolDocId)) {
-        val msg = if (isHi) {
-            "विद्यालय छोड़ चुके छात्र के लिए नया लिंक कोड नहीं बनाया जा सकता।"
-        } else {
-            "Cannot create a new Parent App link code for a Left student."
-        }
+        val mapped = ParentLinkErrorMapper.mapError(
+            operation = ParentLinkOperation.CREATE_CODE,
+            throwable = IllegalStateException(ParentLinkErrorMapper.DOMAIN_ERROR_STUDENT_LEFT),
+            accessProfile = state.accessProfile,
+            schoolDocId = schoolDocId
+        )
+        val msg = mapped.message(isHi)
         feedbackController.showError(msg)
         onResult(false, null, msg)
         return
     }
 
     val currentLinkedCount = _childLinkStates.value[childKey]?.linkedCount ?: 0
-    if (currentLinkedCount >= com.example.domain.ChildSummaryContract.MAX_GUARDIANS_PER_CHILD) {
-        val msg = if (isHi) {
-            "इस छात्र के लिए अधिकतम ${com.example.domain.ChildSummaryContract.MAX_GUARDIANS_PER_CHILD} अभिभावक पहले से जुड़े हैं।"
-        } else {
-            "Maximum of ${com.example.domain.ChildSummaryContract.MAX_GUARDIANS_PER_CHILD} guardians are already linked."
-        }
+    if (currentLinkedCount >= ChildSummaryContract.MAX_GUARDIANS_PER_CHILD) {
+        val mapped = ParentLinkErrorMapper.mapError(
+            operation = ParentLinkOperation.CREATE_CODE,
+            throwable = IllegalStateException(ParentLinkErrorMapper.DOMAIN_ERROR_GUARDIAN_LIMIT),
+            accessProfile = state.accessProfile,
+            schoolDocId = schoolDocId
+        )
+        val msg = mapped.message(isHi)
         feedbackController.showError(msg)
         onResult(false, null, msg)
         return
@@ -286,8 +427,10 @@ fun SchoolViewModel.generateParentLinkCodeForStudent(
 
     viewModelScope.launch {
         _childLinkLoadingKeys.value = _childLinkLoadingKeys.value + childKey
+        val initialLinkState = _childLinkStates.value[childKey] ?: ChildParentLinkState(childKey = childKey)
         try {
-            val bootstrapSummary = buildChildSummarySnapshot(student, childKey, schoolDocId, state)
+            val nowMs = System.currentTimeMillis()
+            val bootstrapSummary = buildChildSummarySnapshot(student, childKey, schoolDocId, state, nowMs)
             parentLinkRepo.createLinkCode(
                 orgId = orgId,
                 schoolId = schoolDocId,
@@ -296,8 +439,27 @@ fun SchoolViewModel.generateParentLinkCodeForStudent(
                 createdByUid = currentUserId.ifBlank { state.currentMember?.uid.orEmpty() },
                 bootstrapSummary = bootstrapSummary,
                 publisher = childSummaryPublisher,
-                maxUses = maxUses
+                maxUses = maxUses,
+                nowMs = nowMs,
+                onBootstrapStepChanged = { step ->
+                    val curr = _childLinkStates.value[childKey] ?: initialLinkState
+                    _childLinkStates.value = _childLinkStates.value + (
+                        childKey to curr.copy(bootstrapStep = step, lastError = null)
+                    )
+                }
             ).onSuccess { record ->
+                // Optimistically show the newly created code and summaryExists=true immediately
+                val curr = _childLinkStates.value[childKey] ?: initialLinkState
+                val updatedCodes = (listOf(record) + curr.activeCodes.filterNot { it.code == record.code })
+                _childLinkStates.value = _childLinkStates.value + (
+                    childKey to curr.copy(
+                        summaryExists = true,
+                        updatedAtMs = nowMs,
+                        activeCodes = updatedCodes,
+                        bootstrapStep = null,
+                        lastError = null
+                    )
+                )
                 feedbackController.showSuccess(
                     if (isHi) "पैरेंट लिंक कोड ${record.code} तैयार है (7 दिन वैध)।"
                     else "Parent link code ${record.code} created (valid 7 days)."
@@ -305,14 +467,31 @@ fun SchoolViewModel.generateParentLinkCodeForStudent(
                 loadChildParentLinkState(childKey)
                 onResult(true, record, null)
             }.onFailure { err ->
-                val msg = friendlyFirestoreErrorMessage(
-                    err,
-                    if (isHi) "लिंक कोड नहीं बन सका।" else "Could not create link code."
+                val wrapper = ParentLinkErrorMapper.extractOperationWrapper(err)
+                val failedOp = if (wrapper?.stepIndex == 1 && wrapper.totalSteps == 2) {
+                    ParentLinkOperation.BOOTSTRAP_SUMMARY
+                } else {
+                    ParentLinkOperation.CREATE_CODE
+                }
+                val mapped = ParentLinkErrorMapper.mapError(
+                    operation = failedOp,
+                    throwable = err,
+                    accessProfile = state.accessProfile,
+                    schoolDocId = schoolDocId
                 )
+                val curr = _childLinkStates.value[childKey] ?: initialLinkState
+                _childLinkStates.value = _childLinkStates.value + (
+                    childKey to curr.copy(bootstrapStep = null, lastError = mapped)
+                )
+                val msg = mapped.message(isHi)
                 feedbackController.showError(msg)
                 onResult(false, null, msg)
             }
         } finally {
+            val curr = _childLinkStates.value[childKey]
+            if (curr?.bootstrapStep != null) {
+                _childLinkStates.value = _childLinkStates.value + (childKey to curr.copy(bootstrapStep = null))
+            }
             _childLinkLoadingKeys.value = _childLinkLoadingKeys.value - childKey
         }
     }
@@ -327,14 +506,31 @@ fun SchoolViewModel.revokeParentLinkCode(
     val state = uiState.value
     val isHi = state.phase10HindiLabels
     if (!ParentBridgeAccessPolicy.canGenerateOrRevokeLinkCode(state.accessProfile, schoolDocId)) {
-        feedbackController.showError(
-            if (isHi) "कोड रद्द करने की अनुमति नहीं है।" else "You do not have permission to revoke link codes."
+        val mapped = ParentLinkErrorMapper.mapError(
+            operation = ParentLinkOperation.REVOKE_CODE,
+            throwable = com.google.firebase.firestore.FirebaseFirestoreException(
+                "Permission denied",
+                com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
+            ),
+            accessProfile = state.accessProfile,
+            schoolDocId = schoolDocId
         )
+        feedbackController.showError(mapped.message(isHi))
         onResult(false)
         return
     }
     viewModelScope.launch {
         _childLinkLoadingKeys.value = _childLinkLoadingKeys.value + childKey
+        val beforeState = _childLinkStates.value[childKey]
+        // Optimistic UI update: remove the revoked code from activeCodes immediately
+        if (beforeState != null) {
+            _childLinkStates.value = _childLinkStates.value + (
+                childKey to beforeState.copy(
+                    activeCodes = beforeState.activeCodes.filterNot { it.code.equals(code, ignoreCase = true) },
+                    lastError = null
+                )
+            )
+        }
         try {
             parentLinkRepo.revokeLinkCode(orgId, code)
                 .onSuccess {
@@ -345,12 +541,18 @@ fun SchoolViewModel.revokeParentLinkCode(
                     onResult(true)
                 }
                 .onFailure { err ->
-                    feedbackController.showError(
-                        friendlyFirestoreErrorMessage(
-                            err,
-                            if (isHi) "कोड रद्द नहीं हो सका।" else "Could not revoke link code."
-                        )
+                    val mapped = ParentLinkErrorMapper.mapError(
+                        operation = ParentLinkOperation.REVOKE_CODE,
+                        throwable = err,
+                        accessProfile = state.accessProfile,
+                        schoolDocId = schoolDocId
                     )
+                    if (beforeState != null) {
+                        _childLinkStates.value = _childLinkStates.value + (
+                            childKey to beforeState.copy(lastError = mapped)
+                        )
+                    }
+                    feedbackController.showError(mapped.message(isHi))
                     onResult(false)
                 }
         } finally {
@@ -362,20 +564,37 @@ fun SchoolViewModel.revokeParentLinkCode(
 fun SchoolViewModel.removeLinkedGuardian(
     childKey: String,
     guardianUid: String,
+    schoolDocId: String = uiState.value.activeSchoolDocId,
     onResult: (Boolean) -> Unit = {}
 ) {
     val state = uiState.value
     val isHi = state.phase10HindiLabels
-    if (!ParentBridgeAccessPolicy.canRemoveGuardian(state.accessProfile)) {
-        feedbackController.showError(
-            if (isHi) "केवल Owner / Admin ही अभिभावक को हटा सकते हैं।"
-            else "Only Owner / Admin can remove a linked guardian."
+    if (!ParentBridgeAccessPolicy.canRemoveGuardian(state.accessProfile, schoolDocId)) {
+        val mapped = ParentLinkErrorMapper.mapError(
+            operation = ParentLinkOperation.REMOVE_GUARDIAN,
+            throwable = com.google.firebase.firestore.FirebaseFirestoreException(
+                "Permission denied",
+                com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
+            ),
+            accessProfile = state.accessProfile,
+            schoolDocId = schoolDocId
         )
+        feedbackController.showError(mapped.message(isHi))
         onResult(false)
         return
     }
     viewModelScope.launch {
         _childLinkLoadingKeys.value = _childLinkLoadingKeys.value + childKey
+        val beforeState = _childLinkStates.value[childKey]
+        // Optimistic UI update: remove guardianUid immediately
+        if (beforeState != null) {
+            _childLinkStates.value = _childLinkStates.value + (
+                childKey to beforeState.copy(
+                    guardianUids = beforeState.guardianUids.filterNot { it == guardianUid },
+                    lastError = null
+                )
+            )
+        }
         try {
             parentLinkRepo.removeGuardian(orgId, childKey, guardianUid)
                 .onSuccess {
@@ -387,16 +606,71 @@ fun SchoolViewModel.removeLinkedGuardian(
                     onResult(true)
                 }
                 .onFailure { err ->
-                    feedbackController.showError(
-                        friendlyFirestoreErrorMessage(
-                            err,
-                            if (isHi) "अभिभावक को हटाया नहीं जा सका।" else "Could not remove guardian."
-                        )
+                    val mapped = ParentLinkErrorMapper.mapError(
+                        operation = ParentLinkOperation.REMOVE_GUARDIAN,
+                        throwable = err,
+                        accessProfile = state.accessProfile,
+                        schoolDocId = schoolDocId
                     )
+                    if (beforeState != null) {
+                        _childLinkStates.value = _childLinkStates.value + (
+                            childKey to beforeState.copy(lastError = mapped)
+                        )
+                    }
+                    feedbackController.showError(mapped.message(isHi))
                     onResult(false)
                 }
         } finally {
             _childLinkLoadingKeys.value = _childLinkLoadingKeys.value - childKey
+        }
+    }
+}
+
+// =============================================================================
+// OWNER / ADMIN 7-STEP LIVE SELF-TEST (DIAGNOSTICS)
+// =============================================================================
+
+fun SchoolViewModel.runParentLinkSelfTest(
+    student: StudentEntity,
+    backendOverride: ParentLinkSelfTestBackend? = null,
+    onReportUpdated: (ParentLinkSelfTestReport) -> Unit
+) {
+    val state = uiState.value
+    val schoolDocId = activeSchoolRecord(student.schoolId)?.docId ?: state.activeSchoolDocId
+    val childKey = state.studentDocIdFor(student.id)
+    val userUid = currentUserId.ifBlank { state.currentMember?.uid.orEmpty() }
+
+    val backend = backendOverride ?: FirestoreParentLinkSelfTestBackend(
+        dbProvider = { orgRepo.db },
+        parentLinkRepo = parentLinkRepo,
+        childSummaryPublisher = childSummaryPublisher,
+        summaryBuilderForChildKey = { targetChildKey, existingGuardians ->
+            val st = uiState.value.allStudents.firstOrNull {
+                uiState.value.studentDocIdFor(it.id) == targetChildKey
+            } ?: student
+            buildChildSummarySnapshot(
+                student = st,
+                studentDocId = targetChildKey,
+                schoolDocId = schoolDocId,
+                state = uiState.value,
+                existingGuardiansOverride = existingGuardians
+            )
+        }
+    )
+
+    viewModelScope.launch {
+        val finalReport = ParentLinkSelfTestRunner.execute(
+            orgId = orgId,
+            schoolId = schoolDocId,
+            childKey = childKey,
+            userUid = userUid,
+            accessProfile = state.accessProfile,
+            backend = backend,
+            onProgress = onReportUpdated
+        )
+        onReportUpdated(finalReport)
+        if (childKey.isNotBlank()) {
+            loadChildParentLinkState(childKey)
         }
     }
 }

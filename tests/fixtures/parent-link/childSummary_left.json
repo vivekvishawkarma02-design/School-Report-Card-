@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_1",
+  "schoolId": "sch_1",
+  "schoolDisplayName": "Sunrise Public School",
+  "childKey": "stu_10",
+  "childName": "Aarav Sharma",
+  "className": "5th",
+  "section": "A",
+  "rollNo": 7,
+  "status": "LEFT",
+  "readOnlyUntilMs": 1798761599999,
+  "guardianUids": [
+    "parent_1"
+  ],
+  "updatedAtMs": 1796800000000,
+  "summaryHash": "da86af100967210ce5a0015a07231f4d17ee78cabdb7808558145ac3b538f2d5",
+  "truncated": false,
+  "attendance": {
+    "monthIso": "",
+    "present": 0,
+    "absent": 0,
+    "leave": 0,
+    "recentDays": []
+  },
+  "fees": {
+    "totalDue": 900,
+    "nextDueDate": "2026-12-10",
+    "lastReceipts": [
+      {
+        "receiptNo": "RCP-2026-101",
+        "date": "2026-12-01",
+        "amount": 1200,
+        "mode": "UPI"
+      }
+    ],
+    "pendingMonths": [
+      "JAN"
+    ]
+  },
+  "results": [],
+  "notices": [],
+  "diary": []
+}

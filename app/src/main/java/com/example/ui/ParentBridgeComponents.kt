@@ -9,17 +9,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.FamilyRestroom
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.PersonRemove
@@ -51,8 +50,11 @@ import com.example.data.cloud.ParentSyncProgress
 import com.example.domain.ChildParentLinkState
 import com.example.domain.ChildSummaryContract
 import com.example.domain.ParentBridgeAccessPolicy
+import com.example.domain.ParentLinkCardState
+import com.example.domain.ParentLinkCardStateResolver
 import com.example.domain.ParentLinkCodeEngine
 import com.example.domain.ParentLinkCodeRecord
+import com.example.domain.ParentLinkRecoveryAction
 import com.example.domain.StudentLifecycle
 import com.example.domain.WhatsAppMessageType
 import com.example.ui.designsystem.AppDateFormatter
@@ -66,6 +68,8 @@ import com.example.ui.designsystem.LogoLoadingCard
 import com.example.ui.designsystem.LogoLoadingInline
 import com.example.ui.designsystem.SchoolIdentityLabels
 import com.example.ui.designsystem.SectionHeader
+import com.example.ui.designsystem.StatusMessageBox
+import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.feedback.LocalFeedbackController
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.text.SimpleDateFormat
@@ -103,8 +107,14 @@ fun StudentProfileParentAppCard(
     val canGenerateCode = remember(uiState.accessProfile, schoolDocId) {
         ParentBridgeAccessPolicy.canGenerateOrRevokeLinkCode(uiState.accessProfile, schoolDocId)
     }
-    val canRemoveGuardian = remember(uiState.accessProfile) {
-        ParentBridgeAccessPolicy.canRemoveGuardian(uiState.accessProfile)
+    val canWriteSummary = remember(uiState.accessProfile, schoolDocId) {
+        ParentBridgeAccessPolicy.canWriteChildSummary(uiState.accessProfile, schoolDocId)
+    }
+    val canRemoveGuardian = remember(uiState.accessProfile, schoolDocId) {
+        ParentBridgeAccessPolicy.canRemoveGuardian(uiState.accessProfile, schoolDocId)
+    }
+    val isOwnerOrAdmin = remember(uiState.accessProfile) {
+        ParentBridgeAccessPolicy.isOwnerOrAdmin(uiState.accessProfile)
     }
     val schoolDisplayName = remember(student.schoolId, uiState.schools, uiState.activeSchool, isHindi) {
         SchoolIdentityLabels.schoolDisplayName(
@@ -114,10 +124,11 @@ fun StudentProfileParentAppCard(
     }
     val context = LocalContext.current
     val feedback = LocalFeedbackController.current
+    var showSelfTestDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(stuDocKey, viewModel) {
         if (stuDocKey.isNotBlank() && viewModel != null) {
-            viewModel.loadChildParentLinkState(stuDocKey)
+            viewModel.loadChildParentLinkState(stuDocKey, userInitiated = false)
         }
     }
 
@@ -132,14 +143,24 @@ fun StudentProfileParentAppCard(
         linkState = linkState,
         isLoading = isLoading,
         canGenerateCode = canGenerateCode,
+        canWriteSummary = canWriteSummary,
         canRemoveGuardian = canRemoveGuardian,
+        isOwnerOrAdmin = isOwnerOrAdmin,
         isHindi = isHindi,
         onRefresh = {
-            if (stuDocKey.isNotBlank()) viewModel?.loadChildParentLinkState(stuDocKey)
+            if (stuDocKey.isNotBlank()) {
+                viewModel?.loadChildParentLinkState(stuDocKey, userInitiated = true)
+            }
+        },
+        onCreateSummaryNow = {
+            viewModel?.bootstrapSingleStudentSummaryNow(student = student)
         },
         onCreateLinkCode = {
             viewModel?.generateParentLinkCodeForStudent(student = student)
         },
+        onOpenSelfTest = if (isOwnerOrAdmin) {
+            { showSelfTestDialog = true }
+        } else null,
         onCopyCode = { token ->
             copyTextToClipboard(context, label = "Parent link code", text = token)
             feedback.showSuccess(
@@ -185,10 +206,23 @@ fun StudentProfileParentAppCard(
             viewModel?.revokeParentLinkCode(childKey = stuDocKey, schoolDocId = schoolDocId, code = rec.code)
         },
         onRemoveGuardian = { uid ->
-            viewModel?.removeLinkedGuardian(childKey = stuDocKey, guardianUid = uid)
+            viewModel?.removeLinkedGuardian(
+                childKey = stuDocKey,
+                guardianUid = uid,
+                schoolDocId = schoolDocId
+            )
         },
         modifier = modifier
     )
+
+    if (showSelfTestDialog) {
+        ParentLinkSelfTestDialog(
+            uiState = uiState,
+            viewModel = viewModel,
+            initialStudent = student,
+            onDismiss = { showSelfTestDialog = false }
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -209,10 +243,27 @@ fun StudentProfileParentAppCardContent(
     onShareCodeWhatsApp: (ParentLinkCodeRecord) -> Unit,
     onRevokeCode: (ParentLinkCodeRecord) -> Unit,
     onRemoveGuardian: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    canWriteSummary: Boolean = canGenerateCode,
+    isOwnerOrAdmin: Boolean = canRemoveGuardian,
+    onCreateSummaryNow: () -> Unit = onCreateLinkCode,
+    onOpenSelfTest: (() -> Unit)? = null
 ) {
     var pendingRemoveGuardianUid by remember { mutableStateOf<String?>(null) }
     var pendingRevokeCode by remember { mutableStateOf<ParentLinkCodeRecord?>(null) }
+
+    val cardState = remember(linkState, isStudentActive) {
+        ParentLinkCardStateResolver.resolve(
+            linkState = linkState,
+            isStudentActive = isStudentActive
+        )
+    }
+    val lastSyncedLabel = remember(linkState.updatedAtMs, isHindi) {
+        ParentLinkCardStateResolver.formatLastSyncedLabel(
+            updatedAtMs = linkState.updatedAtMs,
+            isHindi = isHindi
+        )
+    }
 
     if (pendingRemoveGuardianUid != null) {
         val targetUid = pendingRemoveGuardianUid!!
@@ -300,11 +351,7 @@ fun StudentProfileParentAppCardContent(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = if (isHindi) {
-                                "$schoolDisplayName • $classSectionLabel"
-                            } else {
-                                "$schoolDisplayName • $classSectionLabel"
-                            },
+                            text = "$schoolDisplayName • $classSectionLabel",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -324,7 +371,19 @@ fun StudentProfileParentAppCardContent(
                 )
             }
 
+            // Visible "Last synced: ..." line from updatedAtMs
+            Text(
+                text = lastSyncedLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("parent_app_last_synced_text")
+            )
+
+            // Loading / Determinate 2-step bootstrap indicator
             if (isLoading) {
+                val bootstrapStep = linkState.bootstrapStep
+                val loadingText = bootstrapStep?.label(isHindi)
+                    ?: if (isHindi) "अभिभावक स्थिति लोड हो रही है…" else "Checking Parent app status…"
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -332,33 +391,126 @@ fun StudentProfileParentAppCardContent(
                 ) {
                     LogoLoadingInline(isHindi = isHindi)
                     Text(
-                        text = if (isHindi) "अभिभावक स्थिति लोड हो रही है…" else "Checking Parent app status…",
+                        text = loadingText,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        fontWeight = if (bootstrapStep != null) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (bootstrapStep != null) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.testTag("parent_app_bootstrap_step_text")
                     )
                 }
             }
 
-            // Status badges
+            // Inline error banner with specific operation + exception code + recovery action
+            val lastError = linkState.lastError
+            if (lastError != null) {
+                StatusMessageBox(
+                    tone = StatusMessageTone.DANGER,
+                    title = if (isHindi) {
+                        "${lastError.operation.titleHi} विफल (${lastError.firestoreCodeName})"
+                    } else {
+                        "${lastError.operation.titleEn} failed (${lastError.firestoreCodeName})"
+                    },
+                    message = lastError.message(isHindi),
+                    icon = Icons.Default.ErrorOutline,
+                    modifier = Modifier.testTag("parent_app_error_box")
+                ) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(top = 4.dp)
+                    ) {
+                        if (lastError.recoveryAction == ParentLinkRecoveryAction.CREATE_SUMMARY_NOW && canWriteSummary) {
+                            GlassButton(
+                                text = if (isHindi) "अभी सारांश बनाएँ" else "Create summary now",
+                                onClick = onCreateSummaryNow,
+                                leadingIcon = Icons.Default.CloudSync,
+                                variant = GlassButtonVariant.Primary,
+                                enabled = !isLoading,
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("parent_error_create_summary_btn")
+                            )
+                        }
+                        if (isOwnerOrAdmin && onOpenSelfTest != null) {
+                            GlassButton(
+                                text = if (isHindi) "अभिभावक-लिंक जाँच चलाएँ" else "Run Parent link check",
+                                onClick = onOpenSelfTest,
+                                leadingIcon = Icons.Default.FactCheck,
+                                variant = GlassButtonVariant.Secondary,
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("parent_error_open_self_test_btn")
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 5-state machine status badges
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                val statusLabel = when {
-                    !isStudentActive -> if (isHindi) "छोड़ चुके • 30 दिन रीड-ओनली" else "Left • 30-day read-only"
-                    linkState.linkedCount == 0 -> if (isHindi) "जुड़ा नहीं है" else "Not linked"
-                    else -> if (isHindi) {
-                        "${linkState.linkedCount}/${ChildSummaryContract.MAX_GUARDIANS_PER_CHILD} अभिभावक जुड़े"
-                    } else {
-                        "${linkState.linkedCount}/${ChildSummaryContract.MAX_GUARDIANS_PER_CHILD} guardian(s) linked"
+                val primaryStateLabel = when (cardState) {
+                    ParentLinkCardState.NO_SUMMARY_YET ->
+                        if (isHindi) "अभी सारांश नहीं बना" else "No summary yet"
+                    ParentLinkCardState.SUMMARY_READY_NOT_LINKED ->
+                        if (isHindi) "सारांश तैयार • जुड़ा नहीं है" else "Summary ready, not linked"
+                    ParentLinkCardState.GUARDIANS_LINKED ->
+                        if (isHindi) {
+                            "${linkState.linkedCount}/${ChildSummaryContract.MAX_GUARDIANS_PER_CHILD} अभिभावक जुड़े"
+                        } else {
+                            "${linkState.linkedCount}/${ChildSummaryContract.MAX_GUARDIANS_PER_CHILD} guardian(s) linked"
+                        }
+                    ParentLinkCardState.CODE_ACTIVE -> {
+                        val firstCode = linkState.activeCodes.firstOrNull()
+                        val expiryText = firstCode?.let { formatEpochDateLabel(it.expiresAtMs, isHindi) }.orEmpty()
+                        if (isHindi) {
+                            "कोड सक्रिय (समाप्ति: $expiryText)"
+                        } else {
+                            "Code active (expires $expiryText)"
+                        }
+                    }
+                    ParentLinkCardState.LEFT_READ_ONLY -> {
+                        if (linkState.readOnlyUntilMs > 0L) {
+                            val untilText = formatEpochDateLabel(linkState.readOnlyUntilMs, isHindi)
+                            if (isHindi) {
+                                "विद्यालय छोड़ा (रीड-ओनली: $untilText तक)"
+                            } else {
+                                "Left (read-only until $untilText)"
+                            }
+                        } else {
+                            if (isHindi) "छोड़ चुके • 30 दिन रीड-ओनली" else "Left • 30-day read-only"
+                        }
                     }
                 }
+
                 GlassChip(
-                    label = statusLabel,
-                    selected = linkState.linkedCount > 0 && isStudentActive,
+                    label = primaryStateLabel,
+                    selected = cardState == ParentLinkCardState.GUARDIANS_LINKED ||
+                        cardState == ParentLinkCardState.CODE_ACTIVE,
                     onClick = {},
                     modifier = Modifier.testTag("parent_app_status_chip")
                 )
+
+                // If both a code is active AND guardians are linked, also show the linked guardian count badge
+                if (cardState == ParentLinkCardState.CODE_ACTIVE && linkState.linkedCount > 0) {
+                    GlassChip(
+                        label = if (isHindi) {
+                            "${linkState.linkedCount}/${ChildSummaryContract.MAX_GUARDIANS_PER_CHILD} अभिभावक जुड़े"
+                        } else {
+                            "${linkState.linkedCount}/${ChildSummaryContract.MAX_GUARDIANS_PER_CHILD} guardian(s) linked"
+                        },
+                        selected = true,
+                        onClick = {},
+                        modifier = Modifier.testTag("parent_app_linked_count_chip")
+                    )
+                }
+
                 if (!isStudentActive && linkState.readOnlyUntilMs > 0L) {
                     GlassChip(
                         label = if (isHindi) {
@@ -483,24 +635,38 @@ fun StudentProfileParentAppCardContent(
             }
 
             // Create new link code CTA (ACTIVE students only, under 4 guardian cap)
-            if (canGenerateCode && isStudentActive) {
+            if ((canGenerateCode || canWriteSummary) && isStudentActive) {
                 val limitReached = !linkState.canAddMoreGuardians
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    GlassButton(
-                        text = if (isHindi) "नया लिंक कोड बनाएं" else "Create link code",
-                        onClick = onCreateLinkCode,
-                        leadingIcon = Icons.Default.Key,
-                        variant = GlassButtonVariant.Primary,
-                        enabled = !isLoading && !limitReached,
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .testTag("parent_create_code_btn")
-                    )
+                    if (canGenerateCode) {
+                        GlassButton(
+                            text = if (isHindi) "नया लिंक कोड बनाएं" else "Create link code",
+                            onClick = onCreateLinkCode,
+                            leadingIcon = Icons.Default.Key,
+                            variant = GlassButtonVariant.Primary,
+                            enabled = !isLoading && !limitReached,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("parent_create_code_btn")
+                        )
+                    }
+                    if (cardState == ParentLinkCardState.NO_SUMMARY_YET && canWriteSummary) {
+                        GlassButton(
+                            text = if (isHindi) "अभी सारांश बनाएँ" else "Create summary now",
+                            onClick = onCreateSummaryNow,
+                            leadingIcon = Icons.Default.CloudSync,
+                            variant = GlassButtonVariant.Secondary,
+                            enabled = !isLoading,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("parent_create_summary_now_btn")
+                        )
+                    }
                 }
-                if (limitReached) {
+                if (limitReached && canGenerateCode) {
                     Text(
                         text = if (isHindi) {
                             "अधिकतम ${ChildSummaryContract.MAX_GUARDIANS_PER_CHILD} अभिभावक पहले से जुड़े हैं। नया जोड़ने से पहले किसी एक को हटाएं।"
@@ -572,7 +738,8 @@ fun SettingsParentDataSyncCard(
     uiState: SchoolUiState,
     viewModel: SchoolViewModel?,
     isHindi: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenParentLinkCheck: (() -> Unit)? = null
 ) {
     if (!ParentBridgeAccessPolicy.canRunManualParentSync(uiState.accessProfile)) return
     val fallbackProgress = remember { MutableStateFlow(ParentSyncProgress()) }
@@ -583,6 +750,7 @@ fun SettingsParentDataSyncCard(
         isHindi = isHindi,
         onStartSync = { resume -> viewModel?.startManualParentDataSync(resumeFromLastIndex = resume) },
         onCancelSync = { viewModel?.cancelManualParentDataSync() },
+        onOpenParentLinkCheck = onOpenParentLinkCheck,
         modifier = modifier
     )
 }
@@ -594,7 +762,8 @@ fun SettingsParentDataSyncCardContent(
     isHindi: Boolean,
     onStartSync: (resume: Boolean) -> Unit,
     onCancelSync: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenParentLinkCheck: (() -> Unit)? = null
 ) {
     SectionHeader(
         title = if (isHindi) "अभिभावक ऐप डेटा ब्रिज" else "Parent App Data Bridge",
@@ -730,6 +899,17 @@ fun SettingsParentDataSyncCardContent(
                             .heightIn(min = 48.dp)
                             .testTag("settings_parent_sync_start_btn")
                     )
+                    if (onOpenParentLinkCheck != null) {
+                        GlassButton(
+                            text = if (isHindi) "अभिभावक-लिंक जाँच" else "Parent link check",
+                            onClick = onOpenParentLinkCheck,
+                            leadingIcon = Icons.Default.FactCheck,
+                            variant = GlassButtonVariant.Secondary,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("settings_parent_sync_open_check_btn")
+                        )
+                    }
                 }
             }
         }

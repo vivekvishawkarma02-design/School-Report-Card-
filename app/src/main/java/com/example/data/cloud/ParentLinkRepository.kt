@@ -5,10 +5,19 @@ import com.example.domain.ChildParentLinkState
 import com.example.domain.ChildSummaryContract
 import com.example.domain.ChildSummaryDeactivator
 import com.example.domain.ChildSummaryEngine
+import com.example.domain.ChildSummaryLocalSchemaValidator
 import com.example.domain.LeavingHookContext
+import com.example.domain.MemberAccessProfile
 import com.example.domain.ParentLinkAccessUpdater
+import com.example.domain.ParentLinkBootstrapStep
 import com.example.domain.ParentLinkCodeEngine
 import com.example.domain.ParentLinkCodeRecord
+import com.example.domain.ParentLinkErrorMapper
+import com.example.domain.ParentLinkOperation
+import com.example.domain.ParentLinkSelfTestBackend
+import com.example.domain.ParentLinkSelfTestRunner
+import com.example.util.OperationType
+import com.example.util.wrapFirestoreOperationError
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
@@ -31,32 +40,82 @@ class ParentLinkRepository(
 ) {
     /**
      * Fetches the current guardian UIDs and active link codes for a single child.
+     *
+     * Step 1 (`GET childSummaries/{childKey}`) is separated from Step 2 (`LIST parentLinkCodes`)
+     * so roles without `students`/`studentRegister`/`settings` view permission (e.g. Teacher / Fee Clerk)
+     * can still inspect the child summary status without triggering a `PERMISSION_DENIED` on `parentLinkCodes`.
      */
     suspend fun fetchChildLinkState(
         orgId: String,
         childKey: String,
-        nowMs: Long = System.currentTimeMillis()
+        nowMs: Long = System.currentTimeMillis(),
+        canListCodes: Boolean = true,
+        accessProfile: MemberAccessProfile? = null,
+        schoolDocId: String = ""
     ): Result<ChildParentLinkState> {
         if (orgId.isBlank() || childKey.isBlank()) {
             return Result.success(ChildParentLinkState(childKey = childKey))
         }
+        val summaryColPath = "organisations/$orgId/childSummaries"
+        val summaryDocPath = "$summaryColPath/$childKey"
+        val codesColPath = "organisations/$orgId/parentLinkCodes"
+
+        val db = try {
+            dbProvider()
+        } catch (t: Throwable) {
+            return Result.failure(t)
+        }
+        val orgDoc = db.collection("organisations").document(orgId)
+
+        // Step 1: GET /organisations/{orgId}/childSummaries/{childKey}
+        val summarySnap = try {
+            val snap = orgDoc.collection("childSummaries").document(childKey).get().await()
+            ReadMeter.recordOneShotGet(summaryColPath, if (snap.exists()) 1 else 0)
+            snap
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (t: Throwable) {
+            ParentLinkErrorMapper.logDebugWarning(ParentLinkOperation.GET_SUMMARY, summaryDocPath, t)
+            val wrapped = wrapFirestoreOperationError(
+                exception = t,
+                operationType = OperationType.GET,
+                path = summaryDocPath,
+                stepIndex = 1,
+                totalSteps = if (canListCodes) 2 else 1
+            )
+            return Result.failure(wrapped)
+        }
+
+        val guardians = (summarySnap.get("guardianUids") as? List<*>)
+            ?.mapNotNull { (it as? String)?.trim()?.takeIf(String::isNotEmpty) }
+            ?.distinct()
+            .orEmpty()
+        val summaryExists = summarySnap.exists()
+        val summaryStatus = summarySnap.getString("status").orEmpty().ifBlank { ChildSummaryContract.STATUS_ACTIVE }
+        val readOnlyUntilMs = summarySnap.getLong("readOnlyUntilMs") ?: 0L
+        val updatedAtMs = summarySnap.getLong("updatedAtMs") ?: 0L
+
+        if (!canListCodes) {
+            return Result.success(
+                ChildParentLinkState(
+                    childKey = childKey,
+                    guardianUids = guardians,
+                    activeCodes = emptyList(),
+                    summaryExists = summaryExists,
+                    summaryStatus = summaryStatus,
+                    readOnlyUntilMs = readOnlyUntilMs,
+                    updatedAtMs = updatedAtMs
+                )
+            )
+        }
+
+        // Step 2: LIST /organisations/{orgId}/parentLinkCodes?childKey == childKey
         return try {
-            val db = dbProvider()
-            val orgDoc = db.collection("organisations").document(orgId)
-
-            val summarySnap = orgDoc.collection("childSummaries").document(childKey).get().await()
-            ReadMeter.recordOneShotGet("organisations/$orgId/childSummaries", if (summarySnap.exists()) 1 else 0)
-
-            val guardians = (summarySnap.get("guardianUids") as? List<*>)
-                ?.mapNotNull { (it as? String)?.trim()?.takeIf(String::isNotEmpty) }
-                ?.distinct()
-                .orEmpty()
-
             val codesSnap = orgDoc.collection("parentLinkCodes")
                 .whereEqualTo("childKey", childKey)
                 .get()
                 .await()
-            ReadMeter.recordOneShotGet("organisations/$orgId/parentLinkCodes", codesSnap.size())
+            ReadMeter.recordOneShotGet(codesColPath, codesSnap.size())
 
             val activeCodes = codesSnap.documents
                 .mapNotNull { doc -> ParentLinkCodeRecord.fromMap(doc.id, doc.data) }
@@ -68,16 +127,44 @@ class ParentLinkRepository(
                     childKey = childKey,
                     guardianUids = guardians,
                     activeCodes = activeCodes,
-                    summaryExists = summarySnap.exists(),
-                    summaryStatus = summarySnap.getString("status").orEmpty().ifBlank { ChildSummaryContract.STATUS_ACTIVE },
-                    readOnlyUntilMs = summarySnap.getLong("readOnlyUntilMs") ?: 0L,
-                    updatedAtMs = summarySnap.getLong("updatedAtMs") ?: 0L
+                    summaryExists = summaryExists,
+                    summaryStatus = summaryStatus,
+                    readOnlyUntilMs = readOnlyUntilMs,
+                    updatedAtMs = updatedAtMs,
+                    lastError = null
                 )
             )
         } catch (ce: CancellationException) {
             throw ce
         } catch (t: Throwable) {
-            Result.failure(t)
+            ParentLinkErrorMapper.logDebugWarning(ParentLinkOperation.LIST_CODES, codesColPath, t)
+            val wrapped = wrapFirestoreOperationError(
+                exception = t,
+                operationType = OperationType.LIST,
+                path = codesColPath,
+                stepIndex = 2,
+                totalSteps = 2
+            )
+            val mappedErr = ParentLinkErrorMapper.mapError(
+                operation = ParentLinkOperation.LIST_CODES,
+                throwable = wrapped,
+                accessProfile = accessProfile,
+                schoolDocId = schoolDocId,
+                rawPathOverride = codesColPath
+            )
+            // Preserve the valid childSummaries result while attaching the exact LIST_CODES error
+            Result.success(
+                ChildParentLinkState(
+                    childKey = childKey,
+                    guardianUids = guardians,
+                    activeCodes = emptyList(),
+                    summaryExists = summaryExists,
+                    summaryStatus = summaryStatus,
+                    readOnlyUntilMs = readOnlyUntilMs,
+                    updatedAtMs = updatedAtMs,
+                    lastError = mappedErr
+                )
+            )
         }
     }
 
@@ -95,26 +182,49 @@ class ParentLinkRepository(
         bootstrapSummary: BuiltChildSummary? = null,
         publisher: ChildSummaryPublisher? = null,
         maxUses: Int = 1,
-        nowMs: Long = System.currentTimeMillis()
+        nowMs: Long = System.currentTimeMillis(),
+        ttlMs: Long = ParentLinkCodeEngine.LINK_CODE_TTL_MS,
+        onBootstrapStepChanged: (ParentLinkBootstrapStep) -> Unit = {}
     ): Result<ParentLinkCodeRecord> {
         if (orgId.isBlank() || schoolId.isBlank() || childKey.isBlank() || createdByUid.isBlank()) {
             return Result.failure(IllegalArgumentException("Missing organisation, school, child, or user identifier."))
         }
-        return try {
-            // Ensure summary doc exists before issuing a code so Parent app self-link always finds the doc.
-            if (bootstrapSummary != null && publisher != null) {
+        val summaryDocPath = "organisations/$orgId/childSummaries/$childKey"
+        // Step 1: Ensure summary doc exists before issuing a code so Parent app self-link always finds the doc.
+        if (bootstrapSummary != null && publisher != null) {
+            onBootstrapStepChanged(ParentLinkBootstrapStep.PREPARING_PARENT_DATA)
+            try {
                 publisher.publishImmediate(orgId, bootstrapSummary, forceWrite = false).getOrThrow()
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                ParentLinkErrorMapper.logDebugWarning(ParentLinkOperation.BOOTSTRAP_SUMMARY, summaryDocPath, t)
+                val wrapped = wrapFirestoreOperationError(
+                    exception = t,
+                    operationType = OperationType.WRITE,
+                    path = summaryDocPath,
+                    stepIndex = 1,
+                    totalSteps = 2
+                )
+                return Result.failure(wrapped)
             }
+        }
+
+        // Step 2: Create parentLinkCodes/{code}
+        onBootstrapStepChanged(ParentLinkBootstrapStep.CREATING_CODE)
+        val record = ParentLinkCodeEngine.createLinkCode(
+            orgId = orgId,
+            schoolId = schoolId,
+            childKey = childKey,
+            childName = childName,
+            createdByUid = createdByUid,
+            nowMs = nowMs,
+            maxUses = maxUses,
+            ttlMs = ttlMs
+        )
+        val codeDocPath = "organisations/$orgId/parentLinkCodes/${record.code}"
+        return try {
             val db = dbProvider()
-            val record = ParentLinkCodeEngine.createLinkCode(
-                orgId = orgId,
-                schoolId = schoolId,
-                childKey = childKey,
-                childName = childName,
-                createdByUid = createdByUid,
-                nowMs = nowMs,
-                maxUses = maxUses
-            )
             db.collection("organisations")
                 .document(orgId)
                 .collection("parentLinkCodes")
@@ -127,7 +237,15 @@ class ParentLinkRepository(
             throw ce
         } catch (t: Throwable) {
             WriteMeter.recordFailure(LINK_CODES_LABEL, 1)
-            Result.failure(t)
+            ParentLinkErrorMapper.logDebugWarning(ParentLinkOperation.CREATE_CODE, codeDocPath, t)
+            val wrapped = wrapFirestoreOperationError(
+                exception = t,
+                operationType = OperationType.CREATE,
+                path = codeDocPath,
+                stepIndex = if (bootstrapSummary != null) 2 else 1,
+                totalSteps = if (bootstrapSummary != null) 2 else 1
+            )
+            Result.failure(wrapped)
         }
     }
 
@@ -142,6 +260,7 @@ class ParentLinkRepository(
         if (orgId.isBlank() || cleanCode.isBlank()) {
             return Result.failure(IllegalArgumentException("Invalid link code."))
         }
+        val codeDocPath = "organisations/$orgId/parentLinkCodes/$cleanCode"
         return try {
             val db = dbProvider()
             db.collection("organisations")
@@ -156,7 +275,13 @@ class ParentLinkRepository(
             throw ce
         } catch (t: Throwable) {
             WriteMeter.recordFailure(LINK_CODES_LABEL, 1)
-            Result.failure(t)
+            ParentLinkErrorMapper.logDebugWarning(ParentLinkOperation.REVOKE_CODE, codeDocPath, t)
+            val wrapped = wrapFirestoreOperationError(
+                exception = t,
+                operationType = OperationType.UPDATE,
+                path = codeDocPath
+            )
+            Result.failure(wrapped)
         }
     }
 
@@ -168,6 +293,7 @@ class ParentLinkRepository(
         childKey: String
     ): Result<Int> {
         if (orgId.isBlank() || childKey.isBlank()) return Result.success(0)
+        val codesColPath = "organisations/$orgId/parentLinkCodes"
         return try {
             val db = dbProvider()
             val orgDoc = db.collection("organisations").document(orgId)
@@ -175,7 +301,7 @@ class ParentLinkRepository(
                 .whereEqualTo("childKey", childKey)
                 .get()
                 .await()
-            ReadMeter.recordOneShotGet("organisations/$orgId/parentLinkCodes", snap.size())
+            ReadMeter.recordOneShotGet(codesColPath, snap.size())
 
             val activeDocs = snap.documents.filter { doc ->
                 val revoked = doc.getBoolean("revoked") ?: false
@@ -199,7 +325,13 @@ class ParentLinkRepository(
             throw ce
         } catch (t: Throwable) {
             WriteMeter.recordFailure(LINK_CODES_LABEL, 1)
-            Result.failure(t)
+            ParentLinkErrorMapper.logDebugWarning(ParentLinkOperation.REVOKE_ALL_CODES, codesColPath, t)
+            val wrapped = wrapFirestoreOperationError(
+                exception = t,
+                operationType = OperationType.WRITE,
+                path = codesColPath
+            )
+            Result.failure(wrapped)
         }
     }
 
@@ -216,6 +348,7 @@ class ParentLinkRepository(
         if (orgId.isBlank() || childKey.isBlank() || cleanUid.isBlank()) {
             return Result.failure(IllegalArgumentException("Missing guardian identifier."))
         }
+        val summaryDocPath = "organisations/$orgId/childSummaries/$childKey"
         return try {
             val db = dbProvider()
             db.collection("organisations")
@@ -235,14 +368,20 @@ class ParentLinkRepository(
             throw ce
         } catch (t: Throwable) {
             WriteMeter.recordFailure(ChildSummaryPublisher.COLLECTION_LABEL, 1)
-            Result.failure(t)
+            ParentLinkErrorMapper.logDebugWarning(ParentLinkOperation.REMOVE_GUARDIAN, summaryDocPath, t)
+            val wrapped = wrapFirestoreOperationError(
+                exception = t,
+                operationType = OperationType.UPDATE,
+                path = summaryDocPath
+            )
+            Result.failure(wrapped)
         }
     }
 
     /**
      * Marks an existing `childSummaries/{childKey}` document as LEFT with its 30-day read-only window,
-     * clearing heavy blocks (attendance/results/notices/diary/nextEvent/transport) while keeping the
-     * existing fees/receipts block and linked `guardianUids` intact.
+     * clearing heavy blocks (attendance/results/notices/diary/nextEvent/transport/photoUrl) while keeping
+     * the existing fees/receipts block and linked `guardianUids` intact.
      * Does nothing (0 writes) if no summary document exists for that child.
      */
     suspend fun markChildSummaryLeft(
@@ -253,6 +392,8 @@ class ParentLinkRepository(
         updatedSummary: BuiltChildSummary? = null
     ): Result<Unit> {
         if (orgId.isBlank() || childKey.isBlank()) return Result.success(Unit)
+        val summaryColPath = "organisations/$orgId/childSummaries"
+        val summaryDocPath = "$summaryColPath/$childKey"
         return try {
             val db = dbProvider()
             val docRef = db.collection("organisations")
@@ -260,13 +401,18 @@ class ParentLinkRepository(
                 .collection("childSummaries")
                 .document(childKey)
             val snap = docRef.get().await()
-            ReadMeter.recordOneShotGet("organisations/$orgId/childSummaries", if (snap.exists()) 1 else 0)
+            ReadMeter.recordOneShotGet(summaryColPath, if (snap.exists()) 1 else 0)
             if (!snap.exists()) return Result.success(Unit)
 
             val readOnlyUntilMs = ChildSummaryEngine.computeReadOnlyUntilMs(leftDateIso, fallbackNowMs)
             if (updatedSummary != null) {
-                val mergeMap = updatedSummary.payload.filterKeys { it != "guardianUids" }
-                docRef.set(mergeMap, SetOptions.merge()).await()
+                val mergeMap = FirestoreChildSummaryBatchWriter.buildPreservingGuardiansMergePayload(
+                    updatedSummary.payload
+                )
+                docRef.set(
+                    mergeMap,
+                    SetOptions.mergeFields(FirestoreChildSummaryBatchWriter.MERGE_CONTENT_FIELD_NAMES)
+                ).await()
             } else {
                 val minimalLeftUpdate = linkedMapOf<String, Any>(
                     "status" to ChildSummaryContract.STATUS_LEFT,
@@ -282,6 +428,7 @@ class ParentLinkRepository(
                     "results" to emptyList<Map<String, Any>>(),
                     "notices" to emptyList<Map<String, Any>>(),
                     "diary" to emptyList<Map<String, Any>>(),
+                    "photoUrl" to FieldValue.delete(),
                     "nextEvent" to FieldValue.delete(),
                     "transport" to FieldValue.delete()
                 )
@@ -293,7 +440,13 @@ class ParentLinkRepository(
             throw ce
         } catch (t: Throwable) {
             WriteMeter.recordFailure(ChildSummaryPublisher.COLLECTION_LABEL, 1)
-            Result.failure(t)
+            ParentLinkErrorMapper.logDebugWarning(ParentLinkOperation.MARK_SUMMARY_LEFT, summaryDocPath, t)
+            val wrapped = wrapFirestoreOperationError(
+                exception = t,
+                operationType = OperationType.UPDATE,
+                path = summaryDocPath
+            )
+            Result.failure(wrapped)
         }
     }
 
@@ -342,4 +495,180 @@ class FirestoreChildSummaryDeactivator(
             updatedSummary = built
         )
     }
+}
+
+/**
+ * Live Firestore implementation of [ParentLinkSelfTestBackend] for the 7-step Self-Test screen.
+ */
+class FirestoreParentLinkSelfTestBackend(
+    private val dbProvider: () -> FirebaseFirestore,
+    private val parentLinkRepo: ParentLinkRepository,
+    private val childSummaryPublisher: ChildSummaryPublisher,
+    private val summaryBuilderForChildKey: (String, List<String>) -> BuiltChildSummary?
+) : ParentLinkSelfTestBackend {
+
+    override suspend fun runStepACheckMembership(
+        orgId: String,
+        schoolId: String,
+        userUid: String
+    ): ParentLinkSelfTestBackend.StepAMembershipOutcome {
+        val db = dbProvider()
+        val orgRef = db.collection("organisations").document(orgId)
+        val memberRef = orgRef.collection("members").document(userUid)
+
+        val memberSnap = memberRef.get().await()
+        ReadMeter.recordOneShotGet("organisations/$orgId/members", if (memberSnap.exists()) 1 else 0)
+
+        val orgSnap = orgRef.get().await()
+        ReadMeter.recordOneShotGet("organisations", if (orgSnap.exists()) 1 else 0)
+
+        val status = memberSnap.getString("status").orEmpty()
+        val role = memberSnap.getString("role").orEmpty()
+        val permsMap = memberSnap.get("permissions") as? Map<*, *>
+        val moduleSummary = if (role == "OWNER") {
+            "OWNER (all modules edit)"
+        } else {
+            val keys = listOf("settings", "students", "studentRegister", "fees", "attendance")
+            keys.joinToString(", ") { k -> "$k=${(permsMap?.get(k) as? String) ?: "none"}" }
+        }
+        return ParentLinkSelfTestBackend.StepAMembershipOutcome(
+            userUid = userUid,
+            orgId = orgId,
+            schoolId = schoolId,
+            memberDocExists = memberSnap.exists(),
+            memberStatus = status,
+            roleLabel = role.ifBlank { "UNKNOWN" },
+            moduleSummary = moduleSummary,
+            orgDocExists = orgSnap.exists()
+        )
+    }
+
+    override suspend fun runStepBReadSummary(
+        orgId: String,
+        childKey: String
+    ): ParentLinkSelfTestBackend.StepBReadSummaryOutcome {
+        val db = dbProvider()
+        val snap = db.collection("organisations")
+            .document(orgId)
+            .collection("childSummaries")
+            .document(childKey)
+            .get()
+            .await()
+        ReadMeter.recordOneShotGet("organisations/$orgId/childSummaries", if (snap.exists()) 1 else 0)
+        val guardians = (snap.get("guardianUids") as? List<*>)
+            ?.mapNotNull { (it as? String)?.trim()?.takeIf(String::isNotEmpty) }
+            .orEmpty()
+        return ParentLinkSelfTestBackend.StepBReadSummaryOutcome(
+            exists = snap.exists(),
+            status = snap.getString("status").orEmpty().ifBlank { ChildSummaryContract.STATUS_ACTIVE },
+            guardianUids = guardians,
+            updatedAtMs = snap.getLong("updatedAtMs") ?: 0L
+        )
+    }
+
+    override suspend fun runStepCBuildAndWriteSummary(
+        orgId: String,
+        schoolId: String,
+        childKey: String,
+        existingSummaryExists: Boolean,
+        existingGuardians: List<String>
+    ): ParentLinkSelfTestBackend.StepCWriteSummaryOutcome {
+        val built = summaryBuilderForChildKey(childKey, existingGuardians)
+            ?: throw IllegalStateException("Selected student not found in active memory state.")
+        val validation = ChildSummaryLocalSchemaValidator.validate(
+            orgId = orgId,
+            childKey = childKey,
+            payload = built.payload
+        )
+        if (!validation.valid) {
+            throw IllegalStateException("Local schema check failed: ${validation.failureReasonEn}")
+        }
+        childSummaryPublisher.markLocalHash(
+            orgId = orgId,
+            childKey = childKey,
+            hash = "",
+            exists = existingSummaryExists
+        )
+        childSummaryPublisher.publishImmediate(
+            orgId = orgId,
+            summary = built,
+            forceWrite = true
+        ).getOrThrow()
+        return ParentLinkSelfTestBackend.StepCWriteSummaryOutcome(
+            payloadByteSize = built.estimatedBytes,
+            mergedPreservingGuardians = existingSummaryExists
+        )
+    }
+
+    override suspend fun runStepDQueryCodes(
+        orgId: String,
+        childKey: String
+    ): ParentLinkSelfTestBackend.StepDQueryCodesOutcome {
+        val db = dbProvider()
+        val nowMs = System.currentTimeMillis()
+        val snap = db.collection("organisations")
+            .document(orgId)
+            .collection("parentLinkCodes")
+            .whereEqualTo("childKey", childKey)
+            .get()
+            .await()
+        ReadMeter.recordOneShotGet("organisations/$orgId/parentLinkCodes", snap.size())
+        val records = snap.documents.mapNotNull { ParentLinkCodeRecord.fromMap(it.id, it.data) }
+        val activeCount = records.count { it.isUsable(nowMs) }
+        return ParentLinkSelfTestBackend.StepDQueryCodesOutcome(
+            totalMatchingCodes = snap.size(),
+            activeCodesCount = activeCount
+        )
+    }
+
+    override suspend fun runStepECreateTempCode(
+        orgId: String,
+        schoolId: String,
+        childKey: String,
+        userUid: String
+    ): ParentLinkSelfTestBackend.StepECreateTempCodeOutcome {
+        val record = parentLinkRepo.createLinkCode(
+            orgId = orgId,
+            schoolId = schoolId,
+            childKey = childKey,
+            childName = "",
+            createdByUid = userUid,
+            bootstrapSummary = null,
+            publisher = null,
+            maxUses = 1,
+            ttlMs = ParentLinkSelfTestRunner.TEMP_TEST_CODE_TTL_MS
+        ).getOrThrow()
+
+        val db = dbProvider()
+        val readBack = db.collection("organisations")
+            .document(orgId)
+            .collection("parentLinkCodes")
+            .document(record.code)
+            .get()
+            .await()
+        ReadMeter.recordOneShotGet("organisations/$orgId/parentLinkCodes", if (readBack.exists()) 1 else 0)
+        return ParentLinkSelfTestBackend.StepECreateTempCodeOutcome(
+            code = record.code,
+            verifiedOnServer = readBack.exists() && readBack.getString("childKey") == childKey,
+            expiresAtMs = record.expiresAtMs
+        )
+    }
+
+    override suspend fun runStepFRevokeTempCode(orgId: String, code: String) {
+        parentLinkRepo.revokeLinkCode(orgId = orgId, code = code).getOrThrow()
+    }
+
+    override suspend fun runStepGCollectionGroupCheck(userUid: String): Int {
+        val db = dbProvider()
+        val snap = db.collectionGroup("childSummaries")
+            .whereArrayContains("guardianUids", userUid)
+            .get()
+            .await()
+        ReadMeter.recordOneShotGet("collectionGroup/childSummaries", snap.size())
+        return snap.size()
+    }
+
+    override fun currentTotalReads(): Int = ReadMeter.totalOneShotCalls()
+
+    override fun currentTotalWrites(): Int = WriteMeter.totalWrites()
 }

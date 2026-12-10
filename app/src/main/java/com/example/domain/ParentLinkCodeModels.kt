@@ -79,7 +79,9 @@ data class ChildParentLinkState(
     val summaryExists: Boolean = false,
     val summaryStatus: String = ChildSummaryContract.STATUS_ACTIVE,
     val readOnlyUntilMs: Long = 0L,
-    val updatedAtMs: Long = 0L
+    val updatedAtMs: Long = 0L,
+    val lastError: ParentLinkMappedError? = null,
+    val bootstrapStep: ParentLinkBootstrapStep? = null
 ) {
     val linkedCount: Int get() = guardianUids.size
     val canAddMoreGuardians: Boolean get() = guardianUids.size < ChildSummaryContract.MAX_GUARDIANS_PER_CHILD
@@ -299,16 +301,43 @@ object ParentBridgeAccessPolicy {
         return OrgAccessEvaluator.isOwner(profile) || profile.permissions.settings == AccessLevel.EDIT
     }
 
+    fun canListLinkCodes(profile: MemberAccessProfile?, schoolDocId: String = ""): Boolean {
+        if (profile == null || profile.status != MemberStatus.ACTIVE) return false
+        if (OrgAccessEvaluator.isOwner(profile)) return true
+        if (schoolDocId.isNotBlank() && !OrgAccessEvaluator.canAccessSchool(profile, schoolDocId)) return false
+        return OrgAccessEvaluator.canViewModule(profile, AppModule.STUDENTS) ||
+            OrgAccessEvaluator.canViewModule(profile, AppModule.STUDENT_REGISTER) ||
+            OrgAccessEvaluator.canViewModule(profile, AppModule.SETTINGS)
+    }
+
+    fun canWriteChildSummary(profile: MemberAccessProfile?, schoolDocId: String = ""): Boolean {
+        if (profile == null || profile.status != MemberStatus.ACTIVE) return false
+        if (OrgAccessEvaluator.isOwner(profile)) return true
+        if (schoolDocId.isNotBlank() && !OrgAccessEvaluator.canAccessSchool(profile, schoolDocId)) return false
+        val p = profile.permissions
+        return p.settings == AccessLevel.EDIT ||
+            p.students == AccessLevel.EDIT ||
+            p.studentRegister == AccessLevel.EDIT ||
+            p.fees == AccessLevel.EDIT ||
+            p.attendance == AccessLevel.EDIT ||
+            p.marks == AccessLevel.EDIT ||
+            p.classDiary == AccessLevel.EDIT
+    }
+
     fun canGenerateOrRevokeLinkCode(profile: MemberAccessProfile?, schoolDocId: String): Boolean {
         if (profile == null || profile.status != MemberStatus.ACTIVE) return false
         if (OrgAccessEvaluator.isOwner(profile)) return true
-        if (!OrgAccessEvaluator.canAccessSchool(profile, schoolDocId)) return false
+        if (schoolDocId.isNotBlank() && !OrgAccessEvaluator.canAccessSchool(profile, schoolDocId)) return false
         return profile.permissions.settings == AccessLevel.EDIT ||
             profile.permissions.students == AccessLevel.EDIT ||
             profile.permissions.studentRegister == AccessLevel.EDIT
     }
 
-    fun canRemoveGuardian(profile: MemberAccessProfile?): Boolean = isOwnerOrAdmin(profile)
+    fun canRemoveGuardian(profile: MemberAccessProfile?, schoolDocId: String = ""): Boolean {
+        if (!isOwnerOrAdmin(profile)) return false
+        if (OrgAccessEvaluator.isOwner(profile)) return true
+        return schoolDocId.isBlank() || OrgAccessEvaluator.canAccessSchool(profile!!, schoolDocId)
+    }
 
     fun canRunManualParentSync(profile: MemberAccessProfile?): Boolean = isOwnerOrAdmin(profile)
 

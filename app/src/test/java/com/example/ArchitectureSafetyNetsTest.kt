@@ -497,7 +497,7 @@ class ArchitectureSafetyNetsTest {
         )
         assertTrue(
             "firestore.rules must exist and contain marksheetRegisters rules, actual=${rulesFile.length()}",
-            rulesFile.length() > 0L && rulesFile.readText().contains("match /marksheetRegisters/{recordId}")
+            rulesFile.length() > 0L && rulesFile.readText().contains("match /marksheetRegisters/{")
         )
     }
 

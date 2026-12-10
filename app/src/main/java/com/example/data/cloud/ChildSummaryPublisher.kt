@@ -3,10 +3,16 @@ package com.example.data.cloud
 import android.util.Log
 import com.example.BuildConfig
 import com.example.domain.BuiltChildSummary
+import com.example.domain.ChildSummaryLocalSchemaValidator
 import com.example.domain.ChildSummaryTrigger
 import com.example.domain.MemberAccessProfile
 import com.example.domain.ParentBridgeAccessPolicy
+import com.example.domain.ParentLinkErrorMapper
+import com.example.domain.ParentLinkOperation
 import com.example.domain.TeacherAccessScope
+import com.example.util.OperationType
+import com.example.util.wrapFirestoreOperationError
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.CancellationException
@@ -27,8 +33,9 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * Debug-only Firestore Write Meter complementing [ReadMeter].
+ * Firestore Write Meter complementing [ReadMeter].
  * Tracks writes, hash-skipped writes, and failed/queued writes per logical collection.
+ * Logcat output remains strictly debug-only.
  */
 object WriteMeter {
     private const val TAG = "WriteMeter"
@@ -38,19 +45,16 @@ object WriteMeter {
     private val failuresPerCollection = ConcurrentHashMap<String, AtomicLong>()
 
     fun recordWrite(collectionLabel: String, count: Int = 1) {
-        if (!BuildConfig.DEBUG) return
         if (count <= 0) return
         writesPerCollection.getOrPut(collectionLabel) { AtomicLong(0L) }.addAndGet(count.toLong())
     }
 
     fun recordSkippedUnchanged(collectionLabel: String, count: Int = 1) {
-        if (!BuildConfig.DEBUG) return
         if (count <= 0) return
         skippedPerCollection.getOrPut(collectionLabel) { AtomicLong(0L) }.addAndGet(count.toLong())
     }
 
     fun recordFailure(collectionLabel: String, count: Int = 1) {
-        if (!BuildConfig.DEBUG) return
         if (count <= 0) return
         failuresPerCollection.getOrPut(collectionLabel) { AtomicLong(0L) }.addAndGet(count.toLong())
     }
@@ -63,6 +67,9 @@ object WriteMeter {
 
     fun failureCountsForDebug(): Map<String, Long> =
         failuresPerCollection.entries.associate { (k, v) -> k to v.get() }
+
+    fun totalWrites(): Int =
+        writesPerCollection.values.sumOf { it.get() }.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 
     fun resetForDebug() {
         writesPerCollection.clear()
@@ -114,37 +121,87 @@ class FirestoreChildSummaryBatchWriter(
 ) : ChildSummaryBatchWriter {
 
     override suspend fun readExistingMeta(orgId: String, childKey: String): ExistingSummaryMeta {
-        val path = "organisations/$orgId/childSummaries"
-        val snap = dbProvider()
-            .collection("organisations")
-            .document(orgId)
-            .collection("childSummaries")
-            .document(childKey)
-            .get()
-            .await()
-        ReadMeter.recordOneShotGet(path, if (snap.exists()) 1 else 0)
-        return ExistingSummaryMeta(
-            exists = snap.exists(),
-            summaryHash = snap.getString("summaryHash").orEmpty()
-        )
+        val colPath = "organisations/$orgId/childSummaries"
+        val docPath = "$colPath/$childKey"
+        return try {
+            val snap = dbProvider()
+                .collection("organisations")
+                .document(orgId)
+                .collection("childSummaries")
+                .document(childKey)
+                .get()
+                .await()
+            ReadMeter.recordOneShotGet(colPath, if (snap.exists()) 1 else 0)
+            ExistingSummaryMeta(
+                exists = snap.exists(),
+                summaryHash = snap.getString("summaryHash").orEmpty()
+            )
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (t: Throwable) {
+            ParentLinkErrorMapper.logDebugWarning(ParentLinkOperation.GET_SUMMARY, docPath, t)
+            throw wrapFirestoreOperationError(
+                exception = t,
+                operationType = OperationType.GET,
+                path = docPath
+            )
+        }
     }
 
     override suspend fun commitBatch(orgId: String, items: List<SummaryWriteOp>) {
         if (items.isEmpty()) return
-        val db = dbProvider()
-        val col = db.collection("organisations").document(orgId).collection("childSummaries")
-        val batch = db.batch()
-        for (op in items) {
-            val docRef = col.document(op.summary.childKey)
-            if (op.mergePreservingGuardians) {
-                // Merge without touching guardianUids so concurrent parent self-links are never overwritten.
-                val mergeMap = op.summary.payload.filterKeys { it != "guardianUids" }
-                batch.set(docRef, mergeMap, SetOptions.merge())
-            } else {
-                batch.set(docRef, op.summary.payload)
+        val firstDocPath = "organisations/$orgId/childSummaries/${items.first().summary.childKey}"
+        try {
+            val db = dbProvider()
+            val col = db.collection("organisations").document(orgId).collection("childSummaries")
+            val batch = db.batch()
+            for (op in items) {
+                val docRef = col.document(op.summary.childKey)
+                if (op.mergePreservingGuardians) {
+                    val mergeMap = buildPreservingGuardiansMergePayload(op.summary.payload)
+                    batch.set(docRef, mergeMap, SetOptions.mergeFields(MERGE_CONTENT_FIELD_NAMES))
+                } else {
+                    batch.set(docRef, op.summary.payload)
+                }
             }
+            batch.commit().await()
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (t: Throwable) {
+            ParentLinkErrorMapper.logDebugWarning(ParentLinkOperation.BOOTSTRAP_SUMMARY, firstDocPath, t)
+            throw wrapFirestoreOperationError(
+                exception = t,
+                operationType = OperationType.WRITE,
+                path = firstDocPath
+            )
         }
-        batch.commit().await()
+    }
+
+    companion object {
+        private val DELETABLE_OPTIONAL_TOP_LEVEL_KEYS = listOf("photoUrl", "nextEvent", "transport")
+
+        /**
+         * Top-level fields written during a summary content update while keeping `guardianUids`
+         * and `lastLinkCode` untouched on the server.
+         */
+        val MERGE_CONTENT_FIELD_NAMES: List<String> =
+            (ChildSummaryLocalSchemaValidator.REQUIRED_TOP_LEVEL_KEYS - "guardianUids" + DELETABLE_OPTIONAL_TOP_LEVEL_KEYS)
+                .toList()
+
+        fun buildPreservingGuardiansMergePayload(payload: Map<String, Any>): Map<String, Any> {
+            val map = LinkedHashMap<String, Any>()
+            for ((k, v) in payload) {
+                if (k != "guardianUids" && k != "lastLinkCode") {
+                    map[k] = v
+                }
+            }
+            for (optKey in DELETABLE_OPTIONAL_TOP_LEVEL_KEYS) {
+                if (optKey !in map) {
+                    map[optKey] = FieldValue.delete()
+                }
+            }
+            return map
+        }
     }
 }
 

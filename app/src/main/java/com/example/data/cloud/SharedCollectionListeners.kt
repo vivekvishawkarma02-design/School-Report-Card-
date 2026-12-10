@@ -73,11 +73,12 @@ object ReadMeter {
     }
 
     fun recordOneShotGet(collectionPath: String, documentCount: Int) {
-        if (!BuildConfig.DEBUG) return
         val label = normalizeCollectionLabel(collectionPath)
         oneShotDocsPerCollection.getOrPut(label) { AtomicLong(0L) }.addAndGet(documentCount.coerceAtLeast(0).toLong())
         oneShotCallsPerCollection.getOrPut(label) { AtomicLong(0L) }.incrementAndGet()
-        ensurePeriodicLoggerRunning()
+        if (BuildConfig.DEBUG) {
+            ensurePeriodicLoggerRunning()
+        }
     }
 
     fun snapshotCountsForDebug(): Map<String, Long> {
@@ -86,12 +87,17 @@ object ReadMeter {
     }
 
     fun oneShotCountsForDebug(): Map<String, Long> {
-        if (!BuildConfig.DEBUG) return emptyMap()
         return oneShotDocsPerCollection.entries.associate { (k, v) -> k to v.get() }
     }
 
+    fun oneShotCallCounts(): Map<String, Long> {
+        return oneShotCallsPerCollection.entries.associate { (k, v) -> k to v.get() }
+    }
+
+    fun totalOneShotCalls(): Int =
+        oneShotCallsPerCollection.values.sumOf { it.get() }.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+
     fun resetForDebug() {
-        if (!BuildConfig.DEBUG) return
         docsPerCollection.clear()
         snapshotsPerCollection.clear()
         oneShotDocsPerCollection.clear()

@@ -1,0 +1,12 @@
+{
+  "code": "K7M2P9QX",
+  "orgId": "org_1",
+  "schoolId": "sch_1",
+  "childKey": "stu_10",
+  "expiresAtMs": 1797404800000,
+  "usesLeft": 2,
+  "maxUses": 2,
+  "revoked": false,
+  "createdBy": "owner_1",
+  "createdAtMs": 1796800000000
+}
