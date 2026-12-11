@@ -294,7 +294,8 @@ object StockCatalogEngine {
             val variantQtyMap = mutableMapOf<String, Int>()
 
             // Weighted-average moving cost tracking (in paise)
-            var runningQtyForAvg = openingTotal.coerceAtLeast(0)
+            // Start from legacyOpening only; OPENING_BALANCE transactions are folded in once inside the loop below.
+            var runningQtyForAvg = legacyOpening.coerceAtLeast(0)
             var runningAvgCostPaise = item.defaultCostPaise.coerceAtLeast(0L)
             var runningValuePaise = runningQtyForAvg.toLong() * runningAvgCostPaise
 
@@ -309,13 +310,19 @@ object StockCatalogEngine {
 
                 when (tx.txType) {
                     StockTransactionType.OPENING_BALANCE -> {
-                        if (tx.effectiveUnitCostPaise > 0L && effectiveDelta > 0) {
-                            val addedVal = effectiveDelta.toLong() * tx.effectiveUnitCostPaise
-                            val newQty = runningQtyForAvg + effectiveDelta
+                        val qtyOpen = effectiveDelta.coerceAtLeast(0)
+                        if (qtyOpen > 0) {
+                            val unitCost = when {
+                                tx.effectiveUnitCostPaise > 0L -> tx.effectiveUnitCostPaise
+                                tx.effectiveTotalCostPaise > 0L ->
+                                    (tx.effectiveTotalCostPaise + qtyOpen.toLong() / 2L) / qtyOpen.toLong()
+                                else -> runningAvgCostPaise
+                            }
+                            val newQty = runningQtyForAvg + qtyOpen
                             if (newQty > 0) {
-                                runningValuePaise += addedVal
+                                runningValuePaise += qtyOpen.toLong() * unitCost
                                 runningQtyForAvg = newQty
-                                runningAvgCostPaise = runningValuePaise / runningQtyForAvg.toLong()
+                                runningAvgCostPaise = (runningValuePaise + runningQtyForAvg.toLong() / 2L) / runningQtyForAvg.toLong()
                             }
                         }
                     }
@@ -327,14 +334,15 @@ object StockCatalogEngine {
                         if (qtyIn > 0) {
                             val unitCost = when {
                                 tx.effectiveUnitCostPaise > 0L -> tx.effectiveUnitCostPaise
-                                tx.effectiveTotalCostPaise > 0L -> tx.effectiveTotalCostPaise / qtyIn.toLong()
+                                tx.effectiveTotalCostPaise > 0L ->
+                                    (tx.effectiveTotalCostPaise + qtyIn.toLong() / 2L) / qtyIn.toLong()
                                 else -> runningAvgCostPaise
                             }
                             val newQty = runningQtyForAvg + qtyIn
                             if (newQty > 0) {
                                 runningValuePaise += qtyIn.toLong() * unitCost
                                 runningQtyForAvg = newQty
-                                runningAvgCostPaise = runningValuePaise / runningQtyForAvg.toLong()
+                                runningAvgCostPaise = (runningValuePaise + runningQtyForAvg.toLong() / 2L) / runningQtyForAvg.toLong()
                             }
                         }
                     }

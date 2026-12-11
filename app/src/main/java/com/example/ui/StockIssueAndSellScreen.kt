@@ -545,7 +545,7 @@ fun StockMultiLineInDialog(
                     onClick = {
                         val s = picked ?: return@GlassButton
                         val q = qtyText.toIntOrNull()?.coerceAtLeast(1) ?: 1
-                        val costPaise = StockMoneyFormat.rupeesToPaise(unitCostText.toDoubleOrNull() ?: 0.0)
+                        val costPaise = StockMoneyFormat.parseRupeesToPaise(unitCostText)
                         val vOpt = s.item.variants.firstOrNull { it.key == pickedVariantKey }
                         lines.add(
                             StockInLineDraft(

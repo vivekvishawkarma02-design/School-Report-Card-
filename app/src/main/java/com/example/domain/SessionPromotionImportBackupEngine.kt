@@ -538,7 +538,7 @@ object SessionTransitionEngine {
         val nextStartYear = if (m != null) {
             (m.groupValues[2].toIntOrNull() ?: 2027)
         } else {
-            val cal = Calendar.getInstance()
+            val cal = Calendar.getInstance(LeaveSubDateUtils.IST_TIME_ZONE)
             val y = cal.get(Calendar.YEAR)
             val month = cal.get(Calendar.MONTH) + 1
             if (month >= 4) y + 1 else y
@@ -644,7 +644,10 @@ object SessionTransitionEngine {
         val y = (parts[0].toIntOrNull() ?: return iso) + yearsDelta
         val m = parts[1].toIntOrNull() ?: return iso
         val d = parts[2].toIntOrNull() ?: return iso
-        val cal = GregorianCalendar(y, (m - 1).coerceIn(0, 11), 1)
+        val cal = GregorianCalendar(LeaveSubDateUtils.IST_TIME_ZONE).apply {
+            clear()
+            set(y, (m - 1).coerceIn(0, 11), 1)
+        }
         val maxDay = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
         val safeDay = d.coerceIn(1, maxDay)
         return String.format(Locale.US, "%04d-%02d-%02d", y, m, safeDay)

@@ -869,8 +869,19 @@ object BackupAndCsvManager {
 
             val matchedSchoolClass = classById[student.classId] ?: classByLower[student.className.lowercase()]
             val configuredSubjects = matchedSchoolClass?.let { subjectsByGroupId[it.classGroupId] }.orEmpty()
-            val resolvedSubject = configuredSubjects.firstOrNull { it.equals(rawSubject, ignoreCase = true) }
-                ?: rawSubject.uppercase()
+            val resolvedSubject = if (configuredSubjects.isNotEmpty()) {
+                val matched = configuredSubjects.firstOrNull { it.equals(rawSubject, ignoreCase = true) }
+                if (matched == null) {
+                    issues += MarksCsvIssue(
+                        rowNum,
+                        "Row $rowNum (${student.name}): Subject '$rawSubject' is not applicable to Class ${student.className}."
+                    )
+                    return@forEach
+                }
+                matched
+            } else {
+                rawSubject.uppercase()
+            }
 
             var rowMatchedAny = false
             compColumns.forEach { (component, colIdx) ->

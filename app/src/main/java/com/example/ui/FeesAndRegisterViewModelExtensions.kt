@@ -19,6 +19,7 @@ import com.example.domain.FeePolicyEngine
 import com.example.domain.FeeReceiptRecord
 import com.example.domain.FeeReceiptStatus
 import com.example.domain.FeeReportsAndQueueEngine
+import com.example.domain.FeeSiblingGroupEngine
 import com.example.domain.FeeStructureConfig
 import com.example.domain.LeaveSubDateUtils
 import com.example.domain.OptionalFeeCatalogueItem
@@ -135,14 +136,15 @@ fun SchoolViewModel.linkStudentsAsSiblings(
         onResult(false, "You do not have permission to link siblings.")
         return
     }
-    val allTargets = (siblingStudentIds + primaryStudent.id).distinct()
-        .mapNotNull { id -> state.allStudents.firstOrNull { it.id == id } }
-    if (allTargets.size < 2) {
+    val targetIds = (siblingStudentIds + primaryStudent.id).distinct()
+    val (groupId, allTargets) = FeeSiblingGroupEngine.computeLinkUpdates(
+        allSchoolStudents = state.allStudents.filter { it.schoolId == primaryStudent.schoolId },
+        targetStudentIds = targetIds
+    )
+    if (allTargets.size < 2 || groupId.isBlank()) {
         onResult(false, "Select at least one sibling to link with ${primaryStudent.name}.")
         return
     }
-    val groupId = allTargets.firstNotNullOfOrNull { it.siblingGroupId.trim().takeIf { g -> g.isNotBlank() } }
-        ?: "FAM-${UUID.randomUUID().toString().take(8).uppercase()}"
 
     viewModelScope.launch {
         var allOk = true
@@ -157,7 +159,7 @@ fun SchoolViewModel.linkStudentsAsSiblings(
                 orgId = orgId,
                 schoolDocId = stRec.docId,
                 existingDocId = existingDocId,
-                student = st.copy(siblingGroupId = groupId),
+                student = st,
                 classDocId = clsDocId
             )
             if (res.isFailure) {
@@ -166,13 +168,12 @@ fun SchoolViewModel.linkStudentsAsSiblings(
             }
         }
         if (allOk) {
-            val updatedTargets = allTargets.map { it.copy(siblingGroupId = groupId) }
-            val updatedById = updatedTargets.associateBy { it.id }
+            val updatedById = allTargets.associateBy { it.id }
             val patchedState = uiState.value.copy(
                 allStudents = uiState.value.allStudents.map { updatedById[it.id] ?: it }
             )
             scheduleChildSummarySyncForStudents(
-                students = updatedTargets,
+                students = allTargets,
                 schoolDocId = rec.docId,
                 trigger = com.example.domain.ChildSummaryTrigger.FEES,
                 stateOverride = patchedState
@@ -189,7 +190,60 @@ fun SchoolViewModel.unlinkStudentFromSiblings(
     student: StudentEntity,
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
-    saveStudent(student.copy(siblingGroupId = ""), onResult)
+    val state = uiState.value
+    val rec = activeSchoolRecord(student.schoolId) ?: run {
+        onResult(false, "School not found.")
+        return
+    }
+    if (!FeeAccessEvaluator.canEditStudentRegister(state.accessProfile, rec.docId) && !state.canEditStudentRegister) {
+        onResult(false, "You do not have permission to update sibling links.")
+        return
+    }
+    val updates = FeeSiblingGroupEngine.computeUnlinkUpdates(
+        allSchoolStudents = state.allStudents.filter { it.schoolId == student.schoolId },
+        studentIdToUnlink = student.id
+    )
+    if (updates.isEmpty()) {
+        saveStudent(student.copy(siblingGroupId = ""), onResult)
+        return
+    }
+    viewModelScope.launch {
+        var allOk = true
+        var firstErr: String? = null
+        for (st in updates) {
+            val stRec = activeSchoolRecord(st.schoolId) ?: rec
+            val existingDocId = studentDocIdByLongId[st.id]?.first
+            val clsDocId = stRec.classes.firstOrNull {
+                it.name.equals(st.className.trim(), ignoreCase = true)
+            }?.id.orEmpty()
+            val res = academicRepo.saveStudent(
+                orgId = orgId,
+                schoolDocId = stRec.docId,
+                existingDocId = existingDocId,
+                student = st,
+                classDocId = clsDocId
+            )
+            if (res.isFailure) {
+                allOk = false
+                firstErr = friendlyFirestoreErrorMessage(res.exceptionOrNull() ?: Exception(), "Failed to unlink sibling.")
+            }
+        }
+        if (allOk) {
+            val updatedById = updates.associateBy { it.id }
+            val patchedState = uiState.value.copy(
+                allStudents = uiState.value.allStudents.map { updatedById[it.id] ?: it }
+            )
+            scheduleChildSummarySyncForStudents(
+                students = updates,
+                schoolDocId = rec.docId,
+                trigger = com.example.domain.ChildSummaryTrigger.FEES,
+                stateOverride = patchedState
+            )
+            onResult(true, null)
+        } else {
+            onResult(false, firstErr)
+        }
+    }
 }
 
 fun SchoolViewModel.generateStudentAdmissionFormPdf(
@@ -740,15 +794,16 @@ fun SchoolViewModel.issueFeeReceipt(
     val uid = state.currentMember?.uid ?: currentUserId
     val uname = state.currentMember?.name?.ifBlank { state.currentMember.email } ?: "Fee Clerk"
     val deviceNode = offlinePrefs.getOrCreateDeviceNodeCode(currentUserId)
-    val localLastSeq = offlinePrefs.getLastReceiptSequence(orgId, schoolDocId, student.session, deviceNode)
     val existingReceiptsForSchoolSession = state.feeReceiptsForSchoolSession(schoolDocId, student.session)
-
-    val (receiptNumber, nextSeq) = FeeCollectionEngine.generateNextReceiptNumber(
+    val maxObservedSeq = FeeCollectionEngine.maxObservedSequenceForNode(deviceNode, existingReceiptsForSchoolSession)
+    val nextSeq = offlinePrefs.reserveNextReceiptSequence(
+        orgId = orgId,
+        schoolId = schoolDocId,
         session = student.session,
         deviceNodeCode = deviceNode,
-        existingReceiptsForSchoolAndSession = existingReceiptsForSchoolSession,
-        lastLocalSequenceForDevice = localLastSeq
+        existingReceiptsMaxSeq = maxObservedSeq
     )
+    val receiptNumber = FeeCollectionEngine.formatReceiptNumber(student.session, deviceNode, nextSeq)
     val receiptId = FeeReceiptRecord.makeDocId(schoolDocId, student.session, receiptNumber)
 
     val effectiveAdminUid = if (draft.requiresAdminApprovalForConcession) {
@@ -816,7 +871,6 @@ fun SchoolViewModel.issueFeeReceipt(
     }
 
     viewModelScope.launch {
-        offlinePrefs.setLastReceiptSequence(orgId, schoolDocId, student.session, deviceNode, nextSeq)
         val res = feesRepo.issueFeeReceipt(
             orgId = orgId,
             receipt = receipt,

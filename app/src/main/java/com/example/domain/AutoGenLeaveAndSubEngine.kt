@@ -11,6 +11,7 @@ import kotlin.math.abs
 // 1. PURE DATE UTILITIES (minSdk 24 safe — no java.time dependency)
 // =============================================================================
 object LeaveSubDateUtils {
+    val IST_TIME_ZONE: java.util.TimeZone = java.util.TimeZone.getTimeZone("Asia/Kolkata")
     private val ISO_DATE_REGEX = Regex("^(\\d{4})-(\\d{2})-(\\d{2})$")
 
     fun isValidIsoDate(raw: String): Boolean {
@@ -19,13 +20,12 @@ object LeaveSubDateUtils {
         val month = m.groupValues[2].toIntOrNull() ?: return false
         val day = m.groupValues[3].toIntOrNull() ?: return false
         if (year !in 2000..2100 || month !in 1..12 || day !in 1..31) return false
-        val cal = GregorianCalendar(year, month - 1, 1)
-        val maxDay = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
-        return day <= maxDay
+        val cal = GregorianCalendar(IST_TIME_ZONE).apply { clear(); set(year, month - 1, 1) }
+        return day <= cal.getActualMaximum(Calendar.DAY_OF_MONTH)
     }
 
     fun todayIsoDate(nowMs: Long = System.currentTimeMillis()): String {
-        val cal = GregorianCalendar().apply { timeInMillis = nowMs }
+        val cal = GregorianCalendar(IST_TIME_ZONE).apply { timeInMillis = nowMs }
         return formatCalendar(cal)
     }
 
@@ -102,7 +102,7 @@ object LeaveSubDateUtils {
         val year = m.groupValues[1].toInt()
         val month = m.groupValues[2].toInt()
         val day = m.groupValues[3].toInt()
-        return GregorianCalendar(year, month - 1, day, 12, 0, 0)
+        return GregorianCalendar(IST_TIME_ZONE).apply { clear(); set(year, month - 1, day, 12, 0, 0) }
     }
 
     private fun formatCalendar(cal: Calendar): String =

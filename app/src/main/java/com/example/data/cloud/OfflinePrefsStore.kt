@@ -180,6 +180,23 @@ class OfflinePrefsStore(context: Context) {
         prefs.edit().putInt(keyReceiptSeq(orgId, schoolId, session, deviceNodeCode), seq.coerceAtLeast(0)).apply()
     }
 
+    fun reserveNextReceiptSequence(
+        orgId: String,
+        schoolId: String,
+        session: String,
+        deviceNodeCode: String,
+        existingReceiptsMaxSeq: Int
+    ): Int {
+        val key = keyReceiptSeq(orgId, schoolId, session, deviceNodeCode)
+        val persisted = prefs.getInt(key, 0).coerceAtLeast(0)
+        return com.example.domain.ReceiptSequenceAllocator.reserveNextSequence(
+            scopeKey = key,
+            persistedLastSeq = persisted,
+            existingReceiptsMaxSeq = existingReceiptsMaxSeq,
+            persist = { nextSeq -> prefs.edit().putInt(key, nextSeq).apply() }
+        )
+    }
+
     fun getHindiLabelsEnabled(defaultValue: Boolean = true): Boolean =
         prefs.getBoolean(KEY_HINDI_LABELS_ENABLED, defaultValue)
 

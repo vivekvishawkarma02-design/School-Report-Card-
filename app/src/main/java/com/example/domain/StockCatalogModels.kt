@@ -10,6 +10,37 @@ import java.util.Locale
 // ============================================================================
 
 object StockMoneyFormat {
+    /**
+     * Exact integer decimal parser from a rupee string (e.g. `"19.99"`, `"250"`, `"12.5"`, `"10.995"`)
+     * to paise (`Long`), using half-up rounding on the 3rd decimal digit with zero floating-point drift.
+     * Blank, negative, or malformed strings return `0L`.
+     */
+    fun parseRupeesToPaise(raw: String): Long {
+        val cleaned = raw.trim().replace(",", "").removePrefix("₹").trim()
+        if (cleaned.isEmpty() || cleaned.startsWith("-")) return 0L
+        val unsigned = cleaned.removePrefix("+")
+        val dotIdx = unsigned.indexOf('.')
+        val wholePart: String
+        val fracPart: String
+        if (dotIdx < 0) {
+            wholePart = unsigned
+            fracPart = ""
+        } else {
+            if (unsigned.indexOf('.', dotIdx + 1) >= 0) return 0L
+            wholePart = unsigned.substring(0, dotIdx)
+            fracPart = unsigned.substring(dotIdx + 1)
+        }
+        if (wholePart.isEmpty() && fracPart.isEmpty()) return 0L
+        if (wholePart.any { !it.isDigit() } || fracPart.any { !it.isDigit() }) return 0L
+        val whole = if (wholePart.isEmpty()) 0L else (wholePart.toLongOrNull() ?: return 0L)
+        val d1 = fracPart.getOrNull(0)?.digitToInt() ?: 0
+        val d2 = fracPart.getOrNull(1)?.digitToInt() ?: 0
+        val d3 = fracPart.getOrNull(2)?.digitToInt() ?: 0
+        var paise = whole * 100L + d1 * 10L + d2
+        if (d3 >= 5) paise += 1L
+        return paise.coerceAtLeast(0L)
+    }
+
     fun rupeesToPaise(rupees: Double): Long =
         kotlin.math.round(rupees.coerceAtLeast(0.0) * 100.0).toLong().coerceAtLeast(0L)
 

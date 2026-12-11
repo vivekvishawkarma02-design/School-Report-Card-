@@ -455,15 +455,16 @@ fun SchoolViewModel.recordStockIssueOrSale(
         val uid = state.currentMember?.uid ?: currentUserId
         val uname = state.currentMember?.name?.ifBlank { state.currentMember.email } ?: "Stock Clerk"
         val deviceNode = offlinePrefs.getOrCreateDeviceNodeCode(currentUserId)
-        val localLastSeq = offlinePrefs.getLastReceiptSequence(orgId, schoolDocId, state.filter.session, deviceNode)
         val existingReceiptsForSchoolSession = state.feeReceiptsForSchoolSession(schoolDocId, state.filter.session)
-        val (receiptNo, nextSeq) = FeeCollectionEngine.generateNextReceiptNumber(
+        val maxObservedSeq = FeeCollectionEngine.maxObservedSequenceForNode(deviceNode, existingReceiptsForSchoolSession)
+        val nextSeq = offlinePrefs.reserveNextReceiptSequence(
+            orgId = orgId,
+            schoolId = schoolDocId,
             session = state.filter.session,
             deviceNodeCode = deviceNode,
-            existingReceiptsForSchoolAndSession = existingReceiptsForSchoolSession,
-            lastLocalSequenceForDevice = localLastSeq
+            existingReceiptsMaxSeq = maxObservedSeq
         )
-        offlinePrefs.setLastReceiptSequence(orgId, schoolDocId, state.filter.session, deviceNode, nextSeq)
+        val receiptNo = FeeCollectionEngine.formatReceiptNumber(state.filter.session, deviceNode, nextSeq)
         val monthCode = currentSessionMonthCode()
         val receiptLines = lines.mapIndexed { idx, line ->
             val lineRs = StockMoneyFormat.paiseToWholeRupees(line.lineTotalPaise)

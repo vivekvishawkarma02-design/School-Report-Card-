@@ -502,10 +502,18 @@ object FeePolicyEngine {
         if (plan.parts.isEmpty()) return emptyList()
 
         val totalSessionScheduledPaise = FeePolicyConfig.rupeesToPaise(account.totalScheduledFee)
-        val totalSessionPaidPaise = FeePolicyConfig.rupeesToPaise(account.totalPaidOnGrid)
-        var unallocatedPaidPoolPaise = totalSessionPaidPaise
+        val totalSessionSettledPaise = FeePolicyConfig
+            .rupeesToPaise(account.totalPaidOnGrid + account.totalConcessionOnGrid)
+            .coerceAtMost(totalSessionScheduledPaise)
+        var unallocatedPaidPoolPaise = totalSessionSettledPaise
 
-        return plan.parts.sortedBy { it.partIndex }.mapIndexed { idx, part ->
+        val sortedParts = plan.parts.sortedBy { it.partIndex }
+        val allPureFullShareBps = sortedParts.isNotEmpty() &&
+            sortedParts.all { it.coveredMonths.isEmpty() && it.fixedAmountPaise <= 0L && it.shareBps > 0 } &&
+            sortedParts.sumOf { it.shareBps } == 10_000
+        var runningShareScheduledPaise = 0L
+
+        return sortedParts.mapIndexed { idx, part ->
             val coveredCells = if (part.coveredMonths.isNotEmpty()) {
                 account.allCells.filter { cell ->
                     part.coveredMonths.any { it.equals(cell.monthCode, ignoreCase = true) }
@@ -518,19 +526,16 @@ object FeePolicyEngine {
                 coveredCells.isNotEmpty() -> FeePolicyConfig.rupeesToPaise(coveredCells.sumOf { it.scheduledAmount })
                 part.fixedAmountPaise > 0L -> FeePolicyConfig.roundPaiseToWholeRupeePaise(part.fixedAmountPaise, policy.roundingMode)
                 part.shareBps > 0 -> {
-                    if (idx == plan.parts.lastIndex) {
-                        val priorBps = plan.parts.dropLast(1).sumOf { it.shareBps }.coerceIn(0, 10_000)
-                        val remBps = (10_000 - priorBps).coerceAtLeast(0)
-                        FeePolicyConfig.roundPaiseToWholeRupeePaise(
-                            (totalSessionScheduledPaise * remBps.toLong()) / 10_000L,
-                            policy.roundingMode
-                        )
+                    val computed = if (allPureFullShareBps && idx == sortedParts.lastIndex) {
+                        (totalSessionScheduledPaise - runningShareScheduledPaise).coerceAtLeast(0L)
                     } else {
                         FeePolicyConfig.roundPaiseToWholeRupeePaise(
                             (totalSessionScheduledPaise * part.shareBps.toLong()) / 10_000L,
                             policy.roundingMode
                         )
                     }
+                    runningShareScheduledPaise += computed
+                    computed
                 }
                 else -> 0L
             }
@@ -598,9 +603,67 @@ object FeePolicyEngine {
         }
     }
 
+    internal fun distributeFlatAmountPaise(
+        totalFlatPaise: Long,
+        lineBasesPaise: List<Long>,
+        applicableFlags: List<Boolean>,
+        rounding: FeeRoundingMode
+    ): List<Long> {
+        if (lineBasesPaise.isEmpty() || totalFlatPaise <= 0L) return List(lineBasesPaise.size) { 0L }
+        val safeBases = lineBasesPaise.map { it.coerceAtLeast(0L) }
+        val eligibleIndices = safeBases.indices.filter { i ->
+            (applicableFlags.getOrNull(i) == true) && safeBases[i] > 0L
+        }
+        if (eligibleIndices.isEmpty()) return List(lineBasesPaise.size) { 0L }
+        val applicableTotal = eligibleIndices.sumOf { safeBases[it] }
+        if (applicableTotal <= 0L) return List(lineBasesPaise.size) { 0L }
+
+        val target = FeePolicyConfig
+            .roundPaiseToWholeRupeePaise(min(totalFlatPaise, applicableTotal), rounding)
+            .coerceIn(0L, applicableTotal)
+        if (target <= 0L) return List(lineBasesPaise.size) { 0L }
+
+        val alloc = LongArray(safeBases.size)
+        for (i in eligibleIndices) {
+            val rawShare = (target * safeBases[i]) / applicableTotal
+            alloc[i] = FeePolicyConfig.roundPaiseToWholeRupeePaise(rawShare, rounding).coerceIn(0L, safeBases[i])
+        }
+
+        var diff = target - alloc.sum()
+        while (diff > 0L) {
+            var progressed = false
+            for (k in eligibleIndices.lastIndex downTo 0) {
+                val i = eligibleIndices[k]
+                val headroom = safeBases[i] - alloc[i]
+                if (headroom <= 0L) continue
+                val step = if (diff >= 100L && headroom >= 100L) 100L else min(diff, headroom)
+                alloc[i] += step
+                diff -= step
+                progressed = true
+                if (diff == 0L) break
+            }
+            if (!progressed) break
+        }
+        while (diff < 0L) {
+            var progressed = false
+            for (k in eligibleIndices.lastIndex downTo 0) {
+                val i = eligibleIndices[k]
+                if (alloc[i] <= 0L) continue
+                val need = -diff
+                val step = if (need >= 100L && alloc[i] >= 100L) 100L else min(need, alloc[i])
+                alloc[i] -= step
+                diff += step
+                progressed = true
+                if (diff == 0L) break
+            }
+            if (!progressed) break
+        }
+        return alloc.toList()
+    }
+
     /**
      * Master calculation function implementing the exact order of calculation:
-     * `base fee -> sibling discount -> scholarship/concession -> (installment split) -> late fine on remaining net overdue amount -> payment allocation`
+     * `base fee -> sibling discount -> scholarship/concession -> manual concession -> (installment split) -> late fine on remaining net overdue amount -> payment allocation`
      *
      * Golden Property: When `policy.isAllOff == true` (default for every school that configures nothing),
      * sibling discount = 0, scholarship concession = 0, late fine = 0, one-time fees = 0, and
@@ -625,7 +688,8 @@ object FeePolicyEngine {
         manualReceiptConcessionPaise: Long = 0L,
         amountPaidEnteredPaise: Long? = null,
         accountForInstallments: StudentFeeAccountSummary? = null,
-        aliasSet: NameAliasSet = NameAliasSet.EMPTY
+        aliasSet: NameAliasSet = NameAliasSet.EMPTY,
+        manualConcessionTargetLineId: String = ""
     ): FeePolicyCalculationResult {
         val effectiveAsOf = resolveEffectiveAsOfDateIso(asOfDateIso, student)
         val policyActive = isPolicyEffectiveOn(policy, effectiveAsOf)
@@ -670,78 +734,60 @@ object FeePolicyEngine {
             null
         }
 
-        // Compute flat-amount distribution weights across applicable lines
         val siblingTier = if (shouldApplySiblingDiscount) siblingSuggestion?.eligibleTier else null
-        val siblingApplicableTotalBase = inputLines.filter {
-            siblingTier != null && isHeadApplicable(it.headKey, effectivePolicy.siblingDiscountPolicy.applicableHeads)
-        }.sumOf { it.baseAmountPaise.coerceAtLeast(0L) }
+        val roundedBases = inputLines.map { line ->
+            FeePolicyConfig.roundPaiseToWholeRupeePaise(line.baseAmountPaise.coerceAtLeast(0L), rounding)
+        }
+        val siblingApplicableFlags = inputLines.map { line ->
+            siblingTier != null && isHeadApplicable(line.headKey, effectivePolicy.siblingDiscountPolicy.applicableHeads)
+        }
+        val concessionApplicableFlags = inputLines.map { line ->
+            activeConcessionType != null && isHeadApplicable(line.headKey, activeConcessionType.applicableHeads)
+        }
 
-        val concessionApplicableTotalBase = inputLines.filter {
-            activeConcessionType != null && isHeadApplicable(it.headKey, activeConcessionType.applicableHeads)
-        }.sumOf { it.baseAmountPaise.coerceAtLeast(0L) }
+        val flatSiblingDist = if (siblingTier?.mode == PolicyDiscountValueMode.FLAT_PAISE) {
+            distributeFlatAmountPaise(siblingTier.flatAmountPaise, roundedBases, siblingApplicableFlags, rounding)
+        } else {
+            List(inputLines.size) { 0L }
+        }
+        val flatConcessionDist = if (activeConcessionType?.mode == PolicyDiscountValueMode.FLAT_PAISE) {
+            distributeFlatAmountPaise(activeConcessionType.flatAmountPaise, roundedBases, concessionApplicableFlags, rounding)
+        } else {
+            List(inputLines.size) { 0L }
+        }
 
         val maxDiscountCapPct = effectivePolicy.concessionPolicy.maxDiscountCapPercent.coerceIn(1, 100)
         val stackingMode = effectivePolicy.siblingDiscountPolicy.stackingMode
 
-        val evaluatedLines = inputLines.map { line ->
-            val basePaise = FeePolicyConfig.roundPaiseToWholeRupeePaise(line.baseAmountPaise.coerceAtLeast(0L), rounding)
-            if (basePaise <= 0L) {
-                return@map FeePolicyLineEvaluation(
-                    lineId = line.lineId,
-                    headKey = line.headKey,
-                    title = line.title,
-                    monthCode = line.monthCode,
-                    dueDateIso = line.explicitDueDateIso,
-                    basePaise = 0L,
-                    siblingDiscountPaise = 0L,
-                    scholarshipConcessionPaise = 0L,
-                    netBeforeFinePaise = 0L,
-                    overdueDays = 0,
-                    lateFinePaise = 0L,
-                    totalNetWithFinePaise = 0L,
-                    isRefundableOneTime = line.isRefundableOneTime
-                )
-            }
+        // Pass 1: base -> sibling discount -> scholarship/concession (with stacking & cap)
+        val siblingDiscPerLine = LongArray(inputLines.size)
+        val scholarshipDiscPerLine = LongArray(inputLines.size)
+        val netAfterAutoPerLine = LongArray(inputLines.size)
 
-            // 1. Sibling Discount candidate
-            val rawSiblingDiscPaise = if (siblingTier != null &&
-                isHeadApplicable(line.headKey, effectivePolicy.siblingDiscountPolicy.applicableHeads)
-            ) {
+        for (idx in inputLines.indices) {
+            val basePaise = roundedBases[idx]
+            if (basePaise <= 0L) continue
+
+            val rawSiblingDiscPaise = if (siblingTier != null && siblingApplicableFlags[idx]) {
                 when (siblingTier.mode) {
                     PolicyDiscountValueMode.PERCENT ->
                         (basePaise * siblingTier.percentBps.coerceIn(0, 10_000).toLong()) / 10_000L
-                    PolicyDiscountValueMode.FLAT_PAISE -> {
-                        if (siblingApplicableTotalBase > 0L) {
-                            (siblingTier.flatAmountPaise * basePaise) / siblingApplicableTotalBase
-                        } else {
-                            0L
-                        }
-                    }
+                    PolicyDiscountValueMode.FLAT_PAISE -> flatSiblingDist[idx]
                 }
             } else {
                 0L
             }.coerceAtMost(basePaise)
 
-            // 2. Scholarship / Concession candidate
-            val rawScholarshipDiscPaise = if (activeConcessionType != null &&
-                isHeadApplicable(line.headKey, activeConcessionType.applicableHeads)
-            ) {
+            val rawScholarshipDiscPaise = if (activeConcessionType != null && concessionApplicableFlags[idx]) {
                 when (activeConcessionType.mode) {
                     PolicyDiscountValueMode.PERCENT ->
                         (basePaise * activeConcessionType.percentBps.coerceIn(0, 10_000).toLong()) / 10_000L
-                    PolicyDiscountValueMode.FLAT_PAISE -> {
-                        if (concessionApplicableTotalBase > 0L) {
-                            (activeConcessionType.flatAmountPaise * basePaise) / concessionApplicableTotalBase
-                        } else {
-                            0L
-                        }
-                    }
+                    PolicyDiscountValueMode.FLAT_PAISE -> flatConcessionDist[idx]
                 }
             } else {
                 0L
             }.coerceAtMost(basePaise)
 
-            // 3. Apply stacking rule & cap (never below 0)
             val maxAllowedLineDiscount = (basePaise * maxDiscountCapPct.toLong()) / 100L
             val (unroundedSibPaise, unroundedConcPaise) = when (stackingMode) {
                 DiscountStackingMode.BEST_OF -> {
@@ -766,14 +812,68 @@ object FeePolicyEngine {
                 }
             }
 
-            val siblingDiscountPaise = FeePolicyConfig.roundPaiseToWholeRupeePaise(unroundedSibPaise, rounding)
+            val sib = FeePolicyConfig.roundPaiseToWholeRupeePaise(unroundedSibPaise, rounding)
                 .coerceAtMost(basePaise)
-            val scholarshipConcessionPaise = FeePolicyConfig.roundPaiseToWholeRupeePaise(unroundedConcPaise, rounding)
-                .coerceAtMost((basePaise - siblingDiscountPaise).coerceAtLeast(0L))
+            val conc = FeePolicyConfig.roundPaiseToWholeRupeePaise(unroundedConcPaise, rounding)
+                .coerceAtMost((basePaise - sib).coerceAtLeast(0L))
+            siblingDiscPerLine[idx] = sib
+            scholarshipDiscPerLine[idx] = conc
+            netAfterAutoPerLine[idx] = (basePaise - sib - conc).coerceAtLeast(0L)
+        }
 
-            val netBeforeFinePaise = (basePaise - siblingDiscountPaise - scholarshipConcessionPaise).coerceAtLeast(0L)
+        // Pass 2: manual receipt concession BEFORE late fine so late fine is computed only on remaining net overdue
+        val netAfterAutoList = netAfterAutoPerLine.toList()
+        val netAfterAutoDiscountsPaise = netAfterAutoList.sum()
+        val roundedManualRequested = FeePolicyConfig.roundPaiseToWholeRupeePaise(
+            manualReceiptConcessionPaise.coerceAtLeast(0L),
+            rounding
+        )
+        val targetManualIdx = if (manualConcessionTargetLineId.isNotBlank()) {
+            inputLines.indexOfFirst { it.lineId == manualConcessionTargetLineId }
+        } else {
+            -1
+        }
+        val manualAllocPerLine = LongArray(inputLines.size)
+        val effectiveManualConcPaise = if (roundedManualRequested <= 0L || netAfterAutoDiscountsPaise <= 0L) {
+            0L
+        } else if (targetManualIdx >= 0) {
+            val applied = roundedManualRequested.coerceAtMost(netAfterAutoPerLine[targetManualIdx])
+            manualAllocPerLine[targetManualIdx] = applied
+            applied
+        } else {
+            val capped = roundedManualRequested.coerceAtMost(netAfterAutoDiscountsPaise)
+            val dist = distributeFlatAmountPaise(
+                totalFlatPaise = capped,
+                lineBasesPaise = netAfterAutoList,
+                applicableFlags = netAfterAutoList.map { it > 0L },
+                rounding = rounding
+            )
+            for (i in dist.indices) manualAllocPerLine[i] = dist[i]
+            dist.sum()
+        }
 
-            // 4. Late fine on remaining net overdue amount
+        // Pass 3: late fine on remaining net overdue amount per line
+        val evaluatedLines = inputLines.mapIndexed { idx, line ->
+            val basePaise = roundedBases[idx]
+            if (basePaise <= 0L) {
+                return@mapIndexed FeePolicyLineEvaluation(
+                    lineId = line.lineId,
+                    headKey = line.headKey,
+                    title = line.title,
+                    monthCode = line.monthCode,
+                    dueDateIso = line.explicitDueDateIso,
+                    basePaise = 0L,
+                    siblingDiscountPaise = 0L,
+                    scholarshipConcessionPaise = 0L,
+                    netBeforeFinePaise = 0L,
+                    overdueDays = 0,
+                    lateFinePaise = 0L,
+                    totalNetWithFinePaise = 0L,
+                    isRefundableOneTime = line.isRefundableOneTime
+                )
+            }
+
+            val netBeforeFinePaise = (netAfterAutoPerLine[idx] - manualAllocPerLine[idx]).coerceAtLeast(0L)
             val effectiveDueDateIso = line.explicitDueDateIso.ifBlank {
                 if (line.monthCode.isNotBlank()) {
                     resolveMonthlyHeadDueDateIso(
@@ -805,8 +905,8 @@ object FeePolicyEngine {
                 monthCode = line.monthCode,
                 dueDateIso = effectiveDueDateIso,
                 basePaise = basePaise,
-                siblingDiscountPaise = siblingDiscountPaise,
-                scholarshipConcessionPaise = scholarshipConcessionPaise,
+                siblingDiscountPaise = siblingDiscPerLine[idx],
+                scholarshipConcessionPaise = scholarshipDiscPerLine[idx],
                 netBeforeFinePaise = netBeforeFinePaise,
                 overdueDays = overdueDays,
                 lateFinePaise = lineFinePaise,
@@ -819,12 +919,6 @@ object FeePolicyEngine {
         val siblingDiscountTotalPaise = evaluatedLines.sumOf { it.siblingDiscountPaise }
         val scholarshipConcessionTotalPaise = evaluatedLines.sumOf { it.scholarshipConcessionPaise }
         val combinedAutoDiscountPaise = siblingDiscountTotalPaise + scholarshipConcessionTotalPaise
-
-        val netAfterAutoDiscountsPaise = (baseTotalPaise - combinedAutoDiscountPaise).coerceAtLeast(0L)
-        val effectiveManualConcPaise = FeePolicyConfig.roundPaiseToWholeRupeePaise(
-            manualReceiptConcessionPaise.coerceAtLeast(0L),
-            rounding
-        ).coerceAtMost(netAfterAutoDiscountsPaise)
 
         val totalDiscountPaise = combinedAutoDiscountPaise + effectiveManualConcPaise
         val netFeeBeforeFinePaise = (baseTotalPaise - totalDiscountPaise).coerceAtLeast(0L)
@@ -924,9 +1018,16 @@ object FeePolicyEngine {
         val effectiveAsOf = resolveEffectiveAsOfDateIso(todayIso, student)
         if (!isPolicyEffectiveOn(policy, effectiveAsOf)) return 0L
 
+        val seenKeys = LinkedHashSet<String>()
         val dueCells = buildList {
-            account.previousSessionDueCell?.takeIf { it.remainingDue > 0 }?.let { add(it) }
-            addAll(account.allCells.filter { it.remainingDue > 0 })
+            account.previousSessionDueCell
+                ?.takeIf { it.remainingDue > 0 && seenKeys.add(it.cellKey) }
+                ?.let { add(it) }
+            for (cell in account.allCells) {
+                if (cell.remainingDue > 0 && seenKeys.add(cell.cellKey)) {
+                    add(cell)
+                }
+            }
         }
         if (dueCells.isEmpty()) return 0L
 
@@ -1502,5 +1603,54 @@ object FeePolicyEngine {
             cal.get(Calendar.MONTH) + 1,
             cal.get(Calendar.DAY_OF_MONTH)
         )
+    }
+}
+
+/**
+ * Pure helper guaranteeing symmetric, transitive sibling-group linking and clean unlink
+ * (never stranding existing family members or leaving a solo student with a dangling group ID).
+ */
+object FeeSiblingGroupEngine {
+    fun computeLinkUpdates(
+        allSchoolStudents: List<StudentEntity>,
+        targetStudentIds: List<Long>,
+        preferredGroupId: String? = null
+    ): Pair<String, List<StudentEntity>> {
+        val targetSet = targetStudentIds.toSet()
+        val selected = allSchoolStudents.filter { it.id in targetSet }
+        if (selected.size < 2) return "" to emptyList()
+
+        val existingGroupIds = selected
+            .map { it.siblingGroupId.trim() }
+            .filter { it.isNotEmpty() }
+            .toSet()
+
+        val mergedMembers = allSchoolStudents.filter { st ->
+            st.id in targetSet || (st.siblingGroupId.trim().isNotEmpty() && st.siblingGroupId.trim() in existingGroupIds)
+        }
+
+        val finalGroupId = preferredGroupId?.trim()?.takeIf { it.isNotEmpty() }
+            ?: selected.firstNotNullOfOrNull { it.siblingGroupId.trim().takeIf { g -> g.isNotEmpty() } }
+            ?: "FAM-${java.util.UUID.randomUUID().toString().take(8).uppercase(Locale.US)}"
+
+        return finalGroupId to mergedMembers.map { it.copy(siblingGroupId = finalGroupId) }
+    }
+
+    fun computeUnlinkUpdates(
+        allSchoolStudents: List<StudentEntity>,
+        studentIdToUnlink: Long
+    ): List<StudentEntity> {
+        val target = allSchoolStudents.firstOrNull { it.id == studentIdToUnlink } ?: return emptyList()
+        val oldGroup = target.siblingGroupId.trim()
+        val updates = mutableListOf(target.copy(siblingGroupId = ""))
+        if (oldGroup.isNotEmpty()) {
+            val remaining = allSchoolStudents.filter {
+                it.id != studentIdToUnlink && it.siblingGroupId.trim() == oldGroup
+            }
+            if (remaining.size == 1) {
+                updates.add(remaining.first().copy(siblingGroupId = ""))
+            }
+        }
+        return updates
     }
 }

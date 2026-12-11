@@ -620,10 +620,10 @@ object ChildSummaryEngine {
                 studentDocId = input.studentDocId,
                 schoolDocId = input.schoolDocId,
                 session = input.session,
-                className = input.student.className,
-                section = input.student.section,
+                student = input.student,
                 todayIso = input.todayIso,
-                sheets = input.attendanceSheets
+                sheets = input.attendanceSheets,
+                schoolCalendar = input.schoolCalendar
             )
         } else {
             ChildSummaryAttendanceBlock()
@@ -855,42 +855,88 @@ object ChildSummaryEngine {
         studentDocId: String,
         schoolDocId: String,
         session: String,
-        className: String,
-        section: String,
+        student: StudentEntity,
         todayIso: String,
-        sheets: List<StudentAttendanceSheet>
+        sheets: List<StudentAttendanceSheet>,
+        schoolCalendar: SchoolCalendarConfig? = null
     ): ChildSummaryAttendanceBlock {
         val currentMonthPrefix = todayIso.take(7) // YYYY-MM
-        val normSec = section.trim().uppercase(Locale.US).ifBlank { "A" }
-        val relevantSheets = sheets.filter { sheet ->
-            sheet.schoolId == schoolDocId &&
-                (session.isBlank() || sheet.session.equals(session, ignoreCase = true)) &&
-                sheet.className.equals(className.trim(), ignoreCase = true) &&
-                sheet.section.trim().uppercase(Locale.US).ifBlank { "A" } == normSec &&
-                sheet.entries.containsKey(studentDocId)
+        val admIso = StudentAttendanceEngine.normalizeStudentDateToIso(student.admissionDate)
+        val leftIso = if (StudentLifecycle.isLeft(student)) {
+            StudentAttendanceEngine.normalizeStudentDateToIso(student.leftDate)
+        } else {
+            null
         }
 
-        var present = 0
-        var absent = 0
-        var leave = 0
-        val days = ArrayList<ChildSummaryAttendanceDay>()
+        // Deduplicate sheets by calendar date across sections (keeps latest edit when a student transferred sections)
+        val latestByDate = linkedMapOf<String, StudentAttendanceSheet>()
+        for (sheet in sheets) {
+            if (sheet.schoolId != schoolDocId ||
+                (session.isNotBlank() && !sheet.session.equals(session, ignoreCase = true)) ||
+                !sheet.entries.containsKey(studentDocId)
+            ) {
+                continue
+            }
+            if (admIso != null && sheet.date < admIso) continue
+            if (leftIso != null && sheet.date > leftIso) continue
+            if (schoolCalendar != null && !SchoolCalendarEngine.isWorkingDay(schoolCalendar, sheet.date)) continue
 
-        for (sheet in relevantSheets.sortedByDescending { it.date }) {
-            val entry = sheet.entries[studentDocId] ?: continue
-            val code = entry.status.code
-            if (currentMonthPrefix.length == 7 && sheet.date.startsWith(currentMonthPrefix)) {
+            val prev = latestByDate[sheet.date]
+            if (prev == null ||
+                sheet.clientEditedAtMs > prev.clientEditedAtMs ||
+                (sheet.clientEditedAtMs == prev.clientEditedAtMs && sheet.id > prev.id)
+            ) {
+                latestByDate[sheet.date] = sheet
+            }
+        }
+
+        val (present, absent, leave) = if (schoolCalendar != null && currentMonthPrefix.length == 7) {
+            val year = currentMonthPrefix.substringBefore("-").toIntOrNull()
+            val month = currentMonthPrefix.substringAfter("-").toIntOrNull()
+            if (year != null && month != null && month in 1..12) {
+                val monthStart = "$currentMonthPrefix-01"
+                val maxDay = SchoolCalendarEngine.daysInMonth(year, month)
+                val monthEnd = String.format(Locale.US, "%s-%02d", currentMonthPrefix, maxDay)
+                val comp = StudentAttendanceEngine.computeStudentAttendanceForRange(
+                    studentDocId = studentDocId,
+                    schoolId = schoolDocId,
+                    session = session,
+                    calendar = schoolCalendar,
+                    sheets = sheets,
+                    startDate = monthStart,
+                    endDate = monthEnd,
+                    admissionDateRaw = student.admissionDate,
+                    leftDateRaw = student.leftDate,
+                    isLeft = StudentLifecycle.isLeft(student)
+                )
+                Triple(comp.roundedDaysPresent, comp.absentCount, comp.leaveCount)
+            } else {
+                Triple(0, 0, 0)
+            }
+        } else {
+            var weighted = 0.0
+            var absCount = 0
+            var lvCount = 0
+            for ((date, sheet) in latestByDate) {
+                if (currentMonthPrefix.length != 7 || !date.startsWith(currentMonthPrefix)) continue
+                val entry = sheet.entries[studentDocId] ?: continue
                 when (entry.status) {
-                    StudentAttendanceStatus.PRESENT,
-                    StudentAttendanceStatus.LATE,
-                    StudentAttendanceStatus.HALF_DAY -> present++
-                    StudentAttendanceStatus.ABSENT -> absent++
-                    StudentAttendanceStatus.LEAVE -> leave++
+                    StudentAttendanceStatus.ABSENT -> absCount++
+                    StudentAttendanceStatus.LEAVE -> lvCount++
+                    else -> Unit
                 }
+                weighted += entry.status.weight
             }
-            if (days.size < ChildSummaryContract.MAX_ATTENDANCE_RECENT_DAYS) {
-                days.add(ChildSummaryAttendanceDay(date = sheet.date, status = code))
-            }
+            Triple(StudentAttendanceEngine.roundWeightedDays(weighted, 0), absCount, lvCount)
         }
+
+        val days = latestByDate.values
+            .sortedByDescending { it.date }
+            .take(ChildSummaryContract.MAX_ATTENDANCE_RECENT_DAYS)
+            .mapNotNull { sheet ->
+                val entry = sheet.entries[studentDocId] ?: return@mapNotNull null
+                ChildSummaryAttendanceDay(date = sheet.date, status = entry.status.code)
+            }
 
         return ChildSummaryAttendanceBlock(
             monthIso = currentMonthPrefix,
@@ -1039,7 +1085,11 @@ object ChildSummaryEngine {
         }
         if (effectiveSubjects.isEmpty()) return emptyList()
 
-        val marksBySubjectAndKey = marks.associate { (it.subjectName to it.componentKey) to it.rawValue }
+        val canonicalSubjectByLower = effectiveSubjects.associateBy { it.trim().lowercase(Locale.US) }
+        val marksBySubjectAndKey = marks.associate { mark ->
+            val matchedSubj = canonicalSubjectByLower[mark.subjectName.trim().lowercase(Locale.US)] ?: mark.subjectName.trim()
+            (matchedSubj to mark.componentKey) to mark.rawValue
+        }
         val items = ArrayList<ChildSummaryResultItem>()
 
         // Evaluate available exams in reverse chronological academic order (Annual -> Term-2 -> Half-Yearly -> UT2 -> UT1)

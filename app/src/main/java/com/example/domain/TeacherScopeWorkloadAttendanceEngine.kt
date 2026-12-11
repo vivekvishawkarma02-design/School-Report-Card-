@@ -404,7 +404,7 @@ object PendingMarksEngine {
             val filledMarkKeys = HashSet<String>(bundle.marks.size * 2)
             for (m in bundle.marks) {
                 if (m.rawValue.trim().isNotEmpty()) {
-                    val canonSubj = aliasSet.canonicalSubjectName(m.subjectName).lowercase(Locale.US)
+                    val canonSubj = aliasSet.canonicalSubjectName(m.subjectName).trim().lowercase(Locale.US)
                     filledMarkKeys.add("${m.studentId}|$canonSubj|${m.componentKey}")
                 }
             }
@@ -428,8 +428,12 @@ object PendingMarksEngine {
                     ?: aliasSet.findByClassNameKey(bundle.subjectsByClass, cls)
                     ?: assignment?.subjectAssignments?.map { aliasSet.canonicalSubjectName(it.subjectName) }.orEmpty()
 
-                for (rawSubj in subjects.distinct()) {
-                    val subj = aliasSet.canonicalSubjectName(rawSubj)
+                val uniqueCanonicalSubjects = subjects
+                    .map { aliasSet.canonicalSubjectName(it).trim() }
+                    .filter { it.isNotEmpty() }
+                    .distinctBy { it.lowercase(Locale.US) }
+
+                for (subj in uniqueCanonicalSubjects) {
                     if (restrictToTeacherScope != null) {
                         val inScope = scopeTokens.any { token ->
                             val parts = token.split("|")
@@ -1049,7 +1053,10 @@ object TeacherAttendanceEngine {
     )
 
     fun datesInMonth(year: Int, month1Based: Int): List<String> {
-        val cal = GregorianCalendar(year, (month1Based - 1).coerceIn(0, 11), 1)
+        val cal = GregorianCalendar(LeaveSubDateUtils.IST_TIME_ZONE).apply {
+            clear()
+            set(year, (month1Based - 1).coerceIn(0, 11), 1)
+        }
         val maxDay = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
         return (1..maxDay).map { day ->
             String.format(Locale.US, "%04d-%02d-%02d", year, month1Based, day)

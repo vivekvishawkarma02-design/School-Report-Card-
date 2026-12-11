@@ -471,8 +471,8 @@ fun StockItemEditorDialog(
         confirmLabel = p10Label(isHindi, "सहेजें", "Save"),
         confirmEnabled = name.trim().isNotEmpty(),
         onConfirm = {
-            val sellPaise = StockMoneyFormat.rupeesToPaise(sellPriceText.toDoubleOrNull() ?: 0.0)
-            val costPaise = StockMoneyFormat.rupeesToPaise(costPriceText.toDoubleOrNull() ?: 0.0)
+            val sellPaise = StockMoneyFormat.parseRupeesToPaise(sellPriceText)
+            val costPaise = StockMoneyFormat.parseRupeesToPaise(costPriceText)
             val thr = thresholdText.toIntOrNull()?.coerceAtLeast(0) ?: defaultThreshold
             val item = (existing ?: StockItem(schoolId = schoolDocId, categoryId = categoryId, name = name.trim())).copy(
                 schoolId = schoolDocId,

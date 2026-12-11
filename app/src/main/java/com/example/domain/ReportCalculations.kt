@@ -139,10 +139,15 @@ object ReportCalculations {
         return null
     }
 
-    fun numericMarkValue(raw: String?): Double {
+    fun numericMarkValue(raw: String?, maxMarks: Int? = null): Double {
         val trimmed = raw?.trim().orEmpty()
         if (trimmed.isEmpty() || trimmed.equals("AB", ignoreCase = true)) return 0.0
-        return trimmed.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+        val parsed = trimmed.toDoubleOrNull()?.takeIf { it.isFinite() }?.coerceAtLeast(0.0) ?: 0.0
+        return if (maxMarks != null && maxMarks >= 0) {
+            parsed.coerceAtMost(maxMarks.toDouble())
+        } else {
+            parsed
+        }
     }
 
     fun displayMarkValue(raw: String?): String {
@@ -166,17 +171,29 @@ object ReportCalculations {
     fun formatPercent(percentage: Double): String =
         String.format(Locale.US, "%.2f", percentage)
 
+    /**
+     * Consistent HALF_UP rounding to 2 decimal places for all percentage & average calculations.
+     */
+    fun roundTo2Decimals(value: Double): Double {
+        if (!value.isFinite() || value <= 0.0) return 0.0
+        return kotlin.math.floor(value * 100.0 + 0.5 + 1e-9) / 100.0
+    }
+
     fun calculatePercentage(obtained: Double, max: Double): Double {
-        if (max <= 0.0) return 0.0
-        val raw = (obtained / max) * 100.0
-        return kotlin.math.round(raw * 100.0) / 100.0
+        if (!obtained.isFinite() || !max.isFinite() || max <= 0.0 || obtained <= 0.0) return 0.0
+        val raw = ((obtained / max) * 100.0).coerceIn(0.0, 100.0)
+        return roundTo2Decimals(raw)
     }
 
     /**
-     * 8-point grading scale applied to percentage rounded to the nearest whole number.
+     * 8-point grading scale applied to percentage with HALF_UP rounding to whole numbers.
+     * Any percentage strictly below 33.0% always receives Grade E so FAIL and Grade D never contradict.
      */
     fun calculateGrade(percentage: Double): GradeInfo {
-        val rounded = percentage.roundToInt().coerceIn(0, 100)
+        if (!percentage.isFinite() || percentage + 1e-6 < 33.0) {
+            return GradeInfo("E", "Need improvement")
+        }
+        val rounded = kotlin.math.floor(percentage + 0.5 + 1e-9).toInt().coerceIn(33, 100)
         return when {
             rounded >= 91 -> GradeInfo("A1", "Outstanding")
             rounded >= 81 -> GradeInfo("A2", "Excellent")
@@ -184,8 +201,7 @@ object ReportCalculations {
             rounded >= 61 -> GradeInfo("B2", "Good")
             rounded >= 51 -> GradeInfo("C1", "Satisfactory")
             rounded >= 41 -> GradeInfo("C2", "Average")
-            rounded >= 33 -> GradeInfo("D", "Pass")
-            else -> GradeInfo("E", "Need improvement")
+            else -> GradeInfo("D", "Pass")
         }
     }
 
@@ -209,13 +225,15 @@ object ReportCalculations {
         examType: ExamType,
         subjects: List<String>,
         marksBySubjectAndKey: Map<Pair<String, String>, String>,
-        passPercent: Int = 33
+        passPercent: Int = 33,
+        componentMaxOverrides: Map<String, Int> = emptyMap()
     ): SingleExamReport {
         val component = when (examType) {
             ExamType.UT1 -> MarkComponent.T1_UT
             ExamType.UT2 -> MarkComponent.T2_UT
             else -> MarkComponent.T1_UT
         }
+        val effectiveCompMax = (componentMaxOverrides[component.key] ?: component.maxMarks).coerceAtLeast(0)
         var totalObtained = 0.0
         var totalMax = 0
         var anyEntered = false
@@ -224,8 +242,8 @@ object ReportCalculations {
             val raw = marksBySubjectAndKey[subject to component.key].orEmpty().trim()
             val hasEntry = raw.isNotEmpty()
             if (hasEntry) anyEntered = true
-            val obtained = numericMarkValue(raw)
-            val max = component.maxMarks
+            val obtained = numericMarkValue(raw, effectiveCompMax)
+            val max = effectiveCompMax
             totalObtained += obtained
             totalMax += max
             val pct = calculatePercentage(obtained, max.toDouble())
@@ -263,10 +281,12 @@ object ReportCalculations {
         studentId: Long,
         subjects: List<String>,
         marksBySubjectAndKey: Map<Pair<String, String>, String>,
-        passPercent: Int = 33
+        passPercent: Int = 33,
+        componentMaxOverrides: Map<String, Int> = emptyMap()
     ): StudentPerformanceReport {
         val t1ComponentsList = MarkComponent.term1Components()
         val t2ComponentsList = MarkComponent.term2Components()
+        fun maxFor(comp: MarkComponent): Int = (componentMaxOverrides[comp.key] ?: comp.maxMarks).coerceAtLeast(0)
 
         var term1Sum = 0.0
         var term1MaxSum = 0
@@ -282,8 +302,8 @@ object ReportCalculations {
             }
             val t1Has = t1Map.values.any { it.isNotEmpty() }
             if (t1Has) term1Any = true
-            val t1Total = t1Map.values.sumOf { numericMarkValue(it) }
-            val t1Max = t1ComponentsList.sumOf { it.maxMarks }
+            val t1Total = t1Map.entries.sumOf { (comp, rawVal) -> numericMarkValue(rawVal, maxFor(comp)) }
+            val t1Max = t1ComponentsList.sumOf { maxFor(it) }
             val t1Pct = calculatePercentage(t1Total, t1Max.toDouble())
             val t1Grade = if (t1Has) calculateGrade(t1Pct).grade else "-"
 
@@ -292,8 +312,8 @@ object ReportCalculations {
             }
             val t2Has = t2Map.values.any { it.isNotEmpty() }
             if (t2Has) term2Any = true
-            val t2Total = t2Map.values.sumOf { numericMarkValue(it) }
-            val t2Max = t2ComponentsList.sumOf { it.maxMarks }
+            val t2Total = t2Map.entries.sumOf { (comp, rawVal) -> numericMarkValue(rawVal, maxFor(comp)) }
+            val t2Max = t2ComponentsList.sumOf { maxFor(it) }
             val t2Pct = calculatePercentage(t2Total, t2Max.toDouble())
             val t2Grade = if (t2Has) calculateGrade(t2Pct).grade else "-"
 

@@ -617,14 +617,11 @@ object FeeCollectionEngine {
             totalBeforeConcession
         }
 
-        val safeInput = concessionInputValue.coerceAtLeast(0.0)
+        val safeInput = if (concessionInputValue.isFinite()) concessionInputValue.coerceAtLeast(0.0) else 0.0
         val rawConcession = when (concessionMode) {
             ConcessionMode.NONE -> 0
-            ConcessionMode.RUPEES -> safeInput.roundToInt().coerceIn(0, concessionBase)
-            ConcessionMode.PERCENTAGE -> {
-                val pct = safeInput.coerceIn(0.0, 100.0)
-                floor((concessionBase.toDouble() * pct / 100.0) + 0.5).toInt().coerceIn(0, concessionBase)
-            }
+            ConcessionMode.RUPEES -> floor(safeInput + 0.5).toInt().coerceIn(0, concessionBase)
+            ConcessionMode.PERCENTAGE -> computePercentRupeesHalfUp(concessionBase, safeInput)
         }
 
         val effectiveConcessionPercent = if (totalBeforeConcession <= 0) 0.0
@@ -633,7 +630,7 @@ object FeeCollectionEngine {
         val requiresAdminApproval = rawConcession > 0 &&
             effectiveConcessionPercent > maxConcessionPercentWithoutAdmin.toDouble() + 0.0001
 
-        // Allocate concession across lines
+        // Allocate concession across lines with guaranteed sum(concessionAllocated) == rawConcession
         val linesWithConcession = if (rawConcession <= 0) {
             rawLines
         } else if (concessionScope == ConcessionScope.SINGLE_LINE && targetLine != null) {
@@ -645,17 +642,9 @@ object FeeCollectionEngine {
                 } else line
             }
         } else {
-            // Proportional distribution across all lines with remainder on last eligible line
-            var remainingConc = rawConcession
+            val shares = allocateProportionalRupees(rawConcession, rawLines.map { it.lineGrossAmount })
             rawLines.mapIndexed { idx, line ->
-                val c = if (idx == rawLines.lastIndex) {
-                    remainingConc.coerceIn(0, line.lineGrossAmount)
-                } else {
-                    val share = floor((rawConcession.toDouble() * line.lineGrossAmount.toDouble() / totalBeforeConcession.toDouble()) + 0.5).toInt()
-                        .coerceIn(0, minOf(remainingConc, line.lineGrossAmount))
-                    share
-                }
-                remainingConc -= c
+                val c = shares[idx]
                 val net = (line.lineGrossAmount - c).coerceAtLeast(0)
                 line.copy(concessionAllocated = c, netPayableOnLine = net)
             }
@@ -678,6 +667,8 @@ object FeeCollectionEngine {
         }
 
         val validationError = when {
+            amountPaidInput != null && amountPaidInput < 0 ->
+                "Amount paid cannot be negative."
             rawConcession > 0 && concessionRemark.trim().isEmpty() ->
                 "Please enter a mandatory remark for the concession (for example: Sibling or Teacher's child)."
             requiresAdminApproval && !FeeAccessEvaluator.isConcessionWithinMemberLimit(
@@ -865,14 +856,16 @@ object FeeCollectionEngine {
         } else {
             rawBaseTotal
         }
-        val safeManualVal = concessionInputValue.coerceAtLeast(0.0)
+        val safeManualVal = if (concessionInputValue.isFinite()) concessionInputValue.coerceAtLeast(0.0) else 0.0
         val requestedManualConc = when (concessionMode) {
             ConcessionMode.NONE -> 0
-            ConcessionMode.RUPEES -> safeManualVal.roundToInt().coerceIn(0, manualBase)
-            ConcessionMode.PERCENTAGE -> {
-                val pct = safeManualVal.coerceIn(0.0, 100.0)
-                floor((manualBase.toDouble() * pct / 100.0) + 0.5).toInt().coerceIn(0, manualBase)
-            }
+            ConcessionMode.RUPEES -> floor(safeManualVal + 0.5).toInt().coerceIn(0, manualBase)
+            ConcessionMode.PERCENTAGE -> computePercentRupeesHalfUp(manualBase, safeManualVal)
+        }
+        val manualTargetLineIdForPolicy = if (concessionScope == ConcessionScope.SINGLE_LINE) {
+            targetManualLine?.lineId.orEmpty()
+        } else {
+            ""
         }
 
         val calc = FeePolicyEngine.evaluateFeeCalculation(
@@ -891,9 +884,10 @@ object FeeCollectionEngine {
             applySiblingDiscountToggle = applySiblingDiscountToggle,
             waiveLateFine = waiveLateFine,
             manualReceiptConcessionPaise = FeePolicyConfig.rupeesToPaise(requestedManualConc),
-            amountPaidEnteredPaise = amountPaidInput?.let { FeePolicyConfig.rupeesToPaise(it) },
+            amountPaidEnteredPaise = amountPaidInput?.let { FeePolicyConfig.rupeesToPaise(it.coerceAtLeast(0)) },
             accountForInstallments = accountForInstallments,
-            aliasSet = aliasSet
+            aliasSet = aliasSet,
+            manualConcessionTargetLineId = manualTargetLineIdForPolicy
         )
 
         if (rawBaseLines.isEmpty() || rawBaseTotal <= 0) {
@@ -937,19 +931,9 @@ object FeeCollectionEngine {
                 } else line
             }
         } else {
-            val totalRemainingAfterAuto = linesAfterAuto.sumOf { it.netPayableOnLine }
-            var remainingManual = manualConcBudget.coerceIn(0, totalRemainingAfterAuto)
+            val shares = allocateProportionalRupees(manualConcBudget, linesAfterAuto.map { it.netPayableOnLine })
             linesAfterAuto.mapIndexed { idx, line ->
-                val avail = line.netPayableOnLine
-                val extra = if (totalRemainingAfterAuto <= 0 || avail <= 0) {
-                    0
-                } else if (idx == linesAfterAuto.lastIndex) {
-                    remainingManual.coerceIn(0, avail)
-                } else {
-                    floor((manualConcBudget.toDouble() * avail.toDouble() / totalRemainingAfterAuto.toDouble()) + 0.5).toInt()
-                        .coerceIn(0, minOf(remainingManual, avail))
-                }
-                remainingManual -= extra
+                val extra = shares[idx]
                 val totalC = line.concessionAllocated + extra
                 line.copy(concessionAllocated = totalC, netPayableOnLine = (line.lineGrossAmount - totalC).coerceAtLeast(0))
             }
@@ -1001,6 +985,8 @@ object FeeCollectionEngine {
             manualOnlyPct > maxConcessionPercentWithoutAdmin.toDouble() + 0.0001
 
         val validationError = when {
+            amountPaidInput != null && amountPaidInput < 0 ->
+                "Amount paid cannot be negative."
             requestedManualConc > 0 && concessionRemark.trim().isEmpty() ->
                 "Please enter a mandatory remark for the concession (for example: Sibling or Teacher's child)."
             waiveLateFine && calc.lateFineWaivedPaise > 0L && lateFineWaiveReason.trim().length < 3 ->
@@ -1072,29 +1058,98 @@ object FeeCollectionEngine {
      *    Because each phone increments its own device-scoped sequence namespace, two phones used
      *    offline never generate the same receipt number or Firestore document ID.
      */
-    fun generateNextReceiptNumber(
-        session: String,
-        deviceNodeCode: String,
-        existingReceiptsForSchoolAndSession: List<FeeReceiptRecord>,
-        lastLocalSequenceForDevice: Int = 0
-    ): Pair<String, Int> {
+    internal fun percentToBpsHalfUp(percent: Double): Long {
+        if (!percent.isFinite() || percent <= 0.0) return 0L
+        return floor(percent.coerceIn(0.0, 100.0) * 100.0 + 0.5 + 1e-9).toLong().coerceIn(0L, 10_000L)
+    }
+
+    internal fun computePercentRupeesHalfUp(baseRupees: Int, percent: Double): Int {
+        if (baseRupees <= 0) return 0
+        val bps = percentToBpsHalfUp(percent)
+        return ((baseRupees.toLong() * bps + 5_000L) / 10_000L).toInt().coerceIn(0, baseRupees)
+    }
+
+    /**
+     * Exact integer proportional allocation across [capacities] with remainder reconciliation so
+     * `sum(result) == min(totalToAllocate, sum(capacities))` and `0 <= result[i] <= capacities[i]`
+     * always hold without using floating-point arithmetic.
+     */
+    internal fun allocateProportionalRupees(totalToAllocate: Int, capacities: List<Int>): List<Int> {
+        if (capacities.isEmpty()) return emptyList()
+        val safeCaps = capacities.map { it.coerceAtLeast(0) }
+        val totalCap = safeCaps.sumOf { it.toLong() }
+        if (totalCap <= 0L || totalToAllocate <= 0) return List(safeCaps.size) { 0 }
+        val target = totalToAllocate.toLong().coerceAtMost(totalCap).toInt()
+        val alloc = IntArray(safeCaps.size) { i ->
+            ((target.toLong() * safeCaps[i].toLong() + totalCap / 2L) / totalCap)
+                .toInt()
+                .coerceIn(0, safeCaps[i])
+        }
+        var diff = target - alloc.sum()
+        while (diff > 0) {
+            var progressed = false
+            for (i in alloc.lastIndex downTo 0) {
+                if (alloc[i] < safeCaps[i]) {
+                    alloc[i]++
+                    diff--
+                    progressed = true
+                    if (diff == 0) break
+                }
+            }
+            if (!progressed) break
+        }
+        while (diff < 0) {
+            var progressed = false
+            for (i in alloc.lastIndex downTo 0) {
+                if (alloc[i] > 0) {
+                    alloc[i]--
+                    diff++
+                    progressed = true
+                    if (diff == 0) break
+                }
+            }
+            if (!progressed) break
+        }
+        return alloc.toList()
+    }
+
+    fun formatReceiptNumber(session: String, deviceNodeCode: String, sequenceNo: Int): String {
         val cleanNode = deviceNodeCode.trim().uppercase(Locale.US)
             .replace(Regex("[^A-Z0-9]"), "")
             .take(4)
             .ifEmpty { "A1" }
         val digits = session.filter { it.isDigit() }
         val sessionShort = when {
-            digits.length >= 8 -> digits.substring(2, 4) + digits.substring(6, 8) // "2026-2027" -> "2627"
+            digits.length >= 8 -> digits.substring(2, 4) + digits.substring(6, 8)
             digits.length >= 4 -> digits.takeLast(4)
             else -> "2627"
         }
-        val maxInReceiptsForNode = existingReceiptsForSchoolAndSession
+        val padded = String.format(Locale.US, "%04d", sequenceNo.coerceAtLeast(1))
+        return "RCP-$sessionShort-$cleanNode-$padded"
+    }
+
+    fun maxObservedSequenceForNode(
+        deviceNodeCode: String,
+        existingReceiptsForSchoolAndSession: List<FeeReceiptRecord>
+    ): Int {
+        val cleanNode = deviceNodeCode.trim().uppercase(Locale.US)
+            .replace(Regex("[^A-Z0-9]"), "")
+            .take(4)
+            .ifEmpty { "A1" }
+        return existingReceiptsForSchoolAndSession
             .filter { it.deviceNodeCode.equals(cleanNode, ignoreCase = true) }
             .maxOfOrNull { it.sequenceNo } ?: 0
-        val nextSeq = maxOf(maxInReceiptsForNode, lastLocalSequenceForDevice) + 1
-        val padded = String.format(Locale.US, "%04d", nextSeq)
-        val receiptNo = "RCP-$sessionShort-$cleanNode-$padded"
-        return receiptNo to nextSeq
+    }
+
+    fun generateNextReceiptNumber(
+        session: String,
+        deviceNodeCode: String,
+        existingReceiptsForSchoolAndSession: List<FeeReceiptRecord>,
+        lastLocalSequenceForDevice: Int = 0
+    ): Pair<String, Int> {
+        val maxInReceiptsForNode = maxObservedSequenceForNode(deviceNodeCode, existingReceiptsForSchoolAndSession)
+        val nextSeq = maxOf(maxInReceiptsForNode, lastLocalSequenceForDevice.coerceAtLeast(0)) + 1
+        return formatReceiptNumber(session, deviceNodeCode, nextSeq) to nextSeq
     }
 
     fun deriveDeviceNodeCode(deviceUuid: String, userUid: String): String {
@@ -1106,5 +1161,35 @@ object FeeCollectionEngine {
         val c2 = digits[((hash / letters.length) % digits.length).toInt()]
         val c3 = letters[((hash / (letters.length * digits.length)) % letters.length).toInt()]
         return "$c1$c2$c3"
+    }
+}
+
+/**
+ * Thread-safe, atomic local sequence reservation so two rapid receipt saves (fee desk or
+ * stock Collect Now) never generate duplicate receipt numbers or colliding doc IDs.
+ */
+object ReceiptSequenceAllocator {
+    private val highWaterByScope = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private val lock = Any()
+
+    fun reserveNextSequence(
+        scopeKey: String,
+        persistedLastSeq: Int,
+        existingReceiptsMaxSeq: Int,
+        persist: (Int) -> Unit = {}
+    ): Int = synchronized(lock) {
+        val memLast = highWaterByScope[scopeKey] ?: 0
+        val nextSeq = maxOf(
+            persistedLastSeq.coerceAtLeast(0),
+            existingReceiptsMaxSeq.coerceAtLeast(0),
+            memLast
+        ) + 1
+        highWaterByScope[scopeKey] = nextSeq
+        persist(nextSeq)
+        nextSeq
+    }
+
+    internal fun clearForTests(scopeKey: String? = null) = synchronized(lock) {
+        if (scopeKey == null) highWaterByScope.clear() else highWaterByScope.remove(scopeKey)
     }
 }

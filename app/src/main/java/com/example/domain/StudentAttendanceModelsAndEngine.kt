@@ -465,7 +465,10 @@ object SchoolCalendarEngine {
     }
 
     fun daysInMonth(year: Int, month1Based: Int): Int {
-        val cal = GregorianCalendar(year, (month1Based - 1).coerceIn(0, 11), 1)
+        val cal = GregorianCalendar(LeaveSubDateUtils.IST_TIME_ZONE).apply {
+            clear()
+            set(year, (month1Based - 1).coerceIn(0, 11), 1)
+        }
         return cal.getActualMaximum(Calendar.DAY_OF_MONTH)
     }
 
@@ -980,9 +983,31 @@ object StudentAttendanceEngine {
     }
 
     /**
+     * Normalizes common student date strings (`YYYY-MM-DD`, `YYYY/MM/DD`, `DD-MM-YYYY`, `DD/MM/YYYY`)
+     * into validated ISO `YYYY-MM-DD`, or `null` if blank/unparseable.
+     */
+    fun normalizeStudentDateToIso(raw: String): String? {
+        val clean = raw.trim()
+        if (clean.isEmpty()) return null
+        val candidate = when {
+            Regex("^\\d{4}[-/]\\d{2}[-/]\\d{2}$").matches(clean) -> clean.replace('/', '-')
+            Regex("^\\d{2}[-/]\\d{2}[-/]\\d{4}$").matches(clean) -> {
+                val p = clean.split('-', '/')
+                "${p[2]}-${p[1]}-${p[0]}"
+            }
+            else -> return null
+        }
+        return candidate.takeIf { LeaveSubDateUtils.isValidIsoDate(it) }
+    }
+
+    /**
      * Computes student attendance over any `[startDate..endDate]` range using the school calendar
      * for total working days and the daily attendance sheets for weighted presence:
      * Present = 1.0, Late = 1.0, Half-day = 0.5, Absent = 0.0, Leave = 0.0.
+     *
+     * Clamps the effective window to the student's enrollment period (`admissionDateRaw`..`leftDateRaw`
+     * when valid) and deduplicates multiple sheets for the same calendar date (keeping the latest edit)
+     * so attendance never exceeds 100% or penalizes days before admission / after leaving.
      */
     fun computeStudentAttendanceForRange(
         studentDocId: String,
@@ -992,16 +1017,54 @@ object StudentAttendanceEngine {
         sheets: List<StudentAttendanceSheet>,
         startDate: String,
         endDate: String,
-        termNo: Int = 1
+        termNo: Int = 1,
+        admissionDateRaw: String = "",
+        leftDateRaw: String = "",
+        isLeft: Boolean = false
     ): StudentTermAttendanceComputation {
-        val rangeStats = SchoolCalendarEngine.countWorkingDaysInRange(calendar, startDate, endDate)
-        val relevantSheets = sheets.filter { sheet ->
-            sheet.schoolId == schoolId &&
-                sheet.session.equals(session, ignoreCase = true) &&
-                LeaveSubDateUtils.isDateWithinRange(sheet.date, startDate, endDate) &&
-                SchoolCalendarEngine.isWorkingDay(calendar, sheet.date) &&
-                studentDocId in sheet.entries
+        val admIso = normalizeStudentDateToIso(admissionDateRaw)
+        val leftIso = if (isLeft) normalizeStudentDateToIso(leftDateRaw) else null
+
+        val effectiveStart = if (admIso != null && admIso > startDate) admIso else startDate
+        val effectiveEnd = if (leftIso != null && leftIso < endDate) leftIso else endDate
+        if (!LeaveSubDateUtils.isValidIsoDate(effectiveStart) ||
+            !LeaveSubDateUtils.isValidIsoDate(effectiveEnd) ||
+            effectiveStart > effectiveEnd
+        ) {
+            return StudentTermAttendanceComputation(
+                termNo = termNo,
+                rawDaysPresent = 0.0,
+                roundedDaysPresent = 0,
+                totalWorkingDays = 0,
+                markedDays = 0,
+                presentCount = 0,
+                lateCount = 0,
+                halfDayCount = 0,
+                leaveCount = 0,
+                absentCount = 0
+            )
         }
+
+        val rangeStats = SchoolCalendarEngine.countWorkingDaysInRange(calendar, effectiveStart, effectiveEnd)
+        val latestSheetByDate = linkedMapOf<String, StudentAttendanceSheet>()
+        for (sheet in sheets) {
+            if (sheet.schoolId != schoolId ||
+                !sheet.session.equals(session, ignoreCase = true) ||
+                !LeaveSubDateUtils.isDateWithinRange(sheet.date, effectiveStart, effectiveEnd) ||
+                !SchoolCalendarEngine.isWorkingDay(calendar, sheet.date) ||
+                studentDocId !in sheet.entries
+            ) {
+                continue
+            }
+            val prev = latestSheetByDate[sheet.date]
+            if (prev == null ||
+                sheet.clientEditedAtMs > prev.clientEditedAtMs ||
+                (sheet.clientEditedAtMs == prev.clientEditedAtMs && sheet.id > prev.id)
+            ) {
+                latestSheetByDate[sheet.date] = sheet
+            }
+        }
+        val relevantSheets = latestSheetByDate.values.toList()
         var p = 0
         var lt = 0
         var h = 0
@@ -1040,7 +1103,8 @@ object StudentAttendanceEngine {
         session: String,
         termNo: Int,
         calendar: SchoolCalendarConfig,
-        sheets: List<StudentAttendanceSheet>
+        sheets: List<StudentAttendanceSheet>,
+        student: StudentEntity? = null
     ): StudentTermAttendanceComputation {
         val (start, end) = SchoolCalendarEngine.termDateRange(calendar, termNo)
         return computeStudentAttendanceForRange(
@@ -1051,7 +1115,10 @@ object StudentAttendanceEngine {
             sheets = sheets,
             startDate = start,
             endDate = end,
-            termNo = termNo
+            termNo = termNo,
+            admissionDateRaw = student?.admissionDate.orEmpty(),
+            leftDateRaw = student?.leftDate.orEmpty(),
+            isLeft = student != null && StudentLifecycle.isLeft(student)
         )
     }
 
@@ -1136,7 +1203,10 @@ object StudentAttendanceEngine {
                     calendar = calendar,
                     sheets = sheets,
                     startDate = startDate,
-                    endDate = endDate
+                    endDate = endDate,
+                    admissionDateRaw = student.admissionDate,
+                    leftDateRaw = student.leftDate,
+                    isLeft = StudentLifecycle.isLeft(student)
                 )
                 StudentRangeAttendanceSummaryRow(
                     studentDocId = docId,
@@ -1170,7 +1240,7 @@ object StudentAttendanceEngine {
             .filter { (schId, _, pair) ->
                 val st = pair.second
                 st.session.equals(session, ignoreCase = true) &&
-                    !StudentLifecycle.isArchived(st) &&
+                    StudentLifecycle.isActive(st) &&
                     (schoolIdFilter.isNullOrBlank() || schId == schoolIdFilter) &&
                     (classNameFilter.isNullOrBlank() || aliasSet.classesMatch(st.className, classNameFilter)) &&
                     (sectionFilter.isNullOrBlank() || aliasSet.sectionsMatch(st.section, sectionFilter, st.className))
@@ -1185,7 +1255,10 @@ object StudentAttendanceEngine {
                     calendar = cal,
                     sheets = sheets,
                     startDate = startDate,
-                    endDate = endDate
+                    endDate = endDate,
+                    admissionDateRaw = student.admissionDate,
+                    leftDateRaw = student.leftDate,
+                    isLeft = StudentLifecycle.isLeft(student)
                 )
                 if (comp.totalWorkingDays <= 0 || comp.markedDays <= 0) return@mapNotNull null
                 if (comp.attendancePercent < safeThreshold) {

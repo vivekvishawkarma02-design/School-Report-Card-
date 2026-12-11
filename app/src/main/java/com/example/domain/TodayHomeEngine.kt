@@ -281,10 +281,12 @@ object TodayHomeEngine {
 
     fun addDaysToIso(dateIso: String, days: Int): String {
         return try {
-            val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-            fmt.isLenient = false
+            val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+                isLenient = false
+                timeZone = LeaveSubDateUtils.IST_TIME_ZONE
+            }
             val parsed = fmt.parse(dateIso) ?: return dateIso
-            val cal = Calendar.getInstance()
+            val cal = Calendar.getInstance(LeaveSubDateUtils.IST_TIME_ZONE)
             cal.time = parsed
             cal.add(Calendar.DAY_OF_MONTH, days)
             fmt.format(cal.time)

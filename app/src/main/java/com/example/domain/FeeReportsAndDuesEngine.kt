@@ -429,11 +429,16 @@ object FeeReportsAndQueueEngine {
 
     internal fun sumReceiptLateFineRupees(receipts: List<FeeReceiptRecord>): Int =
         receipts.filter { !it.isCancelled }.sumOf { rcp ->
-            val fromLines = rcp.lineItems
-                .filter { it.lineType == FeeLineItemType.LATE_FINE || it.headKey.equals(FeePolicyConfig.LATE_FINE_HEAD_KEY, ignoreCase = true) }
-                .sumOf { it.paidAllocated }
-            if (fromLines > 0) fromLines
-            else FeePolicyConfig.paiseToWholeRupees(rcp.policySnapshot?.lateFineChargedPaise ?: 0L)
+            val fineLines = rcp.lineItems.filter {
+                it.lineType == FeeLineItemType.LATE_FINE ||
+                    it.headKey.equals(FeePolicyConfig.LATE_FINE_HEAD_KEY, ignoreCase = true)
+            }
+            if (fineLines.isNotEmpty()) {
+                fineLines.sumOf { it.paidAllocated.coerceAtLeast(0) }
+            } else {
+                val snapFine = FeePolicyConfig.paiseToWholeRupees(rcp.policySnapshot?.lateFineChargedPaise ?: 0L)
+                minOf(snapFine, rcp.amountPaid.coerceAtLeast(0))
+            }
         }
 
     internal fun sumReceiptOneTimeRupees(receipts: List<FeeReceiptRecord>): Int =
@@ -446,8 +451,25 @@ object FeeReportsAndQueueEngine {
     internal fun sumReceiptRefundableCautionRupees(receipts: List<FeeReceiptRecord>): Int =
         receipts.filter { !it.isCancelled }.sumOf { rcp ->
             val snap = rcp.policySnapshot ?: return@sumOf 0
-            if (snap.refundableCautionPaise <= 0L) 0
-            else FeePolicyConfig.paiseToWholeRupees(snap.refundableCautionPaise)
+            if (snap.refundableCautionPaise <= 0L) return@sumOf 0
+            val scheduledCautionRs = FeePolicyConfig.paiseToWholeRupees(snap.refundableCautionPaise)
+            val cautionLines = rcp.lineItems.filter {
+                it.lineType == FeeLineItemType.ONE_TIME_ADMISSION &&
+                    (it.title.contains("caution", ignoreCase = true) ||
+                        it.headKey.contains("caution", ignoreCase = true) ||
+                        it.title.contains("security", ignoreCase = true) ||
+                        it.title.contains("deposit", ignoreCase = true))
+            }
+            val oneTimeLines = rcp.lineItems.filter {
+                it.lineType == FeeLineItemType.ONE_TIME_ADMISSION ||
+                    it.headKey.startsWith(OneTimeFeeHeadSpec.ONE_TIME_HEAD_PREFIX, ignoreCase = true)
+            }
+            when {
+                cautionLines.isNotEmpty() -> minOf(scheduledCautionRs, cautionLines.sumOf { it.paidAllocated.coerceAtLeast(0) })
+                oneTimeLines.isNotEmpty() && rcp.balanceDueOnReceipt > 0 ->
+                    minOf(scheduledCautionRs, oneTimeLines.sumOf { it.paidAllocated.coerceAtLeast(0) })
+                else -> minOf(scheduledCautionRs, rcp.amountPaid.coerceAtLeast(0))
+            }
         }
 
     fun receiptFeeTypes(receipt: FeeReceiptRecord): Set<FeeRegisterTypeFilter> {
@@ -480,7 +502,10 @@ object FeeReportsAndQueueEngine {
                 val firstDay = "$ym-01"
                 val year = ym.substringBefore("-").toIntOrNull() ?: 2026
                 val month = ym.substringAfter("-").toIntOrNull() ?: 4
-                val cal = java.util.GregorianCalendar(year, (month - 1).coerceIn(0, 11), 1)
+                val cal = java.util.GregorianCalendar(LeaveSubDateUtils.IST_TIME_ZONE).apply {
+                    clear()
+                    set(year, (month - 1).coerceIn(0, 11), 1)
+                }
                 val maxDay = cal.getActualMaximum(java.util.Calendar.DAY_OF_MONTH)
                 val lastDay = String.format(Locale.US, "%s-%02d", ym, maxDay)
                 firstDay to lastDay

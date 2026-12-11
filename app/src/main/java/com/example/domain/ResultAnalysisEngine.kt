@@ -813,7 +813,7 @@ object ResultAnalysisEngine {
             0.0
         } else {
             val sumPct = appeared.sumOf { it.percentage }
-            kotlin.math.round((sumPct / appeared.size.toDouble()) * 100.0) / 100.0
+            ReportCalculations.roundTo2Decimals(sumPct / appeared.size.toDouble())
         }
 
         val highest = appeared.maxWithOrNull(
@@ -939,8 +939,8 @@ object ResultAnalysisEngine {
             val failCount = appeared.count { it.second.resultStatus == ResultStatus.FAIL }
 
             val passPct = if (appeared.isEmpty()) 0.0 else ReportCalculations.calculatePercentage(passCount.toDouble(), appeared.size.toDouble())
-            val avgPct = if (appeared.isEmpty()) 0.0 else kotlin.math.round((appeared.sumOf { it.second.percentage } / appeared.size.toDouble()) * 100.0) / 100.0
-            val avgMarks = if (appeared.isEmpty()) 0.0 else kotlin.math.round((appeared.sumOf { it.second.obtained } / appeared.size.toDouble()) * 100.0) / 100.0
+            val avgPct = if (appeared.isEmpty()) 0.0 else ReportCalculations.roundTo2Decimals(appeared.sumOf { it.second.percentage } / appeared.size.toDouble())
+            val avgMarks = if (appeared.isEmpty()) 0.0 else ReportCalculations.roundTo2Decimals(appeared.sumOf { it.second.obtained } / appeared.size.toDouble())
 
             val highItem = appeared.maxByOrNull { it.second.percentage }
             val lowItem = appeared.minByOrNull { it.second.percentage }
@@ -1087,7 +1087,7 @@ object ResultAnalysisEngine {
             val passCount = appeared.count { it.resultStatus == ResultStatus.PASS }
             val failCount = appeared.count { it.resultStatus == ResultStatus.FAIL }
             val passPct = if (appeared.isEmpty()) 0.0 else ReportCalculations.calculatePercentage(passCount.toDouble(), appeared.size.toDouble())
-            val avgPct = if (appeared.isEmpty()) 0.0 else kotlin.math.round((appeared.sumOf { it.percentage } / appeared.size.toDouble()) * 100.0) / 100.0
+            val avgPct = if (appeared.isEmpty()) 0.0 else ReportCalculations.roundTo2Decimals(appeared.sumOf { it.percentage } / appeared.size.toDouble())
             val highPct = appeared.maxOfOrNull { it.percentage } ?: 0.0
             val lowPct = appeared.minOfOrNull { it.percentage } ?: 0.0
             ClassComparisonRow(

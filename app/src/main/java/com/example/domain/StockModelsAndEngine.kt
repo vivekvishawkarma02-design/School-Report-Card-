@@ -337,9 +337,11 @@ object StockEngine {
         transactions: List<StockTransactionRecord>,
         feeReceipts: List<FeeReceiptRecord>
     ): List<StockItemSummary> {
-        val scopedTx = transactions.filter {
-            it.schoolId == schoolId && (it.session.isBlank() || it.session.equals(session, ignoreCase = true))
-        }
+        val scopedTx = StockCatalogEngine.deduplicateTransactions(
+            transactions.filter {
+                it.schoolId == schoolId && (it.session.isBlank() || it.session.equals(session, ignoreCase = true))
+            }
+        )
         val scopedReceipts = feeReceipts.filter {
             it.schoolId == schoolId && (it.session.isBlank() || it.session.equals(session, ignoreCase = true))
         }
