@@ -680,7 +680,8 @@ class SalaryRepository(
                 isAutoFromSalarySlip = true,
                 note = "Auto instalment deducted from ${paidRecord.yearMonth} salary slip",
                 updatedByUid = uid,
-                nowMs = now
+                nowMs = now,
+                schoolId = paidRecord.schoolId
             )
             for (adv in updatedAdvances) {
                 val advRef = orgDoc(orgId).collection("staffSalaryAdvances").document(adv.id)
@@ -812,7 +813,8 @@ class SalaryRepository(
             isAutoFromSalarySlip = false,
             note = note.ifBlank { "Manual advance repayment" },
             updatedByUid = uid,
-            nowMs = now
+            nowMs = now,
+            schoolId = advance.schoolId
         )
         val updatedAdvance = updatedList.firstOrNull() ?: return
         val batch = db.batch()

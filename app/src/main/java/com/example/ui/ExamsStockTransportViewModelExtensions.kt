@@ -140,7 +140,10 @@ fun SchoolViewModel.addOrUpdateExamPaperEntry(
         endTime = endTime.trim(),
         maxMarks = maxMarks.coerceIn(1, 1000)
     )
-    val err = ExamScheduleEngine.validateEntry(entry, exam.session, exam.entries)
+    val schoolCal = state.schoolCalendars.firstOrNull {
+        it.schoolId == exam.schoolId && it.session.equals(exam.session, ignoreCase = true)
+    }
+    val err = ExamScheduleEngine.validateEntry(entry, exam.session, exam.entries, calendar = schoolCal)
     if (err != null) {
         onResult(false, err)
         return
@@ -1089,6 +1092,11 @@ fun SchoolViewModel.bulkAssignOrMoveTransportStudents(
         onResult(false, "Select at least one student first.")
         return
     }
+    val capacityExceeded = route.seatCapacity > 0 && TransportEngine.willExceedCapacity(
+        route = route,
+        currentStudents = state.allStudents,
+        additionalStudentIds = students.map { it.id }.toSet()
+    )
     val updatedPairs = students.mapNotNull { st ->
         val docId = state.studentDocIdFor(st.id)
         if (docId.isBlank()) return@mapNotNull null
@@ -1124,7 +1132,12 @@ fun SchoolViewModel.bulkAssignOrMoveTransportStudents(
                 trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
                 stateOverride = patchedState
             )
-            emitMessage("Updated $count students on '${route.routeName}'")
+            val capWarning = if (capacityExceeded) {
+                " (Warning: exceeds seat capacity of ${route.seatCapacity})"
+            } else {
+                ""
+            }
+            emitMessage("Updated $count students on '${route.routeName}'$capWarning")
             onResult(true, null)
         }.onFailure { e ->
             onResult(false, friendlyFirestoreErrorMessage(e, "Unable to update selected students."))

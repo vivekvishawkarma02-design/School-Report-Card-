@@ -1,0 +1,80 @@
+# Role & Permission Matrix — UI vs `firestore.rules`
+
+> Generated as part of **TASK L1-B** by inspecting:
+> - `app/src/main/java/com/example/domain/OrgAccessModels.kt`
+> - `app/src/main/java/com/example/domain/RoleTemplateModels.kt`
+> - `app/src/main/java/com/example/domain/TeacherScopeWorkloadAttendanceEngine.kt`
+> - `firestore.rules` (lines 1–2663)
+
+---
+
+## 1. Roles in Codebase
+
+| Role (`OrgRole` / Template) | Wire `role` in Firestore | Scope & Notes |
+|---|---|---|
+| **Owner** | `OWNER` | Full unrestricted access across all schools and all 23 modules + exclusive authority over Owner-only operations (billing, org delete, ownership transfer, TC/leaving/archive, salary month lock, student erasure, marksheet register, signatures, gate pass cancel, stock transfers, backup/import logs, saved roles, invite codes, granting salary access). |
+| **Office Operator** (Preset) | `OFFICE_OPERATOR` | School-scoped (`allSchools` or `schools[]`). Default preset: `EDIT` on `students`, `studentRegister`, `marks`, `coScholastic`, `reports`, `timetable`, `teachers`, `attendance`, `fees`, `certificates` (non-TC), `cashBook`, `enquiry`, `exams`, `stock`, `transport`, `sessionPromotion`, `resultAnalysis`, `classDiary`, `studentRemarks`, `gate`; `VIEW` on `settings`; `NONE` on `members`, `salary`. |
+| **Teacher** (Preset) | `TEACHER` | School-scoped + **strictly scoped by `teacherScopes/{uid}`** for Marks (assigned `(school, class, section, subject)` + open exams), Co-Scholastic/TermInfo (assigned Class Teacher sections only), Attendance (Class Teacher sections within `classTeacherAttendanceEditDaysBack` window), Diary/Homework & Remarks & PTM (assigned classes/sections). Default preset: `VIEW` on `students`, `reports`, `timetable`, `resultAnalysis`; `EDIT` on `marks`, `coScholastic`, `attendance`, `classDiary`, `studentRemarks`; `NONE` on `fees`, `cashBook`, `salary`, `settings`, `members`, `stock`, `transport`, `certificates`, `enquiry`, `exams`, `sessionPromotion`, `gate`. |
+| **Fee Clerk** (Role Template) | `OTHER` (`customRoleName = "Fee Clerk"`) | Built-in `RoleTemplate` preset: `EDIT` on `fees`, `cashBook`, `transport`; `VIEW` on `students`, `studentRegister`, `reports`, `certificates`, `enquiry`, `stock`; `NONE` on `marks`, `coScholastic`, `attendance`, `timetable`, `teachers`, `salary`, `settings`, `members`, `exams`, `sessionPromotion`, `classDiary`, `studentRemarks`, `gate`, `resultAnalysis`. |
+| **Other Staff** (`OTHER` default) | `OTHER` | Least-privilege default: `VIEW` on `students`, `reports`, `timetable`; `NONE` on all other modules until customised by Owner. |
+| **Saved / Custom Roles** | `OTHER` (with `customRoleName`) | Created/edited/deleted by **Owner only** (`savedRoles` rule `a7(O, I)`). Each module is explicitly `none` / `view` / `edit`. `salary` permission can only be granted by Owner (`m1(O, permissions)`). |
+| **Legacy `ADMIN`** | Migrated to `OTHER` (`"Admin (old)"`) | `OrgAccessEvaluator.planLegacyAdminMigrations` converts legacy `role == "ADMIN"` to `OTHER` while preserving existing `permissions` and `schools`. `firestore.rules` does **not** grant Owner privileges to `ADMIN`; `SchoolUiState.isAdmin` delegates strictly to `isOwner`. |
+
+---
+
+## 2. Module-Level Matrix (UI vs `firestore.rules`)
+
+Legend: **E** = Edit (read+write), **V** = View (read-only), **—** = Denied, **S** = Scoped (own class/subject/section only).
+
+| Module (`AppModule`) | Owner (UI / Rules) | Office Operator Preset (UI / Rules) | Teacher Preset (UI / Rules) | Fee Clerk Template (UI / Rules) | Other Default (UI / Rules) | Parity Status |
+|---|---|---|---|---|---|---|
+| `students` | E / E | E / E (no LEFT/ARCHIVED) | V / V | V / V | V / V | **MATCH** |
+| `studentRegister` | E / E | E / E (no LEFT/ARCHIVED) | — / — | V / V | — / — | **MATCH** |
+| `marks` | E / E | E / E | E(S) / E(S) | — / — | — / — | **MATCH** (Note 1) |
+| `coScholastic` | E / E | E / E | E(S) / E(S) | — / — | — / — | **MATCH** |
+| `reports` | E / E | E / E | V / V | V / V | V / V | **MATCH** |
+| `attendance` | E / E | E / E | E(S) / E(S) | — / — | — / — | **MATCH** |
+| `timetable` | E / E | E / E | V (+ own leave) / V (+ own leave) | — / — | V / V | **MATCH** |
+| `teachers` | E / E | E / E | — (+ own profile) / — (+ own profile) | — / — | — / — | **MATCH** |
+| `fees` | E / E | E / E | — / — | E / E | — / — | **MATCH** |
+| `cashBook` | E / E | E / E (approval cap) | — / — | E / E (approval cap) | — / — | **MATCH** |
+| `certificates` | E / E | E (non-TC) / E (non-TC) | — / — | V / V | — / — | **MATCH** |
+| `enquiry` | E / E | E / E | — / — | V / V | — / — | **MATCH** |
+| `exams` | E / E | E / E | — (+ own duties) / — (+ own duties) | — / — | — / — | **MATCH** |
+| `stock` | E / E | E (no transfers) / E (no transfers) | — / — | V / V | — / — | **MATCH** |
+| `transport` | E / E | E / E | — / — | E / E | — / — | **MATCH** |
+| `salary` | E / E | — / — | — (+ own slip if enabled) / — (+ own slip if enabled) | — / — | — / — | **MATCH** |
+| `sessionPromotion` | E / E | E (no undo) / E (no undo) | — / — | — / — | — / — | **MATCH** |
+| `resultAnalysis` | E / E | E / E | V(S) / V(S) | — / — | — / — | **MATCH** |
+| `classDiary` | E / E | E / E | E(S) / E(S) | — / — | — / — | **MATCH** |
+| `studentRemarks` | E / E | E / E | E(S) / E(S) | — / — | — / — | **MATCH** |
+| `gate` | E / E | E (no pass cancel) / E (no pass cancel) | — / — | — / — | — / — | **MATCH** |
+| `settings` | E / E | V / V | — / — | — / — | — / — | **MATCH** |
+| `members` | E / E | — / — | — / — | — / — | — / — | **MATCH** |
+
+---
+
+## 3. Sensitive Operations Matrix (Owner / Settings-Edit / Non-Owner)
+
+| Sensitive Action | Firestore Rule (`firestore.rules`) | UI Guard | Parity & Findings |
+|---|---|---|---|
+| **Organisation delete / Ownership transfer / Billing (`subscription/current`)** | Owner only (`W(O)` / `ownerUid == B()`) | `isOwner` only | **MATCH** |
+| **Student TC issuance (`certificateType == 'TC'`)** | Owner only (`n7` → `W(O)`) | `isOwner` / `OfficeOpsAccessEvaluator.canIssueTc` | **MATCH** |
+| **Student Leaving (`status == LEFT`, `leftDate`, etc.) & Archive (`ARCHIVED`)** | Owner only (`r9` → `(!i \|\| g) && (!j \|\| g)`) | `isOwner` | **MATCH** |
+| **Salary month lock (`salaryMonthLocks`) & Granting `salary` permission** | Owner only (`W(O)`, `m1`) | `isOwner` / `SalaryAccessEvaluator` | **MATCH** |
+| **Salary self-view toggle (`allowTeachersToViewOwnSlips`)** | Owner only (`salaryRuleConfigs:2245-2246`) | `isOwner` | **MATCH** |
+| **Stock inter-school transfers (`stockTransfers`, `TRANSFER_IN`/`OUT`)** | Owner only (`stockTransfers:2434`, `s1:1771`) | `isOwner` | **MATCH** |
+| **Gate pass cancel (`gatePasses` update)** | Owner only (`gatePasses:2342`) | `isOwner` | **MATCH** |
+| **School Signatures (`schoolSignatures`, `schoolSignaturePrintConfigs`)** | Owner only (`a7(O, I)`) | `isOwner` | **MATCH** |
+| **Marksheet Register & Counters (`marksheetRegisters`, `marksheetCounters`)** | Owner only (`W(O)`) | `isOwner` | **MATCH** |
+| **Saved Roles & Invite Codes** | Owner only (`a7(O, I)`) | `isOwner` | **MATCH** |
+| **Privacy Hub — Retention Settings (`retentionSettings`), Data Requests (`dataRequests`), Incident Log (`incidentLog`)** | Owner OR `settings: edit` (`Z(O, 'settings', S)`) | `canManagePrivacyHub` (`isOwner \|\| canEdit(SETTINGS)`). **Fixed L1B-01**: guarded `getRetentionSettings` inside `loadPrivacyHubDataForActiveSchool` so non-`settings: edit` callers cannot trigger `PERMISSION_DENIED`. | **FIXED (L1B-01)** |
+| **Student Erasure Execution (M6) — `childSummaries` delete, `studentInfo` delete, `studentDocuments` delete, `feeReceipts` anonymise** | Owner only (`g3(O, I)` / `W(O)`). `feeReceipts` **never** allows single-doc `delete` (`b0(O)` only). | `executeStudentErasurePlan` requires `OrgAccessEvaluator.isOwner`. **Fixed L1B-17**: stopped attempting `feeReceipts` delete and separated `studentFeeOverrides` deletion from `feeReceipts` name anonymisation. | **FIXED (L1B-17)** |
+| **Parent Summary publish (`childSummaries` create/update)** | Owner OR `edit` on `students`, `studentRegister`, `fees`, `attendance`, `marks`, `classDiary`, `settings` (`n5`) | `ChildSummaryPublisher` silently catches/skips on non-permitted roles; Parent Link Self-Test requires Owner or `settings: edit`. | **MATCH** |
+| **Parent Link Code create / revoke (`parentLinkCodes`)** | Owner OR `edit` on `settings`, `students`, `studentRegister` (`n0`) | `ParentBridgeAccessPolicy` checks Owner or `settings`/`students`/`studentRegister` edit. | **MATCH** |
+| **Bulk Import Logs & Backup Export Logs (`bulkImportLogs`, `backupExportLogs`)** | Owner only (`W(O)`) | `SessionPromotionAndBackupViewModelExtensions` logs only for Owner; JSON local backup is device-local Room/file only. | **MATCH** |
+
+---
+
+### Notes
+1. **Note 1 (`marks` empty-scope Teacher)**: Production UI and ViewModel use `TeacherWorkloadAccessEvaluator.canEditMarks` (`TeacherScopeWorkloadAttendanceEngine.kt:207`), which strictly denies a Teacher when `teacherScope == null && assignedClassSubjects.isEmpty()`, matching `firestore.rules:321-333` (`s4`). Legacy helper `OrgAccessEvaluator.canEditMarksFor` is unused in production UI and retained for legacy test compatibility.

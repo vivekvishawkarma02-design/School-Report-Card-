@@ -74,19 +74,17 @@ fun SchoolViewModel.refreshSchoolPlanAndActiveCount(
                 .values
                 .sum()
 
-            val serverNow = AdsPolicyEngine.serverNowMs(System.currentTimeMillis(), _serverClockOffsetMs.value)
+            val serverNow = offlinePrefs.resolveTrustedServerNowMs(System.currentTimeMillis(), _serverClockOffsetMs.value)
             val remoteCfg = _remoteAdsConfig.value
             val trialDays = SchoolPlanCatalog.effectiveTrialDays(remoteCfg)
             val orgCreatedMs = _orgState.value?.createdAt?.toDate()?.time
             val currentDoc = fetchedDoc ?: _orgPlanDoc.value
-            val trialEndsAtMs = currentDoc?.trialEndsAtMs?.takeIf { it > 0L }
-                ?: if (trialDays > 0 && orgCreatedMs != null && orgCreatedMs > 0L) {
-                    orgCreatedMs + trialDays * SchoolPlanCatalog.DAY_MS
-                } else if (trialDays > 0) {
-                    serverNow + trialDays * SchoolPlanCatalog.DAY_MS
-                } else {
-                    0L
-                }
+            val trialEndsAtMs = SchoolPlanEngine.resolveTrialEndsAtMs(
+                planDoc = currentDoc,
+                orgCreatedAtMs = orgCreatedMs,
+                trialDays = trialDays,
+                fallbackNowMs = serverNow
+            )
             val initialState = if (trialDays > 0 && trialEndsAtMs > serverNow) {
                 SchoolPlanState.TRIAL_7D
             } else {

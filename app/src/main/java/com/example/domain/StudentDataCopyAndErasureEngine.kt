@@ -730,31 +730,30 @@ object StudentErasurePlanner {
             )
         }
 
-        if (options.keepFeeLedgerAndReceipts) {
-            if (inventory.feeReceiptDocIds.isNotEmpty()) {
-                actions += ErasurePlannedAction(
-                    stepIndex = idx++,
-                    kind = ErasureOperationKind.ANONYMISE_FEE_RECEIPT_NAMES,
-                    category = RetentionCategory.FEE_RECORDS,
-                    targetCollection = "feeReceipts",
-                    targetDocIds = inventory.feeReceiptDocIds,
-                    descriptionEn = "Keep ${inventory.feeReceiptDocIds.size} fee receipt(s) & numbering intact while replacing snapshot name with '$label'.",
-                    descriptionHi = "${inventory.feeReceiptDocIds.size} शुल्क रसीदें व रसीद संख्या सुरक्षित रखते हुए नाम को '$label' से बदलें।"
-                )
-            }
-        } else {
-            val allFeeDocs = inventory.feeReceiptDocIds + inventory.feeOverrideDocIds
-            if (allFeeDocs.isNotEmpty()) {
-                actions += ErasurePlannedAction(
-                    stepIndex = idx++,
-                    kind = ErasureOperationKind.DELETE_FEE_RECEIPTS_AND_OVERRIDES,
-                    category = RetentionCategory.FEE_RECORDS,
-                    targetCollection = "feeReceipts+studentFeeOverrides",
-                    targetDocIds = allFeeDocs,
-                    descriptionEn = "Delete ${inventory.feeReceiptDocIds.size} fee receipt(s) and ${inventory.feeOverrideDocIds.size} fee override(s).",
-                    descriptionHi = "${inventory.feeReceiptDocIds.size} शुल्क रसीदें और ${inventory.feeOverrideDocIds.size} शुल्क छूट रिकॉर्ड हटाएँ।"
-                )
-            }
+        // Fee receipts are an immutable accounting ledger in Firestore rules (single-doc delete is
+        // blocked to preserve receipt numbering and audit integrity); Owner anonymises snapshot names
+        // in place instead of deleting receipts, and deletes studentFeeOverrides when ledger retention is off.
+        if (inventory.feeReceiptDocIds.isNotEmpty()) {
+            actions += ErasurePlannedAction(
+                stepIndex = idx++,
+                kind = ErasureOperationKind.ANONYMISE_FEE_RECEIPT_NAMES,
+                category = RetentionCategory.FEE_RECORDS,
+                targetCollection = "feeReceipts",
+                targetDocIds = inventory.feeReceiptDocIds,
+                descriptionEn = "Keep ${inventory.feeReceiptDocIds.size} fee receipt(s) & numbering intact while replacing snapshot name with '$label'.",
+                descriptionHi = "${inventory.feeReceiptDocIds.size} शुल्क रसीदें व रसीद संख्या सुरक्षित रखते हुए नाम को '$label' से बदलें।"
+            )
+        }
+        if (!options.keepFeeLedgerAndReceipts && inventory.feeOverrideDocIds.isNotEmpty()) {
+            actions += ErasurePlannedAction(
+                stepIndex = idx++,
+                kind = ErasureOperationKind.DELETE_FEE_RECEIPTS_AND_OVERRIDES,
+                category = RetentionCategory.FEE_RECORDS,
+                targetCollection = "studentFeeOverrides",
+                targetDocIds = inventory.feeOverrideDocIds,
+                descriptionEn = "Delete ${inventory.feeOverrideDocIds.size} student fee override(s).",
+                descriptionHi = "${inventory.feeOverrideDocIds.size} छात्र शुल्क छूट रिकॉर्ड हटाएँ।"
+            )
         }
 
         if (options.includeMarksDeletion && inventory.markDocIds.isNotEmpty()) {
@@ -778,7 +777,7 @@ object StudentErasurePlanner {
             options = options,
             actions = actions,
             totalPlannedDocOps = totalOps,
-            preservedFeeReceiptCount = if (options.keepFeeLedgerAndReceipts) inventory.feeReceiptDocIds.size else 0
+            preservedFeeReceiptCount = inventory.feeReceiptDocIds.size
         )
     }
 }
@@ -937,13 +936,13 @@ object StudentErasureExecutor {
                     countsByKind["receiptsAnonymised"] = action.targetDocIds.size
                 }
                 ErasureOperationKind.DELETE_FEE_RECEIPTS_AND_OVERRIDES -> {
-                    // Split docIds by collection via prefix or delete directly from both collections safely
+                    // Only studentFeeOverrides are deleted; feeReceipts are immutable in Firestore rules
+                    // and handled via ANONYMISE_FEE_RECEIPT_NAMES so receipt numbering stays intact.
                     action.targetDocIds.chunked(MAX_BATCH_OPS).forEach { chunk ->
-                        store.deleteOrgSubcollectionDocsBatch(plan.orgId, "feeReceipts", chunk)
                         store.deleteOrgSubcollectionDocsBatch(plan.orgId, "studentFeeOverrides", chunk)
                         executedOps += chunk.size
                     }
-                    countsByKind["feeRecordsDeleted"] = action.targetDocIds.size
+                    countsByKind["feeOverridesDeleted"] = action.targetDocIds.size
                 }
                 ErasureOperationKind.DELETE_STUDENT_MARKS -> {
                     action.targetDocIds.chunked(MAX_BATCH_OPS).forEach { chunk ->

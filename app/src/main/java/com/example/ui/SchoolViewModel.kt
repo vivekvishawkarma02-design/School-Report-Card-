@@ -701,7 +701,7 @@ class SchoolViewModel(
         _adsControlFlow,
         _testUiStateOverride
     ) { planDoc, org, liveCount, ctrl, testOverride ->
-        val serverNow = com.example.domain.AdsPolicyEngine.serverNowMs(ctrl.tickMs, ctrl.offsetMs)
+        val serverNow = offlinePrefs.resolveTrustedServerNowMs(ctrl.tickMs, ctrl.offsetMs)
         val baseSub = org?.subscription?.toDomain() ?: offlinePrefs.getCachedOrgSubscription(orgId)
         val orgCreatedMs = org?.createdAt?.toDate()?.time
         val isCachedFallback = planDoc != null && !_isOnline.value
@@ -748,7 +748,7 @@ class SchoolViewModel(
             countedAtMs = offlinePrefs.getCachedOrgPlanDocument(orgId)?.countedAtMs ?: 0L,
             isCachedFallback = offlinePrefs.getCachedOrgPlanDocument(orgId) != null,
             remoteConfig = _remoteAdsConfig.value,
-            nowMs = System.currentTimeMillis()
+            nowMs = offlinePrefs.resolveTrustedServerNowMs()
         )
     )
 
@@ -770,7 +770,7 @@ class SchoolViewModel(
         _adsSdkFlow
     ) { org, member, (online, planStatus), ctrl, sdk ->
         val unitIds = com.example.ads.AdMobRequestFactory.currentBuildUnitIds()
-        val serverNow = com.example.domain.AdsPolicyEngine.serverNowMs(ctrl.tickMs, ctrl.offsetMs)
+        val serverNow = offlinePrefs.resolveTrustedServerNowMs(ctrl.tickMs, ctrl.offsetMs)
         val firstInstallMs = offlinePrefs.getOrInitFirstInstallMs(serverNow)
         val baseSub = org?.subscription?.toDomain() ?: offlinePrefs.getCachedOrgSubscription(orgId)
         val mergedSub = com.example.domain.SchoolPlanEngine.mergePlanWithOrgSubscriptionForAds(
@@ -1282,6 +1282,8 @@ class SchoolViewModel(
     override fun onCleared() {
         moduleDemandRegistry.clear()
         resetPaginationAndHistoryCache()
+        com.example.data.cloud.SharedCollectionListeners.clearOrg(orgId)
+        com.example.data.cloud.ChildSummaryPublisher.clearSessionCaches()
         playBillingManager?.destroy()
         playBillingManager = null
         super.onCleared()

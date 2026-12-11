@@ -163,6 +163,19 @@ object BackupAndCsvManager {
                             put("section", st.section)
                             put("rollNo", st.rollNo)
                             put("isSample", st.isSample)
+                            put("secondMobile", st.secondMobile)
+                            put("admissionDate", st.admissionDate)
+                            put("previousSchool", st.previousSchool)
+                            put("siblingGroupId", st.siblingGroupId)
+                            put("usesTransport", st.usesTransport)
+                            put("transportRouteId", st.transportRouteId)
+                            put("transportRouteName", st.transportRouteName)
+                            put("transportStopName", st.transportStopName)
+                            put("transportMonthlyAmount", st.transportMonthlyAmount)
+                            put("status", st.status)
+                            put("leftDate", st.leftDate)
+                            put("leftReason", st.leftReason)
+                            put("leftTcNumber", st.leftTcNumber)
                         }
                     )
                 }
@@ -231,11 +244,31 @@ object BackupAndCsvManager {
     fun deserializeBackupJson(jsonText: String): Result<ParsedBackupResult> {
         return try {
             val root = JSONObject(jsonText)
+            val hasVersion = root.has("version")
             val version = root.optInt("version", 1)
+            if (hasVersion && version > BACKUP_FORMAT_VERSION) {
+                return Result.failure(
+                    IllegalArgumentException(
+                        "Backup file version v$version is newer than this app supports (v$BACKUP_FORMAT_VERSION). Please update the app before restoring."
+                    )
+                )
+            }
+            if (hasVersion && version < 1) {
+                return Result.failure(
+                    IllegalArgumentException(
+                        "Invalid backup file version (v$version). Expected v1–v$BACKUP_FORMAT_VERSION."
+                    )
+                )
+            }
             val schoolsArr = root.optJSONArray("schools")
             val isModern = version >= 3 && schoolsArr != null
 
             if (!isModern) {
+                if (version >= 3 && schoolsArr == null) {
+                    return Result.failure(
+                        IllegalArgumentException("Backup v$version is missing required 'schools' section.")
+                    )
+                }
                 return Result.success(ParsedBackupResult.LegacyBackup(parseLegacyBackup(root)))
             }
 
@@ -343,7 +376,20 @@ object BackupAndCsvManager {
                         className = o.optString("className", "1st").trim(),
                         section = o.optString("section", "A"),
                         rollNo = o.optInt("rollNo", i + 1),
-                        isSample = o.optBoolean("isSample", false)
+                        isSample = o.optBoolean("isSample", false),
+                        secondMobile = o.optString("secondMobile", ""),
+                        admissionDate = o.optString("admissionDate", ""),
+                        previousSchool = o.optString("previousSchool", ""),
+                        siblingGroupId = o.optString("siblingGroupId", ""),
+                        usesTransport = o.optBoolean("usesTransport", false),
+                        transportRouteId = o.optString("transportRouteId", ""),
+                        transportRouteName = o.optString("transportRouteName", ""),
+                        transportStopName = o.optString("transportStopName", ""),
+                        transportMonthlyAmount = o.optInt("transportMonthlyAmount", 0).coerceAtLeast(0),
+                        status = o.optString("status", com.example.domain.StudentLifecycle.STATUS_ACTIVE).ifBlank { com.example.domain.StudentLifecycle.STATUS_ACTIVE },
+                        leftDate = o.optString("leftDate", ""),
+                        leftReason = o.optString("leftReason", ""),
+                        leftTcNumber = o.optString("leftTcNumber", "")
                     )
                 }
             }

@@ -114,7 +114,7 @@ class OrgSessionViewModel(
         AdMobController.canRequestAds
     ) { ui, remoteCfg, offsetMs, phoneNowMs, canReqAds ->
         val unitIds = AdMobRequestFactory.currentBuildUnitIds()
-        val serverNow = AdsPolicyEngine.serverNowMs(phoneNowMs, offsetMs)
+        val serverNow = offlinePrefs.resolveTrustedServerNowMs(phoneNowMs, offsetMs)
         val firstInstallMs = offlinePrefs.getOrInitFirstInstallMs(serverNow)
         val membershipOrgIds = ui.userAccount?.memberships?.map { it.orgId }.orEmpty()
         val cachedPaid = offlinePrefs.hasAnyCachedAdFreeSubscription(membershipOrgIds)
@@ -329,11 +329,21 @@ class OrgSessionViewModel(
     }
 
     fun selectOrganisation(orgId: String) {
+        val prevOrgId = _state.value.selectedOrgId
+        if (!prevOrgId.isNullOrBlank() && prevOrgId != orgId) {
+            com.example.data.cloud.SharedCollectionListeners.clearOrg(prevOrgId)
+            com.example.data.cloud.ChildSummaryPublisher.clearSessionCaches()
+        }
         offlinePrefs.setLastSelectedOrgId(currentUserId, orgId)
         _state.update { it.copy(selectedOrgId = orgId, errorMessage = null) }
     }
 
     fun exitOrganisationToPicker(notice: String? = null) {
+        val prevOrgId = _state.value.selectedOrgId
+        if (!prevOrgId.isNullOrBlank()) {
+            com.example.data.cloud.SharedCollectionListeners.clearOrg(prevOrgId)
+        }
+        com.example.data.cloud.ChildSummaryPublisher.clearSessionCaches()
         offlinePrefs.setLastSelectedOrgId(currentUserId, null)
         _state.update { it.copy(selectedOrgId = null) }
         if (!notice.isNullOrBlank()) {

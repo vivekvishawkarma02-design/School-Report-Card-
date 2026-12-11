@@ -443,16 +443,16 @@ object SchoolPlanEngine {
         )
     }
 
-    private fun resolveTrialEndsAtMs(
+    fun resolveTrialEndsAtMs(
         planDoc: OrgPlanDocument?,
         orgCreatedAtMs: Long?,
         trialDays: Int,
-        fallbackNowMs: Long
+        @Suppress("UNUSED_PARAMETER") fallbackNowMs: Long
     ): Long {
         if (trialDays <= 0) return 0L
         val docTrialEnd = planDoc?.trialEndsAtMs ?: 0L
         if (docTrialEnd > 0L) return docTrialEnd
-        val created = orgCreatedAtMs?.takeIf { it > 0L } ?: return fallbackNowMs + trialDays * SchoolPlanCatalog.DAY_MS
+        val created = orgCreatedAtMs?.takeIf { it > 0L } ?: return 0L
         return created + trialDays * SchoolPlanCatalog.DAY_MS
     }
 

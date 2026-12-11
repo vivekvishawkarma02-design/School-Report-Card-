@@ -84,7 +84,7 @@ fun SchoolViewModel.onNaturalBreakInterstitial(
         isPaymentOrReceiptInProgress = isPaymentOrReceiptInProgress,
         isDialogOrAppLockOpen = isDialogOrAppLockOpen,
         onShownRecordServerFreq = {
-            val nowServer = com.example.domain.AdsPolicyEngine.serverNowMs(
+            val nowServer = offlinePrefs.resolveTrustedServerNowMs(
                 System.currentTimeMillis(),
                 _serverClockOffsetMs.value
             )
@@ -165,7 +165,7 @@ fun SchoolViewModel.watchRewardedAdForAdFreeTime(activity: android.app.Activity?
                         offlinePrefs.setLastKnownServerOffsetMs(refreshedOffset)
                         _serverClockOffsetMs.value = refreshedOffset
                     }
-                    val serverNow = com.example.domain.AdsPolicyEngine.serverNowMs(
+                    val serverNow = offlinePrefs.resolveTrustedServerNowMs(
                         System.currentTimeMillis(),
                         _serverClockOffsetMs.value
                     )

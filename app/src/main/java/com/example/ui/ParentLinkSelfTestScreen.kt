@@ -54,6 +54,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.StudentEntity
+import com.example.data.cloud.AppCheckDiagnosticState
+import com.example.data.cloud.AppCheckManager
+import com.example.data.cloud.AppCheckStatus
 import com.example.data.cloud.ChildSummaryChildDiagnostics
 import com.example.domain.ChildParentLinkState
 import com.example.domain.ParentBridgeAccessPolicy
@@ -151,6 +154,7 @@ fun ParentLinkSelfTestScreen(
     val isOwnerOrAdmin = remember(uiState.accessProfile) {
         ParentBridgeAccessPolicy.isOwnerOrAdmin(uiState.accessProfile)
     }
+    val appCheckState by AppCheckManager.state.collectAsStateWithLifecycle()
 
     val schoolStudents = remember(uiState.allStudents, uiState.activeSchool.id, uiState.filter.session) {
         val inSchoolSession = uiState.allStudents.filter {
@@ -557,6 +561,14 @@ fun ParentLinkSelfTestScreen(
                 ) { stepResult ->
                     SelfTestStepRowCard(
                         stepResult = stepResult,
+                        isHindi = isHindi
+                    )
+                }
+
+                // App Check readiness diagnostic card (L1-B Part B — default OFF)
+                item(key = "app_check_status_card") {
+                    AppCheckReadinessStatusCard(
+                        appCheckState = appCheckState,
                         isHindi = isHindi
                     )
                 }
@@ -1008,3 +1020,82 @@ private fun sharePrivacySafeReport(context: Context, text: String) {
         )
     }
 }
+
+@Composable
+private fun AppCheckReadinessStatusCard(
+    appCheckState: AppCheckDiagnosticState,
+    isHindi: Boolean
+) {
+    val spacing = AppTheme.spacing
+    val (badgeLabel, badgeContainer, badgeContent) = when (appCheckState.status) {
+        AppCheckStatus.ON -> Triple(
+            "ON",
+            MaterialTheme.colorScheme.primaryContainer,
+            MaterialTheme.colorScheme.onPrimaryContainer
+        )
+        AppCheckStatus.ERROR -> Triple(
+            "ERROR",
+            MaterialTheme.colorScheme.errorContainer,
+            MaterialTheme.colorScheme.onErrorContainer
+        )
+        AppCheckStatus.OFF -> Triple(
+            "OFF",
+            MaterialTheme.colorScheme.surfaceVariant,
+            MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+
+    GlassCard(
+        intensity = GlassIntensity.Subtle,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("parent_link_self_test_app_check_card")
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.xs)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = p10Label(isHindi, "Firebase App Check स्थिति", "Firebase App Check status"),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(badgeContainer)
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = badgeLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = badgeContent,
+                        modifier = Modifier.testTag("parent_link_self_test_app_check_badge")
+                    )
+                }
+            }
+            Text(
+                text = p10Label(
+                    isHindi,
+                    "Remote Config (app_check_enabled): ${appCheckState.remoteFlagEnabled} • प्रदाता: ${appCheckState.providerLabel} (${appCheckState.buildModeLabel})",
+                    "Remote Config (app_check_enabled): ${appCheckState.remoteFlagEnabled} • Provider: ${appCheckState.providerLabel} (${appCheckState.buildModeLabel})"
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = appCheckState.detailMessage,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+

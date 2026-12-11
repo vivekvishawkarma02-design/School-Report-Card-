@@ -100,6 +100,7 @@ enum class ImportRowProblemKind(
     DUPLICATE_ADM_IN_FILE("Duplicate admission no. in file", "फ़ाइल में प्रवेश संख्या दोहराई गई", "Admission No."),
     EXISTING_ADM_CONFLICT("Admission no. already exists", "प्रवेश संख्या पहले से मौजूद है", "Admission No."),
     DUPLICATE_STUDENT("Possible duplicate (Name + Father + DOB)", "समान छात्र (नाम + पिता + जन्मतिथि)", "Possible Duplicate"),
+    DUPLICATE_ROLL_NO("Duplicate roll no. in class-section", "कक्षा-सेक्शन में रोल नंबर दोहराया गया", "Roll No."),
     INVALID_UDISE_FIELD("UDISE+ / office field warning", "UDISE+ / कार्यालय विवरण सूचना", "UDISE+ Info")
 }
 
@@ -1124,8 +1125,16 @@ object BulkStudentImportEngine {
                 admOccurrencesInFile[admKey] = (admOccurrencesInFile[admKey] ?: 0) + 1
             }
         }
+        val existingByClassSecRoll = existingStudentsInSession
+            .filter { StudentLifecycle.isActive(it.second) && it.second.rollNo > 0 }
+            .associateBy { pair ->
+                val st = pair.second
+                "${st.className.trim().lowercase(Locale.US)}|${normalizeImportSection(st.section)}|${st.rollNo}"
+            }
+
         val seenAdmInFile = mutableSetOf<String>()
         val seenNameFatherDobInFile = mutableMapOf<String, Int>()
+        val seenRollInFile = mutableMapOf<String, Int>()
 
         val previewRows = extracted.map { (rowNum, rawRowCells, rawVals) ->
             val override = rowActionOverrides[rowNum] ?: ImportRowActionOverride.AUTO
@@ -1307,6 +1316,30 @@ object BulkStudentImportEngine {
                     problems += ImportRowProblem(
                         kind = ImportRowProblemKind.DUPLICATE_STUDENT,
                         message = "Possible duplicate (${topFuzzy.confidence.labelEn}): '${exStudent.name}' (${topFuzzy.reasonsEn.joinToString(", ")}) in ${exStudent.className}-${exStudent.section}.",
+                        isBlocking = false
+                    )
+                }
+            }
+
+            // Non-blocking warning for duplicate Roll No within same (className, section)
+            val rollInt = resolvedVals.rollNo.trim().toIntOrNull() ?: 0
+            if (!isSkipped && rollInt > 0 && resolvedVals.className.trim().isNotEmpty()) {
+                val rollKey = "${resolvedVals.className.trim().lowercase(Locale.US)}|${resolvedVals.section}|$rollInt"
+                val firstRollRow = seenRollInFile[rollKey]
+                if (firstRollRow != null) {
+                    problems += ImportRowProblem(
+                        kind = ImportRowProblemKind.DUPLICATE_ROLL_NO,
+                        message = "Duplicate roll no. $rollInt in ${resolvedVals.className}-${resolvedVals.section} (also on row #$firstRollRow).",
+                        isBlocking = false
+                    )
+                } else {
+                    seenRollInFile[rollKey] = rowNum
+                }
+                val existingRollHolder = existingByClassSecRoll[rollKey]
+                if (existingRollHolder != null && existingRollHolder.first != matchedExistingDocId) {
+                    problems += ImportRowProblem(
+                        kind = ImportRowProblemKind.DUPLICATE_ROLL_NO,
+                        message = "Roll no. $rollInt in ${resolvedVals.className}-${resolvedVals.section} is already assigned to ${existingRollHolder.second.name}.",
                         isBlocking = false
                     )
                 }

@@ -178,6 +178,28 @@ interface ReportCardDao {
     @Query("SELECT * FROM students WHERE schoolId = :schoolId AND session = :session AND admNo = :admNo LIMIT 1")
     suspend fun getStudentByAdmNo(schoolId: Long, session: String, admNo: String): StudentEntity?
 
+    @Query(
+        """
+        SELECT * FROM students
+        WHERE schoolId = :schoolId AND session = :session
+          AND LOWER(name) = LOWER(:name)
+          AND LOWER(fatherName) = LOWER(:fatherName)
+          AND dob = :dob
+          AND LOWER(className) = LOWER(:className)
+          AND UPPER(section) = UPPER(:section)
+        LIMIT 1
+        """
+    )
+    suspend fun findStudentByIdentity(
+        schoolId: Long,
+        session: String,
+        name: String,
+        fatherName: String,
+        dob: String,
+        className: String,
+        section: String
+    ): StudentEntity?
+
     @Query("SELECT MAX(rollNo) FROM students WHERE schoolId = :schoolId AND session = :session AND LOWER(className) = LOWER(:className) AND section = :section")
     suspend fun getMaxRollNo(schoolId: Long, session: String, className: String, section: String): Int?
 
@@ -392,7 +414,20 @@ interface ReportCardDao {
             val mappedClassId = classIdMap[incoming.classId]
                 ?: getSchoolClassByName(mappedSchoolId, incoming.className)?.id
                 ?: 0L
-            val existing = getStudentByAdmNo(mappedSchoolId, incoming.session, incoming.admNo)
+            val trimmedAdm = incoming.admNo.trim()
+            val existing = if (trimmedAdm.isNotEmpty()) {
+                getStudentByAdmNo(mappedSchoolId, incoming.session, trimmedAdm)
+            } else {
+                findStudentByIdentity(
+                    schoolId = mappedSchoolId,
+                    session = incoming.session,
+                    name = incoming.name.trim(),
+                    fatherName = incoming.fatherName.trim(),
+                    dob = incoming.dob.trim(),
+                    className = incoming.className.trim(),
+                    section = incoming.section.trim()
+                )
+            }
             if (existing != null) {
                 updateStudent(incoming.copy(id = existing.id, schoolId = mappedSchoolId, classId = mappedClassId))
                 studentIdMap[incoming.id] = existing.id

@@ -1,6 +1,8 @@
 package com.example.data.cloud
 
 import android.content.Context
+import android.os.SystemClock
+import com.example.domain.AdsPolicyEngine
 import com.example.domain.AuthMethod
 import com.example.domain.IdCardAccentPreset
 import com.example.domain.IdCardDuplexFlipEdge
@@ -224,8 +226,52 @@ class OfflinePrefsStore(context: Context) {
 
     fun getLastKnownServerOffsetMs(): Long = prefs.getLong(KEY_SERVER_TIME_OFFSET_MS, 0L)
 
-    fun setLastKnownServerOffsetMs(offsetMs: Long) {
-        prefs.edit().putLong(KEY_SERVER_TIME_OFFSET_MS, offsetMs).apply()
+    fun setLastKnownServerOffsetMs(
+        offsetMs: Long,
+        wallNowMs: Long = System.currentTimeMillis(),
+        elapsedRealtimeMs: Long = SystemClock.elapsedRealtime()
+    ) {
+        val syncedServerNow = AdsPolicyEngine.serverNowMs(wallNowMs, offsetMs)
+        val prevHighWater = prefs.getLong(KEY_LAST_KNOWN_SERVER_NOW_MS, 0L)
+        val nextHighWater = maxOf(prevHighWater, syncedServerNow)
+        prefs.edit()
+            .putLong(KEY_SERVER_TIME_OFFSET_MS, offsetMs)
+            .putLong(KEY_LAST_KNOWN_SERVER_NOW_MS, nextHighWater)
+            .putLong(KEY_ELAPSED_ANCHOR_SERVER_NOW_MS, syncedServerNow)
+            .putLong(KEY_ELAPSED_ANCHOR_REALTIME_MS, elapsedRealtimeMs.coerceAtLeast(0L))
+            .apply()
+    }
+
+    /**
+     * Resolves current server time using wall clock + server offset + monotonic elapsedRealtime
+     * anchor + persisted high-water mark, advancing the high-water mark whenever time progresses.
+     */
+    fun resolveTrustedServerNowMs(
+        wallNowMs: Long = System.currentTimeMillis(),
+        serverOffsetMs: Long = getLastKnownServerOffsetMs(),
+        elapsedRealtimeMs: Long = SystemClock.elapsedRealtime()
+    ): Long {
+        val lastKnown = prefs.getLong(KEY_LAST_KNOWN_SERVER_NOW_MS, 0L)
+        val anchorServer = prefs.getLong(KEY_ELAPSED_ANCHOR_SERVER_NOW_MS, 0L)
+        val anchorElapsed = prefs.getLong(KEY_ELAPSED_ANCHOR_REALTIME_MS, 0L)
+        val trusted = AdsPolicyEngine.trustedServerNowMs(
+            wallNowMs = wallNowMs,
+            serverOffsetMs = serverOffsetMs,
+            lastKnownServerNowMs = lastKnown,
+            elapsedAnchorServerNowMs = anchorServer,
+            elapsedAnchorMs = anchorElapsed,
+            currentElapsedMs = elapsedRealtimeMs
+        )
+        if (trusted > lastKnown) {
+            val editor = prefs.edit().putLong(KEY_LAST_KNOWN_SERVER_NOW_MS, trusted)
+            if (anchorServer <= 0L || elapsedRealtimeMs < anchorElapsed) {
+                // Establish fresh monotonic anchor after reboot or first launch
+                editor.putLong(KEY_ELAPSED_ANCHOR_SERVER_NOW_MS, trusted)
+                editor.putLong(KEY_ELAPSED_ANCHOR_REALTIME_MS, elapsedRealtimeMs.coerceAtLeast(0L))
+            }
+            editor.apply()
+        }
+        return trusted
     }
 
     fun loadCachedRewardedAdFreeState(uid: String, orgId: String): com.example.domain.RewardedAdFreeState {
@@ -604,12 +650,16 @@ class OfflinePrefsStore(context: Context) {
 
     fun clearAll() {
         val preservedInstallMs = prefs.getLong(KEY_FIRST_INSTALL_MS, 0L)
+        val preservedHighWaterMs = prefs.getLong(KEY_LAST_KNOWN_SERVER_NOW_MS, 0L)
         val hasCrashChoice = prefs.contains(KEY_CRASH_REPORTING_ENABLED)
         val preservedCrashChoice = if (hasCrashChoice) prefs.getBoolean(KEY_CRASH_REPORTING_ENABLED, false) else null
         prefs.edit().clear().apply()
         val editor = prefs.edit()
         if (preservedInstallMs > 0L) {
             editor.putLong(KEY_FIRST_INSTALL_MS, preservedInstallMs)
+        }
+        if (preservedHighWaterMs > 0L) {
+            editor.putLong(KEY_LAST_KNOWN_SERVER_NOW_MS, preservedHighWaterMs)
         }
         if (preservedCrashChoice != null) {
             editor.putBoolean(KEY_CRASH_REPORTING_ENABLED, preservedCrashChoice)
@@ -863,6 +913,9 @@ class OfflinePrefsStore(context: Context) {
         private const val KEY_HINDI_LABELS_ENABLED = "p13_hindi_labels_enabled"
         private const val KEY_FIRST_INSTALL_MS = "p16a_first_install_ms"
         private const val KEY_SERVER_TIME_OFFSET_MS = "p16a_server_time_offset_ms"
+        private const val KEY_LAST_KNOWN_SERVER_NOW_MS = "l1b_last_known_server_now_ms"
+        private const val KEY_ELAPSED_ANCHOR_SERVER_NOW_MS = "l1b_elapsed_anchor_server_now_ms"
+        private const val KEY_ELAPSED_ANCHOR_REALTIME_MS = "l1b_elapsed_anchor_realtime_ms"
         private const val KEY_INTERSTITIAL_LAST_SHOWN_MS = "p16a_interstitial_last_shown_ms"
         private const val KEY_INTERSTITIAL_DAILY_DATE = "p16a_interstitial_daily_date"
         private const val KEY_INTERSTITIAL_DAILY_COUNT = "p16a_interstitial_daily_count"

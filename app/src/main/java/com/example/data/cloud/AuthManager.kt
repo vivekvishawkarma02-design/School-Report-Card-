@@ -567,6 +567,8 @@ object GoogleAuthHelper {
                     Log.w(TAG, "Failed to clear credential state: ${e.message}")
                 }
                 Firebase.auth.signOut()
+                SharedCollectionListeners.clearAll()
+                ChildSummaryPublisher.clearSessionCaches()
                 OfflinePrefsStore(context.applicationContext).clearAll()
                 FirestoreProvider.clearLocalAccountCache(dbId)
                 onSignOutComplete()

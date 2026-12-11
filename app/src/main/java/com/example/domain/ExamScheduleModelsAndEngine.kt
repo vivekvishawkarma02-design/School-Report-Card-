@@ -419,7 +419,8 @@ object ExamScheduleEngine {
         candidate: ExamScheduleEntry,
         session: String,
         existingEntries: List<ExamScheduleEntry>,
-        aliasSet: NameAliasSet = NameAliasSet.EMPTY
+        aliasSet: NameAliasSet = NameAliasSet.EMPTY,
+        calendar: SchoolCalendarConfig? = null
     ): String? {
         if (candidate.className.trim().isEmpty()) return "Please choose a class."
         if (candidate.subjectName.trim().isEmpty()) return "Please choose a subject."
@@ -427,6 +428,12 @@ object ExamScheduleEngine {
         if (!isDateWithinSession(candidate.dateIso, session)) {
             val (minD, maxD) = sessionDateBounds(session)
             return "Exam date ${candidate.dateIso} must fall within session $session ($minD to $maxD)."
+        }
+        if (calendar != null) {
+            val dayStatus = SchoolCalendarEngine.dayStatus(calendar, candidate.dateIso)
+            if (dayStatus is DayCalendarStatus.NonWorking) {
+                return "Exam date ${candidate.dateIso} falls on a non-working day (${dayStatus.reasonTitle}). Please pick a working day."
+            }
         }
         val startMin = parseTimeMinutes(candidate.startTime) ?: return "Invalid start time (use HH:mm, e.g. 09:00)."
         val endMin = parseTimeMinutes(candidate.endTime) ?: return "Invalid end time (use HH:mm, e.g. 12:00)."
@@ -454,11 +461,12 @@ object ExamScheduleEngine {
     fun validateAllEntries(
         entries: List<ExamScheduleEntry>,
         session: String,
-        aliasSet: NameAliasSet = NameAliasSet.EMPTY
+        aliasSet: NameAliasSet = NameAliasSet.EMPTY,
+        calendar: SchoolCalendarConfig? = null
     ): List<String> {
         val errors = mutableListOf<String>()
         entries.forEachIndexed { idx, entry ->
-            val err = validateEntry(entry, session, entries.take(idx), aliasSet)
+            val err = validateEntry(entry, session, entries.take(idx), aliasSet, calendar)
             if (err != null) errors += err
         }
         return errors
@@ -621,23 +629,37 @@ object ExamScheduleEngine {
         val totalDutyCount = mutableMapOf<String, Int>()
         val dayDutyCount = mutableMapOf<Pair<String, String>, Int>()
 
-        // Preserve manually pinned duties if valid
+        // Preserve manually pinned duties first (if not on approved leave and not self-overlapping)
+        // so later overlapping auto-assigned slots never double-book a manually pinned teacher.
         val manualByKey = existingManualDuties
             .filter { it.examId == exam.id && it.assignedManually }
             .associateBy { "${it.dateIso}|${it.startTime}|${it.endTime}|${it.roomId}" }
+
+        val validPinnedKeys = mutableSetOf<String>()
+        for (slot in slots) {
+            for (room in activeRooms) {
+                val key = "${slot.dateIso}|${slot.startTime}|${slot.endTime}|${room.id}"
+                val pinned = manualByKey[key] ?: continue
+                val alreadyBusy = result.any { d ->
+                    d.teacherId == pinned.teacherId &&
+                        d.dateIso == slot.dateIso &&
+                        timesOverlap(d.startTime, d.endTime, slot.startTime, slot.endTime)
+                }
+                if (!isTeacherOnApprovedLeave(pinned.teacherId, slot.dateIso, leaves) && !alreadyBusy) {
+                    result += pinned
+                    validPinnedKeys += key
+                    totalDutyCount[pinned.teacherId] = (totalDutyCount[pinned.teacherId] ?: 0) + 1
+                    dayDutyCount[pinned.teacherId to slot.dateIso] =
+                        (dayDutyCount[pinned.teacherId to slot.dateIso] ?: 0) + 1
+                }
+            }
+        }
 
         for (slot in slots) {
             val dow = LeaveSubDateUtils.dayOfWeekForDate(slot.dateIso)
             for (room in activeRooms) {
                 val key = "${slot.dateIso}|${slot.startTime}|${slot.endTime}|${room.id}"
-                val pinned = manualByKey[key]
-                if (pinned != null && !isTeacherOnApprovedLeave(pinned.teacherId, slot.dateIso, leaves)) {
-                    result += pinned
-                    totalDutyCount[pinned.teacherId] = (totalDutyCount[pinned.teacherId] ?: 0) + 1
-                    dayDutyCount[pinned.teacherId to slot.dateIso] =
-                        (dayDutyCount[pinned.teacherId to slot.dateIso] ?: 0) + 1
-                    continue
-                }
+                if (key in validPinnedKeys) continue
 
                 val candidate = eligibleTeachers
                     .filter { t ->

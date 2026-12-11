@@ -817,71 +817,116 @@ object StaffSalaryEngine {
         existingRecord: SalaryMonthlyRecord? = null,
         updatedByUid: String = "",
         updatedByName: String = "",
-        nowMs: Long = System.currentTimeMillis()
+        nowMs: Long = System.currentTimeMillis(),
+        leavingDateIso: String = ""
     ): SalaryComputationResult {
-        val basic = profile.basicMonthlySalaryRs.coerceAtLeast(0)
-        val allowances = profile.allowances
-        val totalAllowances = allowances.sumOf { it.amountRs.coerceAtLeast(0) }
-        val gross = basic + totalAllowances
+        // Pure integer paise math (1 ₹ = 100L paise) + single half-up rounding rule:
+        // roundHalfUpDiv(n, d) = (n + d / 2L) / d ; paiseToRupeesHalfUp(p) = (p + 50L) / 100L.
+        val (activeCalDays, totalCalDays) = computeActiveCalendarDaysInMonth(
+            yearMonth = yearMonth,
+            joiningDateIso = profile.joiningDateIso,
+            leavingDateIso = leavingDateIso
+        )
+        val isProrated = activeCalDays in 0 until totalCalDays
+
+        val fullBasicPaise = profile.basicMonthlySalaryRs.coerceAtLeast(0).toLong() * PAISE_PER_RUPEE
+        val proratedBasicPaise = if (isProrated) {
+            roundHalfUpDiv(fullBasicPaise * activeCalDays.toLong(), totalCalDays.toLong())
+        } else {
+            fullBasicPaise
+        }
+        val basic = paiseToRupeesHalfUp(proratedBasicPaise)
+
+        val proratedAllowances = if (isProrated) {
+            profile.allowances.map { item ->
+                val itemPaise = item.amountRs.coerceAtLeast(0).toLong() * PAISE_PER_RUPEE
+                val proratedItemPaise = roundHalfUpDiv(itemPaise * activeCalDays.toLong(), totalCalDays.toLong())
+                item.copy(amountRs = paiseToRupeesHalfUp(proratedItemPaise))
+            }
+        } else {
+            profile.allowances
+        }
+        val totalAllowancesPaise = proratedAllowances.sumOf { it.amountRs.coerceAtLeast(0).toLong() * PAISE_PER_RUPEE }
+        val totalAllowances = paiseToRupeesHalfUp(totalAllowancesPaise)
+        val grossPaise = proratedBasicPaise + totalAllowancesPaise
+        val gross = paiseToRupeesHalfUp(grossPaise)
 
         val fixedDeductions = profile.fixedDeductions
-        val totalFixedDeductions = fixedDeductions.sumOf { it.amountRs.coerceAtLeast(0) }
+        val totalFixedDeductionsPaise = fixedDeductions.sumOf { it.amountRs.coerceAtLeast(0).toLong() * PAISE_PER_RUPEE }
+        val totalFixedDeductions = paiseToRupeesHalfUp(totalFixedDeductionsPaise)
 
         val workingDays = attendanceCounts.workingDaysInMonth.coerceIn(1, 31)
-        val perDayRateRs = if (ruleConfig.fixedPerAbsentDayDeductionRs > 0) {
+        val perDayDenominatorDays = when (ruleConfig.perDayBasis) {
+            SalaryPerDayBasis.FIXED_30_DAYS -> 30L
+            SalaryPerDayBasis.WORKING_DAYS_IN_MONTH -> workingDays.toLong()
+        }
+        val fixedPerDayPaise = ruleConfig.fixedPerAbsentDayDeductionRs.coerceAtLeast(0).toLong() * PAISE_PER_RUPEE
+        val perDayRateRs = if (fixedPerDayPaise > 0L) {
             ruleConfig.fixedPerAbsentDayDeductionRs
         } else {
-            when (ruleConfig.perDayBasis) {
-                SalaryPerDayBasis.FIXED_30_DAYS -> (basic / 30.0).roundToInt()
-                SalaryPerDayBasis.WORKING_DAYS_IN_MONTH -> (basic / workingDays.toDouble()).roundToInt()
-            }
+            paiseToRupeesHalfUp(roundHalfUpDiv(fullBasicPaise, perDayDenominatorDays))
         }
 
-        // Leave & half-day calculation with free leaves per month:
-        val halfDayUnits = attendanceCounts.halfDays * ruleConfig.halfDayAbsenceWeight.coerceIn(0.0, 1.0)
-        val leavePoolToCover = if (ruleConfig.halfDayConsumesFreeLeave) {
-            attendanceCounts.onLeaveDays.toDouble() + halfDayUnits
+        // Day units in integer basis points (1.0 day = 10_000L bps, 0.5 day = 5_000L bps)
+        val halfDayWeightBps = kotlin.math.round(ruleConfig.halfDayAbsenceWeight.coerceIn(0.0, 1.0) * DAY_BPS.toDouble())
+            .toLong()
+            .coerceIn(0L, DAY_BPS)
+        val halfDayBps = attendanceCounts.halfDays.coerceAtLeast(0).toLong() * halfDayWeightBps
+        val onLeaveBps = attendanceCounts.onLeaveDays.coerceAtLeast(0).toLong() * DAY_BPS
+        val leavePoolBps = if (ruleConfig.halfDayConsumesFreeLeave) {
+            onLeaveBps + halfDayBps
         } else {
-            attendanceCounts.onLeaveDays.toDouble()
+            onLeaveBps
         }
-        val freeLeavesCap = ruleConfig.freeLeavesPerMonth.coerceAtLeast(0).toDouble()
-        val freeLeavesApplied = min(freeLeavesCap, leavePoolToCover)
-        val unpaidLeaveUnits = (leavePoolToCover - freeLeavesApplied).coerceAtLeast(0.0)
-        val separateHalfDayUnpaid = if (ruleConfig.halfDayConsumesFreeLeave) 0.0 else halfDayUnits
+        val freeLeavesCapBps = ruleConfig.freeLeavesPerMonth.coerceAtLeast(0).toLong() * DAY_BPS
+        val freeLeavesAppliedBps = min(freeLeavesCapBps, leavePoolBps)
+        val unpaidLeaveBps = (leavePoolBps - freeLeavesAppliedBps).coerceAtLeast(0L)
+        val separateHalfDayUnpaidBps = if (ruleConfig.halfDayConsumesFreeLeave) 0L else halfDayBps
 
-        // Late penalty calculation (e.g. every 3 late days = 0.5 unpaid day)
-        val latePenaltyDays = if (ruleConfig.lateDaysPerHalfDayPenalty > 0) {
-            (attendanceCounts.lateDays / ruleConfig.lateDaysPerHalfDayPenalty) * 0.5
+        // Late penalty in bps (e.g., every 3 late days = 5_000L bps = 0.5 day)
+        val latePenaltyBps = if (ruleConfig.lateDaysPerHalfDayPenalty > 0) {
+            (attendanceCounts.lateDays.coerceAtLeast(0) / ruleConfig.lateDaysPerHalfDayPenalty).toLong() * (DAY_BPS / 2L)
         } else {
-            0.0
+            0L
         }
 
-        val unpaidAbsenceDays = attendanceCounts.absentDays.toDouble() +
-            unpaidLeaveUnits +
-            separateHalfDayUnpaid +
-            latePenaltyDays
+        val absentBps = attendanceCounts.absentDays.coerceAtLeast(0).toLong() * DAY_BPS
+        val unpaidAbsenceBps = absentBps + unpaidLeaveBps + separateHalfDayUnpaidBps + latePenaltyBps
+        val freeLeavesApplied = freeLeavesAppliedBps.toDouble() / DAY_BPS.toDouble()
+        val unpaidAbsenceDays = unpaidAbsenceBps.toDouble() / DAY_BPS.toDouble()
 
-        val attendanceDeductionRs = (unpaidAbsenceDays * perDayRateRs)
-            .roundToInt()
-            .coerceIn(0, gross)
+        val rawAttendanceDeductionPaise = if (fixedPerDayPaise > 0L) {
+            roundHalfUpDiv(fixedPerDayPaise * unpaidAbsenceBps, DAY_BPS)
+        } else {
+            // Multiply before dividing so per-day rate rounding never drifts across multiple absent days
+            roundHalfUpDiv(fullBasicPaise * unpaidAbsenceBps, perDayDenominatorDays * DAY_BPS)
+        }.coerceIn(0L, grossPaise)
+        val attendanceDeductionRs = paiseToRupeesHalfUp(rawAttendanceDeductionPaise).coerceIn(0, gross)
 
         val staffAdvances = activeAdvances.filter {
             it.staffId == profile.staffId &&
+                (schoolId.isBlank() || it.schoolId.isBlank() || it.schoolId == schoolId) &&
                 it.status == SalaryAdvanceStatus.ACTIVE &&
                 it.remainingBalanceRs > 0
         }.sortedBy { it.advanceDateIso }
 
         val totalRemainingAdvanceBalance = staffAdvances.sumOf { it.remainingBalanceRs }
         val suggestedAdvanceInstalment = staffAdvances.sumOf { it.suggestedCurrentMonthDeductionRs }
-        val advanceDeductionRs = (overrideAdvanceDeductionRs ?: suggestedAdvanceInstalment)
-            .coerceIn(0, totalRemainingAdvanceBalance)
+        val manualAdjustmentPaise = manualAdjustmentRs.toLong() * PAISE_PER_RUPEE
+        val availableBeforeAdvancePaise = (grossPaise - rawAttendanceDeductionPaise - totalFixedDeductionsPaise + manualAdjustmentPaise)
+            .coerceAtLeast(0L)
+        val availableBeforeAdvanceRs = paiseToRupeesHalfUp(availableBeforeAdvancePaise)
 
-        val netBeforeFloor = gross -
-            attendanceDeductionRs -
-            totalFixedDeductions -
-            advanceDeductionRs +
-            manualAdjustmentRs
-        val netPayableRs = netBeforeFloor.coerceAtLeast(0)
+        val advanceDeductionRs = (overrideAdvanceDeductionRs ?: suggestedAdvanceInstalment)
+            .coerceIn(0, min(totalRemainingAdvanceBalance, availableBeforeAdvanceRs))
+        val advanceDeductionPaise = advanceDeductionRs.toLong() * PAISE_PER_RUPEE
+
+        val netBeforeFloorPaise = grossPaise -
+            rawAttendanceDeductionPaise -
+            totalFixedDeductionsPaise -
+            advanceDeductionPaise +
+            manualAdjustmentPaise
+        val netPayableRs = paiseToRupeesHalfUp(netBeforeFloorPaise.coerceAtLeast(0L))
 
         val docId = existingRecord?.id?.takeIf { it.isNotBlank() }
             ?: SalaryMonthlyRecord.docIdFor(schoolId, yearMonth, profile.staffId)
@@ -905,7 +950,7 @@ object StaffSalaryEngine {
             unpaidAbsenceDays = unpaidAbsenceDays,
             perDayRateRs = perDayRateRs,
             basicSalaryRs = basic,
-            allowances = allowances,
+            allowances = proratedAllowances,
             totalAllowancesRs = totalAllowances,
             grossEarningsRs = gross,
             attendanceDeductionRs = attendanceDeductionRs,
@@ -929,6 +974,7 @@ object StaffSalaryEngine {
 
         val summary = buildString {
             append("Gross ₹$gross (Basic ₹$basic + Allowances ₹$totalAllowances)")
+            if (isProrated) append(" [Prorated $activeCalDays/$totalCalDays days]")
             append(" | Unpaid days: $unpaidAbsenceDays (Free leave used: $freeLeavesApplied) -> Attendance Ded. ₹$attendanceDeductionRs")
             if (totalFixedDeductions > 0) append(" | Fixed Ded. ₹$totalFixedDeductions")
             if (advanceDeductionRs > 0) append(" | Advance Ded. ₹$advanceDeductionRs")
@@ -937,6 +983,57 @@ object StaffSalaryEngine {
         }
 
         return SalaryComputationResult(record = record, breakdownSummary = summary)
+    }
+
+    private const val PAISE_PER_RUPEE = 100L
+    private const val DAY_BPS = 10_000L
+
+    /** Half-up integer division for non-negative values: (numerator + denominator / 2) / denominator. */
+    internal fun roundHalfUpDiv(numerator: Long, denominator: Long): Long {
+        if (denominator <= 0L || numerator <= 0L) return 0L
+        return (numerator + denominator / 2L) / denominator
+    }
+
+    /** Half-up conversion from integer paise to whole rupees. */
+    internal fun paiseToRupeesHalfUp(paise: Long): Int {
+        if (paise <= 0L) return 0
+        return ((paise + 50L) / PAISE_PER_RUPEE).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    }
+
+    /**
+     * Computes `(activeCalendarDays, totalCalendarDays)` for [yearMonth] considering optional
+     * [joiningDateIso] and [leavingDateIso]. Returns `(totalDays, totalDays)` when dates are blank
+     * or cover the full month.
+     */
+    internal fun computeActiveCalendarDaysInMonth(
+        yearMonth: String,
+        joiningDateIso: String,
+        leavingDateIso: String = ""
+    ): Pair<Int, Int> {
+        val parts = yearMonth.trim().split("-")
+        val year = parts.getOrNull(0)?.toIntOrNull() ?: return 30 to 30
+        val month = parts.getOrNull(1)?.toIntOrNull()?.coerceIn(1, 12) ?: return 30 to 30
+        val totalDays = java.time.YearMonth.of(year, month).lengthOfMonth()
+        val monthStart = java.time.LocalDate.of(year, month, 1)
+        val monthEnd = java.time.LocalDate.of(year, month, totalDays)
+
+        val joinDate = parseIsoDateOrNull(joiningDateIso)
+        val leaveDate = parseIsoDateOrNull(leavingDateIso)
+
+        val effectiveStart = if (joinDate != null && joinDate.isAfter(monthStart)) joinDate else monthStart
+        val effectiveEnd = if (leaveDate != null && leaveDate.isBefore(monthEnd)) leaveDate else monthEnd
+
+        if (effectiveStart.isAfter(monthEnd) || effectiveEnd.isBefore(monthStart) || effectiveStart.isAfter(effectiveEnd)) {
+            return 0 to totalDays
+        }
+        val activeDays = (effectiveEnd.dayOfMonth - effectiveStart.dayOfMonth + 1).coerceIn(0, totalDays)
+        return activeDays to totalDays
+    }
+
+    private fun parseIsoDateOrNull(raw: String): java.time.LocalDate? {
+        val clean = raw.trim()
+        if (clean.length < 10) return null
+        return runCatching { java.time.LocalDate.parse(clean.substring(0, 10)) }.getOrNull()
     }
 
     /**
@@ -974,14 +1071,20 @@ object StaffSalaryEngine {
         isAutoFromSalarySlip: Boolean,
         note: String,
         updatedByUid: String,
-        nowMs: Long = System.currentTimeMillis()
+        nowMs: Long = System.currentTimeMillis(),
+        schoolId: String = ""
     ): List<StaffSalaryAdvanceRecord> {
         if (repaymentAmountRs <= 0) return emptyList()
         var remainingToApply = repaymentAmountRs
         val updated = mutableListOf<StaffSalaryAdvanceRecord>()
 
         val activeForStaff = advances
-            .filter { it.staffId == staffId && it.status == SalaryAdvanceStatus.ACTIVE && it.remainingBalanceRs > 0 }
+            .filter {
+                it.staffId == staffId &&
+                    (schoolId.isBlank() || it.schoolId.isBlank() || it.schoolId == schoolId) &&
+                    it.status == SalaryAdvanceStatus.ACTIVE &&
+                    it.remainingBalanceRs > 0
+            }
             .sortedBy { it.advanceDateIso }
 
         for (adv in activeForStaff) {

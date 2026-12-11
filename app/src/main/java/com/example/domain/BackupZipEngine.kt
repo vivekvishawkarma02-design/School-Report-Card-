@@ -137,7 +137,9 @@ object BackupReminderEngine {
                 subtextHi = "Firebase आपकी क्लाउड कॉपी सुरक्षित रखता है। अपने रिकॉर्ड के लिए महीने में एक बार ZIP बैकअप लें।"
             )
         }
-        val fmt = SimpleDateFormat("dd MMM yyyy", Locale.US)
+        val fmt = SimpleDateFormat("dd MMM yyyy", Locale.US).apply {
+            timeZone = java.util.TimeZone.getTimeZone("Asia/Kolkata")
+        }
         val dateText = fmt.format(Date(lastBackupEpochMs))
         val diffDays = ((nowMs - lastBackupEpochMs).coerceAtLeast(0L) / DAY_MS).toInt()
         val overdue = diffDays >= REMINDER_THRESHOLD_DAYS
@@ -170,7 +172,9 @@ object BackupExportZipEngine {
             return Result.failure(SecurityException("Only the Owner can export a backup."))
         }
         val includeSalary = SessionBackupAccessEvaluator.canIncludeSalaryInBackup(actorMember)
-        val dateStamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date(exportedAtMs))
+        val dateStamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).apply {
+            timeZone = java.util.TimeZone.getTimeZone("Asia/Kolkata")
+        }.format(Date(exportedAtMs))
         val scopeSlug = if (dataset.scope == BackupExportScope.ORGANISATION) {
             StableDocId.sanitizeSegment(dataset.orgName.ifBlank { "Org" })
         } else {
@@ -239,7 +243,9 @@ object BackupExportZipEngine {
         includedFileNames: List<String>,
         includedSalaryCsv: Boolean
     ): String = buildString {
-        val dateText = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.US).format(Date(exportedAtMs))
+        val dateText = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.US).apply {
+            timeZone = java.util.TimeZone.getTimeZone("Asia/Kolkata")
+        }.format(Date(exportedAtMs))
         appendLine("SCHOOL DATA BACKUP (MANUAL EXPORT)")
         appendLine("==================================")
         appendLine("Organisation : ${dataset.orgName.ifBlank { "School Organisation" }}")

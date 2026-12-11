@@ -283,6 +283,10 @@ class ChildSummaryPublisher(
     private val _childDiagnostics = MutableStateFlow<Map<String, ChildSummaryChildDiagnostics>>(emptyMap())
     val childDiagnostics: StateFlow<Map<String, ChildSummaryChildDiagnostics>> = _childDiagnostics.asStateFlow()
 
+    init {
+        registerInstance(this)
+    }
+
     private data class PendingSummaryEntry(
         val orgId: String,
         val summary: BuiltChildSummary,
@@ -772,5 +776,28 @@ class ChildSummaryPublisher(
         const val DEFAULT_RETRY_DELAY_MS = 15_000L
         const val MAX_RETRY_QUEUE_SIZE = 500
         const val MAX_RECENT_TRIGGERS_PER_CHILD = 10
+
+        private val activeInstances = java.util.Collections.synchronizedList(
+            mutableListOf<java.lang.ref.WeakReference<ChildSummaryPublisher>>()
+        )
+
+        private fun registerInstance(instance: ChildSummaryPublisher) {
+            synchronized(activeInstances) {
+                activeInstances.removeAll { it.get() == null }
+                activeInstances.add(java.lang.ref.WeakReference(instance))
+            }
+        }
+
+        /**
+         * Clears in-memory hash/existence/diagnostics caches across all live [ChildSummaryPublisher]
+         * instances (called on org switch, sign-out, and SchoolViewModel.onCleared).
+         */
+        fun clearSessionCaches() {
+            val live = synchronized(activeInstances) {
+                activeInstances.removeAll { it.get() == null }
+                activeInstances.mapNotNull { it.get() }
+            }
+            live.forEach { it.clearSessionCaches() }
+        }
     }
 }

@@ -357,7 +357,8 @@ object UdiseExportEngine {
     fun buildSuggestedFileName(
         schoolName: String,
         session: String,
-        selectedClass: String?
+        selectedClass: String?,
+        nowMs: Long = System.currentTimeMillis()
     ): String {
         val slugSchool = schoolName
             .lowercase(Locale.US)
@@ -373,7 +374,10 @@ object UdiseExportEngine {
         val slugClass = selectedClass?.trim()?.takeIf { it.isNotBlank() }?.let {
             "_" + it.lowercase(Locale.US).replace(Regex("[^a-z0-9]+"), "_")
         }.orEmpty()
-        val stamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
+        val fmt = SimpleDateFormat("yyyyMMdd", Locale.US).apply {
+            timeZone = java.util.TimeZone.getTimeZone("Asia/Kolkata")
+        }
+        val stamp = fmt.format(Date(nowMs))
         return "udise_plus_${slugSchool}_${slugSession}${slugClass}_$stamp.csv"
     }
 

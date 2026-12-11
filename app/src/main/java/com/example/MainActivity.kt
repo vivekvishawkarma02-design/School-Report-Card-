@@ -19,6 +19,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ads.AdTriggers
+import com.example.data.cloud.AppCheckManager
 import com.example.data.cloud.OfflinePrefsStore
 import com.example.ui.SchoolReportCardApp
 import com.example.ui.theme.AppearancePrefsStore
@@ -87,6 +88,7 @@ class MainActivity : FragmentActivity() {
             context = applicationContext,
             prefsStore = initialOfflinePrefs
         )
+        AppCheckManager.initializeIfEnabled(applicationContext)
         super.onCreate(savedInstanceState)
 
         val initialAppearanceStore = AppearancePrefsStore(applicationContext)

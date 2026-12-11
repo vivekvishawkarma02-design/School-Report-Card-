@@ -66,10 +66,10 @@ fun SchoolViewModel.loadPrivacyHubDataForActiveSchool(forceRefresh: Boolean = fa
             privacyDpdpRepo.getPrivacyProfile(orgId, schoolDocId).onSuccess { profile ->
                 _privacyProfileBySchool.value = _privacyProfileBySchool.value + (schoolDocId to profile)
             }
-            privacyDpdpRepo.getRetentionSettings(orgId, schoolDocId).onSuccess { ret ->
-                _retentionSettingsBySchool.value = _retentionSettingsBySchool.value + (schoolDocId to ret)
-            }
             if (state.canEdit(AppModule.SETTINGS) || state.isOwner) {
+                privacyDpdpRepo.getRetentionSettings(orgId, schoolDocId).onSuccess { ret ->
+                    _retentionSettingsBySchool.value = _retentionSettingsBySchool.value + (schoolDocId to ret)
+                }
                 privacyDpdpRepo.fetchDataRequests(orgId, schoolDocId).onSuccess { reqs ->
                     _dataRequestsBySchool.value = _dataRequestsBySchool.value + (schoolDocId to reqs)
                 }

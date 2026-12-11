@@ -589,6 +589,36 @@ object AdsPolicyEngine {
         (phoneNowMs + serverOffsetMs).coerceAtLeast(0L)
 
     /**
+     * Clock-rollback-resistant server time calculation (L1B-15):
+     * Combines wall-clock estimate (`wallNowMs + serverOffsetMs`), monotonic boot-uptime delta
+     * (`elapsedAnchorServerNowMs + (currentElapsedMs - elapsedAnchorMs)` when the device has not
+     * rebooted since anchor), and persisted high-water mark (`lastKnownServerNowMs`).
+     *
+     * Rolling the phone wall clock backward can never freeze or extend rewarded ad-free windows
+     * or trial expiry timestamps.
+     */
+    fun trustedServerNowMs(
+        wallNowMs: Long,
+        serverOffsetMs: Long,
+        lastKnownServerNowMs: Long = 0L,
+        elapsedAnchorServerNowMs: Long = 0L,
+        elapsedAnchorMs: Long = 0L,
+        currentElapsedMs: Long = 0L
+    ): Long {
+        val wallEstimate = (wallNowMs + serverOffsetMs).coerceAtLeast(0L)
+        val monotonicEstimate = if (
+            elapsedAnchorServerNowMs > 0L &&
+            elapsedAnchorMs > 0L &&
+            currentElapsedMs >= elapsedAnchorMs
+        ) {
+            (elapsedAnchorServerNowMs + (currentElapsedMs - elapsedAnchorMs)).coerceAtLeast(0L)
+        } else {
+            0L
+        }
+        return maxOf(wallEstimate, monotonicEstimate, lastKnownServerNowMs.coerceAtLeast(0L))
+    }
+
+    /**
      * Resolves effective subscription status. Debug simulation ONLY works when [isDebugBuild] is true.
      */
     fun resolveEffectiveSubscription(

@@ -237,8 +237,8 @@ data class ChildSummaryNoticeItem(
 ) {
     fun toMap(): Map<String, Any> = linkedMapOf<String, Any>(
         "id" to id.take(80),
-        "title" to title.take(ChildSummaryContract.MAX_NOTICE_TITLE_CHARS),
-        "shortBody" to shortBody.take(ChildSummaryContract.MAX_NOTICE_BODY_CHARS),
+        "title" to ChildSummarySanitizer.safeTruncate(title, ChildSummaryContract.MAX_NOTICE_TITLE_CHARS),
+        "shortBody" to ChildSummarySanitizer.safeTruncate(shortBody, ChildSummaryContract.MAX_NOTICE_BODY_CHARS),
         "date" to date.take(16)
     ).apply {
         if (pinned != null) {
@@ -258,8 +258,8 @@ data class ChildSummaryDiaryItem(
     fun toMap(): Map<String, Any> = linkedMapOf<String, Any>(
         "id" to id.take(80),
         "date" to date.take(16),
-        "subject" to subject.take(ChildSummaryContract.MAX_DIARY_SUBJECT_CHARS),
-        "shortText" to shortText.take(ChildSummaryContract.MAX_DIARY_TEXT_CHARS)
+        "subject" to ChildSummarySanitizer.safeTruncate(subject, ChildSummaryContract.MAX_DIARY_SUBJECT_CHARS, addEllipsis = false),
+        "shortText" to ChildSummarySanitizer.safeTruncate(shortText, ChildSummaryContract.MAX_DIARY_TEXT_CHARS)
     ).apply {
         val cleanKind = kind?.trim()?.uppercase(Locale.US)
         if (cleanKind == ChildSummaryContract.DIARY_KIND_HOMEWORK || cleanKind == ChildSummaryContract.DIARY_KIND_NOTE) {
@@ -278,7 +278,7 @@ data class ChildSummaryNextEvent(
     val kind: String
 ) {
     fun toMap(): Map<String, Any> = linkedMapOf(
-        "title" to title.take(100),
+        "title" to ChildSummarySanitizer.safeTruncate(title, 100),
         "date" to date.take(16),
         "kind" to kind.take(24)
     )
@@ -290,9 +290,9 @@ data class ChildSummaryTransportBlock(
     val stopName: String
 ) {
     fun toMap(): Map<String, Any> = linkedMapOf(
-        "busName" to busName.take(80),
+        "busName" to ChildSummarySanitizer.safeTruncate(busName, 80, addEllipsis = false),
         "busNumber" to busNumber.take(32),
-        "stopName" to stopName.take(80)
+        "stopName" to ChildSummarySanitizer.safeTruncate(stopName, 80, addEllipsis = false)
     )
 }
 
@@ -370,7 +370,61 @@ object ChildSummarySanitizer {
             .replace(GENERIC_LONG_DIGITS_REGEX, "")
             .replace(Regex("""\s+"""), " ")
             .trim()
-        return if (cleaned.length <= maxChars) cleaned else cleaned.take(maxChars - 1).trimEnd() + "…"
+        return safeTruncate(cleaned, maxChars, addEllipsis = true)
+    }
+
+    /**
+     * Grapheme/akshara-safe truncation bounded to [maxChars] UTF-16 code units.
+     * Never splits:
+     * - UTF-16 surrogate pairs (emojis / supplementary Unicode code points)
+     * - Emoji ZWJ sequences (`\u200D`), variation selectors (`\uFE0E`/`\uFE0F`), skin-tone modifiers
+     * - Unicode combining marks (`Mn`/`Mc`/`Me`, including Devanagari matras/nukta/anusvara)
+     * - Devanagari halant/virama (`\u094D`) conjunct chains (e.g. `क्ष`, `त्र`, `ज्ञ`, `प्र`, `स्कू`)
+     */
+    fun safeTruncate(text: String, maxChars: Int, addEllipsis: Boolean = true): String {
+        if (maxChars <= 0 || text.isEmpty()) return ""
+        if (text.length <= maxChars) return text
+        val budget = if (addEllipsis && maxChars > 1) maxChars - 1 else maxChars
+        var i = 0
+        var lastSafeEnd = 0
+        val len = text.length
+        while (i < len) {
+            val clusterEnd = nextGraphemeClusterEnd(text, i)
+            if (clusterEnd > budget) break
+            lastSafeEnd = clusterEnd
+            i = clusterEnd
+        }
+        val prefix = text.substring(0, lastSafeEnd).trimEnd()
+        return if (addEllipsis && maxChars > 1) {
+            if (prefix.isEmpty()) "…" else "$prefix…"
+        } else {
+            prefix
+        }
+    }
+
+    private fun nextGraphemeClusterEnd(s: String, start: Int): Int {
+        val len = s.length
+        if (start >= len) return len
+        var i = start + Character.charCount(s.codePointAt(start))
+        while (i < len) {
+            val cp = s.codePointAt(i)
+            val charCount = Character.charCount(cp)
+            val prevCp = s.codePointBefore(i)
+            val type = Character.getType(cp)
+            val isCombining = type == Character.NON_SPACING_MARK.toInt() ||
+                type == Character.COMBINING_SPACING_MARK.toInt() ||
+                type == Character.ENCLOSING_MARK.toInt()
+            val isVariationOrJoiner = cp == 0x200D || cp == 0x200C || cp == 0xFE0E || cp == 0xFE0F
+            val isEmojiSkinTone = cp in 0x1F3FB..0x1F3FF
+            val followsDevanagariHalant = prevCp == 0x094D && cp in 0x0915..0x0939
+            val followsZwj = prevCp == 0x200D
+            if (isCombining || isVariationOrJoiner || isEmojiSkinTone || followsDevanagariHalant || followsZwj) {
+                i += charCount
+            } else {
+                break
+            }
+        }
+        return i
     }
 
     /** Only accepts clean `https://` photo URLs; drops `data:` / base64 / local paths. */
@@ -763,10 +817,14 @@ object ChildSummaryEngine {
                 candidate = assemble(isTruncated = true, hashValue = "0".repeat(64))
                 estimatedBytes = estimateUtf8DocumentBytes(candidate)
             }
-            // Step 3: Trim remaining notices & diary to compact single entries
+            // Step 3: Trim remaining notices & diary to compact single entries (grapheme-safe)
             if (estimatedBytes > cap && (noticesList.isNotEmpty() || diaryList.isNotEmpty())) {
-                noticesList = noticesList.take(1).map { it.copy(shortBody = it.shortBody.take(60)) }
-                diaryList = diaryList.take(1).map { it.copy(shortText = it.shortText.take(60)) }
+                noticesList = noticesList.take(1).map {
+                    it.copy(shortBody = ChildSummarySanitizer.safeTruncate(it.shortBody, 60))
+                }
+                diaryList = diaryList.take(1).map {
+                    it.copy(shortText = ChildSummarySanitizer.safeTruncate(it.shortText, 60))
+                }
                 candidate = assemble(isTruncated = true, hashValue = "0".repeat(64))
                 estimatedBytes = estimateUtf8DocumentBytes(candidate)
             }
