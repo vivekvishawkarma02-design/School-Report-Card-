@@ -354,6 +354,8 @@ class SchoolViewModel(
         )
     val parentSyncProgress: StateFlow<com.example.data.cloud.ParentSyncProgress>
         get() = childSummaryPublisher.syncProgress
+    val childSummaryDiagnostics: StateFlow<Map<String, com.example.data.cloud.ChildSummaryChildDiagnostics>>
+        get() = childSummaryPublisher.childDiagnostics
     internal val _childLinkStates = MutableStateFlow<Map<String, com.example.domain.ChildParentLinkState>>(emptyMap())
     val childLinkStates: StateFlow<Map<String, com.example.domain.ChildParentLinkState>> = _childLinkStates.asStateFlow()
     internal val _childLinkLoadingKeys = MutableStateFlow<Set<String>>(emptySet())
@@ -374,13 +376,23 @@ class SchoolViewModel(
                             status = com.example.domain.StudentLifecycle.STATUS_LEFT,
                             leftDate = ctx.leftDateIso
                         )
-                        buildChildSummarySnapshot(
+                        val leftSummary = buildChildSummarySnapshot(
                             student = leftStudent,
                             studentDocId = ctx.studentDocId,
                             schoolDocId = ctx.schoolDocId,
                             state = uiState.value,
                             nowMs = ctx.triggeredAtMs
                         )
+                        childSummaryPublisher.recordExternalTrigger(
+                            childKey = ctx.studentDocId,
+                            trigger = com.example.domain.ChildSummaryTrigger.STUDENT_LEFT_OR_REJOIN,
+                            outcome = "LEFT",
+                            publishedAtMs = ctx.triggeredAtMs,
+                            documentBytes = leftSummary.estimatedBytes,
+                            truncated = leftSummary.truncated,
+                            timestampMs = ctx.triggeredAtMs
+                        )
+                        leftSummary
                     }
                 )
             )

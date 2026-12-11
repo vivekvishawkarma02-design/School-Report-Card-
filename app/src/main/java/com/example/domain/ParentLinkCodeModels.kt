@@ -80,6 +80,9 @@ data class ChildParentLinkState(
     val summaryStatus: String = ChildSummaryContract.STATUS_ACTIVE,
     val readOnlyUntilMs: Long = 0L,
     val updatedAtMs: Long = 0L,
+    val publishedAtMs: Long = 0L,
+    val estimatedBytes: Int = 0,
+    val truncated: Boolean = false,
     val lastError: ParentLinkMappedError? = null,
     val bootstrapStep: ParentLinkBootstrapStep? = null
 ) {
@@ -276,16 +279,23 @@ object ParentLinkCodeEngine {
     }
 }
 
-enum class ChildSummaryTrigger {
-    ATTENDANCE,
-    FEES,
-    RESULTS,
-    NOTICE,
-    DIARY,
-    STUDENT_PROFILE,
-    STUDENT_LEFT_OR_REJOIN,
-    GUARDIAN_LINK,
-    MANUAL_SYNC
+enum class ChildSummaryTrigger(
+    val labelEn: String,
+    val labelHi: String
+) {
+    ATTENDANCE("Attendance saved", "उपस्थिति सहेजी गई"),
+    FEES("Fees / policy updated", "फ़ीस / नियम अपडेट"),
+    RESULTS("Marks updated", "अंक अपडेट"),
+    NOTICE("Notice updated", "सूचना अपडेट"),
+    DIARY("Diary / homework updated", "डायरी / गृहकार्य अपडेट"),
+    STUDENT_PROFILE("Student profile updated", "छात्र प्रोफ़ाइल अपडेट"),
+    TRANSPORT("Transport updated", "परिवहन अपडेट"),
+    CALENDAR_EXAM("Calendar / exam updated", "कैलेंडर / परीक्षा अपडेट"),
+    STUDENT_LEFT_OR_REJOIN("Left / rejoin status", "विद्यालय छोड़ना / पुनः प्रवेश"),
+    GUARDIAN_LINK("Guardian link / unlink", "अभिभावक लिंक / अनलिंक"),
+    MANUAL_SYNC("Manual sync", "मैन्युअल सिंक");
+
+    fun label(isHindi: Boolean): String = if (isHindi) labelHi else labelEn
 }
 
 /**
@@ -385,6 +395,10 @@ object ParentBridgeAccessPolicy {
                 profile.permissions.students == AccessLevel.EDIT ||
                     profile.permissions.studentRegister == AccessLevel.EDIT ||
                     profile.permissions.settings == AccessLevel.EDIT
+            ChildSummaryTrigger.TRANSPORT ->
+                canWriteChildSummary(profile, schoolDocId)
+            ChildSummaryTrigger.CALENDAR_EXAM ->
+                canWriteChildSummary(profile, schoolDocId)
             ChildSummaryTrigger.STUDENT_LEFT_OR_REJOIN ->
                 OrgAccessEvaluator.isOwner(profile)
             ChildSummaryTrigger.GUARDIAN_LINK ->

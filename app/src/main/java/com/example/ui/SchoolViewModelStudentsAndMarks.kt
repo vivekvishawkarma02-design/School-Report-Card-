@@ -2,6 +2,7 @@ package com.example.ui
 
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
+import com.example.data.MarkEntity
 import com.example.data.MarkUndoSnapshot
 import com.example.data.SchoolSettingsEntity
 import com.example.data.StudentEntity
@@ -240,11 +241,25 @@ fun SchoolViewModel.saveMark(
                     previousRawValue = prev
                 )
             }
+            val updatedMark = MarkEntity(
+                studentId = student.id,
+                subjectName = subjectName,
+                componentKey = component.key,
+                rawValue = validation.normalized
+            )
+            val patchedState = uiState.value.copy(
+                allMarks = uiState.value.allMarks.filterNot {
+                    it.studentId == student.id &&
+                        it.subjectName.equals(subjectName, ignoreCase = true) &&
+                        it.componentKey == component.key
+                } + updatedMark
+            )
             scheduleChildSummarySyncForStudent(
                 student = student,
                 studentDocId = stuDocId,
                 schoolDocId = rec.docId,
-                trigger = com.example.domain.ChildSummaryTrigger.RESULTS
+                trigger = com.example.domain.ChildSummaryTrigger.RESULTS,
+                stateOverride = patchedState
             )
         }.onFailure { err ->
             emitMessage(friendlyFirestoreErrorMessage(err, "Unable to save mark."))
@@ -293,6 +308,26 @@ fun SchoolViewModel.undoLastMarkEdit() {
         clientEditedAtMs = nowMs
     ).onSuccess {
         _lastUndo.value = null
+        val restoredMark = MarkEntity(
+            studentId = student.id,
+            subjectName = snapshot.subjectName,
+            componentKey = snapshot.componentKey,
+            rawValue = snapshot.previousRawValue
+        )
+        val patchedState = uiState.value.copy(
+            allMarks = uiState.value.allMarks.filterNot {
+                it.studentId == student.id &&
+                    it.subjectName.equals(snapshot.subjectName, ignoreCase = true) &&
+                    it.componentKey == snapshot.componentKey
+            } + restoredMark
+        )
+        scheduleChildSummarySyncForStudent(
+            student = student,
+            studentDocId = stuDocId,
+            schoolDocId = rec.docId,
+            trigger = com.example.domain.ChildSummaryTrigger.RESULTS,
+            stateOverride = patchedState
+        )
         emitMessage("Undid mark edit for ${snapshot.studentName} (${snapshot.subjectName})")
     }.onFailure { err ->
         emitMessage(friendlyFirestoreErrorMessage(err, "Unable to undo mark edit."))
@@ -413,6 +448,22 @@ fun SchoolViewModel.confirmMarksCsvImport() {
         res.onSuccess { count ->
             if (count > 0) {
                 didSaveMarksInCurrentVisit = true
+                val importedKeys = allowedEntries.mapTo(HashSet(allowedEntries.size)) {
+                    Triple(it.studentId, it.subjectName.lowercase(), it.componentKey)
+                }
+                val patchedMarks = uiState.value.allMarks.filterNot {
+                    Triple(it.studentId, it.subjectName.lowercase(), it.componentKey) in importedKeys
+                } + allowedEntries
+                val patchedState = uiState.value.copy(allMarks = patchedMarks)
+                val affectedStudents = allowedEntries
+                    .mapNotNull { studentDocIdByLongId[it.studentId]?.second }
+                    .distinctBy { it.id }
+                scheduleChildSummarySyncForStudents(
+                    students = affectedStudents,
+                    schoolDocId = rec.docId,
+                    trigger = com.example.domain.ChildSummaryTrigger.RESULTS,
+                    stateOverride = patchedState
+                )
             }
             val issueSuffix = if (preview.issues.isNotEmpty()) " (${preview.issues.size} warning(s) skipped)" else ""
             val accessSuffix = if (skippedForAccess > 0) " ($skippedForAccess outside your assigned scope skipped)" else ""

@@ -282,7 +282,6 @@ class ParentLinkingL2Test {
             )
         )
         assertTrue(ChildSummaryLocalSchemaValidator.validate("org_1", "stu_10", activeBuilt.payload).valid)
-        File(fixturesDir, "childSummary_active.json").writeText(toJsonString(activeBuilt.payload))
 
         // 2. childSummary_left.json
         val leftStudent = sampleStudent(
@@ -321,7 +320,6 @@ class ParentLinkingL2Test {
         assertEquals(ChildSummaryContract.STATUS_LEFT, leftBuilt.payload["status"])
         assertTrue((leftBuilt.payload["readOnlyUntilMs"] as Long) > 0L)
         assertTrue(ChildSummaryLocalSchemaValidator.validate("org_1", "stu_10", leftBuilt.payload).valid)
-        File(fixturesDir, "childSummary_left.json").writeText(toJsonString(leftBuilt.payload))
 
         // 3. childSummary_rich_academic.json (results, notices, diary, nextEvent, transport)
         val richBuilt = ChildSummaryEngine.buildSummary(
@@ -376,7 +374,6 @@ class ParentLinkingL2Test {
             )
         )
         assertTrue(ChildSummaryLocalSchemaValidator.validate("org_1", "stu_10", richBuilt.payload).valid)
-        File(fixturesDir, "childSummary_rich_academic.json").writeText(toJsonString(richBuilt.payload))
 
         // 4. childSummary_fee_policy_1ga.json (with optional 1-G-A fee breakdown fields:
         //    lateFinePaise, nextInstallmentDueDate, nextInstallmentAmountPaise)
@@ -467,7 +464,6 @@ class ParentLinkingL2Test {
         assertEquals("2026-07-15", feesMap1Ga["nextInstallmentDueDate"])
         assertTrue("Expected nextInstallmentAmountPaise > 0", ((feesMap1Ga["nextInstallmentAmountPaise"] as? Number)?.toLong() ?: 0L) > 0L)
         assertTrue(ChildSummaryLocalSchemaValidator.validate("org_1", "stu_10", fee1GaBuilt.payload).valid)
-        File(fixturesDir, "childSummary_fee_policy_1ga.json").writeText(toJsonString(fee1GaBuilt.payload))
 
         // 5. childSummary_truncated.json (over-budget input trimmed by ChildSummaryEngine with truncated = true)
         val hugeNotices = (1..25).map { idx ->
@@ -524,7 +520,6 @@ class ParentLinkingL2Test {
         assertEquals(true, truncatedBuilt.payload["truncated"])
         assertTrue(truncatedBuilt.estimatedBytes <= 2048)
         assertTrue(ChildSummaryLocalSchemaValidator.validate("org_1", "stu_10", truncatedBuilt.payload).valid)
-        File(fixturesDir, "childSummary_truncated.json").writeText(toJsonString(truncatedBuilt.payload))
 
         // 6. parentLinkCode_active.json
         val linkCodeRecord = ParentLinkCodeEngine.createLinkCode(
@@ -542,16 +537,16 @@ class ParentLinkingL2Test {
             "usesLeft", "maxUses", "revoked", "createdBy", "createdAtMs"
         )
         assertEquals(expectedLinkCodeKeys, linkCodeMap.keys)
-        File(fixturesDir, "parentLinkCode_active.json").writeText(toJsonString(linkCodeMap))
 
-        // Verify all 6 fixture files exist and are non-empty JSON
+        // Verify all 6 legacy fixtures + v1-rich.json exist untouched on disk and are non-empty JSON
         val expectedFiles = listOf(
             "childSummary_active.json",
             "childSummary_left.json",
             "childSummary_rich_academic.json",
             "childSummary_fee_policy_1ga.json",
             "childSummary_truncated.json",
-            "parentLinkCode_active.json"
+            "parentLinkCode_active.json",
+            "v1-rich.json"
         )
         for (name in expectedFiles) {
             val f = File(fixturesDir, name)

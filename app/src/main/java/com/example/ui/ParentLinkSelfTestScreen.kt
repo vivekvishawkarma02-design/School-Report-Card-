@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.DataUsage
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.PlayArrow
@@ -36,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,8 +52,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.StudentEntity
+import com.example.data.cloud.ChildSummaryChildDiagnostics
+import com.example.domain.ChildParentLinkState
 import com.example.domain.ParentBridgeAccessPolicy
+import com.example.domain.ParentLinkCardStateResolver
 import com.example.domain.ParentLinkPrivacyMasker
 import com.example.domain.ParentLinkSelfTestReport
 import com.example.domain.ParentLinkSelfTestRunner
@@ -70,6 +76,9 @@ import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.feedback.LocalFeedbackController
 import com.example.ui.theme.AppTheme
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * Full-screen dialog host for [ParentLinkSelfTestScreen] so it can be launched from
@@ -82,6 +91,8 @@ fun ParentLinkSelfTestDialog(
     initialStudent: StudentEntity? = null,
     initialReportOverride: ParentLinkSelfTestReport? = null,
     onRunTestOverride: ((StudentEntity) -> Unit)? = null,
+    childDiagnosticsOverride: ChildSummaryChildDiagnostics? = null,
+    childLinkStateOverride: ChildParentLinkState? = null,
     onDismiss: () -> Unit
 ) {
     Dialog(
@@ -102,6 +113,8 @@ fun ParentLinkSelfTestDialog(
                 initialStudent = initialStudent,
                 initialReportOverride = initialReportOverride,
                 onRunTestOverride = onRunTestOverride,
+                childDiagnosticsOverride = childDiagnosticsOverride,
+                childLinkStateOverride = childLinkStateOverride,
                 onBack = onDismiss
             )
         }
@@ -109,11 +122,12 @@ fun ParentLinkSelfTestDialog(
 }
 
 /**
- * Owner/Admin 7-Step Parent-Linking Self-Test Screen (Part 3).
+ * Owner/Admin 7-Step Parent-Linking Self-Test Screen (Part 3 + M8 Summary Health).
  *
  * Runs live checks (a)–(g) for a selected student, displays exact Firestore operations,
  * masked path patterns (IDs masked to 4 chars), exception codes, bilingual hints,
- * ReadMeter/WriteMeter operation counts, and provides privacy-safe Copy & Share actions.
+ * ReadMeter/WriteMeter operation counts, per-child summary health (last published time,
+ * doc size in KB, truncated flag, last 10 recent triggers), and privacy-safe Copy & Share.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -123,6 +137,8 @@ fun ParentLinkSelfTestScreen(
     initialStudent: StudentEntity? = null,
     initialReportOverride: ParentLinkSelfTestReport? = null,
     onRunTestOverride: ((StudentEntity) -> Unit)? = null,
+    childDiagnosticsOverride: ChildSummaryChildDiagnostics? = null,
+    childLinkStateOverride: ChildParentLinkState? = null,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -168,6 +184,44 @@ fun ParentLinkSelfTestScreen(
     }
     val selectedStudent = remember(selectedStudentId, schoolStudents, defaultStudent) {
         schoolStudents.firstOrNull { it.id == selectedStudentId } ?: defaultStudent
+    }
+    val selectedChildKey = remember(selectedStudent, uiState) {
+        selectedStudent?.let { uiState.studentDocIdFor(it.id) }.orEmpty()
+    }
+
+    val liveDiagnosticsMap = if (viewModel != null) {
+        viewModel.childSummaryDiagnostics.collectAsStateWithLifecycle().value
+    } else {
+        emptyMap()
+    }
+    val liveLinkStatesMap = if (viewModel != null) {
+        viewModel.childLinkStates.collectAsStateWithLifecycle().value
+    } else {
+        emptyMap()
+    }
+    val selectedDiagnostics = childDiagnosticsOverride ?: liveDiagnosticsMap[selectedChildKey]
+    val selectedLinkState = childLinkStateOverride ?: liveLinkStatesMap[selectedChildKey]
+
+    LaunchedEffect(selectedChildKey, viewModel) {
+        if (viewModel != null && selectedChildKey.isNotBlank() && liveLinkStatesMap[selectedChildKey] == null) {
+            viewModel.loadChildParentLinkState(selectedChildKey)
+        }
+    }
+
+    val estimatedSnapshotPreview = remember(selectedStudent, selectedChildKey, uiState, viewModel) {
+        if (viewModel != null && selectedStudent != null && selectedChildKey.isNotBlank()) {
+            val schDocId = uiState.schoolDocIdByLongId[selectedStudent.schoolId] ?: uiState.activeSchoolDocId
+            if (schDocId.isNotBlank()) {
+                runCatching {
+                    viewModel.buildChildSummarySnapshot(
+                        student = selectedStudent,
+                        studentDocId = selectedChildKey,
+                        schoolDocId = schDocId,
+                        state = uiState
+                    )
+                }.getOrNull()
+            } else null
+        } else null
     }
 
     var report by remember(initialReportOverride) {
@@ -481,6 +535,21 @@ fun ParentLinkSelfTestScreen(
                     }
                 }
 
+                // M8: Per-child Summary Health Diagnostics (last published, doc size KB, truncated, recent 10 triggers)
+                if (selectedStudent != null) {
+                    item(key = "summary_health_card") {
+                        ParentSummaryHealthCard(
+                            studentName = selectedStudent.name,
+                            maskedChildKey = ParentLinkPrivacyMasker.maskId4(selectedChildKey),
+                            diagnostics = selectedDiagnostics,
+                            linkState = selectedLinkState,
+                            estimatedSnapshotBytes = estimatedSnapshotPreview?.estimatedBytes ?: 0,
+                            estimatedSnapshotTruncated = estimatedSnapshotPreview?.truncated ?: false,
+                            isHindi = isHindi
+                        )
+                    }
+                }
+
                 // Step-by-step diagnostic rows (a)–(g)
                 items(
                     items = displayedReport.steps,
@@ -658,10 +727,194 @@ private fun SelfTestStepRowCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ParentSummaryHealthCard(
+    studentName: String,
+    maskedChildKey: String,
+    diagnostics: ChildSummaryChildDiagnostics?,
+    linkState: ChildParentLinkState?,
+    estimatedSnapshotBytes: Int,
+    estimatedSnapshotTruncated: Boolean,
+    isHindi: Boolean
+) {
+    val spacing = AppTheme.spacing
+    val lastPublishedMs = maxOf(
+        diagnostics?.lastPublishedAtMs ?: 0L,
+        linkState?.publishedAtMs ?: 0L,
+        linkState?.updatedAtMs ?: 0L
+    )
+    val docBytes = when {
+        (diagnostics?.lastDocumentBytes ?: 0) > 0 -> diagnostics!!.lastDocumentBytes
+        (linkState?.estimatedBytes ?: 0) > 0 -> linkState!!.estimatedBytes
+        else -> estimatedSnapshotBytes
+    }
+    val isEstimatedOnly = (diagnostics?.lastDocumentBytes ?: 0) <= 0 && (linkState?.estimatedBytes ?: 0) <= 0 && docBytes > 0
+    val truncatedFlag = when {
+        diagnostics != null && diagnostics.lastPublishedAtMs > 0L -> diagnostics.lastTruncated
+        linkState != null && linkState.summaryExists -> linkState.truncated
+        else -> estimatedSnapshotTruncated
+    }
+    val recentTriggers = diagnostics?.recentTriggers.orEmpty().take(10)
+
+    val lastPublishedLabel = if (lastPublishedMs > 0L) {
+        ParentLinkCardStateResolver.formatLastSyncedLabel(lastPublishedMs, isHindi)
+    } else {
+        p10Label(isHindi, "अभी प्रकाशित नहीं", "Not published yet")
+    }
+    val docSizeKbText = if (docBytes > 0) {
+        val kb = String.format(Locale.US, "%.1f", docBytes / 1024.0)
+        val suffix = if (isEstimatedOnly) p10Label(isHindi, " (अनुमानित)", " (est.)") else ""
+        "$kb KB ($docBytes B)$suffix"
+    } else {
+        p10Label(isHindi, "0.0 KB (उपलब्ध नहीं)", "0.0 KB (not built)")
+    }
+    val truncatedLabel = if (truncatedFlag) {
+        p10Label(isHindi, "हाँ (सीमा के कारण छोटा किया गया)", "Yes (trimmed to fit budget)")
+    } else {
+        p10Label(isHindi, "नहीं", "No")
+    }
+
+    GlassCard(
+        intensity = GlassIntensity.Subtle,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("parent_link_summary_health_card")
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.DataUsage,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = p10Label(
+                        isHindi,
+                        "सारांश स्वास्थ्य • $studentName ($maskedChildKey)",
+                        "Summary Health • $studentName ($maskedChildKey)"
+                    ),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                DiagnosticMetaPill(
+                    text = p10Label(
+                        isHindi,
+                        "अंतिम प्रकाशन: $lastPublishedLabel",
+                        "Last published: $lastPublishedLabel"
+                    ),
+                    modifier = Modifier.testTag("parent_link_summary_health_published")
+                )
+                DiagnosticMetaPill(
+                    text = p10Label(
+                        isHindi,
+                        "दस्तावेज़ आकार: $docSizeKbText",
+                        "Doc size: $docSizeKbText"
+                    ),
+                    highlight = true,
+                    modifier = Modifier.testTag("parent_link_summary_health_size")
+                )
+                DiagnosticMetaPill(
+                    text = p10Label(
+                        isHindi,
+                        "छोटा किया गया (Truncated): $truncatedLabel",
+                        "Truncated: $truncatedLabel"
+                    ),
+                    modifier = Modifier.testTag("parent_link_summary_health_truncated")
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("parent_link_summary_health_triggers"),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = p10Label(
+                        isHindi,
+                        "हालिया ट्रिगर (अंतिम 10):",
+                        "Recent triggers fired (last 10):"
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (recentTriggers.isEmpty()) {
+                    Text(
+                        text = p10Label(
+                            isHindi,
+                            "इस सत्र में अभी कोई री-पब्लिश ट्रिगर दर्ज नहीं हुआ है।",
+                            "No republish triggers recorded in this session yet."
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    recentTriggers.forEachIndexed { idx, ev ->
+                        val timeText = remember(ev.timestampMs) {
+                            SimpleDateFormat("HH:mm:ss", Locale.US).format(Date(ev.timestampMs))
+                        }
+                        val outcomeLabel = formatTriggerOutcome(ev.outcome, isHindi)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                .testTag("parent_link_summary_trigger_row_$idx"),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "${idx + 1}. ${ev.trigger.label(isHindi)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = "$outcomeLabel • $timeText",
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun formatTriggerOutcome(outcome: String, isHindi: Boolean): String = when (outcome.uppercase(Locale.US)) {
+    "WRITTEN" -> p10Label(isHindi, "अपडेटेड", "WRITTEN")
+    "UNCHANGED" -> p10Label(isHindi, "अपरिवर्तित", "UNCHANGED")
+    "SYNCED" -> p10Label(isHindi, "सिंक", "SYNCED")
+    "LEFT" -> p10Label(isHindi, "छोड़ा (LEFT)", "LEFT")
+    "ARCHIVED" -> p10Label(isHindi, "संग्रहीत", "ARCHIVED")
+    "UNLINKED" -> p10Label(isHindi, "अनलिंक", "UNLINKED")
+    "RETRY_QUEUED" -> p10Label(isHindi, "पुनः प्रयास", "RETRY")
+    else -> outcome
+}
+
 @Composable
 private fun DiagnosticMetaPill(
     text: String,
-    highlight: Boolean = false
+    highlight: Boolean = false,
+    modifier: Modifier = Modifier
 ) {
     val bg = if (highlight) {
         MaterialTheme.colorScheme.primaryContainer
@@ -674,7 +927,7 @@ private fun DiagnosticMetaPill(
         MaterialTheme.colorScheme.onSurfaceVariant
     }
     Box(
-        modifier = Modifier
+        modifier = modifier
             .clip(RoundedCornerShape(8.dp))
             .background(bg)
             .padding(horizontal = 8.dp, vertical = 4.dp)

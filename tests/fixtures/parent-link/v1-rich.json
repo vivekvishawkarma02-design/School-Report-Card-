@@ -1,0 +1,208 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_1",
+  "schoolId": "sch_1",
+  "schoolDisplayName": "Sunrise Public School",
+  "childKey": "stu_10",
+  "childName": "Aarav Sharma",
+  "className": "5th",
+  "section": "A",
+  "rollNo": 7,
+  "photoUrl": "https://cdn.school.example/photos/stu_10.jpg",
+  "status": "ACTIVE",
+  "readOnlyUntilMs": 0,
+  "guardianUids": [
+    "parent_1"
+  ],
+  "updatedAtMs": 1796800000000,
+  "publishedAtMs": 1796800000000,
+  "summaryHash": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+  "truncated": false,
+  "attendance": {
+    "monthIso": "2026-12",
+    "present": 8,
+    "absent": 1,
+    "leave": 1,
+    "recentDays": [
+      { "date": "2026-12-10", "status": "P" },
+      { "date": "2026-12-09", "status": "P" },
+      { "date": "2026-12-08", "status": "L" },
+      { "date": "2026-12-07", "status": "P" },
+      { "date": "2026-12-06", "status": "P" },
+      { "date": "2026-12-05", "status": "A" },
+      { "date": "2026-12-04", "status": "P" },
+      { "date": "2026-12-03", "status": "P" },
+      { "date": "2026-12-02", "status": "P" },
+      { "date": "2026-12-01", "status": "P" },
+      { "date": "2026-11-30", "status": "P" },
+      { "date": "2026-11-29", "status": "P" },
+      { "date": "2026-11-28", "status": "P" },
+      { "date": "2026-11-27", "status": "P" },
+      { "date": "2026-11-26", "status": "A" },
+      { "date": "2026-11-25", "status": "P" },
+      { "date": "2026-11-24", "status": "P" },
+      { "date": "2026-11-23", "status": "P" },
+      { "date": "2026-11-22", "status": "P" },
+      { "date": "2026-11-21", "status": "L" },
+      { "date": "2026-11-20", "status": "P" },
+      { "date": "2026-11-19", "status": "P" },
+      { "date": "2026-11-18", "status": "P" },
+      { "date": "2026-11-17", "status": "P" },
+      { "date": "2026-11-16", "status": "P" },
+      { "date": "2026-11-15", "status": "P" },
+      { "date": "2026-11-14", "status": "P" },
+      { "date": "2026-11-13", "status": "P" },
+      { "date": "2026-11-12", "status": "P" },
+      { "date": "2026-11-11", "status": "P" },
+      { "date": "2026-11-10", "status": "P" }
+    ]
+  },
+  "fees": {
+    "totalDue": 5850,
+    "nextDueDate": "2027-01-15",
+    "lastReceipts": [
+      { "receiptNo": "RCP-2026-110", "date": "2026-12-05", "amount": 1200, "mode": "UPI" },
+      { "receiptNo": "RCP-2026-109", "date": "2026-11-05", "amount": 1200, "mode": "UPI" },
+      { "receiptNo": "RCP-2026-108", "date": "2026-10-05", "amount": 1200, "mode": "CASH" },
+      { "receiptNo": "RCP-2026-107", "date": "2026-09-05", "amount": 1200, "mode": "UPI" },
+      { "receiptNo": "RCP-2026-106", "date": "2026-08-05", "amount": 1500, "mode": "BANK" },
+      { "receiptNo": "RCP-2026-105", "date": "2026-07-05", "amount": 1200, "mode": "UPI" },
+      { "receiptNo": "RCP-2026-104", "date": "2026-06-05", "amount": 1200, "mode": "CASH" },
+      { "receiptNo": "RCP-2026-103", "date": "2026-05-05", "amount": 1200, "mode": "UPI" },
+      { "receiptNo": "RCP-2026-102", "date": "2026-04-15", "amount": 1200, "mode": "UPI" },
+      { "receiptNo": "RCP-2026-101", "date": "2026-04-02", "amount": 2500, "mode": "CASH" }
+    ],
+    "pendingMonths": [
+      "Jan",
+      "Feb",
+      "Mar"
+    ],
+    "lateFinePaise": 15000,
+    "nextInstallmentDueDate": "2027-01-15",
+    "nextInstallmentAmountPaise": 292500,
+    "installments": [
+      { "dueDate": "2026-04-15", "amountPaise": 292500, "paid": true },
+      { "dueDate": "2026-07-15", "amountPaise": 292500, "paid": true },
+      { "dueDate": "2026-10-15", "amountPaise": 292500, "paid": true },
+      { "dueDate": "2027-01-15", "amountPaise": 292500, "paid": false }
+    ],
+    "policyNote": "Monthly fees are due by the 10th of each month. Quarterly installment plans are available at the school office."
+  },
+  "results": [
+    {
+      "examTitle": "Annual",
+      "totalObtained": 442,
+      "totalMax": 500,
+      "percent": 88.4,
+      "grade": "A",
+      "status": "PASS",
+      "subjects": [
+        { "name": "Hindi", "obtained": 88, "max": 100 },
+        { "name": "English", "obtained": 86, "max": 100 },
+        { "name": "Maths", "obtained": 94, "max": 100 },
+        { "name": "Science", "obtained": 90, "max": 100 },
+        { "name": "Social Studies", "obtained": 84, "max": 100 }
+      ]
+    },
+    {
+      "examTitle": "Term-2",
+      "totalObtained": 218,
+      "totalMax": 250,
+      "percent": 87.2,
+      "grade": "A",
+      "status": "PASS",
+      "subjects": [
+        { "name": "Hindi", "obtained": 43, "max": 50 },
+        { "name": "English", "obtained": 42, "max": 50 },
+        { "name": "Maths", "obtained": 48, "max": 50 },
+        { "name": "Science", "obtained": 44, "max": 50 },
+        { "name": "Social Studies", "obtained": 41, "max": 50 }
+      ]
+    },
+    {
+      "examTitle": "Half-Yearly",
+      "totalObtained": 425,
+      "totalMax": 500,
+      "percent": 85.0,
+      "grade": "A",
+      "status": "PASS",
+      "subjects": [
+        { "name": "Hindi", "obtained": 84, "max": 100 },
+        { "name": "English", "obtained": 82, "max": 100 },
+        { "name": "Maths", "obtained": 91, "max": 100 },
+        { "name": "Science", "obtained": 86, "max": 100 },
+        { "name": "Social Studies", "obtained": 82, "max": 100 }
+      ]
+    },
+    {
+      "examTitle": "UT2",
+      "totalObtained": 86,
+      "totalMax": 100,
+      "percent": 86.0,
+      "grade": "A",
+      "status": "PASS",
+      "subjects": [
+        { "name": "Hindi", "obtained": 17, "max": 20 },
+        { "name": "English", "obtained": 17, "max": 20 },
+        { "name": "Maths", "obtained": 19, "max": 20 },
+        { "name": "Science", "obtained": 17, "max": 20 },
+        { "name": "Social Studies", "obtained": 16, "max": 20 }
+      ]
+    },
+    {
+      "examTitle": "UT1",
+      "totalObtained": 82,
+      "totalMax": 100,
+      "percent": 82.0,
+      "grade": "A",
+      "status": "PASS",
+      "subjects": [
+        { "name": "Hindi", "obtained": 16, "max": 20 },
+        { "name": "English", "obtained": 16, "max": 20 },
+        { "name": "Maths", "obtained": 18, "max": 20 },
+        { "name": "Science", "obtained": 16, "max": 20 },
+        { "name": "Social Studies", "obtained": 16, "max": 20 }
+      ]
+    }
+  ],
+  "notices": [
+    {
+      "id": "n_pinned_1",
+      "date": "2026-12-10",
+      "title": "Winter Timing & Annual Sports Day",
+      "shortBody": "Starting Monday 14 Dec, school hours will shift to 09:00 AM - 02:30 PM due to winter fog. Students must wear complete winter uniform with blazer and school ID card. Annual Sports Day will be celebrated on 20 Dec at the main playground; parents are warmly invited from 09:30 AM.",
+      "pinned": true
+    },
+    {
+      "id": "n_regular_2",
+      "date": "2026-12-08",
+      "title": "Parent Teacher Meeting",
+      "shortBody": "PTM for Class 5th will be held on Saturday 12 Dec between 10:00 AM and 01:00 PM in Room 105."
+    }
+  ],
+  "diary": [
+    {
+      "date": "2026-12-10",
+      "subject": "Maths",
+      "shortText": "HW: Solve Exercise 6.3 questions 1 to 8 in fair notebook.",
+      "kind": "HOMEWORK",
+      "dueDate": "2026-12-11"
+    },
+    {
+      "date": "2026-12-10",
+      "subject": "Science",
+      "shortText": "CW: Light and shadows classroom demonstration. Bring a small torch tomorrow.",
+      "kind": "NOTE"
+    }
+  ],
+  "nextEvent": {
+    "date": "2026-12-20",
+    "title": "Annual Sports Day",
+    "kind": "NOTICE"
+  },
+  "transport": {
+    "busName": "North Bus",
+    "busNumber": "UP32 AB 1234",
+    "stopName": "Station Chowk"
+  }
+}

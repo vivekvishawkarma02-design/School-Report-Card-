@@ -52,6 +52,7 @@ fun SchoolViewModel.buildChildSummarySnapshot(
         it.schoolId == schoolDocId && it.session.equals(session, ignoreCase = true)
     }
 
+    val feePolicy = state.feePolicyForSchool(schoolDocId)
     val studentFeeOverride = state.feeOverrideForStudent(studentDocId, schoolDocId, session)
     val existingGuardians = existingGuardiansOverride
         ?: _childLinkStates.value[studentDocId]?.guardianUids.orEmpty()
@@ -80,7 +81,8 @@ fun SchoolViewModel.buildChildSummarySnapshot(
             examSchedules = state.examSchedules,
             transportRoutes = state.transportRoutes,
             certificates = state.schoolCertificates,
-            feePolicy = state.feePolicyForSchool(schoolDocId),
+            feePolicy = feePolicy,
+            feePolicyNote = feePolicy.parentPolicyNote,
             feeOverride = studentFeeOverride,
             suppressPhoto = state.isStudentPhotoConsentWithdrawn(studentDocId, schoolDocId)
         )
@@ -105,10 +107,11 @@ fun SchoolViewModel.scheduleChildSummarySyncForStudent(
     studentDocId: String = uiState.value.studentDocIdFor(student.id),
     schoolDocId: String = activeSchoolRecord(student.schoolId)?.docId ?: uiState.value.activeSchoolDocId,
     trigger: ChildSummaryTrigger,
-    forceWrite: Boolean = false
+    forceWrite: Boolean = false,
+    stateOverride: SchoolUiState? = null
 ) {
     if (orgId.isBlank() || studentDocId.isBlank() || schoolDocId.isBlank()) return
-    val state = uiState.value
+    val state = stateOverride ?: uiState.value
     val nowMs = System.currentTimeMillis()
     if (!ChildSummaryEngine.shouldPublishSummary(
             student = student,
@@ -144,16 +147,52 @@ fun SchoolViewModel.scheduleChildSummarySyncForStudentDocId(
     studentDocId: String,
     schoolDocId: String,
     trigger: ChildSummaryTrigger,
-    forceWrite: Boolean = false
+    forceWrite: Boolean = false,
+    stateOverride: SchoolUiState? = null
 ) {
     if (studentDocId.isBlank()) return
-    val state = uiState.value
+    val state = stateOverride ?: uiState.value
     val student = state.allStudents.firstOrNull { state.studentDocIdFor(it.id) == studentDocId } ?: return
     scheduleChildSummarySyncForStudent(
         student = student,
         studentDocId = studentDocId,
         schoolDocId = schoolDocId.ifBlank { activeSchoolRecord(student.schoolId)?.docId ?: state.activeSchoolDocId },
         trigger = trigger,
+        forceWrite = forceWrite,
+        stateOverride = state
+    )
+}
+
+fun SchoolViewModel.scheduleChildSummarySyncForStudents(
+    students: List<StudentEntity>,
+    schoolDocId: String,
+    trigger: ChildSummaryTrigger,
+    forceWrite: Boolean = false,
+    stateOverride: SchoolUiState? = null
+) {
+    if (orgId.isBlank() || schoolDocId.isBlank() || students.isEmpty()) return
+    val state = stateOverride ?: uiState.value
+    val nowMs = System.currentTimeMillis()
+    val tcIndex = StudentLifecycle.buildTcIssuedIndex(state.schoolCertificates)
+    val seenKeys = HashSet<String>(students.size)
+
+    val summaries = students.mapNotNull { st ->
+        val sid = state.studentDocIdFor(st.id)
+        if (sid.isBlank() || !seenKeys.add(sid)) return@mapNotNull null
+        val stSchoolDocId = state.schoolDocIdByLongId[st.schoolId] ?: schoolDocId
+        if (!StudentLifecycle.isActive(st, studentDocId = sid, tcIndex = tcIndex, schoolDocId = stSchoolDocId)) {
+            return@mapNotNull null
+        }
+        buildChildSummarySnapshot(st, sid, stSchoolDocId, state, nowMs)
+    }
+    if (summaries.isEmpty()) return
+    childSummaryPublisher.enqueueIfPermitted(
+        orgId = orgId,
+        summaries = summaries,
+        trigger = trigger,
+        actorProfile = state.accessProfile,
+        schoolDocId = schoolDocId,
+        teacherScope = state.effectiveOwnTeacherScope,
         forceWrite = forceWrite
     )
 }
@@ -163,10 +202,11 @@ fun SchoolViewModel.scheduleChildSummarySyncForClass(
     session: String,
     className: String,
     section: String,
-    trigger: ChildSummaryTrigger
+    trigger: ChildSummaryTrigger,
+    stateOverride: SchoolUiState? = null
 ) {
     if (orgId.isBlank() || schoolDocId.isBlank()) return
-    val state = uiState.value
+    val state = stateOverride ?: uiState.value
     val nowMs = System.currentTimeMillis()
     val normSec = section.trim().uppercase().ifBlank { "A" }
     val tcIndex = StudentLifecycle.buildTcIssuedIndex(state.schoolCertificates)
@@ -199,10 +239,11 @@ fun SchoolViewModel.scheduleChildSummarySyncForClass(
 
 fun SchoolViewModel.scheduleChildSummarySyncForSchool(
     schoolDocId: String,
-    trigger: ChildSummaryTrigger
+    trigger: ChildSummaryTrigger,
+    stateOverride: SchoolUiState? = null
 ) {
     if (orgId.isBlank() || schoolDocId.isBlank()) return
-    val state = uiState.value
+    val state = stateOverride ?: uiState.value
     val nowMs = System.currentTimeMillis()
     val session = state.filter.session
     val tcIndex = StudentLifecycle.buildTcIssuedIndex(state.schoolCertificates)
@@ -599,6 +640,12 @@ fun SchoolViewModel.removeLinkedGuardian(
         try {
             parentLinkRepo.removeGuardian(orgId, childKey, guardianUid)
                 .onSuccess {
+                    childSummaryPublisher.recordExternalTrigger(
+                        childKey = childKey,
+                        trigger = ChildSummaryTrigger.GUARDIAN_LINK,
+                        outcome = "UNLINKED",
+                        publishedAtMs = System.currentTimeMillis()
+                    )
                     feedbackController.showSuccess(
                         if (isHi) "अभिभावक का Parent App एक्सेस हटाया गया।"
                         else "Removed guardian from Parent App access."

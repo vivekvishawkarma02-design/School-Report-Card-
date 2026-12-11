@@ -141,12 +141,16 @@ fun SchoolViewModel.saveClassDiaryEntry(
         actorName = actorName,
         teacherScope = state.effectiveOwnTeacherScope
     ).onSuccess { entry ->
+        val patchedState = uiState.value.copy(
+            classDiaryEntries = uiState.value.classDiaryEntries.filterNot { it.id == entry.id } + entry
+        )
         scheduleChildSummarySyncForClass(
             schoolDocId = schoolDocId,
             session = session,
             className = className,
             section = section,
-            trigger = com.example.domain.ChildSummaryTrigger.DIARY
+            trigger = com.example.domain.ChildSummaryTrigger.DIARY,
+            stateOverride = patchedState
         )
         val feedback = if (existing == null) {
             "Saved diary entry for ${entry.subjectName} (${entry.className}-${entry.section})."
@@ -180,6 +184,17 @@ fun SchoolViewModel.deleteClassDiaryEntry(
         actorName = actorName,
         teacherScope = state.effectiveOwnTeacherScope
     ).onSuccess {
+        val patchedState = uiState.value.copy(
+            classDiaryEntries = uiState.value.classDiaryEntries.filterNot { it.id == entry.id }
+        )
+        scheduleChildSummarySyncForClass(
+            schoolDocId = entry.schoolId,
+            session = entry.session,
+            className = entry.className,
+            section = entry.section,
+            trigger = com.example.domain.ChildSummaryTrigger.DIARY,
+            stateOverride = patchedState
+        )
         val msg = "Deleted ${entry.subjectName} diary entry (history preserved)."
         emitMessage(msg)
         onResult(true, msg)

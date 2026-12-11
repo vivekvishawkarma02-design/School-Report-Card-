@@ -71,12 +71,33 @@
 ### Hard Size Cap & Truncation
 
 - Target hard cap: **`90,000` UTF-8 bytes** (strictly under the `100 KB` contract limit and `1 MiB` Firestore document limit).
-- If a summary exceeds `90,000` bytes, `ChildSummaryEngine` progressively trims:
-  1. Notice bodies (`240 -> 140`) & diary text (`240 -> 140`)
-  2. Notice / diary counts (`10 -> 5 -> 2 -> 0`)
-  3. Recent attendance days (`14 -> 7 -> 0`)
-  4. Pending months & last receipts if still oversized
+- If a summary exceeds `90,000` bytes, `ChildSummaryEngine` progressively trims oldest items first:
+  1. Notice bodies (`300 -> 140`) & diary text (`200 -> 120`)
+  2. Oldest notices & diary entries (`10 -> 5 -> 2 -> 0`)
+  3. Oldest `attendance.recentDays` (`31 -> 14 -> 7 -> 0`)
+  4. Per-exam `results[].subjects` (oldest exams trimmed first)
+  5. Oldest `fees.pendingMonths`, `fees.lastReceipts`, and `fees.installments` if still oversized
   and sets `truncated = true`.
+
+---
+
+## 2A. Additive fields (M8)
+
+All M8 enhancements are **strictly additive** under `schemaVersion = 1`. Every new field is **optional**, so older Parent App builds continue reading v1 documents without breaking, and pre-M8 documents remain valid under `firestore.rules`.
+
+| Location | Field / Cap | Type & Unit | Constraint / Behaviour |
+|---|---|---|---|
+| Top-level | `publishedAtMs` | `Long` (epoch ms, optional) | Publish timestamp (`>= 2020-01-01`, `<= request.time + 5 min`). **Excluded from `summaryHash`** so republishing identical data is a no-op (`UNCHANGED`). |
+| `attendance` | `recentDays` | `List<{ date, status }>` | Cap raised **`14 -> 31`** (most recent 31 days). |
+| `fees` | `lastReceipts` | `List<{ receiptNo, date, amount, mode }>` | Cap raised **`5 -> 10`** (non-cancelled only). **`amount` & `totalDue` remain in RUPEES** (unchanged). |
+| `fees` | `installments` | `List<{ dueDate, amountPaise, paid }>` (optional) | Max **12** items; **`amountPaise` in PAISE**. Emitted **only** when the school's `FeePolicyConfig.installmentPolicy.enabled == true`. |
+| `fees` | `policyNote` | `String` (optional) | Max **120** chars. School-editable parent fee policy note, scrubbed of phone/Aadhaar/PAN PII; omitted when blank. |
+| `results` | `results` + `subjects` | `List<Map>`, optional `subjects[{ name, obtained, max }]` | Exam cap raised **`3 -> 5`**; optional per-subject breakdown capped at **12** subjects per exam. |
+| `diary` | `kind`, `dueDate`, `shortText` | `kind`: `"HOMEWORK"` \| `"NOTE"` (optional); `dueDate`: ISO date (optional) | `shortText` cap tightened to **`<= 200`** chars. `dueDate` emitted only when valid `YYYY-MM-DD`. |
+| `notices` | `pinned`, `shortBody` | `pinned`: `Boolean` (optional) | Pinned notices sort first (`pinned: true`; omitted when false). `shortBody` cap raised **`240 -> 300`** chars. |
+
+- **Canonical rich fixture:** `tests/fixtures/parent-link/v1-rich.json` (all 6 legacy pre-M8 fixtures remain intact for backwards-compatibility verification).
+- **Publish trigger audit:** see `docs/PARENT_SUMMARY_TRIGGERS.md` for every Main App mutation path that republishes `childSummaries`.
 
 ---
 

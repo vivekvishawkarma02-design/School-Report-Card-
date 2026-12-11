@@ -1137,7 +1137,8 @@ data class SchoolNoticeRecord(
     val createdByUid: String,
     val createdByName: String,
     val createdAtMs: Long,
-    val hasPendingWrites: Boolean = false
+    val hasPendingWrites: Boolean = false,
+    val pinned: Boolean = false
 ) {
     fun formattedShareText(schoolName: String): String = buildString {
         if (schoolName.isNotBlank()) {
@@ -1177,7 +1178,8 @@ data class SchoolNoticeRecord(
                 createdByUid = (data["createdByUid"] as? String).orEmpty(),
                 createdByName = (data["createdByName"] as? String).orEmpty(),
                 createdAtMs = (data["createdAtMs"] as? Number)?.toLong() ?: 0L,
-                hasPendingWrites = hasPendingWrites
+                hasPendingWrites = hasPendingWrites,
+                pinned = (data["pinned"] as? Boolean) ?: false
             )
         }
     }

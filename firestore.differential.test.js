@@ -1282,6 +1282,36 @@ test("Differential matrix across all collections and roles", async () => {
     guardianUids: [UID_GUARDIAN],
     updatedAtMs: Date.now() - 500,
   }));
+  // M8 childSummaries additive fields & allow-list validation probes
+  {
+    const m8Now = Date.now() - 1000;
+    const m8Rich = {
+      schemaVersion: 1, orgId: ORG_ID, schoolId: SCHOOL_1, schoolDisplayName: "Main Campus",
+      childKey: "ch_m8_rich", childName: "Aarav", className: "5", section: "A", rollNo: 1,
+      status: "ACTIVE", readOnlyUntilMs: 0, guardianUids: [UID_GUARDIAN],
+      updatedAtMs: m8Now, publishedAtMs: m8Now, summaryHash: "0123456789abcdef", truncated: false,
+      attendance: { monthIso: "2026-12", present: 2, absent: 0, leave: 0, recentDays: [{ date: "2026-12-09", status: "P" }] },
+      fees: {
+        totalDue: 1200, nextDueDate: "2026-12-15", lastReceipts: [], pendingMonths: ["Dec"],
+        installments: [{ dueDate: "2026-12-15", amountPaise: 120000, paid: false }],
+        policyNote: "Pay by 10th of every month.",
+      },
+      results: [{ examTitle: "UT1", totalObtained: 80, totalMax: 100, percent: 80, grade: "A", status: "PASS", subjects: [{ name: "Maths", obtained: 18, max: 20 }] }],
+      notices: [{ id: "n1", date: "2026-12-09", title: "Sports Day", shortBody: "Bring sports shoes.", pinned: true }],
+      diary: [{ date: "2026-12-09", subject: "Maths", shortText: "Ex 4.1", kind: "HOMEWORK", dueDate: "2026-12-10" }],
+    };
+    await probe("childSummaries.m8_rich_create.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/childSummaries/ch_m8_rich`).set(m8Rich));
+    await probe("childSummaries.m8_rich_get.GUARDIAN", () => c.GUARDIAN.doc(`${orgP}/childSummaries/ch_m8_rich`).get());
+    await probe("childSummaries.m8_unknown_fees_key.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_m8_bad1`).set({
+      ...m8Rich, childKey: "ch_m8_bad1", fees: { ...m8Rich.fees, phone: "9876543210" },
+    }));
+    await probe("childSummaries.m8_policy_note_too_long.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_m8_bad2`).set({
+      ...m8Rich, childKey: "ch_m8_bad2", fees: { ...m8Rich.fees, policyNote: "X".repeat(121) },
+    }));
+    await probe("childSummaries.m8_parent_content_update.GUARDIAN", () => c.GUARDIAN.doc(`${orgP}/childSummaries/ch_m8_rich`).update({
+      publishedAtMs: Date.now(),
+    }));
+  }
 
   // studentInfo (TASK 1-KH): strictly staff with students/studentRegister access; guardians/outsiders denied
   for (const r of ["OWNER", "ADMIN", "S1_VIEW", "S1_EDIT", "S2_EDIT", "NONE", "GUARDIAN", "OUTSIDER", "ANON"]) {

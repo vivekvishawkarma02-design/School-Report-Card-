@@ -179,13 +179,15 @@ class FirestoreChildSummaryBatchWriter(
 
     companion object {
         private val DELETABLE_OPTIONAL_TOP_LEVEL_KEYS = listOf("photoUrl", "nextEvent", "transport")
+        private val EXTRA_OPTIONAL_MERGED_KEYS = listOf("publishedAtMs")
 
         /**
          * Top-level fields written during a summary content update while keeping `guardianUids`
          * and `lastLinkCode` untouched on the server.
          */
         val MERGE_CONTENT_FIELD_NAMES: List<String> =
-            (ChildSummaryLocalSchemaValidator.REQUIRED_TOP_LEVEL_KEYS - "guardianUids" + DELETABLE_OPTIONAL_TOP_LEVEL_KEYS)
+            (ChildSummaryLocalSchemaValidator.REQUIRED_TOP_LEVEL_KEYS - "guardianUids" +
+                DELETABLE_OPTIONAL_TOP_LEVEL_KEYS + EXTRA_OPTIONAL_MERGED_KEYS)
                 .toList()
 
         fun buildPreservingGuardiansMergePayload(payload: Map<String, Any>): Map<String, Any> {
@@ -230,6 +232,20 @@ data class PublishFlushResult(
     val failed: Int = 0
 )
 
+data class ChildSummaryTriggerEvent(
+    val trigger: ChildSummaryTrigger,
+    val timestampMs: Long,
+    val outcome: String = "QUEUED"
+)
+
+data class ChildSummaryChildDiagnostics(
+    val childKey: String,
+    val lastPublishedAtMs: Long = 0L,
+    val lastDocumentBytes: Int = 0,
+    val lastTruncated: Boolean = false,
+    val recentTriggers: List<ChildSummaryTriggerEvent> = emptyList()
+)
+
 /**
  * Cost-safe, debounced, batched publisher for `organisations/{orgId}/childSummaries/{childKey}`.
  *
@@ -240,6 +256,7 @@ data class PublishFlushResult(
  * - Preserves `guardianUids` on existing docs via merge writes.
  * - Queues failed writes for quiet background retry without crashing or blocking the UI.
  * - Supports determinate, cancellable, resumable manual full sync for Owner/Admin.
+ * - Records privacy-safe per-child diagnostics (last published time, doc size, truncated flag, last 10 triggers).
  */
 class ChildSummaryPublisher(
     private val writer: ChildSummaryBatchWriter,
@@ -254,6 +271,7 @@ class ChildSummaryPublisher(
     private val retryQueue = LinkedHashMap<String, PendingSummaryEntry>()
     private val lastPublishedHash = ConcurrentHashMap<String, String>()
     private val knownDocExists = ConcurrentHashMap<String, Boolean>()
+    private val diagnosticsByChildKey = ConcurrentHashMap<String, ChildSummaryChildDiagnostics>()
 
     private var debounceJob: Job? = null
     private var retryJob: Job? = null
@@ -262,13 +280,76 @@ class ChildSummaryPublisher(
     private val _syncProgress = MutableStateFlow(ParentSyncProgress())
     val syncProgress: StateFlow<ParentSyncProgress> = _syncProgress.asStateFlow()
 
+    private val _childDiagnostics = MutableStateFlow<Map<String, ChildSummaryChildDiagnostics>>(emptyMap())
+    val childDiagnostics: StateFlow<Map<String, ChildSummaryChildDiagnostics>> = _childDiagnostics.asStateFlow()
+
     private data class PendingSummaryEntry(
         val orgId: String,
         val summary: BuiltChildSummary,
-        val forceWrite: Boolean
+        val forceWrite: Boolean,
+        val trigger: ChildSummaryTrigger? = null
     )
 
     private fun cacheKey(orgId: String, childKey: String): String = "$orgId::$childKey"
+
+    fun recordExternalTrigger(
+        childKey: String,
+        trigger: ChildSummaryTrigger,
+        outcome: String = "SYNCED",
+        publishedAtMs: Long = 0L,
+        documentBytes: Int = 0,
+        truncated: Boolean? = null,
+        timestampMs: Long = System.currentTimeMillis()
+    ) {
+        if (childKey.isBlank()) return
+        val prev = diagnosticsByChildKey[childKey] ?: ChildSummaryChildDiagnostics(childKey = childKey)
+        val updatedEvents = (listOf(ChildSummaryTriggerEvent(trigger, timestampMs, outcome)) + prev.recentTriggers)
+            .take(MAX_RECENT_TRIGGERS_PER_CHILD)
+        val next = prev.copy(
+            lastPublishedAtMs = if (publishedAtMs > 0L) publishedAtMs else prev.lastPublishedAtMs,
+            lastDocumentBytes = if (documentBytes > 0) documentBytes else prev.lastDocumentBytes,
+            lastTruncated = truncated ?: prev.lastTruncated,
+            recentTriggers = updatedEvents
+        )
+        diagnosticsByChildKey[childKey] = next
+        _childDiagnostics.value = HashMap(diagnosticsByChildKey)
+    }
+
+    fun getChildDiagnostics(childKey: String): ChildSummaryChildDiagnostics? = diagnosticsByChildKey[childKey]
+
+    private fun emitDiagnosticsSnapshot() {
+        _childDiagnostics.value = HashMap(diagnosticsByChildKey)
+    }
+
+    private fun recordPublishedSummaryStats(
+        summary: BuiltChildSummary,
+        trigger: ChildSummaryTrigger?,
+        outcome: String,
+        emitSnapshot: Boolean = true
+    ) {
+        val childKey = summary.childKey
+        if (childKey.isBlank()) return
+        val publishedMs = (summary.payload["publishedAtMs"] as? Number)?.toLong()
+            ?: (summary.payload["updatedAtMs"] as? Number)?.toLong()
+            ?: System.currentTimeMillis()
+        val prev = diagnosticsByChildKey[childKey] ?: ChildSummaryChildDiagnostics(childKey = childKey)
+        val nextTriggers = if (trigger != null) {
+            (listOf(ChildSummaryTriggerEvent(trigger, System.currentTimeMillis(), outcome)) + prev.recentTriggers)
+                .take(MAX_RECENT_TRIGGERS_PER_CHILD)
+        } else {
+            prev.recentTriggers
+        }
+        val next = prev.copy(
+            lastPublishedAtMs = if (outcome == "WRITTEN") publishedMs else prev.lastPublishedAtMs,
+            lastDocumentBytes = summary.estimatedBytes,
+            lastTruncated = summary.truncated,
+            recentTriggers = nextTriggers
+        )
+        diagnosticsByChildKey[childKey] = next
+        if (emitSnapshot) {
+            emitDiagnosticsSnapshot()
+        }
+    }
 
     /**
      * Checks role permission before enqueuing summaries for debounced publishing.
@@ -295,7 +376,7 @@ class ChildSummaryPublisher(
             teacherScope = teacherScope
         )
         if (!allowed) return false
-        enqueue(orgId = orgId, summaries = summaries, forceWrite = forceWrite)
+        enqueue(orgId = orgId, summaries = summaries, forceWrite = forceWrite, trigger = trigger)
         return true
     }
 
@@ -305,7 +386,8 @@ class ChildSummaryPublisher(
     fun enqueue(
         orgId: String,
         summaries: List<BuiltChildSummary>,
-        forceWrite: Boolean = false
+        forceWrite: Boolean = false,
+        trigger: ChildSummaryTrigger? = null
     ) {
         if (orgId.isBlank() || summaries.isEmpty()) return
         scope.launch {
@@ -317,7 +399,8 @@ class ChildSummaryPublisher(
                     pendingByKey[key] = PendingSummaryEntry(
                         orgId = orgId,
                         summary = summary,
-                        forceWrite = forceWrite || (prev?.forceWrite == true)
+                        forceWrite = forceWrite || (prev?.forceWrite == true),
+                        trigger = trigger ?: prev?.trigger
                     )
                 }
                 debounceJob?.cancel()
@@ -343,7 +426,8 @@ class ChildSummaryPublisher(
     suspend fun publishImmediate(
         orgId: String,
         summary: BuiltChildSummary,
-        forceWrite: Boolean = false
+        forceWrite: Boolean = false,
+        trigger: ChildSummaryTrigger = ChildSummaryTrigger.GUARDIAN_LINK
     ): Result<Boolean> {
         if (orgId.isBlank() || summary.childKey.isBlank()) return Result.success(false)
         return try {
@@ -351,18 +435,21 @@ class ChildSummaryPublisher(
             val resolved = resolveWriteOp(orgId, summary, forceWrite)
             if (resolved == null) {
                 WriteMeter.recordSkippedUnchanged(COLLECTION_LABEL, 1)
+                recordPublishedSummaryStats(summary, trigger, "UNCHANGED")
                 return Result.success(false)
             }
             writer.commitBatch(orgId, listOf(resolved))
             lastPublishedHash[key] = summary.summaryHash
             knownDocExists[key] = true
+            recordPublishedSummaryStats(summary, trigger, "WRITTEN")
             WriteMeter.recordWrite(COLLECTION_LABEL, 1)
             Result.success(true)
         } catch (ce: CancellationException) {
             throw ce
         } catch (t: Throwable) {
             WriteMeter.recordFailure(COLLECTION_LABEL, 1)
-            queueForRetry(PendingSummaryEntry(orgId, summary, forceWrite))
+            recordPublishedSummaryStats(summary, trigger, "RETRY_QUEUED")
+            queueForRetry(PendingSummaryEntry(orgId, summary, forceWrite, trigger))
             Result.failure(t)
         }
     }
@@ -422,6 +509,7 @@ class ChildSummaryPublisher(
                             if (op == null) {
                                 skipped++
                                 WriteMeter.recordSkippedUnchanged(COLLECTION_LABEL, 1)
+                                recordPublishedSummaryStats(summary, ChildSummaryTrigger.MANUAL_SYNC, "UNCHANGED", emitSnapshot = false)
                             } else {
                                 opsToWrite.add(op)
                             }
@@ -431,7 +519,7 @@ class ChildSummaryPublisher(
                             failed++
                             lastErr = t.message
                             WriteMeter.recordFailure(COLLECTION_LABEL, 1)
-                            queueForRetry(PendingSummaryEntry(orgId, summary, forceWrite = false))
+                            queueForRetry(PendingSummaryEntry(orgId, summary, forceWrite = false, trigger = ChildSummaryTrigger.MANUAL_SYNC))
                         }
                     }
 
@@ -443,6 +531,7 @@ class ChildSummaryPublisher(
                                     val k = cacheKey(orgId, op.summary.childKey)
                                     lastPublishedHash[k] = op.summary.summaryHash
                                     knownDocExists[k] = true
+                                    recordPublishedSummaryStats(op.summary, ChildSummaryTrigger.MANUAL_SYNC, "WRITTEN", emitSnapshot = false)
                                 }
                                 written += batchChunk.size
                                 WriteMeter.recordWrite(COLLECTION_LABEL, batchChunk.size)
@@ -459,6 +548,7 @@ class ChildSummaryPublisher(
                         }
                     }
 
+                    emitDiagnosticsSnapshot()
                     processed = end
                     idx = end
                     _syncProgress.value = ParentSyncProgress(
@@ -523,6 +613,8 @@ class ChildSummaryPublisher(
     fun clearSessionCaches() {
         lastPublishedHash.clear()
         knownDocExists.clear()
+        diagnosticsByChildKey.clear()
+        _childDiagnostics.value = emptyMap()
     }
 
     // -------------------------------------------------------------------------
@@ -559,15 +651,16 @@ class ChildSummaryPublisher(
         val safeMaxOps = maxBatchOps.coerceIn(1, MAX_BATCH_OPS)
 
         for ((orgId, orgEntries) in byOrg) {
-            val opsToWrite = ArrayList<SummaryWriteOp>(orgEntries.size)
+            val opsToWrite = ArrayList<Pair<SummaryWriteOp, ChildSummaryTrigger?>>(orgEntries.size)
             for (entry in orgEntries) {
                 try {
                     val op = resolveWriteOp(orgId, entry.summary, entry.forceWrite)
                     if (op == null) {
                         skipped++
                         WriteMeter.recordSkippedUnchanged(COLLECTION_LABEL, 1)
+                        recordPublishedSummaryStats(entry.summary, entry.trigger, "UNCHANGED", emitSnapshot = false)
                     } else {
-                        opsToWrite.add(op)
+                        opsToWrite.add(op to entry.trigger)
                     }
                 } catch (ce: CancellationException) {
                     throw ce
@@ -575,17 +668,19 @@ class ChildSummaryPublisher(
                     failed++
                     anyFailureMessage = t.message
                     WriteMeter.recordFailure(COLLECTION_LABEL, 1)
+                    recordPublishedSummaryStats(entry.summary, entry.trigger, "RETRY_QUEUED", emitSnapshot = false)
                     queueForRetry(entry)
                 }
             }
 
             for (chunk in opsToWrite.chunked(safeMaxOps)) {
                 try {
-                    writer.commitBatch(orgId, chunk)
-                    for (op in chunk) {
+                    writer.commitBatch(orgId, chunk.map { it.first })
+                    for ((op, trig) in chunk) {
                         val key = cacheKey(orgId, op.summary.childKey)
                         lastPublishedHash[key] = op.summary.summaryHash
                         knownDocExists[key] = true
+                        recordPublishedSummaryStats(op.summary, trig, "WRITTEN", emitSnapshot = false)
                     }
                     written += chunk.size
                     WriteMeter.recordWrite(COLLECTION_LABEL, chunk.size)
@@ -595,12 +690,15 @@ class ChildSummaryPublisher(
                     failed += chunk.size
                     anyFailureMessage = t.message
                     WriteMeter.recordFailure(COLLECTION_LABEL, chunk.size)
-                    chunk.forEach { op ->
-                        queueForRetry(PendingSummaryEntry(orgId, op.summary, forceWrite = false))
+                    chunk.forEach { (op, trig) ->
+                        recordPublishedSummaryStats(op.summary, trig, "RETRY_QUEUED", emitSnapshot = false)
+                        queueForRetry(PendingSummaryEntry(orgId, op.summary, forceWrite = false, trigger = trig))
                     }
                 }
             }
         }
+
+        emitDiagnosticsSnapshot()
 
         if (failed > 0) {
             scheduleQuietRetry()
@@ -673,5 +771,6 @@ class ChildSummaryPublisher(
         const val DEFAULT_DEBOUNCE_MS = 600L
         const val DEFAULT_RETRY_DELAY_MS = 15_000L
         const val MAX_RETRY_QUEUE_SIZE = 500
+        const val MAX_RECENT_TRIGGERS_PER_CHILD = 10
     }
 }

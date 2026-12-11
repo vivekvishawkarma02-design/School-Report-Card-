@@ -864,3 +864,171 @@ test("Contract 7: LEFT student read-only window enforcement (k0) and Parent self
   });
   await assertFails(childSummaryRef(parent2Db).get());
 });
+
+test("Contract 8 (M8): v1-rich.json additive fields accepted, unknown/forbidden fields & cap breaches rejected, old-shape docs readable, and Parent writes strictly restricted", async () => {
+  const richM8 = loadFixture("v1-rich.json");
+  const legacyOldShape = loadFixture("childSummary_active.json");
+  const ownerDb = testEnv.authenticatedContext(OWNER_UID).firestore();
+  const parent1Db = testEnv.authenticatedContext(PARENT_1_UID).firestore();
+  const nowMs = Date.now();
+
+  // 1. v1-rich.json with ALL M8 optional fields (publishedAtMs, 31 recentDays, 10 lastReceipts,
+  //    installments, policyNote, 5 results with subjects, pinned notices, diary kind+dueDate) succeeds
+  await assertSucceeds(
+    childSummaryRef(ownerDb).set({
+      ...richM8,
+      guardianUids: [PARENT_1_UID],
+      updatedAtMs: nowMs,
+      publishedAtMs: nowMs,
+    })
+  );
+  const richSnap = await assertSucceeds(childSummaryRef(parent1Db).get());
+  assert.equal(richSnap.exists, true);
+  assert.equal(richSnap.data().schemaVersion, 1);
+  assert.equal(richSnap.data().attendance.recentDays.length, 31);
+  assert.equal(richSnap.data().fees.lastReceipts.length, 10);
+  assert.equal(richSnap.data().fees.installments.length, 4);
+  assert.equal(richSnap.data().results.length, 5);
+  assert.equal(richSnap.data().notices[0].pinned, true);
+  assert.equal(richSnap.data().diary[0].kind, "HOMEWORK");
+
+  // 2. Unknown / forbidden fields rejected at top-level, attendance, and fees
+  await assertFails(
+    childSummaryRef(ownerDb).set({
+      ...richM8,
+      guardianUids: [PARENT_1_UID],
+      updatedAtMs: nowMs,
+      publishedAtMs: nowMs,
+      unknownTopKey: "nope",
+    })
+  );
+  await assertFails(
+    childSummaryRef(ownerDb).set({
+      ...richM8,
+      guardianUids: [PARENT_1_UID],
+      updatedAtMs: nowMs,
+      publishedAtMs: nowMs,
+      attendance: { ...richM8.attendance, privateMedicalReason: "forbidden" },
+    })
+  );
+  await assertFails(
+    childSummaryRef(ownerDb).set({
+      ...richM8,
+      guardianUids: [PARENT_1_UID],
+      updatedAtMs: nowMs,
+      publishedAtMs: nowMs,
+      fees: { ...richM8.fees, fatherMobile: "9876543210" },
+    })
+  );
+
+  // 3. M8 cap breaches rejected by o9()
+  await assertFails(
+    childSummaryRef(ownerDb).set({
+      ...richM8,
+      guardianUids: [PARENT_1_UID],
+      updatedAtMs: nowMs,
+      publishedAtMs: nowMs,
+      attendance: {
+        ...richM8.attendance,
+        recentDays: [...richM8.attendance.recentDays, { date: "2026-11-09", status: "P" }], // 32 > 31
+      },
+    })
+  );
+  await assertFails(
+    childSummaryRef(ownerDb).set({
+      ...richM8,
+      guardianUids: [PARENT_1_UID],
+      updatedAtMs: nowMs,
+      publishedAtMs: nowMs,
+      fees: {
+        ...richM8.fees,
+        lastReceipts: [
+          ...richM8.fees.lastReceipts,
+          { receiptNo: "RCP-11", date: "2026-04-01", amount: 500, mode: "CASH" }, // 11 > 10
+        ],
+      },
+    })
+  );
+  await assertFails(
+    childSummaryRef(ownerDb).set({
+      ...richM8,
+      guardianUids: [PARENT_1_UID],
+      updatedAtMs: nowMs,
+      publishedAtMs: nowMs,
+      fees: {
+        ...richM8.fees,
+        installments: Array.from({ length: 13 }, (_, idx) => ({
+          dueDate: `2026-01-${String(idx + 1).padStart(2, "0")}`,
+          amountPaise: 10000,
+          paid: false,
+        })), // 13 > 12
+      },
+    })
+  );
+  await assertFails(
+    childSummaryRef(ownerDb).set({
+      ...richM8,
+      guardianUids: [PARENT_1_UID],
+      updatedAtMs: nowMs,
+      publishedAtMs: nowMs,
+      fees: {
+        ...richM8.fees,
+        policyNote: "A".repeat(121), // 121 > 120
+      },
+    })
+  );
+  await assertFails(
+    childSummaryRef(ownerDb).set({
+      ...richM8,
+      guardianUids: [PARENT_1_UID],
+      updatedAtMs: nowMs,
+      publishedAtMs: nowMs,
+      results: [...richM8.results, richM8.results[0]], // 6 > 5
+    })
+  );
+  await assertFails(
+    childSummaryRef(ownerDb).set({
+      ...richM8,
+      guardianUids: [PARENT_1_UID],
+      updatedAtMs: nowMs,
+      publishedAtMs: 1000, // < 2020-01-01
+    })
+  );
+
+  // 4. Parent is STILL denied all arbitrary writes to childSummaries (e.g. modifying fees, notices, publishedAtMs, deleting)
+  await assertFails(
+    childSummaryRef(parent1Db).update({
+      publishedAtMs: nowMs + 1000,
+    })
+  );
+  await assertFails(
+    childSummaryRef(parent1Db).update({
+      fees: { ...richM8.fees, totalDue: 0 },
+    })
+  );
+  await assertFails(childSummaryRef(parent1Db).delete());
+  await assertFails(
+    childSummaryRef(parent1Db, "stu_brand_new").set({
+      ...richM8,
+      childKey: "stu_brand_new",
+      guardianUids: [PARENT_1_UID],
+      updatedAtMs: nowMs,
+      publishedAtMs: nowMs,
+    })
+  );
+
+  // 5. Legacy pre-M8 old-shape doc (without publishedAtMs, installments, policyNote, subjects, pinned, kind/dueDate)
+  //    remains writable by staff and readable by linked guardian
+  await assertSucceeds(
+    childSummaryRef(ownerDb).set({
+      ...legacyOldShape,
+      guardianUids: [PARENT_1_UID],
+      updatedAtMs: nowMs,
+    })
+  );
+  const oldSnap = await assertSucceeds(childSummaryRef(parent1Db).get());
+  assert.equal(oldSnap.exists, true);
+  assert.equal(oldSnap.data().publishedAtMs, undefined);
+  assert.equal(oldSnap.data().fees.policyNote, undefined);
+});
+

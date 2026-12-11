@@ -27,17 +27,23 @@ object ChildSummaryContract {
     const val MILLIS_PER_DAY: Long = LeavingHookContext.MILLIS_PER_DAY
 
     const val MAX_GUARDIANS_PER_CHILD: Int = 4
-    const val MAX_ATTENDANCE_RECENT_DAYS: Int = 14
-    const val MAX_RECENT_RECEIPTS: Int = 5
+    const val MAX_ATTENDANCE_RECENT_DAYS: Int = 31
+    const val MAX_RECENT_RECEIPTS: Int = 10
     const val MAX_PENDING_MONTHS: Int = 18
-    const val MAX_RESULTS: Int = 3
+    const val MAX_INSTALLMENTS: Int = 12
+    const val MAX_POLICY_NOTE_CHARS: Int = 120
+    const val MAX_RESULTS: Int = 5
+    const val MAX_RESULT_SUBJECTS: Int = 12
     const val MAX_NOTICES: Int = 10
     const val MAX_DIARY_ENTRIES: Int = 10
 
     const val MAX_NOTICE_TITLE_CHARS: Int = 100
-    const val MAX_NOTICE_BODY_CHARS: Int = 240
+    const val MAX_NOTICE_BODY_CHARS: Int = 300
     const val MAX_DIARY_SUBJECT_CHARS: Int = 60
-    const val MAX_DIARY_TEXT_CHARS: Int = 240
+    const val MAX_DIARY_TEXT_CHARS: Int = 200
+
+    const val DIARY_KIND_HOMEWORK: String = "HOMEWORK"
+    const val DIARY_KIND_NOTE: String = "NOTE"
 
     /** Hard cap well under Firestore's 1 MiB limit and the 100 KB contract target. */
     const val MAX_DOCUMENT_BYTES: Int = 90_000
@@ -58,6 +64,7 @@ object ChildSummaryContract {
         "readOnlyUntilMs",
         "guardianUids",
         "updatedAtMs",
+        "publishedAtMs",
         "summaryHash",
         "truncated",
         "attendance",
@@ -79,12 +86,16 @@ object ChildSummaryContract {
         "pendingMonths",
         "lateFinePaise",
         "nextInstallmentDueDate",
-        "nextInstallmentAmountPaise"
+        "nextInstallmentAmountPaise",
+        "installments",
+        "policyNote"
     )
     val ALLOWED_RECEIPT_KEYS: Set<String> = setOf("receiptNo", "date", "amount", "mode")
-    val ALLOWED_RESULT_KEYS: Set<String> = setOf("examName", "date", "totalObtained", "totalMax", "percent", "grade")
-    val ALLOWED_NOTICE_KEYS: Set<String> = setOf("id", "title", "shortBody", "date")
-    val ALLOWED_DIARY_KEYS: Set<String> = setOf("id", "date", "subject", "shortText")
+    val ALLOWED_INSTALLMENT_KEYS: Set<String> = setOf("dueDate", "amountPaise", "paid")
+    val ALLOWED_RESULT_KEYS: Set<String> = setOf("examName", "date", "totalObtained", "totalMax", "percent", "grade", "subjects")
+    val ALLOWED_RESULT_SUBJECT_KEYS: Set<String> = setOf("name", "obtained", "max")
+    val ALLOWED_NOTICE_KEYS: Set<String> = setOf("id", "title", "shortBody", "date", "pinned")
+    val ALLOWED_DIARY_KEYS: Set<String> = setOf("id", "date", "subject", "shortText", "kind", "dueDate")
     val ALLOWED_NEXT_EVENT_KEYS: Set<String> = setOf("title", "date", "kind")
     val ALLOWED_TRANSPORT_KEYS: Set<String> = setOf("busName", "busNumber", "stopName")
 }
@@ -133,6 +144,18 @@ data class ChildSummaryReceiptItem(
     )
 }
 
+data class ChildSummaryInstallmentItem(
+    val dueDate: String,
+    val amountPaise: Long,
+    val paid: Boolean
+) {
+    fun toMap(): Map<String, Any> = linkedMapOf(
+        "dueDate" to dueDate.trim().take(20),
+        "amountPaise" to amountPaise.coerceIn(0L, 1_000_000_000L),
+        "paid" to paid
+    )
+}
+
 data class ChildSummaryFeesBlock(
     val totalDue: Int = 0,
     val nextDueDate: String = "",
@@ -140,7 +163,9 @@ data class ChildSummaryFeesBlock(
     val pendingMonths: List<String> = emptyList(),
     val lateFinePaise: Long = 0L,
     val nextInstallmentDueDate: String = "",
-    val nextInstallmentAmountPaise: Long = 0L
+    val nextInstallmentAmountPaise: Long = 0L,
+    val installments: List<ChildSummaryInstallmentItem> = emptyList(),
+    val policyNote: String = ""
 ) {
     fun toMap(): Map<String, Any> = linkedMapOf<String, Any>(
         "totalDue" to totalDue.coerceAtLeast(0),
@@ -158,7 +183,26 @@ data class ChildSummaryFeesBlock(
         if (nextInstallmentAmountPaise > 0L) {
             put("nextInstallmentAmountPaise", nextInstallmentAmountPaise.coerceIn(0L, 1_000_000_000L))
         }
+        if (installments.isNotEmpty()) {
+            put("installments", installments.take(ChildSummaryContract.MAX_INSTALLMENTS).map { it.toMap() })
+        }
+        val cleanPolicyNote = policyNote.trim().take(ChildSummaryContract.MAX_POLICY_NOTE_CHARS)
+        if (cleanPolicyNote.isNotEmpty()) {
+            put("policyNote", cleanPolicyNote)
+        }
     }
+}
+
+data class ChildSummaryResultSubject(
+    val name: String,
+    val obtained: Double,
+    val max: Int
+) {
+    fun toMap(): Map<String, Any> = linkedMapOf(
+        "name" to name.take(48),
+        "obtained" to obtained.coerceAtLeast(0.0),
+        "max" to max.coerceAtLeast(0)
+    )
 }
 
 data class ChildSummaryResultItem(
@@ -167,44 +211,65 @@ data class ChildSummaryResultItem(
     val totalObtained: Double,
     val totalMax: Int,
     val percent: Double,
-    val grade: String
+    val grade: String,
+    val subjects: List<ChildSummaryResultSubject> = emptyList()
 ) {
-    fun toMap(): Map<String, Any> = linkedMapOf(
+    fun toMap(): Map<String, Any> = linkedMapOf<String, Any>(
         "examName" to examName.take(60),
         "date" to date.take(16),
         "totalObtained" to totalObtained.coerceAtLeast(0.0),
         "totalMax" to totalMax.coerceAtLeast(0),
         "percent" to percent.coerceIn(0.0, 100.0),
         "grade" to grade.take(12)
-    )
+    ).apply {
+        if (subjects.isNotEmpty()) {
+            put("subjects", subjects.take(ChildSummaryContract.MAX_RESULT_SUBJECTS).map { it.toMap() })
+        }
+    }
 }
 
 data class ChildSummaryNoticeItem(
     val id: String,
     val title: String,
     val shortBody: String,
-    val date: String
+    val date: String,
+    val pinned: Boolean? = null
 ) {
-    fun toMap(): Map<String, Any> = linkedMapOf(
+    fun toMap(): Map<String, Any> = linkedMapOf<String, Any>(
         "id" to id.take(80),
         "title" to title.take(ChildSummaryContract.MAX_NOTICE_TITLE_CHARS),
         "shortBody" to shortBody.take(ChildSummaryContract.MAX_NOTICE_BODY_CHARS),
         "date" to date.take(16)
-    )
+    ).apply {
+        if (pinned != null) {
+            put("pinned", pinned)
+        }
+    }
 }
 
 data class ChildSummaryDiaryItem(
     val id: String,
     val date: String,
     val subject: String,
-    val shortText: String
+    val shortText: String,
+    val kind: String? = null,
+    val dueDate: String? = null
 ) {
-    fun toMap(): Map<String, Any> = linkedMapOf(
+    fun toMap(): Map<String, Any> = linkedMapOf<String, Any>(
         "id" to id.take(80),
         "date" to date.take(16),
         "subject" to subject.take(ChildSummaryContract.MAX_DIARY_SUBJECT_CHARS),
         "shortText" to shortText.take(ChildSummaryContract.MAX_DIARY_TEXT_CHARS)
-    )
+    ).apply {
+        val cleanKind = kind?.trim()?.uppercase(Locale.US)
+        if (cleanKind == ChildSummaryContract.DIARY_KIND_HOMEWORK || cleanKind == ChildSummaryContract.DIARY_KIND_NOTE) {
+            put("kind", cleanKind)
+        }
+        val cleanDue = dueDate?.trim()?.take(16)
+        if (!cleanDue.isNullOrEmpty()) {
+            put("dueDate", cleanDue)
+        }
+    }
 }
 
 data class ChildSummaryNextEvent(
@@ -257,7 +322,8 @@ data class ChildSummaryBuildInput(
     val maxDocumentBytes: Int = ChildSummaryContract.MAX_DOCUMENT_BYTES,
     val feePolicy: FeePolicyConfig? = null,
     val feeOverride: StudentFeeOverride? = null,
-    val suppressPhoto: Boolean = false
+    val suppressPhoto: Boolean = false,
+    val feePolicyNote: String = ""
 )
 
 data class BuiltChildSummary(
@@ -336,7 +402,7 @@ object ChildSummarySanitizer {
                 "results" -> {
                     val list = v as? List<*> ?: continue
                     out[k] = list.mapNotNull { item ->
-                        (item as? Map<*, *>)?.let { filterFlatMap(it, ChildSummaryContract.ALLOWED_RESULT_KEYS) }
+                        (item as? Map<*, *>)?.let { filterResultMap(it) }
                     }
                 }
                 "notices" -> {
@@ -396,10 +462,33 @@ object ChildSummarySanitizer {
                     }
                     out[key] = receipts
                 }
+                "installments" -> {
+                    val items = (v as? List<*>).orEmpty().mapNotNull { inst ->
+                        (inst as? Map<*, *>)?.let { filterFlatMap(it, ChildSummaryContract.ALLOWED_INSTALLMENT_KEYS) }
+                    }.take(ChildSummaryContract.MAX_INSTALLMENTS)
+                    out[key] = items
+                }
                 "pendingMonths" -> {
                     out[key] = (v as? List<*>).orEmpty().mapNotNull { it as? String }
                 }
                 else -> out[key] = v
+            }
+        }
+        return out
+    }
+
+    private fun filterResultMap(raw: Map<*, *>): Map<String, Any> {
+        val out = LinkedHashMap<String, Any>()
+        for ((k, v) in raw) {
+            val key = k as? String ?: continue
+            if (key !in ChildSummaryContract.ALLOWED_RESULT_KEYS || v == null) continue
+            if (key == "subjects") {
+                val subs = (v as? List<*>).orEmpty().mapNotNull { sub ->
+                    (sub as? Map<*, *>)?.let { filterFlatMap(it, ChildSummaryContract.ALLOWED_RESULT_SUBJECT_KEYS) }
+                }.take(ChildSummaryContract.MAX_RESULT_SUBJECTS)
+                if (subs.isNotEmpty()) out[key] = subs
+            } else {
+                out[key] = v
             }
         }
         return out
@@ -521,7 +610,8 @@ object ChildSummaryEngine {
             session = input.session,
             feePolicy = input.feePolicy,
             feeOverride = input.feeOverride,
-            schoolCalendar = input.schoolCalendar
+            schoolCalendar = input.schoolCalendar,
+            feePolicyNote = input.feePolicyNote
         )
 
         // For LEFT children, stop updating heavy blocks (attendance, results, notices, diary, nextEvent, transport).
@@ -626,6 +716,7 @@ object ChildSummaryEngine {
             raw["readOnlyUntilMs"] = readOnlyUntilMs
             raw["guardianUids"] = cleanGuardians
             raw["updatedAtMs"] = input.nowMs.coerceAtLeast(0L)
+            raw["publishedAtMs"] = input.nowMs.coerceAtLeast(0L)
             raw["summaryHash"] = hashValue
             raw["truncated"] = isTruncated
             raw["attendance"] = attendanceBlock.toMap()
@@ -642,40 +733,66 @@ object ChildSummaryEngine {
             return ChildSummarySanitizer.enforceAllowList(raw)
         }
 
-        // Enforce hard byte cap (progressively trim heavy blocks if ever close to cap)
+        // Enforce hard byte cap (progressively drop oldest items first if ever over cap)
         val cap = input.maxDocumentBytes.coerceAtLeast(1_024)
         var candidate = assemble(isTruncated = false, hashValue = "0".repeat(64))
         var estimatedBytes = estimateUtf8DocumentBytes(candidate)
 
         if (estimatedBytes > cap) {
             truncated = true
-            // Step 1: Trim notices & diary bodies/counts
-            while (estimatedBytes > cap && (noticesList.size > 2 || diaryList.size > 2)) {
-                if (noticesList.size > 2) noticesList = noticesList.dropLast(1)
+            // Step 1: Drop oldest diary & notice items (lists are sorted newest-first)
+            while (estimatedBytes > cap && (diaryList.size > 2 || noticesList.size > 2)) {
                 if (diaryList.size > 2) diaryList = diaryList.dropLast(1)
+                if (noticesList.size > 2) noticesList = noticesList.dropLast(1)
                 candidate = assemble(isTruncated = true, hashValue = "0".repeat(64))
                 estimatedBytes = estimateUtf8DocumentBytes(candidate)
             }
-            // Step 2: Trim all notices & diary if still over cap
+            // Step 2: Drop oldest attendance days & oldest receipts & oldest result subject breakdowns
+            while (estimatedBytes > cap && attendanceBlock.recentDays.size > 14) {
+                attendanceBlock = attendanceBlock.copy(recentDays = attendanceBlock.recentDays.dropLast(1))
+                candidate = assemble(isTruncated = true, hashValue = "0".repeat(64))
+                estimatedBytes = estimateUtf8DocumentBytes(candidate)
+            }
+            while (estimatedBytes > cap && workingFees.lastReceipts.size > 5) {
+                workingFees = workingFees.copy(lastReceipts = workingFees.lastReceipts.dropLast(1))
+                candidate = assemble(isTruncated = true, hashValue = "0".repeat(64))
+                estimatedBytes = estimateUtf8DocumentBytes(candidate)
+            }
+            if (estimatedBytes > cap && resultsList.any { it.subjects.isNotEmpty() }) {
+                resultsList = resultsList.map { it.copy(subjects = emptyList()) }
+                candidate = assemble(isTruncated = true, hashValue = "0".repeat(64))
+                estimatedBytes = estimateUtf8DocumentBytes(candidate)
+            }
+            // Step 3: Trim remaining notices & diary to compact single entries
             if (estimatedBytes > cap && (noticesList.isNotEmpty() || diaryList.isNotEmpty())) {
                 noticesList = noticesList.take(1).map { it.copy(shortBody = it.shortBody.take(60)) }
                 diaryList = diaryList.take(1).map { it.copy(shortText = it.shortText.take(60)) }
                 candidate = assemble(isTruncated = true, hashValue = "0".repeat(64))
                 estimatedBytes = estimateUtf8DocumentBytes(candidate)
             }
+            // Step 4: Drop remaining notices/diary, trim recentDays -> 7, receipts -> 2, results -> 1, drop installments
             if (estimatedBytes > cap) {
                 noticesList = emptyList()
                 diaryList = emptyList()
                 attendanceBlock = attendanceBlock.copy(recentDays = attendanceBlock.recentDays.take(7))
-                workingFees = workingFees.copy(lastReceipts = workingFees.lastReceipts.take(2))
+                workingFees = workingFees.copy(
+                    lastReceipts = workingFees.lastReceipts.take(2),
+                    installments = workingFees.installments.take(3),
+                    policyNote = ""
+                )
                 resultsList = resultsList.take(1)
                 workingNextEvent = null
                 candidate = assemble(isTruncated = true, hashValue = "0".repeat(64))
                 estimatedBytes = estimateUtf8DocumentBytes(candidate)
             }
+            // Step 5: Emergency floor so document always fits safely under cap
             if (estimatedBytes > cap) {
                 attendanceBlock = attendanceBlock.copy(recentDays = emptyList())
-                workingFees = workingFees.copy(lastReceipts = emptyList(), pendingMonths = workingFees.pendingMonths.take(3))
+                workingFees = workingFees.copy(
+                    lastReceipts = emptyList(),
+                    installments = emptyList(),
+                    pendingMonths = workingFees.pendingMonths.take(3)
+                )
                 resultsList = emptyList()
                 workingTransport = null
                 candidate = assemble(isTruncated = true, hashValue = "0".repeat(64))
@@ -702,13 +819,20 @@ object ChildSummaryEngine {
 
     /**
      * Deterministic SHA-256 hash of summary content, intentionally EXCLUDING volatile metadata
-     * (`updatedAtMs`, `summaryHash`, `guardianUids`) so unchanged rebuilds skip Firestore writes.
+     * (`updatedAtMs`, `publishedAtMs`, `summaryHash`, `guardianUids`, `lastLinkCode`) so unchanged
+     * rebuilds skip Firestore writes.
      */
     fun computeStableContentHash(payload: Map<String, Any>): String {
         val canonical = StringBuilder()
         appendCanonical(
             canonical,
-            payload.filterKeys { it != "updatedAtMs" && it != "summaryHash" && it != "guardianUids" }
+            payload.filterKeys {
+                it != "updatedAtMs" &&
+                    it != "publishedAtMs" &&
+                    it != "summaryHash" &&
+                    it != "guardianUids" &&
+                    it != "lastLinkCode"
+            }
         )
         val digest = MessageDigest.getInstance("SHA-256")
             .digest(canonical.toString().toByteArray(Charsets.UTF_8))
@@ -786,7 +910,8 @@ object ChildSummaryEngine {
         session: String = "",
         feePolicy: FeePolicyConfig? = null,
         feeOverride: StudentFeeOverride? = null,
-        schoolCalendar: SchoolCalendarConfig? = null
+        schoolCalendar: SchoolCalendarConfig? = null,
+        feePolicyNote: String = ""
     ): ChildSummaryFeesBlock {
         if (feeAccount == null) return ChildSummaryFeesBlock()
         val recentReceipts = feeAccount.receipts
@@ -821,6 +946,7 @@ object ChildSummaryEngine {
 
         var nextInstallmentDue = ""
         var nextInstallmentAmountPaise = 0L
+        val installmentItems = ArrayList<ChildSummaryInstallmentItem>()
         if (feePolicy != null && feePolicy.installmentPolicy.enabled && student != null) {
             val parts = FeePolicyEngine.computeInstallmentSchedule(
                 policy = feePolicy,
@@ -840,7 +966,22 @@ object ChildSummaryEngine {
                 nextInstallmentDue = nextPart.dueDateIso
                 nextInstallmentAmountPaise = (nextPart.remainingDuePaise + nextPart.lateFinePaise).coerceAtLeast(0L)
             }
+            parts.take(ChildSummaryContract.MAX_INSTALLMENTS).forEach { part ->
+                val partAmountPaise = (part.netPayablePaise + part.lateFinePaise).coerceAtLeast(0L)
+                installmentItems.add(
+                    ChildSummaryInstallmentItem(
+                        dueDate = part.dueDateIso.take(20),
+                        amountPaise = partAmountPaise,
+                        paid = part.status == InstallmentStatus.PAID
+                    )
+                )
+            }
         }
+
+        val cleanPolicyNote = ChildSummarySanitizer.sanitizeFreeText(
+            feePolicyNote.ifBlank { feePolicy?.parentPolicyNote.orEmpty() },
+            ChildSummaryContract.MAX_POLICY_NOTE_CHARS
+        )
 
         val defaultDueDay = if (feePolicy?.lateFinePolicy?.enabled == true) {
             feePolicy.lateFinePolicy.defaultDueDayOfMonth.coerceIn(1, 28)
@@ -859,7 +1000,9 @@ object ChildSummaryEngine {
             pendingMonths = pendingMonths,
             lateFinePaise = lateFinePaise.coerceAtLeast(0L),
             nextInstallmentDueDate = nextInstallmentDue,
-            nextInstallmentAmountPaise = nextInstallmentAmountPaise.coerceAtLeast(0L)
+            nextInstallmentAmountPaise = nextInstallmentAmountPaise.coerceAtLeast(0L),
+            installments = installmentItems,
+            policyNote = cleanPolicyNote
         )
     }
 
@@ -899,7 +1042,7 @@ object ChildSummaryEngine {
         val marksBySubjectAndKey = marks.associate { (it.subjectName to it.componentKey) to it.rawValue }
         val items = ArrayList<ChildSummaryResultItem>()
 
-        // Evaluate available exams in reverse chronological academic order (Annual -> Half-Yearly -> UT2 -> UT1)
+        // Evaluate available exams in reverse chronological academic order (Annual -> Term-2 -> Half-Yearly -> UT2 -> UT1)
         val perf = ReportCalculations.calculateStudentPerformance(
             studentId = studentId,
             subjects = effectiveSubjects,
@@ -907,6 +1050,16 @@ object ChildSummaryEngine {
             passPercent = passPercent
         )
         if (perf.hasAnyAnnualMarks && perf.overallMax > 0) {
+            val annualSubjects = perf.subjects
+                .filter { it.grandMax > 0 && (it.t1HasAnyEntry || it.t2HasAnyEntry) }
+                .take(ChildSummaryContract.MAX_RESULT_SUBJECTS)
+                .map { s ->
+                    ChildSummaryResultSubject(
+                        name = ChildSummarySanitizer.sanitizeFreeText(s.subjectName, 48).ifBlank { s.subjectName.take(48) },
+                        obtained = s.grandTotal,
+                        max = s.grandMax
+                    )
+                }
             items.add(
                 ChildSummaryResultItem(
                     examName = ExamType.ANNUAL.label,
@@ -914,12 +1067,47 @@ object ChildSummaryEngine {
                     totalObtained = perf.overallTotal,
                     totalMax = perf.overallMax,
                     percent = perf.overallPercentage,
-                    grade = perf.overallGrade
+                    grade = perf.overallGrade,
+                    subjects = annualSubjects
                 )
             )
         }
 
-        if (perf.subjects.any { it.t1HasAnyEntry } && perf.term1Max > 0) {
+        if (items.size < ChildSummaryContract.MAX_RESULTS && perf.subjects.any { it.t2HasAnyEntry } && perf.term2Max > 0) {
+            val t2Subjects = perf.subjects
+                .filter { it.t2HasAnyEntry && it.t2Max > 0 }
+                .take(ChildSummaryContract.MAX_RESULT_SUBJECTS)
+                .map { s ->
+                    ChildSummaryResultSubject(
+                        name = ChildSummarySanitizer.sanitizeFreeText(s.subjectName, 48).ifBlank { s.subjectName.take(48) },
+                        obtained = s.t2Total,
+                        max = s.t2Max
+                    )
+                }
+            items.add(
+                ChildSummaryResultItem(
+                    examName = "Term-2",
+                    date = resolveScheduleDate(examSchedules, schoolDocId, session, ExamType.ANNUAL.label),
+                    totalObtained = perf.term2Total,
+                    totalMax = perf.term2Max,
+                    percent = perf.term2Percentage,
+                    grade = perf.term2Grade,
+                    subjects = t2Subjects
+                )
+            )
+        }
+
+        if (items.size < ChildSummaryContract.MAX_RESULTS && perf.subjects.any { it.t1HasAnyEntry } && perf.term1Max > 0) {
+            val t1Subjects = perf.subjects
+                .filter { it.t1HasAnyEntry && it.t1Max > 0 }
+                .take(ChildSummaryContract.MAX_RESULT_SUBJECTS)
+                .map { s ->
+                    ChildSummaryResultSubject(
+                        name = ChildSummarySanitizer.sanitizeFreeText(s.subjectName, 48).ifBlank { s.subjectName.take(48) },
+                        obtained = s.t1Total,
+                        max = s.t1Max
+                    )
+                }
             items.add(
                 ChildSummaryResultItem(
                     examName = ExamType.HALF_YEARLY.label,
@@ -927,7 +1115,8 @@ object ChildSummaryEngine {
                     totalObtained = perf.term1Total,
                     totalMax = perf.term1Max,
                     percent = perf.term1Percentage,
-                    grade = perf.term1Grade
+                    grade = perf.term1Grade,
+                    subjects = t1Subjects
                 )
             )
         }
@@ -941,6 +1130,16 @@ object ChildSummaryEngine {
                 passPercent = passPercent
             )
             if (report.rows.any { it.hasEntry } && report.totalMax > 0) {
+                val examSubjects = report.rows
+                    .filter { it.hasEntry && it.maxMarks > 0 }
+                    .take(ChildSummaryContract.MAX_RESULT_SUBJECTS)
+                    .map { r ->
+                        ChildSummaryResultSubject(
+                            name = ChildSummarySanitizer.sanitizeFreeText(r.subjectName, 48).ifBlank { r.subjectName.take(48) },
+                            obtained = r.obtained,
+                            max = r.maxMarks
+                        )
+                    }
                 items.add(
                     ChildSummaryResultItem(
                         examName = examType.label,
@@ -948,7 +1147,8 @@ object ChildSummaryEngine {
                         totalObtained = report.totalObtained,
                         totalMax = report.totalMax,
                         percent = report.percentage,
-                        grade = report.grade
+                        grade = report.grade,
+                        subjects = examSubjects
                     )
                 )
             }
@@ -982,7 +1182,11 @@ object ChildSummaryEngine {
     ): List<ChildSummaryNoticeItem> {
         return notices
             .filter { it.schoolId == schoolDocId }
-            .sortedWith(compareByDescending<SchoolNoticeRecord> { it.noticeDateIso }.thenByDescending { it.createdAtMs })
+            .sortedWith(
+                compareByDescending<SchoolNoticeRecord> { it.pinned }
+                    .thenByDescending { it.noticeDateIso }
+                    .thenByDescending { it.createdAtMs }
+            )
             .take(ChildSummaryContract.MAX_NOTICES)
             .mapNotNull { n ->
                 val title = ChildSummarySanitizer.sanitizeFreeText(n.title, ChildSummaryContract.MAX_NOTICE_TITLE_CHARS)
@@ -992,7 +1196,8 @@ object ChildSummaryEngine {
                     id = n.id.take(80),
                     title = title,
                     shortBody = body,
-                    date = n.noticeDateIso.take(16)
+                    date = n.noticeDateIso.take(16),
+                    pinned = if (n.pinned) true else null
                 )
             }
     }
@@ -1005,6 +1210,7 @@ object ChildSummaryEngine {
         entries: List<ClassDiaryEntry>
     ): List<ChildSummaryDiaryItem> {
         val normSec = section.trim().uppercase(Locale.US).ifBlank { "A" }
+        val isoDateRegex = Regex("^\\d{4}-\\d{2}-\\d{2}$")
         return entries
             .filter { entry ->
                 entry.schoolId == schoolDocId &&
@@ -1023,11 +1229,19 @@ object ChildSummaryEngine {
                 val shortText = ChildSummarySanitizer.sanitizeFreeText(combined, ChildSummaryContract.MAX_DIARY_TEXT_CHARS)
                 val subject = ChildSummarySanitizer.sanitizeFreeText(e.subjectName, ChildSummaryContract.MAX_DIARY_SUBJECT_CHARS)
                 if (subject.isBlank() && shortText.isBlank()) return@mapNotNull null
+                val kind = if (e.homework.isNotBlank()) {
+                    ChildSummaryContract.DIARY_KIND_HOMEWORK
+                } else {
+                    ChildSummaryContract.DIARY_KIND_NOTE
+                }
+                val cleanDueDate = e.dueDateIso.trim().take(10).takeIf { isoDateRegex.matches(it) }
                 ChildSummaryDiaryItem(
                     id = e.id.take(80),
                     date = e.dateIso.take(16),
                     subject = subject,
-                    shortText = shortText
+                    shortText = shortText,
+                    kind = kind,
+                    dueDate = cleanDueDate
                 )
             }
     }

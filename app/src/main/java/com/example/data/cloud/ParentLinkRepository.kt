@@ -94,6 +94,11 @@ class ParentLinkRepository(
         val summaryStatus = summarySnap.getString("status").orEmpty().ifBlank { ChildSummaryContract.STATUS_ACTIVE }
         val readOnlyUntilMs = summarySnap.getLong("readOnlyUntilMs") ?: 0L
         val updatedAtMs = summarySnap.getLong("updatedAtMs") ?: 0L
+        val publishedAtMs = summarySnap.getLong("publishedAtMs") ?: updatedAtMs
+        val truncated = summarySnap.getBoolean("truncated") ?: false
+        val estimatedBytes = summarySnap.data?.let { raw ->
+            ChildSummaryEngine.estimateUtf8DocumentBytes(raw.filterValues { it != null }.mapValues { it.value!! })
+        } ?: 0
 
         if (!canListCodes) {
             return Result.success(
@@ -104,7 +109,10 @@ class ParentLinkRepository(
                     summaryExists = summaryExists,
                     summaryStatus = summaryStatus,
                     readOnlyUntilMs = readOnlyUntilMs,
-                    updatedAtMs = updatedAtMs
+                    updatedAtMs = updatedAtMs,
+                    publishedAtMs = publishedAtMs,
+                    estimatedBytes = estimatedBytes,
+                    truncated = truncated
                 )
             )
         }
@@ -131,6 +139,9 @@ class ParentLinkRepository(
                     summaryStatus = summaryStatus,
                     readOnlyUntilMs = readOnlyUntilMs,
                     updatedAtMs = updatedAtMs,
+                    publishedAtMs = publishedAtMs,
+                    estimatedBytes = estimatedBytes,
+                    truncated = truncated,
                     lastError = null
                 )
             )
@@ -162,6 +173,9 @@ class ParentLinkRepository(
                     summaryStatus = summaryStatus,
                     readOnlyUntilMs = readOnlyUntilMs,
                     updatedAtMs = updatedAtMs,
+                    publishedAtMs = publishedAtMs,
+                    estimatedBytes = estimatedBytes,
+                    truncated = truncated,
                     lastError = mappedErr
                 )
             )
@@ -418,6 +432,7 @@ class ParentLinkRepository(
                     "status" to ChildSummaryContract.STATUS_LEFT,
                     "readOnlyUntilMs" to readOnlyUntilMs,
                     "updatedAtMs" to fallbackNowMs,
+                    "publishedAtMs" to fallbackNowMs,
                     "attendance" to linkedMapOf(
                         "monthIso" to "",
                         "present" to 0,

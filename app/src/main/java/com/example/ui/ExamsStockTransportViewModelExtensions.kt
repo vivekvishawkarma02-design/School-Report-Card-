@@ -97,6 +97,15 @@ fun SchoolViewModel.createOrUpdateExamSchedule(
     viewModelScope.launch {
         campusOpsRepo.saveExamSchedule(orgId, record, actorName)
             .onSuccess { docId ->
+                val saved = record.copy(id = docId)
+                val patchedState = uiState.value.copy(
+                    examSchedules = uiState.value.examSchedules.filterNot { it.id == saved.id } + saved
+                )
+                scheduleChildSummarySyncForSchool(
+                    schoolDocId = schoolDocId,
+                    trigger = com.example.domain.ChildSummaryTrigger.CALENDAR_EXAM,
+                    stateOverride = patchedState
+                )
                 emitMessage("Saved exam '${record.title}'")
                 onResult(true, null, docId)
             }
@@ -138,10 +147,19 @@ fun SchoolViewModel.addOrUpdateExamPaperEntry(
     }
     val updatedEntries = (exam.entries.filterNot { it.entryId == entry.entryId } + entry)
         .sortedWith(compareBy({ it.className }, { it.dateIso }, { it.startTime }))
+    val updatedExam = exam.copy(entries = updatedEntries)
     val actorName = state.currentMember?.name?.ifBlank { state.currentMember.email } ?: "Staff"
     viewModelScope.launch {
-        campusOpsRepo.saveExamSchedule(orgId, exam.copy(entries = updatedEntries), actorName)
+        campusOpsRepo.saveExamSchedule(orgId, updatedExam, actorName)
             .onSuccess {
+                val patchedState = uiState.value.copy(
+                    examSchedules = uiState.value.examSchedules.filterNot { it.id == updatedExam.id } + updatedExam
+                )
+                scheduleChildSummarySyncForSchool(
+                    schoolDocId = exam.schoolId,
+                    trigger = com.example.domain.ChildSummaryTrigger.CALENDAR_EXAM,
+                    stateOverride = patchedState
+                )
                 emitMessage("Added ${entry.subjectName} (${entry.className}) on ${entry.dateIso}")
                 onResult(true, null)
             }
@@ -161,7 +179,17 @@ fun SchoolViewModel.removeExamPaperEntry(exam: ExamScheduleRecord, entryId: Stri
     val actorName = state.currentMember?.name?.ifBlank { state.currentMember.email } ?: "Staff"
     viewModelScope.launch {
         campusOpsRepo.saveExamSchedule(orgId, updated, actorName)
-            .onSuccess { emitMessage("Removed exam paper") }
+            .onSuccess {
+                val patchedState = uiState.value.copy(
+                    examSchedules = uiState.value.examSchedules.filterNot { it.id == updated.id } + updated
+                )
+                scheduleChildSummarySyncForSchool(
+                    schoolDocId = exam.schoolId,
+                    trigger = com.example.domain.ChildSummaryTrigger.CALENDAR_EXAM,
+                    stateOverride = patchedState
+                )
+                emitMessage("Removed exam paper")
+            }
             .onFailure { e -> emitMessage(friendlyFirestoreErrorMessage(e, "Unable to remove paper.")) }
     }
 }
@@ -174,7 +202,17 @@ fun SchoolViewModel.deleteExamScheduleRecord(exam: ExamScheduleRecord) {
     }
     viewModelScope.launch {
         campusOpsRepo.deleteExamSchedule(orgId, exam.schoolId, exam.id, exam.title)
-            .onSuccess { emitMessage("Deleted exam '${exam.title}'") }
+            .onSuccess {
+                val patchedState = uiState.value.copy(
+                    examSchedules = uiState.value.examSchedules.filterNot { it.id == exam.id }
+                )
+                scheduleChildSummarySyncForSchool(
+                    schoolDocId = exam.schoolId,
+                    trigger = com.example.domain.ChildSummaryTrigger.CALENDAR_EXAM,
+                    stateOverride = patchedState
+                )
+                emitMessage("Deleted exam '${exam.title}'")
+            }
             .onFailure { e -> emitMessage(friendlyFirestoreErrorMessage(e, "Unable to delete exam.")) }
     }
 }
@@ -794,7 +832,26 @@ fun SchoolViewModel.saveTransportRouteRecord(
     )
     viewModelScope.launch {
         campusOpsRepo.saveTransportRoute(orgId, rec, actorName)
-            .onSuccess {
+            .onSuccess { savedRouteId ->
+                val savedRoute = rec.copy(id = savedRouteId)
+                val patchedState = uiState.value.copy(
+                    transportRoutes = uiState.value.transportRoutes.filterNot { it.id == savedRoute.id } + savedRoute
+                )
+                val affectedStudents = patchedState.allStudents.filter { st ->
+                    st.usesTransport && (
+                        st.transportRouteId == savedRoute.id ||
+                            st.transportRouteName.equals(savedRoute.routeName, ignoreCase = true) ||
+                            (existing != null && st.transportRouteName.equals(existing.routeName, ignoreCase = true))
+                        )
+                }
+                if (affectedStudents.isNotEmpty()) {
+                    scheduleChildSummarySyncForStudents(
+                        students = affectedStudents,
+                        schoolDocId = schoolDocId,
+                        trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
+                        stateOverride = patchedState
+                    )
+                }
                 emitMessage("Saved route '${rec.routeName}'")
                 onResult(true, null)
             }
@@ -815,9 +872,27 @@ fun SchoolViewModel.toggleTransportRouteActive(
         return
     }
     val actorName = state.currentMember?.name?.ifBlank { state.currentMember.email } ?: "Staff"
+    val updatedRoute = route.copy(active = active)
     viewModelScope.launch {
-        campusOpsRepo.saveTransportRoute(orgId, route.copy(active = active), actorName)
+        campusOpsRepo.saveTransportRoute(orgId, updatedRoute, actorName)
             .onSuccess {
+                val patchedState = uiState.value.copy(
+                    transportRoutes = uiState.value.transportRoutes.filterNot { it.id == updatedRoute.id } + updatedRoute
+                )
+                val affectedStudents = patchedState.allStudents.filter { st ->
+                    st.usesTransport && (
+                        st.transportRouteId == updatedRoute.id ||
+                            st.transportRouteName.equals(updatedRoute.routeName, ignoreCase = true)
+                        )
+                }
+                if (affectedStudents.isNotEmpty()) {
+                    scheduleChildSummarySyncForStudents(
+                        students = affectedStudents,
+                        schoolDocId = route.schoolId,
+                        trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
+                        stateOverride = patchedState
+                    )
+                }
                 emitMessage(if (active) "Activated '${route.routeName}'" else "Deactivated '${route.routeName}'")
                 onResult(true, null)
             }
@@ -881,7 +956,7 @@ fun SchoolViewModel.moveAllStudentsFromRoute(
         onResult(false, "No active students on '${sourceRoute.routeName}'.")
         return
     }
-    val patches = assigned.mapNotNull { st ->
+    val updatedPairs = assigned.mapNotNull { st ->
         val docId = state.studentDocIdFor(st.id)
         if (docId.isBlank()) return@mapNotNull null
         val updated = TransportEngine.assignStudentToRoute(
@@ -890,8 +965,9 @@ fun SchoolViewModel.moveAllStudentsFromRoute(
             stopName = stopName.ifBlank { st.transportStopName },
             preserveExistingAmountIfPositive = preserveOverriddenFees && st.transportFeeOverridden
         )
-        updated.toTransportPatch(docId)
+        updated to updated.toTransportPatch(docId)
     }
+    val patches = updatedPairs.map { it.second }
     viewModelScope.launch {
         academicRepo.batchUpdateStudentTransportFields(
             orgId = orgId,
@@ -900,6 +976,17 @@ fun SchoolViewModel.moveAllStudentsFromRoute(
             auditAction = "TRANSPORT_ROUTE_BULK_MOVE",
             auditSummary = "Moved ${patches.size} students from '${sourceRoute.routeName}' to '${targetRoute.routeName}'"
         ).onSuccess { count ->
+            val updatedStudents = updatedPairs.map { it.first }
+            val byId = updatedStudents.associateBy { it.id }
+            val patchedState = uiState.value.copy(
+                allStudents = uiState.value.allStudents.map { byId[it.id] ?: it }
+            )
+            scheduleChildSummarySyncForStudents(
+                students = updatedStudents,
+                schoolDocId = schoolDocId,
+                trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
+                stateOverride = patchedState
+            )
             emitMessage("Moved $count students to '${targetRoute.routeName}'")
             onResult(true, null)
         }.onFailure { e ->
@@ -964,6 +1051,16 @@ fun SchoolViewModel.assignStudentToTransportRoute(
             transportPriorMonthlyAmount = updated.transportPriorMonthlyAmount,
             transportFeeEffectiveFromMonth = updated.transportFeeEffectiveFromMonth
         ).onSuccess {
+            val patchedState = uiState.value.copy(
+                allStudents = uiState.value.allStudents.map { if (it.id == updated.id) updated else it }
+            )
+            scheduleChildSummarySyncForStudent(
+                student = updated,
+                studentDocId = studentDocId,
+                schoolDocId = schoolDocId,
+                trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
+                stateOverride = patchedState
+            )
             emitMessage("Assigned ${student.name} to ${route.routeName} (₹${updated.transportMonthlyAmount}/mo)")
             onResult(true, null)
         }.onFailure { e ->
@@ -992,7 +1089,7 @@ fun SchoolViewModel.bulkAssignOrMoveTransportStudents(
         onResult(false, "Select at least one student first.")
         return
     }
-    val patches = students.mapNotNull { st ->
+    val updatedPairs = students.mapNotNull { st ->
         val docId = state.studentDocIdFor(st.id)
         if (docId.isBlank()) return@mapNotNull null
         val updated = TransportEngine.assignStudentToRoute(
@@ -1005,8 +1102,9 @@ fun SchoolViewModel.bulkAssignOrMoveTransportStudents(
             startMonth = startMonth.ifBlank { st.transportStartMonth },
             endMonth = endMonth
         )
-        updated.toTransportPatch(docId)
+        updated to updated.toTransportPatch(docId)
     }
+    val patches = updatedPairs.map { it.second }
     viewModelScope.launch {
         academicRepo.batchUpdateStudentTransportFields(
             orgId = orgId,
@@ -1015,6 +1113,17 @@ fun SchoolViewModel.bulkAssignOrMoveTransportStudents(
             auditAction = "TRANSPORT_STUDENTS_BULK_ASSIGNED",
             auditSummary = "Assigned/moved ${patches.size} students to '${route.routeName}' (${stop?.stopName ?: "Route fee"}, ${tripType.labelEn})"
         ).onSuccess { count ->
+            val updatedStudents = updatedPairs.map { it.first }
+            val byId = updatedStudents.associateBy { it.id }
+            val patchedState = uiState.value.copy(
+                allStudents = uiState.value.allStudents.map { byId[it.id] ?: it }
+            )
+            scheduleChildSummarySyncForStudents(
+                students = updatedStudents,
+                schoolDocId = schoolDocId,
+                trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
+                stateOverride = patchedState
+            )
             emitMessage("Updated $count students on '${route.routeName}'")
             onResult(true, null)
         }.onFailure { e ->
@@ -1034,11 +1143,13 @@ fun SchoolViewModel.bulkChangeStudentTripType(
         onResult(false, "Transport Edit permission required.")
         return
     }
-    val patches = students.mapNotNull { st ->
+    val updatedPairs = students.mapNotNull { st ->
         val docId = state.studentDocIdFor(st.id)
         if (docId.isBlank()) return@mapNotNull null
-        TransportEngine.changeStudentTripType(st, tripType, state.transportRoutes).toTransportPatch(docId)
+        val updated = TransportEngine.changeStudentTripType(st, tripType, state.transportRoutes)
+        updated to updated.toTransportPatch(docId)
     }
+    val patches = updatedPairs.map { it.second }
     viewModelScope.launch {
         academicRepo.batchUpdateStudentTransportFields(
             orgId = orgId,
@@ -1047,6 +1158,17 @@ fun SchoolViewModel.bulkChangeStudentTripType(
             auditAction = "TRANSPORT_BULK_TRIP_TYPE",
             auditSummary = "Changed trip type to ${tripType.labelEn} for ${patches.size} students"
         ).onSuccess { count ->
+            val updatedStudents = updatedPairs.map { it.first }
+            val byId = updatedStudents.associateBy { it.id }
+            val patchedState = uiState.value.copy(
+                allStudents = uiState.value.allStudents.map { byId[it.id] ?: it }
+            )
+            scheduleChildSummarySyncForStudents(
+                students = updatedStudents,
+                schoolDocId = schoolDocId,
+                trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
+                stateOverride = patchedState
+            )
             emitMessage("Updated trip type (${tripType.labelEn}) for $count students")
             onResult(true, null)
         }.onFailure { e ->
@@ -1073,11 +1195,13 @@ fun SchoolViewModel.bulkSetStudentTransportMonths(
         return
     }
     val cleanEnd = endMonth.trim().uppercase()
-    val patches = students.mapNotNull { st ->
+    val updatedPairs = students.mapNotNull { st ->
         val docId = state.studentDocIdFor(st.id)
         if (docId.isBlank()) return@mapNotNull null
-        st.copy(usesTransport = true, transportStartMonth = cleanStart, transportEndMonth = cleanEnd).toTransportPatch(docId)
+        val updated = st.copy(usesTransport = true, transportStartMonth = cleanStart, transportEndMonth = cleanEnd)
+        updated to updated.toTransportPatch(docId)
     }
+    val patches = updatedPairs.map { it.second }
     viewModelScope.launch {
         academicRepo.batchUpdateStudentTransportFields(
             orgId = orgId,
@@ -1086,6 +1210,17 @@ fun SchoolViewModel.bulkSetStudentTransportMonths(
             auditAction = "TRANSPORT_BULK_MONTHS",
             auditSummary = "Set start=$cleanStart${if (cleanEnd.isNotBlank()) ", end=$cleanEnd" else ""} for ${patches.size} students"
         ).onSuccess { count ->
+            val updatedStudents = updatedPairs.map { it.first }
+            val byId = updatedStudents.associateBy { it.id }
+            val patchedState = uiState.value.copy(
+                allStudents = uiState.value.allStudents.map { byId[it.id] ?: it }
+            )
+            scheduleChildSummarySyncForStudents(
+                students = updatedStudents,
+                schoolDocId = schoolDocId,
+                trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
+                stateOverride = patchedState
+            )
             emitMessage("Updated transport months for $count students")
             onResult(true, null)
         }.onFailure { e ->
@@ -1104,11 +1239,13 @@ fun SchoolViewModel.bulkRemoveStudentsFromTransport(
         onResult(false, "Transport Edit permission required.")
         return
     }
-    val patches = students.mapNotNull { st ->
+    val updatedPairs = students.mapNotNull { st ->
         val docId = state.studentDocIdFor(st.id)
         if (docId.isBlank()) return@mapNotNull null
-        TransportEngine.removeStudentFromRoute(st).toTransportPatch(docId)
+        val updated = TransportEngine.removeStudentFromRoute(st)
+        updated to updated.toTransportPatch(docId)
     }
+    val patches = updatedPairs.map { it.second }
     viewModelScope.launch {
         academicRepo.batchUpdateStudentTransportFields(
             orgId = orgId,
@@ -1117,6 +1254,17 @@ fun SchoolViewModel.bulkRemoveStudentsFromTransport(
             auditAction = "TRANSPORT_BULK_REMOVED",
             auditSummary = "Removed ${patches.size} students from school transport"
         ).onSuccess { count ->
+            val updatedStudents = updatedPairs.map { it.first }
+            val byId = updatedStudents.associateBy { it.id }
+            val patchedState = uiState.value.copy(
+                allStudents = uiState.value.allStudents.map { byId[it.id] ?: it }
+            )
+            scheduleChildSummarySyncForStudents(
+                students = updatedStudents,
+                schoolDocId = schoolDocId,
+                trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
+                stateOverride = patchedState
+            )
             emitMessage("Removed $count students from transport")
             onResult(true, null)
         }.onFailure { e ->
@@ -1168,6 +1316,16 @@ fun SchoolViewModel.overrideStudentTransportFee(
             customAuditAction = "TRANSPORT_FEE_OVERRIDDEN",
             customAuditSummary = "Overrode transport fee for '${student.name}' to ₹${updated.transportMonthlyAmount}/mo ($cleanRemark)"
         ).onSuccess {
+            val patchedState = uiState.value.copy(
+                allStudents = uiState.value.allStudents.map { if (it.id == updated.id) updated else it }
+            )
+            scheduleChildSummarySyncForStudent(
+                student = updated,
+                studentDocId = studentDocId,
+                schoolDocId = schoolDocId,
+                trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
+                stateOverride = patchedState
+            )
             emitMessage("Overrode transport fee for ${student.name} (₹${updated.transportMonthlyAmount}/mo)")
             onResult(true, null)
         }.onFailure { e ->
@@ -1212,6 +1370,16 @@ fun SchoolViewModel.resetStudentTransportFeeToRoute(
             customAuditAction = "TRANSPORT_FEE_RESET_TO_ROUTE",
             customAuditSummary = "Reset transport fee for '${student.name}' to route rate ₹${updated.transportMonthlyAmount}/mo"
         ).onSuccess {
+            val patchedState = uiState.value.copy(
+                allStudents = uiState.value.allStudents.map { if (it.id == updated.id) updated else it }
+            )
+            scheduleChildSummarySyncForStudent(
+                student = updated,
+                studentDocId = studentDocId,
+                schoolDocId = schoolDocId,
+                trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
+                stateOverride = patchedState
+            )
             emitMessage("Reset ${student.name} to route fee ₹${updated.transportMonthlyAmount}/mo")
             onResult(true, null)
         }.onFailure { e ->
@@ -1247,6 +1415,17 @@ fun SchoolViewModel.applyLegacyTransportMigration(
             auditAction = "TRANSPORT_LEGACY_MIGRATED",
             auditSummary = "Assigned session start month (${items.first().assignedStartMonth}) to ${patches.size} legacy transport students"
         ).onSuccess { count ->
+            val updatedStudents = items.map { it.student }
+            val byId = updatedStudents.associateBy { it.id }
+            val patchedState = uiState.value.copy(
+                allStudents = uiState.value.allStudents.map { byId[it.id] ?: it }
+            )
+            scheduleChildSummarySyncForStudents(
+                students = updatedStudents,
+                schoolDocId = schoolDocId,
+                trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
+                stateOverride = patchedState
+            )
             emitMessage("Migrated $count students (start month set to ${items.first().assignedStartMonth})")
             onResult(true, null)
         }.onFailure { e ->
@@ -1291,6 +1470,16 @@ fun SchoolViewModel.applyRouteFeeUpdateToStudents(
             auditAction = "TRANSPORT_ROUTE_FEE_APPLIED",
             auditSummary = "Applied '${updatedRoute.routeName}' updated fee to ${patches.size} non-overridden students from $effectiveFromMonth"
         ).onSuccess { count ->
+            val byId = updatedStudents.associateBy { it.id }
+            val patchedState = uiState.value.copy(
+                allStudents = uiState.value.allStudents.map { byId[it.id] ?: it }
+            )
+            scheduleChildSummarySyncForStudents(
+                students = updatedStudents,
+                schoolDocId = schoolDocId,
+                trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
+                stateOverride = patchedState
+            )
             emitMessage("Applied updated fee to $count students from $effectiveFromMonth")
             onResult(true, null)
         }.onFailure { e ->
@@ -1314,6 +1503,7 @@ fun SchoolViewModel.removeStudentFromTransportRoute(
         onResult(false, "Student cloud record not found.")
         return
     }
+    val removedStudent = TransportEngine.removeStudentFromRoute(student)
     viewModelScope.launch {
         academicRepo.updateStudentTransportAssignment(
             orgId = orgId,
@@ -1326,6 +1516,16 @@ fun SchoolViewModel.removeStudentFromTransportRoute(
             transportStopName = "",
             transportMonthlyAmount = 0
         ).onSuccess {
+            val patchedState = uiState.value.copy(
+                allStudents = uiState.value.allStudents.map { if (it.id == removedStudent.id) removedStudent else it }
+            )
+            scheduleChildSummarySyncForStudent(
+                student = removedStudent,
+                studentDocId = studentDocId,
+                schoolDocId = schoolDocId,
+                trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
+                stateOverride = patchedState
+            )
             emitMessage("Removed ${student.name} from transport")
             onResult(true, null)
         }.onFailure { e ->

@@ -166,6 +166,17 @@ fun SchoolViewModel.linkStudentsAsSiblings(
             }
         }
         if (allOk) {
+            val updatedTargets = allTargets.map { it.copy(siblingGroupId = groupId) }
+            val updatedById = updatedTargets.associateBy { it.id }
+            val patchedState = uiState.value.copy(
+                allStudents = uiState.value.allStudents.map { updatedById[it.id] ?: it }
+            )
+            scheduleChildSummarySyncForStudents(
+                students = updatedTargets,
+                schoolDocId = rec.docId,
+                trigger = com.example.domain.ChildSummaryTrigger.FEES,
+                stateOverride = patchedState
+            )
             emitMessage("Linked ${allTargets.size} siblings under family group $groupId")
             onResult(true, null)
         } else {
@@ -347,6 +358,14 @@ fun SchoolViewModel.saveFeeStructure(
             auditNote = auditNote
         )
         res.onSuccess {
+            val patchedState = uiState.value.copy(
+                feeStructures = uiState.value.feeStructures.filterNot { it.id == finalStructure.id } + finalStructure
+            )
+            scheduleChildSummarySyncForSchool(
+                schoolDocId = schoolDocId,
+                trigger = com.example.domain.ChildSummaryTrigger.FEES,
+                stateOverride = patchedState
+            )
             emitMessage("Saved Fee Structure for ${updatedStructure.session}")
             onResult(true, null)
         }.onFailure { err ->
@@ -400,6 +419,16 @@ fun SchoolViewModel.saveStudentFeeOverride(
     viewModelScope.launch {
         feesRepo.saveStudentFeeOverride(orgId, record, existsInCloud = existing != null)
             .onSuccess {
+                val patchedState = uiState.value.copy(
+                    studentFeeOverrides = uiState.value.studentFeeOverrides.filterNot { it.id == record.id } + record
+                )
+                scheduleChildSummarySyncForStudent(
+                    student = student,
+                    studentDocId = studentDocId,
+                    schoolDocId = schoolDocId,
+                    trigger = com.example.domain.ChildSummaryTrigger.FEES,
+                    stateOverride = patchedState
+                )
                 emitMessage("Saved fee override for ${student.name}")
                 onResult(true, null)
             }
@@ -426,6 +455,15 @@ fun SchoolViewModel.deleteStudentFeeOverride(
             studentDocId = overrideRecord.studentId,
             studentName = overrideRecord.studentName
         ).onSuccess {
+            val patchedState = uiState.value.copy(
+                studentFeeOverrides = uiState.value.studentFeeOverrides.filterNot { it.id == overrideRecord.id }
+            )
+            scheduleChildSummarySyncForStudentDocId(
+                studentDocId = overrideRecord.studentId,
+                schoolDocId = overrideRecord.schoolId,
+                trigger = com.example.domain.ChildSummaryTrigger.FEES,
+                stateOverride = patchedState
+            )
             emitMessage("Removed fee override for ${overrideRecord.studentName}")
             onResult(true, null)
         }.onFailure { err ->
@@ -486,6 +524,16 @@ fun SchoolViewModel.saveFeePolicy(
             canWriteFeeAuditLog = canWriteFeeAuditLog,
             auditNote = auditNote.trim()
         ).onSuccess {
+            val patchedState = uiState.value.copy(
+                feePolicies = uiState.value.feePolicies.filterNot {
+                    it.id == normalizedPolicy.id || it.schoolId == normalizedPolicy.schoolId
+                } + normalizedPolicy
+            )
+            scheduleChildSummarySyncForSchool(
+                schoolDocId = schoolDocId,
+                trigger = com.example.domain.ChildSummaryTrigger.FEES,
+                stateOverride = patchedState
+            )
             emitMessage(
                 if (state.phase10HindiLabels) "फ़ीस नियम सहेजे गए (संस्करण $nextRevision)"
                 else "Saved Fee Rules (Revision $nextRevision)"
@@ -546,6 +594,16 @@ fun SchoolViewModel.saveStudentPolicyAssignments(
     viewModelScope.launch {
         feesRepo.saveStudentFeeOverride(orgId, record, existsInCloud = existing != null)
             .onSuccess {
+                val patchedState = uiState.value.copy(
+                    studentFeeOverrides = uiState.value.studentFeeOverrides.filterNot { it.id == record.id } + record
+                )
+                scheduleChildSummarySyncForStudent(
+                    student = student,
+                    studentDocId = studentDocId,
+                    schoolDocId = schoolDocId,
+                    trigger = com.example.domain.ChildSummaryTrigger.FEES,
+                    stateOverride = patchedState
+                )
                 emitMessage(
                     if (state.phase10HindiLabels) "${student.name} के फ़ीस नियम सहेजे गए"
                     else "Updated fee rules for ${student.name}"
@@ -767,11 +825,15 @@ fun SchoolViewModel.issueFeeReceipt(
             structureExistsInCloud = structureExistsInCloud
         )
         res.onSuccess { finalized ->
+            val patchedState = uiState.value.copy(
+                feeReceipts = uiState.value.feeReceipts.filterNot { it.id == finalized.id } + finalized
+            )
             scheduleChildSummarySyncForStudent(
                 student = student,
                 studentDocId = studentDocId,
                 schoolDocId = schoolDocId,
-                trigger = com.example.domain.ChildSummaryTrigger.FEES
+                trigger = com.example.domain.ChildSummaryTrigger.FEES,
+                stateOverride = patchedState
             )
             emitMessage("Issued Receipt ${finalized.receiptNumber} (Rs. ${finalized.amountPaid})")
             onResult(true, null, finalized)
@@ -806,10 +868,16 @@ fun SchoolViewModel.cancelFeeReceipt(
             receipt = receipt,
             cancelReason = cancelReason.trim()
         ).onSuccess {
+            val patchedState = uiState.value.copy(
+                feeReceipts = uiState.value.feeReceipts.map { r ->
+                    if (r.id == receipt.id) r.copy(status = com.example.domain.FeeReceiptStatus.CANCELLED) else r
+                }
+            )
             scheduleChildSummarySyncForStudentDocId(
                 studentDocId = receipt.studentId,
                 schoolDocId = receipt.schoolId,
-                trigger = com.example.domain.ChildSummaryTrigger.FEES
+                trigger = com.example.domain.ChildSummaryTrigger.FEES,
+                stateOverride = patchedState
             )
             emitMessage("Cancelled Receipt ${receipt.receiptNumber}. Cells are due again.")
             onResult(true, null)
@@ -1229,9 +1297,13 @@ fun SchoolViewModel.saveSchoolNotice(
             bodyText = bodyText,
             noticeDateIso = noticeDateIso.trim().ifBlank { LeaveSubDateUtils.todayIso() }
         ).onSuccess { notice ->
+            val patchedState = uiState.value.copy(
+                schoolNotices = uiState.value.schoolNotices.filterNot { it.id == notice.id } + notice
+            )
             scheduleChildSummarySyncForSchool(
                 schoolDocId = schoolDocId,
-                trigger = com.example.domain.ChildSummaryTrigger.NOTICE
+                trigger = com.example.domain.ChildSummaryTrigger.NOTICE,
+                stateOverride = patchedState
             )
             emitMessage("Saved notice '${notice.title}'")
             onResult(true, null)
@@ -1245,9 +1317,22 @@ fun SchoolViewModel.deleteSchoolNotice(
     noticeId: String,
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
+    val existingNotice = uiState.value.schoolNotices.firstOrNull { it.id == noticeId }
+    val targetSchoolDocId = existingNotice?.schoolId?.ifBlank { uiState.value.activeSchoolDocId }
+        ?: uiState.value.activeSchoolDocId
     viewModelScope.launch {
         feesRepo.deleteSchoolNotice(orgId, noticeId)
             .onSuccess {
+                if (targetSchoolDocId.isNotBlank()) {
+                    val patchedState = uiState.value.copy(
+                        schoolNotices = uiState.value.schoolNotices.filterNot { it.id == noticeId }
+                    )
+                    scheduleChildSummarySyncForSchool(
+                        schoolDocId = targetSchoolDocId,
+                        trigger = com.example.domain.ChildSummaryTrigger.NOTICE,
+                        stateOverride = patchedState
+                    )
+                }
                 emitMessage("Deleted notice")
                 onResult(true, null)
             }

@@ -446,4 +446,59 @@ class ParentLinkingL2RobolectricTest {
         composeRule.onNodeWithTag("parent_app_bootstrap_step_text").assertIsDisplayed()
         composeRule.onNodeWithText("Step 1/2: Preparing parent data…").assertIsDisplayed()
     }
+
+    @Test
+    fun `ParentLinkSelfTestScreen renders M8 ParentSummaryHealthCard with last published time, doc size KB, truncated status, and recent triggers in Hindi at 320dp fontScale 1_3`() {
+        val sampleDiag = com.example.data.cloud.ChildSummaryChildDiagnostics(
+            childKey = "stu_10",
+            lastPublishedAtMs = 1_796_800_000_000L,
+            lastDocumentBytes = 4_608,
+            lastTruncated = false,
+            recentTriggers = listOf(
+                com.example.data.cloud.ChildSummaryTriggerEvent(
+                    trigger = com.example.domain.ChildSummaryTrigger.FEES,
+                    timestampMs = 1_796_800_000_000L,
+                    outcome = "WRITTEN"
+                ),
+                com.example.data.cloud.ChildSummaryTriggerEvent(
+                    trigger = com.example.domain.ChildSummaryTrigger.TRANSPORT,
+                    timestampMs = 1_796_799_000_000L,
+                    outcome = "UNCHANGED"
+                )
+            )
+        )
+        val uiState = SchoolUiState(
+            allStudents = listOf(sampleStudent),
+            currentMember = ownerMember,
+            phase10HindiLabels = true
+        )
+
+        composeRule.setContent {
+            val baseDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density = baseDensity.density, fontScale = 1.3f)
+            ) {
+                SchoolAppTheme(darkTheme = false) {
+                    Box(modifier = Modifier.width(320.dp).height(1100.dp)) {
+                        ParentLinkSelfTestScreen(
+                            uiState = uiState,
+                            initialStudent = sampleStudent,
+                            childDiagnosticsOverride = sampleDiag,
+                            onBack = {}
+                        )
+                    }
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("parent_link_self_test_list")
+            .performScrollToNode(androidx.compose.ui.test.hasTestTag("parent_link_summary_health_card"))
+        composeRule.onNodeWithTag("parent_link_summary_health_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("parent_link_summary_health_published").assertIsDisplayed()
+        composeRule.onNodeWithTag("parent_link_summary_health_size").assertIsDisplayed()
+        composeRule.onNodeWithTag("parent_link_summary_health_truncated").assertIsDisplayed()
+        composeRule.onNodeWithTag("parent_link_summary_health_triggers").assertIsDisplayed()
+        composeRule.onNodeWithTag("parent_link_summary_trigger_row_0").assertIsDisplayed()
+        composeRule.onNodeWithTag("parent_link_summary_trigger_row_1").assertIsDisplayed()
+    }
 }

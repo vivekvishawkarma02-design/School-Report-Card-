@@ -2510,11 +2510,14 @@ service cloud.firestore {
       return j3(a, 'settings', 'students', 'studentRegister', b);
     }
     function o9(a, b, c) {
-      return X(a, [
+      let t = a.attendance;
+      let f = a.fees;
+      return a.keys().hasOnly([
           'schemaVersion', 'orgId', 'schoolId', 'schoolDisplayName', 'childKey', 'childName',
           'className', 'section', 'rollNo', 'status', 'readOnlyUntilMs', 'guardianUids',
-          'updatedAtMs', 'summaryHash', 'truncated', 'attendance', 'fees', 'results', 'notices', 'diary'
-        ], ['photoUrl', 'nextEvent', 'transport', 'lastLinkCode']) &&
+          'updatedAtMs', 'summaryHash', 'truncated', 'attendance', 'fees', 'results', 'notices', 'diary',
+          'photoUrl', 'nextEvent', 'transport', 'lastLinkCode', 'publishedAtMs'
+        ]) &&
         a.schemaVersion == 1 && a.orgId == b && a.childKey == c && J(a.schoolId) &&
         a4(a.schoolDisplayName) && F(a.childName, 1, 100) &&
         c1(a.className) && H(a.section, 12) && R(a.rollNo) &&
@@ -2523,12 +2526,22 @@ service cloud.firestore {
         (a.status == 'ACTIVE' ? a.readOnlyUntilMs == 0 : e7(a.readOnlyUntilMs)) &&
         a8(a.guardianUids, 4) &&
         i7(a.updatedAtMs) && a.updatedAtMs >= 1577836800000 &&
+        (!('publishedAtMs' in a) || (i7(a.publishedAtMs) && a.publishedAtMs >= 1577836800000)) &&
         F(a.summaryHash, 16, 128) && a.truncated is bool &&
-        b5(a.attendance, 5) && b5(a.fees, 7) &&
-        c6(a.fees, 'lateFinePaise', 0, 1000000000) &&
-        V(a.fees, 'nextInstallmentDueDate', 20) &&
-        c6(a.fees, 'nextInstallmentAmountPaise', 0, 1000000000) &&
-        a3(a.results, 3) && i6(a.notices, a.diary, 10) &&
+        b5(t, 5) && t.keys().hasOnly(['monthIso', 'present', 'absent', 'leave', 'recentDays']) &&
+        (!('recentDays' in t) || a3(t.recentDays, 31)) &&
+        b5(f, 9) && f.keys().hasOnly([
+          'totalDue', 'nextDueDate', 'lastReceipts', 'pendingMonths',
+          'lateFinePaise', 'nextInstallmentDueDate', 'nextInstallmentAmountPaise', 'installments', 'policyNote'
+        ]) &&
+        (!('lastReceipts' in f) || a3(f.lastReceipts, 10)) &&
+        (!('pendingMonths' in f) || a3(f.pendingMonths, 18)) &&
+        c6(f, 'lateFinePaise', 0, 1000000000) &&
+        V(f, 'nextInstallmentDueDate', 20) &&
+        c6(f, 'nextInstallmentAmountPaise', 0, 1000000000) &&
+        (!('installments' in f) || a3(f.installments, 12)) &&
+        V(f, 'policyNote', 120) &&
+        a3(a.results, 5) && i6(a.notices, a.diary, 10) &&
         i9(a, 'nextEvent', 3) && i9(a, 'transport', 3);
     }
     function z2(a, b, c) {

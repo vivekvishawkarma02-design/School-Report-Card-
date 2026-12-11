@@ -711,7 +711,8 @@ object ChildSummaryLocalSchemaValidator {
         "photoUrl",
         "nextEvent",
         "transport",
-        "lastLinkCode"
+        "lastLinkCode",
+        "publishedAtMs"
     )
 
     val ALLOWED_TOP_LEVEL_KEYS = REQUIRED_TOP_LEVEL_KEYS + OPTIONAL_TOP_LEVEL_KEYS
@@ -810,6 +811,78 @@ object ChildSummaryLocalSchemaValidator {
                 valid = false,
                 failureReasonEn = "updatedAtMs ($updatedAtMs) must be >= 1577836800000 (2020-01-01)",
                 failureReasonHi = "updatedAtMs ($updatedAtMs) >= 1577836800000 होना चाहिए"
+            )
+        }
+        if ("publishedAtMs" in payload) {
+            val publishedAtMs = (payload["publishedAtMs"] as? Number)?.toLong() ?: 0L
+            if (publishedAtMs < 1577836800000L) {
+                return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "publishedAtMs ($publishedAtMs) must be >= 1577836800000 (2020-01-01)",
+                    failureReasonHi = "publishedAtMs ($publishedAtMs) >= 1577836800000 होना चाहिए"
+                )
+            }
+        }
+        val attendance = payload["attendance"] as? Map<*, *>
+        if (attendance != null) {
+            val extraAtt = attendance.keys.mapNotNull { it as? String }.toSet() - ChildSummaryContract.ALLOWED_ATTENDANCE_KEYS
+            if (extraAtt.isNotEmpty()) {
+                return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "Disallowed attendance keys: ${extraAtt.sorted().joinToString(", ")}",
+                    failureReasonHi = "attendance में अमान्य फ़ील्ड: ${extraAtt.sorted().joinToString(", ")}"
+                )
+            }
+            val recentDays = attendance["recentDays"] as? List<*>
+            if (recentDays != null && recentDays.size > ChildSummaryContract.MAX_ATTENDANCE_RECENT_DAYS) {
+                return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "attendance.recentDays (${recentDays.size}) exceeds ${ChildSummaryContract.MAX_ATTENDANCE_RECENT_DAYS}",
+                    failureReasonHi = "attendance.recentDays (${recentDays.size}) सीमा ${ChildSummaryContract.MAX_ATTENDANCE_RECENT_DAYS} से अधिक है"
+                )
+            }
+        }
+        val fees = payload["fees"] as? Map<*, *>
+        if (fees != null) {
+            val extraFees = fees.keys.mapNotNull { it as? String }.toSet() - ChildSummaryContract.ALLOWED_FEES_KEYS
+            if (extraFees.isNotEmpty()) {
+                return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "Disallowed fees keys: ${extraFees.sorted().joinToString(", ")}",
+                    failureReasonHi = "fees में अमान्य फ़ील्ड: ${extraFees.sorted().joinToString(", ")}"
+                )
+            }
+            val lastReceipts = fees["lastReceipts"] as? List<*>
+            if (lastReceipts != null && lastReceipts.size > ChildSummaryContract.MAX_RECENT_RECEIPTS) {
+                return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "fees.lastReceipts (${lastReceipts.size}) exceeds ${ChildSummaryContract.MAX_RECENT_RECEIPTS}",
+                    failureReasonHi = "fees.lastReceipts (${lastReceipts.size}) सीमा ${ChildSummaryContract.MAX_RECENT_RECEIPTS} से अधिक है"
+                )
+            }
+            val installments = fees["installments"] as? List<*>
+            if (installments != null && installments.size > ChildSummaryContract.MAX_INSTALLMENTS) {
+                return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "fees.installments (${installments.size}) exceeds ${ChildSummaryContract.MAX_INSTALLMENTS}",
+                    failureReasonHi = "fees.installments (${installments.size}) सीमा ${ChildSummaryContract.MAX_INSTALLMENTS} से अधिक है"
+                )
+            }
+            val policyNote = fees["policyNote"] as? String
+            if (policyNote != null && policyNote.length > ChildSummaryContract.MAX_POLICY_NOTE_CHARS) {
+                return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "fees.policyNote length (${policyNote.length}) exceeds ${ChildSummaryContract.MAX_POLICY_NOTE_CHARS}",
+                    failureReasonHi = "fees.policyNote की लंबाई ${ChildSummaryContract.MAX_POLICY_NOTE_CHARS} से अधिक है"
+                )
+            }
+        }
+        val results = payload["results"] as? List<*>
+        if (results != null && results.size > ChildSummaryContract.MAX_RESULTS) {
+            return ValidationResult(
+                valid = false,
+                failureReasonEn = "results (${results.size}) exceeds ${ChildSummaryContract.MAX_RESULTS}",
+                failureReasonHi = "results (${results.size}) सीमा ${ChildSummaryContract.MAX_RESULTS} से अधिक है"
             )
         }
         val sizeBytes = ChildSummaryEngine.estimateUtf8DocumentBytes(payload)

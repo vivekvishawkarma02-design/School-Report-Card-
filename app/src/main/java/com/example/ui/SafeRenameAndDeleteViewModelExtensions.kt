@@ -176,6 +176,38 @@ fun SchoolViewModel.archiveStudent(
             if (_filter.value.selectedStudentId == student.id) {
                 _filter.value = _filter.value.copy(selectedStudentId = null)
             }
+            val nowMs = System.currentTimeMillis()
+            val archivedDate = LeaveSubDateUtils.todayIso()
+            val leftStudent = student.copy(
+                status = com.example.domain.StudentLifecycle.STATUS_LEFT,
+                leftDate = archivedDate
+            )
+            val leftSummary = buildChildSummarySnapshot(
+                student = leftStudent,
+                studentDocId = docId,
+                schoolDocId = rec.docId,
+                state = uiState.value,
+                nowMs = nowMs
+            )
+            runCatching { parentLinkRepo.revokeAllCodesForChild(orgId, docId) }
+            runCatching {
+                parentLinkRepo.markChildSummaryLeft(
+                    orgId = orgId,
+                    childKey = docId,
+                    leftDateIso = archivedDate,
+                    fallbackNowMs = nowMs,
+                    updatedSummary = leftSummary
+                )
+            }
+            childSummaryPublisher.recordExternalTrigger(
+                childKey = docId,
+                trigger = com.example.domain.ChildSummaryTrigger.STUDENT_LEFT_OR_REJOIN,
+                outcome = "ARCHIVED",
+                publishedAtMs = nowMs,
+                documentBytes = leftSummary.estimatedBytes,
+                truncated = leftSummary.truncated,
+                timestampMs = nowMs
+            )
             emitMessage("Archived ${student.name} (history & receipts preserved)")
             onResult(true, null)
         }.onFailure { err ->
@@ -214,6 +246,22 @@ fun SchoolViewModel.restoreStudent(
             studentName = student.name,
             archive = false
         ).onSuccess {
+            val restored = student.copy(
+                status = com.example.domain.StudentLifecycle.STATUS_ACTIVE,
+                leftDate = "",
+                leftReason = ""
+            )
+            val patchedState = uiState.value.copy(
+                allStudents = uiState.value.allStudents.map { if (it.id == restored.id) restored else it }
+            )
+            scheduleChildSummarySyncForStudent(
+                student = restored,
+                studentDocId = docId,
+                schoolDocId = rec.docId,
+                trigger = com.example.domain.ChildSummaryTrigger.STUDENT_LEFT_OR_REJOIN,
+                forceWrite = true,
+                stateOverride = patchedState
+            )
             emitMessage("Restored ${student.name} to Active")
             onResult(true, null)
         }.onFailure { err ->

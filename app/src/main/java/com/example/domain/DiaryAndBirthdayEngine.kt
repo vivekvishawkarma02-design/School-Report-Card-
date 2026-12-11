@@ -70,7 +70,8 @@ data class ClassDiaryEntry(
     val editHistory: List<ClassDiaryRevision> = emptyList(),
     val createdAtMs: Long = 0L,
     val updatedAtMs: Long = 0L,
-    val isPendingSync: Boolean = false
+    val isPendingSync: Boolean = false,
+    val dueDateIso: String = ""
 ) {
     val hasPhoto: Boolean get() = photoBase64.isNotBlank()
     val classSectionLabel: String get() = "${className.trim()}-${section.trim().ifBlank { "A" }}"
@@ -160,7 +161,8 @@ data class ClassDiaryEntry(
                 editHistory = revisions,
                 createdAtMs = (raw["createdAtMs"] as? Number)?.toLong() ?: 0L,
                 updatedAtMs = (raw["updatedAtMs"] as? Number)?.toLong() ?: 0L,
-                isPendingSync = isPendingSync
+                isPendingSync = isPendingSync,
+                dueDateIso = (raw["dueDateIso"] as? String).orEmpty().trim()
             )
         }
     }

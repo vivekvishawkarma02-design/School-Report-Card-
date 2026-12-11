@@ -713,7 +713,8 @@ data class FeePolicyConfig(
     val updatedByUid: String = "",
     val updatedByName: String = "",
     val clientEditedAtMs: Long = 0L,
-    val hasPendingWrites: Boolean = false
+    val hasPendingWrites: Boolean = false,
+    val parentPolicyNote: String = ""
 ) {
     val isAllOff: Boolean
         get() = !lateFinePolicy.enabled &&
@@ -780,7 +781,8 @@ data class FeePolicyConfig(
                 updatedByUid = (raw["updatedByUid"] as? String)?.trim().orEmpty(),
                 updatedByName = (raw["updatedByName"] as? String)?.trim().orEmpty(),
                 clientEditedAtMs = editedMs,
-                hasPendingWrites = hasPendingWrites
+                hasPendingWrites = hasPendingWrites,
+                parentPolicyNote = (raw["parentPolicyNote"] as? String)?.trim().orEmpty()
             )
         }
 

@@ -337,6 +337,16 @@ fun SchoolViewModel.saveSchoolCalendar(calendar: SchoolCalendarConfig, onSaved: 
     val existsInCloud = state.hasSavedCalendarForSchool(calendar.schoolId, calendar.session)
     studentAttendanceRepo.saveSchoolCalendar(orgId, calendar, existsInCloud)
         .onSuccess {
+            val patchedState = uiState.value.copy(
+                schoolCalendars = uiState.value.schoolCalendars.filterNot {
+                    it.schoolId == calendar.schoolId && it.session.equals(calendar.session, ignoreCase = true)
+                } + calendar
+            )
+            scheduleChildSummarySyncForSchool(
+                schoolDocId = calendar.schoolId,
+                trigger = com.example.domain.ChildSummaryTrigger.CALENDAR_EXAM,
+                stateOverride = patchedState
+            )
             emitMessage("Saved school calendar for ${calendar.session}")
             onSaved()
         }
@@ -461,12 +471,16 @@ fun SchoolViewModel.saveDailyStudentAttendance(
     ).onSuccess {
         didSaveDailyAttendanceInCurrentVisit = true
         upsertHistoricalStudentAttendanceSheet(sheet)
+        val patchedState = uiState.value.copy(
+            studentAttendanceSheets = uiState.value.studentAttendanceSheets.filterNot { it.id == sheet.id } + sheet
+        )
         scheduleChildSummarySyncForClass(
             schoolDocId = schoolDocId,
             session = state.filter.session,
             className = className,
             section = normSec,
-            trigger = com.example.domain.ChildSummaryTrigger.ATTENDANCE
+            trigger = com.example.domain.ChildSummaryTrigger.ATTENDANCE,
+            stateOverride = patchedState
         )
         val pTotal = sheet.presentCount + sheet.lateCount
         emitMessage("Saved Class $className-$normSec ($dateIso): $pTotal Present, ${sheet.absentCount} Absent")
