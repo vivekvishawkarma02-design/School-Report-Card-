@@ -125,7 +125,8 @@ class PrivacyDpdpEngineTest {
         assertTrue(starters.any { it.effectKind == ConsentPurposeEffectKind.WHATSAPP })
 
         val retention = SchoolRetentionSettings(schoolId = "school_1")
-        assertEquals(11, RetentionCategory.entries.size)
+        assertEquals(12, RetentionCategory.entries.size)
+        assertEquals(RetentionRuleMode.KEEP, retention.ruleFor(RetentionCategory.CURRICULUM_PLANS).mode)
         assertFalse(retention.hasAnyActiveFlagRule())
         RetentionCategory.entries.forEach { cat ->
             val rule = retention.ruleFor(cat)

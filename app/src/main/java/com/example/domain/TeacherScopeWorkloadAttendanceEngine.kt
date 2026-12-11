@@ -25,17 +25,25 @@ data class TeacherAccessScope(
     val teacherName: String = "",
     val assignedClassSectionSubjects: List<String> = emptyList(), // "schoolId|className|section|subjectName"
     val classTeacherSections: List<String> = emptyList(),         // "schoolId|className|section"
-    val updatedByUid: String = ""
+    val updatedByUid: String = "",
+    val assignedClassSubjects: List<String> = deriveClassSubjects(assignedClassSectionSubjects) // "schoolId|className|subjectName"
 ) {
-    fun toFirestoreMap(actorUid: String, updatedAtValue: Any): Map<String, Any> = mapOf(
-        "uid" to uid.trim().take(128),
-        "teacherId" to teacherId.trim().take(128),
-        "teacherName" to teacherName.trim().take(120),
-        "assignedClassSectionSubjects" to assignedClassSectionSubjects.distinct().take(200),
-        "classTeacherSections" to classTeacherSections.distinct().take(50),
-        "updatedByUid" to actorUid.take(128),
-        "updatedAt" to updatedAtValue
-    )
+    fun toFirestoreMap(actorUid: String, updatedAtValue: Any): Map<String, Any> {
+        val cleanSectionSubjects = assignedClassSectionSubjects.distinct().take(200)
+        val cleanClassSubjects = (assignedClassSubjects.ifEmpty { deriveClassSubjects(cleanSectionSubjects) })
+            .distinct()
+            .take(200)
+        return mapOf(
+            "uid" to uid.trim().take(128),
+            "teacherId" to teacherId.trim().take(128),
+            "teacherName" to teacherName.trim().take(120),
+            "assignedClassSectionSubjects" to cleanSectionSubjects,
+            "assignedClassSubjects" to cleanClassSubjects,
+            "classTeacherSections" to classTeacherSections.distinct().take(50),
+            "updatedByUid" to actorUid.take(128),
+            "updatedAt" to updatedAtValue
+        )
+    }
 
     fun isClassTeacherOf(schoolId: String, className: String, section: String): Boolean {
         val key = makeClassTeacherSectionKey(schoolId, className, section)
@@ -50,6 +58,20 @@ data class TeacherAccessScope(
             subjectName: String
         ): String = "${schoolId.trim()}|${className.trim()}|${section.trim().uppercase()}|${subjectName.trim()}"
 
+        fun makeClassSubjectScopeKey(
+            schoolId: String,
+            className: String,
+            subjectName: String
+        ): String = "${schoolId.trim()}|${className.trim()}|${subjectName.trim()}"
+
+        fun deriveClassSubjects(sectionSubjects: List<String>): List<String> =
+            sectionSubjects.mapNotNull { token ->
+                val parts = token.split("|")
+                if (parts.size >= 4 && parts[0].isNotBlank() && parts[1].isNotBlank() && parts[3].isNotBlank()) {
+                    makeClassSubjectScopeKey(parts[0], parts[1], parts[3])
+                } else null
+            }.distinct().take(200)
+
         fun makeClassTeacherSectionKey(
             schoolId: String,
             className: String,
@@ -63,6 +85,8 @@ data class TeacherAccessScope(
             val subjs = (raw["assignedClassSectionSubjects"] as? List<*>)
                 ?.mapNotNull { (it as? String)?.trim()?.takeIf { s -> s.isNotEmpty() } }
                 .orEmpty()
+            val explicitClassSubjs = (raw["assignedClassSubjects"] as? List<*>)
+                ?.mapNotNull { (it as? String)?.trim()?.takeIf { s -> s.isNotEmpty() } }
             val ctSecs = (raw["classTeacherSections"] as? List<*>)
                 ?.mapNotNull { (it as? String)?.trim()?.takeIf { s -> s.isNotEmpty() } }
                 .orEmpty()
@@ -72,7 +96,8 @@ data class TeacherAccessScope(
                 teacherName = (raw["teacherName"] as? String)?.trim().orEmpty(),
                 assignedClassSectionSubjects = subjs,
                 classTeacherSections = ctSecs,
-                updatedByUid = (raw["updatedByUid"] as? String)?.trim().orEmpty()
+                updatedByUid = (raw["updatedByUid"] as? String)?.trim().orEmpty(),
+                assignedClassSubjects = explicitClassSubjs ?: deriveClassSubjects(subjs)
             )
         }
     }
@@ -95,6 +120,7 @@ object TeacherWorkloadAccessEvaluator {
             if (uid.isEmpty()) continue
 
             val subjectKeys = linkedSetOf<String>()
+            val classSubjectKeys = linkedSetOf<String>()
             val ctKeys = linkedSetOf<String>()
 
             for (ca in classAssignments) {
@@ -107,6 +133,9 @@ object TeacherWorkloadAccessEvaluator {
                         subjectKeys.add(
                             TeacherAccessScope.makeSubjectScopeKey(ca.schoolId, ca.className, sec, sa.subjectName)
                         )
+                        classSubjectKeys.add(
+                            TeacherAccessScope.makeClassSubjectScopeKey(ca.schoolId, ca.className, sa.subjectName)
+                        )
                     }
                 }
             }
@@ -116,7 +145,8 @@ object TeacherWorkloadAccessEvaluator {
                 teacherId = teacher.id,
                 teacherName = teacher.name,
                 assignedClassSectionSubjects = subjectKeys.toList(),
-                classTeacherSections = ctKeys.toList()
+                classTeacherSections = ctKeys.toList(),
+                assignedClassSubjects = classSubjectKeys.toList()
             )
         }
         return result

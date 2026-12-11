@@ -132,6 +132,8 @@ fun DashboardScreen(
     onOpenFeeReceipt: (FeeReceiptRecord) -> Unit = {},
     onOpenFeeRegisterToday: (() -> Unit)? = null,
     onOpenFeeRegister: (() -> Unit)? = null,
+    onNavigateToCurriculum: () -> Unit = {},
+    onLoadCurriculumForHome: () -> Unit = {},
     isLoadingOverride: Boolean? = null,
     modifier: Modifier = Modifier
 ) {
@@ -155,6 +157,24 @@ fun DashboardScreen(
     }
     val classTeacherCards = remember(uiState, todayIso, snapshot.roleMode) {
         if (snapshot.roleMode == HomeRoleMode.TEACHER) uiState.computeClassTeacherTodayCards(todayIso) else emptyList()
+    }
+    LaunchedEffect(snapshot.roleMode, uiState.activeSchoolDocId, uiState.filter.session, uiState.canAccessCurriculum) {
+        if (snapshot.roleMode == HomeRoleMode.TEACHER && uiState.canAccessCurriculum) {
+            onLoadCurriculumForHome()
+        }
+    }
+    val teacherCurriculumReminders = remember(
+        snapshot.roleMode,
+        uiState.curriculumPlansBySchool,
+        uiState.activeSchoolDocId,
+        uiState.filter.session,
+        todayIso
+    ) {
+        if (snapshot.roleMode == HomeRoleMode.TEACHER && uiState.canAccessCurriculum) {
+            uiState.teacherCurriculumReminders(todayIso)
+        } else {
+            com.example.domain.TeacherCurriculumReminders()
+        }
     }
 
     val userIdKey = uiState.currentMember?.uid?.ifBlank { "local" } ?: "local"
@@ -584,6 +604,16 @@ fun DashboardScreen(
                                     onEditOwnProfile = onEditOwnTeacherProfile,
                                     onPrintSalarySlip = onPrintOwnSalarySlip
                                 )
+                            }
+
+                            if (teacherCurriculumReminders.hasAny) {
+                                item(key = "home_teacher_curriculum_reminders") {
+                                    TeacherCurriculumReminderHomeCard(
+                                        reminders = teacherCurriculumReminders,
+                                        isHindi = isHindi,
+                                        onOpenCurriculum = onNavigateToCurriculum
+                                    )
+                                }
                             }
 
                             if (displayedShortcuts.isNotEmpty() || snapshot.availableShortcuts.isNotEmpty()) {

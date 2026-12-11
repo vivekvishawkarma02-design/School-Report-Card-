@@ -675,7 +675,7 @@ internal fun SchoolViewModel.startObservers() {
                 val derived = TeacherWorkloadAccessEvaluator.buildTeacherScopes(p4.teachers, p4.classAssignments)
                 if (derived.isEmpty()) return@collect
                 val sig = derived.entries.sortedBy { it.key }.joinToString("||") { (uid, s) ->
-                    "$uid:${s.teacherId}:${s.assignedClassSectionSubjects.sorted().joinToString(",")}:${s.classTeacherSections.sorted().joinToString(",")}"
+                    "$uid:${s.teacherId}:${s.assignedClassSectionSubjects.sorted().joinToString(",")}:${s.assignedClassSubjects.sorted().joinToString(",")}:${s.classTeacherSections.sorted().joinToString(",")}"
                 }
                 if (sig != lastSyncedScopeSignature) {
                     val existingScopes = _teacherAttendanceSnapshot.value.allTeacherScopes
@@ -683,6 +683,7 @@ internal fun SchoolViewModel.startObservers() {
                         val ex = existingScopes[uid]
                         ex == null ||
                             ex.assignedClassSectionSubjects.toSet() != scope.assignedClassSectionSubjects.toSet() ||
+                            ex.assignedClassSubjects.toSet() != scope.assignedClassSubjects.toSet() ||
                             ex.classTeacherSections.toSet() != scope.classTeacherSections.toSet()
                     }
                     if (needsSync) {
@@ -1322,6 +1323,12 @@ private fun SchoolViewModel.handleAccessRevokedAndWipeCache() {
     _incidentLogsBySchool.value = emptyMap()
     _isLoadingPrivacyHub.value = false
     _lastBulkConsentUndo.value = null
+    _curriculumPlansBySchool.value = emptyMap()
+    _curriculumTemplatesBySchool.value = emptyMap()
+    _curriculumSettingsBySchool.value = emptyMap()
+    _curriculumLoadedSchools.value = emptySet()
+    _isLoadingCurriculum.value = false
+    _lastCurriculumUndo.value = null
     resetPaginationAndHistoryCache()
     viewModelScope.launch(Dispatchers.IO) {
         offlinePrefs.clearPendingMarkEditsForOrg(currentUserId, orgId)
@@ -1382,6 +1389,12 @@ private fun SchoolViewModel.handleAccessReducedAndWipeCache() {
         _incidentLogsBySchool.value = emptyMap()
         _isLoadingPrivacyHub.value = false
         _lastBulkConsentUndo.value = null
+        _curriculumPlansBySchool.value = emptyMap()
+        _curriculumTemplatesBySchool.value = emptyMap()
+        _curriculumSettingsBySchool.value = emptyMap()
+        _curriculumLoadedSchools.value = emptySet()
+        _isLoadingCurriculum.value = false
+        _lastCurriculumUndo.value = null
         _observerRestartTick.value += 1
         isResettingCache = false
         emitMessage("Your access was updated by the Owner. Cached data for removed access has been cleared.")

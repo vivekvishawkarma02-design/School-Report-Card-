@@ -802,6 +802,11 @@ class VisualPolishN6CRobolectricTest {
                 viewModel = viewModel,
                 onBack = {}
             )
+            AppRoutes.ROUTE_CURRICULUM -> CurriculumTrackerScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onBack = {}
+            )
             else -> error("Unhandled route in RenderRouteScreen: $route")
         }
     }

@@ -602,6 +602,25 @@ object AppNavigationRegistry {
             }
         ),
         RouteInfo(
+            route = AppRoutes.ROUTE_CURRICULUM,
+            parentSection = NavSection.ACADEMICS,
+            isTopLevelDestination = false,
+            titleEn = "Curriculum & Syllabus",
+            titleHi = "पाठ्यक्रम व सिलेबस",
+            controllingModule = AppModule.MARKS,
+            needsSchool = true,
+            group = SectionCardGroup.ACADEMICS_DAILY,
+            sortOrder = 85,
+            icon = Icons.Default.MenuBook,
+            testTag = "section_card_curriculum",
+            viewOnlyDescriptionEn = "Track class & subject syllabus progress & PDF",
+            editDescriptionEn = "Syllabus plans, CSV import, pace dashboard & PDF",
+            viewOnlyDescriptionHi = "कक्षा व विषय सिलेबस प्रगति व PDF देखें",
+            editDescriptionHi = "सिलेबस योजना, CSV इम्पोर्ट, प्रगति डैशबोर्ड व PDF",
+            canEditResolver = { it.canManageCurriculum },
+            canAccess = { it.canAccessCurriculum }
+        ),
+        RouteInfo(
             route = AppRoutes.ROUTE_CLASS_DIARY,
             parentSection = NavSection.ACADEMICS,
             isTopLevelDestination = false,

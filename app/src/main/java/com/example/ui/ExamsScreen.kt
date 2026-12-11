@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.EventSeat
 import androidx.compose.material.icons.filled.MeetingRoom
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Warning
@@ -40,6 +41,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -100,6 +102,9 @@ fun ExamsScreen(
     val session = uiState.filter.session
     val canEdit = uiState.canEditExams
     val entityLookup = rememberEntityLookup(uiState, schoolDocId = schoolDocId, session = session)
+    LaunchedEffect(schoolDocId, session) {
+        viewModel.loadCurriculumForActiveSchool()
+    }
 
     val schoolExams = remember(uiState.examSchedules, schoolDocId, session) {
         uiState.examSchedules
@@ -1282,6 +1287,46 @@ private fun AddExamPaperDialog(
                             label = s,
                             selected = subjectName.equals(s, ignoreCase = true),
                             onClick = { subjectName = s; errorText = null }
+                        )
+                    }
+                }
+            }
+            val incompleteChapters = remember(
+                selectedClass,
+                subjectName,
+                uiState.curriculumPlansBySchool,
+                uiState.activeSchoolDocId,
+                uiState.filter.session
+            ) {
+                uiState.incompleteChaptersForExam(selectedClass, subjectName)
+            }
+            if (incompleteChapters != null) {
+                Surface(
+                    color = if (incompleteChapters > 0) colors.warningMoneyDueContainer else colors.positiveAmountContainer,
+                    shape = RoundedCornerShape(radii.sm),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("exam_paper_curriculum_hint")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MenuBook,
+                            contentDescription = null,
+                            tint = if (incompleteChapters > 0) colors.warningMoneyDue else colors.positiveAmount,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = p10Label(
+                                isHindi,
+                                "अभी पूर्ण न हुए अध्याय: $incompleteChapters (केवल जानकारी हेतु)",
+                                "Chapters not completed yet: $incompleteChapters (info only)"
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (incompleteChapters > 0) colors.warningMoneyDue else colors.positiveAmount
                         )
                     }
                 }

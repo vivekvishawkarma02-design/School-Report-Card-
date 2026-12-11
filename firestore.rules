@@ -757,7 +757,8 @@ service cloud.firestore {
           'transportBatch', 'class', 'section', 'subject', 'examSchedule', 'examSeating',
           'stockTransaction', 'transportRoute', 'transportVehicleDocument', 'transportSettings',
           'classDiary', 'studentRemark', 'parentMeeting', 'studentAuthorizedPickup', 'gatePass', 'schoolPlan',
-          'privacyProfile', 'retentionSettings', 'consentRecord', 'dataRequest', 'studentErasure', 'incidentLog'
+          'privacyProfile', 'retentionSettings', 'consentRecord', 'dataRequest', 'studentErasure', 'incidentLog',
+          'curriculumPlan', 'curriculumTemplate', 'curriculumSettings'
         ] &&
         b4(a.targetId) && F(a.summary, 1, 300) &&
         V(a, 'schoolId', 128) && M(a.createdAt);
@@ -841,9 +842,9 @@ service cloud.firestore {
     }
 
     function D4(a, b) {
-      return a1(a, ['uid', 'teacherId', 'teacherName', 'assignedClassSectionSubjects', 'classTeacherSections', 'updatedByUid', 'updatedAt']) &&
+      return X(a, ['uid', 'teacherId', 'teacherName', 'assignedClassSectionSubjects', 'classTeacherSections', 'updatedByUid', 'updatedAt'], ['assignedClassSubjects']) &&
         a.uid == b && d7(a.teacherId, a.teacherName) &&
-        a8(a.assignedClassSectionSubjects, 200) && a8(a.classTeacherSections, 50) &&
+        a8(a.assignedClassSectionSubjects, 200) && f6(a, 'assignedClassSubjects', 200) && a8(a.classTeacherSections, 50) &&
         a.updatedByUid == B() && M(a.updatedAt);
     }
 
@@ -2493,6 +2494,31 @@ service cloud.firestore {
         allow create, update: if G(I) && Z(O, 'settings', a0()) && F7(A()) && (resource == null || b3());
         allow delete: if g3(O, I);
       }
+
+      match /curriculumPlans/{I} {
+        allow get: if G(I) && (resource == null ? d3(O) : (G3(O, Q()) || F9(O, Q(), E())));
+        allow list: if G3(O, Q());
+        allow create: if G(I) && F8(O, a0()) && G0(A());
+        allow update: if G(I) && (
+          (F8(O, a0()) && G0(A()) && e5() && b7('className', 'subjectName')) ||
+          (F9(O, Q(), E()) && k1(['progressByChapterId']) && r1(A()) && b5(A().progressByChapterId, 60))
+        );
+        allow delete: if g3(O, I) || (G(I) && F8(O, Q()));
+      }
+
+      match /curriculumTemplates/{I} {
+        allow get: if G(I) && (resource == null ? d3(O) : F8(O, Q()));
+        allow list: if F8(O, Q());
+        allow create, update: if G(I) && F8(O, a0()) && G1(A()) && (resource == null || b3());
+        allow delete: if g3(O, I) || (G(I) && F8(O, Q()));
+      }
+
+      match /curriculumSettings/{S} {
+        allow get: if G(S) && a5(O, S);
+        allow list: if G3(O, Q());
+        allow create, update: if G(S) && F8(O, S) && G2(A(), S);
+        allow delete: if g3(O, S);
+      }
     }
 
     function k0(a) {
@@ -2645,6 +2671,40 @@ service cloud.firestore {
         a.reportedToParents is bool && H(a.parentsReportedDateIso, 20) &&
         a.status in ['OPEN', 'CONTAINED', 'CLOSED'] &&
         a.updatedByUid == B() && H(a.updatedByName, 120) && R(a.updatedAtMs) && c4(a);
+    }
+
+    function F8(a, b) {
+      let c = K(a);
+      return N(a) && a6(c, b) && (U(c) || b1(c, 'settings') || (c.role != 'TEACHER' && h0(c, 'exams', 'timetable', 'teachers')));
+    }
+    function F9(a, b, c) {
+      let d = K(a);
+      let e = d8(a, B());
+      let f = exists(e);
+      let g = f && 'assignedClassSubjects' in get(e).data;
+      let h = g && (b + '|' + c.className + '|' + c.subjectName) in get(e).data.assignedClassSubjects;
+      let i = !g && 'assignedClassSubjects' in d && (b + '|' + c.className + '|' + c.subjectName) in d.assignedClassSubjects;
+      return N(a) && a6(d, b) && d.role == 'TEACHER' && (h || i);
+    }
+    function G0(a) {
+      return l2(a, ['className', 'subjectName', 'chapters', 'progressByChapterId']) &&
+        m0(a.className) && b9(a.subjectName) &&
+        a3(a.chapters, 60) && b5(a.progressByChapterId, 60);
+    }
+    function G1(a) {
+      return g9(a, ['schoolId', 'name', 'subjectName', 'description', 'chapters']) &&
+        J(a.schoolId) && a4(a.name) && H(a.subjectName, 80) && c8(a.description) && a3(a.chapters, 60);
+    }
+    function G2(a, b) {
+      return l5(a, ['schoolId', 'slightlyBehindPct', 'behindPct']) &&
+        a.schoolId == b && T(a.slightlyBehindPct, 1, 80) && T(a.behindPct, 2, 95) &&
+        a.behindPct > a.slightlyBehindPct;
+    }
+    function G3(a, b) {
+      let c = K(a);
+      return N(a) && a6(c, b) && (
+        U(c) || (c.role != 'TEACHER' && (c5(c, 'exams', 'timetable', 'teachers') || c5(c, 'marks', 'reports', 'settings')))
+      );
     }
 
     match /{P=**}/childSummaries/{I} {

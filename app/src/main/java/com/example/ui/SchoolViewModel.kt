@@ -333,6 +333,8 @@ class SchoolViewModel(
         com.example.data.cloud.StudentDocumentRepository(orgRepo),
     internal val privacyDpdpRepo: com.example.data.cloud.PrivacyDpdpRepository =
         com.example.data.cloud.PrivacyDpdpRepository(orgRepo),
+    internal val curriculumRepo: com.example.data.cloud.CurriculumRepository =
+        com.example.data.cloud.CurriculumRepository(orgRepo),
     private val startCloudObservers: Boolean = true,
     initialUiStateForTest: SchoolUiState? = null
 ) : ViewModel() {
@@ -638,13 +640,36 @@ class SchoolViewModel(
         )
     }
 
+    // Curriculum / Syllabus Tracker (M4 — on-demand cache; zero persistent listeners)
+    internal val _curriculumPlansBySchool = MutableStateFlow<Map<String, List<com.example.domain.CurriculumPlanRecord>>>(emptyMap())
+    internal val _curriculumTemplatesBySchool = MutableStateFlow<Map<String, List<com.example.domain.CurriculumTemplateRecord>>>(emptyMap())
+    internal val _curriculumSettingsBySchool = MutableStateFlow<Map<String, com.example.domain.CurriculumThresholdSettings>>(emptyMap())
+    internal val _curriculumLoadedSchools = MutableStateFlow<Set<String>>(emptySet())
+    internal val _isLoadingCurriculum = MutableStateFlow(false)
+    internal val _lastCurriculumUndo = MutableStateFlow<CurriculumChapterUndoSnapshot?>(null)
+
+    private val _curriculumSliceFlow = combine(
+        combine(_curriculumPlansBySchool, _curriculumTemplatesBySchool) { p, t -> p to t },
+        combine(_curriculumSettingsBySchool, _curriculumLoadedSchools) { s, loaded -> s to loaded },
+        combine(_isLoadingCurriculum, _lastCurriculumUndo) { loading, undo -> loading to undo }
+    ) { (plans, templates), (settings, loaded), (loading, undo) ->
+        CurriculumUiSlice(
+            plansBySchool = plans,
+            templatesBySchool = templates,
+            settingsBySchool = settings,
+            loadedSchools = loaded,
+            isLoading = loading,
+            lastUndo = undo
+        )
+    }
+
     internal val _stockAndDocsSliceFlow = combine(
         _studentInfoSliceFlow,
         _stockCatalogSnapshot,
         combine(_documentTypesBySchool, _studentDocumentsByDocId) { t, d -> t to d },
         combine(_studentDocumentsLoadedSchools, _isLoadingStudentDocuments) { loaded, loading -> loaded to loading },
-        _privacyDpdpSliceFlow
-    ) { stuInfo, stockSnap, (docTypes, stuDocs), (docLoadedSchools, docLoading), privacySlice ->
+        combine(_privacyDpdpSliceFlow, _curriculumSliceFlow) { p, c -> p to c }
+    ) { stuInfo, stockSnap, (docTypes, stuDocs), (docLoadedSchools, docLoading), (privacySlice, curriculumSlice) ->
         StudentInfoStockDocsSlice(
             studentInfo = stuInfo,
             stockCatalog = stockSnap,
@@ -652,7 +677,8 @@ class SchoolViewModel(
             studentDocumentsByDocId = stuDocs,
             studentDocumentsLoadedSchools = docLoadedSchools,
             isLoadingStudentDocuments = docLoading,
-            privacyDpdp = privacySlice
+            privacyDpdp = privacySlice,
+            curriculum = curriculumSlice
         )
     }
 
@@ -1243,7 +1269,13 @@ class SchoolViewModel(
             dataRequestsBySchool = extraSlice.privacyDpdp.dataRequestsBySchool,
             incidentLogsBySchool = extraSlice.privacyDpdp.incidentLogsBySchool,
             isLoadingPrivacyHub = extraSlice.privacyDpdp.isLoadingPrivacyHub,
-            lastBulkConsentUndo = extraSlice.privacyDpdp.lastBulkConsentUndo
+            lastBulkConsentUndo = extraSlice.privacyDpdp.lastBulkConsentUndo,
+            curriculumPlansBySchool = extraSlice.curriculum.plansBySchool,
+            curriculumTemplatesBySchool = extraSlice.curriculum.templatesBySchool,
+            curriculumSettingsBySchool = extraSlice.curriculum.settingsBySchool,
+            curriculumLoadedSchools = extraSlice.curriculum.loadedSchools,
+            isLoadingCurriculum = extraSlice.curriculum.isLoading,
+            lastCurriculumUndo = extraSlice.curriculum.lastUndo
         )
         if (errDialog != null) base.copy(membersActionErrorDialog = errDialog) else base
     }.stateIn(
@@ -1467,6 +1499,15 @@ internal data class PrivacyDpdpUiSlice(
     val lastBulkConsentUndo: com.example.domain.BulkConsentUndoSnapshot? = null
 )
 
+internal data class CurriculumUiSlice(
+    val plansBySchool: Map<String, List<com.example.domain.CurriculumPlanRecord>> = emptyMap(),
+    val templatesBySchool: Map<String, List<com.example.domain.CurriculumTemplateRecord>> = emptyMap(),
+    val settingsBySchool: Map<String, com.example.domain.CurriculumThresholdSettings> = emptyMap(),
+    val loadedSchools: Set<String> = emptySet(),
+    val isLoading: Boolean = false,
+    val lastUndo: CurriculumChapterUndoSnapshot? = null
+)
+
 internal data class StudentInfoStockDocsSlice(
     val studentInfo: StudentInfoUiSlice = StudentInfoUiSlice(),
     val stockCatalog: com.example.data.cloud.CloudStockCatalogSnapshot = com.example.data.cloud.CloudStockCatalogSnapshot(),
@@ -1474,5 +1515,6 @@ internal data class StudentInfoStockDocsSlice(
     val studentDocumentsByDocId: Map<String, com.example.domain.StudentDocumentsRecord> = emptyMap(),
     val studentDocumentsLoadedSchools: Set<String> = emptySet(),
     val isLoadingStudentDocuments: Boolean = false,
-    val privacyDpdp: PrivacyDpdpUiSlice = PrivacyDpdpUiSlice()
+    val privacyDpdp: PrivacyDpdpUiSlice = PrivacyDpdpUiSlice(),
+    val curriculum: CurriculumUiSlice = CurriculumUiSlice()
 )

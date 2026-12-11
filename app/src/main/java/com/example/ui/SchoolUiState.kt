@@ -373,8 +373,70 @@ data class SchoolUiState(
     val dataRequestsBySchool: Map<String, List<com.example.domain.DataPrincipalRequestRecord>> = emptyMap(),
     val incidentLogsBySchool: Map<String, List<com.example.domain.IncidentLogRecord>> = emptyMap(),
     val isLoadingPrivacyHub: Boolean = false,
-    val lastBulkConsentUndo: com.example.domain.BulkConsentUndoSnapshot? = null
+    val lastBulkConsentUndo: com.example.domain.BulkConsentUndoSnapshot? = null,
+    // Curriculum / Syllabus Tracker (M4 — on-demand cache; zero persistent listeners; zero student PII)
+    val curriculumPlansBySchool: Map<String, List<com.example.domain.CurriculumPlanRecord>> = emptyMap(),
+    val curriculumTemplatesBySchool: Map<String, List<com.example.domain.CurriculumTemplateRecord>> = emptyMap(),
+    val curriculumSettingsBySchool: Map<String, com.example.domain.CurriculumThresholdSettings> = emptyMap(),
+    val curriculumLoadedSchools: Set<String> = emptySet(),
+    val isLoadingCurriculum: Boolean = false,
+    val lastCurriculumUndo: CurriculumChapterUndoSnapshot? = null
 ) {
+    val activeSchoolAliasSet: com.example.domain.NameAliasSet
+        get() = aliasSetForSchool(activeSchoolDocId)
+
+    fun curriculumPlansForSchool(schoolDocId: String = activeSchoolDocId): List<com.example.domain.CurriculumPlanRecord> =
+        curriculumPlansBySchool[schoolDocId].orEmpty()
+
+    fun curriculumPlansForActiveSession(schoolDocId: String = activeSchoolDocId): List<com.example.domain.CurriculumPlanRecord> =
+        curriculumPlansForSchool(schoolDocId).filter { it.session.equals(filter.session, ignoreCase = true) }
+
+    fun curriculumTemplatesForSchool(schoolDocId: String = activeSchoolDocId): List<com.example.domain.CurriculumTemplateRecord> =
+        curriculumTemplatesBySchool[schoolDocId].orEmpty()
+
+    fun curriculumSettingsForSchool(schoolDocId: String = activeSchoolDocId): com.example.domain.CurriculumThresholdSettings =
+        curriculumSettingsBySchool[schoolDocId] ?: com.example.domain.CurriculumThresholdSettings(schoolId = schoolDocId)
+
+    val canManageCurriculum: Boolean
+        get() = activeOrg == null || com.example.domain.CurriculumAccessEvaluator.canManageCurriculum(
+            accessProfile,
+            activeSchoolDocId
+        )
+
+    val canAccessCurriculum: Boolean
+        get() = activeOrg == null || com.example.domain.CurriculumAccessEvaluator.canAccessCurriculumScreen(
+            member = accessProfile,
+            schoolId = activeSchoolDocId,
+            hasLinkedTeacher = resolveOwnLinkedTeacher() != null
+        )
+
+    fun visibleCurriculumPlansForActiveSession(schoolDocId: String = activeSchoolDocId): List<com.example.domain.CurriculumPlanRecord> {
+        val sessionPlans = curriculumPlansForActiveSession(schoolDocId)
+        if (activeOrg == null) return sessionPlans
+        return com.example.domain.CurriculumAccessEvaluator.visiblePlansForMember(
+            plans = sessionPlans,
+            member = accessProfile,
+            teacherScope = effectiveOwnTeacherScope,
+            schoolId = schoolDocId,
+            aliasSet = activeSchoolAliasSet
+        )
+    }
+
+    fun teacherCurriculumReminders(todayIso: String = com.example.domain.CurriculumDateMath.todayIstIso()): com.example.domain.TeacherCurriculumReminders {
+        val visible = visibleCurriculumPlansForActiveSession(activeSchoolDocId)
+        return com.example.domain.CurriculumProgressEngine.computeTeacherReminders(visible, todayIso)
+    }
+
+    fun incompleteChaptersForExam(className: String, subjectName: String): Int? =
+        com.example.domain.CurriculumProgressEngine.incompleteChapterCountForExam(
+            plans = curriculumPlansForSchool(activeSchoolDocId),
+            schoolId = activeSchoolDocId,
+            session = filter.session,
+            className = className,
+            subjectName = subjectName,
+            aliasSet = activeSchoolAliasSet
+        )
+
     fun privacyProfileForSchool(schoolDocId: String = activeSchoolDocId): com.example.domain.SchoolPrivacyProfile =
         privacyProfileBySchool[schoolDocId] ?: com.example.domain.SchoolPrivacyProfile(schoolId = schoolDocId)
 

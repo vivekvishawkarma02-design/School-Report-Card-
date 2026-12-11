@@ -43,6 +43,7 @@ data class BackupExportDataset(
     val certificates: List<SchoolCertificateRecord>,
     val salaryMonthlyRecords: List<SalaryMonthlyRecord> = emptyList(),
     val marksheetRegisters: List<MarksheetRegisterRecord> = emptyList(),
+    val curriculumPlans: List<CurriculumPlanRecord> = emptyList(),
     val activeSession: String
 )
 
@@ -200,6 +201,10 @@ object BackupExportZipEngine {
         files["marksheet_register.csv"] = MarksheetRegisterEngine.buildRegisterCsv(
             records = dataset.marksheetRegisters,
             schoolNameById = schoolNameByDocId
+        )
+        files["curriculum_plans.csv"] = CurriculumCsvImportEngine.exportPlansToCsv(
+            plans = dataset.curriculumPlans,
+            includeProgressColumns = true
         )
         if (includeSalary) {
             files["staff_salary.csv"] = buildSalaryCsv(dataset.salaryMonthlyRecords, schoolNameByDocId)

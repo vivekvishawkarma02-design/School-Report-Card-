@@ -188,6 +188,12 @@ internal fun WorkspaceNavHost(
                 onNavigateToClassDiary = {
                     navState.navigateSectionChild(AppRoutes.ROUTE_CLASS_DIARY, uiState)
                 },
+                onNavigateToCurriculum = {
+                    navState.navigateSectionChild(AppRoutes.ROUTE_CURRICULUM, uiState)
+                },
+                onLoadCurriculumForHome = {
+                    viewModel.loadCurriculumForActiveSchool()
+                },
                 onNavigateToBirthdays = {
                     navState.navigateSectionChild(AppRoutes.ROUTE_BIRTHDAYS, uiState)
                 },

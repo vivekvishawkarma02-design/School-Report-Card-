@@ -630,6 +630,10 @@ fun SchoolViewModel.buildBackupExportZip(
                         state.salaryMonthlyRecords.filter { it.schoolId in selectedSchoolDocIds }
                     } else emptyList(),
                     marksheetRegisters = state.marksheetRegisters.filter { it.schoolId in selectedSchoolDocIds },
+                    curriculumPlans = selectedSchoolDocIds.flatMap { schId ->
+                        curriculumRepo.fetchPlansForSchool(orgId, schId).getOrNull()
+                            ?: state.curriculumPlansForSchool(schId)
+                    },
                     activeSession = state.filter.session
                 )
 

@@ -4,14 +4,14 @@ Reference map of helper functions, collection rules, wildcard dispatchers, reque
 
 ## 1. Compiled AST Size & Headroom
 
-| Metric | Baseline (pre-SLIM-2) | After RULES-SLIM-2 | Current (after TASK M8) | Limit / Headroom |
+| Metric | Baseline (pre-SLIM-2) | After RULES-SLIM-2 | Current (after TASK M4) | Limit / Headroom |
 |---|---:|---:|---:|---|
-| Source file size | `153,390 B` | `123,079 B` | `129,227 B` (`+736 B` vs M6) | `2,650` lines |
-| Full compiled AST | `649,811 B` | `587,423 B` | `615,405 B` (`+3,231 B` vs M6) | — |
-| Stripped compiled AST | `218,554 B` | `184,750 B` | **`193,825 B`** (`+1,070 B` vs M6) | **`36,175 B`** under CI guard (`230,000 B`) |
-| Functions / `match` blocks | `308` / `59` | `334` / `55` | `338` / `60` | `errors = 0` |
-| Headroom under CI guard (`230,000 B`) | `11,446 B` | `45,250 B` | **`36,175 B`** | Guard warns below `15,000 B` |
-| Headroom under Firebase hard limit (`256,000 B`) | `37,446 B` | `71,250 B` | **`62,175 B`** | Hard platform cap |
+| Source file size | `153,390 B` | `123,079 B` | `131,937 B` (`+2,710 B` vs M8) | `2,723` lines |
+| Full compiled AST | `649,811 B` | `587,423 B` | `630,301 B` (`+14,896 B` vs M8) | — |
+| Stripped compiled AST | `218,554 B` | `184,750 B` | **`198,120 B`** (`+4,295 B` vs M8) | **`31,880 B`** under CI guard (`230,000 B`) |
+| Functions / `match` blocks | `308` / `59` | `334` / `55` | `344` / `63` | `errors = 0` |
+| Headroom under CI guard (`230,000 B`) | `11,446 B` | `45,250 B` | **`31,880 B`** | Guard warns below `15,000 B` |
+| Headroom under Firebase hard limit (`256,000 B`) | `37,446 B` | `71,250 B` | **`57,880 B`** | Hard platform cap |
 
 ### Pass-by-Pass Stripped AST History
 | Pass | Summary | Stripped AST | Delta |
@@ -22,10 +22,11 @@ Reference map of helper functions, collection rules, wildcard dispatchers, reque
 | Pass B2 | Unified 7 infrequent org subcollection path builders via `pO2(orgId, col, id)` (keeping hot-path `pMem`/`pTS` direct) and added `eq`/`eq2`/`eqCS` immutability helpers | `204,603 B` | `-2,894 B` |
 | Pass C | Deterministic shortening of all 334 internal function names, per-function parameters/`let` locals (`a..z`), and 6 path wildcards (`{O}`, `{S}`, `{C}`, `{I}`, `{D=**}`, `{P=**}`) | `184,750 B` | `-19,853 B` |
 | TASK M6 | Added 5 DPDP/privacy collections (`privacyProfile`, `retentionSettings`, `consentRecords`, `dataRequests`, `incidentLog`), validators `F4`–`F7` (reusing `C5` for `consentRecords`), Owner-only `feeReceipts` anonymisation update, Owner-only `childSummaries` delete, and M6 `auditLog` target types | `192,755 B` | `+8,005 B` |
-| TASK M8 | Extended `isValidChildSummary` (`o9`) additively under `schemaVersion = 1`: optional `publishedAtMs`, strict `attendance` (`recentDays <= 31`) & `fees` (`lastReceipts <= 10`, `installments <= 12`, `policyNote <= 120`) key allow-lists, `results <= 5` (with optional `subjects`), keeping runtime expressions well under 1,000 | **`193,825 B`** | **`+1,070 B`** |
+| TASK M8 | Extended `isValidChildSummary` (`o9`) additively under `schemaVersion = 1`: optional `publishedAtMs`, strict `attendance` (`recentDays <= 31`) & `fees` (`lastReceipts <= 10`, `installments <= 12`, `policyNote <= 120`) key allow-lists, `results <= 5` (with optional `subjects`), keeping runtime expressions well under 1,000 | `193,825 B` | `+1,070 B` |
+| TASK M4 | Added 3 Curriculum/Syllabus collections (`curriculumPlans`, `curriculumTemplates`, `curriculumSettings`), short helpers `F8`–`G3`, optional `assignedClassSubjects` (`<= 200` strings) in `teacherScopes` (`D4`), and M4 `auditLog` target types (`curriculumPlan`, `curriculumTemplate`, `curriculumSettings`) | **`198,120 B`** | **`+4,295 B`** |
 
 - `scripts/check-firestore-rules-size.mjs` enforces the `230,000 B` stripped AST ceiling and emits a `WARNING:` whenever headroom drops below `15,000 B`.
-- `firestore.differential.test.js` (`1,324` probes) + `firestore.parent-link-contract.test.js` + `firestore.privacy-dpdp.test.js` + all **18** emulator test files verify full RBAC and zero unintended regressions.
+- `firestore.differential.test.js` (`1,324` probes) + `firestore.parent-link-contract.test.js` + `firestore.privacy-dpdp.test.js` + `firestore.curriculum.test.js` + all emulator test files verify full RBAC and zero unintended regressions.
 
 ---
 
@@ -158,6 +159,9 @@ Reference map of helper functions, collection rules, wildcard dispatchers, reque
 | `consentRecords/{I}` | `get`: `rStuE(O, I)` or (`okId(I) && resource != null && schW(O, 'settings', eS())`); `list`: `sSR(O, eS()) \|\| schW(O, 'settings', eS())` | `create/update`: `okId(I) && inD().studentId == I && (sSW(O, iS()) \|\| schW(O, 'settings', iS())) && isValidStudentDocuments` (`C5`); `delete`: `delOwn(O, I)` |
 | `dataRequests/{I}` | `get`: `okId(I) && (resource == null ? modE(O, 'settings') : schW(O, 'settings', eS()))`; `list`: `modE(O, 'settings') && inSch(O, eS())` | `create/update`: `okId(I) && schW(O, 'settings', iS()) && isValidDataRequest` (`F6`) + `ssC`; `delete`: `delOwn(O, I)` |
 | `incidentLog/{I}` | `get`: `okId(I) && (resource == null ? modE(O, 'settings') : schW(O, 'settings', eS()))`; `list`: `modE(O, 'settings') && inSch(O, eS())` | `create/update`: `okId(I) && schW(O, 'settings', iS()) && isValidIncidentLog` (`F7`) + `ssC`; `delete`: `delOwn(O, I)` |
+| `curriculumPlans/{I}` | `get`: `okId(I) && (resource == null ? (modV(O, 'marks') \|\| modV(O, 'timetable') \|\| modV(O, 'teachers')) : (G3(O, Q()) \|\| F9(O, Q(), E().className, E().subjectName)))`; `list`: `G3(O, Q())` (Teachers cannot `list`!) | `create`: `okId(I) && F8(O, a0()) && G0(I)`; `update`: `okId(I) && f1() && eq('session') && eq('className') && eq('subjectName') && G0(I) && (F8(O, Q()) \|\| (F9(O, Q(), E().className, E().subjectName) && k1(['progressByChapterId'])))`; `delete`: `okId(I) && (F8(O, Q()) \|\| b0(O))` |
+| `curriculumTemplates/{I}` | `get`/`list`: `G3(O, Q())` | `create`: `okId(I) && F8(O, a0()) && G1(I)`; `update`: `okId(I) && f1() && F8(O, Q()) && G1(I)`; `delete`: `okId(I) && (F8(O, Q()) \|\| b0(O))` |
+| `curriculumSettings/{S}` | `get`: `okId(S) && (G3(O, S) \|\| a5(O, S))`; `list`: `modV3(O, 'marks', 'teachers', 'timetable') && a5(O, Q())` | `create`/`update`: `okId(S) && F8(O, S) && G2(S)`; `delete`: `delOwn(O, S)` |
 
 ### 3.4 Unified Org Wildcard Dispatcher (`/organisations/{O}/{C}/{I}`)
 A single `match /{C}/{I}` block handles 4 collection families, each gated by a fast `C in [...]` short-circuit check so explicit-match collections skip wildcard evaluation in ~4 expressions:
@@ -320,7 +324,9 @@ In `firestore.rules`:
 | `E7` | `kUS` | `E8` | `kUU` | `E9` | `mInSchool` |
 | `F0` | `modE3` | `F1` | `oB2` | `F2` | `sM3` |
 | `F3` | `validLinkRedeem` | `F4` | `isValidPrivacyProfile` | `F5` | `isValidRetentionSettings` |
-| `F6` | `isValidDataRequest` | `F7` | `isValidIncidentLog` | | |
+| `F6` | `isValidDataRequest` | `F7` | `isValidIncidentLog` | `F8` | `canManageCurriculum` |
+| `F9` | `isTeacherAssignedToCurriculum` | `G0` | `isValidCurriculumPlan` | `G1` | `isValidCurriculumTemplate` |
+| `G2` | `isValidCurriculumSettings` | `G3` | `canReadCurriculumAsStaff` | | |
 
 ---
 

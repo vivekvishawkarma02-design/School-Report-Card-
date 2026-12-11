@@ -412,6 +412,11 @@ enum class RetentionCategory(
         id = "request_log",
         labelEn = "Data-principal request log",
         labelHi = "डेटा अनुरोध लॉग"
+    ),
+    CURRICULUM_PLANS(
+        id = "curriculum_plans",
+        labelEn = "Curriculum & syllabus plans (no student data)",
+        labelHi = "पाठ्यक्रम व सिलेबस योजना (कोई छात्र डेटा नहीं)"
     );
 
     companion object {

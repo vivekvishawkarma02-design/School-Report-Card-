@@ -453,6 +453,7 @@ internal class SafeRenamePropagationRepository(
             val updatedScope = scope.copy(
                 assignedClassSectionSubjects = updatedSubjectKeys,
                 classTeacherSections = updatedCtKeys,
+                assignedClassSubjects = TeacherAccessScope.deriveClassSubjects(updatedSubjectKeys),
                 updatedByUid = uid
             )
             val scopeRef = orgRef.collection("teacherScopes").document(memberUid)

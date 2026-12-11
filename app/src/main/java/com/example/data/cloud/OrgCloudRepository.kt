@@ -459,6 +459,9 @@ class OrgCloudRepository(
             "consentRecords",
             "dataRequests",
             "incidentLog",
+            "curriculumPlans",
+            "curriculumTemplates",
+            "curriculumSettings",
             "subscription"
         )
 
