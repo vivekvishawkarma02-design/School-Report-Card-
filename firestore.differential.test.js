@@ -727,6 +727,43 @@ async function seedWorld() {
       resolvedByUid: "", resolvedByName: "", resolvedAtMs: 0, createdAt: ts, updatedAt: ts,
     });
 
+    // TASK M6: Privacy & DPDP Readiness (5 collections)
+    await orgRef.collection("privacyProfile").doc(SCHOOL_1).set({
+      schoolId: SCHOOL_1, dataControllerName: "Diff School",
+      grievanceOfficerName: "Officer", grievanceOfficerPhone: "9000000000",
+      grievanceOfficerEmail: "privacy@diff.test", grievanceOfficerAddress: "Main",
+      grievanceOfficeHours: "9-3", responseTimePromiseDays: 15,
+      dpoName: "", dpoEmail: "", dpoPhone: "", noticeVersion: "1.0",
+      noticeEffectiveDateIso: todayIso, languages: ["en", "hi"],
+      noticeIntroText: "Intro", noticeRightsText: "Rights", noticeSharingText: "Sharing",
+      noticeSecurityText: "Security", incidentGuidanceText: "Guidance",
+      categoryPurposeOverrides: {}, requireConsentBeforeAdmissionComplete: false,
+      consentPurposes: [], updatedByUid: UID_OWNER, updatedByName: "Owner",
+      updatedAtMs: 1000, updatedAt: ts,
+    });
+    await orgRef.collection("retentionSettings").doc(SCHOOL_1).set({
+      schoolId: SCHOOL_1, rules: {}, updatedByUid: UID_OWNER, updatedByName: "Owner",
+      updatedAtMs: 1000, updatedAt: ts,
+    });
+    await orgRef.collection("consentRecords").doc("stu_1").set({
+      schoolId: SCHOOL_1, studentId: "stu_1", entries: {},
+      updatedByUid: UID_OWNER, updatedByName: "Owner", updatedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("dataRequests").doc("dreq_1").set({
+      schoolId: SCHOOL_1, type: "ACCESS_COPY", studentId: "stu_1", studentDisplayName: "Aarav",
+      requestedByName: "Father", requestedByRelation: "Father", receivedDateIso: todayIso,
+      channel: "PAPER_FORM", details: "Copy", dueDateIso: "", status: "OPEN", resolutionNote: "",
+      handledByUid: UID_OWNER, handledByName: "Owner", closedDateIso: "",
+      updatedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("incidentLog").doc("inc_1").set({
+      schoolId: SCHOOL_1, discoveredDateIso: todayIso, whatHappened: "Misplaced list",
+      affectedCategories: ["STUDENT_BASIC"], approxStudentCount: 5, containmentSteps: "Recovered",
+      reportedToAuthority: false, authorityReportedDateIso: "", reportedToParents: false,
+      parentsReportedDateIso: "", status: "CONTAINED",
+      updatedByUid: UID_OWNER, updatedByName: "Owner", updatedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+
     await db.doc("appConfig/adsConfig").set({ globalEnabled: true });
     await db.doc("subscriptionPurchaseLocks/lock_1").set({ a: 1 });
     await db.doc("rewardedAdNonces/nonce_1").set({ a: 1 });
@@ -1423,6 +1460,53 @@ test("Differential matrix across all collections and roles", async () => {
   await probe("stockTransfers.resolve_valid.OWNER", () => c.OWNER.doc(`${orgP}/stockTransfers/sxfer_valid`).update({
     status: "ACCEPTED", resolvedByUid: UID_OWNER, resolvedByName: "Owner", resolvedAtMs: 2000, updatedAt: ts,
   }));
+
+  // TASK M6: Privacy & DPDP Readiness probes
+  for (const r of ["OWNER", "ADMIN", "S1_EDIT", "S1_VIEW", "S2_EDIT", "NONE", "GUARDIAN", "OUTSIDER"]) {
+    await probe(`privacyProfile.get.${r}`, () => c[r].doc(`${orgP}/privacyProfile/${SCHOOL_1}`).get());
+    await probe(`retentionSettings.get.${r}`, () => c[r].doc(`${orgP}/retentionSettings/${SCHOOL_1}`).get());
+    await probe(`consentRecords.get.${r}`, () => c[r].doc(`${orgP}/consentRecords/stu_1`).get());
+    await probe(`dataRequests.get.${r}`, () => c[r].doc(`${orgP}/dataRequests/dreq_1`).get());
+    await probe(`incidentLog.get.${r}`, () => c[r].doc(`${orgP}/incidentLog/inc_1`).get());
+  }
+  await probe("privacyProfile.update.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/privacyProfile/${SCHOOL_1}`).update({
+    responseTimePromiseDays: 10, updatedByUid: UID_S1_EDIT, updatedByName: "S1E", updatedAtMs: 2000, updatedAt: ts,
+  }));
+  await probe("privacyProfile.update.S1_VIEW", () => c.S1_VIEW.doc(`${orgP}/privacyProfile/${SCHOOL_1}`).update({
+    responseTimePromiseDays: 10, updatedByUid: UID_S1_VIEW, updatedByName: "S1V", updatedAtMs: 2000, updatedAt: ts,
+  }));
+  await probe("retentionSettings.update.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/retentionSettings/${SCHOOL_1}`).update({
+    rules: { STUDENT_BASIC: { action: "KEEP", afterYears: 0, enabled: false } },
+    updatedByUid: UID_S1_EDIT, updatedByName: "S1E", updatedAtMs: 2000, updatedAt: ts,
+  }));
+  await probe("consentRecords.update.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/consentRecords/stu_1`).update({
+    entries: { p1: { status: "GIVEN" } }, updatedByUid: UID_S1_EDIT, updatedByName: "S1E", updatedAtMs: 2000, updatedAt: ts,
+  }));
+  await probe("consentRecords.update.GUARDIAN", () => c.GUARDIAN.doc(`${orgP}/consentRecords/stu_1`).update({
+    entries: {}, updatedByUid: UID_GUARDIAN, updatedByName: "G", updatedAtMs: 2000, updatedAt: ts,
+  }));
+  await probe("dataRequests.create.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/dataRequests/dreq_2`).set({
+    schoolId: SCHOOL_1, type: "CORRECTION", studentId: "stu_1", studentDisplayName: "Aarav",
+    requestedByName: "Mother", requestedByRelation: "Mother", receivedDateIso: todayIso,
+    channel: "IN_PERSON", details: "Fix DOB", dueDateIso: "", status: "OPEN", resolutionNote: "",
+    handledByUid: UID_S1_EDIT, handledByName: "S1E", closedDateIso: "",
+    updatedAtMs: 2000, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("incidentLog.create.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/incidentLog/inc_2`).set({
+    schoolId: SCHOOL_1, discoveredDateIso: todayIso, whatHappened: "Lost sheet",
+    affectedCategories: ["STUDENT_BASIC"], approxStudentCount: 1, containmentSteps: "Found",
+    reportedToAuthority: false, authorityReportedDateIso: "", reportedToParents: false,
+    parentsReportedDateIso: "", status: "OPEN",
+    updatedByUid: UID_S1_EDIT, updatedByName: "S1E", updatedAtMs: 2000, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("feeReceipts.anonymise.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/feeReceipts/rcpt_1`).update({
+    studentName: "Former student #tu_1", fatherName: "",
+  }));
+  await probe("feeReceipts.anonymise.OWNER", () => c.OWNER.doc(`${orgP}/feeReceipts/rcpt_1`).update({
+    studentName: "Former student #tu_1", fatherName: "",
+  }));
+  await probe("childSummaries.delete.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/childSummaries/ch_left_exp`).delete());
+  await probe("childSummaries.delete.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_left_exp`).delete());
 
   if (WRITE_SNAPSHOT) {
     fs.mkdirSync(path.dirname(SNAPSHOT_PATH), { recursive: true });

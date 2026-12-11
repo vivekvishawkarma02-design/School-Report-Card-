@@ -986,6 +986,25 @@ object AppNavigationRegistry {
             canEditResolver = { it.isOwner || it.canEditStudentRegister || it.canEdit(AppModule.STUDENTS) },
             canAccess = { it.isOwner || it.canEditStudentRegister || it.canEdit(AppModule.STUDENTS) }
         ),
+        RouteInfo(
+            route = AppRoutes.ROUTE_PRIVACY_DATA_HUB,
+            parentSection = NavSection.MANAGE,
+            isTopLevelDestination = false,
+            titleEn = "Privacy & Data",
+            titleHi = "गोपनीयता और डेटा",
+            controllingModule = AppModule.SETTINGS,
+            needsSchool = true,
+            group = SectionCardGroup.MANAGE_DATA,
+            sortOrder = 58,
+            icon = Icons.Default.AdminPanelSettings,
+            testTag = "section_card_privacy_data_hub",
+            viewOnlyDescriptionEn = "Privacy notice, consent register, data requests & incident log",
+            editDescriptionEn = "DPDP privacy notice, consent register, data requests, retention & incident log",
+            viewOnlyDescriptionHi = "गोपनीयता सूचना, सहमति रजिस्टर, अनुरोध व घटना लॉग",
+            editDescriptionHi = "DPDP गोपनीयता सूचना, सहमति रजिस्टर, डेटा अनुरोध, अवधि व घटना लॉग",
+            canEditResolver = { it.canManagePrivacyHub },
+            canAccess = { it.canManagePrivacyHub }
+        ),
         // ==================== SETTINGS GROUP SUB-ROUTES (8) ====================
         RouteInfo(
             route = AppRoutes.ROUTE_SETTINGS_SCHOOL_PROFILE,

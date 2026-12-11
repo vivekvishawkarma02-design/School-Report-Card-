@@ -103,6 +103,7 @@ enum class StudentProfileTab(
     MARKS("MARKS", "Marks", "अंक"),
     TRANSPORT("TRANSPORT", "Transport", "परिवहन"),
     DOCUMENTS("DOCUMENTS", "Documents", "दस्तावेज़"),
+    CONSENT("CONSENT", "Consent", "सहमति"),
     RECORDS("RECORDS", "Records", "रिकॉर्ड")
 }
 
@@ -175,6 +176,7 @@ fun SchoolUiState.visibleStudentProfileTabs(student: StudentEntity): List<Studen
     }
     if (canViewStudentRegister || canView(AppModule.STUDENTS)) {
         tabs += StudentProfileTab.DOCUMENTS
+        tabs += StudentProfileTab.CONSENT
     }
     val canViewAnyRecords = canViewCertificates ||
         canViewRemarksForStudent(student) ||
@@ -384,6 +386,7 @@ fun UnifiedStudentProfileScreen(
             LaunchedEffect(stuDocKey, schoolDocId) {
                 if (uiState.canViewStudentRegister || uiState.canView(AppModule.STUDENTS)) {
                     viewModel?.loadStudentDocumentsForStudent(stuDocKey, schoolDocId)
+                    viewModel?.loadStudentConsentRecord(stuDocKey, schoolDocId)
                 }
             }
             val entityLookup = rememberEntityLookup(
@@ -464,6 +467,8 @@ fun UnifiedStudentProfileScreen(
                     canViewFees = uiState.canViewFees,
                     canViewAttendance = uiState.canViewAttendanceForStudent(student),
                     canViewTransport = uiState.canViewTransport,
+                    photoConsentWithdrawn = uiState.isStudentPhotoConsentWithdrawn(stuDocKey, schoolDocId),
+                    whatsAppConsentWithdrawn = uiState.isStudentWhatsAppConsentWithdrawn(stuDocKey, schoolDocId),
                     feeAccountSummary = feeAccountSummary,
                     monthAttendancePercent = currentMonthAttendanceSummary?.attendancePercent,
                     monthMarkedDays = currentMonthMarkedDays,
@@ -675,6 +680,14 @@ fun UnifiedStudentProfileScreen(
                                 )
                             }
 
+                            StudentProfileTab.CONSENT -> StudentProfileConsentTab(
+                                student = student,
+                                studentDocId = stuDocKey,
+                                schoolDocId = schoolDocId,
+                                uiState = uiState,
+                                viewModel = viewModel
+                            )
+
                             StudentProfileTab.RECORDS -> StudentProfileRecordsTab(
                                 student = student,
                                 stuDocKey = stuDocKey,
@@ -735,6 +748,8 @@ private fun StudentProfileAlwaysVisibleHeader(
     canViewFees: Boolean,
     canViewAttendance: Boolean,
     canViewTransport: Boolean,
+    photoConsentWithdrawn: Boolean = false,
+    whatsAppConsentWithdrawn: Boolean = false,
     feeAccountSummary: StudentFeeAccountSummary?,
     monthAttendancePercent: Double?,
     monthMarkedDays: Int,
@@ -743,8 +758,8 @@ private fun StudentProfileAlwaysVisibleHeader(
     onWhatsAppMobile: (String) -> Unit,
     onSelectTab: (StudentProfileTab) -> Unit
 ) {
-    val avatarBitmap = remember(student.photoBase64) {
-        decodeBase64Thumbnail(student.photoBase64)
+    val avatarBitmap = remember(student.photoBase64, photoConsentWithdrawn) {
+        if (photoConsentWithdrawn) null else decodeBase64Thumbnail(student.photoBase64)
     }
     val primaryGuardianName = remember(student.fatherName, student.motherName) {
         when {
@@ -892,17 +907,25 @@ private fun StudentProfileAlwaysVisibleHeader(
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
-                    IconButton(
-                        onClick = { onWhatsAppMobile(primaryMobile) },
-                        modifier = Modifier
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                            .testTag("profile_header_whatsapp_btn")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Send,
-                            contentDescription = if (isHindi) "व्हाट्सएप संदेश भेजें" else "WhatsApp Guardian",
-                            tint = appColors.positiveAmount
+                    if (whatsAppConsentWithdrawn) {
+                        com.example.ui.designsystem.StatusChip(
+                            text = if (isHindi) "व्हाट्सऐप बंद" else "WhatsApp off",
+                            tone = com.example.ui.designsystem.StatusMessageTone.WARNING,
+                            modifier = Modifier.testTag("profile_header_whatsapp_withdrawn_chip")
                         )
+                    } else {
+                        IconButton(
+                            onClick = { onWhatsAppMobile(primaryMobile) },
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                .testTag("profile_header_whatsapp_btn")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Send,
+                                contentDescription = if (isHindi) "व्हाट्सएप संदेश भेजें" else "WhatsApp Guardian",
+                                tint = appColors.positiveAmount
+                            )
+                        }
                     }
                 }
             }

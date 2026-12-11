@@ -169,6 +169,18 @@ fun BackupExportScreen(
                     }
                 }
 
+                item(key = "backup_personal_data_reminder") {
+                    com.example.ui.designsystem.StatusMessageBox(
+                        tone = com.example.ui.designsystem.StatusMessageTone.WARNING,
+                        message = p10Label(
+                            hi,
+                            com.example.domain.PrivacyDpdpNotices.EXPORT_PERSONAL_DATA_REMINDER_HI,
+                            com.example.domain.PrivacyDpdpNotices.EXPORT_PERSONAL_DATA_REMINDER_EN
+                        ),
+                        modifier = Modifier.testTag("backup_export_personal_data_reminder")
+                    )
+                }
+
                 item(key = "backup_scope") {
                     GlassCard(intensity = GlassIntensity.Regular) {
                         AdaptiveTitleText(

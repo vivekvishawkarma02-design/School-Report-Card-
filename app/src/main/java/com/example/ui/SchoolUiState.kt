@@ -364,8 +364,50 @@ data class SchoolUiState(
     val documentTypesBySchool: Map<String, List<com.example.domain.DocumentTypeConfig>> = emptyMap(),
     val studentDocumentsByDocId: Map<String, com.example.domain.StudentDocumentsRecord> = emptyMap(),
     val studentDocumentsLoadedSchools: Set<String> = emptySet(),
-    val isLoadingStudentDocuments: Boolean = false
+    val isLoadingStudentDocuments: Boolean = false,
+    // Privacy & DPDP Readiness (M6 — on-demand cache; zero persistent listeners)
+    val privacyProfileBySchool: Map<String, com.example.domain.SchoolPrivacyProfile> = emptyMap(),
+    val retentionSettingsBySchool: Map<String, com.example.domain.SchoolRetentionSettings> = emptyMap(),
+    val consentRecordsByStudentId: Map<String, com.example.domain.StudentConsentRecord> = emptyMap(),
+    val consentRecordsLoadedSchools: Set<String> = emptySet(),
+    val dataRequestsBySchool: Map<String, List<com.example.domain.DataPrincipalRequestRecord>> = emptyMap(),
+    val incidentLogsBySchool: Map<String, List<com.example.domain.IncidentLogRecord>> = emptyMap(),
+    val isLoadingPrivacyHub: Boolean = false,
+    val lastBulkConsentUndo: com.example.domain.BulkConsentUndoSnapshot? = null
 ) {
+    fun privacyProfileForSchool(schoolDocId: String = activeSchoolDocId): com.example.domain.SchoolPrivacyProfile =
+        privacyProfileBySchool[schoolDocId] ?: com.example.domain.SchoolPrivacyProfile(schoolId = schoolDocId)
+
+    fun retentionSettingsForSchool(schoolDocId: String = activeSchoolDocId): com.example.domain.SchoolRetentionSettings =
+        retentionSettingsBySchool[schoolDocId] ?: com.example.domain.SchoolRetentionSettings(schoolId = schoolDocId)
+
+    fun dataRequestsForSchool(schoolDocId: String = activeSchoolDocId): List<com.example.domain.DataPrincipalRequestRecord> =
+        dataRequestsBySchool[schoolDocId].orEmpty()
+
+    fun incidentLogsForSchool(schoolDocId: String = activeSchoolDocId): List<com.example.domain.IncidentLogRecord> =
+        incidentLogsBySchool[schoolDocId].orEmpty()
+
+    fun isStudentPhotoConsentWithdrawn(studentDocId: String, schoolDocId: String = activeSchoolDocId): Boolean =
+        com.example.domain.ConsentRegisterEngine.isPhotoConsentWithdrawn(
+            purposes = privacyProfileForSchool(schoolDocId).consentPurposes,
+            record = consentRecordsByStudentId[studentDocId]
+        )
+
+    fun isStudentWhatsAppConsentWithdrawn(studentDocId: String, schoolDocId: String = activeSchoolDocId): Boolean =
+        com.example.domain.ConsentRegisterEngine.isWhatsAppConsentWithdrawn(
+            purposes = privacyProfileForSchool(schoolDocId).consentPurposes,
+            record = consentRecordsByStudentId[studentDocId]
+        )
+
+    fun isStudentParentAppConsentWithdrawn(studentDocId: String, schoolDocId: String = activeSchoolDocId): Boolean =
+        com.example.domain.ConsentRegisterEngine.isParentAppConsentWithdrawn(
+            purposes = privacyProfileForSchool(schoolDocId).consentPurposes,
+            record = consentRecordsByStudentId[studentDocId]
+        )
+
+    val canManagePrivacyHub: Boolean
+        get() = activeOrg == null || isOwner || canEdit(AppModule.SETTINGS)
+
     val canViewFees: Boolean
         get() = activeOrg == null || FeeAccessEvaluator.canViewFees(accessProfile)
 

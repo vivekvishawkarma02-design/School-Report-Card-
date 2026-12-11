@@ -310,6 +310,11 @@ internal class WorkspaceNavState(
                 schoolProfileOpenSignaturesJump = true
                 navigateSectionChild(AppRoutes.ROUTE_SETTINGS_SCHOOL_PROFILE, uiState)
             }
+            SettingsJumpAction.OPEN_PRIVACY_DATA_HUB -> {
+                if (uiState.canManagePrivacyHub) {
+                    navigateSectionChild(AppRoutes.ROUTE_PRIVACY_DATA_HUB, uiState)
+                }
+            }
         }
     }
 }

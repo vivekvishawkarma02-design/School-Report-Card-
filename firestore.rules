@@ -756,7 +756,8 @@ service cloud.firestore {
           'schoolSignature', 'schoolSignaturePrintConfig', 'savedRole', 'marksheetRegister',
           'transportBatch', 'class', 'section', 'subject', 'examSchedule', 'examSeating',
           'stockTransaction', 'transportRoute', 'transportVehicleDocument', 'transportSettings',
-          'classDiary', 'studentRemark', 'parentMeeting', 'studentAuthorizedPickup', 'gatePass', 'schoolPlan'
+          'classDiary', 'studentRemark', 'parentMeeting', 'studentAuthorizedPickup', 'gatePass', 'schoolPlan',
+          'privacyProfile', 'retentionSettings', 'consentRecord', 'dataRequest', 'studentErasure', 'incidentLog'
         ] &&
         b4(a.targetId) && F(a.summary, 1, 300) &&
         V(a, 'schoolId', 128) && M(a.createdAt);
@@ -2198,7 +2199,10 @@ service cloud.firestore {
         allow get, list: if l6(O, 'fees', 'cashBook', 'stock', 'exams', 'transport') || L(O, 'sessionPromotion');
         allow create: if G(I) && x8(A()) &&
           Z(O, 'fees', a0()) && t1(O, A());
-        allow update: if G(I) && Z(O, 'fees', Q()) && k8(A(), E());
+        allow update: if G(I) && (
+          (Z(O, 'fees', Q()) && k8(A(), E())) ||
+          (W(O) && d1(['studentName', 'fatherName']) && F(A().studentName, 1, 120) && A().fatherName == '')
+        );
         allow delete: if b0(O);
       }
 
@@ -2399,7 +2403,7 @@ service cloud.firestore {
         allow create: if G(I) && n5(O, a0()) &&
           o9(A(), O, I);
         allow update: if u1(O, I);
-        allow delete: if b0(O);
+        allow delete: if g3(O, I);
       }
 
       match /parentLinkCodes/{I} {
@@ -2451,6 +2455,42 @@ service cloud.firestore {
         allow get: if q7(O, I);
         allow list: if m4(O, Q());
         allow create, update: if r8(O, I) && C5(A());
+        allow delete: if g3(O, I);
+      }
+
+      match /privacyProfile/{S} {
+        allow get: if G(S) && a5(O, S);
+        allow list: if L(O, 'settings');
+        allow create, update: if G(S) && Z(O, 'settings', S) && F4(A(), S);
+        allow delete: if g3(O, S);
+      }
+
+      match /retentionSettings/{S} {
+        allow get: if G(S) && Z(O, 'settings', S);
+        allow list: if Y(O, 'settings');
+        allow create, update: if G(S) && Z(O, 'settings', S) && F5(A(), S);
+        allow delete: if g3(O, S);
+      }
+
+      match /consentRecords/{I} {
+        allow get: if q7(O, I) || (G(I) && resource != null && Z(O, 'settings', Q()));
+        allow list: if m4(O, Q()) || Z(O, 'settings', Q());
+        allow create, update: if G(I) && A().studentId == I && (m5(O, a0()) || Z(O, 'settings', a0())) &&
+          (resource == null || b3()) && C5(A());
+        allow delete: if g3(O, I);
+      }
+
+      match /dataRequests/{I} {
+        allow get: if G(I) && (resource == null ? Y(O, 'settings') : Z(O, 'settings', Q()));
+        allow list: if Y(O, 'settings') && a5(O, Q());
+        allow create, update: if G(I) && Z(O, 'settings', a0()) && F6(A()) && (resource == null || b3());
+        allow delete: if g3(O, I);
+      }
+
+      match /incidentLog/{I} {
+        allow get: if G(I) && (resource == null ? Y(O, 'settings') : Z(O, 'settings', Q()));
+        allow list: if Y(O, 'settings') && a5(O, Q());
+        allow create, update: if G(I) && Z(O, 'settings', a0()) && F7(A()) && (resource == null || b3());
         allow delete: if g3(O, I);
       }
     }
@@ -2542,6 +2582,56 @@ service cloud.firestore {
         h1(a, 'addressLocation', ['villageOrWard', 'blockOrTaluka', 'district', 'stateName', 'pincode', 'habitation', 'permanentAddress']) &&
         h1(a, 'previousAcademic', ['previousClass', 'previousResult', 'previousPercentage', 'previousAttendanceDays', 'tcNumber', 'tcDate', 'mediumOfInstruction', 'streamName']) &&
         (!('previousAcademic' in a) || c6(a.previousAcademic, 'previousAttendanceDays', 0, 366));
+    }
+
+    function F4(a, b) {
+      return X(a, ['schoolId', 'dataControllerName', 'grievanceOfficerName', 'grievanceOfficerPhone',
+          'grievanceOfficerEmail', 'grievanceOfficerAddress', 'grievanceOfficeHours', 'responseTimePromiseDays',
+          'dpoName', 'dpoEmail', 'dpoPhone', 'noticeVersion', 'noticeEffectiveDateIso', 'languages',
+          'noticeIntroText', 'noticeRightsText', 'noticeSharingText', 'noticeSecurityText',
+          'incidentGuidanceText', 'categoryPurposeOverrides', 'requireConsentBeforeAdmissionComplete',
+          'consentPurposes', 'updatedByUid', 'updatedAtMs', 'updatedAt'], ['updatedByName']) &&
+        a.schoolId == b && H(a.dataControllerName, 160) && H(a.grievanceOfficerName, 120) &&
+        H(a.grievanceOfficerPhone, 40) && H(a.grievanceOfficerEmail, 160) &&
+        H(a.grievanceOfficerAddress, 300) && H(a.grievanceOfficeHours, 120) &&
+        T(a.responseTimePromiseDays, 0, 365) && H(a.dpoName, 120) && H(a.dpoEmail, 160) &&
+        H(a.dpoPhone, 40) && F(a.noticeVersion, 1, 24) && H(a.noticeEffectiveDateIso, 20) &&
+        a8(a.languages, 6) && H(a.noticeIntroText, 2000) && H(a.noticeRightsText, 2000) &&
+        H(a.noticeSharingText, 2000) && H(a.noticeSecurityText, 2000) && H(a.incidentGuidanceText, 2000) &&
+        b5(a.categoryPurposeOverrides, 20) && a.requireConsentBeforeAdmissionComplete is bool &&
+        a3(a.consentPurposes, 25) && a.updatedByUid == B() && V(a, 'updatedByName', 120) &&
+        R(a.updatedAtMs) && M(a.updatedAt);
+    }
+    function F5(a, b) {
+      return X(a, ['schoolId', 'rules', 'updatedByUid', 'updatedAtMs', 'updatedAt'], ['updatedByName']) &&
+        a.schoolId == b && b5(a.rules, 20) && a.updatedByUid == B() &&
+        V(a, 'updatedByName', 120) && R(a.updatedAtMs) && M(a.updatedAt);
+    }
+    function F6(a) {
+      return X(a, ['schoolId', 'type', 'studentId', 'studentDisplayName', 'requestedByName',
+          'requestedByRelation', 'receivedDateIso', 'channel', 'details', 'dueDateIso',
+          'status', 'resolutionNote', 'handledByUid', 'handledByName', 'closedDateIso',
+          'updatedAtMs', 'createdAt', 'updatedAt'], []) &&
+        J(a.schoolId) && a.type in ['ACCESS_COPY', 'CORRECTION', 'ERASURE', 'WITHDRAW_CONSENT', 'GRIEVANCE', 'OTHER'] &&
+        H(a.studentId, 128) && H(a.studentDisplayName, 120) && F(a.requestedByName, 1, 120) &&
+        H(a.requestedByRelation, 40) && F(a.receivedDateIso, 10, 20) &&
+        a.channel in ['PAPER_FORM', 'IN_PERSON', 'WHATSAPP', 'APP'] &&
+        H(a.details, 500) && H(a.dueDateIso, 20) &&
+        a.status in ['OPEN', 'IN_PROGRESS', 'DONE', 'REJECTED'] &&
+        H(a.resolutionNote, 500) && a.handledByUid == B() && H(a.handledByName, 120) &&
+        H(a.closedDateIso, 20) && R(a.updatedAtMs) && c4(a);
+    }
+    function F7(a) {
+      return X(a, ['schoolId', 'discoveredDateIso', 'whatHappened', 'affectedCategories',
+          'approxStudentCount', 'containmentSteps', 'reportedToAuthority', 'authorityReportedDateIso',
+          'reportedToParents', 'parentsReportedDateIso', 'status', 'updatedByUid',
+          'updatedByName', 'updatedAtMs', 'createdAt', 'updatedAt'], []) &&
+        J(a.schoolId) && F(a.discoveredDateIso, 10, 20) && F(a.whatHappened, 1, 500) &&
+        a8(a.affectedCategories, 15) && T(a.approxStudentCount, 0, 1000000) &&
+        H(a.containmentSteps, 500) && a.reportedToAuthority is bool && H(a.authorityReportedDateIso, 20) &&
+        a.reportedToParents is bool && H(a.parentsReportedDateIso, 20) &&
+        a.status in ['OPEN', 'CONTAINED', 'CLOSED'] &&
+        a.updatedByUid == B() && H(a.updatedByName, 120) && R(a.updatedAtMs) && c4(a);
     }
 
     match /{P=**}/childSummaries/{I} {

@@ -612,7 +612,7 @@ fun AuthScreen(
                                         modifier = Modifier.size(20.dp)
                                     )
                                     Text(
-                                        text = "Cloud Sync Notice: Sign in with Google or E-mail & Password. Same e-mail addresses stay linked to one account and one set of memberships, with 150 MB offline caching on this phone.",
+                                        text = "Privacy & Cloud Sync Notice: Authorised school staff manage children's and guardians' school records under role-based access (optional read-only Parent app summaries require school linking). Same e-mail addresses stay linked to one account with 150 MB offline caching on this phone.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colors.textSecondary
                                     )

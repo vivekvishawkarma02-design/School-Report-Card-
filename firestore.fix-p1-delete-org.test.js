@@ -123,6 +123,11 @@ const ALL_ORG_SUBCOLLECTIONS = [
   "schoolSignaturePrintConfigs",
   "marksheetRegisters",
   "marksheetCounters",
+  "privacyProfile",
+  "retentionSettings",
+  "consentRecords",
+  "dataRequests",
+  "incidentLog",
 ];
 
 const SCHOOL_SUBCOLLECTIONS = [
@@ -228,13 +233,16 @@ async function seedFullOrgWithEveryCollection() {
     // Using realistic schoolId / className / section / status / etc. so any rule referencing existing().schoolId works
     for (const col of ALL_ORG_SUBCOLLECTIONS) {
       const docId = col === "periodStructures" || col === "timetableLayouts" || col === "schoolClassOrders" ||
-        col === "schoolBirthdayConfigs" || col === "studentRemarkCategories" || col === "schoolSignaturePrintConfigs"
+        col === "schoolBirthdayConfigs" || col === "studentRemarkCategories" || col === "schoolSignaturePrintConfigs" ||
+        col === "privacyProfile" || col === "retentionSettings"
         ? SCHOOL_1
         : col === "joinRequests"
           ? PENDING_UID
           : col === "teacherScopes"
             ? TEACHER_UID
-            : `doc_${col}_1`;
+            : col === "consentRecords"
+              ? "stu_1"
+              : `doc_${col}_1`;
       await org.collection(col).doc(docId).set({
         schoolId: SCHOOL_1,
         session: SESSION,

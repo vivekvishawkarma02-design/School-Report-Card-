@@ -577,11 +577,12 @@ class UnifiedStudentProfileN3RobolectricTest {
     fun permissionsMatrix_gatesTabsChipsAndEditButtonsPerRole() {
         val student = richStudent()
 
-        // 1) Owner sees all 8 tabs (including COMPLETE_INFO and M10 DOCUMENTS)
+        // 1) Owner sees all 9 tabs (including COMPLETE_INFO, M10 DOCUMENTS, and M6 CONSENT)
         val ownerState = buildRichState(student = student, role = OrgRole.OWNER)
         val ownerTabs = ownerState.visibleStudentProfileTabs(student)
-        assertEquals(8, ownerTabs.size)
+        assertEquals(9, ownerTabs.size)
         assertTrue(StudentProfileTab.DOCUMENTS in ownerTabs)
+        assertTrue(StudentProfileTab.CONSENT in ownerTabs)
 
         // 2) Fee clerk: FEES=EDIT, STUDENTS=VIEW, no Attendance/Marks/Transport
         val feeClerkPerms = MemberPermissions(

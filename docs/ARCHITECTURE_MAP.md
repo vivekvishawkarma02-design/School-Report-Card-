@@ -420,3 +420,23 @@ Added in **TASK 1-KH** (`AppRoutes.ROUTE_UDISE_EXPORT` brings total routes to **
 - **UDISE+ Export (`domain/UdiseExportEngine.kt`, `ui/UdiseExportScreen.kt`, `docs/UDISE_EXPORT_FORMAT.md`)**: Role-gated (`Owner` or `students` edit), flat editable column list with `aadhaarLast4` unchecked by default behind explicit DPDP confirmation dialog, validation issue list with direct `"Fix"` deep-links to `StudentProfileTab.COMPLETE_INFO`, and UTF-8 BOM CSV generated in chunks of `200` with cancellable determinate `LogoLoading`.
 - **Strict Isolation**: Extended `studentInfo` fields NEVER sync into Parent `childSummaries`, WhatsApp templates, Student ID cards, fee receipts/marksheets, or Crashlytics/audit payloads.
 
+---
+
+## Part H — Privacy & DPDP Readiness (`ROUTE_PRIVACY_DATA_HUB` — TASK M6)
+
+Added in **TASK M6** (`AppRoutes.ROUTE_PRIVACY_DATA_HUB` registered in `NavSection.MANAGE`; 5 new on-demand Firestore collections under `/organisations/{orgId}/` with **0 persistent `.snapshots()` listeners** and **0 Home-launch reads**; see `docs/PRIVACY_AND_DPDP.md` for full contract):
+
+- **New Collections (all on-demand `.get()`, registered in `OrgCloudRepository.ORG_DELETE_SUBCOLLECTIONS`)**:
+  1. `privacyProfile/{schoolId}` — School privacy officer / DPO contacts, notice version, customizable notice copy, 12-category purpose overrides, and consent purpose templates (0 hard-coded legal periods).
+  2. `retentionSettings/{schoolId}` — 11 data-category retention rules, all `KEEP` (OFF) by default; zero automatic deletion.
+  3. `consentRecords/{studentId}` — Per-student purpose consent map with explicit withdrawal effects (`PARENT_APP`, `PHOTO_USE`, `WHATSAPP`, `GENERAL`, `TRANSPORT`), wired into `UnifiedStudentProfileScreen` (`StudentProfileTab.CONSENT`), `StudentRegisterScreen` (`"Consent pending"` filter & ID card photo suppression), `StudentRegisterDialogs` (non-blocking admission consent checklist), and `ChildSummaryEngine` (`suppressPhoto`).
+  4. `dataRequests/{id}` — Data-principal request tracker (`ACCESS_COPY`, `CORRECTION`, `ERASURE`, `WITHDRAW_CONSENT`, `GRIEVANCE`, `OTHER`) with configurable due dates, overdue filtering, and deep links.
+  5. `incidentLog/{id}` — Owner / Settings-Edit privacy & security incident register with editable response guidance and PDF export.
+- **New M6 Files (all `<= 1,500` lines, zero `Phase*` names)**:
+  - Domain: `domain/PrivacyDpdpModelsAndEngine.kt`, `domain/StudentDataCopyAndErasureEngine.kt`
+  - Export: `util/PrivacyDpdpExportGenerator.kt` (HTML + A4 PDF Privacy Notice, Consent Forms PDF, Pending Consent PDF, Student Data Copy PDF + UTF-8 JSON, Incident Log PDF)
+  - Data / ViewModel: `data/cloud/PrivacyDpdpRepository.kt`, `ui/PrivacyDpdpViewModelExtensions.kt`
+  - UI: `ui/PrivacyAndDataHubScreen.kt` & `ui/PrivacyAndDataHubSecondaryTabs.kt` (5-tab DPDP hub + inline live view of `PrivacyAndTermsScreen`), `ui/PrivacyErasureWizardDialog.kt` (Owner-only Review & Erase wizard with `keepFeeLedgerAndReceipts` default ON, backup gate, dry-run preview, `ERASE` confirmation, resumable `WriteBatch <= 400`, counts-only `auditLog`), `ui/StudentProfileConsentTab.kt`
+- **Zero-PII Verification**: Enforced by unit/architecture tests (`PrivacyDpdpEngineTest.kt`) verifying zero student/guardian PII reaches `AdMobController` / ads or `childSummaries`.
+
+

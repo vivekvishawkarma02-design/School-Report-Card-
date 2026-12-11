@@ -150,6 +150,14 @@ internal fun StudentRegisterAddEditDialog(
     }
     var overCapacityAcknowledged by remember { mutableStateOf(false) }
     var photoBase64 by remember { mutableStateOf(existingStudent?.photoBase64.orEmpty()) }
+    var checkedAdmissionConsentKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
+    LaunchedEffect(existingStudent, uiState.activeSchoolDocId) {
+        if (existingStudent == null && uiState.activeSchoolDocId.isNotBlank()) {
+            viewModel.loadPrivacyProfileForSchool(uiState.activeSchoolDocId)
+        }
+    }
+    val admissionPrivacyProfile = uiState.privacyProfileForSchool(uiState.activeSchoolDocId)
+    val admissionConsentPurposes = remember(admissionPrivacyProfile) { admissionPrivacyProfile.activePurposes() }
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var pendingDuplicateStudentToSave by remember { mutableStateOf<StudentEntity?>(null) }
     var detectedDuplicates by remember { mutableStateOf<List<com.example.domain.DuplicateStudentMatch>>(emptyList()) }
@@ -229,6 +237,19 @@ internal fun StudentRegisterAddEditDialog(
                     return@GlassDialog
                 }
             }
+            if (existingStudent == null && admissionPrivacyProfile.requireConsentBeforeAdmissionComplete) {
+                val missingRequired = admissionConsentPurposes
+                    .filter { it.requiredForAdmission && it.key !in checkedAdmissionConsentKeys }
+                if (missingRequired.isNotEmpty()) {
+                    val names = missingRequired.joinToString(", ") { it.displayName(isHindi) }
+                    errorMsg = if (isHindi) {
+                        "प्रवेश पूरा करने के लिए आवश्यक सहमति चुनें: $names"
+                    } else {
+                        "Tick required consent(s) before completing admission: $names"
+                    }
+                    return@GlassDialog
+                }
+            }
             val clsEntity = uiState.classEntityForName(className, uiState.activeSchool.id)
             val studentToSave = (existingStudent ?: StudentEntity(
                 schoolId = uiState.activeSchool.id,
@@ -279,6 +300,24 @@ internal fun StudentRegisterAddEditDialog(
             val performSave = { target: StudentEntity ->
                 viewModel.saveStudent(target) { ok, err ->
                     if (ok) {
+                        if (existingStudent == null && checkedAdmissionConsentKeys.isNotEmpty()) {
+                            val latest = viewModel.uiState.value
+                            val created = latest.allStudents.lastOrNull {
+                                it.schoolId == target.schoolId &&
+                                    it.name.equals(target.name, ignoreCase = true) &&
+                                    it.className.equals(target.className, ignoreCase = true)
+                            }
+                            val createdDocId = created?.let { latest.studentDocIdFor(it.id) }.orEmpty()
+                            if (createdDocId.isNotBlank()) {
+                                viewModel.saveInitialAdmissionConsents(
+                                    studentDocId = createdDocId,
+                                    schoolDocId = latest.activeSchoolDocId,
+                                    givenPurposeKeys = checkedAdmissionConsentKeys,
+                                    guardianName = target.fatherName.ifBlank { target.motherName },
+                                    guardianRelation = if (target.fatherName.isNotBlank()) "Father" else if (target.motherName.isNotBlank()) "Mother" else "Guardian"
+                                )
+                            }
+                        }
                         onDismiss()
                     } else {
                         errorMsg = err
@@ -772,6 +811,48 @@ internal fun StudentRegisterAddEditDialog(
         }
 
         if (existingStudent == null) {
+            if (admissionConsentPurposes.isNotEmpty()) {
+                CollapsibleGlassSection(
+                    title = if (isHindi) "अभिभावक सहमति चेकलिस्ट (DPDP)" else "Guardian Consent Checklist (DPDP)",
+                    initiallyExpanded = admissionPrivacyProfile.requireConsentBeforeAdmissionComplete
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = if (admissionPrivacyProfile.requireConsentBeforeAdmissionComplete) {
+                                if (isHindi) "आवश्यक चिह्नित सहमतियाँ प्रवेश के लिए अनिवार्य हैं।" else "Purposes marked Required must be checked before saving."
+                            } else {
+                                if (isHindi) "वैकल्पिक — आप अभी या बाद में छात्र प्रोफ़ाइल से सहमति दर्ज कर सकते हैं।" else "Optional (non-blocking) — you can mark consents now or later on Student Profile."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        admissionConsentPurposes.forEach { purpose ->
+                            val isChecked = purpose.key in checkedAdmissionConsentKeys
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = isChecked,
+                                    onCheckedChange = { checked ->
+                                        checkedAdmissionConsentKeys = if (checked) {
+                                            checkedAdmissionConsentKeys + purpose.key
+                                        } else {
+                                            checkedAdmissionConsentKeys - purpose.key
+                                        }
+                                    },
+                                    modifier = Modifier.testTag("admission_consent_cb_${purpose.key}")
+                                )
+                                Text(
+                                    text = purpose.displayName(isHindi) +
+                                        if (purpose.requiredForAdmission) (if (isHindi) " *" else " (Required)") else "",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                    }
+                }
+            }
             val admissionRequiredDocs = remember(uiState.documentTypesBySchool, uiState.activeSchoolDocId, className, usesTransport) {
                 uiState.documentTypesForSchool(uiState.activeSchoolDocId)
                     .filter { it.active && it.required }

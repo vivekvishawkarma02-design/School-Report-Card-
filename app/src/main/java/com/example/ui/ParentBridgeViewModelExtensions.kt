@@ -81,7 +81,8 @@ fun SchoolViewModel.buildChildSummarySnapshot(
             transportRoutes = state.transportRoutes,
             certificates = state.schoolCertificates,
             feePolicy = state.feePolicyForSchool(schoolDocId),
-            feeOverride = studentFeeOverride
+            feeOverride = studentFeeOverride,
+            suppressPhoto = state.isStudentPhotoConsentWithdrawn(studentDocId, schoolDocId)
         )
     )
 }

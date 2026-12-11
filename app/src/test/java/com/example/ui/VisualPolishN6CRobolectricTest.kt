@@ -797,6 +797,11 @@ class VisualPolishN6CRobolectricTest {
                 viewModel = viewModel,
                 onBack = {}
             )
+            AppRoutes.ROUTE_PRIVACY_DATA_HUB -> PrivacyAndDataHubScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onBack = {}
+            )
             else -> error("Unhandled route in RenderRouteScreen: $route")
         }
     }

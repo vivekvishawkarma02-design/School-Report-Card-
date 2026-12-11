@@ -256,7 +256,8 @@ data class ChildSummaryBuildInput(
     val certificates: List<SchoolCertificateRecord> = emptyList(),
     val maxDocumentBytes: Int = ChildSummaryContract.MAX_DOCUMENT_BYTES,
     val feePolicy: FeePolicyConfig? = null,
-    val feeOverride: StudentFeeOverride? = null
+    val feeOverride: StudentFeeOverride? = null,
+    val suppressPhoto: Boolean = false
 )
 
 data class BuiltChildSummary(
@@ -596,7 +597,11 @@ object ChildSummaryEngine {
             null
         }
 
-        val cleanPhotoUrl = ChildSummarySanitizer.sanitizePhotoUrl(input.existingPhotoUrl)
+        val cleanPhotoUrl = if (input.suppressPhoto) {
+            null
+        } else {
+            ChildSummarySanitizer.sanitizePhotoUrl(input.existingPhotoUrl)
+        }
 
         var truncated = false
         var workingFees = feesBlock

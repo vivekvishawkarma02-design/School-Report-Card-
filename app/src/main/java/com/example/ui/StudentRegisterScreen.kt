@@ -117,6 +117,7 @@ fun StudentRegisterScreen(
     var siblingGroupFilter by remember { mutableStateOf<String?>(null) }
     var incompleteUdiseOnly by remember { mutableStateOf(false) }
     var documentsPendingOnly by remember { mutableStateOf(false) }
+    var consentPendingOnly by remember { mutableStateOf(false) }
     var showDocTypesManager by remember { mutableStateOf(false) }
     var showDocQuickStart by remember { mutableStateOf(false) }
     var showDocBulkUpdate by remember { mutableStateOf(false) }
@@ -152,7 +153,11 @@ fun StudentRegisterScreen(
         if (!uiState.isOwner) return
         if (students.isEmpty()) return
         idCardBatchSubjects = students.map { st ->
-            IdCardSubjectData.fromStudent(st, defaultSession = uiState.filter.session)
+            val docId = uiState.studentDocIdFor(st.id)
+            val safeStudent = if (docId.isNotBlank() && uiState.isStudentPhotoConsentWithdrawn(docId, activeSchoolDocId)) {
+                st.copy(photoBase64 = "")
+            } else st
+            IdCardSubjectData.fromStudent(safeStudent, defaultSession = uiState.filter.session)
         }
         idCardBatchScopeTitle = scopeTitle
     }
@@ -221,6 +226,10 @@ fun StudentRegisterScreen(
         docsLoadedForSchool,
         uiState.documentTypesBySchool,
         uiState.studentDocumentsByDocId,
+        consentPendingOnly,
+        uiState.consentRecordsLoadedSchools,
+        uiState.consentRecordsByStudentId,
+        uiState.privacyProfileBySchool,
         activeAliasSet
     ) {
         val base = StudentRegisterEngine.filterStudents(
@@ -257,13 +266,31 @@ fun StudentRegisterScreen(
         } else {
             nonArchived
         }
-        if (documentsPendingOnly && docsLoadedForSchool) {
+        val afterDocs = if (documentsPendingOnly && docsLoadedForSchool) {
             afterUdise.filter { st ->
                 com.example.domain.StudentLifecycle.isActive(st) &&
                     uiState.studentDocumentSummaryFor(st, todayIso = todayIsoForDocs).hasPendingRequired
             }
         } else {
             afterUdise
+        }
+        val consentLoadedForSchool = activeSchoolDocId in uiState.consentRecordsLoadedSchools
+        if (consentPendingOnly && consentLoadedForSchool) {
+            val purposes = uiState.privacyProfileForSchool(activeSchoolDocId).activePurposes()
+            if (purposes.isEmpty()) {
+                afterDocs
+            } else {
+                afterDocs.filter { st ->
+                    val docId = uiState.studentDocIdFor(st.id).ifBlank { st.id.toString() }
+                    com.example.domain.StudentLifecycle.isActive(st) &&
+                        com.example.domain.ConsentRegisterEngine.evaluateCompleteness(
+                            purposes,
+                            uiState.consentRecordsByStudentId[docId]
+                        ).hasAnyPending
+                }
+            }
+        } else {
+            afterDocs
         }
     }
 
@@ -461,6 +488,19 @@ fun StudentRegisterScreen(
                     }
                 },
                 modifier = Modifier.testTag("register_filter_documents_pending")
+            )
+            GlassChip(
+                label = if (uiState.phase10HindiLabels) "सहमति लंबित" else "Consent pending",
+                selected = consentPendingOnly,
+                isWarning = consentPendingOnly,
+                onClick = {
+                    val next = !consentPendingOnly
+                    consentPendingOnly = next
+                    if (next) {
+                        viewModel.loadAllConsentRecordsForActiveSchool()
+                    }
+                },
+                modifier = Modifier.testTag("register_filter_consent_pending")
             )
             if (uiState.isOwner) {
                 GlassChip(

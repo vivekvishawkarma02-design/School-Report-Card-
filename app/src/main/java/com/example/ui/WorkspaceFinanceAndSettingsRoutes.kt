@@ -568,4 +568,29 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
             }
         }
     }
+
+    composable(AppRoutes.ROUTE_PRIVACY_DATA_HUB) {
+        val uiState = uiStateState.value
+        if (AppNavigationRegistry.canAccessRoute(AppRoutes.ROUTE_PRIVACY_DATA_HUB, uiState)) {
+            RequireModuleDemand(viewModel, ModuleKey.CERTIFICATES, ModuleKey.FEES_DETAIL, ModuleKey.AUDIT_LOG)
+            PrivacyAndDataHubScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onOpenStudentProfile = { student, tab ->
+                    navState.openStudentProfile(student, uiState, viewModel, initialTab = tab)
+                },
+                onOpenBackupExport = {
+                    if (uiState.canUseBackupExport) {
+                        navState.navigateSectionChild(AppRoutes.ROUTE_BACKUP_EXPORT, uiState)
+                    }
+                },
+                onOpenPublicPrivacyScreen = { onOpenLegalDoc(LegalDocType.PRIVACY_POLICY) },
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
 }

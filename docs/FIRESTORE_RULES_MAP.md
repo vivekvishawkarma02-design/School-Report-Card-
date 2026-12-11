@@ -4,16 +4,16 @@ Reference map of helper functions, collection rules, wildcard dispatchers, reque
 
 ## 1. Compiled AST Size & Headroom
 
-| Metric | Baseline (pre-SLIM-2) | Refactored (`firestore.rules`) | Delta / Limit |
-|---|---:|---:|---|
-| Source file size | `153,390 B` | `123,079 B` | `-30,311 B` (`2,560` lines) |
-| Full compiled AST | `649,811 B` | `587,423 B` | `-62,388 B` |
-| Stripped compiled AST | `218,554 B` | **`184,750 B`** | **`-33,804 B`** (`-15.47%`) |
-| Functions / `match` blocks | `308` / `59` | `334` / `55` | `errors = 0` |
-| Headroom under CI guard (`230,000 B`) | `11,446 B` | **`45,250 B`** | Guard warns below `15,000 B` |
-| Headroom under Firebase hard limit (`256,000 B`) | `37,446 B` | **`71,250 B`** | Hard platform cap |
+| Metric | Baseline (pre-SLIM-2) | After RULES-SLIM-2 | Current (after TASK M6) | Limit / Headroom |
+|---|---:|---:|---:|---|
+| Source file size | `153,390 B` | `123,079 B` | `128,491 B` (`+5,412 B`) | `2,650` lines |
+| Full compiled AST | `649,811 B` | `587,423 B` | `612,174 B` (`+24,751 B`) | — |
+| Stripped compiled AST | `218,554 B` | `184,750 B` | **`192,755 B`** (`+8,005 B`) | **`37,245 B`** under CI guard (`230,000 B`) |
+| Functions / `match` blocks | `308` / `59` | `334` / `55` | `338` / `60` | `errors = 0` |
+| Headroom under CI guard (`230,000 B`) | `11,446 B` | `45,250 B` | **`37,245 B`** | Guard warns below `15,000 B` |
+| Headroom under Firebase hard limit (`256,000 B`) | `37,446 B` | `71,250 B` | **`63,245 B`** | Hard platform cap |
 
-### Pass-by-Pass Stripped AST Reductions
+### Pass-by-Pass Stripped AST History
 | Pass | Summary | Stripped AST | Delta |
 |---|---|---:|---:|
 | Baseline | Unmodified rules after 1-KH, 1-G-A, 1-G-B, C1 | `218,554 B` | — |
@@ -21,9 +21,10 @@ Reference map of helper functions, collection rules, wildcard dispatchers, reque
 | Pass B | Added compact combo helpers (`dfU`, `dfU4`, `iS`, `eS`, `sameS`, `strL1`, `kSC`, `kSF`, `kSUs`, `kSUu`, `kExTs`, `kExUTs`, `kCr`, `okOwn`, `mV3`, `mE3`, `canUpdDyn`), consolidated wildcard `create`/`update`/`delete` branches, merged `periodStructures`/`timetableLayouts` write rule | `207,497 B` | `-6,179 B` |
 | Pass B2 | Unified 7 infrequent org subcollection path builders via `pO2(orgId, col, id)` (keeping hot-path `pMem`/`pTS` direct) and added `eq`/`eq2`/`eqCS` immutability helpers | `204,603 B` | `-2,894 B` |
 | Pass C | Deterministic shortening of all 334 internal function names, per-function parameters/`let` locals (`a..z`), and 6 path wildcards (`{O}`, `{S}`, `{C}`, `{I}`, `{D=**}`, `{P=**}`) | `184,750 B` | `-19,853 B` |
+| TASK M6 | Added 5 DPDP/privacy collections (`privacyProfile`, `retentionSettings`, `consentRecords`, `dataRequests`, `incidentLog`), validators `F4`–`F7` (reusing `C5` for `consentRecords`), Owner-only `feeReceipts` anonymisation update, Owner-only `childSummaries` delete, and M6 `auditLog` target types | **`192,755 B`** | **`+8,005 B`** |
 
 - `scripts/check-firestore-rules-size.mjs` enforces the `230,000 B` stripped AST ceiling and emits a `WARNING:` whenever headroom drops below `15,000 B`.
-- `firestore.differential.test.js` verifies **`1,268 / 1,268`** exact allow/deny decision parity against `tests/rules-decisions.snapshot.json` (generated from the unmodified `218,554 B` baseline), and all **16** emulator test files (`102 / 102` tests) pass.
+- `firestore.differential.test.js` + `firestore.privacy-dpdp.test.js` + all **18** emulator test files verify full RBAC and zero unintended regressions.
 
 ---
 
@@ -124,7 +125,7 @@ Reference map of helper functions, collection rules, wildcard dispatchers, reque
 | `studentAttendanceEditLogs/{I}` | `attendance` school-scoped or `isCTD` | `create`: Owner or `attendance` edit or `isCTD`; `update`: `false`; `delete`: `td(O)` |
 | `feeStructures/{I}` | `modV5('fees', 'stock', 'exams', 'transport', 'sessionPromotion')` | `create/update`: `fees`/`stock`/`sessionPromotion` (`stock` update restricted to `optionalCatalogue`); `delete`: Owner |
 | `feePolicy/{S}` | `get`: `schR2('fees', 'settings', S)`; `list`: `inSch` + `modV2('fees', 'settings')` | `create/update`: `schW2('fees', 'settings', S)` + `isValidFeePolicy`; `delete`: `delOwn(O, S)` |
-| `feeReceipts/{I}` | `modV5('fees', 'cashBook', 'stock', 'exams', 'transport') \|\| modV('sessionPromotion')` | `create`: `fees` edit + `canIssueReceiptWithConcession` (`>20%` requires Owner approval), optional `policySnapshot`; `update`: cancel-only (`ISSUED -> CANCELLED`); `delete`: `td(O)` |
+| `feeReceipts/{I}` | `modV5('fees', 'cashBook', 'stock', 'exams', 'transport') \|\| modV('sessionPromotion')` | `create`: `fees` edit + `canIssueReceiptWithConcession` (`>20%` requires Owner approval), optional `policySnapshot`; `update`: cancel-only (`ISSUED -> CANCELLED`) OR Owner-only anonymisation (`['studentName', 'fatherName']` with `fatherName == ''`); `delete`: `td(O)` |
 | `schoolCertificates/{I}` | `modV('certificates')` | `create`: `canWriteCertType` (`TC` Owner-only); `update`: `isValidIssuedCancel` + `canWriteCertType`; `delete`: `td(O)` |
 | `cashBookEntries/{I}` | `cashBook` view or `transport` view on `sourceModule == 'TRANSPORT'` | `create`: `cashBook` or `transport` expense + `canRecordCashBookExpense`; `update`: `canUpdateCashBookEntry`; `delete`: `td(O)` |
 | `cashBookAuditLogs/{I}` | `cashBook` view or `transport` view on `TRANSPORT` | `create`: `cashBook` or `transport` edit on `TRANSPORT`; `update`: `false`; `delete`: `td(O)` |
@@ -145,12 +146,17 @@ Reference map of helper functions, collection rules, wildcard dispatchers, reque
 | `marksheetCounters/{I}` | `isOwn(O)` | `create/update`: Owner monotonic increment; `delete`: `td(O)` |
 | `marksheetRegisters/{I}` | `isOwn(O)` | `create`: Owner; `update`: Owner cancel / re-issue link / reprint increment; `delete`: `td(O)` |
 | `subscription/{I}` | `get`: `I == 'current' && isOwn(O)`; `list`: `false` | `create`: N7 `aarambh` `TRIAL_7D`/`FREE` <= 8d; `update`: activeChildCount cache only; `delete`: `td(O)` |
-| `childSummaries/{I}` | `get`: `actM` if missing else guardian or `inSch`; `list`: guardian or `inSch` | `create`: `canStaffWriteChildSummary` + `isValidChildSummary`; `update`: `canUpdateChildSummary`; `delete`: `td(O)` |
+| `childSummaries/{I}` | `get`: `actM` if missing else guardian or `inSch`; `list`: guardian or `inSch` | `create`: `canStaffWriteChildSummary` + `isValidChildSummary`; `update`: `canUpdateChildSummary`; `delete`: `delOwn(O, I)` (Owner erasure or teardown) |
 | `parentLinkCodes/{I}` | `get`: `okId(I)`; `list`: `modV3('students', 'studentRegister', 'settings')` | `create`: `canIssueParentCode`; `update`: staff revoke OR atomic self-link decrement matching `getAfter(pCS(...))`; `delete`: `delOwn(O, I)` |
 | `studentInfo/{I}` | `rStuE(O, I)` (`idOk` + `actM` + `inSch` + `students`/`studentRegister` view or Owner) | `create/update`: `wStuE(O, I)` + `isValidStudentInfo` (strict 4-digit `aadhaarLast4`, no full Aadhaar, no `studentId`/`schoolId` mutation); `delete`: `delOwn(O, I)` |
 | `stockTransfers/{I}` | `modV(O, 'stock')` | `create/update`: Owner-only (`isOwn(O)`), `PENDING -> ACCEPTED \| CANCELLED` state machine, immutable `fromSchoolId`/`toSchoolId`/`itemId`/`qty`; `delete`: `td(O)` |
 | `documentTypes/{I}` | `modV3(O, 'students', 'studentRegister', 'settings')` | `create/update`: `schW2(O, 'students', 'studentRegister', iS())` + `isValidDocumentType`; `delete`: `schW2` or `delOwn(O, I)` |
 | `studentDocuments/{I}` | `rStuE(O, I)` (`idOk` + `actM` + `inSch` + `students`/`studentRegister` view or Owner) | `create/update`: `wStuE(O, I)` + `isValidStudentDocuments` (`entries` map `<= 60`, `noteShort <= 80`, no file/image blobs); `delete`: `delOwn(O, I)` |
+| `privacyProfile/{S}` | `get`: `okId(S) && inSch(O, S)`; `list`: `modV(O, 'settings')` | `create/update`: `okId(S) && schW(O, 'settings', S) && isValidPrivacyProfile` (`F4`); `delete`: `delOwn(O, S)` |
+| `retentionSettings/{S}` | `get`: `okId(S) && schW(O, 'settings', S)`; `list`: `modE(O, 'settings')` | `create/update`: `okId(S) && schW(O, 'settings', S) && isValidRetentionSettings` (`F5`); `delete`: `delOwn(O, S)` |
+| `consentRecords/{I}` | `get`: `rStuE(O, I)` or (`okId(I) && resource != null && schW(O, 'settings', eS())`); `list`: `sSR(O, eS()) \|\| schW(O, 'settings', eS())` | `create/update`: `okId(I) && inD().studentId == I && (sSW(O, iS()) \|\| schW(O, 'settings', iS())) && isValidStudentDocuments` (`C5`); `delete`: `delOwn(O, I)` |
+| `dataRequests/{I}` | `get`: `okId(I) && (resource == null ? modE(O, 'settings') : schW(O, 'settings', eS()))`; `list`: `modE(O, 'settings') && inSch(O, eS())` | `create/update`: `okId(I) && schW(O, 'settings', iS()) && isValidDataRequest` (`F6`) + `ssC`; `delete`: `delOwn(O, I)` |
+| `incidentLog/{I}` | `get`: `okId(I) && (resource == null ? modE(O, 'settings') : schW(O, 'settings', eS()))`; `list`: `modE(O, 'settings') && inSch(O, eS())` | `create/update`: `okId(I) && schW(O, 'settings', iS()) && isValidIncidentLog` (`F7`) + `ssC`; `delete`: `delOwn(O, I)` |
 
 ### 3.4 Unified Org Wildcard Dispatcher (`/organisations/{O}/{C}/{I}`)
 A single `match /{C}/{I}` block handles 4 collection families, each gated by a fast `C in [...]` short-circuit check so explicit-match collections skip wildcard evaluation in ~4 expressions:
@@ -312,7 +318,8 @@ In `firestore.rules`:
 | `E4` | `kStuG1` | `E5` | `kStuG2` | `E6` | `kStuG3` |
 | `E7` | `kUS` | `E8` | `kUU` | `E9` | `mInSchool` |
 | `F0` | `modE3` | `F1` | `oB2` | `F2` | `sM3` |
-| `F3` | `validLinkRedeem` | | | | |
+| `F3` | `validLinkRedeem` | `F4` | `isValidPrivacyProfile` | `F5` | `isValidRetentionSettings` |
+| `F6` | `isValidDataRequest` | `F7` | `isValidIncidentLog` | | |
 
 ---
 

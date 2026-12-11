@@ -331,6 +331,8 @@ class SchoolViewModel(
         com.example.data.cloud.StockCatalogRepository(orgRepo),
     internal val studentDocRepo: com.example.data.cloud.StudentDocumentRepository =
         com.example.data.cloud.StudentDocumentRepository(orgRepo),
+    internal val privacyDpdpRepo: com.example.data.cloud.PrivacyDpdpRepository =
+        com.example.data.cloud.PrivacyDpdpRepository(orgRepo),
     private val startCloudObservers: Boolean = true,
     initialUiStateForTest: SchoolUiState? = null
 ) : ViewModel() {
@@ -594,20 +596,51 @@ class SchoolViewModel(
     internal val _studentDocumentsByDocId = MutableStateFlow<Map<String, com.example.domain.StudentDocumentsRecord>>(emptyMap())
     internal val _studentDocumentsLoadedSchools = MutableStateFlow<Set<String>>(emptySet())
     internal val _isLoadingStudentDocuments = MutableStateFlow(false)
+
+    // Privacy & DPDP Readiness (M6 — on-demand cache; zero persistent listeners)
+    internal val _privacyProfileBySchool = MutableStateFlow<Map<String, com.example.domain.SchoolPrivacyProfile>>(emptyMap())
+    internal val _retentionSettingsBySchool = MutableStateFlow<Map<String, com.example.domain.SchoolRetentionSettings>>(emptyMap())
+    internal val _consentRecordsByStudentId = MutableStateFlow<Map<String, com.example.domain.StudentConsentRecord>>(emptyMap())
+    internal val _consentRecordsLoadedSchools = MutableStateFlow<Set<String>>(emptySet())
+    internal val _dataRequestsBySchool = MutableStateFlow<Map<String, List<com.example.domain.DataPrincipalRequestRecord>>>(emptyMap())
+    internal val _incidentLogsBySchool = MutableStateFlow<Map<String, List<com.example.domain.IncidentLogRecord>>>(emptyMap())
+    internal val _isLoadingPrivacyHub = MutableStateFlow(false)
+    internal val _lastBulkConsentUndo = MutableStateFlow<com.example.domain.BulkConsentUndoSnapshot?>(null)
+
+    private val _privacyDpdpSliceFlow = combine(
+        combine(_privacyProfileBySchool, _retentionSettingsBySchool) { p, r -> p to r },
+        combine(_consentRecordsByStudentId, _consentRecordsLoadedSchools) { c, loaded -> c to loaded },
+        _dataRequestsBySchool,
+        _incidentLogsBySchool,
+        combine(_isLoadingPrivacyHub, _lastBulkConsentUndo) { loading, undo -> loading to undo }
+    ) { (profiles, retentions), (consents, consentLoaded), reqs, incidents, (loading, undo) ->
+        PrivacyDpdpUiSlice(
+            privacyProfileBySchool = profiles,
+            retentionSettingsBySchool = retentions,
+            consentRecordsByStudentId = consents,
+            consentRecordsLoadedSchools = consentLoaded,
+            dataRequestsBySchool = reqs,
+            incidentLogsBySchool = incidents,
+            isLoadingPrivacyHub = loading,
+            lastBulkConsentUndo = undo
+        )
+    }
+
     internal val _stockAndDocsSliceFlow = combine(
         _studentInfoSliceFlow,
         _stockCatalogSnapshot,
-        _documentTypesBySchool,
-        _studentDocumentsByDocId,
-        combine(_studentDocumentsLoadedSchools, _isLoadingStudentDocuments) { loaded, loading -> loaded to loading }
-    ) { stuInfo, stockSnap, docTypes, stuDocs, (docLoadedSchools, docLoading) ->
+        combine(_documentTypesBySchool, _studentDocumentsByDocId) { t, d -> t to d },
+        combine(_studentDocumentsLoadedSchools, _isLoadingStudentDocuments) { loaded, loading -> loaded to loading },
+        _privacyDpdpSliceFlow
+    ) { stuInfo, stockSnap, (docTypes, stuDocs), (docLoadedSchools, docLoading), privacySlice ->
         StudentInfoStockDocsSlice(
             studentInfo = stuInfo,
             stockCatalog = stockSnap,
             documentTypesBySchool = docTypes,
             studentDocumentsByDocId = stuDocs,
             studentDocumentsLoadedSchools = docLoadedSchools,
-            isLoadingStudentDocuments = docLoading
+            isLoadingStudentDocuments = docLoading,
+            privacyDpdp = privacySlice
         )
     }
 
@@ -1190,7 +1223,15 @@ class SchoolViewModel(
             documentTypesBySchool = extraSlice.documentTypesBySchool,
             studentDocumentsByDocId = extraSlice.studentDocumentsByDocId,
             studentDocumentsLoadedSchools = extraSlice.studentDocumentsLoadedSchools,
-            isLoadingStudentDocuments = extraSlice.isLoadingStudentDocuments
+            isLoadingStudentDocuments = extraSlice.isLoadingStudentDocuments,
+            privacyProfileBySchool = extraSlice.privacyDpdp.privacyProfileBySchool,
+            retentionSettingsBySchool = extraSlice.privacyDpdp.retentionSettingsBySchool,
+            consentRecordsByStudentId = extraSlice.privacyDpdp.consentRecordsByStudentId,
+            consentRecordsLoadedSchools = extraSlice.privacyDpdp.consentRecordsLoadedSchools,
+            dataRequestsBySchool = extraSlice.privacyDpdp.dataRequestsBySchool,
+            incidentLogsBySchool = extraSlice.privacyDpdp.incidentLogsBySchool,
+            isLoadingPrivacyHub = extraSlice.privacyDpdp.isLoadingPrivacyHub,
+            lastBulkConsentUndo = extraSlice.privacyDpdp.lastBulkConsentUndo
         )
         if (errDialog != null) base.copy(membersActionErrorDialog = errDialog) else base
     }.stateIn(
@@ -1401,11 +1442,23 @@ internal data class StudentInfoUiSlice(
     val isBulkLoading: Boolean = false
 )
 
+internal data class PrivacyDpdpUiSlice(
+    val privacyProfileBySchool: Map<String, com.example.domain.SchoolPrivacyProfile> = emptyMap(),
+    val retentionSettingsBySchool: Map<String, com.example.domain.SchoolRetentionSettings> = emptyMap(),
+    val consentRecordsByStudentId: Map<String, com.example.domain.StudentConsentRecord> = emptyMap(),
+    val consentRecordsLoadedSchools: Set<String> = emptySet(),
+    val dataRequestsBySchool: Map<String, List<com.example.domain.DataPrincipalRequestRecord>> = emptyMap(),
+    val incidentLogsBySchool: Map<String, List<com.example.domain.IncidentLogRecord>> = emptyMap(),
+    val isLoadingPrivacyHub: Boolean = false,
+    val lastBulkConsentUndo: com.example.domain.BulkConsentUndoSnapshot? = null
+)
+
 internal data class StudentInfoStockDocsSlice(
     val studentInfo: StudentInfoUiSlice = StudentInfoUiSlice(),
     val stockCatalog: com.example.data.cloud.CloudStockCatalogSnapshot = com.example.data.cloud.CloudStockCatalogSnapshot(),
     val documentTypesBySchool: Map<String, List<com.example.domain.DocumentTypeConfig>> = emptyMap(),
     val studentDocumentsByDocId: Map<String, com.example.domain.StudentDocumentsRecord> = emptyMap(),
     val studentDocumentsLoadedSchools: Set<String> = emptySet(),
-    val isLoadingStudentDocuments: Boolean = false
+    val isLoadingStudentDocuments: Boolean = false,
+    val privacyDpdp: PrivacyDpdpUiSlice = PrivacyDpdpUiSlice()
 )

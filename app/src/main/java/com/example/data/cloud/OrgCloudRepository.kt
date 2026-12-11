@@ -454,6 +454,11 @@ class OrgCloudRepository(
             "marksheetRegisters",
             "marksheetCounters",
             "studentInfo",
+            "privacyProfile",
+            "retentionSettings",
+            "consentRecords",
+            "dataRequests",
+            "incidentLog",
             "subscription"
         )
 

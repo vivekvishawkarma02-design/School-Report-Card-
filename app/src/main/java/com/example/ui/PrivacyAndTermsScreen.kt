@@ -49,6 +49,10 @@ import com.example.ui.theme.AppTheme
 fun PrivacyAndTermsScreen(
     docType: LegalDocType,
     onBack: () -> Unit,
+    privacyProfile: com.example.domain.SchoolPrivacyProfile? = null,
+    isHindi: Boolean = false,
+    canManagePrivacyHub: Boolean = false,
+    onOpenPrivacyHub: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     BackHandler(onBack = onBack)
@@ -110,6 +114,75 @@ fun PrivacyAndTermsScreen(
             ) {
                 when (docType) {
                     LegalDocType.PRIVACY_POLICY -> {
+                        if (privacyProfile != null && privacyProfile.hasGrievanceContact) {
+                            GlassCard(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("legal_doc_school_grievance_card"),
+                                intensity = GlassIntensity.Regular
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        text = if (isHindi) "स्कूल शिकायत अधिकारी संपर्क (Grievance Officer)" else "School Grievance Officer Contact",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = colors.primaryAccent
+                                    )
+                                    val details = buildString {
+                                        if (privacyProfile.dataControllerName.isNotBlank()) appendLine("School / Controller: ${privacyProfile.dataControllerName}")
+                                        if (privacyProfile.grievanceOfficerName.isNotBlank()) appendLine("Officer: ${privacyProfile.grievanceOfficerName}")
+                                        if (privacyProfile.grievanceOfficerPhone.isNotBlank()) appendLine("Phone: ${privacyProfile.grievanceOfficerPhone}")
+                                        if (privacyProfile.grievanceOfficerEmail.isNotBlank()) appendLine("Email: ${privacyProfile.grievanceOfficerEmail}")
+                                        if (privacyProfile.grievanceOfficeHours.isNotBlank()) appendLine("Office Hours: ${privacyProfile.grievanceOfficeHours}")
+                                        if (privacyProfile.responseTimePromiseDays > 0) appendLine("Response Promise: ${privacyProfile.responseTimePromiseDays} day(s)")
+                                        append("Notice v${privacyProfile.noticeVersion.ifBlank { "1.0" }}")
+                                        if (privacyProfile.noticeEffectiveDateIso.isNotBlank()) append(" (${privacyProfile.noticeEffectiveDateIso})")
+                                    }.trim()
+                                    Text(
+                                        text = details,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.textPrimary
+                                    )
+                                    if (privacyProfile.grievanceOfficerPhone.isNotBlank()) {
+                                        GlassButton(
+                                            text = if (isHindi) "कॉल करें: ${privacyProfile.grievanceOfficerPhone}" else "Call Grievance Officer",
+                                            onClick = {
+                                                val digits = privacyProfile.grievanceOfficerPhone.filter { it.isDigit() || it == '+' }
+                                                if (digits.isNotBlank()) runCatching { uriHandler.openUri("tel:$digits") }
+                                            },
+                                            variant = GlassButtonVariant.Secondary,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(min = 48.dp)
+                                                .testTag("legal_doc_call_grievance_button")
+                                        )
+                                    }
+                                    if (privacyProfile.grievanceOfficerEmail.isNotBlank()) {
+                                        GlassButton(
+                                            text = if (isHindi) "ईमेल: ${privacyProfile.grievanceOfficerEmail}" else "Email Grievance Officer",
+                                            onClick = {
+                                                runCatching { uriHandler.openUri("mailto:${privacyProfile.grievanceOfficerEmail.trim()}") }
+                                            },
+                                            variant = GlassButtonVariant.Secondary,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(min = 48.dp)
+                                                .testTag("legal_doc_email_grievance_button")
+                                        )
+                                    }
+                                    if (canManagePrivacyHub && onOpenPrivacyHub != null) {
+                                        GlassButton(
+                                            text = if (isHindi) "गोपनीयता और डेटा हब खोलें" else "Open Privacy & Data Hub",
+                                            onClick = onOpenPrivacyHub,
+                                            variant = GlassButtonVariant.Primary,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(min = 48.dp)
+                                                .testTag("legal_doc_open_privacy_hub_button")
+                                        )
+                                    }
+                                }
+                            }
+                        }
                         LegalSectionCard(
                             title = "1. What Data This App Collects / कौन-सा डेटा एकत्र होता है",
                             body = "Account details (name, email, Firebase user ID) and authorised school records entered by your staff: school info & logos, student profiles (including DOB for academic records & in-app birthday wishes), guardian & authorised pickup person names/relations/mobile numbers, optional compressed photos (<150 KB, including student/staff avatars, expense bills, class diary blackboard/homework photos, and optional authorised pickup person or visitor photos), attendance, exam marks, class diary entries, sensitive student remarks & Parent-Teacher Meeting (PTM) notes/decisions, early leave gate passes, visitor register entries, fee receipts, cash book & admission enquiries, and staff salary records (Owner/permitted staff only)."

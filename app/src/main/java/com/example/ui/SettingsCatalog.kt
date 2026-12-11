@@ -255,7 +255,8 @@ enum class SettingsJumpAction {
     OPEN_BIRTHDAY_SETTINGS,
     OPEN_ZIP_BACKUP_EXPORT,
     OPEN_SUBSCRIPTION,
-    OPEN_SIGNATURES_AND_SEAL
+    OPEN_SIGNATURES_AND_SEAL,
+    OPEN_PRIVACY_DATA_HUB
 }
 
 data class SettingsEntryMeta(
@@ -805,6 +806,22 @@ object SettingsCatalog {
         ),
 
         // ==================== GROUP 8: DATA, BACKUP & ACCOUNT ====================
+        SettingsEntryMeta(
+            id = "privacy_and_data_dpdp_hub",
+            group = SettingsGroupId.DATA_BACKUP_ACCOUNT,
+            titleEn = "Privacy & Data (DPDP Readiness)",
+            titleHi = "गोपनीयता और डेटा (DPDP)",
+            helperEn = "School privacy profile, grievance officer, consent register, data requests, retention rules, erasure & incident log.",
+            helperHi = "स्कूल गोपनीयता प्रोफ़ाइल, शिकायत अधिकारी, सहमति रजिस्टर, डेटा अनुरोध, अवधि नियम, विलोपन व घटना लॉग।",
+            keywordsEn = "privacy dpdp consent data requests grievance officer retention erasure anonymise incident breach notice",
+            keywordsHi = "गोपनीयता सहमति डेटा अनुरोध शिकायत अधिकारी अवधि विलोपन घटना लॉग",
+            controllingModule = AppModule.SETTINGS,
+            testTag = "settings_entry_privacy_data_hub",
+            icon = Icons.Default.AdminPanelSettings,
+            action = SettingsJumpAction.OPEN_PRIVACY_DATA_HUB,
+            canAccess = { it.canManagePrivacyHub },
+            canEdit = { it.canManagePrivacyHub }
+        ),
         SettingsEntryMeta(
             id = "json_offline_backup_restore",
             group = SettingsGroupId.DATA_BACKUP_ACCOUNT,

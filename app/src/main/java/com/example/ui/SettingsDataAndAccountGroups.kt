@@ -202,6 +202,7 @@ internal fun SettingsDataBackupAccountGroupContent(
     onOpenLegalDoc: (LegalDocType) -> Unit,
     onOpenSubscriptionScreen: () -> Unit,
     onOpenZipBackupExport: () -> Unit,
+    onOpenPrivacyDataHub: () -> Unit = {},
     onSignOut: () -> Unit,
     onDeleteAccountClick: () -> Unit
 ) {
@@ -261,6 +262,48 @@ internal fun SettingsDataBackupAccountGroupContent(
         } else null
     )
 
+    if (uiState.canManagePrivacyHub) {
+        GlassCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("settings_privacy_data_hub_card"),
+            intensity = GlassIntensity.Subtle
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(Icons.Default.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Text(
+                        text = if (isHindi) "गोपनीयता और डेटा (DPDP तैयारी)" else "Privacy & Data (DPDP Readiness)",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Text(
+                    text = if (isHindi) {
+                        "स्कूल गोपनीयता सूचना, शिकायत अधिकारी, सहमति रजिस्टर, डेटा अनुरोध, अवधि नियम, छात्र विलोपन व घटना लॉग प्रबंधित करें।"
+                    } else {
+                        "Manage school privacy notice, grievance officer, consent register, data requests, retention rules, erasure & incident log."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                GlassButton(
+                    text = if (isHindi) "गोपनीयता और डेटा खोलें" else "Open Privacy & Data",
+                    onClick = onOpenPrivacyDataHub,
+                    variant = GlassButtonVariant.Primary,
+                    leadingIcon = Icons.Default.PrivacyTip,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_open_privacy_data_hub_button")
+                )
+            }
+        }
+    }
+
     SectionHeader(
         title = if (isHindi) "डेटा बैकअप व स्प्रेडशीट आयात/निर्यात" else "Data Backups & Spreadsheet Import/Export",
         subtitle = if (isHindi) {
@@ -310,6 +353,18 @@ internal fun SettingsDataBackupAccountGroupContent(
                     icon = if (uiState.isBackupOverdue) Icons.Default.WarningAmber else null,
                     cornerRadius = 10.dp,
                     contentPadding = 10.dp
+                )
+
+                com.example.ui.designsystem.StatusMessageBox(
+                    tone = com.example.ui.designsystem.StatusMessageTone.WARNING,
+                    message = if (isHindi) {
+                        com.example.domain.PrivacyDpdpNotices.EXPORT_PERSONAL_DATA_REMINDER_HI
+                    } else {
+                        com.example.domain.PrivacyDpdpNotices.EXPORT_PERSONAL_DATA_REMINDER_EN
+                    },
+                    cornerRadius = 10.dp,
+                    contentPadding = 10.dp,
+                    modifier = Modifier.testTag("json_backup_personal_data_reminder")
                 )
 
                 FlowRow(

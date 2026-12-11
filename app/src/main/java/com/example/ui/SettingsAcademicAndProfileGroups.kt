@@ -221,6 +221,7 @@ fun SettingsGroupDetailScreen(
                         onOpenLegalDoc = onOpenLegalDoc,
                         onOpenSubscriptionScreen = onOpenSubscriptionScreen,
                         onOpenZipBackupExport = onOpenZipBackupExport,
+                        onOpenPrivacyDataHub = { onExecuteAction(SettingsJumpAction.OPEN_PRIVACY_DATA_HUB) },
                         onSignOut = onSignOut,
                         onDeleteAccountClick = onDeleteAccountClick
                     )

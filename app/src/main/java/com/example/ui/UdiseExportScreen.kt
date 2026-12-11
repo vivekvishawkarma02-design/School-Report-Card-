@@ -548,6 +548,18 @@ fun UdiseExportScreen(
                     }
                 }
 
+                item(key = "udise_personal_data_reminder") {
+                    StatusMessageBox(
+                        tone = StatusMessageTone.WARNING,
+                        message = if (hi) {
+                            com.example.domain.PrivacyDpdpNotices.EXPORT_PERSONAL_DATA_REMINDER_HI
+                        } else {
+                            com.example.domain.PrivacyDpdpNotices.EXPORT_PERSONAL_DATA_REMINDER_EN
+                        },
+                        modifier = Modifier.testTag("udise_export_personal_data_reminder")
+                    )
+                }
+
                 // Single flat editable column checklist (with Aadhaar last-4 OFF by default & DPDP confirmation)
                 item(key = "udise_columns_header") {
                     CollapsibleGlassSection(
