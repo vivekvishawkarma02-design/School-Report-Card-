@@ -420,6 +420,21 @@ internal fun NavGraphBuilder.addWorkspaceAcademicAndStudentRoutes(
         }
     }
 
+    composable(AppRoutes.ROUTE_LIBRARY) {
+        val uiState = uiStateState.value
+        if (uiState.canViewLibrary) {
+            LibraryModuleScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() }
+            )
+        } else {
+            LaunchedEffect(Unit) {
+                navController.popBackStack()
+            }
+        }
+    }
+
     composable(AppRoutes.ROUTE_BIRTHDAYS) {
         val uiState = uiStateState.value
         if (uiState.canViewBirthdays) {

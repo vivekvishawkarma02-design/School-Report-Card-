@@ -279,6 +279,7 @@ fun MemberAccessAndApprovalDialog(
         val effectiveCustomName = when {
             selectedSavedRoleId.isNotBlank() -> customRoleName.trim()
             selectedPreset == RolePresetOption.FEE_CLERK -> customRoleName.trim().ifBlank { "Fee Clerk" }
+            selectedPreset == RolePresetOption.LIBRARIAN -> customRoleName.trim().ifBlank { "Librarian" }
             selectedPreset == RolePresetOption.OTHER -> customRoleName.trim()
             else -> ""
         }
@@ -427,7 +428,7 @@ fun MemberAccessAndApprovalDialog(
             }
         }
 
-        if (selectedPreset == RolePresetOption.OTHER || selectedPreset == RolePresetOption.FEE_CLERK) {
+        if (selectedPreset == RolePresetOption.OTHER || selectedPreset == RolePresetOption.FEE_CLERK || selectedPreset == RolePresetOption.LIBRARIAN) {
             GlassTextField(
                 value = customRoleName,
                 onValueChange = {

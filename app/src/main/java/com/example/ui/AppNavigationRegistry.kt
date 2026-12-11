@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.HowToReg
 import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.LocalLibrary
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Payments
@@ -619,6 +620,29 @@ object AppNavigationRegistry {
             editDescriptionHi = "सिलेबस योजना, CSV इम्पोर्ट, प्रगति डैशबोर्ड व PDF",
             canEditResolver = { it.canManageCurriculum },
             canAccess = { it.canAccessCurriculum }
+        ),
+        RouteInfo(
+            route = AppRoutes.ROUTE_LIBRARY,
+            parentSection = NavSection.ACADEMICS,
+            isTopLevelDestination = false,
+            titleEn = "Library",
+            titleHi = "पुस्तकालय",
+            controllingModule = AppModule.STOCK,
+            needsSchool = true,
+            group = SectionCardGroup.ACADEMICS_DAILY,
+            sortOrder = 87,
+            icon = Icons.Default.LocalLibrary,
+            testTag = "section_card_library",
+            viewOnlyDescriptionEn = "Browse books, overdue alerts & library reports",
+            editDescriptionEn = "Catalog, CSV import, issue/return, fines & reports",
+            viewOnlyDescriptionHi = "पुस्तक सूची, अतिदेय अलर्ट व पुस्तकालय रिपोर्ट देखें",
+            editDescriptionHi = "पुस्तक सूची, CSV इम्पोर्ट, जारी/वापसी, जुर्माना व रिपोर्ट",
+            canEditResolver = { it.canManageLibrary },
+            canAccess = { it.canViewLibrary },
+            statusBadge = { state ->
+                val ov = state.libraryHubSummary().overdueCount
+                if (ov > 0) "$ov overdue" to true else null
+            }
         ),
         RouteInfo(
             route = AppRoutes.ROUTE_CLASS_DIARY,

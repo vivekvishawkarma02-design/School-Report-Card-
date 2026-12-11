@@ -639,10 +639,14 @@ class PrivacyDpdpRepository(
             val marksSnap = orgRef.collection("schools").document(schoolDocId)
                 .collection("marks")
                 .whereEqualTo("studentId", studentDocId).get().await()
+            val libLoansSnap = runCatching {
+                orgRef.collection("libraryLoans")
+                    .whereEqualTo("borrowerId", studentDocId).get().await()
+            }.getOrNull()
 
             ReadMeter.recordOneShotGet(
                 "erasureInspect",
-                4 + codesSnap.size() + receiptsSnap.size() + overridesSnap.size() + marksSnap.size()
+                4 + codesSnap.size() + receiptsSnap.size() + overridesSnap.size() + marksSnap.size() + (libLoansSnap?.size() ?: 0)
             )
 
             val activeCodes = codesSnap.documents.filter { doc ->
@@ -650,6 +654,25 @@ class PrivacyDpdpRepository(
                 val usesLeft = (doc.getLong("usesLeft") ?: 0L)
                 !revoked && usesLeft > 0L
             }.map { it.id }
+
+            val moneyLinkedLibraryLoanIds = mutableListOf<String>()
+            val nonMoneyLibraryLoanIds = mutableListOf<String>()
+            libLoansSnap?.documents.orEmpty().forEach { doc ->
+                val borrowerType = doc.getString("borrowerType").orEmpty()
+                val docSchoolId = doc.getString("schoolId").orEmpty()
+                if (!borrowerType.equals("STUDENT", ignoreCase = true) || (docSchoolId.isNotBlank() && docSchoolId != schoolDocId)) {
+                    return@forEach
+                }
+                val status = doc.getString("status").orEmpty()
+                val fineDue = doc.getLong("fineDuePaise") ?: 0L
+                val finePaid = doc.getLong("finePaidPaise") ?: 0L
+                val fineReceiptId = doc.getString("fineReceiptId").orEmpty()
+                val isMoneyLinked = (fineDue + finePaid) > 0L || fineReceiptId.isNotBlank()
+                when {
+                    isMoneyLinked -> moneyLinkedLibraryLoanIds += doc.id
+                    !status.equals("ISSUED", ignoreCase = true) -> nonMoneyLibraryLoanIds += doc.id
+                }
+            }
 
             Result.success(
                 StudentErasureInventory(
@@ -664,7 +687,9 @@ class PrivacyDpdpRepository(
                     activeParentLinkCodes = activeCodes,
                     feeReceiptDocIds = receiptsSnap.documents.map { it.id },
                     feeOverrideDocIds = overridesSnap.documents.map { it.id },
-                    markDocIds = marksSnap.documents.map { it.id }
+                    markDocIds = marksSnap.documents.map { it.id },
+                    moneyLinkedLibraryLoanDocIds = moneyLinkedLibraryLoanIds,
+                    nonMoneyLibraryLoanDocIds = nonMoneyLibraryLoanIds
                 )
             )
         } catch (e: CancellationException) {
@@ -787,6 +812,43 @@ class FirestoreStudentErasureStore(
         }
         batch.commit().await()
         WriteMeter.recordWrite("studentErasure", receiptDocIdsChunk.size)
+    }
+
+    override suspend fun anonymiseLibraryLoansBatch(
+        orgId: String,
+        loanDocIdsChunk: List<String>,
+        anonymisedName: String
+    ) {
+        if (loanDocIdsChunk.isEmpty()) return
+        val uid = auth.currentUser?.uid.orEmpty()
+        val editorName = orgRepo.currentEditorName().take(120)
+        val nowMs = System.currentTimeMillis()
+        val col = db.collection("organisations").document(orgId).collection("libraryLoans")
+        for (id in loanDocIdsChunk) {
+            val ref = col.document(id)
+            val snap = ref.get().await()
+            if (!snap.exists()) continue
+            val existingMeta = (snap.get("meta") as? Map<*, *>)?.entries
+                ?.mapNotNull { (k, v) -> if (k is String && v != null) k to v else null }
+                ?.toMap()
+                .orEmpty()
+            val scrubbedMeta = LinkedHashMap<String, Any>(existingMeta).apply {
+                put("borrowerPhone", "")
+                put("borrowerRollOrCode", "")
+                put("fineNote", "Anonymised per DPDP request")
+            }
+            ref.update(
+                mapOf(
+                    "borrowerName" to anonymisedName,
+                    "meta" to scrubbedMeta,
+                    "updatedByUid" to uid,
+                    "updatedByName" to editorName,
+                    "clientEditedAtMs" to nowMs,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            WriteMeter.recordWrite("studentErasure", 1)
+        }
     }
 
     override suspend fun deleteSchoolSubcollectionDocsBatch(

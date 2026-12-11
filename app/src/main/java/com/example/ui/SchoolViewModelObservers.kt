@@ -1329,6 +1329,11 @@ private fun SchoolViewModel.handleAccessRevokedAndWipeCache() {
     _curriculumLoadedSchools.value = emptySet()
     _isLoadingCurriculum.value = false
     _lastCurriculumUndo.value = null
+    _libraryBooksBySchool.value = emptyMap()
+    _libraryLoansBySchool.value = emptyMap()
+    _librarySettingsBySchool.value = emptyMap()
+    _libraryLoadedSchools.value = emptySet()
+    _isLoadingLibrary.value = false
     resetPaginationAndHistoryCache()
     viewModelScope.launch(Dispatchers.IO) {
         offlinePrefs.clearPendingMarkEditsForOrg(currentUserId, orgId)
@@ -1395,6 +1400,11 @@ private fun SchoolViewModel.handleAccessReducedAndWipeCache() {
         _curriculumLoadedSchools.value = emptySet()
         _isLoadingCurriculum.value = false
         _lastCurriculumUndo.value = null
+        _libraryBooksBySchool.value = emptyMap()
+        _libraryLoansBySchool.value = emptyMap()
+        _librarySettingsBySchool.value = emptyMap()
+        _libraryLoadedSchools.value = emptySet()
+        _isLoadingLibrary.value = false
         _observerRestartTick.value += 1
         isResettingCache = false
         emitMessage("Your access was updated by the Owner. Cached data for removed access has been cleared.")

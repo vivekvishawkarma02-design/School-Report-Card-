@@ -1352,6 +1352,7 @@ internal fun StudentStatusChangeDialog(
         LaunchedEffect(stuDocId, schoolDocId) {
             if (stuDocId.isNotBlank()) {
                 viewModel.loadStudentDocumentsForStudent(stuDocId, schoolDocId)
+                viewModel.loadLibraryLoansForLeavingCheckIfNeeded(schoolDocId)
             }
         }
         val todayIso = remember { LeaveSubDateUtils.todayIso() }
@@ -1362,6 +1363,7 @@ internal fun StudentStatusChangeDialog(
             it.schoolId == schoolDocId && it.studentId == stuDocId && !it.isCancelled && it.dateIso >= todayIso
         }
         val originalsToReturn = uiState.originalDocumentsToReturnForStudent(stuDocId, schoolDocId)
+        val libraryClearance = uiState.libraryClearanceForStudent(stuDocId, schoolDocId)
         LeaveSchoolConfirmDialog(
             student = student,
             issueTc = false,
@@ -1370,6 +1372,7 @@ internal fun StudentStatusChangeDialog(
             activePickupsCount = activePickups,
             openGatePassesCount = openPasses,
             originalDocumentsToReturn = originalsToReturn,
+            libraryClearance = libraryClearance,
             isHindi = isHindi,
             onConfirm = { dateIso, reason ->
                 viewModel.executeAtomicStudentLeave(

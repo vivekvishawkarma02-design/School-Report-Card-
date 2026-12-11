@@ -1,0 +1,834 @@
+package com.example.ui
+
+import androidx.lifecycle.viewModelScope
+import com.example.data.StudentEntity
+import com.example.domain.ConcessionMode
+import com.example.domain.ConcessionScope
+import com.example.domain.FeeCollectionEngine
+import com.example.domain.FeeLineItemType
+import com.example.domain.PaymentMode
+import com.example.domain.FeeReceiptLineItem
+import com.example.domain.FeeReceiptRecord
+import com.example.domain.FeeReceiptStatus
+import com.example.domain.LibraryAccessionEngine
+import com.example.domain.LibraryBookRecord
+import com.example.domain.LibraryBorrowerType
+import com.example.domain.LibraryCopyRecord
+import com.example.domain.LibraryCopyStatus
+import com.example.domain.LibraryCsvEngine
+import com.example.domain.LibraryCsvImportPreview
+import com.example.domain.LibraryDateEngine
+import com.example.domain.LibraryFineStatus
+import com.example.domain.LibraryLimits
+import com.example.domain.LibraryLoanRecord
+import com.example.domain.LibraryLoanStatus
+import com.example.domain.LibraryPolicyEngine
+import com.example.domain.LibraryReturnCondition
+import com.example.domain.LibrarySettingsRecord
+import com.example.domain.TeacherProfile
+import com.example.util.friendlyFirestoreErrorMessage
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
+
+/**
+ * In-flight accession issue lock per session to prevent accidental double-tap double issues
+ * before Firestore's transaction responds.
+ */
+private val inFlightLibraryIssueKeys = HashSet<String>()
+
+enum class LibraryFineActionMode {
+    RECORD_PENDING,
+    COLLECT_NOW,
+    WAIVE
+}
+
+/**
+ * On-demand fetch for the Library module: 1 cached fetch per school per screen visit
+ * (`books`, `loans`, `settings`), zero persistent background listeners.
+ */
+fun SchoolViewModel.loadLibraryModuleIfNeeded(forceRefresh: Boolean = false) {
+    val state = uiState.value
+    val orgId = state.activeOrg?.id.orEmpty()
+    val schoolDocId = state.activeSchoolDocId
+    if (orgId.isBlank() || schoolDocId.isBlank()) return
+    if (!state.canViewLibrary) return
+    if (!forceRefresh && schoolDocId in _libraryLoadedSchools.value) return
+
+    viewModelScope.launch {
+        _isLoadingLibrary.value = true
+        try {
+            val booksDef = async { libraryRepo.fetchBooksForSchool(orgId, schoolDocId) }
+            val loansDef = async { libraryRepo.fetchLoansForSchool(orgId, schoolDocId) }
+            val settingsDef = async { libraryRepo.getSettings(orgId, schoolDocId) }
+
+            val booksRes = booksDef.await()
+            val loansRes = loansDef.await()
+            val settingsRes = settingsDef.await()
+
+            var anyFailure: Throwable? = null
+            booksRes.onSuccess { books ->
+                _libraryBooksBySchool.value = _libraryBooksBySchool.value + (schoolDocId to books)
+            }.onFailure { anyFailure = it }
+
+            loansRes.onSuccess { loans ->
+                _libraryLoansBySchool.value = _libraryLoansBySchool.value + (schoolDocId to loans)
+            }.onFailure { if (anyFailure == null) anyFailure = it }
+
+            settingsRes.onSuccess { cfg ->
+                _librarySettingsBySchool.value = _librarySettingsBySchool.value + (schoolDocId to cfg)
+            }
+
+            if (booksRes.isSuccess && loansRes.isSuccess) {
+                _libraryLoadedSchools.value = _libraryLoadedSchools.value + schoolDocId
+            } else if (anyFailure != null) {
+                emitMessage(friendlyFirestoreErrorMessage(anyFailure!!, "Could not load library records."))
+            }
+        } finally {
+            _isLoadingLibrary.value = false
+        }
+    }
+}
+
+/**
+ * Lightweight on-demand loader for Student TC / Leaving Clearance banner: ensures loans are loaded
+ * if the user has not opened the Library hub in this session.
+ */
+fun SchoolViewModel.loadLibraryLoansForLeavingCheckIfNeeded(schoolDocId: String = uiState.value.activeSchoolDocId) {
+    val state = uiState.value
+    val orgId = state.activeOrg?.id.orEmpty()
+    if (orgId.isBlank() || schoolDocId.isBlank()) return
+    if (!state.canViewLibrary) return
+    if (schoolDocId in _libraryLoadedSchools.value) return
+    if (_libraryLoansBySchool.value.containsKey(schoolDocId)) return
+
+    viewModelScope.launch {
+        libraryRepo.fetchLoansForSchool(orgId, schoolDocId).onSuccess { loans ->
+            _libraryLoansBySchool.value = _libraryLoansBySchool.value + (schoolDocId to loans)
+        }
+    }
+}
+
+fun SchoolViewModel.saveLibraryBook(
+    book: LibraryBookRecord,
+    existsInCloud: Boolean,
+    nextAccessionCounterToAdvance: Int? = null,
+    onComplete: (Boolean, String?) -> Unit = { _, _ -> }
+) {
+    val state = uiState.value
+    val orgId = state.activeOrg?.id.orEmpty()
+    val schoolDocId = book.schoolId.ifBlank { state.activeSchoolDocId }
+    if (orgId.isBlank() || schoolDocId.isBlank()) {
+        onComplete(false, "Please select an active cloud school first.")
+        return
+    }
+    if (!state.canManageLibrary) {
+        onComplete(false, "You do not have permission to edit the Library catalog.")
+        return
+    }
+    val existingBooks = _libraryBooksBySchool.value[schoolDocId].orEmpty()
+    val existingLoans = _libraryLoansBySchool.value[schoolDocId].orEmpty()
+    val otherUsed = LibraryAccessionEngine.collectAllUsedAccessions(
+        books = existingBooks.filterNot { existsInCloud && it.id == book.id },
+        loans = existingLoans
+    )
+    // Preserve accession numbers already belonging to this book's historical/existing copies
+    val originalBook = existingBooks.firstOrNull { it.id == book.id }
+    val ownExistingAccessions = originalBook?.copies.orEmpty()
+        .map { LibraryAccessionEngine.normalizeAccession(it.accessionNumber) }
+        .toSet()
+    val disallowedForThisBook = otherUsed - ownExistingAccessions
+    val accError = LibraryAccessionEngine.validateAccessionList(
+        accessions = book.copies.map { it.accessionNumber },
+        otherBooksUsedAccessions = disallowedForThisBook
+    )
+    if (accError != null) {
+        onComplete(false, accError)
+        return
+    }
+    // Preserve locked/issued copy state on edit so active loans stay intact
+    val lockedMap = originalBook?.activeLoanByAccession ?: book.activeLoanByAccession
+    val normalizedCopies = book.copies.map { copy ->
+        val norm = LibraryAccessionEngine.normalizeAccession(copy.accessionNumber)
+        val matchedLockEntry = lockedMap.entries.firstOrNull {
+            LibraryAccessionEngine.normalizeAccession(it.key) == norm
+        }
+        if (matchedLockEntry != null) {
+            copy.copy(
+                accessionNumber = copy.accessionNumber.trim(),
+                status = LibraryCopyStatus.ISSUED,
+                currentLoanId = matchedLockEntry.value
+            )
+        } else {
+            copy.copy(accessionNumber = copy.accessionNumber.trim())
+        }
+    }
+    val cleanBook = book.copy(
+        schoolId = schoolDocId,
+        copies = normalizedCopies,
+        activeLoanByAccession = lockedMap,
+        hasHistory = (originalBook?.hasHistory ?: book.hasHistory) || (originalBook?.totalIssuesCount ?: 0) > 0,
+        totalIssuesCount = originalBook?.totalIssuesCount ?: book.totalIssuesCount
+    )
+    val actorName = state.currentMember?.name?.takeIf { it.isNotBlank() }
+
+    viewModelScope.launch {
+        _isLoadingLibrary.value = true
+        try {
+            val res = libraryRepo.saveBook(orgId, cleanBook, existsInCloud, actorName)
+            res.onSuccess { saved ->
+                val cur = _libraryBooksBySchool.value[schoolDocId].orEmpty()
+                val updated = if (cur.any { it.id == saved.id }) {
+                    cur.map { if (it.id == saved.id) saved else it }
+                } else {
+                    cur + saved
+                }
+                _libraryBooksBySchool.value = _libraryBooksBySchool.value + (schoolDocId to updated.sortedBy { it.title.lowercase() })
+
+                if (nextAccessionCounterToAdvance != null) {
+                    val curSettings = state.librarySettingsForSchool(schoolDocId)
+                    if (nextAccessionCounterToAdvance > curSettings.nextAccessionNumber) {
+                        val nextCfg = curSettings.copy(nextAccessionNumber = nextAccessionCounterToAdvance)
+                        libraryRepo.saveSettings(orgId, nextCfg, actorName).onSuccess { savedCfg ->
+                            _librarySettingsBySchool.value = _librarySettingsBySchool.value + (schoolDocId to savedCfg)
+                        }
+                    }
+                }
+                emitMessage(if (existsInCloud) "Book updated." else "Book added to library.")
+                onComplete(true, null)
+            }.onFailure { err ->
+                val msg = friendlyFirestoreErrorMessage(err, "Could not save book.")
+                emitMessage(msg)
+                onComplete(false, msg)
+            }
+        } finally {
+            _isLoadingLibrary.value = false
+        }
+    }
+}
+
+fun SchoolViewModel.toggleArchiveLibraryBook(
+    book: LibraryBookRecord,
+    archived: Boolean,
+    onComplete: (Boolean, String?) -> Unit = { _, _ -> }
+) {
+    if (archived && book.issuedCopiesCount > 0) {
+        val msg = "Return all ${book.issuedCopiesCount} issued copy/copies before archiving this book."
+        onComplete(false, msg)
+        return
+    }
+    saveLibraryBook(
+        book = book.copy(archived = archived),
+        existsInCloud = true,
+        onComplete = onComplete
+    )
+}
+
+fun SchoolViewModel.deleteUnusedLibraryBook(
+    book: LibraryBookRecord,
+    onComplete: (Boolean, String?) -> Unit = { _, _ -> }
+) {
+    val state = uiState.value
+    val orgId = state.activeOrg?.id.orEmpty()
+    if (orgId.isBlank() || !state.canManageLibrary) {
+        onComplete(false, "Permission denied.")
+        return
+    }
+    if (book.hasHistory || book.issuedCopiesCount > 0) {
+        onComplete(false, "Books with issue history cannot be deleted; archive instead.")
+        return
+    }
+    viewModelScope.launch {
+        _isLoadingLibrary.value = true
+        try {
+            libraryRepo.deleteBookWithoutHistory(orgId, book).onSuccess {
+                val cur = _libraryBooksBySchool.value[book.schoolId].orEmpty()
+                _libraryBooksBySchool.value = _libraryBooksBySchool.value + (book.schoolId to cur.filterNot { it.id == book.id })
+                emitMessage("Book deleted.")
+                onComplete(true, null)
+            }.onFailure { err ->
+                val msg = friendlyFirestoreErrorMessage(err, "Could not delete book.")
+                emitMessage(msg)
+                onComplete(false, msg)
+            }
+        } finally {
+            _isLoadingLibrary.value = false
+        }
+    }
+}
+
+fun SchoolViewModel.previewLibraryCatalogCsv(rawCsv: String): LibraryCsvImportPreview {
+    val state = uiState.value
+    val schoolDocId = state.activeSchoolDocId
+    return LibraryCsvEngine.parseCatalogCsv(
+        rawCsv = rawCsv,
+        schoolId = schoolDocId,
+        existingBooks = state.libraryBooksForSchool(schoolDocId),
+        existingLoans = state.libraryLoansForSchool(schoolDocId),
+        settings = state.librarySettingsForSchool(schoolDocId),
+        todayIso = LibraryDateEngine.todayIsoIst()
+    )
+}
+
+fun SchoolViewModel.commitLibraryCatalogCsv(
+    preview: LibraryCsvImportPreview,
+    onComplete: (Boolean, String?) -> Unit = { _, _ -> }
+) {
+    val state = uiState.value
+    val orgId = state.activeOrg?.id.orEmpty()
+    val schoolDocId = state.activeSchoolDocId
+    if (orgId.isBlank() || schoolDocId.isBlank() || !state.canManageLibrary) {
+        onComplete(false, "Only authorised Library Managers can import books.")
+        return
+    }
+    if (!preview.hasValidRows) {
+        onComplete(false, "No new rows to import.")
+        return
+    }
+    val existingIds = state.libraryBooksForSchool(schoolDocId).map { it.id }.toSet()
+    val (toUpdate, toCreate) = preview.booksToUpsert.partition { it.id in existingIds }
+    val actorName = state.currentMember?.name?.takeIf { it.isNotBlank() }
+
+    viewModelScope.launch {
+        _isLoadingLibrary.value = true
+        try {
+            libraryRepo.commitCsvImportBooks(
+                orgId = orgId,
+                schoolId = schoolDocId,
+                booksToCreate = toCreate,
+                booksToUpdate = toUpdate,
+                actorName = actorName
+            ).onSuccess { savedList ->
+                val curById = _libraryBooksBySchool.value[schoolDocId].orEmpty()
+                    .associateBy { it.id }
+                    .toMutableMap()
+                savedList.forEach { curById[it.id] = it }
+                _libraryBooksBySchool.value = _libraryBooksBySchool.value +
+                    (schoolDocId to curById.values.sortedBy { it.title.lowercase() })
+
+                val cfg = state.librarySettingsForSchool(schoolDocId)
+                if (preview.nextAccessionNumberAfter > cfg.nextAccessionNumber) {
+                    libraryRepo.saveSettings(
+                        orgId,
+                        cfg.copy(nextAccessionNumber = preview.nextAccessionNumberAfter),
+                        actorName
+                    ).onSuccess { updatedCfg ->
+                        _librarySettingsBySchool.value = _librarySettingsBySchool.value + (schoolDocId to updatedCfg)
+                    }
+                }
+                emitMessage("Imported ${preview.addedCopiesCount} book copy/copies.")
+                onComplete(true, null)
+            }.onFailure { err ->
+                val msg = friendlyFirestoreErrorMessage(err, "CSV import failed.")
+                emitMessage(msg)
+                onComplete(false, msg)
+            }
+        } finally {
+            _isLoadingLibrary.value = false
+        }
+    }
+}
+
+fun SchoolViewModel.issueLibraryBookToStudent(
+    book: LibraryBookRecord,
+    accessionNumber: String,
+    student: StudentEntity,
+    onComplete: (Boolean, String?) -> Unit = { _, _ -> }
+) {
+    val state = uiState.value
+    val schoolDocId = state.activeSchoolDocId
+    val studentDocId = state.studentDocIdFor(student.id).ifBlank { "stu_${student.id}" }
+    executeLibraryIssue(
+        book = book,
+        accessionNumber = accessionNumber,
+        borrowerType = LibraryBorrowerType.STUDENT,
+        borrowerId = studentDocId,
+        borrowerName = student.name,
+        studentStatus = student.status,
+        borrowerClassName = student.className,
+        borrowerSection = student.section,
+        borrowerAdmNo = student.admNo,
+        borrowerPhone = student.mobile,
+        schoolDocId = schoolDocId,
+        onComplete = onComplete
+    )
+}
+
+fun SchoolViewModel.issueLibraryBookToStaff(
+    book: LibraryBookRecord,
+    accessionNumber: String,
+    teacher: TeacherProfile,
+    onComplete: (Boolean, String?) -> Unit = { _, _ -> }
+) {
+    val state = uiState.value
+    executeLibraryIssue(
+        book = book,
+        accessionNumber = accessionNumber,
+        borrowerType = LibraryBorrowerType.STAFF,
+        borrowerId = teacher.id,
+        borrowerName = teacher.name,
+        studentStatus = null,
+        borrowerClassName = "",
+        borrowerSection = "",
+        borrowerAdmNo = teacher.subjects.firstOrNull().orEmpty(),
+        borrowerPhone = teacher.mobile,
+        schoolDocId = state.activeSchoolDocId,
+        onComplete = onComplete
+    )
+}
+
+private fun SchoolViewModel.executeLibraryIssue(
+    book: LibraryBookRecord,
+    accessionNumber: String,
+    borrowerType: LibraryBorrowerType,
+    borrowerId: String,
+    borrowerName: String,
+    studentStatus: String?,
+    borrowerClassName: String,
+    borrowerSection: String,
+    borrowerAdmNo: String,
+    borrowerPhone: String,
+    schoolDocId: String,
+    onComplete: (Boolean, String?) -> Unit
+) {
+    val state = uiState.value
+    val orgId = state.activeOrg?.id.orEmpty()
+    if (orgId.isBlank() || schoolDocId.isBlank()) {
+        onComplete(false, "Please select an active cloud school first.")
+        return
+    }
+    if (!state.canManageLibrary) {
+        onComplete(false, "You do not have permission to issue books.")
+        return
+    }
+    val loans = state.libraryLoansForSchool(schoolDocId)
+    val settings = state.librarySettingsForSchool(schoolDocId)
+    val check = LibraryPolicyEngine.validateIssue(
+        book = book,
+        accessionNumber = accessionNumber,
+        borrowerType = borrowerType,
+        borrowerId = borrowerId,
+        studentStatus = studentStatus,
+        existingSchoolLoans = loans,
+        settings = settings
+    )
+    if (!check.allowed) {
+        onComplete(false, if (state.phase10HindiLabels) check.errorHi else check.errorEn)
+        return
+    }
+
+    val normAcc = LibraryAccessionEngine.normalizeAccession(accessionNumber)
+    val lockKey = "$schoolDocId|$normAcc"
+    if (!inFlightLibraryIssueKeys.add(lockKey)) {
+        onComplete(false, "Issue request for $accessionNumber is already in progress.")
+        return
+    }
+
+    val todayIso = LibraryDateEngine.todayIsoIst()
+    val dueDateIso = LibraryPolicyEngine.computeDueDateIso(todayIso, borrowerType, settings)
+    val slotIndex = loans.count {
+        it.schoolId == schoolDocId &&
+            it.accessionNumber.equals(accessionNumber.trim(), ignoreCase = true) &&
+            it.issueDateIso == todayIso
+    }
+    val loanId = LibraryLoanRecord.makeIdempotentDocId(schoolDocId, accessionNumber, borrowerId, todayIso, slotIndex)
+    val draftLoan = LibraryLoanRecord(
+        id = loanId,
+        schoolId = schoolDocId,
+        bookId = book.id,
+        bookTitle = book.title,
+        bookAuthor = book.author,
+        accessionNumber = accessionNumber.trim(),
+        borrowerType = borrowerType,
+        borrowerId = borrowerId,
+        borrowerName = borrowerName.trim(),
+        borrowerClassName = borrowerClassName.trim(),
+        borrowerSection = borrowerSection.trim(),
+        borrowerAdmNo = borrowerAdmNo.trim(),
+        issueDateIso = todayIso,
+        dueDateIso = dueDateIso,
+        renewCount = 0,
+        status = LibraryLoanStatus.ISSUED,
+        fineDuePaise = 0L,
+        finePaidPaise = 0L,
+        fineStatus = LibraryFineStatus.NONE
+    )
+    val actorName = state.currentMember?.name?.takeIf { it.isNotBlank() }
+
+    viewModelScope.launch {
+        try {
+            val res = libraryRepo.issueBookTransactional(orgId, draftLoan, actorName)
+            res.onSuccess { issued ->
+                val curBooks = _libraryBooksBySchool.value[schoolDocId].orEmpty()
+                _libraryBooksBySchool.value = _libraryBooksBySchool.value + (
+                    schoolDocId to curBooks.map { if (it.id == issued.updatedBook.id) issued.updatedBook else it }
+                )
+                val curLoans = _libraryLoansBySchool.value[schoolDocId].orEmpty()
+                    .filterNot { it.id == issued.createdLoan.id }
+                _libraryLoansBySchool.value = _libraryLoansBySchool.value + (
+                    schoolDocId to (listOf(issued.createdLoan) + curLoans)
+                )
+                emitMessage("Issued '${issued.createdLoan.bookTitle}' [${issued.createdLoan.accessionNumber}] (Due $dueDateIso).")
+                onComplete(true, null)
+            }.onFailure { err ->
+                val msg = friendlyFirestoreErrorMessage(err, "Could not issue book.")
+                emitMessage(msg)
+                onComplete(false, msg)
+            }
+        } finally {
+            inFlightLibraryIssueKeys.remove(lockKey)
+        }
+    }
+}
+
+fun SchoolViewModel.renewLibraryLoan(
+    loan: LibraryLoanRecord,
+    onComplete: (Boolean, String?) -> Unit = { _, _ -> }
+) {
+    val state = uiState.value
+    val orgId = state.activeOrg?.id.orEmpty()
+    val schoolDocId = loan.schoolId.ifBlank { state.activeSchoolDocId }
+    if (orgId.isBlank() || schoolDocId.isBlank() || !state.canManageLibrary) {
+        onComplete(false, "Permission denied.")
+        return
+    }
+    val settings = state.librarySettingsForSchool(schoolDocId)
+    val todayIso = LibraryDateEngine.todayIsoIst()
+    val check = LibraryPolicyEngine.validateRenew(loan, todayIso, settings)
+    if (!check.allowed) {
+        onComplete(false, if (state.phase10HindiLabels) check.errorHi else check.errorEn)
+        return
+    }
+    val newDue = LibraryPolicyEngine.computeRenewedDueDateIso(loan, todayIso, settings)
+    val actorName = state.currentMember?.name?.takeIf { it.isNotBlank() }
+
+    viewModelScope.launch {
+        libraryRepo.renewLoan(orgId, loan, newDue, actorName).onSuccess { updated ->
+            val cur = _libraryLoansBySchool.value[schoolDocId].orEmpty()
+            _libraryLoansBySchool.value = _libraryLoansBySchool.value + (
+                schoolDocId to cur.map { if (it.id == updated.id) updated else it }
+            )
+            emitMessage("Renewed until $newDue.")
+            onComplete(true, null)
+        }.onFailure { err ->
+            val msg = friendlyFirestoreErrorMessage(err, "Could not renew loan.")
+            emitMessage(msg)
+            onComplete(false, msg)
+        }
+    }
+}
+
+fun SchoolViewModel.returnLibraryLoan(
+    loan: LibraryLoanRecord,
+    condition: LibraryReturnCondition,
+    fineAction: LibraryFineActionMode,
+    paymentMode: PaymentMode = PaymentMode.CASH,
+    fineNote: String = "",
+    onComplete: (Boolean, String?, FeeReceiptRecord?) -> Unit = { _, _, _ -> }
+) {
+    val state = uiState.value
+    val orgId = state.activeOrg?.id.orEmpty()
+    val schoolDocId = loan.schoolId.ifBlank { state.activeSchoolDocId }
+    if (orgId.isBlank() || schoolDocId.isBlank() || !state.canManageLibrary) {
+        onComplete(false, "You do not have permission to return library books.", null)
+        return
+    }
+
+    val books = state.libraryBooksForSchool(schoolDocId)
+    val bookPricePaise = books.firstOrNull { it.id == loan.bookId }?.pricePaise ?: 0L
+    val settings = state.librarySettingsForSchool(schoolDocId)
+    val returnDateIso = LibraryDateEngine.todayIsoIst()
+    val breakdown = LibraryPolicyEngine.calculateReturnFine(
+        loan = loan,
+        bookPricePaise = bookPricePaise,
+        returnDateIso = returnDateIso,
+        returnCondition = condition,
+        settings = settings
+    )
+    val finePaise = breakdown.finalRoundedPaise
+
+    var finalFineStatus = LibraryFineStatus.NONE
+    var finalPaidPaise = 0L
+    var receiptToIssue: FeeReceiptRecord? = null
+
+    if (finePaise > 0L) {
+        when (fineAction) {
+            LibraryFineActionMode.WAIVE -> {
+                finalFineStatus = LibraryFineStatus.WAIVED
+                finalPaidPaise = 0L
+            }
+            LibraryFineActionMode.RECORD_PENDING -> {
+                finalFineStatus = LibraryFineStatus.PENDING
+                finalPaidPaise = 0L
+            }
+            LibraryFineActionMode.COLLECT_NOW -> {
+                if (loan.borrowerType == LibraryBorrowerType.STUDENT) {
+                    if (!state.canCollectLibraryFineToCashBook) {
+                        // Fallback cleanly to PENDING when caller cannot write feeReceipts
+                        finalFineStatus = LibraryFineStatus.PENDING
+                        finalPaidPaise = 0L
+                    } else {
+                        val fineRs = breakdown.finalWholeRupees
+                        if (fineRs <= 0) {
+                            finalFineStatus = LibraryFineStatus.NONE
+                        } else {
+                            receiptToIssue = buildLibraryFineFeeReceipt(
+                                state = state,
+                                schoolDocId = schoolDocId,
+                                loan = loan,
+                                fineRs = fineRs,
+                                condition = condition,
+                                paymentMode = paymentMode,
+                                receiptDateIso = returnDateIso,
+                                note = fineNote
+                            )
+                            finalFineStatus = LibraryFineStatus.PAID
+                            finalPaidPaise = fineRs.toLong() * 100L
+                        }
+                    }
+                } else {
+                    // Staff fine collected directly
+                    finalFineStatus = LibraryFineStatus.PAID
+                    finalPaidPaise = finePaise
+                }
+            }
+        }
+    }
+
+    val actorName = state.currentMember?.name?.takeIf { it.isNotBlank() }
+
+    viewModelScope.launch {
+        _isLoadingLibrary.value = true
+        try {
+            val res = libraryRepo.returnBookTransactional(
+                orgId = orgId,
+                loan = loan,
+                returnDateIso = returnDateIso,
+                condition = condition,
+                fineDuePaise = finePaise,
+                fineStatus = finalFineStatus,
+                finePaidPaise = finalPaidPaise,
+                fineNote = fineNote,
+                receiptToIssue = receiptToIssue,
+                actorName = actorName
+            )
+            res.onSuccess { ret ->
+                if (ret.updatedBook != null) {
+                    val curBooks = _libraryBooksBySchool.value[schoolDocId].orEmpty()
+                    _libraryBooksBySchool.value = _libraryBooksBySchool.value + (
+                        schoolDocId to curBooks.map { if (it.id == ret.updatedBook.id) ret.updatedBook else it }
+                    )
+                }
+                val curLoans = _libraryLoansBySchool.value[schoolDocId].orEmpty()
+                _libraryLoansBySchool.value = _libraryLoansBySchool.value + (
+                    schoolDocId to curLoans.map { if (it.id == ret.updatedLoan.id) ret.updatedLoan else it }
+                )
+                val rec = ret.issuedReceipt
+                val suffix = if (rec != null) " Receipt ${rec.receiptNumber} recorded in CashBook." else ""
+                emitMessage("Book returned (${condition.labelEn}).$suffix")
+                onComplete(true, null, rec)
+            }.onFailure { err ->
+                val msg = friendlyFirestoreErrorMessage(err, "Could not complete book return.")
+                emitMessage(msg)
+                onComplete(false, msg, null)
+            }
+        } finally {
+            _isLoadingLibrary.value = false
+        }
+    }
+}
+
+fun SchoolViewModel.settlePendingLibraryFine(
+    loan: LibraryLoanRecord,
+    waive: Boolean,
+    paymentMode: PaymentMode = PaymentMode.CASH,
+    note: String = "",
+    onComplete: (Boolean, String?, FeeReceiptRecord?) -> Unit = { _, _, _ -> }
+) {
+    val state = uiState.value
+    val orgId = state.activeOrg?.id.orEmpty()
+    val schoolDocId = loan.schoolId.ifBlank { state.activeSchoolDocId }
+    if (orgId.isBlank() || schoolDocId.isBlank()) {
+        onComplete(false, "Please select an active school.", null)
+        return
+    }
+    if (waive && !state.canManageLibrary) {
+        onComplete(false, "Only Library Managers can waive fines.", null)
+        return
+    }
+    if (!waive && loan.borrowerType == LibraryBorrowerType.STUDENT && !state.canCollectLibraryFineToCashBook) {
+        onComplete(false, "Only Owner or Fee Clerk (fees edit permission) can collect student library fines into CashBook.", null)
+        return
+    }
+    if (!waive && loan.borrowerType == LibraryBorrowerType.STAFF && !state.canManageLibrary && !state.canCollectLibraryFineToCashBook) {
+        onComplete(false, "Permission denied.", null)
+        return
+    }
+
+    val todayIso = LibraryDateEngine.todayIsoIst()
+    val finePaise = loan.fineDuePaise.coerceAtLeast(0L)
+    val fineRs = (finePaise / 100L).toInt().coerceAtLeast(1)
+
+    val receiptToIssue = if (!waive && loan.borrowerType == LibraryBorrowerType.STUDENT && finePaise > 0L) {
+        buildLibraryFineFeeReceipt(
+            state = state,
+            schoolDocId = schoolDocId,
+            loan = loan,
+            fineRs = fineRs,
+            condition = LibraryReturnCondition.fromRaw(loan.returnCondition),
+            paymentMode = paymentMode,
+            receiptDateIso = todayIso,
+            note = note
+        )
+    } else null
+
+    val newStatus = if (waive) LibraryFineStatus.WAIVED else LibraryFineStatus.PAID
+    val paidPaise = if (waive) 0L else (receiptToIssue?.amountPaid?.toLong()?.times(100L) ?: finePaise)
+    val actorName = state.currentMember?.name?.takeIf { it.isNotBlank() }
+
+    viewModelScope.launch {
+        _isLoadingLibrary.value = true
+        try {
+            libraryRepo.settlePendingFineTransactional(
+                orgId = orgId,
+                loan = loan,
+                newFineStatus = newStatus,
+                finePaidPaise = paidPaise,
+                fineNote = note,
+                receiptToIssue = receiptToIssue,
+                actorName = actorName
+            ).onSuccess { (updatedLoan, rec) ->
+                val cur = _libraryLoansBySchool.value[schoolDocId].orEmpty()
+                _libraryLoansBySchool.value = _libraryLoansBySchool.value + (
+                    schoolDocId to cur.map { if (it.id == updatedLoan.id) updatedLoan else it }
+                )
+                val msg = if (waive) "Library fine waived." else if (rec != null) "Fine collected — Receipt ${rec.receiptNumber} added to CashBook." else "Library fine marked paid."
+                emitMessage(msg)
+                onComplete(true, null, rec)
+            }.onFailure { err ->
+                val msg = friendlyFirestoreErrorMessage(err, "Could not update library fine.")
+                emitMessage(msg)
+                onComplete(false, msg, null)
+            }
+        } finally {
+            _isLoadingLibrary.value = false
+        }
+    }
+}
+
+fun SchoolViewModel.saveLibrarySettings(
+    settings: LibrarySettingsRecord,
+    onComplete: (Boolean, String?) -> Unit = { _, _ -> }
+) {
+    val state = uiState.value
+    val orgId = state.activeOrg?.id.orEmpty()
+    val schoolDocId = settings.schoolId.ifBlank { state.activeSchoolDocId }
+    if (orgId.isBlank() || schoolDocId.isBlank() || !state.canManageLibrary) {
+        onComplete(false, "Permission denied.")
+        return
+    }
+    val actorName = state.currentMember?.name?.takeIf { it.isNotBlank() }
+    viewModelScope.launch {
+        _isLoadingLibrary.value = true
+        try {
+            libraryRepo.saveSettings(orgId, settings.copy(schoolId = schoolDocId), actorName)
+                .onSuccess { saved ->
+                    _librarySettingsBySchool.value = _librarySettingsBySchool.value + (schoolDocId to saved)
+                    emitMessage("Library settings saved.")
+                    onComplete(true, null)
+                }.onFailure { err ->
+                    val msg = friendlyFirestoreErrorMessage(err, "Could not save library settings.")
+                    emitMessage(msg)
+                    onComplete(false, msg)
+                }
+        } finally {
+            _isLoadingLibrary.value = false
+        }
+    }
+}
+
+private fun SchoolViewModel.buildLibraryFineFeeReceipt(
+    state: SchoolUiState,
+    schoolDocId: String,
+    loan: LibraryLoanRecord,
+    fineRs: Int,
+    condition: LibraryReturnCondition,
+    paymentMode: PaymentMode,
+    receiptDateIso: String,
+    note: String
+): FeeReceiptRecord {
+    val schoolStableId = state.schools.firstOrNull { state.schoolDocIdByLongId[it.id] == schoolDocId }?.id
+    val matchedStudent = state.allStudents.firstOrNull { st ->
+        (state.studentDocIdByLongId[st.id] ?: "stu_${st.id}") == loan.borrowerId &&
+            (schoolStableId == null || st.schoolId == schoolStableId)
+    }
+    val uid = state.currentMember?.uid ?: currentUserId
+    val uname = state.currentMember?.name?.ifBlank { state.currentMember.email } ?: "Library"
+    val deviceNode = offlinePrefs.getOrCreateDeviceNodeCode(currentUserId)
+    val session = state.filter.session
+    val existingReceipts = state.feeReceiptsForSchoolSession(schoolDocId, session)
+    val maxObserved = FeeCollectionEngine.maxObservedSequenceForNode(deviceNode, existingReceipts)
+    val nextSeq = offlinePrefs.reserveNextReceiptSequence(
+        orgId = state.activeOrg?.id.orEmpty(),
+        schoolId = schoolDocId,
+        session = session,
+        deviceNodeCode = deviceNode,
+        existingReceiptsMaxSeq = maxObserved
+    )
+    val receiptNo = FeeCollectionEngine.formatReceiptNumber(session, deviceNode, nextSeq)
+    val monthCode = currentSessionMonthCode()
+    val lineTitle = buildString {
+        append("Library Fine: ")
+        append(loan.bookTitle.take(40))
+        append(" [")
+        append(loan.accessionNumber)
+        append("]")
+        if (condition != LibraryReturnCondition.GOOD) {
+            append(" (${condition.labelEn})")
+        }
+    }
+    val lineItem = FeeReceiptLineItem(
+        lineId = "lib_${loan.id}",
+        lineType = FeeLineItemType.CUSTOM_CHARGE,
+        monthCode = monthCode,
+        headKey = "LIBRARY_FINE_${loan.id}",
+        title = lineTitle,
+        quantity = 1,
+        unitPrice = fineRs,
+        lineGrossAmount = fineRs,
+        concessionAllocated = 0,
+        netPayableOnLine = fineRs,
+        paidAllocated = fineRs,
+        balanceDueAfterLine = 0,
+        saveToCatalogue = false
+    )
+    return FeeReceiptRecord(
+        id = FeeReceiptRecord.makeDocId(schoolDocId, session, receiptNo),
+        schoolId = schoolDocId,
+        session = session,
+        receiptNumber = receiptNo,
+        deviceNodeCode = deviceNode,
+        sequenceNo = nextSeq,
+        receiptDateIso = receiptDateIso,
+        studentId = loan.borrowerId,
+        studentName = matchedStudent?.name ?: loan.borrowerName,
+        studentAdmNo = matchedStudent?.admNo ?: loan.borrowerAdmNo,
+        fatherName = matchedStudent?.fatherName?.ifBlank { matchedStudent.motherName } ?: "",
+        className = matchedStudent?.className ?: loan.borrowerClassName,
+        section = (matchedStudent?.section ?: loan.borrowerSection).uppercase().ifBlank { "A" },
+        rollNo = matchedStudent?.rollNo?.coerceAtLeast(1) ?: 1,
+        lineItems = listOf(lineItem),
+        totalBeforeConcession = fineRs,
+        concessionMode = ConcessionMode.NONE,
+        concessionScope = ConcessionScope.WHOLE_RECEIPT,
+        concessionAmount = 0,
+        netPayableAmount = fineRs,
+        amountPaid = fineRs,
+        balanceDueOnReceipt = 0,
+        paymentMode = paymentMode,
+        paymentNote = note.trim().ifBlank { "Library fine (${loan.accessionNumber})" },
+        status = FeeReceiptStatus.ISSUED,
+        receivedByUid = uid,
+        receivedByName = uname,
+        issuedAtMs = System.currentTimeMillis()
+    )
+}

@@ -1198,9 +1198,11 @@ fun CertificatesScreen(
         LaunchedEffect(stuDocId, activeSchoolDocId) {
             if (stuDocId.isNotBlank()) {
                 viewModel?.loadStudentDocumentsForStudent(stuDocId, activeSchoolDocId)
+                viewModel?.loadLibraryLoansForLeavingCheckIfNeeded(activeSchoolDocId)
             }
         }
         val originalsToReturn = uiState.originalDocumentsToReturnForStudent(stuDocId, activeSchoolDocId)
+        val libraryClearance = uiState.libraryClearanceForStudent(stuDocId, activeSchoolDocId)
         LeaveSchoolConfirmDialog(
             student = stu,
             issueTc = true,
@@ -1211,6 +1213,7 @@ fun CertificatesScreen(
             activePickupsCount = activePickupsCount,
             openGatePassesCount = openGatePassesCount,
             originalDocumentsToReturn = originalsToReturn,
+            libraryClearance = libraryClearance,
             isHindi = isHindi,
             onConfirm = { confirmedDate, confirmedReason ->
                 pendingLeaveConfirmStudent = null

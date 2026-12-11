@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.StudentEntity
 import com.example.domain.SchoolCertificateRecord
 import com.example.domain.StudentLeavingEngine
+import com.example.domain.StudentLibraryClearanceSummary
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassTextField
@@ -264,6 +265,7 @@ fun LeaveSchoolConfirmDialog(
     activePickupsCount: Int = 0,
     openGatePassesCount: Int = 0,
     originalDocumentsToReturn: List<String> = emptyList(),
+    libraryClearance: StudentLibraryClearanceSummary? = null,
     isHindi: Boolean,
     onConfirm: (dateIso: String, reason: String) -> Unit,
     onDismiss: () -> Unit
@@ -402,6 +404,36 @@ fun LeaveSchoolConfirmDialog(
                     "Original documents held by the school to hand back on leaving: ${originalDocumentsToReturn.joinToString(", ")}"
                 },
                 modifier = Modifier.testTag("leave_school_documents_to_return_banner")
+            )
+        }
+
+        if (libraryClearance != null && libraryClearance.hasWarning) {
+            Spacer(modifier = Modifier.height(6.dp))
+            val heldTitles = libraryClearance.heldLoans.take(3).joinToString(", ") {
+                "${it.bookTitle} [${it.accessionNumber}]"
+            }
+            val fineText = if (libraryClearance.totalPendingFinePaise > 0L) {
+                com.example.domain.LibraryMoneyFormat.formatPaise(libraryClearance.totalPendingFinePaise)
+            } else ""
+            val msgText = if (isHindi) {
+                buildString {
+                    if (libraryClearance.heldCount > 0) append("जारी पुस्तकें (${libraryClearance.heldCount}): $heldTitles। ")
+                    if (fineText.isNotEmpty()) append("बकाया पुस्तकालय जुर्माना: $fineText। ")
+                    append("आप चाहें तो बाद में पुस्तकालय से वापस ले सकते हैं।")
+                }
+            } else {
+                buildString {
+                    if (libraryClearance.heldCount > 0) append("Books still held (${libraryClearance.heldCount}): $heldTitles. ")
+                    if (fineText.isNotEmpty()) append("Pending library dues: $fineText. ")
+                    append("You can still proceed — returned books can be checked in later.")
+                }
+            }
+            com.example.ui.designsystem.StatusMessageBox(
+                tone = com.example.ui.designsystem.StatusMessageTone.WARNING,
+                icon = Icons.Default.WarningAmber,
+                title = if (isHindi) "पुस्तकालय बकाया / पुस्तक चेतावनी (गैर-अवरोधक)" else "Library No-Dues Warning (Non-blocking)",
+                message = msgText,
+                modifier = Modifier.testTag("leave_school_library_warning_banner")
             )
         }
 

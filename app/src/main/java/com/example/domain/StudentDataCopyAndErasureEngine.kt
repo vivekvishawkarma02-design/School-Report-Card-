@@ -49,6 +49,7 @@ data class StudentDataCopyInput(
     val consentRecord: StudentConsentRecord? = null,
     val studentInfo: StudentInfoRecord? = null,
     val privacyProfile: SchoolPrivacyProfile? = null,
+    val libraryLoans: List<LibraryLoanRecord> = emptyList(),
     val options: StudentDataCopyOptions = StudentDataCopyOptions()
 )
 
@@ -257,6 +258,23 @@ object StudentDataCopyBuilder {
             )
         }
 
+        val ownLibraryLoans = input.libraryLoans
+            .filter {
+                it.borrowerType == LibraryBorrowerType.STUDENT &&
+                    it.borrowerId == input.studentDocId &&
+                    (input.schoolDocId.isBlank() || it.schoolId == input.schoolDocId)
+            }
+            .sortedByDescending { it.issueDateIso }
+        val libraryRows = if (ownLibraryLoans.isEmpty()) {
+            listOf("Library Borrowing History" to "No library books issued")
+        } else {
+            ownLibraryLoans.map { loan ->
+                val returnedPart = if (loan.returnDateIso.isNotBlank()) "Returned ${loan.returnDateIso} (${loan.status.labelEn})" else "Due ${loan.dueDateIso} (Issued)"
+                val finePart = if (loan.fineDuePaise > 0L) " • Fine ${LibraryMoneyFormat.formatPaise(loan.fineDuePaise)} [${loan.fineStatus.wireValue}]" else ""
+                "${loan.bookTitle} [${loan.accessionNumber}]" to "Issued ${loan.issueDateIso} • $returnedPart$finePart"
+            }
+        }
+
         // Step 8: Assemble JSON & Sections
         onProgress(8, totalSteps)
         yield()
@@ -268,7 +286,8 @@ object StudentDataCopyBuilder {
             DataCopySection("5. Fee Ledger & Receipts", "5. शुल्क खाता व रसीदें", feeRows),
             DataCopySection("6. Documents Checklist", "6. दस्तावेज़ चेकलिस्ट", docRows),
             DataCopySection("7. Consent Records", "7. सहमति रिकॉर्ड", consentRows),
-            DataCopySection("8. UDISE+ / Statutory Info (Last-4 Aadhaar Only)", "8. UDISE+ जानकारी (केवल आधार के अंतिम 4 अंक)", udiseRows)
+            DataCopySection("8. UDISE+ / Statutory Info (Last-4 Aadhaar Only)", "8. UDISE+ जानकारी (केवल आधार के अंतिम 4 अंक)", udiseRows),
+            DataCopySection("9. Library Borrowing History", "9. पुस्तकालय पुस्तक निर्गम इतिहास", libraryRows)
         )
 
         val jsonText = buildUtf8Json(
@@ -417,6 +436,12 @@ enum class RetentionCategory(
         id = "curriculum_plans",
         labelEn = "Curriculum & syllabus plans (no student data)",
         labelHi = "पाठ्यक्रम व सिलेबस योजना (कोई छात्र डेटा नहीं)"
+    ),
+    LIBRARY_RECORDS(
+        id = "library_records",
+        labelEn = "Library borrowing history (money-linked kept anonymised)",
+        labelHi = "पुस्तकालय रिकॉर्ड (जुर्माने से जुड़े रिकॉर्ड अनामीकृत रखे जाते हैं)",
+        isFeeOrAccountsRelated = true
     );
 
     companion object {
@@ -597,7 +622,9 @@ enum class ErasureOperationKind {
     REVOKE_PARENT_LINK_CODES,
     ANONYMISE_FEE_RECEIPT_NAMES,
     DELETE_FEE_RECEIPTS_AND_OVERRIDES,
-    DELETE_STUDENT_MARKS
+    DELETE_STUDENT_MARKS,
+    ANONYMISE_MONEY_LINKED_LIBRARY_LOANS,
+    DELETE_NON_MONEY_LIBRARY_LOANS
 }
 
 data class ErasurePlannedAction(
@@ -633,7 +660,9 @@ data class StudentErasureInventory(
     val activeParentLinkCodes: List<String> = emptyList(),
     val feeReceiptDocIds: List<String> = emptyList(),
     val feeOverrideDocIds: List<String> = emptyList(),
-    val markDocIds: List<String> = emptyList()
+    val markDocIds: List<String> = emptyList(),
+    val moneyLinkedLibraryLoanDocIds: List<String> = emptyList(),
+    val nonMoneyLibraryLoanDocIds: List<String> = emptyList()
 )
 
 /**
@@ -772,6 +801,28 @@ object StudentErasurePlanner {
                 descriptionHi = "${inventory.markDocIds.size} परीक्षा अंक रिकॉर्ड हटाएँ।"
             )
         }
+        if (inventory.moneyLinkedLibraryLoanDocIds.isNotEmpty()) {
+            actions += ErasurePlannedAction(
+                stepIndex = idx++,
+                kind = ErasureOperationKind.ANONYMISE_MONEY_LINKED_LIBRARY_LOANS,
+                category = RetentionCategory.LIBRARY_RECORDS,
+                targetCollection = "libraryLoans",
+                targetDocIds = inventory.moneyLinkedLibraryLoanDocIds,
+                descriptionEn = "Keep ${inventory.moneyLinkedLibraryLoanDocIds.size} fine/receipt-linked library loan(s) for accounts while replacing borrower name with '$label' and clearing phone.",
+                descriptionHi = "${inventory.moneyLinkedLibraryLoanDocIds.size} जुर्माने/रसीद से जुड़े पुस्तकालय रिकॉर्ड सुरक्षित रखते हुए नाम को '$label' में बदलें।"
+            )
+        }
+        if (inventory.nonMoneyLibraryLoanDocIds.isNotEmpty()) {
+            actions += ErasurePlannedAction(
+                stepIndex = idx++,
+                kind = ErasureOperationKind.DELETE_NON_MONEY_LIBRARY_LOANS,
+                category = RetentionCategory.LIBRARY_RECORDS,
+                targetCollection = "libraryLoans",
+                targetDocIds = inventory.nonMoneyLibraryLoanDocIds,
+                descriptionEn = "Delete ${inventory.nonMoneyLibraryLoanDocIds.size} closed non-money-linked library loan record(s).",
+                descriptionHi = "${inventory.nonMoneyLibraryLoanDocIds.size} बिना जुर्माने वाले बंद पुस्तकालय रिकॉर्ड हटाएँ।"
+            )
+        }
 
         val totalOps = actions.sumOf { it.targetDocIds.size.coerceAtLeast(1) }
         return StudentErasurePlan(
@@ -806,6 +857,8 @@ interface StudentErasureStore {
     suspend fun revokeParentLinkCodesBatch(orgId: String, codesChunk: List<String>)
 
     suspend fun anonymiseFeeReceiptsBatch(orgId: String, receiptDocIdsChunk: List<String>, anonymisedName: String)
+
+    suspend fun anonymiseLibraryLoansBatch(orgId: String, loanDocIdsChunk: List<String>, anonymisedName: String) {}
 
     suspend fun deleteSchoolSubcollectionDocsBatch(orgId: String, schoolDocId: String, subcollection: String, docIdsChunk: List<String>)
 
@@ -955,6 +1008,20 @@ object StudentErasureExecutor {
                         executedOps += chunk.size
                     }
                     countsByKind["marksDeleted"] = action.targetDocIds.size
+                }
+                ErasureOperationKind.ANONYMISE_MONEY_LINKED_LIBRARY_LOANS -> {
+                    action.targetDocIds.chunked(MAX_BATCH_OPS).forEach { chunk ->
+                        store.anonymiseLibraryLoansBatch(plan.orgId, chunk, plan.anonymisedDisplayLabel)
+                        executedOps += chunk.size
+                    }
+                    countsByKind["libraryLoansAnonymised"] = action.targetDocIds.size
+                }
+                ErasureOperationKind.DELETE_NON_MONEY_LIBRARY_LOANS -> {
+                    action.targetDocIds.chunked(MAX_BATCH_OPS).forEach { chunk ->
+                        store.deleteOrgSubcollectionDocsBatch(plan.orgId, "libraryLoans", chunk)
+                        executedOps += chunk.size
+                    }
+                    countsByKind["libraryLoansDeleted"] = action.targetDocIds.size
                 }
             }
             doneSteps++

@@ -380,10 +380,62 @@ data class SchoolUiState(
     val curriculumSettingsBySchool: Map<String, com.example.domain.CurriculumThresholdSettings> = emptyMap(),
     val curriculumLoadedSchools: Set<String> = emptySet(),
     val isLoadingCurriculum: Boolean = false,
-    val lastCurriculumUndo: CurriculumChapterUndoSnapshot? = null
+    val lastCurriculumUndo: CurriculumChapterUndoSnapshot? = null,
+    // Universal Library Module (M5 — on-demand cache; zero persistent listeners)
+    val libraryBooksBySchool: Map<String, List<com.example.domain.LibraryBookRecord>> = emptyMap(),
+    val libraryLoansBySchool: Map<String, List<com.example.domain.LibraryLoanRecord>> = emptyMap(),
+    val librarySettingsBySchool: Map<String, com.example.domain.LibrarySettingsRecord> = emptyMap(),
+    val libraryLoadedSchools: Set<String> = emptySet(),
+    val isLoadingLibrary: Boolean = false
 ) {
     val activeSchoolAliasSet: com.example.domain.NameAliasSet
         get() = aliasSetForSchool(activeSchoolDocId)
+
+    fun libraryBooksForSchool(schoolDocId: String = activeSchoolDocId): List<com.example.domain.LibraryBookRecord> =
+        libraryBooksBySchool[schoolDocId].orEmpty()
+
+    fun libraryLoansForSchool(schoolDocId: String = activeSchoolDocId): List<com.example.domain.LibraryLoanRecord> =
+        libraryLoansBySchool[schoolDocId].orEmpty()
+
+    fun librarySettingsForSchool(schoolDocId: String = activeSchoolDocId): com.example.domain.LibrarySettingsRecord =
+        librarySettingsBySchool[schoolDocId] ?: com.example.domain.LibrarySettingsRecord(schoolId = schoolDocId)
+
+    val canManageLibrary: Boolean
+        get() = activeOrg == null || com.example.domain.LibraryAccessEvaluator.canManageLibrary(
+            accessProfile,
+            activeSchoolDocId
+        )
+
+    val canViewLibrary: Boolean
+        get() = activeOrg == null || com.example.domain.LibraryAccessEvaluator.canViewLibrary(
+            accessProfile,
+            activeSchoolDocId
+        )
+
+    val canCollectLibraryFineToCashBook: Boolean
+        get() = activeOrg == null || com.example.domain.LibraryAccessEvaluator.canCollectFineToCashBook(
+            accessProfile,
+            activeSchoolDocId
+        )
+
+    fun libraryHubSummary(
+        schoolDocId: String = activeSchoolDocId,
+        todayIso: String = com.example.domain.LibraryDateEngine.todayIsoIst()
+    ): com.example.domain.LibraryHubSummary =
+        com.example.domain.LibraryPolicyEngine.computeHubSummary(
+            books = libraryBooksForSchool(schoolDocId),
+            loans = libraryLoansForSchool(schoolDocId),
+            todayIso = todayIso
+        )
+
+    fun libraryClearanceForStudent(
+        studentDocId: String,
+        schoolDocId: String = activeSchoolDocId
+    ): com.example.domain.StudentLibraryClearanceSummary =
+        com.example.domain.LibraryPolicyEngine.computeStudentClearance(
+            studentDocId = studentDocId,
+            loans = libraryLoansForSchool(schoolDocId)
+        )
 
     fun curriculumPlansForSchool(schoolDocId: String = activeSchoolDocId): List<com.example.domain.CurriculumPlanRecord> =
         curriculumPlansBySchool[schoolDocId].orEmpty()

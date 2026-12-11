@@ -505,6 +505,13 @@ fun SchoolViewModel.exportStudentDataCopy(
                     .map { it.name }
             } else emptyList()
 
+            val studentLibraryLoans = if (studentDocId.isNotBlank() && orgId.isNotBlank()) {
+                val cached = _libraryLoansBySchool.value[schoolDocId].orEmpty()
+                    .filter { it.borrowerId == studentDocId }
+                if (schoolDocId in _libraryLoadedSchools.value) cached
+                else libraryRepo.fetchLoansForBorrower(orgId, studentDocId).getOrNull() ?: cached
+            } else emptyList()
+
             val feeAcc = runCatching { latestState.computeStudentFeeAccount(student) }.getOrNull()
             val profile = _privacyProfileBySchool.value[schoolDocId] ?: SchoolPrivacyProfile(schoolId = schoolDocId)
             val input = StudentDataCopyInput(
@@ -525,6 +532,7 @@ fun SchoolViewModel.exportStudentDataCopy(
                 consentRecord = _consentRecordsByStudentId.value[studentDocId],
                 studentInfo = _studentInfoByDocId.value[studentDocId],
                 privacyProfile = profile,
+                libraryLoans = studentLibraryLoans,
                 options = StudentDataCopyOptions(includePhoto = includePhoto)
             )
             val doc = withContext(Dispatchers.Default) {

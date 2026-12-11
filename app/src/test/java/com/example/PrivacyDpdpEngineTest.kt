@@ -125,7 +125,8 @@ class PrivacyDpdpEngineTest {
         assertTrue(starters.any { it.effectKind == ConsentPurposeEffectKind.WHATSAPP })
 
         val retention = SchoolRetentionSettings(schoolId = "school_1")
-        assertEquals(12, RetentionCategory.entries.size)
+        assertEquals(13, RetentionCategory.entries.size)
+        assertEquals(RetentionRuleMode.KEEP, retention.ruleFor(RetentionCategory.LIBRARY_RECORDS).mode)
         assertEquals(RetentionRuleMode.KEEP, retention.ruleFor(RetentionCategory.CURRICULUM_PLANS).mode)
         assertFalse(retention.hasAnyActiveFlagRule())
         RetentionCategory.entries.forEach { cat ->
@@ -504,7 +505,8 @@ class PrivacyDpdpEngineTest {
         }
         assertEquals((1..8).map { it to 8 }, progressSteps)
         assertFalse(copyDefault.includedPhoto)
-        assertEquals(8, copyDefault.sections.size)
+        assertEquals(9, copyDefault.sections.size)
+        assertTrue(copyDefault.sections.last().titleEn.contains("Library", ignoreCase = true))
         assertTrue(copyDefault.jsonText.contains("Aarav Sharma"))
         assertTrue(copyDefault.jsonText.contains("RCP-001"))
         assertTrue(copyDefault.jsonText.contains("Mathematics"))

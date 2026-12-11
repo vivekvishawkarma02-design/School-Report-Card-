@@ -462,6 +462,9 @@ class OrgCloudRepository(
             "curriculumPlans",
             "curriculumTemplates",
             "curriculumSettings",
+            "libraryBooks",
+            "libraryLoans",
+            "librarySettings",
             "subscription"
         )
 

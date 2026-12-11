@@ -335,6 +335,8 @@ class SchoolViewModel(
         com.example.data.cloud.PrivacyDpdpRepository(orgRepo),
     internal val curriculumRepo: com.example.data.cloud.CurriculumRepository =
         com.example.data.cloud.CurriculumRepository(orgRepo),
+    internal val libraryRepo: com.example.data.cloud.LibraryRepository =
+        com.example.data.cloud.LibraryRepository(orgRepo),
     private val startCloudObservers: Boolean = true,
     initialUiStateForTest: SchoolUiState? = null
 ) : ViewModel() {
@@ -663,13 +665,34 @@ class SchoolViewModel(
         )
     }
 
+    // Universal Library Module (M5 — on-demand cache; zero persistent listeners)
+    internal val _libraryBooksBySchool = MutableStateFlow<Map<String, List<com.example.domain.LibraryBookRecord>>>(emptyMap())
+    internal val _libraryLoansBySchool = MutableStateFlow<Map<String, List<com.example.domain.LibraryLoanRecord>>>(emptyMap())
+    internal val _librarySettingsBySchool = MutableStateFlow<Map<String, com.example.domain.LibrarySettingsRecord>>(emptyMap())
+    internal val _libraryLoadedSchools = MutableStateFlow<Set<String>>(emptySet())
+    internal val _isLoadingLibrary = MutableStateFlow(false)
+
+    private val _librarySliceFlow = combine(
+        combine(_libraryBooksBySchool, _libraryLoansBySchool) { b, l -> b to l },
+        combine(_librarySettingsBySchool, _libraryLoadedSchools) { s, loaded -> s to loaded },
+        _isLoadingLibrary
+    ) { (books, loans), (settings, loaded), loading ->
+        LibraryUiSlice(
+            booksBySchool = books,
+            loansBySchool = loans,
+            settingsBySchool = settings,
+            loadedSchools = loaded,
+            isLoading = loading
+        )
+    }
+
     internal val _stockAndDocsSliceFlow = combine(
         _studentInfoSliceFlow,
         _stockCatalogSnapshot,
         combine(_documentTypesBySchool, _studentDocumentsByDocId) { t, d -> t to d },
         combine(_studentDocumentsLoadedSchools, _isLoadingStudentDocuments) { loaded, loading -> loaded to loading },
-        combine(_privacyDpdpSliceFlow, _curriculumSliceFlow) { p, c -> p to c }
-    ) { stuInfo, stockSnap, (docTypes, stuDocs), (docLoadedSchools, docLoading), (privacySlice, curriculumSlice) ->
+        combine(_privacyDpdpSliceFlow, combine(_curriculumSliceFlow, _librarySliceFlow) { c, lib -> c to lib }) { p, cLib -> p to cLib }
+    ) { stuInfo, stockSnap, (docTypes, stuDocs), (docLoadedSchools, docLoading), (privacySlice, curriculumLibPair) ->
         StudentInfoStockDocsSlice(
             studentInfo = stuInfo,
             stockCatalog = stockSnap,
@@ -678,7 +701,8 @@ class SchoolViewModel(
             studentDocumentsLoadedSchools = docLoadedSchools,
             isLoadingStudentDocuments = docLoading,
             privacyDpdp = privacySlice,
-            curriculum = curriculumSlice
+            curriculum = curriculumLibPair.first,
+            library = curriculumLibPair.second
         )
     }
 
@@ -1275,7 +1299,12 @@ class SchoolViewModel(
             curriculumSettingsBySchool = extraSlice.curriculum.settingsBySchool,
             curriculumLoadedSchools = extraSlice.curriculum.loadedSchools,
             isLoadingCurriculum = extraSlice.curriculum.isLoading,
-            lastCurriculumUndo = extraSlice.curriculum.lastUndo
+            lastCurriculumUndo = extraSlice.curriculum.lastUndo,
+            libraryBooksBySchool = extraSlice.library.booksBySchool,
+            libraryLoansBySchool = extraSlice.library.loansBySchool,
+            librarySettingsBySchool = extraSlice.library.settingsBySchool,
+            libraryLoadedSchools = extraSlice.library.loadedSchools,
+            isLoadingLibrary = extraSlice.library.isLoading
         )
         if (errDialog != null) base.copy(membersActionErrorDialog = errDialog) else base
     }.stateIn(
@@ -1508,6 +1537,14 @@ internal data class CurriculumUiSlice(
     val lastUndo: CurriculumChapterUndoSnapshot? = null
 )
 
+internal data class LibraryUiSlice(
+    val booksBySchool: Map<String, List<com.example.domain.LibraryBookRecord>> = emptyMap(),
+    val loansBySchool: Map<String, List<com.example.domain.LibraryLoanRecord>> = emptyMap(),
+    val settingsBySchool: Map<String, com.example.domain.LibrarySettingsRecord> = emptyMap(),
+    val loadedSchools: Set<String> = emptySet(),
+    val isLoading: Boolean = false
+)
+
 internal data class StudentInfoStockDocsSlice(
     val studentInfo: StudentInfoUiSlice = StudentInfoUiSlice(),
     val stockCatalog: com.example.data.cloud.CloudStockCatalogSnapshot = com.example.data.cloud.CloudStockCatalogSnapshot(),
@@ -1516,5 +1553,6 @@ internal data class StudentInfoStockDocsSlice(
     val studentDocumentsLoadedSchools: Set<String> = emptySet(),
     val isLoadingStudentDocuments: Boolean = false,
     val privacyDpdp: PrivacyDpdpUiSlice = PrivacyDpdpUiSlice(),
-    val curriculum: CurriculumUiSlice = CurriculumUiSlice()
+    val curriculum: CurriculumUiSlice = CurriculumUiSlice(),
+    val library: LibraryUiSlice = LibraryUiSlice()
 )

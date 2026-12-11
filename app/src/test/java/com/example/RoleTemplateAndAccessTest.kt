@@ -69,8 +69,17 @@ class RoleTemplateAndAccessTest {
         val ownerOptions = RolePresetOption.visibleOptions(actorIsOwner = true)
         val nonOwnerOptions = RolePresetOption.visibleOptions(actorIsOwner = false)
 
-        assertEquals(4, RolePresetOption.entries.size)
-        assertEquals(listOf(RolePresetOption.TEACHER, RolePresetOption.OFFICE_STAFF, RolePresetOption.FEE_CLERK, RolePresetOption.OTHER), ownerOptions)
+        assertEquals(5, RolePresetOption.entries.size)
+        assertEquals(
+            listOf(
+                RolePresetOption.TEACHER,
+                RolePresetOption.OFFICE_STAFF,
+                RolePresetOption.FEE_CLERK,
+                RolePresetOption.LIBRARIAN,
+                RolePresetOption.OTHER
+            ),
+            ownerOptions
+        )
         assertEquals(ownerOptions, nonOwnerOptions)
         assertTrue(RolePresetOption.entries.none { it.name.contains("ADMIN", ignoreCase = true) || it.label.contains("Admin", ignoreCase = true) })
 

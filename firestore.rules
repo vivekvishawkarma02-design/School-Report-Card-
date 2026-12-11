@@ -758,7 +758,8 @@ service cloud.firestore {
           'stockTransaction', 'transportRoute', 'transportVehicleDocument', 'transportSettings',
           'classDiary', 'studentRemark', 'parentMeeting', 'studentAuthorizedPickup', 'gatePass', 'schoolPlan',
           'privacyProfile', 'retentionSettings', 'consentRecord', 'dataRequest', 'studentErasure', 'incidentLog',
-          'curriculumPlan', 'curriculumTemplate', 'curriculumSettings'
+          'curriculumPlan', 'curriculumTemplate', 'curriculumSettings',
+          'libraryBook', 'libraryLoan', 'librarySettings'
         ] &&
         b4(a.targetId) && F(a.summary, 1, 300) &&
         V(a, 'schoolId', 128) && M(a.createdAt);
@@ -2519,6 +2520,31 @@ service cloud.firestore {
         allow create, update: if G(S) && F8(O, S) && G2(A(), S);
         allow delete: if g3(O, S);
       }
+
+      match /libraryBooks/{I} {
+        allow get: if G(I) && (resource == null ? d3(O) : G4(O, Q()));
+        allow list: if G4(O, Q());
+        allow create, update: if G(I) && G5(O, a0()) && G6(A()) && (resource == null || b3());
+        allow delete: if b0(O) || (G(I) && G5(O, Q()) && !E().hasHistory);
+      }
+
+      match /libraryLoans/{I} {
+        allow get: if G(I) && (resource == null ? d3(O) : G4(O, Q()));
+        allow list: if G4(O, Q());
+        allow create: if G(I) && G5(O, a0()) && G7(A()) && G9(O, A(), I);
+        allow update: if G(I) && b3() && (
+          (G5(O, a0()) && b7('bookId', 'accessionNumber')) ||
+          (Z(O, 'fees', Q()) && K(O).role != 'TEACHER' && k1(['fineStatus', 'finePaidPaise', 'fineReceiptId', 'meta']))
+        ) && G7(A());
+        allow delete: if b0(O) || (G(I) && W(O) && (E().fineDuePaise + E().finePaidPaise) == 0 && E().fineReceiptId == '' && E().status != 'ISSUED');
+      }
+
+      match /librarySettings/{S} {
+        allow get: if G(S) && G4(O, S);
+        allow list: if G4(O, Q());
+        allow create, update: if G(S) && G5(O, S) && G8(A(), S);
+        allow delete: if g3(O, S);
+      }
     }
 
     function k0(a) {
@@ -2705,6 +2731,44 @@ service cloud.firestore {
       return N(a) && a6(c, b) && (
         U(c) || (c.role != 'TEACHER' && (c5(c, 'exams', 'timetable', 'teachers') || c5(c, 'marks', 'reports', 'settings')))
       );
+    }
+
+    function G4(a, b) {
+      let c = K(a);
+      return N(a) && a6(c, b) && (U(c) || c.role == 'TEACHER' || c5(c, 'stock', 'students', 'fees') || b2(c, 'settings'));
+    }
+    function G5(a, b) {
+      let c = K(a);
+      return N(a) && a6(c, b) && (U(c) || b1(c, 'settings') || (c.role != 'TEACHER' && b1(c, 'stock')));
+    }
+    function G6(a) {
+      return g9(a, ['schoolId', 'title', 'author', 'pricePaise', 'copies', 'activeLoanByAccession', 'archived', 'hasHistory', 'totalIssuesCount', 'meta']) &&
+        J(a.schoolId) && F(a.title, 1, 200) && a4(a.author) &&
+        T(a.pricePaise, 0, 100000000) && a3(a.copies, 50) && b5(a.activeLoanByAccession, 50) &&
+        h8(a.archived, a.hasHistory) && R(a.totalIssuesCount) && b5(a.meta, 10);
+    }
+    function G7(a) {
+      return g9(a, ['schoolId', 'bookId', 'bookTitle', 'accessionNumber', 'borrowerType', 'borrowerId', 'borrowerName', 'issueDateIso', 'dueDateIso', 'renewCount', 'status', 'fineDuePaise', 'finePaidPaise', 'fineStatus', 'fineReceiptId', 'meta']) &&
+        k4(a.schoolId, a.bookId, a.borrowerId) && F(a.bookTitle, 1, 200) && a4(a.borrowerName) &&
+        m0(a.accessionNumber) && a.borrowerType in ['STUDENT', 'STAFF'] &&
+        g7(a.issueDateIso, a.dueDateIso) && T(a.renewCount, 0, 10) &&
+        a.status in ['ISSUED', 'RETURNED', 'DAMAGED', 'LOST'] &&
+        d4(a.fineDuePaise, a.finePaidPaise, 0, 10000000) &&
+        a.fineStatus in ['NONE', 'PENDING', 'PAID', 'WAIVED'] &&
+        b4(a.fineReceiptId) && b5(a.meta, 14);
+    }
+    function G8(a, b) {
+      return l5(a, ['schoolId', 'studentLoanDays', 'staffLoanDays', 'studentMaxBooks', 'staffMaxBooks', 'maxRenewals', 'allowRenewWhenOverdue', 'finesEnabled', 'lateFinePerDayPaise', 'fineGraceDays', 'fineCapPerBookPaise', 'cfg']) &&
+        a.schoolId == b && d4(a.studentLoanDays, a.staffLoanDays, 1, 365) && d4(a.studentMaxBooks, a.staffMaxBooks, 1, 50) &&
+        T(a.maxRenewals, 0, 10) && h8(a.allowRenewWhenOverdue, a.finesEnabled) &&
+        d4(a.lateFinePerDayPaise, a.fineCapPerBookPaise, 0, 10000000) && T(a.fineGraceDays, 0, 60) && b5(a.cfg, 14);
+    }
+    function G9(a, b, c) {
+      let d = e4(a, 'libraryBooks', b.bookId);
+      let e = get(d).data;
+      return b.status == 'ISSUED' && exists(d) && e.schoolId == b.schoolId &&
+        !e.archived && !(b.accessionNumber in e.activeLoanByAccession) &&
+        getAfter(d).data.activeLoanByAccession[b.accessionNumber] == c;
     }
 
     match /{P=**}/childSummaries/{I} {

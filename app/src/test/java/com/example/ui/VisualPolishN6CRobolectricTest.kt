@@ -807,6 +807,11 @@ class VisualPolishN6CRobolectricTest {
                 viewModel = viewModel,
                 onBack = {}
             )
+            AppRoutes.ROUTE_LIBRARY -> LibraryModuleScreen(
+                uiState = uiState,
+                viewModel = viewModel,
+                onBack = {}
+            )
             else -> error("Unhandled route in RenderRouteScreen: $route")
         }
     }

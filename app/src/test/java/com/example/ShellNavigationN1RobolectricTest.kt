@@ -140,14 +140,14 @@ class ShellNavigationN1RobolectricTest {
         }
         assertFalse("Removed Design Preview route must not exist in AppRoutes", "debug_design_preview" in declaredRouteStrings)
         assertEquals(
-            "Expected 52 total routes (32 original + 4 section homes + my_exam_duties + 8 settings group routes + student_profile + fee_register + marksheet_register + udise_export + fee_policy_rules + privacy_data_hub + curriculum_tracker)",
-            52,
+            "Expected 53 total routes (32 original + 4 section homes + my_exam_duties + 8 settings group routes + student_profile + fee_register + marksheet_register + udise_export + fee_policy_rules + privacy_data_hub + curriculum_tracker + library_module)",
+            53,
             declaredRouteStrings.size
         )
 
         val registeredRoutes = AppNavigationRegistry.allRoutes.map { it.route }.toSet()
         assertEquals("Every AppRoutes constant must have a RouteInfo entry", declaredRouteStrings, registeredRoutes)
-        assertEquals("No duplicate RouteInfo entries allowed", 52, AppNavigationRegistry.allRoutes.size)
+        assertEquals("No duplicate RouteInfo entries allowed", 53, AppNavigationRegistry.allRoutes.size)
         assertFalse(
             "Developer Tools group must be removed once empty",
             com.example.ui.SectionCardGroup.entries.any { it.titleEn.contains("Developer Tools", ignoreCase = true) }
@@ -236,7 +236,7 @@ class ShellNavigationN1RobolectricTest {
         }
 
         val allSubScreens = AppNavigationRegistry.allRoutes.filter { !it.isTopLevelDestination }
-        assertEquals(47, allSubScreens.size)
+        assertEquals(48, allSubScreens.size)
         allSubScreens.forEach { info ->
             assertTrue("Sub-screen '${info.route}' must hide bottom bar", AppNavigationRegistry.isSubScreenRoute(info.route))
         }

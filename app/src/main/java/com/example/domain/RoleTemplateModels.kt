@@ -101,6 +101,12 @@ enum class RolePresetOption(
         underlyingRole = OrgRole.OTHER,
         defaultCustomRoleName = "Fee Clerk"
     ),
+    LIBRARIAN(
+        label = "Librarian",
+        subtitle = "Library catalog, book issue/return, reports, stock (edit) & students (view)",
+        underlyingRole = OrgRole.OTHER,
+        defaultCustomRoleName = "Librarian"
+    ),
     OTHER(
         label = "Other (Custom Role)",
         subtitle = "Pick a custom role name and choose None / View / Edit per module",
@@ -112,6 +118,7 @@ enum class RolePresetOption(
         TEACHER -> MemberPermissions.presetFor(OrgRole.TEACHER)
         OFFICE_STAFF -> MemberPermissions.presetFor(OrgRole.OFFICE_OPERATOR)
         FEE_CLERK -> FEE_CLERK_PERMISSIONS
+        LIBRARIAN -> LIBRARIAN_PERMISSIONS
         OTHER -> MemberPermissions()
     }
 
@@ -126,6 +133,12 @@ enum class RolePresetOption(
             transport = AccessLevel.VIEW
         )
 
+        val LIBRARIAN_PERMISSIONS: MemberPermissions = MemberPermissions(
+            students = AccessLevel.VIEW,
+            reports = AccessLevel.VIEW,
+            stock = AccessLevel.EDIT
+        )
+
         fun visibleOptions(@Suppress("UNUSED_PARAMETER") actorIsOwner: Boolean = true): List<RolePresetOption> =
             entries
 
@@ -133,6 +146,7 @@ enum class RolePresetOption(
             role == OrgRole.TEACHER && customRoleName.isBlank() -> TEACHER
             role == OrgRole.OFFICE_OPERATOR && customRoleName.isBlank() -> OFFICE_STAFF
             role == OrgRole.OTHER && customRoleName.equals("Fee Clerk", ignoreCase = true) -> FEE_CLERK
+            role == OrgRole.OTHER && customRoleName.equals("Librarian", ignoreCase = true) -> LIBRARIAN
             else -> OTHER
         }
     }

@@ -93,6 +93,7 @@ object AppRoutes {
     const val ROUTE_FEE_POLICY_RULES = "fee_policy_rules"
     const val ROUTE_PRIVACY_DATA_HUB = "privacy_data_hub"
     const val ROUTE_CURRICULUM = "curriculum_tracker"
+    const val ROUTE_LIBRARY = "library_module"
 }
 
 private enum class OnboardingSubScreen {

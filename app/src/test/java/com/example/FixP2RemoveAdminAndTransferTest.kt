@@ -96,12 +96,13 @@ class FixP2RemoveAdminAndTransferTest {
         assertTrue(OrgRole.entries.none { it.label.contains("Admin", ignoreCase = true) })
         assertTrue(OrgRole.entries.none { it.shortLabel.contains("Admin", ignoreCase = true) })
 
-        // 2. RolePresetOption has only TEACHER, OFFICE_STAFF, FEE_CLERK, OTHER
+        // 2. RolePresetOption has only TEACHER, OFFICE_STAFF, FEE_CLERK, LIBRARIAN, OTHER
         assertEquals(
             listOf(
                 RolePresetOption.TEACHER,
                 RolePresetOption.OFFICE_STAFF,
                 RolePresetOption.FEE_CLERK,
+                RolePresetOption.LIBRARIAN,
                 RolePresetOption.OTHER
             ),
             RolePresetOption.entries

@@ -634,6 +634,14 @@ fun SchoolViewModel.buildBackupExportZip(
                         curriculumRepo.fetchPlansForSchool(orgId, schId).getOrNull()
                             ?: state.curriculumPlansForSchool(schId)
                     },
+                    libraryBooks = selectedSchoolDocIds.flatMap { schId ->
+                        libraryRepo.fetchBooksForSchool(orgId, schId).getOrNull()
+                            ?: state.libraryBooksForSchool(schId)
+                    },
+                    libraryLoans = selectedSchoolDocIds.flatMap { schId ->
+                        libraryRepo.fetchLoansForSchool(orgId, schId).getOrNull()
+                            ?: state.libraryLoansForSchool(schId)
+                    },
                     activeSession = state.filter.session
                 )
 
