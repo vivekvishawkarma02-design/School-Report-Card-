@@ -48,6 +48,8 @@
 | `diary` | `List<Map>` | Yes | Up to 10 recent class/section diary entries |
 | `nextEvent` | `Map` | No | Optional nearest upcoming holiday / exam / event |
 | `transport` | `Map` | No | Optional assigned route (`busName`, `busNumber`, `stopName` only) |
+| `curriculum` | `List<Map>` | No | Optional (M9) class-level syllabus progress for current session (`<= 12` subjects); omitted when no plans or `LEFT` |
+| `library` | `Map` | No | Optional (M9) student's open library loans (`<= 5`) & pending fine in PAISE; omitted when none or `LEFT` |
 | `lastLinkCode` | `String` | No | Optional `6..8`-char code written solely during atomic parent self-link redemption |
 
 ### Nested Compact Blocks
@@ -101,6 +103,46 @@ All M8 enhancements are **strictly additive** under `schemaVersion = 1`. Every n
 
 ---
 
+## 2B. Additive fields (M9)
+
+All M9 enhancements are **strictly additive** under `schemaVersion = 1`. Both top-level blocks are **optional**, so pre-M9 Parent App builds keep working unmodified and all 7 pre-M9 contract fixtures remain valid under `firestore.rules`. Money is strictly in **PAISE** (`*Paise` suffix) and dates are ISO `yyyy-MM-dd` in **`Asia/Kolkata` (IST)**.
+
+| Location | Field | Type & Unit | Constraint / Behaviour |
+|---|---|---|---|
+| Top-level | `curriculum` | `List<Map>` (optional) | Max **12** entries, one per subject of the child's **current** class for the active session, sorted alphabetically by subject (deterministic; overflow dropped after 12). Computed via `CurriculumProgressEngine.evaluatePlan` (single source of truth). Each item: `{ subject (1..40), completedChapters (int >= 0), totalChapters (int >= 0), percentDone (int 0..100), nextChapterTitle? (1..80), nextPlannedEnd? (ISO yyyy-MM-dd) }`. **Class-level only** — never includes teacher names, `teacherNote`, `completedByUid`, or other classes. **Omitted** when the class has no curriculum plan or when `status == "LEFT"` / archived. |
+| Top-level | `library` | `Map` (optional) | Only **this child's** library activity (`borrowerType == STUDENT`, `borrowerId == childKey`). Computed via `LibraryPolicyEngine.computeStudentClearance` + `LibraryDateEngine.overdueDays` (IST). Shape: `{ openLoans: List<{ title (1..80), dueDate (ISO yyyy-MM-dd), overdue (Boolean) }> (max 5, overdue & earliest due date first), openCount (int >= 0), overdueCount (int 0..openCount), pendingFinePaise? (long >= 0, PAISE; omitted when 0) }`. Never includes accession numbers, borrower lists, other students, or staff loans. **Omitted** when `openCount == 0 && pendingFinePaise == 0` or when `status == "LEFT"` / archived. |
+
+### Sample M9 Additive JSON (`tests/fixtures/parent-link/v1-rich-m9.json`)
+
+```json
+"curriculum": [
+  { "subject": "Hindi", "completedChapters": 10, "totalChapters": 10, "percentDone": 100 },
+  {
+    "subject": "Maths",
+    "completedChapters": 6,
+    "totalChapters": 12,
+    "percentDone": 50,
+    "nextChapterTitle": "Fractions and Decimals",
+    "nextPlannedEnd": "2026-12-22"
+  }
+],
+"library": {
+  "openLoans": [
+    { "title": "Panchatantra Stories", "dueDate": "2026-12-05", "overdue": true },
+    { "title": "Junior Science Encyclopedia", "dueDate": "2026-12-18", "overdue": false }
+  ],
+  "openCount": 2,
+  "overdueCount": 1,
+  "pendingFinePaise": 500
+}
+```
+
+- **Byte-cap trimming:** If a document approaches `90,000` UTF-8 bytes, `ChildSummaryEngine` also trims `curriculum` and `library.openLoans` after older notices/diary/attendance/results if needed and sets `truncated = true`.
+- **Merge deletion:** When a child's `curriculum` or `library` block becomes absent (e.g., last book returned + fine cleared, last plan deleted, or student marked `LEFT`), `ChildSummaryPublisher` explicitly emits `FieldValue.delete()` for `"curriculum"` / `"library"` inside its merge write so stale blocks never linger.
+- **Canonical M9 fixture:** `tests/fixtures/parent-link/v1-rich-m9.json` (all 7 pre-M9 fixtures untouched).
+
+---
+
 ## 3. Strictly Forbidden Data (Zero PII Leakage)
 
 Both `ChildSummarySanitizer` (client builder) AND `firestore.rules` (`hasKeysOpt` allow-list) prevent the following from ever appearing in `childSummaries`:
@@ -111,6 +153,8 @@ Both `ChildSummarySanitizer` (client builder) AND `firestore.rules` (`hasKeysOpt
 - Father/mother names, residential addresses, caste/category, bank details
 - Staff salary/payroll data or account balances
 - Internal remarks, disciplinary notes, concession reasons/remarks, medical notes
+- Curriculum teacher names, `teacherNote`, `completedByUid`, or other classes' syllabus plans
+- Library `accessionNumber`, borrower lists, staff loans, or other students' loans
 - Base64 photo blobs
 - Other students' data
 
@@ -234,6 +278,8 @@ db.collectionGroup("childSummaries")
 | Issue or cancel 1 fee receipt | 1 student | `1` write |
 | Save daily attendance for 1 class (e.g., 35 active students) | 1 class | `<= 35` writes in `1` `WriteBatch` (0 for unchanged) |
 | Save class diary entry for 1 class (e.g., 35 active students) | 1 class | `<= 35` writes in `1` `WriteBatch` |
+| Update chapter status / save curriculum plan for 1 class (M9) | 1 class (all sections of that class) | `<= 40` writes in `1` `WriteBatch` (debounced `1,500 ms` + hash-deduped) |
+| Issue / renew / return / collect or waive fine for 1 student book loan (M9) | 1 student | `0` (staff loan / unchanged) or `1` write |
 | Publish school notice (e.g., 200 active students) | 1 school | `<= 200` writes in `1` `WriteBatch` (400/batch max) |
 | Mark student LEFT / issue TC (M7 hooks) | 1 student | `0` (if no summary) or `1` write + revoke unused codes |
 | Cancel TC / re-admit LEFT student | 1 student | `1` forced write restoring `ACTIVE` |
@@ -246,7 +292,7 @@ db.collectionGroup("childSummaries")
 
 Wired directly into M7's `StudentLeavingHooks`:
 1. **`FirestoreParentLinkAccessUpdater`**: revokes all unused `parentLinkCodes` for the leaving student (`revoked = true, usesLeft = 0`).
-2. **`FirestoreChildSummaryDeactivator`**: if a `childSummaries/{childKey}` doc exists, sets `status = "LEFT"`, `readOnlyUntilMs = leavingDate + 30 days`, clears heavy blocks (`attendance`, `results`, `notices`, `diary`, deletes `nextEvent` & `transport`), and keeps `fees` (dues + receipts) and `guardianUids` intact for 30 days.
+2. **`FirestoreChildSummaryDeactivator`**: if a `childSummaries/{childKey}` doc exists, sets `status = "LEFT"`, `readOnlyUntilMs = leavingDate + 30 days`, clears heavy blocks (`attendance`, `results`, `notices`, `diary`, deletes `nextEvent`, `transport`, `curriculum`, & `library`), and keeps `fees` (dues + receipts) and `guardianUids` intact for 30 days.
 3. After `readOnlyUntilMs` passes:
    - `ChildSummaryEngine.shouldPublishSummary` returns `false` (0 further writes).
    - Firestore `get` rule denies guardian reads once `request.time.toMillis() > readOnlyUntilMs`.

@@ -711,6 +711,8 @@ object ChildSummaryLocalSchemaValidator {
         "photoUrl",
         "nextEvent",
         "transport",
+        "curriculum",
+        "library",
         "lastLinkCode",
         "publishedAtMs"
     )
@@ -884,6 +886,145 @@ object ChildSummaryLocalSchemaValidator {
                 failureReasonEn = "results (${results.size}) exceeds ${ChildSummaryContract.MAX_RESULTS}",
                 failureReasonHi = "results (${results.size}) सीमा ${ChildSummaryContract.MAX_RESULTS} से अधिक है"
             )
+        }
+        if ("curriculum" in payload) {
+            val curriculum = payload["curriculum"] as? List<*>
+                ?: return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "curriculum must be a list",
+                    failureReasonHi = "curriculum एक सूची होनी चाहिए"
+                )
+            if (curriculum.size > ChildSummaryContract.MAX_CURRICULUM_SUBJECTS) {
+                return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "curriculum (${curriculum.size}) exceeds ${ChildSummaryContract.MAX_CURRICULUM_SUBJECTS}",
+                    failureReasonHi = "curriculum (${curriculum.size}) सीमा ${ChildSummaryContract.MAX_CURRICULUM_SUBJECTS} से अधिक है"
+                )
+            }
+            for ((idx, entry) in curriculum.withIndex()) {
+                val map = entry as? Map<*, *>
+                    ?: return ValidationResult(
+                        valid = false,
+                        failureReasonEn = "curriculum[$idx] must be a map",
+                        failureReasonHi = "curriculum[$idx] अमान्य प्रविष्टि है"
+                    )
+                val entryKeys = map.keys.mapNotNull { it as? String }.toSet()
+                val extraCurr = entryKeys - ChildSummaryContract.ALLOWED_CURRICULUM_ITEM_KEYS
+                if (extraCurr.isNotEmpty()) {
+                    return ValidationResult(
+                        valid = false,
+                        failureReasonEn = "Disallowed curriculum[$idx] keys: ${extraCurr.sorted().joinToString(", ")}",
+                        failureReasonHi = "curriculum[$idx] में अमान्य फ़ील्ड: ${extraCurr.sorted().joinToString(", ")}"
+                    )
+                }
+                val subj = map["subject"] as? String
+                val completed = (map["completedChapters"] as? Number)?.toInt() ?: -1
+                val total = (map["totalChapters"] as? Number)?.toInt() ?: -1
+                val pct = (map["percentDone"] as? Number)?.toInt() ?: -1
+                if (subj.isNullOrBlank() || subj.length > ChildSummaryContract.MAX_CURRICULUM_SUBJECT_CHARS ||
+                    completed < 0 || total < 0 || pct !in 0..100
+                ) {
+                    return ValidationResult(
+                        valid = false,
+                        failureReasonEn = "Invalid curriculum[$idx] values",
+                        failureReasonHi = "curriculum[$idx] में अमान्य मान हैं"
+                    )
+                }
+                val nextTitle = map["nextChapterTitle"] as? String
+                if (nextTitle != null && nextTitle.length > ChildSummaryContract.MAX_CURRICULUM_CHAPTER_TITLE_CHARS) {
+                    return ValidationResult(
+                        valid = false,
+                        failureReasonEn = "curriculum[$idx].nextChapterTitle exceeds ${ChildSummaryContract.MAX_CURRICULUM_CHAPTER_TITLE_CHARS}",
+                        failureReasonHi = "curriculum[$idx].nextChapterTitle सीमा से अधिक है"
+                    )
+                }
+                val nextEnd = map["nextPlannedEnd"] as? String
+                if (nextEnd != null && !CurriculumDateMath.isValidIsoDate(nextEnd)) {
+                    return ValidationResult(
+                        valid = false,
+                        failureReasonEn = "curriculum[$idx].nextPlannedEnd must be yyyy-MM-dd",
+                        failureReasonHi = "curriculum[$idx].nextPlannedEnd दिनांक yyyy-MM-dd होना चाहिए"
+                    )
+                }
+            }
+        }
+        if ("library" in payload) {
+            val library = payload["library"] as? Map<*, *>
+                ?: return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "library must be a map",
+                    failureReasonHi = "library एक ऑब्जेक्ट होना चाहिए"
+                )
+            val libKeys = library.keys.mapNotNull { it as? String }.toSet()
+            val extraLib = libKeys - ChildSummaryContract.ALLOWED_LIBRARY_KEYS
+            if (extraLib.isNotEmpty()) {
+                return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "Disallowed library keys: ${extraLib.sorted().joinToString(", ")}",
+                    failureReasonHi = "library में अमान्य फ़ील्ड: ${extraLib.sorted().joinToString(", ")}"
+                )
+            }
+            val openLoans = library["openLoans"] as? List<*>
+                ?: return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "library.openLoans must be a list",
+                    failureReasonHi = "library.openLoans एक सूची होनी चाहिए"
+                )
+            if (openLoans.size > ChildSummaryContract.MAX_LIBRARY_OPEN_LOANS) {
+                return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "library.openLoans (${openLoans.size}) exceeds ${ChildSummaryContract.MAX_LIBRARY_OPEN_LOANS}",
+                    failureReasonHi = "library.openLoans (${openLoans.size}) सीमा ${ChildSummaryContract.MAX_LIBRARY_OPEN_LOANS} से अधिक है"
+                )
+            }
+            val openCount = (library["openCount"] as? Number)?.toInt() ?: -1
+            val overdueCount = (library["overdueCount"] as? Number)?.toInt() ?: -1
+            if (openCount < 0 || overdueCount < 0 || overdueCount > openCount) {
+                return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "library counts invalid (openCount=$openCount, overdueCount=$overdueCount)",
+                    failureReasonHi = "library गणना अमान्य है"
+                )
+            }
+            if ("pendingFinePaise" in library) {
+                val fine = (library["pendingFinePaise"] as? Number)?.toLong() ?: -1L
+                if (fine < 0L || fine > 1_000_000_000L) {
+                    return ValidationResult(
+                        valid = false,
+                        failureReasonEn = "library.pendingFinePaise ($fine) out of range",
+                        failureReasonHi = "library.pendingFinePaise ($fine) अमान्य है"
+                    )
+                }
+            }
+            for ((idx, loanEntry) in openLoans.withIndex()) {
+                val lm = loanEntry as? Map<*, *>
+                    ?: return ValidationResult(
+                        valid = false,
+                        failureReasonEn = "library.openLoans[$idx] must be a map",
+                        failureReasonHi = "library.openLoans[$idx] अमान्य प्रविष्टि है"
+                    )
+                val loanKeys = lm.keys.mapNotNull { it as? String }.toSet()
+                val extraLoan = loanKeys - ChildSummaryContract.ALLOWED_LIBRARY_LOAN_KEYS
+                if (extraLoan.isNotEmpty()) {
+                    return ValidationResult(
+                        valid = false,
+                        failureReasonEn = "Disallowed library.openLoans[$idx] keys: ${extraLoan.sorted().joinToString(", ")}",
+                        failureReasonHi = "library.openLoans[$idx] में अमान्य फ़ील्ड"
+                    )
+                }
+                val title = lm["title"] as? String
+                val dueDate = lm["dueDate"] as? String
+                val overdue = lm["overdue"] as? Boolean
+                if (title.isNullOrBlank() || title.length > ChildSummaryContract.MAX_LIBRARY_BOOK_TITLE_CHARS ||
+                    dueDate == null || !LibraryDateEngine.isValidIsoDate(dueDate) || overdue == null
+                ) {
+                    return ValidationResult(
+                        valid = false,
+                        failureReasonEn = "Invalid library.openLoans[$idx] values",
+                        failureReasonHi = "library.openLoans[$idx] में अमान्य मान हैं"
+                    )
+                }
+            }
         }
         val sizeBytes = ChildSummaryEngine.estimateUtf8DocumentBytes(payload)
         if (sizeBytes > ChildSummaryContract.MAX_DOCUMENT_BYTES) {

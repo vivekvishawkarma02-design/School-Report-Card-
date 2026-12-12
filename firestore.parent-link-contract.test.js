@@ -1032,3 +1032,185 @@ test("Contract 8 (M8): v1-rich.json additive fields accepted, unknown/forbidden 
   assert.equal(oldSnap.data().fees.policyNote, undefined);
 });
 
+test("Contract 9 (M9): v1-rich-m9.json curriculum + library additive fields accepted, caps/keys/ranges enforced, Librarian & Academic Manager allowed, and old-shape docs stay valid", async () => {
+  const richM9 = loadFixture("v1-rich-m9.json");
+  const richM8 = loadFixture("v1-rich.json");
+  const ownerDb = testEnv.authenticatedContext(OWNER_UID).firestore();
+  const parent1Db = testEnv.authenticatedContext(PARENT_1_UID).firestore();
+  const nowMs = Date.now();
+
+  const LIBRARIAN_UID = "staff_librarian_m9";
+  const ACADEMIC_MGR_UID = "staff_acad_mgr_m9";
+  const TEACHER_STOCK_ONLY_UID = "teacher_stock_only_m9";
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.doc(`organisations/${ORG_ID}/members/${LIBRARIAN_UID}`).set(
+      makeMember(LIBRARIAN_UID, {
+        role: "OTHER",
+        permissions: makePermissions({ stock: "edit" }),
+      })
+    );
+    await db.doc(`organisations/${ORG_ID}/members/${ACADEMIC_MGR_UID}`).set(
+      makeMember(ACADEMIC_MGR_UID, {
+        role: "OFFICE_OPERATOR",
+        permissions: makePermissions({ teachers: "edit" }),
+      })
+    );
+    await db.doc(`organisations/${ORG_ID}/members/${TEACHER_STOCK_ONLY_UID}`).set(
+      makeMember(TEACHER_STOCK_ONLY_UID, {
+        role: "TEACHER",
+        permissions: makePermissions({ stock: "edit" }),
+      })
+    );
+  });
+
+  const m9Payload = {
+    ...richM9,
+    guardianUids: [PARENT_1_UID],
+    updatedAtMs: nowMs,
+    publishedAtMs: nowMs,
+  };
+
+  // 1. v1-rich-m9.json create succeeds for OWNER and is readable by linked guardian
+  await assertSucceeds(childSummaryRef(ownerDb).set(m9Payload));
+  const snap = await assertSucceeds(childSummaryRef(parent1Db).get());
+  assert.equal(snap.exists, true);
+  assert.equal(snap.data().schemaVersion, 1);
+  assert.equal(snap.data().curriculum.length, 3);
+  assert.equal(snap.data().library.openLoans.length, 2);
+  assert.equal(snap.data().library.openCount, 2);
+  assert.equal(snap.data().library.overdueCount, richM9.library.overdueCount);
+  assert.equal(snap.data().library.pendingFinePaise, richM9.library.pendingFinePaise);
+
+  // 2. Librarian (non-Teacher stock:edit) and Academic Manager (non-Teacher teachers:edit) CAN update/create M9 summary
+  const librarianDb = testEnv.authenticatedContext(LIBRARIAN_UID).firestore();
+  const acadMgrDb = testEnv.authenticatedContext(ACADEMIC_MGR_UID).firestore();
+  const teacherStockDb = testEnv.authenticatedContext(TEACHER_STOCK_ONLY_UID).firestore();
+
+  await assertSucceeds(
+    childSummaryRef(librarianDb).set({
+      ...m9Payload,
+      updatedAtMs: nowMs + 1000,
+      publishedAtMs: nowMs + 1000,
+      summaryHash: "11112222333344445555666677778888",
+    })
+  );
+  await assertSucceeds(
+    childSummaryRef(acadMgrDb, "stu_m9_acad").set({
+      ...m9Payload,
+      childKey: "stu_m9_acad",
+      updatedAtMs: nowMs + 2000,
+      publishedAtMs: nowMs + 2000,
+    })
+  );
+  // TEACHER with ONLY stock:edit (no marks/attendance/diary/students) is STILL denied
+  await assertFails(
+    childSummaryRef(teacherStockDb, "stu_m9_teacher_denied").set({
+      ...m9Payload,
+      childKey: "stu_m9_teacher_denied",
+    })
+  );
+
+  // 3. Unknown / forbidden nested fields rejected
+  await assertFails(
+    childSummaryRef(ownerDb).set({
+      ...m9Payload,
+      curriculum: [{ ...m9Payload.curriculum[0], teacherNote: "Private note" }],
+    })
+  );
+  await assertFails(
+    childSummaryRef(ownerDb).set({
+      ...m9Payload,
+      library: { ...m9Payload.library, borrowerName: "Aarav Sharma" },
+    })
+  );
+  await assertFails(
+    childSummaryRef(ownerDb).set({
+      ...m9Payload,
+      library: {
+        ...m9Payload.library,
+        openLoans: [{ ...m9Payload.library.openLoans[0], accessionNumber: "ACC-1001" }],
+      },
+    })
+  );
+
+  // 4. M9 cap & range breaches rejected
+  await assertFails(
+    childSummaryRef(ownerDb).set({
+      ...m9Payload,
+      curriculum: Array.from({ length: 13 }, (_, i) => ({
+        subject: `Subject ${i + 1}`,
+        completedChapters: 1,
+        totalChapters: 2,
+        percentDone: 50,
+      })), // 13 > 12
+    })
+  );
+  await assertFails(
+    childSummaryRef(ownerDb).set({
+      ...m9Payload,
+      curriculum: [{ ...m9Payload.curriculum[0], percentDone: 101 }],
+    })
+  );
+  await assertFails(
+    childSummaryRef(ownerDb).set({
+      ...m9Payload,
+      library: {
+        ...m9Payload.library,
+        openLoans: Array.from({ length: 6 }, (_, i) => ({
+          title: `Book ${i + 1}`,
+          dueDate: "2026-12-20",
+          overdue: false,
+        })), // 6 > 5
+        openCount: 6,
+        overdueCount: 0,
+      },
+    })
+  );
+  await assertFails(
+    childSummaryRef(ownerDb).set({
+      ...m9Payload,
+      library: {
+        ...m9Payload.library,
+        openCount: 1,
+        overdueCount: 2, // overdueCount > openCount
+      },
+    })
+  );
+  await assertFails(
+    childSummaryRef(ownerDb).set({
+      ...m9Payload,
+      library: {
+        ...m9Payload.library,
+        pendingFinePaise: -50,
+      },
+    })
+  );
+
+  // 5. Parent cannot modify curriculum or library fields
+  await assertFails(
+    childSummaryRef(parent1Db).update({
+      curriculum: [],
+    })
+  );
+  await assertFails(
+    childSummaryRef(parent1Db).update({
+      library: { openLoans: [], openCount: 0, overdueCount: 0 },
+    })
+  );
+
+  // 6. Pre-M9 doc without curriculum/library remains writable and readable
+  await assertSucceeds(
+    childSummaryRef(ownerDb).set({
+      ...richM8,
+      guardianUids: [PARENT_1_UID],
+      updatedAtMs: nowMs + 3000,
+      publishedAtMs: nowMs + 3000,
+    })
+  );
+  const preM9Snap = await assertSucceeds(childSummaryRef(parent1Db).get());
+  assert.equal(preM9Snap.data().curriculum, undefined);
+  assert.equal(preM9Snap.data().library, undefined);
+});
+
+

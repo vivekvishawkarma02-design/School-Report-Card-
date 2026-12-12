@@ -36,6 +36,11 @@ object ChildSummaryContract {
     const val MAX_RESULT_SUBJECTS: Int = 12
     const val MAX_NOTICES: Int = 10
     const val MAX_DIARY_ENTRIES: Int = 10
+    const val MAX_CURRICULUM_SUBJECTS: Int = 12
+    const val MAX_CURRICULUM_SUBJECT_CHARS: Int = 40
+    const val MAX_CURRICULUM_CHAPTER_TITLE_CHARS: Int = 80
+    const val MAX_LIBRARY_OPEN_LOANS: Int = 5
+    const val MAX_LIBRARY_BOOK_TITLE_CHARS: Int = 80
 
     const val MAX_NOTICE_TITLE_CHARS: Int = 100
     const val MAX_NOTICE_BODY_CHARS: Int = 300
@@ -74,6 +79,8 @@ object ChildSummaryContract {
         "diary",
         "nextEvent",
         "transport",
+        "curriculum",
+        "library",
         "lastLinkCode"
     )
 
@@ -98,6 +105,21 @@ object ChildSummaryContract {
     val ALLOWED_DIARY_KEYS: Set<String> = setOf("id", "date", "subject", "shortText", "kind", "dueDate")
     val ALLOWED_NEXT_EVENT_KEYS: Set<String> = setOf("title", "date", "kind")
     val ALLOWED_TRANSPORT_KEYS: Set<String> = setOf("busName", "busNumber", "stopName")
+    val ALLOWED_CURRICULUM_ITEM_KEYS: Set<String> = setOf(
+        "subject",
+        "completedChapters",
+        "totalChapters",
+        "percentDone",
+        "nextChapterTitle",
+        "nextPlannedEnd"
+    )
+    val ALLOWED_LIBRARY_KEYS: Set<String> = setOf(
+        "openLoans",
+        "openCount",
+        "overdueCount",
+        "pendingFinePaise"
+    )
+    val ALLOWED_LIBRARY_LOAN_KEYS: Set<String> = setOf("title", "dueDate", "overdue")
 }
 
 // =============================================================================
@@ -296,6 +318,69 @@ data class ChildSummaryTransportBlock(
     )
 }
 
+data class ChildSummaryCurriculumItem(
+    val subject: String,
+    val completedChapters: Int,
+    val totalChapters: Int,
+    val percentDone: Int,
+    val nextChapterTitle: String? = null,
+    val nextPlannedEnd: String? = null
+) {
+    fun toMap(): Map<String, Any> = linkedMapOf<String, Any>(
+        "subject" to ChildSummarySanitizer.safeTruncate(
+            subject.trim(),
+            ChildSummaryContract.MAX_CURRICULUM_SUBJECT_CHARS,
+            addEllipsis = false
+        ),
+        "completedChapters" to completedChapters.coerceAtLeast(0),
+        "totalChapters" to totalChapters.coerceAtLeast(0),
+        "percentDone" to percentDone.coerceIn(0, 100)
+    ).apply {
+        val cleanNextTitle = nextChapterTitle?.trim()?.takeIf { it.isNotEmpty() }?.let {
+            ChildSummarySanitizer.safeTruncate(it, ChildSummaryContract.MAX_CURRICULUM_CHAPTER_TITLE_CHARS)
+        }
+        if (!cleanNextTitle.isNullOrEmpty()) {
+            put("nextChapterTitle", cleanNextTitle)
+        }
+        val cleanNextEnd = nextPlannedEnd?.trim()?.take(10)?.takeIf { CurriculumDateMath.isValidIsoDate(it) }
+        if (!cleanNextEnd.isNullOrEmpty()) {
+            put("nextPlannedEnd", cleanNextEnd)
+        }
+    }
+}
+
+data class ChildSummaryLibraryLoanItem(
+    val title: String,
+    val dueDate: String,
+    val overdue: Boolean
+) {
+    fun toMap(): Map<String, Any> = linkedMapOf(
+        "title" to ChildSummarySanitizer.safeTruncate(
+            title.trim(),
+            ChildSummaryContract.MAX_LIBRARY_BOOK_TITLE_CHARS
+        ).ifBlank { "Book" },
+        "dueDate" to dueDate.trim().take(10),
+        "overdue" to overdue
+    )
+}
+
+data class ChildSummaryLibraryBlock(
+    val openLoans: List<ChildSummaryLibraryLoanItem> = emptyList(),
+    val openCount: Int = 0,
+    val overdueCount: Int = 0,
+    val pendingFinePaise: Long = 0L
+) {
+    fun toMap(): Map<String, Any> = linkedMapOf<String, Any>(
+        "openLoans" to openLoans.take(ChildSummaryContract.MAX_LIBRARY_OPEN_LOANS).map { it.toMap() },
+        "openCount" to openCount.coerceAtLeast(0),
+        "overdueCount" to overdueCount.coerceAtLeast(0)
+    ).apply {
+        if (pendingFinePaise > 0L) {
+            put("pendingFinePaise", pendingFinePaise.coerceIn(0L, 1_000_000_000L))
+        }
+    }
+}
+
 data class ChildSummaryBuildInput(
     val orgId: String,
     val schoolDocId: String,
@@ -323,7 +408,11 @@ data class ChildSummaryBuildInput(
     val feePolicy: FeePolicyConfig? = null,
     val feeOverride: StudentFeeOverride? = null,
     val suppressPhoto: Boolean = false,
-    val feePolicyNote: String = ""
+    val feePolicyNote: String = "",
+    val curriculumPlans: List<CurriculumPlanRecord> = emptyList(),
+    val libraryBooks: List<LibraryBookRecord> = emptyList(),
+    val libraryLoans: List<LibraryLoanRecord> = emptyList(),
+    val aliasSet: NameAliasSet = NameAliasSet.EMPTY
 )
 
 data class BuiltChildSummary(
@@ -481,7 +570,36 @@ object ChildSummarySanitizer {
                     val filtered = filterFlatMap(m, ChildSummaryContract.ALLOWED_TRANSPORT_KEYS)
                     if (filtered.isNotEmpty()) out[k] = filtered
                 }
+                "curriculum" -> {
+                    val list = v as? List<*> ?: continue
+                    val filtered = list.mapNotNull { item ->
+                        (item as? Map<*, *>)?.let { filterFlatMap(it, ChildSummaryContract.ALLOWED_CURRICULUM_ITEM_KEYS) }
+                    }.take(ChildSummaryContract.MAX_CURRICULUM_SUBJECTS)
+                    if (filtered.isNotEmpty()) out[k] = filtered
+                }
+                "library" -> {
+                    val m = v as? Map<*, *> ?: continue
+                    val filtered = filterLibraryMap(m)
+                    if (filtered.isNotEmpty()) out[k] = filtered
+                }
                 else -> out[k] = v
+            }
+        }
+        return out
+    }
+
+    private fun filterLibraryMap(raw: Map<*, *>): Map<String, Any> {
+        val out = LinkedHashMap<String, Any>()
+        for ((k, v) in raw) {
+            val key = k as? String ?: continue
+            if (key !in ChildSummaryContract.ALLOWED_LIBRARY_KEYS || v == null) continue
+            if (key == "openLoans") {
+                val loans = (v as? List<*>).orEmpty().mapNotNull { item ->
+                    (item as? Map<*, *>)?.let { filterFlatMap(it, ChildSummaryContract.ALLOWED_LIBRARY_LOAN_KEYS) }
+                }.take(ChildSummaryContract.MAX_LIBRARY_OPEN_LOANS)
+                out[key] = loans
+            } else {
+                out[key] = v
             }
         }
         return out
@@ -741,16 +859,44 @@ object ChildSummaryEngine {
             null
         }
 
+        val (curriculumList, curriculumTruncated) = if (isActive) {
+            buildCurriculumBlock(
+                schoolDocId = input.schoolDocId,
+                session = input.session,
+                className = input.student.className,
+                subjectNames = input.subjectNames,
+                plans = input.curriculumPlans,
+                todayIso = input.todayIso,
+                aliasSet = input.aliasSet
+            )
+        } else {
+            null to false
+        }
+
+        val (libraryBlock, libraryTruncated) = if (isActive) {
+            buildLibraryBlock(
+                schoolDocId = input.schoolDocId,
+                studentDocId = input.studentDocId,
+                books = input.libraryBooks,
+                loans = input.libraryLoans,
+                todayIso = input.todayIso
+            )
+        } else {
+            null to false
+        }
+
         val cleanPhotoUrl = if (input.suppressPhoto) {
             null
         } else {
             ChildSummarySanitizer.sanitizePhotoUrl(input.existingPhotoUrl)
         }
 
-        var truncated = false
+        var truncated = curriculumTruncated || libraryTruncated
         var workingFees = feesBlock
         var workingNextEvent = nextEvent
         var workingTransport = transportBlock
+        var workingCurriculum = curriculumList
+        var workingLibrary = libraryBlock
 
         fun assemble(isTruncated: Boolean, hashValue: String): Map<String, Any> {
             val raw = LinkedHashMap<String, Any>()
@@ -784,12 +930,18 @@ object ChildSummaryEngine {
             workingTransport?.let { tr ->
                 raw["transport"] = tr.toMap()
             }
+            workingCurriculum?.takeIf { it.isNotEmpty() }?.let { curr ->
+                raw["curriculum"] = curr.map { it.toMap() }
+            }
+            workingLibrary?.let { lib ->
+                raw["library"] = lib.toMap()
+            }
             return ChildSummarySanitizer.enforceAllowList(raw)
         }
 
         // Enforce hard byte cap (progressively drop oldest items first if ever over cap)
         val cap = input.maxDocumentBytes.coerceAtLeast(1_024)
-        var candidate = assemble(isTruncated = false, hashValue = "0".repeat(64))
+        var candidate = assemble(isTruncated = truncated, hashValue = "0".repeat(64))
         var estimatedBytes = estimateUtf8DocumentBytes(candidate)
 
         if (estimatedBytes > cap) {
@@ -828,7 +980,7 @@ object ChildSummaryEngine {
                 candidate = assemble(isTruncated = true, hashValue = "0".repeat(64))
                 estimatedBytes = estimateUtf8DocumentBytes(candidate)
             }
-            // Step 4: Drop remaining notices/diary, trim recentDays -> 7, receipts -> 2, results -> 1, drop installments
+            // Step 4: Drop remaining notices/diary, trim recentDays -> 7, receipts -> 2, results -> 1, compact curriculum/library
             if (estimatedBytes > cap) {
                 noticesList = emptyList()
                 diaryList = emptyList()
@@ -840,6 +992,12 @@ object ChildSummaryEngine {
                 )
                 resultsList = resultsList.take(1)
                 workingNextEvent = null
+                workingCurriculum = workingCurriculum?.take(6)?.map {
+                    it.copy(nextChapterTitle = null, nextPlannedEnd = null)
+                }
+                workingLibrary = workingLibrary?.let { lib ->
+                    lib.copy(openLoans = lib.openLoans.take(3))
+                }
                 candidate = assemble(isTruncated = true, hashValue = "0".repeat(64))
                 estimatedBytes = estimateUtf8DocumentBytes(candidate)
             }
@@ -853,6 +1011,11 @@ object ChildSummaryEngine {
                 )
                 resultsList = emptyList()
                 workingTransport = null
+                workingCurriculum = null
+                workingLibrary = workingLibrary?.let { lib ->
+                    if (lib.openCount == 0 && lib.pendingFinePaise <= 0L) null
+                    else lib.copy(openLoans = emptyList())
+                }
                 candidate = assemble(isTruncated = true, hashValue = "0".repeat(64))
                 estimatedBytes = estimateUtf8DocumentBytes(candidate)
             }
@@ -1432,6 +1595,167 @@ object ChildSummaryEngine {
             busNumber = busNumber,
             stopName = stopName
         )
+    }
+
+    /**
+     * M9: Builds class-level curriculum progress for the child's current class and session using
+     * [CurriculumProgressEngine.evaluatePlan] as the single source of truth.
+     * Excludes teacher names, teacher notes, and other classes; omits block when class has no plan.
+     */
+    private fun buildCurriculumBlock(
+        schoolDocId: String,
+        session: String,
+        className: String,
+        subjectNames: List<String>,
+        plans: List<CurriculumPlanRecord>,
+        todayIso: String,
+        aliasSet: NameAliasSet
+    ): Pair<List<ChildSummaryCurriculumItem>?, Boolean> {
+        val cleanClass = className.trim()
+        if (cleanClass.isEmpty() || plans.isEmpty()) return null to false
+
+        val matched = plans.filter { plan ->
+            plan.schoolId == schoolDocId &&
+                (session.isBlank() || plan.session.equals(session, ignoreCase = true)) &&
+                aliasSet.classesMatch(plan.className, cleanClass)
+        }
+        if (matched.isEmpty()) return null to false
+
+        // Deduplicate by normalized subject name (keeping the most recently edited / richer plan)
+        val bySubject = LinkedHashMap<String, CurriculumPlanRecord>()
+        for (plan in matched) {
+            val key = plan.subjectName.trim().lowercase(Locale.US)
+            if (key.isEmpty()) continue
+            val prev = bySubject[key]
+            if (prev == null ||
+                plan.clientEditedAtMs > prev.clientEditedAtMs ||
+                (plan.clientEditedAtMs == prev.clientEditedAtMs && plan.chapters.size > prev.chapters.size)
+            ) {
+                bySubject[key] = plan
+            }
+        }
+        if (bySubject.isEmpty()) return null to false
+
+        val subjectOrder = subjectNames.mapIndexed { idx, s -> s.trim().lowercase(Locale.US) to idx }.toMap()
+        val sortedPlans = bySubject.values.sortedWith(
+            compareBy<CurriculumPlanRecord> { subjectOrder[it.subjectName.trim().lowercase(Locale.US)] ?: Int.MAX_VALUE }
+                .thenBy { it.subjectName.trim().lowercase(Locale.US) }
+        )
+        val wasCapped = sortedPlans.size > ChildSummaryContract.MAX_CURRICULUM_SUBJECTS
+
+        val items = sortedPlans
+            .take(ChildSummaryContract.MAX_CURRICULUM_SUBJECTS)
+            .mapNotNull { plan ->
+                val cleanSubject = ChildSummarySanitizer.sanitizeFreeText(
+                    plan.subjectName,
+                    ChildSummaryContract.MAX_CURRICULUM_SUBJECT_CHARS
+                ).ifBlank {
+                    ChildSummarySanitizer.safeTruncate(
+                        plan.subjectName.trim(),
+                        ChildSummaryContract.MAX_CURRICULUM_SUBJECT_CHARS,
+                        addEllipsis = false
+                    )
+                }
+                if (cleanSubject.isBlank()) return@mapNotNull null
+
+                val progress = CurriculumProgressEngine.evaluatePlan(
+                    plan = plan,
+                    todayIso = todayIso
+                )
+                val orderedChapters = plan.chapters.sortedBy { it.order }
+                val nextChapter = orderedChapters.firstOrNull { it.status == ChapterStatus.IN_PROGRESS }
+                    ?: orderedChapters.firstOrNull { it.status != ChapterStatus.COMPLETED }
+
+                val nextTitle = nextChapter?.title
+                    ?.let { ChildSummarySanitizer.sanitizeFreeText(it, ChildSummaryContract.MAX_CURRICULUM_CHAPTER_TITLE_CHARS) }
+                    ?.takeIf { it.isNotBlank() }
+                val nextPlannedEnd = nextChapter?.plannedEndDate
+                    ?.trim()
+                    ?.take(10)
+                    ?.takeIf { CurriculumDateMath.isValidIsoDate(it) }
+
+                ChildSummaryCurriculumItem(
+                    subject = cleanSubject,
+                    completedChapters = progress.completedChapters,
+                    totalChapters = progress.totalChapters,
+                    percentDone = progress.completedPercent,
+                    nextChapterTitle = nextTitle,
+                    nextPlannedEnd = nextPlannedEnd
+                )
+            }
+
+        return if (items.isEmpty()) (null to false) else (items to wasCapped)
+    }
+
+    /**
+     * M9: Builds THIS child's library open loans & pending fine summary using
+     * [LibraryPolicyEngine.computeStudentClearance] and [LibraryDateEngine.overdueDays] (IST).
+     * Never includes accession numbers, borrower lists, or other children's loans; omits block when
+     * `openCount == 0 && pendingFinePaise == 0L`.
+     */
+    private fun buildLibraryBlock(
+        schoolDocId: String,
+        studentDocId: String,
+        books: List<LibraryBookRecord>,
+        loans: List<LibraryLoanRecord>,
+        todayIso: String
+    ): Pair<ChildSummaryLibraryBlock?, Boolean> {
+        if (studentDocId.isBlank() || loans.isEmpty()) return null to false
+
+        val schoolLoans = loans.filter { it.schoolId == schoolDocId }
+        if (schoolLoans.isEmpty()) return null to false
+
+        val clearance = LibraryPolicyEngine.computeStudentClearance(
+            studentDocId = studentDocId,
+            loans = schoolLoans
+        )
+        val openCount = clearance.heldLoans.size
+        val pendingFinePaise = clearance.totalPendingFinePaise.coerceIn(0L, 1_000_000_000L)
+        if (openCount == 0 && pendingFinePaise <= 0L) return null to false
+
+        val booksById = books
+            .filter { it.schoolId == schoolDocId }
+            .associateBy { it.id }
+
+        val fallbackDueDate = todayIso.trim().take(10)
+            .takeIf { LibraryDateEngine.isValidIsoDate(it) }
+            ?: LibraryDateEngine.todayIsoIst()
+
+        val sortedHeld = clearance.heldLoans.sortedWith(
+            compareBy<LibraryLoanRecord> { it.dueDateIso.ifBlank { "9999-99-99" } }
+                .thenBy { it.issueDateIso }
+                .thenBy { it.id }
+        )
+        val overdueCount = sortedHeld.count { loan ->
+            LibraryDateEngine.overdueDays(loan.dueDateIso, fallbackDueDate) > 0
+        }
+        val wasCapped = sortedHeld.size > ChildSummaryContract.MAX_LIBRARY_OPEN_LOANS
+
+        val openLoanItems = sortedHeld
+            .take(ChildSummaryContract.MAX_LIBRARY_OPEN_LOANS)
+            .map { loan ->
+                val liveTitle = booksById[loan.bookId]?.title?.takeIf { it.isNotBlank() } ?: loan.bookTitle
+                val cleanTitle = ChildSummarySanitizer.sanitizeFreeText(
+                    liveTitle,
+                    ChildSummaryContract.MAX_LIBRARY_BOOK_TITLE_CHARS
+                ).ifBlank { "Book" }
+                val cleanDue = loan.dueDateIso.trim().take(10)
+                    .takeIf { LibraryDateEngine.isValidIsoDate(it) }
+                    ?: fallbackDueDate
+                val isOverdue = LibraryDateEngine.overdueDays(cleanDue, fallbackDueDate) > 0
+                ChildSummaryLibraryLoanItem(
+                    title = cleanTitle,
+                    dueDate = cleanDue,
+                    overdue = isOverdue
+                )
+            }
+
+        return ChildSummaryLibraryBlock(
+            openLoans = openLoanItems,
+            openCount = openCount,
+            overdueCount = overdueCount,
+            pendingFinePaise = pendingFinePaise
+        ) to wasCapped
     }
 
     private fun parseIsoDateEndOfDayUtcMs(iso: String?): Long? {

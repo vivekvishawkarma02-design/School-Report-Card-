@@ -83,6 +83,8 @@ data class ChildParentLinkState(
     val publishedAtMs: Long = 0L,
     val estimatedBytes: Int = 0,
     val truncated: Boolean = false,
+    val hasCurriculumBlock: Boolean = false,
+    val hasLibraryBlock: Boolean = false,
     val lastError: ParentLinkMappedError? = null,
     val bootstrapStep: ParentLinkBootstrapStep? = null
 ) {
@@ -291,6 +293,8 @@ enum class ChildSummaryTrigger(
     STUDENT_PROFILE("Student profile updated", "छात्र प्रोफ़ाइल अपडेट"),
     TRANSPORT("Transport updated", "परिवहन अपडेट"),
     CALENDAR_EXAM("Calendar / exam updated", "कैलेंडर / परीक्षा अपडेट"),
+    CURRICULUM("Curriculum / syllabus updated", "पाठ्यक्रम अपडेट"),
+    LIBRARY("Library loan / fine updated", "पुस्तकालय ऋण / जुर्माना अपडेट"),
     STUDENT_LEFT_OR_REJOIN("Left / rejoin status", "विद्यालय छोड़ना / पुनः प्रवेश"),
     GUARDIAN_LINK("Guardian link / unlink", "अभिभावक लिंक / अनलिंक"),
     MANUAL_SYNC("Manual sync", "मैन्युअल सिंक");
@@ -325,13 +329,20 @@ object ParentBridgeAccessPolicy {
         if (OrgAccessEvaluator.isOwner(profile)) return true
         if (schoolDocId.isNotBlank() && !OrgAccessEvaluator.canAccessSchool(profile, schoolDocId)) return false
         val p = profile.permissions
+        val nonTeacher = profile.role != OrgRole.TEACHER
         return p.settings == AccessLevel.EDIT ||
             p.students == AccessLevel.EDIT ||
             p.studentRegister == AccessLevel.EDIT ||
             p.fees == AccessLevel.EDIT ||
             p.attendance == AccessLevel.EDIT ||
             p.marks == AccessLevel.EDIT ||
-            p.classDiary == AccessLevel.EDIT
+            p.classDiary == AccessLevel.EDIT ||
+            (nonTeacher && (
+                p.stock == AccessLevel.EDIT ||
+                    p.exams == AccessLevel.EDIT ||
+                    p.timetable == AccessLevel.EDIT ||
+                    p.teachers == AccessLevel.EDIT
+                ))
     }
 
     fun canGenerateOrRevokeLinkCode(profile: MemberAccessProfile?, schoolDocId: String): Boolean {
@@ -399,6 +410,12 @@ object ParentBridgeAccessPolicy {
                 canWriteChildSummary(profile, schoolDocId)
             ChildSummaryTrigger.CALENDAR_EXAM ->
                 canWriteChildSummary(profile, schoolDocId)
+            ChildSummaryTrigger.CURRICULUM ->
+                CurriculumAccessEvaluator.canManageCurriculum(profile, schoolDocId) ||
+                    (profile.role == OrgRole.TEACHER && canWriteChildSummary(profile, schoolDocId))
+            ChildSummaryTrigger.LIBRARY ->
+                LibraryAccessEvaluator.canManageLibrary(profile, schoolDocId) ||
+                    LibraryAccessEvaluator.canCollectFineToCashBook(profile, schoolDocId)
             ChildSummaryTrigger.STUDENT_LEFT_OR_REJOIN ->
                 OrgAccessEvaluator.isOwner(profile)
             ChildSummaryTrigger.GUARDIAN_LINK ->

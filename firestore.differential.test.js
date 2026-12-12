@@ -1908,6 +1908,56 @@ test("Differential matrix across all collections and roles", async () => {
   await probe("ext.childSummaries.create_forbid.FEE_CLERK_ok", () => c.FEE_CLERK.doc(`${orgP}/childSummaries/ch_fc`).set(makeM8AtCaps("ch_fc")));
   await probe("ext.childSummaries.create_forbid.LIBRARIAN", () => c.LIBRARIAN.doc(`${orgP}/childSummaries/ch_lib`).set(makeM8AtCaps("ch_lib")));
 
+  // M9 additive curriculum + library probes
+  const m9ValidBlocks = {
+    curriculum: [
+      { subject: "Mathematics", completedChapters: 4, totalChapters: 8, percentDone: 50, nextChapterTitle: "Fractions", nextPlannedEnd: "2026-12-20" },
+      { subject: "Hindi", completedChapters: 6, totalChapters: 6, percentDone: 100 },
+    ],
+    library: {
+      openLoans: [{ title: "Wings of Fire", dueDate: "2026-12-05", overdue: true }],
+      openCount: 1,
+      overdueCount: 1,
+      pendingFinePaise: 500,
+    },
+  };
+  await probe("ext.childSummaries.create_m9_rich.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_m9_ok`).set(makeM8AtCaps("ch_m9_ok", m9ValidBlocks)));
+  await probe("ext.childSummaries.update_m9_rich.LIBRARIAN", () => c.LIBRARIAN.doc(`${orgP}/childSummaries/ch_m9_ok`).set(makeM8AtCaps("ch_m9_ok", { ...m9ValidBlocks, summaryHash: "112233445566778899" })));
+  await probe("ext.childSummaries.create_m9_rich.ACADEMIC_MGR", () => c.ACADEMIC_MGR.doc(`${orgP}/childSummaries/ch_m9_am`).set(makeM8AtCaps("ch_m9_am", m9ValidBlocks)));
+  await probe("ext.childSummaries.create_m9_rich.S1_VIEW", () => c.S1_VIEW.doc(`${orgP}/childSummaries/ch_m9_vw`).set(makeM8AtCaps("ch_m9_vw", m9ValidBlocks)));
+  await probe("ext.childSummaries.create_m9_rich.GUARDIAN", () => c.GUARDIAN.doc(`${orgP}/childSummaries/ch_m9_gd`).set(makeM8AtCaps("ch_m9_gd", m9ValidBlocks)));
+  await probe("ext.childSummaries.get_m9_rich.GUARDIAN", () => c.GUARDIAN.doc(`${orgP}/childSummaries/ch_m9_ok`).get());
+  await probe("ext.childSummaries.get_m9_rich.NON_GUARDIAN", () => c.NON_GUARDIAN.doc(`${orgP}/childSummaries/ch_m9_ok`).get());
+  await probe("ext.childSummaries.update_m9_content.GUARDIAN", () => c.GUARDIAN.doc(`${orgP}/childSummaries/ch_m9_ok`).update({ curriculum: [] }));
+  await probe("ext.childSummaries.create_m9_over_curriculum.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_m9_ovc`).set(makeM8AtCaps("ch_m9_ovc", {
+    curriculum: Array.from({ length: 13 }, (_, i) => ({ subject: `S${i}`, completedChapters: 0, totalChapters: 1, percentDone: 0 })),
+  })));
+  await probe("ext.childSummaries.create_m9_bad_percent.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_m9_bp`).set(makeM8AtCaps("ch_m9_bp", {
+    curriculum: [{ subject: "Math", completedChapters: 1, totalChapters: 1, percentDone: 101 }],
+  })));
+  await probe("ext.childSummaries.create_m9_forbid_curr_key.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_m9_fck`).set(makeM8AtCaps("ch_m9_fck", {
+    curriculum: [{ subject: "Math", completedChapters: 1, totalChapters: 2, percentDone: 50, teacherNote: "secret" }],
+  })));
+  await probe("ext.childSummaries.create_m9_over_loans.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_m9_ovl`).set(makeM8AtCaps("ch_m9_ovl", {
+    library: {
+      openLoans: Array.from({ length: 6 }, (_, i) => ({ title: `B${i}`, dueDate: "2026-12-20", overdue: false })),
+      openCount: 6,
+      overdueCount: 0,
+    },
+  })));
+  await probe("ext.childSummaries.create_m9_forbid_loan_key.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_m9_flk`).set(makeM8AtCaps("ch_m9_flk", {
+    library: { openLoans: [{ title: "B1", dueDate: "2026-12-20", overdue: false, accessionNumber: "ACC-1" }], openCount: 1, overdueCount: 0 },
+  })));
+  await probe("ext.childSummaries.create_m9_forbid_lib_key.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_m9_flib`).set(makeM8AtCaps("ch_m9_flib", {
+    library: { openLoans: [], openCount: 0, overdueCount: 0, borrowerName: "Aarav" },
+  })));
+  await probe("ext.childSummaries.create_m9_bad_overdue.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_m9_bo`).set(makeM8AtCaps("ch_m9_bo", {
+    library: { openLoans: [], openCount: 1, overdueCount: 2 },
+  })));
+  await probe("ext.childSummaries.create_m9_neg_fine.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_m9_nf`).set(makeM8AtCaps("ch_m9_nf", {
+    library: { openLoans: [], openCount: 0, overdueCount: 0, pendingFinePaise: -1 },
+  })));
+
   // parentLinkCodes create, invalid redeem, revoke, delete
   await probe("ext.parentLinkCodes.create.FEE_CLERK", () => c.FEE_CLERK.doc(`${orgP}/parentLinkCodes/NEWC2345`).set({
     code: "NEWC2345", orgId: ORG_ID, schoolId: SCHOOL_1, childKey: "ch_ext",

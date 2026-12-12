@@ -96,6 +96,8 @@ class ParentLinkRepository(
         val updatedAtMs = summarySnap.getLong("updatedAtMs") ?: 0L
         val publishedAtMs = summarySnap.getLong("publishedAtMs") ?: updatedAtMs
         val truncated = summarySnap.getBoolean("truncated") ?: false
+        val hasCurriculumBlock = (summarySnap.get("curriculum") as? List<*>)?.isNotEmpty() == true
+        val hasLibraryBlock = summarySnap.get("library") is Map<*, *>
         val estimatedBytes = summarySnap.data?.let { raw ->
             ChildSummaryEngine.estimateUtf8DocumentBytes(raw.filterValues { it != null }.mapValues { it.value!! })
         } ?: 0
@@ -112,7 +114,9 @@ class ParentLinkRepository(
                     updatedAtMs = updatedAtMs,
                     publishedAtMs = publishedAtMs,
                     estimatedBytes = estimatedBytes,
-                    truncated = truncated
+                    truncated = truncated,
+                    hasCurriculumBlock = hasCurriculumBlock,
+                    hasLibraryBlock = hasLibraryBlock
                 )
             )
         }
@@ -142,6 +146,8 @@ class ParentLinkRepository(
                     publishedAtMs = publishedAtMs,
                     estimatedBytes = estimatedBytes,
                     truncated = truncated,
+                    hasCurriculumBlock = hasCurriculumBlock,
+                    hasLibraryBlock = hasLibraryBlock,
                     lastError = null
                 )
             )
@@ -176,6 +182,8 @@ class ParentLinkRepository(
                     publishedAtMs = publishedAtMs,
                     estimatedBytes = estimatedBytes,
                     truncated = truncated,
+                    hasCurriculumBlock = hasCurriculumBlock,
+                    hasLibraryBlock = hasLibraryBlock,
                     lastError = mappedErr
                 )
             )
@@ -445,7 +453,9 @@ class ParentLinkRepository(
                     "diary" to emptyList<Map<String, Any>>(),
                     "photoUrl" to FieldValue.delete(),
                     "nextEvent" to FieldValue.delete(),
-                    "transport" to FieldValue.delete()
+                    "transport" to FieldValue.delete(),
+                    "curriculum" to FieldValue.delete(),
+                    "library" to FieldValue.delete()
                 )
                 docRef.update(minimalLeftUpdate).await()
             }

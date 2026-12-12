@@ -178,7 +178,7 @@ class FirestoreChildSummaryBatchWriter(
     }
 
     companion object {
-        private val DELETABLE_OPTIONAL_TOP_LEVEL_KEYS = listOf("photoUrl", "nextEvent", "transport")
+        private val DELETABLE_OPTIONAL_TOP_LEVEL_KEYS = listOf("photoUrl", "nextEvent", "transport", "curriculum", "library")
         private val EXTRA_OPTIONAL_MERGED_KEYS = listOf("publishedAtMs")
 
         /**
@@ -243,6 +243,8 @@ data class ChildSummaryChildDiagnostics(
     val lastPublishedAtMs: Long = 0L,
     val lastDocumentBytes: Int = 0,
     val lastTruncated: Boolean = false,
+    val hasCurriculumBlock: Boolean = false,
+    val hasLibraryBlock: Boolean = false,
     val recentTriggers: List<ChildSummaryTriggerEvent> = emptyList()
 )
 
@@ -303,6 +305,8 @@ class ChildSummaryPublisher(
         publishedAtMs: Long = 0L,
         documentBytes: Int = 0,
         truncated: Boolean? = null,
+        hasCurriculumBlock: Boolean? = null,
+        hasLibraryBlock: Boolean? = null,
         timestampMs: Long = System.currentTimeMillis()
     ) {
         if (childKey.isBlank()) return
@@ -313,6 +317,8 @@ class ChildSummaryPublisher(
             lastPublishedAtMs = if (publishedAtMs > 0L) publishedAtMs else prev.lastPublishedAtMs,
             lastDocumentBytes = if (documentBytes > 0) documentBytes else prev.lastDocumentBytes,
             lastTruncated = truncated ?: prev.lastTruncated,
+            hasCurriculumBlock = hasCurriculumBlock ?: prev.hasCurriculumBlock,
+            hasLibraryBlock = hasLibraryBlock ?: prev.hasLibraryBlock,
             recentTriggers = updatedEvents
         )
         diagnosticsByChildKey[childKey] = next
@@ -343,10 +349,14 @@ class ChildSummaryPublisher(
         } else {
             prev.recentTriggers
         }
+        val hasCurriculum = (summary.payload["curriculum"] as? List<*>)?.isNotEmpty() == true
+        val hasLibrary = summary.payload["library"] is Map<*, *>
         val next = prev.copy(
             lastPublishedAtMs = if (outcome == "WRITTEN") publishedMs else prev.lastPublishedAtMs,
             lastDocumentBytes = summary.estimatedBytes,
             lastTruncated = summary.truncated,
+            hasCurriculumBlock = hasCurriculum,
+            hasLibraryBlock = hasLibrary,
             recentTriggers = nextTriggers
         )
         diagnosticsByChildKey[childKey] = next

@@ -1766,58 +1766,108 @@ test("8. RULES-SLIM-3: Worst-case expression budgets (students, feeReceipts, chi
     "RULES-SLIM-3 feeReceipts create with unapproved >20% concession denied [EDIT]"
   );
 
-  // 8c. Worst-case childSummaries create with ALL M8 optional fields at max caps
+  // 8c. Worst-case childSummaries create + update with ALL M8 + M9 optional fields at max caps
+  const maxSummaryPayload = {
+    schemaVersion: 1,
+    orgId: ORG_ID,
+    childKey: "child_budget_max",
+    schoolId: SCHOOL_1,
+    schoolDisplayName: "Equivalence School",
+    childName: "Aarav Sharma",
+    className: "5",
+    section: "A",
+    rollNo: 1,
+    photoUrl: "https://example.com/photos/aarav.jpg",
+    lastLinkCode: "ABCD1234",
+    status: "ACTIVE",
+    readOnlyUntilMs: 0,
+    guardianUids: ["parent_1", "parent_2", "parent_3", "parent_4"],
+    updatedAtMs: nowMs,
+    publishedAtMs: nowMs,
+    summaryHash: "0123456789abcdef0123456789abcdef",
+    truncated: false,
+    attendance: {
+      monthIso: "2026-04",
+      present: 22,
+      absent: 2,
+      leave: 1,
+      recentDays: Array.from({ length: 31 }, (_, i) => ({ d: i + 1, s: "P" })),
+    },
+    fees: {
+      totalDue: 2400,
+      nextDueDate: "2026-05-10",
+      lastReceipts: Array.from({ length: 10 }, (_, i) => ({
+        receiptNo: `RCP-${i + 1}`,
+        date: "2026-04-01",
+        amount: 500,
+        mode: "CASH",
+      })),
+      pendingMonths: Array.from({ length: 18 }, (_, i) => `2026-${String((i % 12) + 1).padStart(2, "0")}`),
+      lateFinePaise: 5000,
+      nextInstallmentDueDate: "2026-05-10",
+      nextInstallmentAmountPaise: 240000,
+      installments: Array.from({ length: 12 }, (_, i) => ({ idx: i + 1, duePaise: 20000 })),
+      policyNote: "Pay by 10th to avoid late fine",
+    },
+    results: Array.from({ length: 5 }, (_, i) => ({ exam: `Exam ${i + 1}`, pct: 90 })),
+    notices: Array.from({ length: 10 }, (_, i) => ({ title: `Notice ${i + 1}` })),
+    diary: Array.from({ length: 10 }, (_, i) => ({ subject: `Subject ${i + 1}`, hw: "Read ch 1" })),
+    nextEvent: { title: "PTM", date: "2026-05-05", note: "9:00 AM" },
+    transport: { route: "North Route", stop: "Main Gate", timing: "07:30 AM" },
+    curriculum: Array.from({ length: 12 }, (_, i) => ({
+      subject: `Subject ${i + 1}`,
+      completedChapters: 6,
+      totalChapters: 12,
+      percentDone: 50,
+      nextChapterTitle: `Chapter ${i + 1} Fractions & Geometry`,
+      nextPlannedEnd: "2026-12-20",
+    })),
+    library: {
+      openLoans: Array.from({ length: 5 }, (_, i) => ({
+        title: `Library Book Title ${i + 1}`,
+        dueDate: "2026-12-18",
+        overdue: i === 0,
+      })),
+      openCount: 6,
+      overdueCount: 1,
+      pendingFinePaise: 1500,
+    },
+  };
+  await expectBool(
+    actors.OWNER.db.doc(`organisations/${ORG_ID}/childSummaries/child_budget_max`).set(maxSummaryPayload),
+    true,
+    "M9 childSummaries create with ALL M8+M9 optional fields at max caps allowed [OWNER]"
+  );
   await expectBool(
     actors.OWNER.db.doc(`organisations/${ORG_ID}/childSummaries/child_budget_max`).set({
-      schemaVersion: 1,
-      orgId: ORG_ID,
-      childKey: "child_budget_max",
-      schoolId: SCHOOL_1,
-      schoolDisplayName: "Equivalence School",
-      childName: "Aarav Sharma",
-      className: "5",
-      section: "A",
-      rollNo: 1,
-      photoUrl: "https://example.com/photos/aarav.jpg",
-      lastLinkCode: "ABCD1234",
-      status: "ACTIVE",
-      readOnlyUntilMs: 0,
-      guardianUids: ["parent_1", "parent_2", "parent_3", "parent_4"],
-      updatedAtMs: nowMs,
-      publishedAtMs: nowMs,
-      summaryHash: "0123456789abcdef0123456789abcdef",
-      truncated: false,
-      attendance: {
-        monthIso: "2026-04",
-        present: 22,
-        absent: 2,
-        leave: 1,
-        recentDays: Array.from({ length: 31 }, (_, i) => ({ d: i + 1, s: "P" })),
-      },
-      fees: {
-        totalDue: 2400,
-        nextDueDate: "2026-05-10",
-        lastReceipts: Array.from({ length: 10 }, (_, i) => ({
-          receiptNo: `RCP-${i + 1}`,
-          date: "2026-04-01",
-          amount: 500,
-          mode: "CASH",
-        })),
-        pendingMonths: Array.from({ length: 18 }, (_, i) => `2026-${String((i % 12) + 1).padStart(2, "0")}`),
-        lateFinePaise: 5000,
-        nextInstallmentDueDate: "2026-05-10",
-        nextInstallmentAmountPaise: 240000,
-        installments: Array.from({ length: 12 }, (_, i) => ({ idx: i + 1, duePaise: 20000 })),
-        policyNote: "Pay by 10th to avoid late fine",
-      },
-      results: Array.from({ length: 5 }, (_, i) => ({ exam: `Exam ${i + 1}`, pct: 90 })),
-      notices: Array.from({ length: 10 }, (_, i) => ({ title: `Notice ${i + 1}` })),
-      diary: Array.from({ length: 10 }, (_, i) => ({ subject: `Subject ${i + 1}`, hw: "Read ch 1" })),
-      nextEvent: { title: "PTM", date: "2026-05-05", note: "9:00 AM" },
-      transport: { route: "North Route", stop: "Main Gate", timing: "07:30 AM" },
+      ...maxSummaryPayload,
+      updatedAtMs: nowMs + 1000,
+      publishedAtMs: nowMs + 1000,
+      summaryHash: "fedcba9876543210fedcba9876543210",
     }),
     true,
-    "RULES-SLIM-3 childSummaries create with ALL M8 optional fields at max caps allowed [OWNER]"
+    "M9 childSummaries update with ALL M8+M9 optional fields at max caps allowed [OWNER]"
+  );
+  // Also verify worst-case deepest x6 branch (non-Teacher Academic Manager with teachers:edit)
+  await seedScopedMembers("teachers");
+  await expectBool(
+    actors.EDIT.db.doc(`organisations/${ORG_ID}/childSummaries/child_budget_mgr`).set({
+      ...maxSummaryPayload,
+      childKey: "child_budget_mgr",
+    }),
+    true,
+    "M9 childSummaries create with ALL M8+M9 optional fields at max caps allowed [ACADEMIC_MANAGER]"
+  );
+  await expectBool(
+    actors.EDIT.db.doc(`organisations/${ORG_ID}/childSummaries/child_budget_mgr`).set({
+      ...maxSummaryPayload,
+      childKey: "child_budget_mgr",
+      updatedAtMs: nowMs + 2000,
+      publishedAtMs: nowMs + 2000,
+      summaryHash: "abcdef0123456789abcdef0123456789",
+    }),
+    true,
+    "M9 childSummaries update with ALL M8+M9 optional fields at max caps allowed [ACADEMIC_MANAGER]"
   );
 
   // 8d. Programmatic static assertions: call-chain depth <= 20 and worst-case distinct Firestore reads <= 10

@@ -2,6 +2,7 @@ package com.example.ui
 
 import androidx.lifecycle.viewModelScope
 import com.example.domain.ChapterStatus
+import com.example.domain.ChildSummaryTrigger
 import com.example.domain.CurriculumAccessEvaluator
 import com.example.domain.CurriculumChapter
 import com.example.domain.CurriculumCopyAndTemplateEngine
@@ -135,7 +136,15 @@ fun SchoolViewModel.saveCurriculumPlan(
         curriculumRepo.savePlan(orgId, normalized, existsInCloud, actorName)
             .onSuccess { saved ->
                 val updatedList = existingPlans.filterNot { it.id == saved.id } + saved
-                _curriculumPlansBySchool.value = _curriculumPlansBySchool.value + (schoolDocId to updatedList)
+                val nextMap = _curriculumPlansBySchool.value + (schoolDocId to updatedList)
+                _curriculumPlansBySchool.value = nextMap
+                scheduleChildSummarySyncForClassAllSections(
+                    schoolDocId = schoolDocId,
+                    session = saved.session,
+                    className = saved.className,
+                    trigger = ChildSummaryTrigger.CURRICULUM,
+                    stateOverride = uiState.value.copy(curriculumPlansBySchool = nextMap)
+                )
                 emitMessage("Curriculum saved: Class ${saved.className} • ${saved.subjectName}")
                 onComplete(true, null)
             }
@@ -165,7 +174,15 @@ fun SchoolViewModel.deleteCurriculumPlan(
         curriculumRepo.deletePlan(orgId, plan.schoolId, plan.id, "${plan.className} ${plan.subjectName} (${plan.session})")
             .onSuccess {
                 val cur = _curriculumPlansBySchool.value[plan.schoolId].orEmpty()
-                _curriculumPlansBySchool.value = _curriculumPlansBySchool.value + (plan.schoolId to cur.filterNot { it.id == plan.id })
+                val nextMap = _curriculumPlansBySchool.value + (plan.schoolId to cur.filterNot { it.id == plan.id })
+                _curriculumPlansBySchool.value = nextMap
+                scheduleChildSummarySyncForClassAllSections(
+                    schoolDocId = plan.schoolId,
+                    session = plan.session,
+                    className = plan.className,
+                    trigger = ChildSummaryTrigger.CURRICULUM,
+                    stateOverride = uiState.value.copy(curriculumPlansBySchool = nextMap)
+                )
                 emitMessage("Deleted plan: Class ${plan.className} • ${plan.subjectName}")
                 onComplete(true, null)
             }
@@ -254,8 +271,16 @@ fun SchoolViewModel.updateCurriculumChapterProgress(
         curriculumRepo.updateChapterProgress(orgId, updatedPlan, actorName)
             .onSuccess { synced ->
                 val cur = _curriculumPlansBySchool.value[plan.schoolId].orEmpty()
-                _curriculumPlansBySchool.value = _curriculumPlansBySchool.value + (
+                val nextMap = _curriculumPlansBySchool.value + (
                     plan.schoolId to cur.map { if (it.id == synced.id) synced.copy(hasPendingWrites = false) else it }
+                )
+                _curriculumPlansBySchool.value = nextMap
+                scheduleChildSummarySyncForClassAllSections(
+                    schoolDocId = plan.schoolId,
+                    session = synced.session,
+                    className = synced.className,
+                    trigger = ChildSummaryTrigger.CURRICULUM,
+                    stateOverride = uiState.value.copy(curriculumPlansBySchool = nextMap)
                 )
                 onComplete(true, null)
             }
@@ -355,19 +380,32 @@ fun SchoolViewModel.applyCurriculumCsvImport(
         var lastError: String? = null
         try {
             var currentPlans = _curriculumPlansBySchool.value[schoolDocId].orEmpty()
+            val affectedClassSessions = LinkedHashSet<Pair<String, String>>()
             for (plan in importResult.plans) {
                 val exists = currentPlans.any { it.id == plan.id }
                 curriculumRepo.savePlan(orgId, plan, exists, actorName)
                     .onSuccess { saved ->
                         savedCount++
                         currentPlans = currentPlans.filterNot { it.id == saved.id } + saved
+                        affectedClassSessions.add(saved.session to saved.className)
                     }
                     .onFailure { err ->
                         lastError = err.message ?: "Import save failed"
                     }
             }
-            _curriculumPlansBySchool.value = _curriculumPlansBySchool.value + (schoolDocId to currentPlans)
+            val nextMap = _curriculumPlansBySchool.value + (schoolDocId to currentPlans)
+            _curriculumPlansBySchool.value = nextMap
             if (savedCount > 0) {
+                val patchedState = uiState.value.copy(curriculumPlansBySchool = nextMap)
+                for ((sess, cls) in affectedClassSessions) {
+                    scheduleChildSummarySyncForClassAllSections(
+                        schoolDocId = schoolDocId,
+                        session = sess,
+                        className = cls,
+                        trigger = ChildSummaryTrigger.CURRICULUM,
+                        stateOverride = patchedState
+                    )
+                }
                 emitMessage("Imported $savedCount curriculum plan(s) (${importResult.validChapterCount} chapters)")
             }
         } finally {

@@ -2058,7 +2058,8 @@ service cloud.firestore {
           ? e4(O)
           : (r9(E()) || e6(O));
         allow list: if r9(E()) || e6(O);
-        allow create, update: if F() ? (B(I) && x6(O, V()) && x8(A(), O, I)) : F7(O, I);
+        allow create: if B(I) && x6(O, V()) && x8(A(), O, I);
+        allow update: if F7(O, I);
         allow delete: if c4(O, I);
       }
 
@@ -2183,32 +2184,52 @@ service cloud.firestore {
         (f2(a.status) || (a.status == 'LEFT' && f4() <= a.readOnlyUntilMs));
     }
     function x6(a, b) {
-      let c = K(a);
-      return h2(a) && q4(c, b) && (L(c) || i9(c, 'students', 'studentRegister', 'fees') || i9(c, 'attendance', 'marks', 'classDiary') || q(c, 'settings')); }
+      let d = f8(a, p());
+      let c = get(d).data;
+      return exists(d) && q4(c, b) && (L(c) ||
+        c.permissions.diff({'students': 'edit', 'studentRegister': 'edit', 'fees': 'edit', 'attendance': 'edit', 'marks': 'edit', 'classDiary': 'edit', 'settings': 'edit'}).unchangedKeys().size() > 0 ||
+        (c.role != 'TEACHER' && c.permissions.diff({'stock': 'edit', 'exams': 'edit', 'timetable': 'edit', 'teachers': 'edit'}).unchangedKeys().size() > 0));
+    }
     function x7(a, b) {
       return o0(a, 'settings', 'students', 'studentRegister', b);
     }
+    function H6(a) {
+      return t(a, 12) && (a.size() == 0 || (
+        a[0].keys().hasOnly(['subject', 'completedChapters', 'totalChapters', 'percentDone', 'nextChapterTitle', 'nextPlannedEnd']) &&
+        T(a[0].percentDone, 0, 100)
+      ));
+    }
+    function H8(a) {
+      let l = a.openLoans;
+      let v = a.overdueCount;
+      return a is map && a.size() == 3 + ('pendingFinePaise' in a ? 1 : 0) && t(l, 5) &&
+        v is int && v >= 0 && a.openCount is int && v <= a.openCount &&
+        T(a.get('pendingFinePaise', 0), 0, 1000000000) &&
+        (l.size() == 0 || l[0].keys().hasOnly(['title', 'dueDate', 'overdue']));
+    }
     function x8(a, b, c) {
-      let t = a.attendance;
+      let r = a.attendance;
       let f = a.fees;
-      return a.size() == 20 + i5(a, 'photoUrl', 'lastLinkCode', 'nextEvent', 'transport', 'publishedAtMs') &&
+      let g = a.guardianUids;
+      let m = request.time.toMillis() + 300000;
+      return a.keys().removeAll(['photoUrl', 'lastLinkCode', 'nextEvent', 'transport', 'publishedAtMs', 'curriculum', 'library']).size() == 20 &&
         a.schemaVersion == 1 && a.orgId == b && a.childKey == c && z(a.schoolId) &&
-        b8(a.schoolDisplayName) && H(a.childName, 1, 100) &&
-        p3(a.className) && M(a.section, 12) && N(a.rollNo) &&
-        X(a, 'photoUrl', 512) && X(a, 'lastLinkCode', 8) &&
-        a.status in ['ACTIVE', 'LEFT'] &&
-        (a.status == 'ACTIVE' ? a.readOnlyUntilMs == 0 : f5(a.readOnlyUntilMs)) &&
-        a4(a.guardianUids, 4) &&
-        k5(a.updatedAtMs) && a.updatedAtMs >= 1577836800000 && (!('publishedAtMs' in a) || (k5(a.publishedAtMs) && a.publishedAtMs >= 1577836800000)) &&
+        H(a.schoolDisplayName, 1, 120) && H(a.childName, 1, 100) &&
+        M(a.className, 40) && M(a.section, 12) && N(a.rollNo) &&
+        M(a.get('photoUrl', ''), 512) && M(a.get('lastLinkCode', ''), 8) &&
+        ((a.status == 'ACTIVE' && a.readOnlyUntilMs == 0) || (a.status == 'LEFT' && f5(a.readOnlyUntilMs))) &&
+        t(g, 4) && (g.size() == 0 || g[0] is string) &&
+        T(a.updatedAtMs, 1577836800000, m) && T(a.get('publishedAtMs', 1577836800000), 1577836800000, m) &&
         H(a.summaryHash, 16, 128) && a.truncated is bool &&
-        t.keys().hasOnly(['monthIso', 'present', 'absent', 'leave', 'recentDays']) &&
-        i4(t, 'recentDays', 31) &&
+        r.keys().hasOnly(['monthIso', 'present', 'absent', 'leave', 'recentDays']) &&
+        t(r.get('recentDays', []), 31) &&
         f.keys().hasOnly(['totalDue', 'nextDueDate', 'lastReceipts', 'pendingMonths', 'lateFinePaise', 'nextInstallmentDueDate', 'nextInstallmentAmountPaise', 'installments', 'policyNote']) &&
-        i4(f, 'lastReceipts', 10) && i4(f, 'pendingMonths', 18) &&
-        b5(f, 'lateFinePaise', 0, 1000000000) && b5(f, 'nextInstallmentAmountPaise', 0, 1000000000) &&
-        X(f, 'nextInstallmentDueDate', 20) && X(f, 'policyNote', 120) && i4(f, 'installments', 12) &&
+        t(f.get('lastReceipts', []), 10) && t(f.get('pendingMonths', []), 18) &&
+        T(f.get('lateFinePaise', 0), 0, 1000000000) && T(f.get('nextInstallmentAmountPaise', 0), 0, 1000000000) &&
+        M(f.get('nextInstallmentDueDate', ''), 20) && M(f.get('policyNote', ''), 120) && t(f.get('installments', []), 12) &&
         t(a.results, 5) && t(a.notices, 10) && t(a.diary, 10) &&
-        m7(a, 'nextEvent', 3) && m7(a, 'transport', 3);
+        b1(a.get('nextEvent', {}), 3) && b1(a.get('transport', {}), 3) &&
+        (!('curriculum' in a) || H6(a.curriculum)) && (!('library' in a) || H8(a.library));
     }
     function F8(a, b, c) {
       return U(a, 10) &&

@@ -84,7 +84,11 @@ fun SchoolViewModel.buildChildSummarySnapshot(
             feePolicy = feePolicy,
             feePolicyNote = feePolicy.parentPolicyNote,
             feeOverride = studentFeeOverride,
-            suppressPhoto = state.isStudentPhotoConsentWithdrawn(studentDocId, schoolDocId)
+            suppressPhoto = state.isStudentPhotoConsentWithdrawn(studentDocId, schoolDocId),
+            curriculumPlans = state.curriculumPlansForSchool(schoolDocId),
+            libraryBooks = state.libraryBooksForSchool(schoolDocId),
+            libraryLoans = state.libraryLoansForSchool(schoolDocId),
+            aliasSet = state.aliasSetForSchool(schoolDocId)
         )
     )
 }
@@ -234,6 +238,73 @@ fun SchoolViewModel.scheduleChildSummarySyncForClass(
         className = className,
         section = normSec,
         teacherScope = state.effectiveOwnTeacherScope
+    )
+}
+
+/**
+ * M9: Batched republish for all active students across every section of [className] in [session]
+ * (used by Curriculum plan edits/progress/copy/CSV import/template apply; zero extra reads).
+ */
+fun SchoolViewModel.scheduleChildSummarySyncForClassAllSections(
+    schoolDocId: String,
+    session: String,
+    className: String,
+    trigger: ChildSummaryTrigger,
+    stateOverride: SchoolUiState? = null
+) {
+    if (orgId.isBlank() || schoolDocId.isBlank() || className.isBlank()) return
+    val state = stateOverride ?: uiState.value
+    val nowMs = System.currentTimeMillis()
+    val aliasSet = state.aliasSetForSchool(schoolDocId)
+    val tcIndex = StudentLifecycle.buildTcIssuedIndex(state.schoolCertificates)
+
+    val summaries = state.allStudents.mapNotNull { st ->
+        val stSchoolDocId = state.schoolDocIdByLongId[st.schoolId] ?: return@mapNotNull null
+        if (stSchoolDocId != schoolDocId) return@mapNotNull null
+        if (session.isNotBlank() && !st.session.equals(session, ignoreCase = true)) return@mapNotNull null
+        if (!aliasSet.classesMatch(st.className, className)) return@mapNotNull null
+        val sid = state.studentDocIdFor(st.id)
+        if (sid.isBlank()) return@mapNotNull null
+        if (!StudentLifecycle.isActive(st, studentDocId = sid, tcIndex = tcIndex, schoolDocId = schoolDocId)) {
+            return@mapNotNull null
+        }
+        buildChildSummarySnapshot(st, sid, schoolDocId, state, nowMs)
+    }
+    if (summaries.isEmpty()) return
+    childSummaryPublisher.enqueueIfPermitted(
+        orgId = orgId,
+        summaries = summaries,
+        trigger = trigger,
+        actorProfile = state.accessProfile,
+        schoolDocId = schoolDocId,
+        className = className,
+        teacherScope = state.effectiveOwnTeacherScope
+    )
+}
+
+/**
+ * M9: Batched republish for a targeted set of student doc IDs (e.g. open-loan borrowers on
+ * Library book title edit; uses in-memory state only).
+ */
+fun SchoolViewModel.scheduleChildSummarySyncForStudentDocIds(
+    studentDocIds: Collection<String>,
+    schoolDocId: String,
+    trigger: ChildSummaryTrigger,
+    forceWrite: Boolean = false,
+    stateOverride: SchoolUiState? = null
+) {
+    if (orgId.isBlank() || schoolDocId.isBlank() || studentDocIds.isEmpty()) return
+    val targetIds = studentDocIds.map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+    if (targetIds.isEmpty()) return
+    val state = stateOverride ?: uiState.value
+    val matched = state.allStudents.filter { state.studentDocIdFor(it.id) in targetIds }
+    if (matched.isEmpty()) return
+    scheduleChildSummarySyncForStudents(
+        students = matched,
+        schoolDocId = schoolDocId,
+        trigger = trigger,
+        forceWrite = forceWrite,
+        stateOverride = state
     )
 }
 

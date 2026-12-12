@@ -2,6 +2,7 @@ package com.example.ui
 
 import androidx.lifecycle.viewModelScope
 import com.example.data.StudentEntity
+import com.example.domain.ChildSummaryTrigger
 import com.example.domain.ConcessionMode
 import com.example.domain.ConcessionScope
 import com.example.domain.FeeCollectionEngine
@@ -182,7 +183,25 @@ fun SchoolViewModel.saveLibraryBook(
                 } else {
                     cur + saved
                 }
-                _libraryBooksBySchool.value = _libraryBooksBySchool.value + (schoolDocId to updated.sortedBy { it.title.lowercase() })
+                val nextBooksMap = _libraryBooksBySchool.value + (schoolDocId to updated.sortedBy { it.title.lowercase() })
+                _libraryBooksBySchool.value = nextBooksMap
+
+                // M9: If an edited book's title changed, republish summaries ONLY for students with open loans for this book.
+                val titleChanged = existsInCloud && originalBook != null && originalBook.title != saved.title
+                if (titleChanged) {
+                    val impactedStudentIds = _libraryLoansBySchool.value[schoolDocId].orEmpty()
+                        .filter { it.isOpen && it.bookId == saved.id && it.borrowerType == LibraryBorrowerType.STUDENT }
+                        .map { it.borrowerId }
+                        .distinct()
+                    if (impactedStudentIds.isNotEmpty()) {
+                        scheduleChildSummarySyncForStudentDocIds(
+                            studentDocIds = impactedStudentIds,
+                            schoolDocId = schoolDocId,
+                            trigger = ChildSummaryTrigger.LIBRARY,
+                            stateOverride = uiState.value.copy(libraryBooksBySchool = nextBooksMap)
+                        )
+                    }
+                }
 
                 if (nextAccessionCounterToAdvance != null) {
                     val curSettings = state.librarySettingsForSchool(schoolDocId)
@@ -459,14 +478,27 @@ private fun SchoolViewModel.executeLibraryIssue(
             val res = libraryRepo.issueBookTransactional(orgId, draftLoan, actorName)
             res.onSuccess { issued ->
                 val curBooks = _libraryBooksBySchool.value[schoolDocId].orEmpty()
-                _libraryBooksBySchool.value = _libraryBooksBySchool.value + (
+                val nextBooksMap = _libraryBooksBySchool.value + (
                     schoolDocId to curBooks.map { if (it.id == issued.updatedBook.id) issued.updatedBook else it }
                 )
+                _libraryBooksBySchool.value = nextBooksMap
                 val curLoans = _libraryLoansBySchool.value[schoolDocId].orEmpty()
                     .filterNot { it.id == issued.createdLoan.id }
-                _libraryLoansBySchool.value = _libraryLoansBySchool.value + (
+                val nextLoansMap = _libraryLoansBySchool.value + (
                     schoolDocId to (listOf(issued.createdLoan) + curLoans)
                 )
+                _libraryLoansBySchool.value = nextLoansMap
+                if (issued.createdLoan.borrowerType == LibraryBorrowerType.STUDENT) {
+                    scheduleChildSummarySyncForStudentDocId(
+                        studentDocId = issued.createdLoan.borrowerId,
+                        schoolDocId = schoolDocId,
+                        trigger = ChildSummaryTrigger.LIBRARY,
+                        stateOverride = uiState.value.copy(
+                            libraryBooksBySchool = nextBooksMap,
+                            libraryLoansBySchool = nextLoansMap
+                        )
+                    )
+                }
                 emitMessage("Issued '${issued.createdLoan.bookTitle}' [${issued.createdLoan.accessionNumber}] (Due $dueDateIso).")
                 onComplete(true, null)
             }.onFailure { err ->
@@ -504,9 +536,18 @@ fun SchoolViewModel.renewLibraryLoan(
     viewModelScope.launch {
         libraryRepo.renewLoan(orgId, loan, newDue, actorName).onSuccess { updated ->
             val cur = _libraryLoansBySchool.value[schoolDocId].orEmpty()
-            _libraryLoansBySchool.value = _libraryLoansBySchool.value + (
+            val nextLoansMap = _libraryLoansBySchool.value + (
                 schoolDocId to cur.map { if (it.id == updated.id) updated else it }
             )
+            _libraryLoansBySchool.value = nextLoansMap
+            if (updated.borrowerType == LibraryBorrowerType.STUDENT) {
+                scheduleChildSummarySyncForStudentDocId(
+                    studentDocId = updated.borrowerId,
+                    schoolDocId = schoolDocId,
+                    trigger = ChildSummaryTrigger.LIBRARY,
+                    stateOverride = uiState.value.copy(libraryLoansBySchool = nextLoansMap)
+                )
+            }
             emitMessage("Renewed until $newDue.")
             onComplete(true, null)
         }.onFailure { err ->
@@ -612,16 +653,30 @@ fun SchoolViewModel.returnLibraryLoan(
                 actorName = actorName
             )
             res.onSuccess { ret ->
+                var nextBooksMap = _libraryBooksBySchool.value
                 if (ret.updatedBook != null) {
                     val curBooks = _libraryBooksBySchool.value[schoolDocId].orEmpty()
-                    _libraryBooksBySchool.value = _libraryBooksBySchool.value + (
+                    nextBooksMap = _libraryBooksBySchool.value + (
                         schoolDocId to curBooks.map { if (it.id == ret.updatedBook.id) ret.updatedBook else it }
                     )
+                    _libraryBooksBySchool.value = nextBooksMap
                 }
                 val curLoans = _libraryLoansBySchool.value[schoolDocId].orEmpty()
-                _libraryLoansBySchool.value = _libraryLoansBySchool.value + (
+                val nextLoansMap = _libraryLoansBySchool.value + (
                     schoolDocId to curLoans.map { if (it.id == ret.updatedLoan.id) ret.updatedLoan else it }
                 )
+                _libraryLoansBySchool.value = nextLoansMap
+                if (ret.updatedLoan.borrowerType == LibraryBorrowerType.STUDENT) {
+                    scheduleChildSummarySyncForStudentDocId(
+                        studentDocId = ret.updatedLoan.borrowerId,
+                        schoolDocId = schoolDocId,
+                        trigger = ChildSummaryTrigger.LIBRARY,
+                        stateOverride = uiState.value.copy(
+                            libraryBooksBySchool = nextBooksMap,
+                            libraryLoansBySchool = nextLoansMap
+                        )
+                    )
+                }
                 val rec = ret.issuedReceipt
                 val suffix = if (rec != null) " Receipt ${rec.receiptNumber} recorded in CashBook." else ""
                 emitMessage("Book returned (${condition.labelEn}).$suffix")
@@ -698,9 +753,18 @@ fun SchoolViewModel.settlePendingLibraryFine(
                 actorName = actorName
             ).onSuccess { (updatedLoan, rec) ->
                 val cur = _libraryLoansBySchool.value[schoolDocId].orEmpty()
-                _libraryLoansBySchool.value = _libraryLoansBySchool.value + (
+                val nextLoansMap = _libraryLoansBySchool.value + (
                     schoolDocId to cur.map { if (it.id == updatedLoan.id) updatedLoan else it }
                 )
+                _libraryLoansBySchool.value = nextLoansMap
+                if (updatedLoan.borrowerType == LibraryBorrowerType.STUDENT) {
+                    scheduleChildSummarySyncForStudentDocId(
+                        studentDocId = updatedLoan.borrowerId,
+                        schoolDocId = schoolDocId,
+                        trigger = ChildSummaryTrigger.LIBRARY,
+                        stateOverride = uiState.value.copy(libraryLoansBySchool = nextLoansMap)
+                    )
+                }
                 val msg = if (waive) "Library fine waived." else if (rec != null) "Fine collected — Receipt ${rec.receiptNumber} added to CashBook." else "Library fine marked paid."
                 emitMessage(msg)
                 onComplete(true, null, rec)

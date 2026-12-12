@@ -539,7 +539,7 @@ fun ParentLinkSelfTestScreen(
                     }
                 }
 
-                // M8: Per-child Summary Health Diagnostics (last published, doc size KB, truncated, recent 10 triggers)
+                // M8 / M9: Per-child Summary Health Diagnostics (last published, doc size KB, truncated, curriculum/library blocks, recent 10 triggers)
                 if (selectedStudent != null) {
                     item(key = "summary_health_card") {
                         ParentSummaryHealthCard(
@@ -549,6 +549,8 @@ fun ParentLinkSelfTestScreen(
                             linkState = selectedLinkState,
                             estimatedSnapshotBytes = estimatedSnapshotPreview?.estimatedBytes ?: 0,
                             estimatedSnapshotTruncated = estimatedSnapshotPreview?.truncated ?: false,
+                            estimatedHasCurriculum = (estimatedSnapshotPreview?.payload?.get("curriculum") as? List<*>)?.isNotEmpty() == true,
+                            estimatedHasLibrary = estimatedSnapshotPreview?.payload?.get("library") is Map<*, *>,
                             isHindi = isHindi
                         )
                     }
@@ -748,6 +750,8 @@ private fun ParentSummaryHealthCard(
     linkState: ChildParentLinkState?,
     estimatedSnapshotBytes: Int,
     estimatedSnapshotTruncated: Boolean,
+    estimatedHasCurriculum: Boolean,
+    estimatedHasLibrary: Boolean,
     isHindi: Boolean
 ) {
     val spacing = AppTheme.spacing
@@ -767,6 +771,16 @@ private fun ParentSummaryHealthCard(
         linkState != null && linkState.summaryExists -> linkState.truncated
         else -> estimatedSnapshotTruncated
     }
+    val hasCurriculumBlock = when {
+        diagnostics != null && diagnostics.lastPublishedAtMs > 0L -> diagnostics.hasCurriculumBlock
+        linkState != null && linkState.summaryExists -> linkState.hasCurriculumBlock
+        else -> estimatedHasCurriculum
+    }
+    val hasLibraryBlock = when {
+        diagnostics != null && diagnostics.lastPublishedAtMs > 0L -> diagnostics.hasLibraryBlock
+        linkState != null && linkState.summaryExists -> linkState.hasLibraryBlock
+        else -> estimatedHasLibrary
+    }
     val recentTriggers = diagnostics?.recentTriggers.orEmpty().take(10)
 
     val lastPublishedLabel = if (lastPublishedMs > 0L) {
@@ -785,6 +799,16 @@ private fun ParentSummaryHealthCard(
         p10Label(isHindi, "हाँ (सीमा के कारण छोटा किया गया)", "Yes (trimmed to fit budget)")
     } else {
         p10Label(isHindi, "नहीं", "No")
+    }
+    val curriculumPresenceLabel = if (hasCurriculumBlock) {
+        p10Label(isHindi, "मौजूद", "Present")
+    } else {
+        p10Label(isHindi, "नहीं (कोई योजना नहीं)", "Absent")
+    }
+    val libraryPresenceLabel = if (hasLibraryBlock) {
+        p10Label(isHindi, "मौजूद", "Present")
+    } else {
+        p10Label(isHindi, "नहीं (कोई सक्रिय पुस्तक/जुर्माना नहीं)", "Absent")
     }
 
     GlassCard(
@@ -847,6 +871,24 @@ private fun ParentSummaryHealthCard(
                         "Truncated: $truncatedLabel"
                     ),
                     modifier = Modifier.testTag("parent_link_summary_health_truncated")
+                )
+                DiagnosticMetaPill(
+                    text = p10Label(
+                        isHindi,
+                        "पाठ्यक्रम ब्लॉक (Curriculum): $curriculumPresenceLabel",
+                        "Curriculum block: $curriculumPresenceLabel"
+                    ),
+                    highlight = hasCurriculumBlock,
+                    modifier = Modifier.testTag("parent_link_summary_health_curriculum")
+                )
+                DiagnosticMetaPill(
+                    text = p10Label(
+                        isHindi,
+                        "पुस्तकालय ब्लॉक (Library): $libraryPresenceLabel",
+                        "Library block: $libraryPresenceLabel"
+                    ),
+                    highlight = hasLibraryBlock,
+                    modifier = Modifier.testTag("parent_link_summary_health_library")
                 )
             }
 
