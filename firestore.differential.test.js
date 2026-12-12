@@ -54,6 +54,13 @@ const UID_GUARDIAN_NEW = "uid_d_guard_new";
 const UID_APP_OWNER = "uid_d_app_owner";
 const UID_SALARY_EDIT = "uid_d_sal_edit";
 const UID_SALARY_VIEW = "uid_d_sal_view";
+const UID_ACADEMIC_MGR = "uid_d_acad_mgr";
+const UID_LIBRARIAN = "uid_d_librarian";
+const UID_FEE_CLERK = "uid_d_fee_clerk";
+const UID_PENDING = "uid_d_pending";
+const UID_CROSS_ORG = "uid_d_cross_org";
+const UID_NON_GUARDIAN = "uid_d_non_guard";
+const OTHER_ORG_ID = "org_diff_other";
 
 const ALL_MODULES = [
   "students", "marks", "coScholastic", "reports", "timetable", "teachers", "settings", "members",
@@ -136,6 +143,12 @@ function makeContexts() {
     GUARDIAN_NEW: testEnv.authenticatedContext(UID_GUARDIAN_NEW, { email: "gn@diff.test", email_verified: true }).firestore(),
     SAL_EDIT: testEnv.authenticatedContext(UID_SALARY_EDIT, { email: "se@diff.test", email_verified: true }).firestore(),
     SAL_VIEW: testEnv.authenticatedContext(UID_SALARY_VIEW, { email: "sv@diff.test", email_verified: true }).firestore(),
+    ACADEMIC_MGR: testEnv.authenticatedContext(UID_ACADEMIC_MGR, { email: "am@diff.test", email_verified: true }).firestore(),
+    LIBRARIAN: testEnv.authenticatedContext(UID_LIBRARIAN, { email: "lib@diff.test", email_verified: true }).firestore(),
+    FEE_CLERK: testEnv.authenticatedContext(UID_FEE_CLERK, { email: "fc@diff.test", email_verified: true }).firestore(),
+    PENDING: testEnv.authenticatedContext(UID_PENDING, { email: "pend@diff.test", email_verified: true }).firestore(),
+    CROSS_ORG: testEnv.authenticatedContext(UID_CROSS_ORG, { email: "xorg@diff.test", email_verified: true }).firestore(),
+    NON_GUARDIAN: testEnv.authenticatedContext(UID_NON_GUARDIAN, { email: "ng@diff.test", email_verified: true }).firestore(),
     APP_OWNER: testEnv.authenticatedContext(UID_APP_OWNER, { email: "vivekvishawkarma02@gmail.com", email_verified: true }).firestore(),
     ANON: testEnv.unauthenticatedContext().firestore(),
   };
@@ -196,6 +209,18 @@ async function seedWorld() {
     await orgRef.collection("members").doc(UID_REMOVED).set(memberDoc(UID_REMOVED, "OWNER", perms("edit"), { allSchools: true, status: "removed" }));
     await orgRef.collection("members").doc(UID_SALARY_EDIT).set(memberDoc(UID_SALARY_EDIT, "OFFICE_OPERATOR", perms({ salary: "edit" }), { schools: [SCHOOL_1] }));
     await orgRef.collection("members").doc(UID_SALARY_VIEW).set(memberDoc(UID_SALARY_VIEW, "OFFICE_OPERATOR", perms({ salary: "view" }), { schools: [SCHOOL_1] }));
+    await orgRef.collection("members").doc(UID_ACADEMIC_MGR).set(memberDoc(UID_ACADEMIC_MGR, "CUSTOM", perms({ exams: "edit", timetable: "view" }), { schools: [SCHOOL_1] }));
+    await orgRef.collection("members").doc(UID_LIBRARIAN).set(memberDoc(UID_LIBRARIAN, "OFFICE_OPERATOR", perms({ stock: "edit" }), { schools: [SCHOOL_1] }));
+    await orgRef.collection("members").doc(UID_FEE_CLERK).set(memberDoc(UID_FEE_CLERK, "OFFICE_OPERATOR", perms({ fees: "edit", cashBook: "edit" }), { schools: [SCHOOL_1] }));
+    await orgRef.collection("members").doc(UID_PENDING).set(memberDoc(UID_PENDING, "ADMIN", perms("edit"), { allSchools: true, status: "pending" }));
+
+    const otherOrgRef = db.doc(`organisations/${OTHER_ORG_ID}`);
+    await otherOrgRef.set({
+      name: "Other Org", code: "other-org-01", ownerUid: UID_CROSS_ORG, contactMobile: "9000000002", contactEmail: "xorg@diff.test",
+      settings: { currentSession: "2026-2027", sessionsCsv: "2026-2027", passPercent: 33, showPhotoAndAdmOnAnnual: false, showClassRank: true, lastBackupEpochMs: 0 },
+      createdAt: ts, updatedAt: ts,
+    });
+    await otherOrgRef.collection("members").doc(UID_CROSS_ORG).set(memberDoc(UID_CROSS_ORG, "OWNER", perms("edit"), { allSchools: true }));
 
     await orgRef.collection("teacherScopes").doc(UID_TEACHER_SCOPED).set({
       uid: UID_TEACHER_SCOPED,
@@ -762,6 +787,142 @@ async function seedWorld() {
       reportedToAuthority: false, authorityReportedDateIso: "", reportedToParents: false,
       parentsReportedDateIso: "", status: "CONTAINED",
       updatedByUid: UID_OWNER, updatedByName: "Owner", updatedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+
+    // Extended fixtures for RULES-SLIM-3 differential probes (M4 Curriculum, M5 Library, M8/C1/M6/Stock/Docs edges)
+    const sampleCh = [{ id: "ch_1", order: 1, title: "Chapter 1", topics: ["T1"], plannedStartDate: "2026-04-01", plannedEndDate: "2026-04-15", plannedPeriods: 6 }];
+    await orgRef.collection("curriculumPlans").doc("curr_p1").set({
+      schoolId: SCHOOL_1, session: "2026-2027", className: "5", subjectName: "Maths",
+      chapters: sampleCh, progressByChapterId: {},
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("curriculumPlans").doc("curr_p_other").set({
+      schoolId: SCHOOL_1, session: "2026-2027", className: "7", subjectName: "Geography",
+      chapters: sampleCh, progressByChapterId: {},
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("curriculumPlans").doc("curr_p_del").set({
+      schoolId: SCHOOL_1, session: "2026-2027", className: "8", subjectName: "Civics",
+      chapters: sampleCh, progressByChapterId: {},
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("curriculumTemplates").doc("tpl_1").set({
+      schoolId: SCHOOL_1, name: "Std 5 Maths", subjectName: "Maths", description: "Base", chapters: sampleCh,
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("curriculumTemplates").doc("tpl_del").set({
+      schoolId: SCHOOL_1, name: "Del Tpl", subjectName: "Maths", description: "Del", chapters: sampleCh,
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("curriculumSettings").doc(SCHOOL_1).set({
+      schoolId: SCHOOL_1, slightlyBehindPct: 10, behindPct: 25,
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, updatedAt: ts,
+    });
+
+    const libCopies = [
+      { accessionNumber: "LIB-0001", status: "AVAILABLE", activeLoanId: "", shelfLocation: "A1", conditionNote: "" },
+      { accessionNumber: "LIB-0002", status: "ISSUED", activeLoanId: "libl_1", shelfLocation: "A1", conditionNote: "" },
+    ];
+    const libMeta = { publisher: "NCERT", edition: "2026", isbn: "1234", language: "Hindi", category: "Story", shelfLocation: "A1", notes: "" };
+    await orgRef.collection("libraryBooks").doc("libb_1").set({
+      schoolId: SCHOOL_1, title: "Panchatantra", author: "Vishnu", pricePaise: 25000, copies: libCopies,
+      activeLoanByAccession: { "LIB-0002": "libl_1" }, archived: false, hasHistory: false, totalIssuesCount: 0,
+      meta: libMeta, updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("libraryBooks").doc("libb_hist").set({
+      schoolId: SCHOOL_1, title: "Ramayana", author: "Valmiki", pricePaise: 30000, copies: libCopies,
+      activeLoanByAccession: {}, archived: false, hasHistory: true, totalIssuesCount: 3,
+      meta: libMeta, updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("libraryBooks").doc("libb_arch").set({
+      schoolId: SCHOOL_1, title: "Archived Book", author: "Author", pricePaise: 10000, copies: libCopies,
+      activeLoanByAccession: {}, archived: true, hasHistory: true, totalIssuesCount: 1,
+      meta: libMeta, updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("libraryBooks").doc("libb_del").set({
+      schoolId: SCHOOL_1, title: "Deletable Book", author: "Author", pricePaise: 10000, copies: libCopies,
+      activeLoanByAccession: {}, archived: false, hasHistory: false, totalIssuesCount: 0,
+      meta: libMeta, updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    const loanMeta = {
+      borrowerClass: "5", borrowerSection: "A", borrowerRollOrCode: "1", borrowerPhone: "9000000000",
+      returnDateIso: "", returnCondition: "", fineReceiptNo: "", fineNote: "",
+      issuedByUid: UID_OWNER, issuedByName: "Owner", returnedByUid: "", returnedByName: "",
+    };
+    const mkLoan = (ov = {}) => ({
+      schoolId: SCHOOL_1, bookId: "libb_1", bookTitle: "Panchatantra", accessionNumber: "LIB-0002",
+      borrowerType: "STUDENT", borrowerId: "stu_1", borrowerName: "Aarav",
+      issueDateIso: "2026-05-01", dueDateIso: "2026-05-08", renewCount: 0, status: "ISSUED",
+      fineDuePaise: 0, finePaidPaise: 0, fineStatus: "NONE", fineReceiptId: "",
+      meta: loanMeta, updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+      ...ov,
+    });
+    await orgRef.collection("libraryLoans").doc("libl_1").set(mkLoan());
+    await orgRef.collection("libraryLoans").doc("libl_fee").set(mkLoan({
+      accessionNumber: "LIB-0001", status: "RETURNED", fineDuePaise: 5000, finePaidPaise: 0, fineStatus: "PENDING",
+    }));
+    await orgRef.collection("libraryLoans").doc("libl_del_ok").set(mkLoan({
+      accessionNumber: "LIB-0003", status: "RETURNED", fineDuePaise: 0, finePaidPaise: 0, fineStatus: "NONE", fineReceiptId: "",
+    }));
+    await orgRef.collection("libraryLoans").doc("libl_del_fine").set(mkLoan({
+      accessionNumber: "LIB-0004", status: "RETURNED", fineDuePaise: 2000, finePaidPaise: 2000, fineStatus: "PAID", fineReceiptId: "rcpt_1",
+    }));
+    await orgRef.collection("librarySettings").doc(SCHOOL_1).set({
+      schoolId: SCHOOL_1, studentLoanDays: 7, staffLoanDays: 14, studentMaxBooks: 2, staffMaxBooks: 5,
+      maxRenewals: 1, allowRenewWhenOverdue: false, finesEnabled: true, lateFinePerDayPaise: 500,
+      fineGraceDays: 1, fineCapPerBookPaise: 10000,
+      cfg: { damagedChargeMode: "FIXED_PAISE", damagedChargeValue: 0, lostChargeMode: "PERCENT_OF_PRICE", lostChargeValue: 100, accessionPrefix: "LIB", nextAccessionNumber: 5 },
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, updatedAt: ts,
+    });
+
+    await orgRef.collection("childSummaries").doc("ch_ext").set({
+      ...childBase, childKey: "ch_ext", status: "ACTIVE", readOnlyUntilMs: 0, guardianUids: [UID_GUARDIAN],
+    });
+    await orgRef.collection("parentLinkCodes").doc("EXTC2345").set({
+      code: "EXTC2345", orgId: ORG_ID, schoolId: SCHOOL_1, childKey: "ch_ext",
+      expiresAtMs: Date.now() + 86400000, usesLeft: 2, maxUses: 4, revoked: false, createdBy: UID_OWNER, createdAtMs: 1000,
+    });
+    await orgRef.collection("parentLinkCodes").doc("EXP23456").set({
+      code: "EXP23456", orgId: ORG_ID, schoolId: SCHOOL_1, childKey: "ch_ext",
+      expiresAtMs: Date.now() - 1000, usesLeft: 2, maxUses: 4, revoked: false, createdBy: UID_OWNER, createdAtMs: 1000,
+    });
+    await orgRef.collection("parentLinkCodes").doc("REV23456").set({
+      code: "REV23456", orgId: ORG_ID, schoolId: SCHOOL_1, childKey: "ch_ext",
+      expiresAtMs: Date.now() + 86400000, usesLeft: 2, maxUses: 4, revoked: true, createdBy: UID_OWNER, createdAtMs: 1000,
+    });
+    await orgRef.collection("dataRequests").doc("dreq_ext").set({
+      schoolId: SCHOOL_1, type: "ACCESS_COPY", studentId: "stu_1", studentDisplayName: "Aarav",
+      requestedByName: "Father", requestedByRelation: "Father", receivedDateIso: todayIso,
+      channel: "PAPER_FORM", details: "Copy", dueDateIso: "", status: "OPEN", resolutionNote: "",
+      handledByUid: UID_OWNER, handledByName: "Owner", closedDateIso: "",
+      updatedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("incidentLog").doc("inc_ext").set({
+      schoolId: SCHOOL_1, discoveredDateIso: todayIso, whatHappened: "Misplaced list",
+      affectedCategories: ["STUDENT_BASIC"], approxStudentCount: 5, containmentSteps: "Recovered",
+      reportedToAuthority: false, authorityReportedDateIso: "", reportedToParents: false,
+      parentsReportedDateIso: "", status: "CONTAINED",
+      updatedByUid: UID_OWNER, updatedByName: "Owner", updatedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("documentTypes").doc("dt_del").set({
+      schoolId: SCHOOL_1, name: "Temp Doc", required: false,
+      applicableTo: "ALL", applicableClasses: [], hasExpiry: false, sortOrder: 9, active: true,
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("stockCategories").doc("scat_del").set({
+      schoolId: SCHOOL_1, name: "Del Cat", sortOrder: 9, active: true,
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("stockItems").doc("sitm_del").set({
+      schoolId: SCHOOL_1, categoryId: "scat_1", name: "Del Item", unit: "pcs",
+      sellingPricePaise: 100, defaultCostPaise: 50, lowStockThreshold: 1,
+      trackBySize: false, variants: [], feeLinkEnabled: false, feeHeadId: "",
+      legacyCatalogueItemId: "", active: true,
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await orgRef.collection("stockSuppliers").doc("ssup_del").set({
+      schoolId: SCHOOL_1, name: "Del Supplier", phone: "9000011111", notes: "", active: true,
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
     });
 
     await db.doc("appConfig/adsConfig").set({ globalEnabled: true });
@@ -1537,6 +1698,328 @@ test("Differential matrix across all collections and roles", async () => {
   }));
   await probe("childSummaries.delete.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/childSummaries/ch_left_exp`).delete());
   await probe("childSummaries.delete.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_left_exp`).delete());
+
+  // ============================================================================
+  // EXTENDED PROBES (RULES-SLIM-3): M4 Curriculum, M5 Library, M8 Caps, C1 Codes,
+  // M6 DPDP, FeePolicy, Stock*, DocumentTypes/StudentDocuments x full role matrix
+  // ============================================================================
+  const EXT_ROLES = [
+    "OWNER", "ADMIN", "ACADEMIC_MGR", "LIBRARIAN", "FEE_CLERK",
+    "TCHR_S", "TCHR_O", "S1_VIEW", "S2_EDIT", "PENDING",
+    "OUTSIDER", "NON_GUARDIAN", "GUARDIAN", "CROSS_ORG", "ANON",
+  ];
+
+  // A. Curriculum (M4): curriculumPlans, curriculumTemplates, curriculumSettings
+  const sampleCh1 = [{ id: "ch_1", order: 1, title: "Ch 1", topics: ["T1"], plannedStartDate: "2026-04-01", plannedEndDate: "2026-04-15", plannedPeriods: 6 }];
+  const makeCurrPlan = (uid, ov = {}) => ({
+    schoolId: SCHOOL_1, session: "2026-2027", className: "5", subjectName: "English",
+    chapters: sampleCh1, progressByChapterId: {},
+    updatedByUid: uid, updatedByName: "U", clientEditedAtMs: 2000, createdAt: ts, updatedAt: ts, ...ov,
+  });
+  for (const r of EXT_ROLES) {
+    await probe(`ext.curriculumPlans.get.${r}`, () => c[r].doc(`${orgP}/curriculumPlans/curr_p1`).get());
+    await probe(`ext.curriculumPlans.get_other_sub.${r}`, () => c[r].doc(`${orgP}/curriculumPlans/curr_p_other`).get());
+    await probe(`ext.curriculumPlans.list.${r}`, () => c[r].collection(`${orgP}/curriculumPlans`).where("schoolId", "==", SCHOOL_1).get());
+    await probe(`ext.curriculumTemplates.get.${r}`, () => c[r].doc(`${orgP}/curriculumTemplates/tpl_1`).get());
+    await probe(`ext.curriculumTemplates.list.${r}`, () => c[r].collection(`${orgP}/curriculumTemplates`).where("schoolId", "==", SCHOOL_1).get());
+    await probe(`ext.curriculumSettings.get.${r}`, () => c[r].doc(`${orgP}/curriculumSettings/${SCHOOL_1}`).get());
+    await probe(`ext.curriculumSettings.list.${r}`, () => c[r].collection(`${orgP}/curriculumSettings`).where("schoolId", "==", SCHOOL_1).get());
+  }
+  await probe("ext.curriculumPlans.create.ACADEMIC_MGR", () => c.ACADEMIC_MGR.doc(`${orgP}/curriculumPlans/curr_am`).set(makeCurrPlan(UID_ACADEMIC_MGR)));
+  await probe("ext.curriculumPlans.create.TCHR_S", () => c.TCHR_S.doc(`${orgP}/curriculumPlans/curr_ts`).set(makeCurrPlan(UID_TEACHER_SCOPED)));
+  await probe("ext.curriculumPlans.create.FEE_CLERK", () => c.FEE_CLERK.doc(`${orgP}/curriculumPlans/curr_fc`).set(makeCurrPlan(UID_FEE_CLERK)));
+  await probe("ext.curriculumPlans.create.OVER60_OWNER", () => c.OWNER.doc(`${orgP}/curriculumPlans/curr_61`).set(makeCurrPlan(UID_OWNER, { chapters: Array.from({ length: 61 }, (_, i) => ({ id: `c${i}` })) })));
+  await probe("ext.curriculumPlans.update_progress.TCHR_S", () => c.TCHR_S.doc(`${orgP}/curriculumPlans/curr_p1`).update({
+    progressByChapterId: { ch_1: { status: "COMPLETED" } }, updatedByUid: UID_TEACHER_SCOPED, updatedByName: "S", clientEditedAtMs: 2000, updatedAt: ts,
+  }));
+  await probe("ext.curriculumPlans.update_chapters_forbid.TCHR_S", () => c.TCHR_S.doc(`${orgP}/curriculumPlans/curr_p1`).update({
+    chapters: sampleCh1, updatedByUid: UID_TEACHER_SCOPED, updatedByName: "S", clientEditedAtMs: 2000, updatedAt: ts,
+  }));
+  await probe("ext.curriculumPlans.update_progress_unassigned.TCHR_O", () => c.TCHR_O.doc(`${orgP}/curriculumPlans/curr_p1`).update({
+    progressByChapterId: { ch_1: { status: "COMPLETED" } }, updatedByUid: UID_TEACHER_OTHER, updatedByName: "O", clientEditedAtMs: 2000, updatedAt: ts,
+  }));
+  await probe("ext.curriculumPlans.update_classname_forbid.OWNER", () => c.OWNER.doc(`${orgP}/curriculumPlans/curr_p1`).update({
+    className: "9", updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 2000, updatedAt: ts,
+  }));
+  await probe("ext.curriculumPlans.update_valid.ACADEMIC_MGR", () => c.ACADEMIC_MGR.doc(`${orgP}/curriculumPlans/curr_p1`).update({
+    chapters: sampleCh1, updatedByUid: UID_ACADEMIC_MGR, updatedByName: "AM", clientEditedAtMs: 2001, updatedAt: ts,
+  }));
+  await probe("ext.curriculumPlans.delete.TCHR_S", () => c.TCHR_S.doc(`${orgP}/curriculumPlans/curr_p_del`).delete());
+  await probe("ext.curriculumPlans.delete.ACADEMIC_MGR", () => c.ACADEMIC_MGR.doc(`${orgP}/curriculumPlans/curr_p_del`).delete());
+
+  await probe("ext.curriculumTemplates.create.ACADEMIC_MGR", () => c.ACADEMIC_MGR.doc(`${orgP}/curriculumTemplates/tpl_am`).set({
+    schoolId: SCHOOL_1, name: "AM Tpl", subjectName: "Eng", description: "", chapters: sampleCh1,
+    updatedByUid: UID_ACADEMIC_MGR, updatedByName: "AM", clientEditedAtMs: 2000, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("ext.curriculumTemplates.create.TCHR_S", () => c.TCHR_S.doc(`${orgP}/curriculumTemplates/tpl_ts`).set({
+    schoolId: SCHOOL_1, name: "TS Tpl", subjectName: "Maths", description: "", chapters: sampleCh1,
+    updatedByUid: UID_TEACHER_SCOPED, updatedByName: "S", clientEditedAtMs: 2000, createdAt: ts, updatedAt: ts,
+  }));
+  await probe("ext.curriculumTemplates.update_school_forbid.OWNER", () => c.OWNER.doc(`${orgP}/curriculumTemplates/tpl_1`).update({
+    schoolId: SCHOOL_2, updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 2000, updatedAt: ts,
+  }));
+  await probe("ext.curriculumTemplates.delete.TCHR_S", () => c.TCHR_S.doc(`${orgP}/curriculumTemplates/tpl_del`).delete());
+  await probe("ext.curriculumTemplates.delete.ACADEMIC_MGR", () => c.ACADEMIC_MGR.doc(`${orgP}/curriculumTemplates/tpl_del`).delete());
+
+  await probe("ext.curriculumSettings.update.ACADEMIC_MGR", () => c.ACADEMIC_MGR.doc(`${orgP}/curriculumSettings/${SCHOOL_1}`).update({
+    slightlyBehindPct: 15, behindPct: 30, updatedByUid: UID_ACADEMIC_MGR, updatedByName: "AM", clientEditedAtMs: 2000, updatedAt: ts,
+  }));
+  await probe("ext.curriculumSettings.update_invalid_pct.OWNER", () => c.OWNER.doc(`${orgP}/curriculumSettings/${SCHOOL_1}`).update({
+    slightlyBehindPct: 30, behindPct: 20, updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 2000, updatedAt: ts,
+  }));
+  await probe("ext.curriculumSettings.delete.ACADEMIC_MGR", () => c.ACADEMIC_MGR.doc(`${orgP}/curriculumSettings/${SCHOOL_1}`).delete());
+
+  // B. Library (M5): libraryBooks, libraryLoans, librarySettings
+  for (const r of EXT_ROLES) {
+    await probe(`ext.libraryBooks.get.${r}`, () => c[r].doc(`${orgP}/libraryBooks/libb_1`).get());
+    await probe(`ext.libraryBooks.list.${r}`, () => c[r].collection(`${orgP}/libraryBooks`).where("schoolId", "==", SCHOOL_1).get());
+    await probe(`ext.libraryLoans.get.${r}`, () => c[r].doc(`${orgP}/libraryLoans/libl_1`).get());
+    await probe(`ext.libraryLoans.list.${r}`, () => c[r].collection(`${orgP}/libraryLoans`).where("schoolId", "==", SCHOOL_1).get());
+    await probe(`ext.librarySettings.get.${r}`, () => c[r].doc(`${orgP}/librarySettings/${SCHOOL_1}`).get());
+    await probe(`ext.librarySettings.list.${r}`, () => c[r].collection(`${orgP}/librarySettings`).where("schoolId", "==", SCHOOL_1).get());
+  }
+  const makeLibBook = (uid, ov = {}) => ({
+    schoolId: SCHOOL_1, title: "Gitanjali", author: "Tagore", pricePaise: 15000,
+    copies: [{ accessionNumber: "LIB-0010", status: "AVAILABLE", activeLoanId: "", shelfLocation: "B1", conditionNote: "" }],
+    activeLoanByAccession: {}, archived: false, hasHistory: false, totalIssuesCount: 0,
+    meta: { publisher: "P", edition: "1", isbn: "", language: "Eng", category: "Poetry", shelfLocation: "B1", notes: "" },
+    updatedByUid: uid, updatedByName: "U", clientEditedAtMs: 2000, createdAt: ts, updatedAt: ts, ...ov,
+  });
+  await probe("ext.libraryBooks.create.LIBRARIAN", () => c.LIBRARIAN.doc(`${orgP}/libraryBooks/libb_lib`).set(makeLibBook(UID_LIBRARIAN)));
+  await probe("ext.libraryBooks.create.FEE_CLERK", () => c.FEE_CLERK.doc(`${orgP}/libraryBooks/libb_fc`).set(makeLibBook(UID_FEE_CLERK)));
+  await probe("ext.libraryBooks.create.TCHR_S", () => c.TCHR_S.doc(`${orgP}/libraryBooks/libb_ts`).set(makeLibBook(UID_TEACHER_SCOPED)));
+  await probe("ext.libraryBooks.update.LIBRARIAN", () => c.LIBRARIAN.doc(`${orgP}/libraryBooks/libb_1`).update({
+    title: "Panchatantra Rev", updatedByUid: UID_LIBRARIAN, updatedByName: "Lib", clientEditedAtMs: 2001, updatedAt: ts,
+  }));
+  await probe("ext.libraryBooks.update_school_forbid.OWNER", () => c.OWNER.doc(`${orgP}/libraryBooks/libb_1`).update({
+    schoolId: SCHOOL_2, updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 2001, updatedAt: ts,
+  }));
+  await probe("ext.libraryBooks.delete_hist.OWNER", () => c.OWNER.doc(`${orgP}/libraryBooks/libb_hist`).delete());
+  await probe("ext.libraryBooks.delete.FEE_CLERK", () => c.FEE_CLERK.doc(`${orgP}/libraryBooks/libb_del`).delete());
+  await probe("ext.libraryBooks.delete.LIBRARIAN", () => c.LIBRARIAN.doc(`${orgP}/libraryBooks/libb_del`).delete());
+
+  // Library Loans batch create (G9 lock) + double issue + archived + update + fee clerk + delete
+  const makeLibLoan = (uid, acc = "LIB-0001", bookId = "libb_1", ov = {}) => ({
+    schoolId: SCHOOL_1, bookId, bookTitle: "Panchatantra", accessionNumber: acc,
+    borrowerType: "STUDENT", borrowerId: "stu_1", borrowerName: "Aarav",
+    issueDateIso: "2026-05-01", dueDateIso: "2026-05-08", renewCount: 0, status: "ISSUED",
+    fineDuePaise: 0, finePaidPaise: 0, fineStatus: "NONE", fineReceiptId: "",
+    meta: { borrowerClass: "5", borrowerSection: "A", borrowerRollOrCode: "1", borrowerPhone: "900", returnDateIso: "", returnCondition: "", fineReceiptNo: "", fineNote: "", issuedByUid: uid, issuedByName: "U", returnedByUid: "", returnedByName: "" },
+    updatedByUid: uid, updatedByName: "U", clientEditedAtMs: 2000, createdAt: ts, updatedAt: ts, ...ov,
+  });
+  await probe("ext.libraryLoans.create_nolock.LIBRARIAN", () => c.LIBRARIAN.doc(`${orgP}/libraryLoans/libl_nolock`).set(makeLibLoan(UID_LIBRARIAN)));
+  {
+    const b = c.LIBRARIAN.batch();
+    b.set(c.LIBRARIAN.doc(`${orgP}/libraryLoans/libl_batch_ok`), makeLibLoan(UID_LIBRARIAN, "LIB-0001", "libb_1"));
+    b.update(c.LIBRARIAN.doc(`${orgP}/libraryBooks/libb_1`), {
+      activeLoanByAccession: { "LIB-0002": "libl_1", "LIB-0001": "libl_batch_ok" },
+      hasHistory: true, totalIssuesCount: 1,
+      updatedByUid: UID_LIBRARIAN, updatedByName: "Lib", clientEditedAtMs: 2002, updatedAt: ts,
+    });
+    await probe("ext.libraryLoans.issue_batch.LIBRARIAN", () => b.commit());
+  }
+  {
+    const b = c.LIBRARIAN.batch();
+    b.set(c.LIBRARIAN.doc(`${orgP}/libraryLoans/libl_double`), makeLibLoan(UID_LIBRARIAN, "LIB-0002", "libb_1"));
+    b.update(c.LIBRARIAN.doc(`${orgP}/libraryBooks/libb_1`), {
+      activeLoanByAccession: { "LIB-0002": "libl_double", "LIB-0001": "libl_batch_ok" },
+      updatedByUid: UID_LIBRARIAN, updatedByName: "Lib", clientEditedAtMs: 2003, updatedAt: ts,
+    });
+    await probe("ext.libraryLoans.double_issue.LIBRARIAN", () => b.commit());
+  }
+  {
+    const b = c.LIBRARIAN.batch();
+    b.set(c.LIBRARIAN.doc(`${orgP}/libraryLoans/libl_arch`), makeLibLoan(UID_LIBRARIAN, "LIB-0001", "libb_arch"));
+    b.update(c.LIBRARIAN.doc(`${orgP}/libraryBooks/libb_arch`), {
+      activeLoanByAccession: { "LIB-0001": "libl_arch" },
+      updatedByUid: UID_LIBRARIAN, updatedByName: "Lib", clientEditedAtMs: 2003, updatedAt: ts,
+    });
+    await probe("ext.libraryLoans.archived_issue.LIBRARIAN", () => b.commit());
+  }
+  await probe("ext.libraryLoans.update_renew.LIBRARIAN", () => c.LIBRARIAN.doc(`${orgP}/libraryLoans/libl_1`).update({
+    renewCount: 1, dueDateIso: "2026-05-15", updatedByUid: UID_LIBRARIAN, updatedByName: "Lib", clientEditedAtMs: 2003, updatedAt: ts,
+  }));
+  await probe("ext.libraryLoans.update_acc_forbid.OWNER", () => c.OWNER.doc(`${orgP}/libraryLoans/libl_1`).update({
+    accessionNumber: "LIB-9999", updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 2003, updatedAt: ts,
+  }));
+  await probe("ext.libraryLoans.fine_settle.FEE_CLERK", () => c.FEE_CLERK.doc(`${orgP}/libraryLoans/libl_fee`).update({
+    fineStatus: "PAID", finePaidPaise: 5000, fineReceiptId: "rcpt_1",
+    meta: { borrowerClass: "5", borrowerSection: "A", borrowerRollOrCode: "1", borrowerPhone: "900", returnDateIso: "", returnCondition: "", fineReceiptNo: "R-1", fineNote: "Paid", issuedByUid: UID_OWNER, issuedByName: "Owner", returnedByUid: "", returnedByName: "" },
+    updatedByUid: UID_FEE_CLERK, updatedByName: "FC", clientEditedAtMs: 2004, updatedAt: ts,
+  }));
+  await probe("ext.libraryLoans.update_status_forbid.FEE_CLERK", () => c.FEE_CLERK.doc(`${orgP}/libraryLoans/libl_1`).update({
+    status: "RETURNED", updatedByUid: UID_FEE_CLERK, updatedByName: "FC", clientEditedAtMs: 2004, updatedAt: ts,
+  }));
+  await probe("ext.libraryLoans.delete_active.OWNER", () => c.OWNER.doc(`${orgP}/libraryLoans/libl_1`).delete());
+  await probe("ext.libraryLoans.delete_with_fine.OWNER", () => c.OWNER.doc(`${orgP}/libraryLoans/libl_del_fine`).delete());
+  await probe("ext.libraryLoans.delete_clean.LIBRARIAN", () => c.LIBRARIAN.doc(`${orgP}/libraryLoans/libl_del_ok`).delete());
+  await probe("ext.libraryLoans.delete_clean.OWNER", () => c.OWNER.doc(`${orgP}/libraryLoans/libl_del_ok`).delete());
+
+  await probe("ext.librarySettings.update.LIBRARIAN", () => c.LIBRARIAN.doc(`${orgP}/librarySettings/${SCHOOL_1}`).update({
+    studentLoanDays: 10, updatedByUid: UID_LIBRARIAN, updatedByName: "Lib", clientEditedAtMs: 2001, updatedAt: ts,
+  }));
+  await probe("ext.librarySettings.update_forbid_days.OWNER", () => c.OWNER.doc(`${orgP}/librarySettings/${SCHOOL_1}`).update({
+    studentLoanDays: 0, updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 2001, updatedAt: ts,
+  }));
+  await probe("ext.librarySettings.delete.LIBRARIAN", () => c.LIBRARIAN.doc(`${orgP}/librarySettings/${SCHOOL_1}`).delete());
+
+  // C. childSummaries (M8 caps, forbidden fields, truncated, roles) + parentLinkCodes edge cases
+  const m8NowExt = Date.now() - 1000;
+  const makeM8AtCaps = (childKey, ov = {}) => ({
+    schemaVersion: 1, orgId: ORG_ID, schoolId: SCHOOL_1, schoolDisplayName: "Main Campus",
+    childKey, childName: "Aarav", className: "5", section: "A", rollNo: 1,
+    status: "ACTIVE", readOnlyUntilMs: 0, guardianUids: [UID_GUARDIAN],
+    updatedAtMs: m8NowExt, publishedAtMs: m8NowExt, summaryHash: "0123456789abcdef01", truncated: true,
+    photoUrl: "https://example.com/a.jpg", lastLinkCode: "EXTC2345",
+    nextEvent: { title: "PTM", date: "2026-12-20", kind: "EVENT" },
+    transport: { route: "North", stop: "Gate", mode: "BOTH" },
+    attendance: {
+      monthIso: "2026-12", present: 20, absent: 1, leave: 0,
+      recentDays: Array.from({ length: 31 }, (_, i) => ({ date: `2026-12-${String((i % 28) + 1).padStart(2, "0")}`, status: "P" })),
+    },
+    fees: {
+      totalDue: 1200, nextDueDate: "2026-12-15",
+      lastReceipts: Array.from({ length: 10 }, (_, i) => ({ receiptNumber: `R-${i}`, dateIso: "2026-12-01", paidPaise: 10000 })),
+      pendingMonths: Array.from({ length: 18 }, (_, i) => `M${i}`),
+      lateFinePaise: 5000, nextInstallmentDueDate: "2026-12-20", nextInstallmentAmountPaise: 60000,
+      installments: Array.from({ length: 12 }, (_, i) => ({ dueDate: "2026-12-15", amountPaise: 10000, paid: i < 2 })),
+      policyNote: "N".repeat(120),
+    },
+    results: Array.from({ length: 5 }, (_, i) => ({ examTitle: `E${i}`, totalObtained: 80, totalMax: 100, percent: 80, grade: "A", status: "PASS", subjects: [{ name: "Maths", obtained: 18, max: 20 }] })),
+    notices: Array.from({ length: 10 }, (_, i) => ({ id: `n${i}`, date: "2026-12-09", title: `T${i}`, shortBody: "B", pinned: false })),
+    diary: Array.from({ length: 10 }, (_, i) => ({ date: "2026-12-09", subject: `S${i}`, shortText: "HW", kind: "HOMEWORK", dueDate: "2026-12-10" })),
+    ...ov,
+  });
+  for (const r of EXT_ROLES) {
+    await probe(`ext.childSummaries.get_ext.${r}`, () => c[r].doc(`${orgP}/childSummaries/ch_ext`).get());
+    await probe(`ext.parentLinkCodes.get_ext.${r}`, () => c[r].doc(`${orgP}/parentLinkCodes/EXTC2345`).get());
+    await probe(`ext.parentLinkCodes.list.${r}`, () => c[r].collection(`${orgP}/parentLinkCodes`).where("schoolId", "==", SCHOOL_1).get());
+  }
+  await probe("ext.childSummaries.list.GUARDIAN", () => c.GUARDIAN.collection(`${orgP}/childSummaries`).where("schoolId", "==", SCHOOL_1).where("guardianUids", "array-contains", UID_GUARDIAN).get());
+  await probe("ext.childSummaries.list.NON_GUARDIAN", () => c.NON_GUARDIAN.collection(`${orgP}/childSummaries`).where("schoolId", "==", SCHOOL_1).get());
+  await probe("ext.childSummaries.collectionGroup.NON_GUARDIAN", () => c.NON_GUARDIAN.collectionGroup("childSummaries").where("guardianUids", "array-contains", UID_NON_GUARDIAN).get());
+  await probe("ext.childSummaries.create_caps_ok.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_caps_ok`).set(makeM8AtCaps("ch_caps_ok")));
+  await probe("ext.childSummaries.create_over_recentDays.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_ov1`).set(makeM8AtCaps("ch_ov1", { attendance: { ...makeM8AtCaps("x").attendance, recentDays: Array.from({ length: 32 }, () => ({ date: "2026-12-01", status: "P" })) } })));
+  await probe("ext.childSummaries.create_over_receipts.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_ov2`).set(makeM8AtCaps("ch_ov2", { fees: { ...makeM8AtCaps("x").fees, lastReceipts: Array.from({ length: 11 }, () => ({ receiptNumber: "R" })) } })));
+  await probe("ext.childSummaries.create_over_installments.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_ov3`).set(makeM8AtCaps("ch_ov3", { fees: { ...makeM8AtCaps("x").fees, installments: Array.from({ length: 13 }, () => ({ dueDate: "2026-12-15" })) } })));
+  await probe("ext.childSummaries.create_over_results.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_ov4`).set(makeM8AtCaps("ch_ov4", { results: Array.from({ length: 6 }, () => ({ examTitle: "E" })) })));
+  await probe("ext.childSummaries.create_over_diary.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_ov5`).set(makeM8AtCaps("ch_ov5", { diary: Array.from({ length: 11 }, () => ({ date: "2026-12-09" })) })));
+  await probe("ext.childSummaries.create_forbidden_pii.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_pii`).set(makeM8AtCaps("ch_pii", { mobile: "9000000000" })));
+  await probe("ext.childSummaries.create_forbid.FEE_CLERK_ok", () => c.FEE_CLERK.doc(`${orgP}/childSummaries/ch_fc`).set(makeM8AtCaps("ch_fc")));
+  await probe("ext.childSummaries.create_forbid.LIBRARIAN", () => c.LIBRARIAN.doc(`${orgP}/childSummaries/ch_lib`).set(makeM8AtCaps("ch_lib")));
+
+  // parentLinkCodes create, invalid redeem, revoke, delete
+  await probe("ext.parentLinkCodes.create.FEE_CLERK", () => c.FEE_CLERK.doc(`${orgP}/parentLinkCodes/NEWC2345`).set({
+    code: "NEWC2345", orgId: ORG_ID, schoolId: SCHOOL_1, childKey: "ch_ext",
+    expiresAtMs: Date.now() + 86400000, usesLeft: 2, maxUses: 4, revoked: false, createdBy: UID_FEE_CLERK, createdAtMs: m8NowExt,
+  }));
+  await probe("ext.parentLinkCodes.create.ADMIN", () => c.ADMIN.doc(`${orgP}/parentLinkCodes/NEWC2346`).set({
+    code: "NEWC2346", orgId: ORG_ID, schoolId: SCHOOL_1, childKey: "ch_ext",
+    expiresAtMs: Date.now() + 86400000, usesLeft: 2, maxUses: 4, revoked: false, createdBy: UID_ADMIN, createdAtMs: m8NowExt,
+  }));
+  for (const [label, codeId] of [["expired", "EXP23456"], ["revoked", "REV23456"]]) {
+    const b = c.NON_GUARDIAN.batch();
+    b.update(c.NON_GUARDIAN.doc(`${orgP}/childSummaries/ch_ext`), { guardianUids: [UID_GUARDIAN, UID_NON_GUARDIAN], lastLinkCode: codeId, updatedAtMs: m8NowExt });
+    b.update(c.NON_GUARDIAN.doc(`${orgP}/parentLinkCodes/${codeId}`), { usesLeft: 1 });
+    await probe(`ext.parentLinkCodes.redeem_${label}.NON_GUARDIAN`, () => b.commit());
+  }
+  {
+    const b = c.NON_GUARDIAN.batch();
+    b.update(c.NON_GUARDIAN.doc(`${orgP}/childSummaries/ch_ext`), { guardianUids: [UID_GUARDIAN, UID_NON_GUARDIAN], lastLinkCode: "EXTC2345", updatedAtMs: m8NowExt });
+    b.update(c.NON_GUARDIAN.doc(`${orgP}/parentLinkCodes/EXTC2345`), { usesLeft: 0 });
+    await probe("ext.parentLinkCodes.redeem_bad_decrement.NON_GUARDIAN", () => b.commit());
+  }
+  await probe("ext.parentLinkCodes.revoke.ADMIN", () => c.ADMIN.doc(`${orgP}/parentLinkCodes/EXTC2345`).update({ revoked: true, usesLeft: 0 }));
+  await probe("ext.parentLinkCodes.delete.ADMIN", () => c.ADMIN.doc(`${orgP}/parentLinkCodes/NEWC2346`).delete());
+  await probe("ext.parentLinkCodes.delete.OWNER", () => c.OWNER.doc(`${orgP}/parentLinkCodes/NEWC2346`).delete());
+
+  // D. DPDP Collections (privacyProfile, retentionSettings, consentRecords, dataRequests, incidentLog)
+  for (const r of EXT_ROLES) {
+    for (const [col, id] of [
+      ["privacyProfile", SCHOOL_1],
+      ["retentionSettings", SCHOOL_1],
+      ["consentRecords", "stu_1"],
+      ["dataRequests", "dreq_ext"],
+      ["incidentLog", "inc_ext"],
+    ]) {
+      await probe(`ext.${col}.get.${r}`, () => c[r].doc(`${orgP}/${col}/${id}`).get());
+      await probe(`ext.${col}.list.${r}`, () => c[r].collection(`${orgP}/${col}`).where("schoolId", "==", SCHOOL_1).get());
+    }
+  }
+  await probe("ext.privacyProfile.update_forbid_key.OWNER", () => c.OWNER.doc(`${orgP}/privacyProfile/${SCHOOL_1}`).update({
+    extraBad: true, updatedByUid: UID_OWNER, updatedAtMs: 2001, updatedAt: ts,
+  }));
+  await probe("ext.privacyProfile.update.ADMIN", () => c.ADMIN.doc(`${orgP}/privacyProfile/${SCHOOL_1}`).update({
+    responseTimePromiseDays: 14, updatedByUid: UID_ADMIN, updatedByName: "Admin", updatedAtMs: 2001, updatedAt: ts,
+  }));
+  await probe("ext.retentionSettings.update_forbid_school.OWNER", () => c.OWNER.doc(`${orgP}/retentionSettings/${SCHOOL_1}`).update({
+    schoolId: SCHOOL_2, updatedByUid: UID_OWNER, updatedAtMs: 2001, updatedAt: ts,
+  }));
+  await probe("ext.retentionSettings.delete.ADMIN", () => c.ADMIN.doc(`${orgP}/retentionSettings/${SCHOOL_1}`).delete());
+  await probe("ext.consentRecords.update.ADMIN", () => c.ADMIN.doc(`${orgP}/consentRecords/stu_1`).update({
+    entries: { p1: { status: "WITHDRAWN" } }, updatedByUid: UID_ADMIN, updatedByName: "Admin", updatedAtMs: 2001, updatedAt: ts,
+  }));
+  await probe("ext.consentRecords.update_forbid_stu.OWNER", () => c.OWNER.doc(`${orgP}/consentRecords/stu_1`).update({
+    studentId: "stu_2", updatedByUid: UID_OWNER, updatedByName: "Owner", updatedAtMs: 2001, updatedAt: ts,
+  }));
+  await probe("ext.dataRequests.update.ADMIN", () => c.ADMIN.doc(`${orgP}/dataRequests/dreq_ext`).update({
+    status: "DONE", handledByUid: UID_ADMIN, handledByName: "Admin", updatedAtMs: 2001, updatedAt: ts,
+  }));
+  await probe("ext.dataRequests.update_forbid_enum.OWNER", () => c.OWNER.doc(`${orgP}/dataRequests/dreq_ext`).update({
+    status: "INVALID_STATUS", handledByUid: UID_OWNER, updatedAtMs: 2001, updatedAt: ts,
+  }));
+  await probe("ext.dataRequests.delete.ADMIN", () => c.ADMIN.doc(`${orgP}/dataRequests/dreq_ext`).delete());
+  await probe("ext.dataRequests.delete.OWNER", () => c.OWNER.doc(`${orgP}/dataRequests/dreq_ext`).delete());
+  await probe("ext.incidentLog.update.ADMIN", () => c.ADMIN.doc(`${orgP}/incidentLog/inc_ext`).update({
+    status: "CLOSED", updatedByUid: UID_ADMIN, updatedByName: "Admin", updatedAtMs: 2001, updatedAt: ts,
+  }));
+  await probe("ext.incidentLog.update_forbid_enum.OWNER", () => c.OWNER.doc(`${orgP}/incidentLog/inc_ext`).update({
+    status: "BOGUS", updatedByUid: UID_OWNER, updatedAtMs: 2001, updatedAt: ts,
+  }));
+  await probe("ext.incidentLog.delete.ADMIN", () => c.ADMIN.doc(`${orgP}/incidentLog/inc_ext`).delete());
+  await probe("ext.incidentLog.delete.OWNER", () => c.OWNER.doc(`${orgP}/incidentLog/inc_ext`).delete());
+
+  // E. feePolicy, stock*, documentTypes, studentDocuments across extended roles & ops
+  for (const r of ["ACADEMIC_MGR", "LIBRARIAN", "FEE_CLERK", "TCHR_S", "PENDING", "CROSS_ORG", "NON_GUARDIAN", "ANON"]) {
+    await probe(`ext.feePolicy.get.${r}`, () => c[r].doc(`${orgP}/feePolicy/${SCHOOL_1}`).get());
+    await probe(`ext.feePolicy.list.${r}`, () => c[r].collection(`${orgP}/feePolicy`).where("schoolId", "==", SCHOOL_1).get());
+    await probe(`ext.stockCategories.get.${r}`, () => c[r].doc(`${orgP}/stockCategories/scat_1`).get());
+    await probe(`ext.stockCategories.list.${r}`, () => c[r].collection(`${orgP}/stockCategories`).where("schoolId", "==", SCHOOL_1).get());
+    await probe(`ext.stockItems.get.${r}`, () => c[r].doc(`${orgP}/stockItems/sitm_1`).get());
+    await probe(`ext.stockItems.list.${r}`, () => c[r].collection(`${orgP}/stockItems`).where("schoolId", "==", SCHOOL_1).get());
+    await probe(`ext.stockSuppliers.get.${r}`, () => c[r].doc(`${orgP}/stockSuppliers/ssup_1`).get());
+    await probe(`ext.stockSettings.get.${r}`, () => c[r].doc(`${orgP}/stockSettings/${SCHOOL_1}`).get());
+    await probe(`ext.stockTransfers.get.${r}`, () => c[r].doc(`${orgP}/stockTransfers/sxfer_1`).get());
+    await probe(`ext.stockTransactions.get.${r}`, () => c[r].doc(`${orgP}/stockTransactions/stk_1`).get());
+    await probe(`ext.documentTypes.get.${r}`, () => c[r].doc(`${orgP}/documentTypes/dt_1`).get());
+    await probe(`ext.documentTypes.list.${r}`, () => c[r].collection(`${orgP}/documentTypes`).where("schoolId", "==", SCHOOL_1).get());
+    await probe(`ext.studentDocuments.get.${r}`, () => c[r].doc(`${orgP}/studentDocuments/stu_1`).get());
+    await probe(`ext.studentDocuments.list.${r}`, () => c[r].collection(`${orgP}/studentDocuments`).where("schoolId", "==", SCHOOL_1).get());
+  }
+  await probe("ext.feePolicy.update.FEE_CLERK", () => c.FEE_CLERK.doc(`${orgP}/feePolicy/${SCHOOL_1}`).update({
+    policyRevision: 3, updatedByUid: UID_FEE_CLERK, updatedByName: "FC", clientEditedAtMs: 2001, updatedAt: ts,
+  }));
+  await probe("ext.feePolicy.update_forbid_mode.OWNER", () => c.OWNER.doc(`${orgP}/feePolicy/${SCHOOL_1}`).update({
+    roundingMode: "SIDEWAYS", updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 2001, updatedAt: ts,
+  }));
+  await probe("ext.stockCategories.update.LIBRARIAN", () => c.LIBRARIAN.doc(`${orgP}/stockCategories/scat_1`).update({
+    name: "Uniforms Rev", updatedByUid: UID_LIBRARIAN, updatedByName: "Lib", clientEditedAtMs: 2001, updatedAt: ts,
+  }));
+  await probe("ext.stockCategories.delete.LIBRARIAN", () => c.LIBRARIAN.doc(`${orgP}/stockCategories/scat_del`).delete());
+  await probe("ext.stockItems.delete.LIBRARIAN", () => c.LIBRARIAN.doc(`${orgP}/stockItems/sitm_del`).delete());
+  await probe("ext.stockSuppliers.delete.LIBRARIAN", () => c.LIBRARIAN.doc(`${orgP}/stockSuppliers/ssup_del`).delete());
+  await probe("ext.stockTransactions.create_bad_sign.LIBRARIAN", () => c.LIBRARIAN.doc(`${orgP}/stockTransactions/stx_bad_sign`).set(
+    makeStkTx(UID_LIBRARIAN, "Lib", "ISSUE", 1)
+  ));
+  await probe("ext.documentTypes.update_forbid_enum.OWNER", () => c.OWNER.doc(`${orgP}/documentTypes/dt_1`).update({
+    applicableTo: "EVERYONE", updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 2001, updatedAt: ts,
+  }));
+  await probe("ext.documentTypes.delete.ADMIN", () => c.ADMIN.doc(`${orgP}/documentTypes/dt_del`).delete());
+  await probe("ext.studentDocuments.update_forbid_stu.OWNER", () => c.OWNER.doc(`${orgP}/studentDocuments/stu_1`).update({
+    studentId: "stu_other", updatedByUid: UID_OWNER, updatedByName: "Owner", updatedAtMs: 2001, updatedAt: ts,
+  }));
+  await probe("ext.studentDocuments.delete.ADMIN", () => c.ADMIN.doc(`${orgP}/studentDocuments/stu_1`).delete());
+  await probe("ext.studentDocuments.delete.OWNER", () => c.OWNER.doc(`${orgP}/studentDocuments/stu_1`).delete());
 
   if (WRITE_SNAPSHOT) {
     fs.mkdirSync(path.dirname(SNAPSHOT_PATH), { recursive: true });

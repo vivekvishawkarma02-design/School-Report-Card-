@@ -1,17 +1,19 @@
 # Firestore Rules Map (`firestore.rules`)
 
-Reference map of helper functions, collection rules, wildcard dispatchers, request read budgets, shortened symbol legend, and authoring guidelines after the **TASK RULES-SLIM-2** refactor (zero allow/deny behaviour changes).
+Reference map of helper functions, collection rules, wildcard dispatchers, request read budgets, shortened symbol legend, and authoring guidelines after the **TASK RULES-SLIM-3** refactor (zero allow/deny behaviour changes; see `docs/RULES_SLIM_3.md` for full refactor notes).
 
 ## 1. Compiled AST Size & Headroom
 
-| Metric | Baseline (pre-SLIM-2) | After RULES-SLIM-2 | Current (after TASK M5) | Limit / Headroom |
-|---|---:|---:|---:|---|
-| Source file size | `153,390 B` | `123,079 B` | `135,581 B` (`+3,644 B` vs M4) | `2,786` lines |
-| Full compiled AST | `649,811 B` | `587,423 B` | `649,440 B` (`+19,139 B` vs M4) | — |
-| Stripped compiled AST | `218,554 B` | `184,750 B` | **`203,927 B`** (`+5,807 B` vs M4) | **`26,073 B`** under CI guard (`230,000 B`) |
-| Functions / `match` blocks | `308` / `59` | `334` / `55` | `350` / `66` | `errors = 0` |
-| Headroom under CI guard (`230,000 B`) | `11,446 B` | `45,250 B` | **`26,073 B`** | Guard warns below `15,000 B` |
-| Headroom under Firebase hard limit (`256,000 B`) | `37,446 B` | `71,250 B` | **`52,073 B`** | Hard platform cap |
+| Metric | Baseline (pre-SLIM-2) | After RULES-SLIM-2 | Post-M5 Baseline | After RULES-SLIM-3 (Current) | Limit / Headroom |
+|---|---:|---:|---:|---:|---|
+| Source file size | `153,390 B` | `123,079 B` | `135,581 B` | **`111,869 B`** (`-23,712 B` vs M5) | `2,374` lines |
+| Full compiled AST | `649,811 B` | `587,423 B` | `649,440 B` | **`552,656 B`** (`-96,784 B` vs M5) | — |
+| Stripped compiled AST | `218,554 B` | `184,750 B` | `203,927 B` | **`169,396 B`** (**`-34,531 B`**, `-16.9%`) | **`60,604 B`** under CI guard (`230,000 B`) |
+| Functions / `match` blocks | `308` / `59` | `334` / `55` | `350` / `66` | **`368`** / **`66`** | `errors = 0`, `warnings = 0` |
+| Static max call-chain depth | — | — | `7` | **`7`** (`B3 -> g9 -> n5 -> t9 -> k1 -> g2 -> p`) | Limit `20` (`13` levels headroom) |
+| Worst-case distinct doc reads | `5` | `5` | `5` | **`4`** distinct paths (`5` pre+after) | Limit `10` (single-doc) |
+| Headroom under CI guard (`230,000 B`) | `11,446 B` | `45,250 B` | `26,073 B` | **`60,604 B`** | Guard warns below `15,000 B` |
+| Headroom under Firebase hard limit (`256,000 B`) | `37,446 B` | `71,250 B` | `52,073 B` | **`86,604 B`** | Hard platform cap |
 
 ### Pass-by-Pass Stripped AST History
 | Pass | Summary | Stripped AST | Delta |
@@ -24,10 +26,11 @@ Reference map of helper functions, collection rules, wildcard dispatchers, reque
 | TASK M6 | Added 5 DPDP/privacy collections (`privacyProfile`, `retentionSettings`, `consentRecords`, `dataRequests`, `incidentLog`), validators `F4`–`F7` (reusing `C5` for `consentRecords`), Owner-only `feeReceipts` anonymisation update, Owner-only `childSummaries` delete, and M6 `auditLog` target types | `192,755 B` | `+8,005 B` |
 | TASK M8 | Extended `isValidChildSummary` (`o9`) additively under `schemaVersion = 1`: optional `publishedAtMs`, strict `attendance` (`recentDays <= 31`) & `fees` (`lastReceipts <= 10`, `installments <= 12`, `policyNote <= 120`) key allow-lists, `results <= 5` (with optional `subjects`), keeping runtime expressions well under 1,000 | `193,825 B` | `+1,070 B` |
 | TASK M4 | Added 3 Curriculum/Syllabus collections (`curriculumPlans`, `curriculumTemplates`, `curriculumSettings`), short helpers `F8`–`G3`, optional `assignedClassSubjects` (`<= 200` strings) in `teacherScopes` (`D4`), and M4 `auditLog` target types (`curriculumPlan`, `curriculumTemplate`, `curriculumSettings`) | `198,120 B` | `+4,295 B` |
-| TASK M5 | Added 3 Library collections (`libraryBooks`, `libraryLoans`, `librarySettings`), helpers `G4`–`G9` (atomic `activeLoanByAccession` double-issue lock, Fee Clerk fine-settlement whitelist, Owner DPDP closed-loan anonymisation/non-money delete), and M5 `auditLog` target types (`libraryBook`, `libraryLoan`, `librarySettings`) | **`203,927 B`** | **`+5,807 B`** |
+| TASK M5 | Added 3 Library collections (`libraryBooks`, `libraryLoans`, `librarySettings`), helpers `G4`–`G9` (atomic `activeLoanByAccession` double-issue lock, Fee Clerk fine-settlement whitelist, Owner DPDP closed-loan anonymisation/non-money delete), and M5 `auditLog` target types (`libraryBook`, `libraryLoan`, `librarySettings`) | `203,927 B` | `+5,807 B` |
+| **TASK RULES-SLIM-3** | Exact-size `size() == N + O2..O5` replacements for `keys().hasAll`/`hasOnly` validators, AST-mined cold-path micro-helpers (type/size/equality/membership guards, excluding hot validators `x8`/`y4`/`w0..w3`/`C0`/`C1`), 1-level `X`/`i3`/`f6` compaction in student lifecycle validator (`w4`), single-lookup `H5` on `cashBookEntries` create, short-circuit `B(I)` ordering in `E9`, and frequency-ranked 1-char/2-char identifier reassignment across all 368 functions (zero behaviour changes) | **`169,396 B`** | **`-34,531 B`** |
 
 - `scripts/check-firestore-rules-size.mjs` enforces the `230,000 B` stripped AST ceiling and emits a `WARNING:` whenever headroom drops below `15,000 B`.
-- `firestore.differential.test.js` (`1,324` probes) + `firestore.parent-link-contract.test.js` + `firestore.privacy-dpdp.test.js` + `firestore.curriculum.test.js` + `firestore.library.test.js` + all emulator test files verify full RBAC and zero unintended regressions.
+- `firestore.differential.test.js` (**`1,914` probes**, extended to cover M4 Curriculum, M5 Library, M6 Privacy/DPDP, M8 ChildSummary rich fields, Parent Link redeem/unlink, Fee Policy, Stock, and Student Documents across all roles) + all 18 module emulator suites verify 100% identical access decisions and expression/depth/read budgets.
 
 ---
 
@@ -160,12 +163,12 @@ Reference map of helper functions, collection rules, wildcard dispatchers, reque
 | `consentRecords/{I}` | `get`: `rStuE(O, I)` or (`okId(I) && resource != null && schW(O, 'settings', eS())`); `list`: `sSR(O, eS()) \|\| schW(O, 'settings', eS())` | `create/update`: `okId(I) && inD().studentId == I && (sSW(O, iS()) \|\| schW(O, 'settings', iS())) && isValidStudentDocuments` (`C5`); `delete`: `delOwn(O, I)` |
 | `dataRequests/{I}` | `get`: `okId(I) && (resource == null ? modE(O, 'settings') : schW(O, 'settings', eS()))`; `list`: `modE(O, 'settings') && inSch(O, eS())` | `create/update`: `okId(I) && schW(O, 'settings', iS()) && isValidDataRequest` (`F6`) + `ssC`; `delete`: `delOwn(O, I)` |
 | `incidentLog/{I}` | `get`: `okId(I) && (resource == null ? modE(O, 'settings') : schW(O, 'settings', eS()))`; `list`: `modE(O, 'settings') && inSch(O, eS())` | `create/update`: `okId(I) && schW(O, 'settings', iS()) && isValidIncidentLog` (`F7`) + `ssC`; `delete`: `delOwn(O, I)` |
-| `curriculumPlans/{I}` | `get`: `okId(I) && (resource == null ? (modV(O, 'marks') \|\| modV(O, 'timetable') \|\| modV(O, 'teachers')) : (G3(O, Q()) \|\| F9(O, Q(), E().className, E().subjectName)))`; `list`: `G3(O, Q())` (Teachers cannot `list`!) | `create`: `okId(I) && F8(O, a0()) && G0(I)`; `update`: `okId(I) && f1() && eq('session') && eq('className') && eq('subjectName') && G0(I) && (F8(O, Q()) \|\| (F9(O, Q(), E().className, E().subjectName) && k1(['progressByChapterId'])))`; `delete`: `okId(I) && (F8(O, Q()) \|\| b0(O))` |
-| `curriculumTemplates/{I}` | `get`/`list`: `G3(O, Q())` | `create`: `okId(I) && F8(O, a0()) && G1(I)`; `update`: `okId(I) && f1() && F8(O, Q()) && G1(I)`; `delete`: `okId(I) && (F8(O, Q()) \|\| b0(O))` |
-| `curriculumSettings/{S}` | `get`: `okId(S) && (G3(O, S) \|\| a5(O, S))`; `list`: `modV3(O, 'marks', 'teachers', 'timetable') && a5(O, Q())` | `create`/`update`: `okId(S) && F8(O, S) && G2(S)`; `delete`: `delOwn(O, S)` |
-| `libraryBooks/{I}` | `get`: `okId(I) && (resource == null ? (b2 \| modV3('stock','students','fees') \| isActiveTeacher) : G4(O, Q()))`; `list`: `G4(O, Q())` | `create`: `okId(I) && G5(O, a0()) && G6(A())`; `update`: `okId(I) && f1() && G5(O, Q()) && G6(A())`; `delete`: `okId(I) && ((G5(O, Q()) && !E().hasHistory && size(E().activeLoanByAccession) == 0) \|\| b0(O))` |
-| `libraryLoans/{I}` | `get`: `okId(I) && (resource == null ? (b2 \| modV3('stock','students','fees') \| isActiveTeacher) : G4(O, Q()))`; `list`: `G4(O, Q())` | `create`: `okId(I) && G5(O, a0()) && G7(A()) && G9(O, A(), I)`; `update`: `okId(I) && f1() && b7(A().bookId, E().bookId) && b7(A().accessionNumber, E().accessionNumber) && (((G5(O, Q()) && (W(O) \| b7(A().borrowerId, E().borrowerId))) \|\| (Z(O, 'fees', Q()) && k1(['fineStatus','finePaidPaise','fineReceiptId','meta']))) && G7(A()))`; `delete`: `okId(I) && (b0(O) \|\| (W(O) && E().status != 'ISSUED' && E().fineDuePaise == 0 && E().finePaidPaise == 0 && E().fineReceiptId == ''))` |
-| `librarySettings/{S}` | `get`: `okId(S) && (G4(O, S) \|\| a5(O, S))`; `list`: `a5(O, Q())` | `create`/`update`: `okId(S) && G5(O, S) && G8(A(), S)`; `delete`: `delOwn(O, S)` |
+| `curriculumPlans/{I}` | `get`: `B(I) && (F() ? (r(O, 'marks') \|\| l3(O) \|\| r(O, 'teachers')) : (s0(O, J()) \|\| x9(O, J(), E())))`; `list`: `s0(O, J())` (Teachers cannot `list`!) | `create`: `B(I) && G8(A()) && j0(O, V())`; `update`: `B(I) && G8(A()) && h1() && a5('className', 'subjectName') && (j0(O, J()) \|\| (x9(O, J(), E()) && j9(['progressByChapterId'])))`; `delete`: `s6(O, I)` |
+| `curriculumTemplates/{I}` | `get`/`list`: `j0(O, J())` (`canManageCurriculum`, pre-SLIM-3 `F8` — managers only; see Section 7) | `create`/`update`: `B(I) && a8() && j0(O, V()) && G9(A())`; `delete`: `s6(O, I)` |
+| `curriculumSettings/{S}` | `get`: `o9(O, S)`; `list`: `s0(O, J())` | `create`/`update`: `B(S) && j0(O, S) && H0(A(), S)`; `delete`: `c4(O, S)` |
+| `libraryBooks/{I}` | `get`: `s8(O, I)`; `list`: `k8(O, J())` | `create`/`update`: `B(I) && a8() && k9(O, V()) && H1(A())`; `delete`: `B(I) && ((k9(O, J()) && !E().hasHistory && c6(E().activeLoanByAccession.size())) \|\| u(O))` |
+| `libraryLoans/{I}` | `get`: `s8(O, I)`; `list`: `k8(O, J())` | `create`: `B(I) && H2(A()) && k9(O, V()) && H4(O, A(), I)`; `update`: `B(I) && H2(A()) && e3() && c2('bookId') && c2('accessionNumber') && ((k9(O, J()) && (Q(O) \|\| c2('borrowerId'))) \|\| (Z(O, 'fees', J()) && j9(['fineStatus', 'finePaidPaise', 'fineReceiptId', 'meta'])))`; `delete`: `B(I) && (u(O) \|\| (Q(O) && E().status != 'ISSUED' && c6(E().fineDuePaise) && c6(E().finePaidPaise) && o(E().fineReceiptId)))` |
+| `librarySettings/{S}` | `get`: `o9(O, S)`; `list`: `e6(O)` | `create`/`update`: `B(S) && k9(O, S) && H3(A(), S)`; `delete`: `c4(O, S)` |
 
 ### 3.4 Unified Org Wildcard Dispatcher (`/organisations/{O}/{C}/{I}`)
 A single `match /{C}/{I}` block handles 4 collection families, each gated by a fast `C in [...]` short-circuit check so explicit-match collections skip wildcard evaluation in ~4 expressions:
@@ -187,7 +190,7 @@ Firestore enforces a hard limit of **10 document access calls per single-documen
 | `.../coScholastic`, `.../termInfo` (`write`), `cashBookEntries` (w/ admin approval), `studentAttendance` (as teacher) | `members/{me()}`, `teacherScopes/{me()}` or `cashBookSettings`, plus `students/{studentId}` or `schools/{S}` or `members/{approver}` | **3** (`<= 10`) |
 | `organisations` (`create`), `members` (`create` invite redeem), `feeReceipts` (>20% concession), `teacherLeaves` (`PENDING`), `salaryMonthlyRecords`, `childSummaries` (staff), `parentLinkCodes` (redeem) | `members/{me()}` (or none for parent redeem) + 1–2 cross-doc checks (`inviteCodes`/`childSummaries`/`orgCodes`/`salaryMonthLocks`) | **1–3** (`<= 10`) |
 
-All request paths remain strictly `<= 5` distinct document lookups (`<= 50%` of the single-request limit).
+All request paths remain strictly `<= 4` distinct document paths (`<= 5` pre+after lookups, `<= 50%` of the single-request limit of `10`), and static function call-chain depth is **`7`** (`<= 20` platform limit). Both invariants are enforced programmatically in `firestore.size-and-equivalence.test.js` (Test 8).
 
 ---
 
@@ -201,7 +204,7 @@ All request paths remain strictly `<= 5` distinct document lookups (`<= 50%` of 
 
 ---
 
-## 6. Shortened Identifier Symbol Legend (Pass C)
+## 6. Shortened Identifier Symbol Legend (RULES-SLIM-3)
 
 In `firestore.rules`:
 - **Per-function parameters and `let` bindings** are shortened sequentially to single letters `a..z` (skipping reserved words).
@@ -212,8 +215,30 @@ In `firestore.rules`:
   - `{I}` = leaf document ID (`uid`, `code`, `configId`, `memberUid`, `reqUid`, `inviteCode`, `roleId`, `entryId`, `deletedUid`, `teacherId`, `leaveId`, `calId`, `attId`, `logId`, `structureId`, `receiptId`, `certId`, `dutyId`, `profileId`, `recordId`, `transitionId`, `wishId`, `remarkId`, `meetingId`, `pickupId`, `passId`, `visitorId`, `sigId`, `counterId`, `childKey`, `studentId`, `transferId`, `docTypeId`, `markId`, `coId`, `termInfoId`, `docId`)
   - `{D=**}` = `document=**`
   - `{P=**}` = `path=**`
-- **All 334 internal function names** map 1-to-1 as follows (field names, string literals, and `database` are untouched):
+- **All 368 internal function names** are deterministically frequency-ranked across 32 single-character names (`A, B, E, F, G, H, J, K, L, M, N, Q, R, T, U, V, W, X, Y, Z, o, p, q, r, s, t, u, v, w, x, y, z`) followed by 2-character names (`a0..H5`), assigning 1-byte names to the 32 highest-call-count helpers (field names, string literals, and `database` are untouched).
 
+### Key Core & Module Symbols (RULES-SLIM-3)
+| Short | Role / Logical Name | Short | Role / Logical Name | Short | Role / Logical Name |
+|---|---|---|---|---|---|
+| `A` | `inD()` (`request.resource.data`) | `B` | `okId(a)` (`isAuth && idOk`) | `E` | `exD()` (`resource.data`) |
+| `F` | `resource == null` | `G` | `a == me()` | `H` | `strR(a, lo, hi)` |
+| `J` | `eS()` (`exD().schoolId`) | `K` | `mDa(org)` (`get(member).data`) | `L` | `mOw(m)` (`m.role == 'OWNER'`) |
+| `M` | `strM(a, max)` | `N` | `int0(a)` (`a is int && a >= 0`) | `Q` | `isOwn(org)` |
+| `R` | `!(b in a)` (`ni`) | `T` | `intR(a, lo, hi)` | `U` | `a.size() == b` (`sz`) |
+| `V` | `iS()` (`inD().schoolId`) | `W` | `mEx(o) && mAS(m, s)` | `X` | `oS(a, k, max)` |
+| `Y` | `idOk(a.schoolId)` | `Z` | `schW(o, mod, s)` | `o` | `a == ''` |
+| `p` | `me()` (`request.auth.uid`) | `q` | `mEdit(m, mod)` | `r` | `modV(o, mod)` |
+| `s` | `a is bool` | `t` | `listM(a, max)` | `u` | `td(org)` (sole-owner teardown) |
+| `v` | `strM2(a, k1, m1, k2, m2)` | `w` | `sM2(a, k1, k2, m)` | `x` | `kOpt(a, req, opt)` |
+| `y` | `strR2(a, k1, l1, h1, k2, l2, h2)` | `z` | `idOk(a)` | `a6` | `modE(o, mod)` |
+| `a9` | `isAuth()` | `c4` | `delOwn(o, id)` | `d5` | `inSch(o, s)` |
+| `h2` | `mEx(org)` | `q4` | `mAS(m, s)` (active + school scope) | `H5` | `canCreateCashBookOrTransportExpense` |
+| `E9` | `canUpdDyn` (wildcard CRUD) | `E8` | `canCreateAppendLog` | `y4` | `allowStudentUpdate` |
+| `x8` | `isValidChildSummary` (M8) | `C0` | `isValidFeeReceiptCreate` | `w0..w4` | `vStuG1..vStuLife` |
+| `j0` | `canManageCurriculum` (ex-`F8`) | `s0` | `canReadCurriculumAsStaff` (ex-`G3`) | `x9` | `isTeacherAssignedToCurriculum` (ex-`F9`) |
+| `k8` | `canReadLibraryAsStaff` (ex-`G4`) | `k9` | `canManageLibraryAsStaff` (ex-`G5`) | `G8..H4` | M4 Curriculum & M5 Library validators |
+
+### Historical Pre-SLIM-3 Legend (Pass C / M4 / M5 Reference)
 | Short | Original | Short | Original | Short | Original |
 |---|---|---|---|---|---|
 | `A` | `inD` | `B` | `me` | `E` | `exD` |
@@ -347,3 +372,5 @@ In `firestore.rules`:
    - `stockTransfers` read currently checks `modV(orgId, 'stock')` (org-wide stock viewers can read transfers across schools without an `inSch(fromSchoolId) || inSch(toSchoolId)` filter). Previous map doc described school-scoping on read; Section 3.3 now matches actual rule behaviour. Flagged for review if school-scoped read restriction is desired in a future security task.
    - `studentInfo` and `studentDocuments` delete is Owner-or-teardown (`delOwn(orgId, studentId)`), rather than `schW2('students', 'studentRegister')`. Section 3.3 now reflects actual rule behaviour.
    - `documentTypes` is an explicit `match /documentTypes/{I}` block (not inside `isStdCrudCol`). Section 3.3/3.4 now reflect actual rule placement.
+   - `curriculumTemplates` read (`get`/`list`) is gated by `canManageCurriculum` (pre-SLIM-3 `F8`, now `j0`), i.e., curriculum managers only — NOT `canReadCurriculumAsStaff` (pre-SLIM-3 `G3`, now `s0`). Previous map doc mistakenly listed `G3`; Section 3.3 now matches actual rule behaviour (preserved identically in RULES-SLIM-3).
+   - `cashBookEntries` create permission is factored into `H5(O, A())` (combining `cashBook` and `transport` permission checks under one `K(O)` + `q4(c, b.schoolId)` lookup), and `cashBookAuditLogs` create uses `Z(O, mod, V())`, eliminating redundant member lookups so Transport-to-CashBook writes remain well under Firestore's 1,000-expression runtime ceiling.

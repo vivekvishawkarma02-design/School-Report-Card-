@@ -1576,3 +1576,352 @@ test("7. Class Diary, Birthdays, Student Remarks, PTM, Gate & Remote Config equi
   );
 });
 
+test("8. RULES-SLIM-3: Worst-case expression budgets (students, feeReceipts, childSummaries) + static depth & read budgets", async () => {
+  const ts = pastTs(8000);
+  const nowMs = Date.now() - 4000;
+  await seedScopedMembers("students", { fees: "edit" });
+  const actors = actorDbs();
+
+  // 8a. Worst-case students 41-field create & >20-field full update (incl. all transport & optional fields)
+  const fullStudentUpdate = {
+    classId: "cls_6",
+    session: "2026-2027",
+    admNo: "ADM-FULL-01",
+    name: "Full Budget Student",
+    fatherName: "Father Full",
+    motherName: "Mother Full",
+    dob: "2015-03-15",
+    mobile: "9111111111",
+    secondMobile: "9222222222",
+    address: "42 Campus Road, Sector 4, Jaipur",
+    photoBase64: "dGVzdA==",
+    className: "6",
+    section: "B",
+    rollNo: 12,
+    admissionDate: "2026-04-01",
+    previousSchool: "Previous Academy",
+    siblingGroupId: "sib_grp_01",
+    sample: false,
+    usesTransport: true,
+    transportRouteId: "route_1",
+    transportRouteName: "North Route",
+    transportStopId: "stop_1",
+    transportStopName: "Main Gate",
+    transportTripType: "BOTH_WAYS",
+    transportMonthlyAmount: 1200,
+    transportStartMonth: "2026-04",
+    transportEndMonth: "2027-03",
+    transportFeeOverridden: true,
+    transportOverrideRemark: "Approved sibling transport rate",
+    transportPriorMonthlyAmount: 1500,
+    transportFeeEffectiveFromMonth: "2026-05",
+    updatedAt: ts,
+  };
+  assert.ok(Object.keys(fullStudentUpdate).length > 20, "fullStudentUpdate must exceed 20 keys");
+
+  const fullStudentCreatePath = `organisations/${ORG_ID}/schools/${SCHOOL_1}/students/stu_budget_full`;
+  await expectBool(
+    actors.OWNER.db.doc(fullStudentCreatePath).set({
+      schoolId: SCHOOL_1,
+      createdAt: ts,
+      ...fullStudentUpdate,
+      status: "ACTIVE",
+      leftDate: "",
+      leftReason: "",
+      leftTcNumber: "",
+      leftTcIssuedAtMs: 0,
+      leftBy: "",
+      leavingInProgress: false,
+      transportHistorySnapshot: "",
+      leavingHistoryJson: "",
+    }),
+    true,
+    "RULES-SLIM-3 students 41-field create allowed under expression budget [OWNER]"
+  );
+
+  const seedStuPath = `organisations/${ORG_ID}/schools/${SCHOOL_1}/students/stu_seed`;
+  await expectBool(
+    actors.OWNER.db.doc(seedStuPath).update(fullStudentUpdate),
+    true,
+    "RULES-SLIM-3 students >20-field full update allowed [OWNER]"
+  );
+  await expectBool(
+    actors.ADMIN.db.doc(seedStuPath).update({ ...fullStudentUpdate, name: "Full Budget Student Admin" }),
+    true,
+    "RULES-SLIM-3 students >20-field full update allowed [ADMIN]"
+  );
+  await expectBool(
+    actors.EDIT.db.doc(seedStuPath).update({ ...fullStudentUpdate, name: "Full Budget Student Edit" }),
+    true,
+    "RULES-SLIM-3 students >20-field full update allowed [EDIT]"
+  );
+  await expectBool(
+    actors.OWNER.db.doc(seedStuPath).update({
+      ...fullStudentUpdate,
+      status: "ARCHIVED",
+      leftDate: "2026-06-01",
+      leftReason: "Transferred",
+    }),
+    true,
+    "RULES-SLIM-3 students >20-field full update + ARCHIVED allowed [OWNER]"
+  );
+
+  // 8b. Worst-case feeReceipts create with full policySnapshot + >20% Owner-approved concession
+  const makeFullReceipt = (uid, name, apprUid, apprName, seq) => ({
+    schoolId: SCHOOL_1,
+    session: "2026-2027",
+    receiptNumber: `RCP-2627-A1-${String(seq).padStart(4, "0")}`,
+    deviceNodeCode: "A1",
+    sequenceNo: seq,
+    receiptDateIso: "2026-04-10",
+    studentId: "stu_seed",
+    studentName: "Seed Student",
+    studentAdmNo: "ADM001",
+    fatherName: "Parent Name",
+    className: "5",
+    section: "A",
+    rollNo: 1,
+    lineItems: [
+      {
+        lineId: "APR_TUITION",
+        lineType: "GRID_CELL",
+        monthCode: "APR",
+        headKey: "TUITION",
+        title: "Tuition",
+        quantity: 1,
+        unitPrice: 1000,
+        lineGrossAmount: 1000,
+        concessionAllocated: 300,
+        netPayableOnLine: 700,
+        paidAllocated: 700,
+        balanceDueAfterLine: 0,
+      },
+    ],
+    totalBeforeConcession: 1000,
+    concessionMode: "RUPEES",
+    concessionScope: "WHOLE_RECEIPT",
+    concessionTargetLineId: "",
+    concessionInputValue: 300,
+    concessionAmount: 300,
+    concessionRemark: "30% Owner-approved scholarship",
+    concessionGivenByUid: uid,
+    concessionGivenByName: name,
+    concessionApprovedByAdminUid: apprUid,
+    concessionApprovedByAdminName: apprName,
+    netPayableAmount: 700,
+    amountPaid: 700,
+    balanceDueOnReceipt: 0,
+    paymentMode: "UPI",
+    paymentNote: "UTR-998877",
+    status: "ISSUED",
+    receivedByUid: uid,
+    receivedByName: name,
+    issuedAtMs: nowMs,
+    cancelledAtMs: 0,
+    cancelledByUid: "",
+    cancelledByName: "",
+    cancelReason: "",
+    policySnapshot: {
+      policyVersion: 1,
+      policyEffectiveFromIso: "2026-04-01",
+      basePaise: 100000,
+      siblingDiscountPaise: 5000,
+      concessionPaise: 30000,
+      concessionTypeId: "scholarship_merit",
+      concessionTypeName: "Merit Scholarship",
+      lateFineComputedPaise: 5000,
+      lateFineChargedPaise: 0,
+      lateFineWaivedPaise: 5000,
+      lateFineWaiveReason: "First-time waiver",
+      lateFineWaivedByUid: OWNER_UID,
+      lateFineWaivedByName: "Owner",
+      oneTimeHeadIds: ["adm_fee", "id_card"],
+      oneTimeTotalPaise: 25000,
+      refundableCautionPaise: 10000,
+      installmentPlanId: "quarterly_4",
+    },
+    createdAt: ts,
+    updatedAt: ts,
+  });
+
+  await expectBool(
+    actors.OWNER.db.doc(`organisations/${ORG_ID}/feeReceipts/rcpt_budget_owner`).set(
+      makeFullReceipt(OWNER_UID, "Owner", OWNER_UID, "Owner", 101)
+    ),
+    true,
+    "RULES-SLIM-3 feeReceipts create with full policySnapshot + >20% concession [OWNER]"
+  );
+  await expectBool(
+    actors.EDIT.db.doc(`organisations/${ORG_ID}/feeReceipts/rcpt_budget_edit_ok`).set(
+      makeFullReceipt(EDIT_UID, "Clerk", OWNER_UID, "Owner", 102)
+    ),
+    true,
+    "RULES-SLIM-3 feeReceipts create with full policySnapshot + >20% Owner-approved concession [EDIT]"
+  );
+  await expectBool(
+    actors.EDIT.db.doc(`organisations/${ORG_ID}/feeReceipts/rcpt_budget_edit_deny`).set(
+      makeFullReceipt(EDIT_UID, "Clerk", "", "", 103)
+    ),
+    false,
+    "RULES-SLIM-3 feeReceipts create with unapproved >20% concession denied [EDIT]"
+  );
+
+  // 8c. Worst-case childSummaries create with ALL M8 optional fields at max caps
+  await expectBool(
+    actors.OWNER.db.doc(`organisations/${ORG_ID}/childSummaries/child_budget_max`).set({
+      schemaVersion: 1,
+      orgId: ORG_ID,
+      childKey: "child_budget_max",
+      schoolId: SCHOOL_1,
+      schoolDisplayName: "Equivalence School",
+      childName: "Aarav Sharma",
+      className: "5",
+      section: "A",
+      rollNo: 1,
+      photoUrl: "https://example.com/photos/aarav.jpg",
+      lastLinkCode: "ABCD1234",
+      status: "ACTIVE",
+      readOnlyUntilMs: 0,
+      guardianUids: ["parent_1", "parent_2", "parent_3", "parent_4"],
+      updatedAtMs: nowMs,
+      publishedAtMs: nowMs,
+      summaryHash: "0123456789abcdef0123456789abcdef",
+      truncated: false,
+      attendance: {
+        monthIso: "2026-04",
+        present: 22,
+        absent: 2,
+        leave: 1,
+        recentDays: Array.from({ length: 31 }, (_, i) => ({ d: i + 1, s: "P" })),
+      },
+      fees: {
+        totalDue: 2400,
+        nextDueDate: "2026-05-10",
+        lastReceipts: Array.from({ length: 10 }, (_, i) => ({
+          receiptNo: `RCP-${i + 1}`,
+          date: "2026-04-01",
+          amount: 500,
+          mode: "CASH",
+        })),
+        pendingMonths: Array.from({ length: 18 }, (_, i) => `2026-${String((i % 12) + 1).padStart(2, "0")}`),
+        lateFinePaise: 5000,
+        nextInstallmentDueDate: "2026-05-10",
+        nextInstallmentAmountPaise: 240000,
+        installments: Array.from({ length: 12 }, (_, i) => ({ idx: i + 1, duePaise: 20000 })),
+        policyNote: "Pay by 10th to avoid late fine",
+      },
+      results: Array.from({ length: 5 }, (_, i) => ({ exam: `Exam ${i + 1}`, pct: 90 })),
+      notices: Array.from({ length: 10 }, (_, i) => ({ title: `Notice ${i + 1}` })),
+      diary: Array.from({ length: 10 }, (_, i) => ({ subject: `Subject ${i + 1}`, hw: "Read ch 1" })),
+      nextEvent: { title: "PTM", date: "2026-05-05", note: "9:00 AM" },
+      transport: { route: "North Route", stop: "Main Gate", timing: "07:30 AM" },
+    }),
+    true,
+    "RULES-SLIM-3 childSummaries create with ALL M8 optional fields at max caps allowed [OWNER]"
+  );
+
+  // 8d. Programmatic static assertions: call-chain depth <= 20 and worst-case distinct Firestore reads <= 10
+  const rulesSrc = fs.readFileSync(RULES_PATH, "utf8");
+  const fns = new Map();
+  const fnRe = /^[ \t]*function\s+(\w+)\s*\([^)]*\)\s*\{/gm;
+  let fm;
+  while ((fm = fnRe.exec(rulesSrc)) !== null) {
+    let braceDepth = 0;
+    let idx = rulesSrc.indexOf("{", fm.index);
+    const bodyStart = idx + 1;
+    for (; idx < rulesSrc.length; idx++) {
+      if (rulesSrc[idx] === "{") braceDepth++;
+      else if (rulesSrc[idx] === "}") {
+        braceDepth--;
+        if (braceDepth === 0) break;
+      }
+    }
+    fns.set(fm[1], rulesSrc.slice(bodyStart, idx));
+  }
+
+  const fnCalls = new Map();
+  for (const [name, body] of fns) {
+    const called = new Set();
+    const callRe = /(?<![.\w])([a-zA-Z_]\w*)\s*\(/g;
+    let cm;
+    while ((cm = callRe.exec(body)) !== null) {
+      if (fns.has(cm[1]) && cm[1] !== name) called.add(cm[1]);
+    }
+    fnCalls.set(name, [...called]);
+  }
+
+  const depthMemo = new Map();
+  function calcDepth(name, visiting = new Set()) {
+    if (depthMemo.has(name)) return depthMemo.get(name);
+    assert.ok(!visiting.has(name), `Cycle detected in rules call graph at ${name}`);
+    visiting.add(name);
+    let maxChild = 0;
+    for (const callee of fnCalls.get(name) || []) {
+      maxChild = Math.max(maxChild, calcDepth(callee, visiting));
+    }
+    visiting.delete(name);
+    const total = 1 + maxChild;
+    depthMemo.set(name, total);
+    return total;
+  }
+
+  let maxStaticDepth = 0;
+  for (const name of fns.keys()) {
+    maxStaticDepth = Math.max(maxStaticDepth, calcDepth(name));
+  }
+  assert.ok(
+    maxStaticDepth <= 20,
+    `Static function call-chain depth ${maxStaticDepth} exceeds Firebase limit of 20`
+  );
+
+  // Collect Firestore read operations (exclude map.get(...) by requiring non-dot prefix)
+  const fsReadRe = /(?<![.\w])(get|exists|getAfter|existsAfter)\s*\(([^()]+(?:\([^()]*\)[^()]*)*)\)/g;
+  const directReads = new Map();
+  for (const [name, body] of fns) {
+    const paths = new Set();
+    let rm;
+    while ((rm = fsReadRe.exec(body)) !== null) {
+      paths.add(rm[2].trim());
+    }
+    directReads.set(name, paths);
+  }
+  const readsMemo = new Map();
+  function collectReads(name, seen = new Set()) {
+    if (readsMemo.has(name)) return readsMemo.get(name);
+    if (seen.has(name)) return new Set();
+    seen.add(name);
+    const out = new Set(directReads.get(name) || []);
+    for (const callee of fnCalls.get(name) || []) {
+      for (const p of collectReads(callee, seen)) out.add(p);
+    }
+    seen.delete(name);
+    readsMemo.set(name, out);
+    return out;
+  }
+
+  const allowRe = /allow\s+[^:]+:\s*if\s+([\s\S]*?);/g;
+  let am;
+  let worstDistinctReads = 0;
+  while ((am = allowRe.exec(rulesSrc)) !== null) {
+    const expr = am[1];
+    const distinctPaths = new Set();
+    let cm;
+    const callRe = /(?<![.\w])([a-zA-Z_]\w*)\s*\(/g;
+    while ((cm = callRe.exec(expr)) !== null) {
+      if (fns.has(cm[1])) {
+        for (const p of collectReads(cm[1])) distinctPaths.add(p);
+      }
+    }
+    let rm;
+    while ((rm = fsReadRe.exec(expr)) !== null) {
+      distinctPaths.add(rm[2].trim());
+    }
+    worstDistinctReads = Math.max(worstDistinctReads, distinctPaths.size);
+  }
+  assert.ok(
+    worstDistinctReads <= 10,
+    `Worst-case distinct Firestore reads per allow rule (${worstDistinctReads}) exceeds single-doc budget of 10`
+  );
+});
+
+
