@@ -60,6 +60,9 @@ const UID_FEE_CLERK = "uid_d_fee_clerk";
 const UID_PENDING = "uid_d_pending";
 const UID_CROSS_ORG = "uid_d_cross_org";
 const UID_NON_GUARDIAN = "uid_d_non_guard";
+const UID_DRIVER_1 = "uid_d_driver_1";
+const UID_DRIVER_2 = "uid_d_driver_2";
+const UID_DRIVER_UNLINKED = "uid_d_driver_unlinked";
 const OTHER_ORG_ID = "org_diff_other";
 
 const ALL_MODULES = [
@@ -149,6 +152,9 @@ function makeContexts() {
     PENDING: testEnv.authenticatedContext(UID_PENDING, { email: "pend@diff.test", email_verified: true }).firestore(),
     CROSS_ORG: testEnv.authenticatedContext(UID_CROSS_ORG, { email: "xorg@diff.test", email_verified: true }).firestore(),
     NON_GUARDIAN: testEnv.authenticatedContext(UID_NON_GUARDIAN, { email: "ng@diff.test", email_verified: true }).firestore(),
+    DRIVER_1: testEnv.authenticatedContext(UID_DRIVER_1, { email: "drv1@diff.test", email_verified: true }).firestore(),
+    DRIVER_2: testEnv.authenticatedContext(UID_DRIVER_2, { email: "drv2@diff.test", email_verified: true }).firestore(),
+    DRIVER_UNLINKED: testEnv.authenticatedContext(UID_DRIVER_UNLINKED, { email: "drvu@diff.test", email_verified: true }).firestore(),
     APP_OWNER: testEnv.authenticatedContext(UID_APP_OWNER, { email: "vivekvishawkarma02@gmail.com", email_verified: true }).firestore(),
     ANON: testEnv.unauthenticatedContext().firestore(),
   };
@@ -923,6 +929,49 @@ async function seedWorld() {
     await orgRef.collection("stockSuppliers").doc("ssup_del").set({
       schoolId: SCHOOL_1, name: "Del Supplier", phone: "9000011111", notes: "", active: true,
       updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+
+    // TASK M10: Driver link codes + bus summaries
+    const busBase = {
+      schemaVersion: 1, orgId: ORG_ID, schoolId: SCHOOL_1, schoolDisplayName: "Main Campus",
+      busName: "North Bus 1", busNumber: "UP32 AB 1234",
+      updatedAtMs: Date.now() - 5000, publishedAtMs: Date.now() - 5000,
+      summaryHash: "0123456789abcdef0123456789abcdef", truncated: false,
+      routes: [
+        {
+          routeName: "North", shift: "MORNING",
+          stops: [{ order: 1, stopName: "Gate", plannedTime: "07:30", students: [{ childKey: "stu_1", childName: "Aarav", className: "5", section: "A", rollNo: 1, guardianCount: 1 }] }],
+        },
+      ],
+    };
+    await orgRef.collection("busSummaries").doc("bus_ext").set({
+      ...busBase, busKey: "bus_ext", driverUids: [UID_DRIVER_1], status: "ACTIVE",
+    });
+    await orgRef.collection("busSummaries").doc("bus_inactive").set({
+      ...busBase, busKey: "bus_inactive", driverUids: [UID_DRIVER_1], status: "INACTIVE",
+    });
+    await orgRef.collection("busSummaries").doc("bus_full_cap").set({
+      ...busBase, busKey: "bus_full_cap", driverUids: [UID_DRIVER_1, UID_DRIVER_2], status: "ACTIVE",
+    });
+    await orgRef.collection("driverLinkCodes").doc("DRVC2345").set({
+      code: "DRVC2345", orgId: ORG_ID, schoolId: SCHOOL_1, busKey: "bus_ext",
+      expiresAtMs: Date.now() + 86400000, usesLeft: 1, maxUses: 1, revoked: false, createdBy: UID_OWNER, createdAtMs: 1000,
+    });
+    await orgRef.collection("driverLinkCodes").doc("DRVCFULL").set({
+      code: "DRVCFULL", orgId: ORG_ID, schoolId: SCHOOL_1, busKey: "bus_full_cap",
+      expiresAtMs: Date.now() + 86400000, usesLeft: 1, maxUses: 1, revoked: false, createdBy: UID_OWNER, createdAtMs: 1000,
+    });
+    await orgRef.collection("driverLinkCodes").doc("DRVCEXP1").set({
+      code: "DRVCEXP1", orgId: ORG_ID, schoolId: SCHOOL_1, busKey: "bus_ext",
+      expiresAtMs: Date.now() - 1000, usesLeft: 1, maxUses: 1, revoked: false, createdBy: UID_OWNER, createdAtMs: 1000,
+    });
+    await orgRef.collection("driverLinkCodes").doc("DRVCREV1").set({
+      code: "DRVCREV1", orgId: ORG_ID, schoolId: SCHOOL_1, busKey: "bus_ext",
+      expiresAtMs: Date.now() + 86400000, usesLeft: 1, maxUses: 1, revoked: true, createdBy: UID_OWNER, createdAtMs: 1000,
+    });
+    await orgRef.collection("driverLinkCodes").doc("DRVCINAC").set({
+      code: "DRVCINAC", orgId: ORG_ID, schoolId: SCHOOL_1, busKey: "bus_inactive",
+      expiresAtMs: Date.now() + 86400000, usesLeft: 1, maxUses: 1, revoked: false, createdBy: UID_OWNER, createdAtMs: 1000,
     });
 
     await db.doc("appConfig/adsConfig").set({ globalEnabled: true });
@@ -2070,6 +2119,120 @@ test("Differential matrix across all collections and roles", async () => {
   }));
   await probe("ext.studentDocuments.delete.ADMIN", () => c.ADMIN.doc(`${orgP}/studentDocuments/stu_1`).delete());
   await probe("ext.studentDocuments.delete.OWNER", () => c.OWNER.doc(`${orgP}/studentDocuments/stu_1`).delete());
+
+  // F. M10 Driver link & bus summaries
+  const m10NowExt = Date.now() - 1000;
+  const makeBusMaxCaps = (busKey, ov = {}) => ({
+    schemaVersion: 1, orgId: ORG_ID, schoolId: SCHOOL_1, schoolDisplayName: "Main Campus",
+    busKey, busName: "Coach 1", busNumber: "UP32 AB 1234",
+    driverUids: [], status: "ACTIVE", updatedAtMs: m10NowExt, publishedAtMs: m10NowExt,
+    summaryHash: "0123456789abcdef0123456789abcdef", truncated: false,
+    vehicleChecks: { insuranceExpiry: "2027-03-31", fitnessExpiry: "2027-06-30", pucExpiry: "2027-01-15", permitExpiry: "2028-03-31" },
+    routes: [
+      {
+        routeName: "Morning Route", shift: "MORNING",
+        stops: Array.from({ length: 40 }, (_, i) => ({
+          order: i + 1, stopName: `Stop ${i + 1}`, plannedTime: "07:30",
+          students: i === 0 ? Array.from({ length: 60 }, (_, j) => ({
+            childKey: `stu_${j + 1}`, childName: `Student ${j + 1}`, className: "5", section: "A", rollNo: j + 1, guardianCount: 1,
+          })) : [],
+        })),
+      },
+      { routeName: "Evening Route", shift: "EVENING", stops: [] },
+    ],
+    ...ov,
+  });
+  const M10_ROLES = [...EXT_ROLES, "DRIVER_1", "DRIVER_2", "DRIVER_UNLINKED"];
+  for (const r of M10_ROLES) {
+    await probe(`ext.busSummaries.get_active.${r}`, () => c[r].doc(`${orgP}/busSummaries/bus_ext`).get());
+    await probe(`ext.busSummaries.get_inactive.${r}`, () => c[r].doc(`${orgP}/busSummaries/bus_inactive`).get());
+    await probe(`ext.driverLinkCodes.get.${r}`, () => c[r].doc(`${orgP}/driverLinkCodes/DRVC2345`).get());
+    await probe(`ext.driverLinkCodes.list.${r}`, () => c[r].collection(`${orgP}/driverLinkCodes`).where("schoolId", "==", SCHOOL_1).get());
+  }
+  await probe("ext.busSummaries.list_school.S1_EDIT", () => c.S1_EDIT.collection(`${orgP}/busSummaries`).where("schoolId", "==", SCHOOL_1).get());
+  await probe("ext.busSummaries.list_school.DRIVER_1", () => c.DRIVER_1.collection(`${orgP}/busSummaries`).where("schoolId", "==", SCHOOL_1).get());
+  await probe("ext.busSummaries.collectionGroup.DRIVER_1", () => c.DRIVER_1.collectionGroup("busSummaries").where("driverUids", "array-contains", UID_DRIVER_1).where("status", "==", "ACTIVE").get());
+  await probe("ext.busSummaries.collectionGroup.DRIVER_UNLINKED", () => c.DRIVER_UNLINKED.collectionGroup("busSummaries").where("driverUids", "array-contains", UID_DRIVER_UNLINKED).where("status", "==", "ACTIVE").get());
+  await probe("ext.busSummaries.create_caps_ok.OWNER", () => c.OWNER.doc(`${orgP}/busSummaries/bus_caps_ok`).set(makeBusMaxCaps("bus_caps_ok")));
+  await probe("ext.busSummaries.create_caps_ok.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/busSummaries/bus_s1e`).set(makeBusMaxCaps("bus_s1e")));
+  await probe("ext.busSummaries.create_forbid.FEE_CLERK", () => c.FEE_CLERK.doc(`${orgP}/busSummaries/bus_fc`).set(makeBusMaxCaps("bus_fc")));
+  await probe("ext.busSummaries.create_forbid.TCHR_S", () => c.TCHR_S.doc(`${orgP}/busSummaries/bus_ts`).set(makeBusMaxCaps("bus_ts")));
+  await probe("ext.busSummaries.create_forbid.S1_VIEW", () => c.S1_VIEW.doc(`${orgP}/busSummaries/bus_sv`).set(makeBusMaxCaps("bus_sv")));
+  await probe("ext.busSummaries.create_forbid.S2_EDIT", () => c.S2_EDIT.doc(`${orgP}/busSummaries/bus_s2`).set(makeBusMaxCaps("bus_s2")));
+  await probe("ext.busSummaries.create_over_routes.OWNER", () => c.OWNER.doc(`${orgP}/busSummaries/bus_ovr`).set(makeBusMaxCaps("bus_ovr", {
+    routes: [
+      { routeName: "R1", shift: "MORNING", stops: [] },
+      { routeName: "R2", shift: "EVENING", stops: [] },
+      { routeName: "R3", shift: "BOTH", stops: [] },
+    ],
+  })));
+  await probe("ext.busSummaries.create_forbid_pii.OWNER", () => c.OWNER.doc(`${orgP}/busSummaries/bus_pii`).set(makeBusMaxCaps("bus_pii", {
+    driverPhone: "9876543210",
+  })));
+  await probe("ext.busSummaries.create_non_empty_drivers.OWNER", () => c.OWNER.doc(`${orgP}/busSummaries/bus_ned`).set(makeBusMaxCaps("bus_ned", {
+    driverUids: [UID_DRIVER_1],
+  })));
+  await probe("ext.busSummaries.update_refresh.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/busSummaries/bus_ext`).set(makeBusMaxCaps("bus_ext", {
+    driverUids: [UID_DRIVER_1], busName: "Updated Coach", updatedAtMs: m10NowExt + 1000, publishedAtMs: m10NowExt + 1000,
+  })));
+  await probe("ext.busSummaries.update_arbitrary.DRIVER_1", () => c.DRIVER_1.doc(`${orgP}/busSummaries/bus_ext`).update({
+    busName: "Hijacked",
+  }));
+  await probe("ext.busSummaries.delete.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/busSummaries/bus_caps_ok`).delete());
+  await probe("ext.busSummaries.delete.OWNER", () => c.OWNER.doc(`${orgP}/busSummaries/bus_caps_ok`).delete());
+
+  // Driver cannot read any school operational / parent collection
+  await probe("ext.driverIsolation.students.DRIVER_1", () => c.DRIVER_1.doc(`${s1P}/students/stu_1`).get());
+  await probe("ext.driverIsolation.teachers.DRIVER_1", () => c.DRIVER_1.doc(`${orgP}/teachers/tchr_1`).get());
+  await probe("ext.driverIsolation.feeReceipts.DRIVER_1", () => c.DRIVER_1.doc(`${orgP}/feeReceipts/rcpt_1`).get());
+  await probe("ext.driverIsolation.childSummaries.DRIVER_1", () => c.DRIVER_1.doc(`${orgP}/childSummaries/ch_active`).get());
+  await probe("ext.driverIsolation.otherBus.DRIVER_2", () => c.DRIVER_2.doc(`${orgP}/busSummaries/bus_ext`).get());
+
+  // Driver link codes create, redeem batch (valid, expired, revoked, inactive, over-cap), self-unlink, revoke
+  await probe("ext.driverLinkCodes.create.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/driverLinkCodes/DRVN2345`).set({
+    code: "DRVN2345", orgId: ORG_ID, schoolId: SCHOOL_1, busKey: "bus_ext",
+    expiresAtMs: Date.now() + 86400000, usesLeft: 1, maxUses: 1, revoked: false, createdBy: UID_S1_EDIT, createdAtMs: m10NowExt,
+  }));
+  await probe("ext.driverLinkCodes.create_bad_maxUses.OWNER", () => c.OWNER.doc(`${orgP}/driverLinkCodes/DRVN9999`).set({
+    code: "DRVN9999", orgId: ORG_ID, schoolId: SCHOOL_1, busKey: "bus_ext",
+    expiresAtMs: Date.now() + 86400000, usesLeft: 2, maxUses: 2, revoked: false, createdBy: UID_OWNER, createdAtMs: m10NowExt,
+  }));
+  await probe("ext.driverLinkCodes.create.FEE_CLERK", () => c.FEE_CLERK.doc(`${orgP}/driverLinkCodes/DRVNFC01`).set({
+    code: "DRVNFC01", orgId: ORG_ID, schoolId: SCHOOL_1, busKey: "bus_ext",
+    expiresAtMs: Date.now() + 86400000, usesLeft: 1, maxUses: 1, revoked: false, createdBy: UID_FEE_CLERK, createdAtMs: m10NowExt,
+  }));
+  for (const [label, codeId, busId, existingDrivers] of [
+    ["expired", "DRVCEXP1", "bus_ext", [UID_DRIVER_1]],
+    ["revoked", "DRVCREV1", "bus_ext", [UID_DRIVER_1]],
+    ["inactive", "DRVCINAC", "bus_inactive", [UID_DRIVER_1]],
+    ["over_cap", "DRVCFULL", "bus_full_cap", [UID_DRIVER_1, UID_DRIVER_2]],
+  ]) {
+    const b = c.DRIVER_UNLINKED.batch();
+    b.update(c.DRIVER_UNLINKED.doc(`${orgP}/busSummaries/${busId}`), {
+      driverUids: [...existingDrivers, UID_DRIVER_UNLINKED], lastLinkCode: codeId, updatedAtMs: m10NowExt,
+    });
+    b.update(c.DRIVER_UNLINKED.doc(`${orgP}/driverLinkCodes/${codeId}`), { usesLeft: 0 });
+    await probe(`ext.driverLinkCodes.redeem_${label}.DRIVER_UNLINKED`, () => b.commit());
+  }
+  {
+    const b = c.DRIVER_2.batch();
+    b.update(c.DRIVER_2.doc(`${orgP}/busSummaries/bus_ext`), {
+      driverUids: [UID_DRIVER_1, UID_DRIVER_2], lastLinkCode: "DRVC2345", updatedAtMs: m10NowExt,
+    });
+    b.update(c.DRIVER_2.doc(`${orgP}/driverLinkCodes/DRVC2345`), { usesLeft: 0 });
+    await probe("ext.driverLinkCodes.redeem_valid.DRIVER_2", () => b.commit());
+  }
+  await probe("ext.busSummaries.self_unlink.DRIVER_1", () => c.DRIVER_1.doc(`${orgP}/busSummaries/bus_ext`).update({
+    driverUids: [UID_DRIVER_2], updatedAtMs: m10NowExt + 2000,
+  }));
+  await probe("ext.busSummaries.revoke_driver.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/busSummaries/bus_ext`).update({
+    driverUids: [], updatedAtMs: m10NowExt + 3000,
+  }));
+  await probe("ext.driverLinkCodes.revoke.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/driverLinkCodes/DRVN2345`).update({
+    revoked: true, usesLeft: 0,
+  }));
+  await probe("ext.driverLinkCodes.delete.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/driverLinkCodes/DRVN2345`).delete());
+  await probe("ext.driverLinkCodes.delete.OWNER", () => c.OWNER.doc(`${orgP}/driverLinkCodes/DRVN2345`).delete());
 
   if (WRITE_SNAPSHOT) {
     fs.mkdirSync(path.dirname(SNAPSHOT_PATH), { recursive: true });

@@ -258,7 +258,7 @@ db.collectionGroup("childSummaries")
   ]
 }
 ```
-> **Deployment Note:** After pushing `firestore.rules` and `firestore.indexes.json`, run **Actions → "Deploy Firebase"** so Firebase deploys both the updated security rules and the collection-group index override.
+> **Deployment Note:** After pushing `firestore.rules` and `firestore.indexes.json`, run **Actions → "Deploy Firebase"** (`rules-only`). On **Firestore Enterprise Edition** named databases, `fieldOverrides` in `firestore.indexes.json` cannot be pushed via CLI and are skipped with a warning while rules still release cleanly (see `docs/FIRESTORE_INDEXES_AND_EDITION.md`).
 
 ---
 

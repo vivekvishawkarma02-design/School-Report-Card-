@@ -55,24 +55,49 @@ jobs:
           npm test
 
       - name: Check Firestore Rules compiled size (<= 230,000 bytes)
+        id: size_check
         run: |
+          set -euo pipefail
           npx --yes firebase-tools@latest setup:emulators:firestore
-          node scripts/check-firestore-rules-size.mjs firestore.rules 230000
+          SIZE_LOG="$RUNNER_TEMP/rules-size-check.log"
+          node scripts/check-firestore-rules-size.mjs firestore.rules 230000 | tee "$SIZE_LOG"
+          STRIPPED_AST="$(sed -n 's/.*strippedAst=\([0-9]*B\).*/\1/p' "$SIZE_LOG" | tail -n 1 | tr -d '\r\n')"
+          echo "stripped_ast=${STRIPPED_AST:-unknown}" >> "$GITHUB_OUTPUT"
+          rm -f "$SIZE_LOG"
 
-      - name: Deploy Firestore Rules and Indexes (named database)
+      - name: Deploy Firestore indexes (best effort)
+        id: deploy_indexes
         if: ${{ (inputs.target || 'rules-only') == 'rules-only' }}
         env:
           SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
           PROJECT_ID_SECRET: ${{ secrets.FIREBASE_PROJECT_ID }}
           PROJECT_ID_VAR: ${{ vars.FIREBASE_PROJECT_ID }}
         run: |
+          set -euo pipefail
           PROJECT_ID="${PROJECT_ID_SECRET:-$PROJECT_ID_VAR}"
           CRED_FILE="$RUNNER_TEMP/firebase-service-account.json"
           LOG_FILE="$RUNNER_TEMP/firebase-indexes-deploy.log"
-          SUMMARY_FILE="$RUNNER_TEMP/rules-release-summary.txt"
+          PREFLIGHT_ERR="$RUNNER_TEMP/firebase-edition-preflight.err"
           printf '%s' "$SA_JSON" > "$CRED_FILE"
           chmod 600 "$CRED_FILE"
           export GOOGLE_APPLICATION_CREDENTIALS="$CRED_FILE"
+
+          set +e
+          DB_EDITION="$(node scripts/check-firestore-edition.mjs --project "$PROJECT_ID" 2>"$PREFLIGHT_ERR" | tr -d '\r\n')"
+          PREFLIGHT_STATUS=$?
+          set -e
+          if [ -s "$PREFLIGHT_ERR" ]; then
+            cat "$PREFLIGHT_ERR"
+          fi
+          rm -f "$PREFLIGHT_ERR"
+          echo "edition=${DB_EDITION:-UNKNOWN}" >> "$GITHUB_OUTPUT"
+
+          if [ "$PREFLIGHT_STATUS" -eq 0 ] && [ "$DB_EDITION" = "ENTERPRISE" ]; then
+            echo "::warning::Firestore database is Enterprise Edition (detected via preflight), which does not accept field-index overrides in firestore.indexes.json. Indexes were skipped; continuing to Release Firestore rules."
+            echo "status=skipped" >> "$GITHUB_OUTPUT"
+            echo "reason=Enterprise Edition does not accept field-index overrides (preflight)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
 
           WAITS=(20 40 60 90 120)
           MAX_ATTEMPTS=6
@@ -90,35 +115,79 @@ jobs:
             if [ "$STATUS" -eq 0 ]; then
               rm -f "$LOG_FILE"
               echo "Indexes deploy succeeded on attempt $attempt of $MAX_ATTEMPTS."
-              break
+              echo "status=deployed" >> "$GITHUB_OUTPUT"
+              echo "reason=Deployed on attempt $attempt of $MAX_ATTEMPTS" >> "$GITHUB_OUTPUT"
+              exit 0
             fi
 
-            if grep -Eiq 'HTTP Error: (400|403|409)|\b(400|403|409)\b' "$LOG_FILE"; then
-              rm -f "$LOG_FILE"
-              echo "::error::Non-retryable error during indexes deploy (exit code $STATUS). Failing immediately."
-              exit "$STATUS"
-            elif grep -Eiq '503|unavailable|ETIMEDOUT|ECONNRESET' "$LOG_FILE"; then
-              rm -f "$LOG_FILE"
-              if [ "$attempt" -lt "$MAX_ATTEMPTS" ]; then
-                WAIT_SEC="${WAITS[$((attempt - 1))]}"
-                echo "Transient error detected (503/unavailable/ETIMEDOUT/ECONNRESET). Waiting ${WAIT_SEC}s before retry..."
-                sleep "$WAIT_SEC"
-              else
-                echo "::error::Indexes deploy failed after $MAX_ATTEMPTS attempts (exit code $STATUS)."
+            DECISION="$(node scripts/classify-indexes-deploy-error.mjs --log-file "$LOG_FILE" | tr -d '\r\n')"
+            case "$DECISION" in
+              skip)
+                rm -f "$LOG_FILE"
+                echo "::warning::This database edition does not accept field-index overrides (Enterprise Edition), so indexes were skipped; continuing to Release Firestore rules."
+                echo "status=skipped" >> "$GITHUB_OUTPUT"
+                echo "reason=Enterprise Edition does not support field-index overrides" >> "$GITHUB_OUTPUT"
+                echo "edition=ENTERPRISE" >> "$GITHUB_OUTPUT"
+                exit 0
+                ;;
+              retry)
+                rm -f "$LOG_FILE"
+                if [ "$attempt" -lt "$MAX_ATTEMPTS" ]; then
+                  WAIT_SEC="${WAITS[$((attempt - 1))]}"
+                  echo "Transient error detected (503/unavailable/ETIMEDOUT/ECONNRESET). Waiting ${WAIT_SEC}s before retry..."
+                  sleep "$WAIT_SEC"
+                else
+                  echo "status=failed" >> "$GITHUB_OUTPUT"
+                  echo "reason=Exhausted $MAX_ATTEMPTS attempts on transient errors (exit code $STATUS)" >> "$GITHUB_OUTPUT"
+                  echo "::error::Indexes deploy failed after $MAX_ATTEMPTS attempts (exit code $STATUS)."
+                  exit "$STATUS"
+                fi
+                ;;
+              *)
+                rm -f "$LOG_FILE"
+                echo "status=failed" >> "$GITHUB_OUTPUT"
+                echo "reason=Non-retryable error during indexes deploy (exit code $STATUS)" >> "$GITHUB_OUTPUT"
+                echo "::error::Non-retryable error during indexes deploy (exit code $STATUS). Failing immediately."
                 exit "$STATUS"
-              fi
-            else
-              rm -f "$LOG_FILE"
-              echo "::error::Non-retryable error during indexes deploy (exit code $STATUS). Failing immediately."
-              exit "$STATUS"
-            fi
+                ;;
+            esac
           done
 
+      - name: Release Firestore rules
+        id: release_rules
+        if: ${{ success() && (inputs.target || 'rules-only') == 'rules-only' && (steps.deploy_indexes.outputs.status == 'deployed' || steps.deploy_indexes.outputs.status == 'skipped') }}
+        env:
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          PROJECT_ID_SECRET: ${{ secrets.FIREBASE_PROJECT_ID }}
+          PROJECT_ID_VAR: ${{ vars.FIREBASE_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          PROJECT_ID="${PROJECT_ID_SECRET:-$PROJECT_ID_VAR}"
+          CRED_FILE="$RUNNER_TEMP/firebase-service-account.json"
+          SUMMARY_FILE="$RUNNER_TEMP/rules-release-summary.txt"
+          printf '%s' "$SA_JSON" > "$CRED_FILE"
+          chmod 600 "$CRED_FILE"
+          export GOOGLE_APPLICATION_CREDENTIALS="$CRED_FILE"
+
+          set +e
           node scripts/release-firestore-rules.mjs \
             --project "$PROJECT_ID" \
             --summary-out "$SUMMARY_FILE"
+          REL_STATUS=$?
+          set -e
+
+          if [ "$REL_STATUS" -ne 0 ]; then
+            echo "released=NO" >> "$GITHUB_OUTPUT"
+            echo "ruleset_name=none" >> "$GITHUB_OUTPUT"
+            exit "$REL_STATUS"
+          fi
+
+          RULESET_NAME="$(sed -n 's/.*ruleset //p' "$SUMMARY_FILE" | tail -n 1 | tr -d '\r\n')"
+          echo "released=YES" >> "$GITHUB_OUTPUT"
+          echo "ruleset_name=${RULESET_NAME:-unknown}" >> "$GITHUB_OUTPUT"
 
       - name: Deploy Firestore Rules, Indexes, and Cloud Functions
+        id: deploy_rules_and_functions
         if: ${{ (inputs.target || 'rules-only') == 'rules-and-functions' }}
         env:
           SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
@@ -126,9 +195,11 @@ jobs:
           PROJECT_ID_VAR: ${{ vars.FIREBASE_PROJECT_ID }}
           PLAY_SA_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
+          set -euo pipefail
           PROJECT_ID="${PROJECT_ID_SECRET:-$PROJECT_ID_VAR}"
           CRED_FILE="$RUNNER_TEMP/firebase-service-account.json"
           SUMMARY_FILE="$RUNNER_TEMP/rules-release-summary.txt"
+          PREFLIGHT_ERR="$RUNNER_TEMP/firebase-edition-preflight.err"
           printf '%s' "$SA_JSON" > "$CRED_FILE"
           chmod 600 "$CRED_FILE"
           export GOOGLE_APPLICATION_CREDENTIALS="$CRED_FILE"
@@ -146,20 +217,49 @@ jobs:
             chmod 600 functions/.env
           fi
 
+          set +e
+          DB_EDITION="$(node scripts/check-firestore-edition.mjs --project "$PROJECT_ID" 2>"$PREFLIGHT_ERR" | tr -d '\r\n')"
+          PREFLIGHT_STATUS=$?
+          set -e
+          rm -f "$PREFLIGHT_ERR"
+
+          DEPLOY_ONLY="firestore:rules,firestore:indexes,functions"
+          INDEXES_STATUS="deployed"
+          INDEXES_REASON="Deployed with rules-and-functions"
+          if [ "$PREFLIGHT_STATUS" -eq 0 ] && [ "$DB_EDITION" = "ENTERPRISE" ]; then
+            echo "::warning::Firestore database is Enterprise Edition (preflight); omitting firestore:indexes and deploying firestore:rules,functions."
+            DEPLOY_ONLY="firestore:rules,functions"
+            INDEXES_STATUS="skipped"
+            INDEXES_REASON="Enterprise Edition does not accept field-index overrides (preflight)"
+          fi
+          echo "indexes_status=$INDEXES_STATUS" >> "$GITHUB_OUTPUT"
+          echo "indexes_reason=$INDEXES_REASON" >> "$GITHUB_OUTPUT"
+
           npx --yes firebase-tools@latest deploy \
             --project "$PROJECT_ID" \
-            --only firestore:rules,firestore:indexes,functions \
+            --only "$DEPLOY_ONLY" \
             --force
 
+          set +e
           node scripts/release-firestore-rules.mjs \
             --project "$PROJECT_ID" \
             --readback-only \
             --summary-out "$SUMMARY_FILE"
+          REL_STATUS=$?
+          set -e
+          if [ "$REL_STATUS" -ne 0 ]; then
+            echo "released=NO" >> "$GITHUB_OUTPUT"
+            echo "ruleset_name=none" >> "$GITHUB_OUTPUT"
+            exit "$REL_STATUS"
+          fi
+          RULESET_NAME="$(sed -n 's/.*ruleset //p' "$SUMMARY_FILE" | tail -n 1 | tr -d '\r\n')"
+          echo "released=YES" >> "$GITHUB_OUTPUT"
+          echo "ruleset_name=${RULESET_NAME:-unknown}" >> "$GITHUB_OUTPUT"
 
       - name: Clean up temporary credential files
         if: always()
         run: |
-          rm -f "$RUNNER_TEMP/firebase-service-account.json" functions/.env
+          rm -f "$RUNNER_TEMP/firebase-service-account.json" "$RUNNER_TEMP/firebase-indexes-deploy.log" "$RUNNER_TEMP/firebase-edition-preflight.err" functions/.env
 
       - name: Confirm released rules database
         if: success()
@@ -171,3 +271,33 @@ jobs:
           fi
           cat "$SUMMARY_FILE"
           rm -f "$SUMMARY_FILE"
+
+      - name: Write workflow summary
+        if: always()
+        env:
+          TARGET_INPUT: ${{ inputs.target || 'rules-only' }}
+          STRIPPED_AST: ${{ steps.size_check.outputs.stripped_ast || 'unknown' }}
+          IDX_STATUS_RULES_ONLY: ${{ steps.deploy_indexes.outputs.status || '' }}
+          IDX_REASON_RULES_ONLY: ${{ steps.deploy_indexes.outputs.reason || '' }}
+          IDX_STATUS_FULL: ${{ steps.deploy_rules_and_functions.outputs.indexes_status || '' }}
+          IDX_REASON_FULL: ${{ steps.deploy_rules_and_functions.outputs.indexes_reason || '' }}
+          REL_RULES_ONLY: ${{ steps.release_rules.outputs.released || '' }}
+          REL_SET_RULES_ONLY: ${{ steps.release_rules.outputs.ruleset_name || '' }}
+          REL_FULL: ${{ steps.deploy_rules_and_functions.outputs.released || '' }}
+          REL_SET_FULL: ${{ steps.deploy_rules_and_functions.outputs.ruleset_name || '' }}
+        run: |
+          IDX_STATUS="${IDX_STATUS_RULES_ONLY:-${IDX_STATUS_FULL:-not-run}}"
+          IDX_REASON="${IDX_REASON_RULES_ONLY:-${IDX_REASON_FULL:-n/a}}"
+          RULES_REL="${REL_RULES_ONLY:-${REL_FULL:-NO}}"
+          RULESET="${REL_SET_RULES_ONLY:-${REL_SET_FULL:-none}}"
+
+          {
+            echo "## Deploy Firebase Summary"
+            echo ""
+            echo "| Check / Step | Result | Details |"
+            echo "|---|---|---|"
+            echo "| **Target** | \`${TARGET_INPUT}\` | Named Firestore database |"
+            echo "| **Compiled Rules (stripped AST)** | \`${STRIPPED_AST}\` | Guard limit \`<= 230,000 B\` |"
+            echo "| **Firestore Indexes** | \`${IDX_STATUS}\` | ${IDX_REASON} |"
+            echo "| **Rules Released** | \`${RULES_REL}\` | Ruleset: \`${RULESET}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"

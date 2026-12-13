@@ -3,6 +3,7 @@
 Every school-side mutation that affects `organisations/{orgId}/childSummaries/{childKey}` is audited below.
 
 ## Publishing Rules & Safeguards
+- **M10 Bus Summaries (Driver App)**: Transport/student changes that also update `busSummaries/{busKey}` are documented separately in `docs/BUS_SUMMARY_TRIGGERS.md`; `childSummaries` content/contract stays completely unchanged.
 - **Single pipeline**: All automatic republishes flow through `ChildSummaryPublisher.enqueueIfPermitted(...)` (or `publishImmediate(...)` / `markChildSummaryLeft(...)` for link-code bootstrap and student leaving).
 - **Debounced & batched**: Enqueued summaries coalesce per `childKey` for `1,500 ms` (`DEBOUNCE_MS = 1_500L`) and commit in Firestore `WriteBatch` chunks (`MAX_BATCH_SIZE = 400`). No per-keystroke writes occur; every trigger runs only inside `.onSuccess` after a persisted school save/delete.
 - **Hash deduplication**: `ChildSummaryEngine.computeStableContentHash` excludes `updatedAtMs`, `publishedAtMs`, `summaryHash`, `guardianUids`, and `lastLinkCode`. When the content hash matches `lastWrittenHashByChildKey`, the publisher skips the Firestore write (`UNCHANGED`).

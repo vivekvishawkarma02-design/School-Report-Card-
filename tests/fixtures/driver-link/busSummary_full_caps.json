@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_1",
+  "schoolId": "sch_1",
+  "schoolDisplayName": "Sunrise Public School",
+  "busKey": "bus_full_cap",
+  "busName": "Express Coach 02",
+  "busNumber": "RJ14 CD 9087",
+  "driverUids": [
+    "driver_uid_01",
+    "driver_uid_02"
+  ],
+  "lastLinkCode": "M4N8P2Q7",
+  "status": "ACTIVE",
+  "updatedAtMs": 1796800000000,
+  "publishedAtMs": 1796800000000,
+  "summaryHash": "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+  "truncated": false,
+  "vehicleChecks": {
+    "insuranceExpiry": "2027-03-31",
+    "fitnessExpiry": "2027-06-30",
+    "pucExpiry": "2027-01-15",
+    "permitExpiry": "2028-03-31"
+  },
+  "routes": [
+    {
+      "routeName": "Morning Route A",
+      "shift": "MORNING",
+      "stops": [
+        {
+          "order": 1,
+          "stopName": "Stop 01",
+          "plannedTime": "07:05",
+          "students": [
+            { "childKey": "stu_01", "childName": "Aarav Verma", "className": "5", "section": "A", "rollNo": 1, "photoUrl": "https://cdn.school.example/p/1.jpg", "guardianCount": 2 },
+            { "childKey": "stu_02", "childName": "Diya Sharma", "className": "5", "section": "A", "rollNo": 2, "guardianCount": 1 },
+            { "childKey": "stu_03", "childName": "Kabir Singh", "className": "6", "section": "B", "rollNo": 3, "guardianCount": 1 }
+          ]
+        },
+        { "order": 2, "stopName": "Stop 02", "plannedTime": "07:08", "students": [{ "childKey": "stu_04", "childName": "Ananya Joshi", "className": "4", "section": "A", "rollNo": 4, "guardianCount": 1 }, { "childKey": "stu_05", "childName": "Vivaan Gupta", "className": "4", "section": "A", "rollNo": 5, "guardianCount": 2 }] },
+        { "order": 3, "stopName": "Stop 03", "plannedTime": "07:11", "students": [{ "childKey": "stu_06", "childName": "Ishaan Patel", "className": "3", "section": "A", "rollNo": 6, "guardianCount": 1 }, { "childKey": "stu_07", "childName": "Saanvi Mehta", "className": "3", "section": "B", "rollNo": 7, "guardianCount": 1 }] },
+        { "order": 4, "stopName": "Stop 04", "plannedTime": "07:14", "students": [{ "childKey": "stu_08", "childName": "Reyansh Nair", "className": "2", "section": "A", "rollNo": 8, "guardianCount": 1 }, { "childKey": "stu_09", "childName": "Myra Kulkarni", "className": "2", "section": "A", "rollNo": 9, "guardianCount": 2 }] },
+        { "order": 5, "stopName": "Stop 05", "plannedTime": "07:17", "students": [{ "childKey": "stu_10", "childName": "Arjun Das", "className": "7", "section": "A", "rollNo": 10, "guardianCount": 1 }, { "childKey": "stu_11", "childName": "Aadhya Iyer", "className": "7", "section": "B", "rollNo": 11, "guardianCount": 1 }] },
+        { "order": 6, "stopName": "Stop 06", "plannedTime": "07:20", "students": [{ "childKey": "stu_12", "childName": "Vihaan Rao", "className": "8", "section": "A", "rollNo": 12, "guardianCount": 1 }, { "childKey": "stu_13", "childName": "Kiara Mishra", "className": "8", "section": "A", "rollNo": 13, "guardianCount": 1 }] },
+        { "order": 7, "stopName": "Stop 07", "plannedTime": "07:23", "students": [{ "childKey": "stu_14", "childName": "Sai Reddy", "className": "6", "section": "A", "rollNo": 14, "guardianCount": 1 }, { "childKey": "stu_15", "childName": "Pari Jain", "className": "6", "section": "A", "rollNo": 15, "guardianCount": 2 }] },
+        { "order": 8, "stopName": "Stop 08", "plannedTime": "07:26", "students": [{ "childKey": "stu_16", "childName": "Atharv Tiwari", "className": "1", "section": "A", "rollNo": 16, "guardianCount": 1 }, { "childKey": "stu_17", "childName": "Ira Chauhan", "className": "1", "section": "A", "rollNo": 17, "guardianCount": 1 }] },
+        { "order": 9, "stopName": "Stop 09", "plannedTime": "07:29", "students": [{ "childKey": "stu_18", "childName": "Devansh Bansal", "className": "5", "section": "B", "rollNo": 18, "guardianCount": 1 }, { "childKey": "stu_19", "childName": "Riya Agarwal", "className": "5", "section": "B", "rollNo": 19, "guardianCount": 1 }] },
+        { "order": 10, "stopName": "Stop 10", "plannedTime": "07:32", "students": [{ "childKey": "stu_20", "childName": "Shaurya Saxena", "className": "9", "section": "A", "rollNo": 20, "guardianCount": 2 }, { "childKey": "stu_21", "childName": "Nitya Dubey", "className": "9", "section": "A", "rollNo": 21, "guardianCount": 1 }] },
+        { "order": 11, "stopName": "Stop 11", "plannedTime": "07:35", "students": [{ "childKey": "stu_22", "childName": "Rohan Kapoor", "className": "10", "section": "A", "rollNo": 22, "guardianCount": 1 }, { "childKey": "stu_23", "childName": "Tara Bhatt", "className": "10", "section": "A", "rollNo": 23, "guardianCount": 1 }] },
+        { "order": 12, "stopName": "Stop 12", "plannedTime": "07:38", "students": [{ "childKey": "stu_24", "childName": "Yash Thakur", "className": "4", "section": "B", "rollNo": 24, "guardianCount": 1 }, { "childKey": "stu_25", "childName": "Navya Sinha", "className": "4", "section": "B", "rollNo": 25, "guardianCount": 1 }] },
+        { "order": 13, "stopName": "Stop 13", "plannedTime": "07:41", "students": [{ "childKey": "stu_26", "childName": "Pranav Yadav", "className": "3", "section": "A", "rollNo": 26, "guardianCount": 1 }, { "childKey": "stu_27", "childName": "Meera Hegde", "className": "3", "section": "A", "rollNo": 27, "guardianCount": 2 }] },
+        { "order": 14, "stopName": "Stop 14", "plannedTime": "07:44", "students": [{ "childKey": "stu_28", "childName": "Kunal Malhotra", "className": "7", "section": "A", "rollNo": 28, "guardianCount": 1 }, { "childKey": "stu_29", "childName": "Gauri Sengupta", "className": "7", "section": "A", "rollNo": 29, "guardianCount": 1 }] },
+        { "order": 15, "stopName": "Stop 15", "plannedTime": "07:47", "students": [{ "childKey": "stu_30", "childName": "Nikhil Rana", "className": "8", "section": "B", "rollNo": 30, "guardianCount": 1 }] },
+        { "order": 16, "stopName": "Stop 16", "plannedTime": "07:50", "students": [{ "childKey": "stu_31", "childName": "Zoya Khan", "className": "6", "section": "A", "rollNo": 31, "guardianCount": 1 }] },
+        { "order": 17, "stopName": "Stop 17", "plannedTime": "07:53", "students": [{ "childKey": "stu_32", "childName": "Harsh Vardhan", "className": "5", "section": "A", "rollNo": 32, "guardianCount": 1 }] },
+        { "order": 18, "stopName": "Stop 18", "plannedTime": "07:56", "students": [{ "childKey": "stu_33", "childName": "Aarohi Deshmukh", "className": "2", "section": "B", "rollNo": 33, "guardianCount": 1 }] },
+        { "order": 19, "stopName": "Stop 19", "plannedTime": "07:59", "students": [{ "childKey": "stu_34", "childName": "Manav Bansal", "className": "1", "section": "B", "rollNo": 34, "guardianCount": 1 }] },
+        { "order": 20, "stopName": "Stop 20", "plannedTime": "08:02", "students": [{ "childKey": "stu_35", "childName": "Avni Chopra", "className": "5", "section": "A", "rollNo": 35, "guardianCount": 2 }] }
+      ]
+    },
+    {
+      "routeName": "Evening Route B",
+      "shift": "EVENING",
+      "stops": [
+        { "order": 1, "stopName": "Drop 01", "plannedTime": "14:05", "students": [{ "childKey": "stu_36", "childName": "Karan Oberoi", "className": "5", "section": "A", "rollNo": 1, "guardianCount": 1 }, { "childKey": "stu_37", "childName": "Pooja Kumari", "className": "5", "section": "A", "rollNo": 2, "guardianCount": 1 }] },
+        { "order": 2, "stopName": "Drop 02", "plannedTime": "14:08", "students": [{ "childKey": "stu_38", "childName": "Siddharth Roy", "className": "6", "section": "A", "rollNo": 3, "guardianCount": 1 }, { "childKey": "stu_39", "childName": "Tanya Bose", "className": "6", "section": "A", "rollNo": 4, "guardianCount": 1 }] },
+        { "order": 3, "stopName": "Drop 03", "plannedTime": "14:11", "students": [{ "childKey": "stu_40", "childName": "Rishi Pandey", "className": "7", "section": "A", "rollNo": 5, "guardianCount": 1 }, { "childKey": "stu_41", "childName": "Aditi Kulkarni", "className": "7", "section": "A", "rollNo": 6, "guardianCount": 1 }] },
+        { "order": 4, "stopName": "Drop 04", "plannedTime": "14:14", "students": [{ "childKey": "stu_42", "childName": "Varun Menon", "className": "8", "section": "A", "rollNo": 7, "guardianCount": 1 }, { "childKey": "stu_43", "childName": "Sneha Gill", "className": "8", "section": "A", "rollNo": 8, "guardianCount": 1 }] },
+        { "order": 5, "stopName": "Drop 05", "plannedTime": "14:17", "students": [{ "childKey": "stu_44", "childName": "Gaurav Soni", "className": "4", "section": "A", "rollNo": 9, "guardianCount": 1 }, { "childKey": "stu_45", "childName": "Priya Tiwari", "className": "4", "section": "A", "rollNo": 10, "guardianCount": 1 }] },
+        { "order": 6, "stopName": "Drop 06", "plannedTime": "14:20", "students": [{ "childKey": "stu_46", "childName": "Anshuman Garg", "className": "3", "section": "A", "rollNo": 11, "guardianCount": 1 }] },
+        { "order": 7, "stopName": "Drop 07", "plannedTime": "14:23", "students": [{ "childKey": "stu_47", "childName": "Kavya Shetty", "className": "2", "section": "A", "rollNo": 12, "guardianCount": 1 }] },
+        { "order": 8, "stopName": "Drop 08", "plannedTime": "14:26", "students": [{ "childKey": "stu_48", "childName": "Lakshya Bedi", "className": "1", "section": "A", "rollNo": 13, "guardianCount": 1 }] },
+        { "order": 9, "stopName": "Drop 09", "plannedTime": "14:29", "students": [{ "childKey": "stu_49", "childName": "Muskan Jha", "className": "9", "section": "A", "rollNo": 14, "guardianCount": 1 }] },
+        { "order": 10, "stopName": "Drop 10", "plannedTime": "14:32", "students": [{ "childKey": "stu_50", "childName": "Omkar Gokhale", "className": "10", "section": "A", "rollNo": 15, "guardianCount": 1 }] },
+        { "order": 11, "stopName": "Drop 11", "plannedTime": "14:35", "students": [{ "childKey": "stu_51", "childName": "Palak Verma", "className": "5", "section": "B", "rollNo": 16, "guardianCount": 1 }] },
+        { "order": 12, "stopName": "Drop 12", "plannedTime": "14:38", "students": [{ "childKey": "stu_52", "childName": "Qasim Ali", "className": "6", "section": "B", "rollNo": 17, "guardianCount": 1 }] },
+        { "order": 13, "stopName": "Drop 13", "plannedTime": "14:41", "students": [{ "childKey": "stu_53", "childName": "Ritika Bhatt", "className": "7", "section": "B", "rollNo": 18, "guardianCount": 1 }] },
+        { "order": 14, "stopName": "Drop 14", "plannedTime": "14:44", "students": [{ "childKey": "stu_54", "childName": "Samarth Joshi", "className": "8", "section": "B", "rollNo": 19, "guardianCount": 1 }] },
+        { "order": 15, "stopName": "Drop 15", "plannedTime": "14:47", "students": [{ "childKey": "stu_55", "childName": "Tanvi Rawat", "className": "4", "section": "B", "rollNo": 20, "guardianCount": 1 }] },
+        { "order": 16, "stopName": "Drop 16", "plannedTime": "14:50", "students": [{ "childKey": "stu_56", "childName": "Uday Chauhan", "className": "3", "section": "B", "rollNo": 21, "guardianCount": 1 }] },
+        { "order": 17, "stopName": "Drop 17", "plannedTime": "14:53", "students": [{ "childKey": "stu_57", "childName": "Vanya Dixit", "className": "2", "section": "B", "rollNo": 22, "guardianCount": 1 }] },
+        { "order": 18, "stopName": "Drop 18", "plannedTime": "14:56", "students": [{ "childKey": "stu_58", "childName": "Yuvraj Negi", "className": "1", "section": "B", "rollNo": 23, "guardianCount": 1 }] },
+        { "order": 19, "stopName": "Drop 19", "plannedTime": "14:59", "students": [{ "childKey": "stu_59", "childName": "Zara Merchant", "className": "5", "section": "A", "rollNo": 24, "guardianCount": 2 }] },
+        { "order": 20, "stopName": "Drop 20", "plannedTime": "15:02", "students": [{ "childKey": "stu_60", "childName": "Ayaan Siddiqui", "className": "6", "section": "A", "rollNo": 25, "guardianCount": 1 }] }
+      ]
+    }
+  ]
+}

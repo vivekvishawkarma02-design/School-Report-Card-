@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_1",
+  "schoolId": "sch_1",
+  "schoolDisplayName": "Sunrise Public School",
+  "busKey": "bus_forbidden",
+  "busName": "Bad Field Bus",
+  "busNumber": "UP32 AB 5555",
+  "driverUids": [],
+  "driverPhone": "9876543210",
+  "driverLicenceNo": "DL-1420260001234",
+  "status": "ACTIVE",
+  "updatedAtMs": 1796800000000,
+  "publishedAtMs": 1796800000000,
+  "summaryHash": "22223333444455556666777788889999aaaabbbbccccddddeeeeffff00001111",
+  "truncated": false,
+  "routes": [
+    {
+      "routeName": "Main Route",
+      "shift": "MORNING",
+      "stops": [
+        {
+          "order": 1,
+          "stopName": "Gate 1",
+          "plannedTime": "07:30",
+          "students": [
+            {
+              "childKey": "stu_1",
+              "childName": "Test Child",
+              "className": "5",
+              "section": "A",
+              "rollNo": 1,
+              "guardianCount": 1,
+              "fatherName": "PII Must Never Leak",
+              "mobile": "9999999999"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

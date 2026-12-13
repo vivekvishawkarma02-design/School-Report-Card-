@@ -145,6 +145,20 @@ fun SchoolViewModel.scheduleChildSummarySyncForStudent(
         teacherScope = state.effectiveOwnTeacherScope,
         forceWrite = forceWrite
     )
+    val busTrigger = when (trigger) {
+        ChildSummaryTrigger.TRANSPORT -> com.example.domain.BusSummaryTrigger.STUDENT_TRANSPORT_CHANGE
+        ChildSummaryTrigger.STUDENT_PROFILE -> com.example.domain.BusSummaryTrigger.STUDENT_PROFILE_EDIT
+        ChildSummaryTrigger.STUDENT_LEFT_OR_REJOIN -> com.example.domain.BusSummaryTrigger.STUDENT_LEFT_OR_ARCHIVE
+        else -> null
+    }
+    if (busTrigger != null) {
+        scheduleBusSummarySyncForSchool(
+            schoolDocId = schoolDocId,
+            trigger = busTrigger,
+            stateOverride = state,
+            affectedStudents = listOf(student)
+        )
+    }
 }
 
 fun SchoolViewModel.scheduleChildSummarySyncForStudentDocId(
@@ -199,6 +213,20 @@ fun SchoolViewModel.scheduleChildSummarySyncForStudents(
         teacherScope = state.effectiveOwnTeacherScope,
         forceWrite = forceWrite
     )
+    val busTrigger = when (trigger) {
+        ChildSummaryTrigger.TRANSPORT -> com.example.domain.BusSummaryTrigger.STUDENT_TRANSPORT_CHANGE
+        ChildSummaryTrigger.STUDENT_PROFILE -> com.example.domain.BusSummaryTrigger.STUDENT_PROFILE_EDIT
+        ChildSummaryTrigger.STUDENT_LEFT_OR_REJOIN -> com.example.domain.BusSummaryTrigger.STUDENT_LEFT_OR_ARCHIVE
+        else -> null
+    }
+    if (busTrigger != null) {
+        scheduleBusSummarySyncForSchool(
+            schoolDocId = schoolDocId,
+            trigger = busTrigger,
+            stateOverride = state,
+            affectedStudents = students
+        )
+    }
 }
 
 fun SchoolViewModel.scheduleChildSummarySyncForClass(

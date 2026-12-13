@@ -206,6 +206,41 @@ fun ParentLinkSelfTestScreen(
     val selectedDiagnostics = childDiagnosticsOverride ?: liveDiagnosticsMap[selectedChildKey]
     val selectedLinkState = childLinkStateOverride ?: liveLinkStatesMap[selectedChildKey]
 
+    val schoolRoutes = remember(uiState.transportRoutes, uiState.activeSchoolDocId) {
+        uiState.transportRoutes.filter {
+            uiState.activeSchoolDocId.isBlank() || it.schoolId == uiState.activeSchoolDocId
+        }
+    }
+    var selectedRouteId by remember(schoolRoutes.firstOrNull()?.id) {
+        mutableStateOf(schoolRoutes.firstOrNull()?.id.orEmpty())
+    }
+    val selectedRoute = remember(schoolRoutes, selectedRouteId) {
+        schoolRoutes.firstOrNull { it.id == selectedRouteId } ?: schoolRoutes.firstOrNull()
+    }
+    val liveBusDiagnosticsMap = if (viewModel != null) {
+        viewModel.busSummaryDiagnostics.collectAsStateWithLifecycle().value
+    } else {
+        emptyMap()
+    }
+    val liveBusLinkStatesMap = if (viewModel != null) {
+        viewModel.busLinkStates.collectAsStateWithLifecycle().value
+    } else {
+        emptyMap()
+    }
+    LaunchedEffect(selectedRoute?.id, viewModel) {
+        if (viewModel != null && selectedRoute != null && liveBusLinkStatesMap[selectedRoute.id] == null) {
+            viewModel.loadBusDriverLinkState(selectedRoute)
+        }
+    }
+    val estimatedBusSnapshot = remember(selectedRoute, uiState, viewModel) {
+        if (viewModel != null && selectedRoute != null) {
+            val schDocId = selectedRoute.schoolId.ifBlank { uiState.activeSchoolDocId }
+            if (schDocId.isNotBlank()) {
+                runCatching { viewModel.buildBusSummarySnapshot(selectedRoute, schDocId, uiState) }.getOrNull()
+            } else null
+        } else null
+    }
+
     LaunchedEffect(selectedChildKey, viewModel) {
         if (viewModel != null && selectedChildKey.isNotBlank() && liveLinkStatesMap[selectedChildKey] == null) {
             viewModel.loadChildParentLinkState(selectedChildKey)
@@ -554,6 +589,32 @@ fun ParentLinkSelfTestScreen(
                             isHindi = isHindi
                         )
                     }
+                }
+
+                // M10: Sibling Driver-Link Health Diagnostics card ("ड्राइवर-लिंक जाँच")
+                item(key = "driver_link_health_card_item") {
+                    DriverLinkHealthCard(
+                        routes = schoolRoutes,
+                        selectedRouteId = selectedRoute?.id.orEmpty(),
+                        onSelectRoute = { selectedRouteId = it },
+                        linkState = selectedRoute?.let { liveBusLinkStatesMap[it.id] },
+                        diagnostics = selectedRoute?.let { liveBusDiagnosticsMap[it.id] },
+                        estimatedSnapshot = estimatedBusSnapshot,
+                        isHindi = isHindi,
+                        onSyncSelectedBus = if (viewModel != null && selectedRoute != null) {
+                            {
+                                viewModel.syncBusSummaryNow(selectedRoute) { ok, err ->
+                                    if (ok) {
+                                        feedback.showSuccess(
+                                            p10Label(isHindi, "बस सारांश सिंक हो गया।", "Bus summary synced.")
+                                        )
+                                    } else if (!err.isNullOrBlank()) {
+                                        feedback.showError(err)
+                                    }
+                                }
+                            }
+                        } else null
+                    )
                 }
 
                 // Step-by-step diagnostic rows (a)–(g)

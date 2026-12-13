@@ -475,6 +475,17 @@ enum class DataCategoryKey(
         whoCanSeeHi = "स्वामी, व्यवस्थापक, अधिकृत स्टाफ व लिंक किए गए अभिभावक (केवल सारांश)",
         sharedWithParentAppFields = listOf("childKey", "guardianUids"),
         retentionCategoryId = "parent_app_link_data"
+    ),
+    DRIVER_APP_LINK(
+        id = "driver_app_link",
+        labelEn = "Transport driver app link & bus summary",
+        labelHi = "ड्राइवर ऐप लिंक व बस सारांश",
+        defaultPurposeEn = "Showing only bus stops, assigned student name/class/section, and vehicle expiry dates to the linked driver for that bus (never phones, addresses, fees, or licence/document numbers).",
+        defaultPurposeHi = "केवल संबंधित बस के लिंक किए गए ड्राइवर को स्टॉप, छात्र का नाम/कक्षा और वाहन दस्तावेज़ की अंतिम तिथियाँ दिखाना (फ़ोन, पता, शुल्क या लाइसेंस/दस्तावेज़ नंबर कभी साझा नहीं होते)।",
+        whoCanSeeEn = "Owner, Admin, Transport staff & linked Driver for that bus only (read-only)",
+        whoCanSeeHi = "स्वामी, व्यवस्थापक, परिवहन स्टाफ व केवल उस बस का लिंक किया गया ड्राइवर (केवल पढ़ने योग्य)",
+        sharedWithParentAppFields = emptyList(),
+        retentionCategoryId = "driver_app_link_data"
     )
 }
 
@@ -575,9 +586,9 @@ object PrivacyNoticeTemplateRenderer {
         }
         val sharing = profile.noticeSharingText.ifBlank {
             if (isHindi) {
-                "विद्यालय छात्रों का व्यक्तिगत डेटा किसी विज्ञापन नेटवर्क को नहीं भेजता। अभिभावक ऐप (Parent app) में केवल सीमित, केवल-पढ़ने योग्य सारांश तभी साझा होता है जब अभिभावक लिंक कोड के माध्यम से जुड़ते हैं और अभिभावक ऐप सहमति सक्रिय हो।"
+                "विद्यालय छात्रों का व्यक्तिगत डेटा किसी विज्ञापन नेटवर्क को नहीं भेजता। अभिभावक ऐप (Parent app) में केवल सीमित, केवल-पढ़ने योग्य सारांश तभी साझा होता है जब अभिभावक लिंक कोड के माध्यम से जुड़ते हैं और अभिभावक ऐप सहमति सक्रिय हो। यदि विद्यालय ट्रांसपोर्ट ड्राइवर ऐप उपयोग करता है, तो केवल उस बस के लिंक किए गए ड्राइवर को स्टॉप और आवंटित छात्रों का नाम/कक्षा (बिना फ़ोन नंबर, पता, शुल्क या लाइसेंस/दस्तावेज़ नंबर के) केवल पढ़ने के लिए दिखता है।"
             } else {
-                "The school does not send student or guardian personal data to advertising networks or behavioural trackers. If the optional companion Parent app is enabled with consent, only a minimal read-only summary is shared with linked guardians."
+                "The school does not send student or guardian personal data to advertising networks or behavioural trackers. If the optional companion Parent app is enabled with consent, only a minimal read-only summary is shared with linked guardians. If the optional Transport Driver app is linked to a bus, only the assigned driver sees that bus's stops, student name/class/section, and vehicle document expiry dates (read-only — never phone numbers, addresses, fees, or driver licence/document numbers)."
             }
         }
         val security = profile.noticeSecurityText.ifBlank {

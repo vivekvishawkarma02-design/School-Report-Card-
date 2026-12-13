@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_1",
+  "schoolId": "sch_1",
+  "schoolDisplayName": "Sunrise Public School",
+  "busKey": "bus_south_2",
+  "busName": "South Van",
+  "busNumber": "UP32 ZZ 4321",
+  "driverUids": [
+    "driver_uid_01"
+  ],
+  "status": "ACTIVE",
+  "updatedAtMs": 1796800100000,
+  "publishedAtMs": 1796800100000,
+  "summaryHash": "deadbeef0123456789abcdef0123456789abcdef0123456789abcdef01234567",
+  "truncated": false,
+  "routes": [
+    {
+      "routeName": "Civil Lines Route",
+      "shift": "BOTH",
+      "stops": [
+        {
+          "order": 1,
+          "stopName": "Clock Tower",
+          "plannedTime": "07:45",
+          "students": [
+            {
+              "childKey": "stu_active_only",
+              "childName": "Meera Tiwari",
+              "className": "6",
+              "section": "A",
+              "rollNo": 4,
+              "guardianCount": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

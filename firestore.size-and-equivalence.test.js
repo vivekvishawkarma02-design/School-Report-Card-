@@ -1870,6 +1870,81 @@ test("8. RULES-SLIM-3: Worst-case expression budgets (students, feeReceipts, chi
     "M9 childSummaries update with ALL M8+M9 optional fields at max caps allowed [ACADEMIC_MANAGER]"
   );
 
+  // 8c2. Worst-case M10 busSummaries create & update at maximum caps (2 routes, 40 stops, 60 students, vehicleChecks, lastLinkCode, 2 drivers)
+  await seedScopedMembers("transport");
+  const maxBusPayload = {
+    schemaVersion: 1,
+    orgId: ORG_ID,
+    schoolId: SCHOOL_1,
+    schoolDisplayName: "Budget Test School",
+    busKey: "bus_budget_max",
+    busName: "Budget Express 01",
+    busNumber: "UP32 AB 9999",
+    driverUids: [],
+    status: "ACTIVE",
+    updatedAtMs: nowMs,
+    publishedAtMs: nowMs,
+    summaryHash: "0123456789abcdef0123456789abcdef",
+    truncated: false,
+    vehicleChecks: {
+      insuranceExpiry: "2027-03-31",
+      fitnessExpiry: "2027-06-30",
+      pucExpiry: "2027-01-15",
+      permitExpiry: "2028-03-31",
+    },
+    routes: [
+      {
+        routeName: "Morning Route Max",
+        shift: "MORNING",
+        stops: Array.from({ length: 40 }, (_, i) => ({
+          order: i + 1,
+          stopName: `Stop ${i + 1}`,
+          plannedTime: "07:30",
+          students: i === 0
+            ? Array.from({ length: 60 }, (_, j) => ({
+                childKey: `stu_${j + 1}`,
+                childName: `Student ${j + 1}`,
+                className: "5",
+                section: "A",
+                rollNo: j + 1,
+                photoUrl: "https://cdn.example.com/s.jpg",
+                guardianCount: 2,
+              }))
+            : [],
+        })),
+      },
+      {
+        routeName: "Evening Route Max",
+        shift: "EVENING",
+        stops: [],
+      },
+    ],
+  };
+  await expectBool(
+    actors.EDIT.db.doc(`organisations/${ORG_ID}/busSummaries/bus_budget_max`).set(maxBusPayload),
+    true,
+    "M10 busSummaries create at max caps allowed [TRANSPORT_EDIT]"
+  );
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(`organisations/${ORG_ID}/busSummaries/bus_budget_max`).set({
+      ...maxBusPayload,
+      driverUids: ["drv_budget_1", "drv_budget_2"],
+      lastLinkCode: "M10BUDGT",
+    });
+  });
+  await expectBool(
+    actors.EDIT.db.doc(`organisations/${ORG_ID}/busSummaries/bus_budget_max`).set({
+      ...maxBusPayload,
+      driverUids: ["drv_budget_1", "drv_budget_2"],
+      lastLinkCode: "M10BUDGT",
+      updatedAtMs: nowMs + 1000,
+      publishedAtMs: nowMs + 1000,
+      summaryHash: "fedcba9876543210fedcba9876543210",
+    }),
+    true,
+    "M10 busSummaries update at max caps allowed [TRANSPORT_EDIT]"
+  );
+
   // 8d. Programmatic static assertions: call-chain depth <= 20 and worst-case distinct Firestore reads <= 10
   const rulesSrc = fs.readFileSync(RULES_PATH, "utf8");
   const fns = new Map();

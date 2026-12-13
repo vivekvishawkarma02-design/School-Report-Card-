@@ -1,19 +1,19 @@
 # Firestore Rules Map (`firestore.rules`)
 
-Reference map of helper functions, collection rules, wildcard dispatchers, request read budgets, shortened symbol legend, and authoring guidelines after **TASK RULES-SLIM-3** and **TASK M9** (see `docs/RULES_SLIM_3.md` for refactor notes and `docs/PARENT_DATA_CONTRACT_V1.md` for M9 additive contract).
+Reference map of helper functions, collection rules, wildcard dispatchers, request read budgets, shortened symbol legend, and authoring guidelines after **TASK RULES-SLIM-3**, **TASK M9**, and **TASK M10** (see `docs/RULES_SLIM_3.md` for refactor notes, `docs/PARENT_DATA_CONTRACT_V1.md` for M9 additive contract, and `docs/DRIVER_DATA_CONTRACT_V1.md` for M10 contract).
 
 ## 1. Compiled AST Size & Headroom
 
-| Metric | Baseline (pre-SLIM-2) | After RULES-SLIM-2 | After RULES-SLIM-3 | After TASK M9 (Current) | Limit / Headroom |
+| Metric | Baseline (pre-SLIM-2) | After RULES-SLIM-3 | After TASK M9 | After TASK M10 (Current) | Limit / Headroom |
 |---|---:|---:|---:|---:|---|
-| Source file size | `153,390 B` | `123,079 B` | `111,869 B` | **`113,073 B`** (`+1,204 B` vs SLIM-3) | `2,396` lines |
-| Full compiled AST | `649,811 B` | `587,423 B` | `552,656 B` | **`559,113 B`** (`+6,457 B` vs SLIM-3) | — |
-| Stripped compiled AST | `218,554 B` | `184,750 B` | `169,396 B` | **`171,356 B`** (`+1,960 B` vs SLIM-3) | **`58,644 B`** under CI guard (`230,000 B`) |
-| Functions / `match` blocks | `308` / `59` | `334` / `55` | `368` / `66` | **`370`** / **`66`** | `errors = 0`, `warnings = 0` |
-| Static max call-chain depth | — | — | `7` | **`7`** (`B3 -> g9 -> n5 -> t9 -> k1 -> g2 -> p`) | Limit `20` (`13` levels headroom) |
-| Worst-case distinct doc reads | `5` | `5` | `4` (`5` pre+after) | **`4`** distinct paths (`5` pre+after) | Limit `10` (single-doc) |
-| Headroom under CI guard (`230,000 B`) | `11,446 B` | `45,250 B` | `60,604 B` | **`58,644 B`** | Guard warns below `15,000 B` |
-| Headroom under Firebase hard limit (`256,000 B`) | `37,446 B` | `71,250 B` | `86,604 B` | **`84,644 B`** | Hard platform cap |
+| Source file size | `153,390 B` | `111,869 B` | `113,073 B` | **`116,448 B`** (`+3,375 B` vs M9) | `2,475` lines |
+| Full compiled AST | `649,811 B` | `552,656 B` | `559,113 B` | **`578,117 B`** (`+19,004 B` vs M9) | — |
+| Stripped compiled AST | `218,554 B` | `169,396 B` | `171,356 B` | **`176,831 B`** (`+5,475 B` vs M9) | **`53,169 B`** under CI guard (`230,000 B`) |
+| Functions / `match` blocks | `308` / `59` | `368` / `66` | `370` / `66` | **`379`** / **`69`** | `errors = 0`, `warnings = 0` |
+| Static max call-chain depth | — | `7` | `7` | **`7`** (`B3 -> g9 -> n5 -> t9 -> k1 -> g2 -> p`) | Limit `20` (`13` levels headroom) |
+| Worst-case distinct doc reads | `5` | `4` (`5` pre+after) | `4` (`5` pre+after) | **`4`** distinct paths (`5` pre+after) | Limit `10` (single-doc) |
+| Headroom under CI guard (`230,000 B`) | `11,446 B` | `60,604 B` | `58,644 B` | **`53,169 B`** | Guard warns below `15,000 B` |
+| Headroom under Firebase hard limit (`256,000 B`) | `37,446 B` | `86,604 B` | `84,644 B` | **`79,169 B`** | Hard platform cap |
 
 ### Pass-by-Pass Stripped AST History
 | Pass | Summary | Stripped AST | Delta |
@@ -27,11 +27,12 @@ Reference map of helper functions, collection rules, wildcard dispatchers, reque
 | TASK M8 | Extended `isValidChildSummary` (`o9`) additively under `schemaVersion = 1`: optional `publishedAtMs`, strict `attendance` (`recentDays <= 31`) & `fees` (`lastReceipts <= 10`, `installments <= 12`, `policyNote <= 120`) key allow-lists, `results <= 5` (with optional `subjects`), keeping runtime expressions well under 1,000 | `193,825 B` | `+1,070 B` |
 | TASK M4 | Added 3 Curriculum/Syllabus collections (`curriculumPlans`, `curriculumTemplates`, `curriculumSettings`), short helpers `F8`–`G3`, optional `assignedClassSubjects` (`<= 200` strings) in `teacherScopes` (`D4`), and M4 `auditLog` target types (`curriculumPlan`, `curriculumTemplate`, `curriculumSettings`) | `198,120 B` | `+4,295 B` |
 | TASK M5 | Added 3 Library collections (`libraryBooks`, `libraryLoans`, `librarySettings`), helpers `G4`–`G9` (atomic `activeLoanByAccession` double-issue lock, Fee Clerk fine-settlement whitelist, Owner DPDP closed-loan anonymisation/non-money delete), and M5 `auditLog` target types (`libraryBook`, `libraryLoan`, `librarySettings`) | `203,927 B` | `+5,807 B` |
-| **TASK RULES-SLIM-3** | Exact-size `size() == N + O2..O5` replacements for `keys().hasAll`/`hasOnly` validators, AST-mined cold-path micro-helpers (type/size/equality/membership guards, excluding hot validators `x8`/`y4`/`w0..w3`/`C0`/`C1`), 1-level `X`/`i3`/`f6` compaction in student lifecycle validator (`w4`), single-lookup `H5` on `cashBookEntries` create, short-circuit `B(I)` ordering in `E9`, and frequency-ranked 1-char/2-char identifier reassignment across all 368 functions (zero behaviour changes) | `169,396 B` | `-34,531 B` |
-| **TASK M9** | Extended `isValidChildSummary` (`x8`) additively under `schemaVersion = 1` with optional `curriculum` (`H6`, `<= 12` subjects, class-level only) and `library` (`H8`, `openLoans <= 5`, `0 <= overdueCount <= openCount`, optional `pendingFinePaise` in PAISE); extended `canStaffWriteChildSummary` (`x6`) via `diff().unchangedKeys().size() > 0` so Librarian (`stock: edit`, non-Teacher) and Academic Manager (`exams`/`timetable`/`teachers: edit`, non-Teacher) can publish summaries; split `childSummaries` `create`/`update` and optimised `x8` keyset via `removeAll().size() == 20` so worst-case max-cap M8+M9 writes stay under 1,000 CEL expressions for all roles | **`171,356 B`** | **`+1,960 B`** |
+| TASK RULES-SLIM-3 | Exact-size `size() == N + O2..O5` replacements for `keys().hasAll`/`hasOnly` validators, AST-mined cold-path micro-helpers (type/size/equality/membership guards, excluding hot validators `x8`/`y4`/`w0..w3`/`C0`/`C1`), 1-level `X`/`i3`/`f6` compaction in student lifecycle validator (`w4`), single-lookup `H5` on `cashBookEntries` create, short-circuit `B(I)` ordering in `E9`, and frequency-ranked 1-char/2-char identifier reassignment across all 368 functions (zero behaviour changes) | `169,396 B` | `-34,531 B` |
+| TASK M9 | Extended `isValidChildSummary` (`x8`) additively under `schemaVersion = 1` with optional `curriculum` (`H6`, `<= 12` subjects, class-level only) and `library` (`H8`, `openLoans <= 5`, `0 <= overdueCount <= openCount`, optional `pendingFinePaise` in PAISE); extended `canStaffWriteChildSummary` (`x6`) via `diff().unchangedKeys().size() > 0` so Librarian (`stock: edit`, non-Teacher) and Academic Manager (`exams`/`timetable`/`teachers: edit`, non-Teacher) can publish summaries; split `childSummaries` `create`/`update` and optimised `x8` keyset via `removeAll().size() == 20` so worst-case max-cap M8+M9 writes stay under 1,000 CEL expressions for all roles | `171,356 B` | `+1,960 B` |
+| **TASK M10** | Added Driver Link & Bus Summary collections (`busSummaries`, `driverLinkCodes`, `/{P=**}/busSummaries/{I}`), validators & RBAC helpers (`I0`–`I7`), and parameterized shared link-code helpers (`F8`, `F9`, `H9`, `G0`, `G1`) shared between `parentLinkCodes`/`childSummaries` and `driverLinkCodes`/`busSummaries` with zero changes to Parent rules | **`176,831 B`** | **`+5,475 B`** |
 
 - `scripts/check-firestore-rules-size.mjs` enforces the `230,000 B` stripped AST ceiling and emits a `WARNING:` whenever headroom drops below `15,000 B`.
-- `firestore.differential.test.js` (**`1,930` probes**, extended for M9 `curriculum`/`library` allow/deny + Librarian/Academic Manager write parity) + all 19 module emulator suites verify access decisions and worst-case expression/depth/read budgets (Test 8c).
+- `firestore.differential.test.js` (**`2,037` probes**, `0` decision changes across all `1,930` pre-M10 probes + 107 M10 probes for `busSummaries` and `driverLinkCodes`) + all 20 module emulator suites verify access decisions and worst-case expression/depth/read budgets (Test 8c / 8c2).
 
 ---
 
@@ -101,6 +102,7 @@ Reference map of helper functions, collection rules, wildcard dispatchers, reque
 | `/orgCodes/{I}` | `get`: signed-in + `vOC(code)`; `list`: `false` | `create`: owner matches + `getAfter(org).ownerUid == me()`; `update`: owner-only `name`/`ownerUid` + `org` transfer consistency; `delete`: `exD().ownerUid == me()` |
 | `/organisations/{O}` | `get`: `actM(O)`; `list`: `false` | `canWriteOrganisation` (`create` atomic w/ `orgCode` + `OWNER` member; `update`: settings/session/ownership transfer, `subscription` immutable); `delete`: `isOwn(O)` |
 | `/{P=**}/childSummaries/{I}` | `get`: `canReadChildSummaryAsGuardian`; `list`: `me() in resource.data.guardianUids` (status/expiry enforced on doc eval) | Read-only collection group |
+| `/{P=**}/busSummaries/{I}` | `get`, `list`: `I3(resource.data)` (`isAuth() && me() in resource.data.driverUids && resource.data.status == 'ACTIVE'`) | Read-only collection group (M10) |
 | `/appConfig/{I}` | `get`: `isAuth() && I == 'adsConfig'`; `list`: `false` | `isAppOwner() && I == 'adsConfig'` |
 
 *(Note: `subscriptionPurchaseLocks`, `rewardedAdNonces`, and `rewardedAdTransactions` are implicitly denied to all clients by `/{D=**}` and accessed server-side via Admin SDK.)*
@@ -154,7 +156,9 @@ Reference map of helper functions, collection rules, wildcard dispatchers, reque
 | `marksheetRegisters/{I}` | `isOwn(O)` | `create`: Owner; `update`: Owner cancel / re-issue link / reprint increment; `delete`: `td(O)` |
 | `subscription/{I}` | `get`: `I == 'current' && isOwn(O)`; `list`: `false` | `create`: N7 `aarambh` `TRIAL_7D`/`FREE` <= 8d; `update`: activeChildCount cache only; `delete`: `td(O)` |
 | `childSummaries/{I}` | `get`: `actM` if missing else guardian or `inSch`; `list`: guardian or `inSch` | `create`: `x6` (`canStaffWriteChildSummary`, incl. Librarian `stock` & Academic Manager `exams`/`timetable`/`teachers` non-Teacher edit) + `x8` (`isValidChildSummary`, M8 + M9 `H6`/`H8` additive optional fields); `update`: `E5` (`canUpdateChildSummary`, staff update or guardian atomic self-link/unlink); `delete`: `c4(O, I)` (Owner erasure or teardown) |
-| `parentLinkCodes/{I}` | `get`: `okId(I)`; `list`: `modV3('students', 'studentRegister', 'settings')` | `create`: `canIssueParentCode`; `update`: staff revoke OR atomic self-link decrement matching `getAfter(pCS(...))`; `delete`: `delOwn(O, I)` |
+| `parentLinkCodes/{I}` | `get`: `okId(I)`; `list`: `modV3('students', 'studentRegister', 'settings')` | `create`: `canIssueParentCode` + `F8(..., 'childKey', 4)`; `update`: staff revoke (`I6`) OR atomic self-link decrement (`H9(..., 'childSummaries', 'childKey', 'guardianUids')`); `delete`: `delOwn(O, I)` |
+| `busSummaries/{I}` | `get`: missing -> `h3(O,'transport','settings') \|\| u5(O,'students','studentRegister')`; present -> `I3(E())` (linked active driver) \|\| `I5(O, J())` (school staff read); `list`: `I3(E()) \|\| I5(O, J())` | `create`: `B(I) && I0(A(), O, I) && driverUids.size() == 0 && I4(O, V())`; `update`: `I1(O, I)` (staff publish `I4` preserving `driverUids`, school driver-revoke `I7`, driver self-unlink `G1`, or atomic redeem `G0`); `delete`: `c4(O, I)` (Owner or org teardown) |
+| `driverLinkCodes/{I}` | `get`: `B(I)`; `list`: `u5(O, 'transport', 'settings')` (edit-only: Owner / `transport`:edit / `settings`:edit) | `create`: `f9(O, 'settings', 'transport', V()) && F8(A(), O, I, 'busKey', 1)`; `update`: staff revoke (`f9 && I6()`) OR atomic driver redeem (`H9(O, 'busSummaries', 'busKey', 'driverUids')`); `delete`: `c4(O, I)` |
 | `studentInfo/{I}` | `rStuE(O, I)` (`idOk` + `actM` + `inSch` + `students`/`studentRegister` view or Owner) | `create/update`: `wStuE(O, I)` + `isValidStudentInfo` (strict 4-digit `aadhaarLast4`, no full Aadhaar, no `studentId`/`schoolId` mutation); `delete`: `delOwn(O, I)` |
 | `stockTransfers/{I}` | `modV(O, 'stock')` | `create/update`: Owner-only (`isOwn(O)`), `PENDING -> ACCEPTED \| CANCELLED` state machine, immutable `fromSchoolId`/`toSchoolId`/`itemId`/`qty`; `delete`: `td(O)` |
 | `documentTypes/{I}` | `modV3(O, 'students', 'studentRegister', 'settings')` | `create/update`: `schW2(O, 'students', 'studentRegister', iS())` + `isValidDocumentType`; `delete`: `schW2` or `delOwn(O, I)` |
@@ -238,7 +242,9 @@ In `firestore.rules`:
 | `x8` | `isValidChildSummary` (M8 + M9) | `x6` | `canStaffWriteChildSummary` (M9 incl. Librarian/Acad. Mgr) | `H6` / `H8` | M9 `curriculum` / `library` childSummary validators |
 | `C0` | `isValidFeeReceiptCreate` | `w0..w4` | `vStuG1..vStuLife` | `j0` | `canManageCurriculum` (ex-`F8`) |
 | `s0` | `canReadCurriculumAsStaff` (ex-`G3`) | `x9` | `isTeacherAssignedToCurriculum` (ex-`F9`) | `k8` | `canReadLibraryAsStaff` (ex-`G4`) |
-| `k9` | `canManageLibraryAsStaff` (ex-`G5`) | `G8..H4` | M4 Curriculum & M5 Library validators | | |
+| `k9` | `canManageLibraryAsStaff` (ex-`G5`) | `G8..H4` | M4 Curriculum & M5 Library validators | `I0` / `I2` | M10 `isValidBusSummary` / `isValidBusRoutePlan` |
+| `I1` / `I7` | `canUpdateBusSummary` / `canRemoveUidSlot` | `I3` | `canReadBusSummaryAsDriver` (`ACTIVE` + `me() in driverUids`) | `I4` / `I5` | `canWriteBusSummary` / `canReadBusSummaryAsStaff` |
+| `I6` | `isLinkCodeRevoke` (`revoked == true && usesLeft == 0`) | `F8` / `F9` / `H9` / `G0` / `G1` | Shared Parent & Driver link-code create / redeem / self-unlink helpers | | |
 
 ### Historical Pre-SLIM-3 Legend (Pass C / M4 / M5 Reference)
 | Short | Original | Short | Original | Short | Original |

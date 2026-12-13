@@ -442,6 +442,11 @@ enum class RetentionCategory(
         labelEn = "Library borrowing history (money-linked kept anonymised)",
         labelHi = "पुस्तकालय रिकॉर्ड (जुर्माने से जुड़े रिकॉर्ड अनामीकृत रखे जाते हैं)",
         isFeeOrAccountsRelated = true
+    ),
+    DRIVER_APP_LINK_DATA(
+        id = "driver_app_link_data",
+        labelEn = "Driver-app link & bus summary metadata",
+        labelHi = "ड्राइवर ऐप लिंक व बस सारांश मेटाडेटा"
     );
 
     companion object {

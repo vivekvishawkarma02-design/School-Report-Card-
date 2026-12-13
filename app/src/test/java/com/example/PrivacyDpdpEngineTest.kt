@@ -125,9 +125,10 @@ class PrivacyDpdpEngineTest {
         assertTrue(starters.any { it.effectKind == ConsentPurposeEffectKind.WHATSAPP })
 
         val retention = SchoolRetentionSettings(schoolId = "school_1")
-        assertEquals(13, RetentionCategory.entries.size)
+        assertEquals(14, RetentionCategory.entries.size)
         assertEquals(RetentionRuleMode.KEEP, retention.ruleFor(RetentionCategory.LIBRARY_RECORDS).mode)
         assertEquals(RetentionRuleMode.KEEP, retention.ruleFor(RetentionCategory.CURRICULUM_PLANS).mode)
+        assertEquals(RetentionRuleMode.KEEP, retention.ruleFor(RetentionCategory.DRIVER_APP_LINK_DATA).mode)
         assertFalse(retention.hasAnyActiveFlagRule())
         RetentionCategory.entries.forEach { cat ->
             val rule = retention.ruleFor(cat)
@@ -302,7 +303,8 @@ class PrivacyDpdpEngineTest {
             )
         )
         val rows = DataCategoryInventoryBuilder.build(profile, SchoolRetentionSettings("school_1"), isHindi = false)
-        assertEquals(12, rows.size)
+        assertEquals(13, rows.size)
+        assertTrue(rows.any { it.key == DataCategoryKey.DRIVER_APP_LINK })
         rows.forEach { row ->
             row.parentAppAllowedFields.forEach { field ->
                 assertTrue(

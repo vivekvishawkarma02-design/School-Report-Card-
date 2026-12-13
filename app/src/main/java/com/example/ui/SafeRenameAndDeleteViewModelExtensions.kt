@@ -182,11 +182,22 @@ fun SchoolViewModel.archiveStudent(
                 status = com.example.domain.StudentLifecycle.STATUS_LEFT,
                 leftDate = archivedDate
             )
+            val patchedArchiveState = uiState.value.copy(
+                allStudents = uiState.value.allStudents.map { if (it.id == student.id) leftStudent else it }
+            )
+            if (student.usesTransport) {
+                scheduleBusSummarySyncForSchool(
+                    schoolDocId = rec.docId,
+                    trigger = com.example.domain.BusSummaryTrigger.STUDENT_LEFT_OR_ARCHIVE,
+                    stateOverride = patchedArchiveState,
+                    affectedStudents = listOf(student)
+                )
+            }
             val leftSummary = buildChildSummarySnapshot(
                 student = leftStudent,
                 studentDocId = docId,
                 schoolDocId = rec.docId,
-                state = uiState.value,
+                state = patchedArchiveState,
                 nowMs = nowMs
             )
             runCatching { parentLinkRepo.revokeAllCodesForChild(orgId, docId) }

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.PriceChange
@@ -92,6 +93,7 @@ internal fun TransportRoutesTab(
     var editingRoute by remember { mutableStateOf<TransportRouteRecord?>(null) }
     var deleteDialogTarget by remember { mutableStateOf<Pair<TransportRouteRecord, TransportDeleteCheckResult>?>(null) }
     var applyFeeTargetRoute by remember { mutableStateOf<TransportRouteRecord?>(null) }
+    var driverLinkTargetRoute by remember { mutableStateOf<TransportRouteRecord?>(null) }
 
     val displayedSummaries = remember(schoolSummary.routeSummaries, showInactiveRoutes) {
         if (showInactiveRoutes) schoolSummary.routeSummaries
@@ -199,7 +201,8 @@ internal fun TransportRoutesTab(
                         onApplyFeesToStudents = { applyFeeTargetRoute = summary.route },
                         onAssignStudents = { onJumpToAssignRouteStudents(summary.route.id) },
                         onPrintRouteList = { viewModel.generateTransportRouteListPdf(summary) },
-                        onPrintDriverList = { viewModel.generateTransportDriverListPdf(summary) }
+                        onPrintDriverList = { viewModel.generateTransportDriverListPdf(summary) },
+                        onOpenDriverLink = { driverLinkTargetRoute = summary.route }
                     )
                 }
             }
@@ -306,6 +309,22 @@ internal fun TransportRoutesTab(
             }
         )
     }
+
+    driverLinkTargetRoute?.let { rt ->
+        val uiSnap = viewModel.uiState.value
+        val canManageDriverLinks = com.example.domain.DriverBridgeAccessPolicy.canManageDriverLinks(
+            uiSnap.accessProfile,
+            rt.schoolId.ifBlank { uiSnap.activeSchoolDocId }
+        )
+        BusDriverLinkDialog(
+            route = rt,
+            schoolDisplayName = uiSnap.activeSchool.name,
+            isHindi = isHindi,
+            canManage = canManageDriverLinks,
+            viewModel = viewModel,
+            onDismiss = { driverLinkTargetRoute = null }
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -321,7 +340,8 @@ private fun TransportRouteCard(
     onApplyFeesToStudents: () -> Unit,
     onAssignStudents: () -> Unit,
     onPrintRouteList: () -> Unit,
-    onPrintDriverList: () -> Unit
+    onPrintDriverList: () -> Unit,
+    onOpenDriverLink: () -> Unit
 ) {
     val route = summary.route
     val colors = AppTheme.colors
@@ -480,6 +500,15 @@ private fun TransportRouteCard(
                 onClick = onAssignStudents,
                 variant = GlassButtonVariant.Secondary,
                 leadingIcon = Icons.Default.People
+            )
+            GlassButton(
+                text = p10Label(isHindi, "ड्राइवर लिंक", "Driver link"),
+                onClick = onOpenDriverLink,
+                variant = GlassButtonVariant.Secondary,
+                leadingIcon = Icons.Default.Link,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("transport_driver_link_btn_${route.id}")
             )
             if (canEdit) {
                 GlassButton(

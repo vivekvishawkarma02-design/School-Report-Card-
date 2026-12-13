@@ -855,6 +855,7 @@ fun SchoolViewModel.saveTransportRouteRecord(
                         stateOverride = patchedState
                     )
                 }
+                scheduleBusSummarySyncForBus(savedRoute, schoolDocId, com.example.domain.BusSummaryTrigger.ROUTE_OR_STOP_EDIT, patchedState)
                 emitMessage("Saved route '${rec.routeName}'")
                 onResult(true, null)
             }
@@ -896,6 +897,7 @@ fun SchoolViewModel.toggleTransportRouteActive(
                         stateOverride = patchedState
                     )
                 }
+                scheduleBusSummarySyncForBus(updatedRoute, route.schoolId, com.example.domain.BusSummaryTrigger.BUS_OR_DRIVER_EDIT, patchedState)
                 emitMessage(if (active) "Activated '${route.routeName}'" else "Deactivated '${route.routeName}'")
                 onResult(true, null)
             }
@@ -905,37 +907,8 @@ fun SchoolViewModel.toggleTransportRouteActive(
     }
 }
 
-fun SchoolViewModel.deleteTransportRouteRecord(
-    route: TransportRouteRecord,
-    onResult: (Boolean, String?) -> Unit = { _, _ -> }
-) {
-    val state = uiState.value
-    if (!CampusOpsAccessEvaluator.canEditTransport(state.accessProfile, route.schoolId) && !state.canEditTransport) {
-        val msg = "Transport Edit permission required to delete a route."
-        emitMessage(msg)
-        onResult(false, msg)
-        return
-    }
-    val check = TransportEngine.checkRouteDeletion(route, state.sessionStudents)
-    if (!check.canDeleteDirectly) {
-        val msg = "Cannot delete '${route.routeName}': ${check.assignedCount} students are assigned. Move all students or deactivate instead."
-        emitMessage(msg)
-        onResult(false, msg)
-        return
-    }
-    viewModelScope.launch {
-        campusOpsRepo.deleteTransportRoute(orgId, route.schoolId, route.id, route.routeName)
-            .onSuccess {
-                emitMessage("Deleted route '${route.routeName}'")
-                onResult(true, null)
-            }
-            .onFailure { e ->
-                val msg = friendlyFirestoreErrorMessage(e, "Unable to delete route.")
-                emitMessage(msg)
-                onResult(false, msg)
-            }
-    }
-}
+// deleteTransportRouteRecord, saveTransportVehicleDocument, and deleteTransportVehicleDocument
+// live in DriverBridgeViewModelExtensions.kt (same package com.example.ui) with busSummary hooks.
 
 fun SchoolViewModel.moveAllStudentsFromRoute(
     sourceRoute: TransportRouteRecord,
@@ -1547,76 +1520,7 @@ fun SchoolViewModel.removeStudentFromTransportRoute(
     }
 }
 
-fun SchoolViewModel.saveTransportVehicleDocument(
-    existing: TransportVehicleDocumentRecord?,
-    route: TransportRouteRecord?,
-    vehicleNumber: String,
-    docType: VehicleDocumentType,
-    documentNumber: String,
-    expiryDateIso: String,
-    photoBase64: String,
-    note: String,
-    onResult: (Boolean, String?) -> Unit = { _, _ -> }
-) {
-    val state = uiState.value
-    val schoolDocId = route?.schoolId ?: state.activeSchoolDocId
-    if (schoolDocId.isBlank()) {
-        onResult(false, "Active school not found.")
-        return
-    }
-    if (!CampusOpsAccessEvaluator.canEditTransport(state.accessProfile, schoolDocId) && !state.canEditTransport) {
-        onResult(false, "Transport Edit permission required to manage vehicle documents.")
-        return
-    }
-    val cleanExp = expiryDateIso.trim()
-    if (!LeaveSubDateUtils.isValidIsoDate(cleanExp)) {
-        onResult(false, "Please enter a valid expiry date (YYYY-MM-DD).")
-        return
-    }
-    val actorName = state.currentMember?.name?.ifBlank { state.currentMember.email } ?: "Staff"
-    val rec = TransportVehicleDocumentRecord(
-        id = existing?.id.orEmpty(),
-        schoolId = schoolDocId,
-        routeId = route?.id ?: existing?.routeId.orEmpty(),
-        vehicleNumber = vehicleNumber.trim().ifBlank { route?.vehicleNumber.orEmpty() },
-        docType = docType,
-        documentNumber = documentNumber.trim(),
-        expiryDateIso = cleanExp,
-        photoBase64 = photoBase64,
-        note = note.trim()
-    )
-    viewModelScope.launch {
-        campusOpsRepo.saveTransportVehicleDocument(orgId, rec, actorName)
-            .onSuccess {
-                emitMessage("Saved ${docType.labelEn} (exp $cleanExp)")
-                onResult(true, null)
-            }
-            .onFailure { e ->
-                onResult(false, friendlyFirestoreErrorMessage(e, "Unable to save vehicle document."))
-            }
-    }
-}
-
-fun SchoolViewModel.deleteTransportVehicleDocument(
-    doc: TransportVehicleDocumentRecord,
-    onResult: (Boolean, String?) -> Unit = { _, _ -> }
-) {
-    val state = uiState.value
-    if (!CampusOpsAccessEvaluator.canEditTransport(state.accessProfile, doc.schoolId) && !state.canEditTransport) {
-        onResult(false, "Transport Edit permission required.")
-        return
-    }
-    viewModelScope.launch {
-        campusOpsRepo.deleteTransportVehicleDocument(orgId, doc.schoolId, doc.id, "${doc.docType.labelEn} (${doc.vehicleNumber})")
-            .onSuccess {
-                emitMessage("Removed vehicle document")
-                onResult(true, null)
-            }
-            .onFailure { e ->
-                onResult(false, friendlyFirestoreErrorMessage(e, "Unable to delete document."))
-            }
-    }
-}
+// saveTransportVehicleDocument & deleteTransportVehicleDocument relocated to DriverBridgeViewModelExtensions.kt
 
 fun SchoolViewModel.saveTransportExpenseCategories(
     categories: List<String>,

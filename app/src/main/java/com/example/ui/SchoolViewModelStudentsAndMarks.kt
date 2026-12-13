@@ -166,6 +166,15 @@ fun SchoolViewModel.importStudentsFromCsvUri(uri: Uri) {
                     duplicates++
                 }
             }
+            if (imported > 0) {
+                val transportImported = parsed.parsedStudents.any { it.usesTransport }
+                if (transportImported) {
+                    scheduleBusSummarySyncForSchool(
+                        schoolDocId = rec.docId,
+                        trigger = com.example.domain.BusSummaryTrigger.STUDENT_PROFILE_EDIT
+                    )
+                }
+            }
             buildString {
                 append("CSV Import (${rec.name}): $imported added")
                 if (duplicates > 0) append(", $duplicates skipped")

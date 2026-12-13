@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_1",
+  "schoolId": "sch_1",
+  "schoolDisplayName": "Sunrise Public School",
+  "busKey": "bus_north_1",
+  "busName": "North Bus 1",
+  "busNumber": "UP32 AB 1234",
+  "driverUids": [],
+  "status": "ACTIVE",
+  "updatedAtMs": 1796800000000,
+  "publishedAtMs": 1796800000000,
+  "summaryHash": "a1b2c3d4e5f60718293a4b5c6d7e8f90112233445566778899aabbccddeeff00",
+  "truncated": false,
+  "routes": [
+    {
+      "routeName": "Station Road Line",
+      "shift": "MORNING",
+      "stops": [
+        {
+          "order": 1,
+          "stopName": "Station Chowk",
+          "plannedTime": "07:30",
+          "students": []
+        }
+      ]
+    }
+  ]
+}

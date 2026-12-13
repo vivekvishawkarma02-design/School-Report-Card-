@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_1",
+  "schoolId": "sch_1",
+  "schoolDisplayName": "Sunrise Public School",
+  "busKey": "bus_over_cap",
+  "busName": "Over Cap Bus",
+  "busNumber": "UP32 XX 0001",
+  "driverUids": [
+    "driver_uid_01",
+    "driver_uid_02",
+    "driver_uid_03"
+  ],
+  "status": "ACTIVE",
+  "updatedAtMs": 1796800000000,
+  "publishedAtMs": 1796800000000,
+  "summaryHash": "111122223333444455556666777788889999aaaabbbbccccddddeeeeffff0000",
+  "truncated": false,
+  "routes": [
+    { "routeName": "Route 1", "shift": "MORNING", "stops": [] },
+    { "routeName": "Route 2", "shift": "EVENING", "stops": [] },
+    { "routeName": "Route 3 Exceeds Max", "shift": "BOTH", "stops": [] }
+  ]
+}

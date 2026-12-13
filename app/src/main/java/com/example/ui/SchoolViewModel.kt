@@ -365,6 +365,21 @@ class SchoolViewModel(
     internal val _childLinkLoadingKeys = MutableStateFlow<Set<String>>(emptySet())
     val childLinkLoadingKeys: StateFlow<Set<String>> = _childLinkLoadingKeys.asStateFlow()
 
+    internal val driverLinkRepo: com.example.data.cloud.DriverLinkRepository =
+        com.example.data.cloud.DriverLinkRepository(orgRepo)
+    internal val busSummaryPublisher: com.example.data.cloud.BusSummaryPublisher =
+        com.example.data.cloud.BusSummaryPublisher(
+            writer = com.example.data.cloud.FirestoreBusSummaryBatchWriter { orgRepo.db },
+            scope = viewModelScope,
+            onQuietFailure = { msg -> feedbackController.showInfo(msg) }
+        )
+    val busSummaryDiagnostics: StateFlow<Map<String, com.example.data.cloud.BusSummaryBusDiagnostics>>
+        get() = busSummaryPublisher.busDiagnostics
+    internal val _busLinkStates = MutableStateFlow<Map<String, com.example.domain.BusDriverLinkState>>(emptyMap())
+    val busLinkStates: StateFlow<Map<String, com.example.domain.BusDriverLinkState>> = _busLinkStates.asStateFlow()
+    internal val _busLinkLoadingKeys = MutableStateFlow<Set<String>>(emptySet())
+    val busLinkLoadingKeys: StateFlow<Set<String>> = _busLinkLoadingKeys.asStateFlow()
+
     internal val studentLeavingRepo: com.example.data.cloud.StudentLeavingRepository =
         com.example.data.cloud.StudentLeavingRepository(
             orgRepo = orgRepo,
@@ -380,11 +395,22 @@ class SchoolViewModel(
                             status = com.example.domain.StudentLifecycle.STATUS_LEFT,
                             leftDate = ctx.leftDateIso
                         )
+                        val patchedState = uiState.value.copy(
+                            allStudents = uiState.value.allStudents.map { if (it.id == st.id) leftStudent else it }
+                        )
+                        if (st.usesTransport) {
+                            scheduleBusSummarySyncForSchool(
+                                schoolDocId = ctx.schoolDocId,
+                                trigger = com.example.domain.BusSummaryTrigger.STUDENT_LEFT_OR_ARCHIVE,
+                                stateOverride = patchedState,
+                                affectedStudents = listOf(st)
+                            )
+                        }
                         val leftSummary = buildChildSummarySnapshot(
                             student = leftStudent,
                             studentDocId = ctx.studentDocId,
                             schoolDocId = ctx.schoolDocId,
-                            state = uiState.value,
+                            state = patchedState,
                             nowMs = ctx.triggeredAtMs
                         )
                         childSummaryPublisher.recordExternalTrigger(
@@ -1345,6 +1371,9 @@ class SchoolViewModel(
         resetPaginationAndHistoryCache()
         com.example.data.cloud.SharedCollectionListeners.clearOrg(orgId)
         com.example.data.cloud.ChildSummaryPublisher.clearSessionCaches()
+        busSummaryPublisher.clearCache()
+        _busLinkStates.value = emptyMap()
+        _busLinkLoadingKeys.value = emptySet()
         playBillingManager?.destroy()
         playBillingManager = null
         super.onCleared()

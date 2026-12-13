@@ -235,6 +235,10 @@ fun SchoolViewModel.applyNewSessionAndPromotion(
 
     applyResult.onSuccess { rec ->
         _filter.value = _filter.value.copy(session = toSession, selectedStudentId = null)
+        scheduleBusSummarySyncForSchool(
+            schoolDocId = schoolDocId,
+            trigger = com.example.domain.BusSummaryTrigger.STUDENT_PROFILE_EDIT
+        )
         emitMessage("Session $toSession started! ${rec.promotedCount + rec.gracePromotedCount} promoted, ${rec.detainedCount} detained, ${rec.passedOutCount} alumni.")
     }.onFailure { err ->
         emitMessage(err.message ?: "Failed to apply new session.")
@@ -491,6 +495,12 @@ fun SchoolViewModel.commitBulkStudentImportRows(
             }
         )
         res.onSuccess { rep ->
+            if (rep.addedCount > 0 || rep.updatedCount > 0) {
+                scheduleBusSummarySyncForSchool(
+                    schoolDocId = schoolDocId,
+                    trigger = com.example.domain.BusSummaryTrigger.STUDENT_PROFILE_EDIT
+                )
+            }
             if (hadStudentInfoPayload && (rep.addedCount > 0 || rep.updatedCount > 0)) {
                 val wasSchoolLoaded = schoolDocId in _studentInfoLoadedSchools.value
                 _studentInfoLoadedSchools.value = _studentInfoLoadedSchools.value - schoolDocId
@@ -641,6 +651,9 @@ fun SchoolViewModel.buildBackupExportZip(
                     libraryLoans = selectedSchoolDocIds.flatMap { schId ->
                         libraryRepo.fetchLoansForSchool(orgId, schId).getOrNull()
                             ?: state.libraryLoansForSchool(schId)
+                    },
+                    driverLinks = selectedSchoolDocIds.flatMap { schId ->
+                        driverLinkRepo.fetchBackupRecordsForSchool(orgId, schId).getOrDefault(emptyList())
                     },
                     activeSession = state.filter.session
                 )

@@ -9,10 +9,10 @@
 
 1. **Zero Hard-Coded Legal Periods or Defaults**:
    - `SchoolPrivacyProfile`: `responseTimePromiseDays = 0` (school fills its own target), `consentPurposes = emptyList()` (optional 5-purpose Quick-Start templates that the school can edit or delete), `requireConsentBeforeAdmissionComplete = false`.
-   - `SchoolRetentionSettings`: all **11 data categories** default to `RetentionAction.KEEP` (`enabled = false`, `afterYears = 0`).
+   - `SchoolRetentionSettings`: all **12+ configurable data categories** (including `DRIVER_APP_LINK_DATA` in M10) default to `RetentionAction.KEEP` (`enabled = false`, `afterYears = 0`).
    - **Zero automatic deletion**: the app never auto-deletes student records. Retention flags only mark eligible *left* students for Owner manual review inside the explicit **Review & Erase** wizard.
 2. **Strict Data Isolation**:
-   - **Zero M6 fields in `childSummaries`**: Guardians using the Parent app have **zero** read or write access to `privacyProfile`, `retentionSettings`, `consentRecords`, `dataRequests`, or `incidentLog`.
+   - **Zero M6 fields in `childSummaries` or `busSummaries`**: Guardians using the Parent app and Drivers using the Transport app have **zero** read or write access to `privacyProfile`, `retentionSettings`, `consentRecords`, `dataRequests`, or `incidentLog`. Bus driver summaries (`busSummaries`) also contain **zero** student/parent/driver phone numbers, Aadhaar digits, addresses, fees, marks, attendance, or driver licence numbers.
    - **Zero PII in logs, ads, analytics, or audit summaries**: `AdMobController` / ads SDK receives zero student, parent, or school personal data; `auditLog` erasure entries contain **counts only** (`studentErasure`) — never student names, phone numbers, or Aadhaar digits.
    - **Aadhaar Protection**: full 12-digit Aadhaar numbers are never stored or accepted (enforced in both `StudentInfoValidator` and `ConsentRecordValidator` via `WhatsAppPrivacySanitizer`); Student Data Copy displays only `XXXX-XXXX-<last4>` when `aadhaarLast4` is present.
 3. **Zero Home-Launch Read Cost**:
@@ -40,23 +40,24 @@ Additional Owner-only rules added to support safe Student Erasure:
 
 ---
 
-## 3. Data Inventory (12 Categories) & Parent App Mapping
+## 3. Data Inventory (13 Categories incl. M10) & Companion App Mapping
 
-`PrivacyDataInventoryEngine.buildInventory(profile)` generates a live 12-category inventory directly from the app's real collections:
+`PrivacyDataInventoryEngine.buildInventory(profile)` generates a live 13-category inventory directly from the app's real collections:
 1. Student Basic Register (`schools/{s}/students`)
-2. Extended Student Info / UDISE+ (`studentInfo`) — never synced to Parent app
+2. Extended Student Info / UDISE+ (`studentInfo`) — never synced to Parent or Driver app
 3. Student Attendance (`studentAttendance`)
 4. Marks, Grades & Co-Scholastic (`schools/{s}/marks`, `coScholastic`, `termInfo`)
 5. Fees, Receipts & Concessions (`feeReceipts`, `studentFeeOverrides`)
 6. Transport Route & Stops (`transportRoutes`, student transport fields)
 7. Student Documents Checklist (`studentDocuments`) — status/notes only, no file blobs
-8. Student Remarks & Parent Meetings (`studentRemarks`, `parentMeetings`) — internal remarks never synced to Parent app
+8. Student Remarks & Parent Meetings (`studentRemarks`, `parentMeetings`) — internal remarks never synced
 9. Gate Pass & Authorized Pickups (`gatePasses`, `studentAuthorizedPickups`)
 10. Certificates & Marksheet Register (`schoolCertificates`, `marksheetRegisters`)
 11. Class Diary & Birthdays (`classDiaryEntries`, `birthdayWishes`)
-12. Privacy & Consent Governance (`consentRecords`, `dataRequests`, `incidentLog`) — never synced to Parent app
+12. Privacy & Consent Governance (`consentRecords`, `dataRequests`, `incidentLog`) — never synced
+13. Driver App Bus Summary (`busSummaries`, `driverLinkCodes` — M10) — active bus students only (name, class, section, stop, roll, optional photo respecting photo-consent withdrawal); zero phone numbers, addresses, Aadhaar, licence numbers, fees, or marks; Privacy Notice sharing text explicitly discloses optional Driver-app route roster sharing.
 
-Every field listed under `sharedWithParentAppFields` is strictly validated against `ChildSummaryContract.ALLOWED_TOP_LEVEL_KEYS` (verified by unit tests in `PrivacyDpdpEngineTest.kt`).
+Every field listed under `sharedWithParentAppFields` is strictly validated against `ChildSummaryContract.ALLOWED_TOP_LEVEL_KEYS`, and every `busSummaries` payload is strictly validated against `BusSummaryContract.ALLOWED_TOP_LEVEL_KEYS` and `BusSummaryContract.FORBIDDEN_KEYS`.
 
 ---
 

@@ -46,6 +46,7 @@ data class BackupExportDataset(
     val curriculumPlans: List<CurriculumPlanRecord> = emptyList(),
     val libraryBooks: List<LibraryBookRecord> = emptyList(),
     val libraryLoans: List<LibraryLoanRecord> = emptyList(),
+    val driverLinks: List<DriverLinkBackupRecord> = emptyList(),
     val activeSession: String
 )
 
@@ -210,6 +211,7 @@ object BackupExportZipEngine {
         )
         files["library_books.csv"] = LibraryCsvEngine.exportBooksCsv(dataset.libraryBooks)
         files["library_loans.csv"] = LibraryCsvEngine.exportLoansCsv(dataset.libraryLoans)
+        files["driver_links.csv"] = DriverLinkBackupCsvEngine.exportCsv(dataset.driverLinks)
         if (includeSalary) {
             files["staff_salary.csv"] = buildSalaryCsv(dataset.salaryMonthlyRecords, schoolNameByDocId)
         }
