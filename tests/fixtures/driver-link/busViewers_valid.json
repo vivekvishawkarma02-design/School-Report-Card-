@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_1",
+  "busKey": "bus_north_1",
+  "guardianUids": [
+    "parent_uid_01",
+    "parent_uid_02"
+  ],
+  "truncated": false,
+  "updatedAtMs": 1796800000000
+}

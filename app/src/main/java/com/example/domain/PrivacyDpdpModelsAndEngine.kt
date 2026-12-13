@@ -53,6 +53,15 @@ object PrivacyDpdpNotices {
     const val MAX_FREE_TEXT_LEN: Int = 500
     const val MAX_NOTICE_SECTION_LEN: Int = 2000
     const val MAX_PURPOSES_PER_SCHOOL: Int = 25
+
+    const val LIVE_BUS_NOTICE_OVERRIDE_KEY: String = "live_bus_location_notice"
+    const val MAX_LIVE_BUS_NOTICE_LEN: Int = 300
+
+    const val DEFAULT_LIVE_BUS_NOTICE_EN: String =
+        "Live school bus location is shared only during an active trip with guardians of ACTIVE students assigned to that bus. No route or coordinate history is stored, and tracking stops when the driver ends the trip or a guardian/student is unlinked."
+
+    const val DEFAULT_LIVE_BUS_NOTICE_HI: String =
+        "लाइव स्कूल बस स्थान केवल सक्रिय यात्रा के दौरान उस बस के सक्रिय छात्रों के अभिभावकों के साथ साझा होता है। कोई स्थान इतिहास सहेजा नहीं जाता और यात्रा समाप्त होने या लिंक हटने पर साझाकरण बंद हो जाता है।"
 }
 
 // =============================================================================
@@ -247,6 +256,13 @@ data class SchoolPrivacyProfile(
             else PrivacyDpdpNotices.DEFAULT_INCIDENT_GUIDANCE_EN
         }
 
+    fun effectiveLiveBusNotice(isHindi: Boolean): String =
+        categoryPurposeOverrides[PrivacyDpdpNotices.LIVE_BUS_NOTICE_OVERRIDE_KEY]
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: if (isHindi) PrivacyDpdpNotices.DEFAULT_LIVE_BUS_NOTICE_HI
+            else PrivacyDpdpNotices.DEFAULT_LIVE_BUS_NOTICE_EN
+
     fun toFirestoreMap(actorUid: String, actorName: String, nowMs: Long): Map<String, Any> = linkedMapOf(
         "schoolId" to schoolId.trim(),
         "dataControllerName" to dataControllerName.trim().take(160),
@@ -436,8 +452,8 @@ enum class DataCategoryKey(
         id = "transport",
         labelEn = "School transport assignment",
         labelHi = "स्कूल परिवहन विवरण",
-        defaultPurposeEn = "Bus route allocation, stop details, and transport fee coordination.",
-        defaultPurposeHi = "बस रूट आवंटन, स्टॉप विवरण और वाहन शुल्क समन्वय।",
+        defaultPurposeEn = "Bus route allocation, stop details (with optional map coordinates), busKey assignment, and transport fee coordination.",
+        defaultPurposeHi = "बस रूट आवंटन, स्टॉप विवरण (वैकल्पिक मानचित्र निर्देशांक सहित), busKey आवंटन और वाहन शुल्क समन्वय।",
         whoCanSeeEn = "Owner, Admin, Transport & Fee staff",
         whoCanSeeHi = "स्वामी, व्यवस्थापक, परिवहन व शुल्क स्टाफ",
         sharedWithParentAppFields = listOf("transport"),
@@ -478,12 +494,12 @@ enum class DataCategoryKey(
     ),
     DRIVER_APP_LINK(
         id = "driver_app_link",
-        labelEn = "Transport driver app link & bus summary",
-        labelHi = "ड्राइवर ऐप लिंक व बस सारांश",
-        defaultPurposeEn = "Showing only bus stops, assigned student name/class/section, and vehicle expiry dates to the linked driver for that bus (never phones, addresses, fees, or licence/document numbers).",
-        defaultPurposeHi = "केवल संबंधित बस के लिंक किए गए ड्राइवर को स्टॉप, छात्र का नाम/कक्षा और वाहन दस्तावेज़ की अंतिम तिथियाँ दिखाना (फ़ोन, पता, शुल्क या लाइसेंस/दस्तावेज़ नंबर कभी साझा नहीं होते)।",
-        whoCanSeeEn = "Owner, Admin, Transport staff & linked Driver for that bus only (read-only)",
-        whoCanSeeHi = "स्वामी, व्यवस्थापक, परिवहन स्टाफ व केवल उस बस का लिंक किया गया ड्राइवर (केवल पढ़ने योग्य)",
+        labelEn = "Transport driver app link, bus summary & live trip",
+        labelHi = "ड्राइवर ऐप लिंक, बस सारांश व लाइव यात्रा",
+        defaultPurposeEn = "Showing only bus stops (with optional coordinates), assigned student name/class/section, and vehicle expiry dates to the linked driver; maintaining guardian-UID allowlists (busViewers); and sharing transient live trip location (busLive — no history stored; never phones, addresses, fees, or licence numbers).",
+        defaultPurposeHi = "केवल संबंधित बस के लिंक ड्राइवर को स्टॉप (वैकल्पिक निर्देशांक), छात्र नाम/कक्षा और वाहन अंतिम तिथियाँ दिखाना; अभिभावक-UID सूची (busViewers) बनाए रखना; तथा केवल चालू यात्रा का लाइव बस स्थान साझा करना (कोई इतिहास सहेजा नहीं जाता)।",
+        whoCanSeeEn = "Owner, Admin, Transport staff & linked Driver / eligible Guardians for that bus only",
+        whoCanSeeHi = "स्वामी, व्यवस्थापक, परिवहन स्टाफ व केवल उस बस के लिंक ड्राइवर / अधिकृत अभिभावक",
         sharedWithParentAppFields = emptyList(),
         retentionCategoryId = "driver_app_link_data"
     )
@@ -645,9 +661,14 @@ object PrivacyNoticeTemplateRenderer {
                 body = rights
             ),
             PrivacyNoticeSection(
-                titleEn = "4. Sharing, Companion Parent App & No Child Ad-Tracking",
-                titleHi = "4. डेटा साझाकरण, अभिभावक ऐप और विज्ञापन-रहित छात्र गोपनीयता",
-                body = sharing
+                titleEn = "4. Sharing, Companion Parent App, Live Bus Location & No Child Ad-Tracking",
+                titleHi = "4. डेटा साझाकरण, अभिभावक ऐप, लाइव बस स्थान व विज्ञापन-रहित गोपनीयता",
+                body = buildString {
+                    appendLine(sharing)
+                    appendLine()
+                    appendLine(if (isHindi) "लाइव बस स्थान सूचना (स्कूल द्वारा संपादनीय):" else "Live Bus Location Notice (School-Editable):")
+                    append(profile.effectiveLiveBusNotice(isHindi))
+                }
             ),
             PrivacyNoticeSection(
                 titleEn = "5. Security & Safeguards",

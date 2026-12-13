@@ -79,8 +79,13 @@ data class TransportStop(
     val pickupTime: String = "",
     val monthlyFeeRs: Int = 0, // 0 = inherit route monthlyFeeRs (Both ways)
     val pickupOnlyFeeRs: Int = 0, // 0 = same as Both ways (or route pickup fee if stop fee unset)
-    val dropOnlyFeeRs: Int = 0 // 0 = same as Both ways (or route drop fee if stop fee unset)
+    val dropOnlyFeeRs: Int = 0, // 0 = same as Both ways (or route drop fee if stop fee unset)
+    val lat: Double? = null,
+    val lng: Double? = null
 ) {
+    val hasValidCoordinates: Boolean
+        get() = StopLocationParser.isValidCoordinatePair(lat, lng)
+
     fun feeForTripType(tripType: TransportTripType, route: TransportRouteRecord): Int {
         return when (tripType) {
             TransportTripType.BOTH_WAYS -> {
@@ -105,14 +110,19 @@ data class TransportStop(
         }.coerceAtLeast(0)
     }
 
-    fun toMap(): Map<String, Any> = mapOf(
+    fun toMap(): Map<String, Any> = linkedMapOf<String, Any>(
         "stopId" to stopId.trim().take(60),
         "stopName" to stopName.trim().take(80),
         "pickupTime" to pickupTime.trim().take(16),
         "monthlyFeeRs" to monthlyFeeRs.coerceIn(0, 500_000).toLong(),
         "pickupOnlyFeeRs" to pickupOnlyFeeRs.coerceIn(0, 500_000).toLong(),
         "dropOnlyFeeRs" to dropOnlyFeeRs.coerceIn(0, 500_000).toLong()
-    )
+    ).apply {
+        if (StopLocationParser.isValidCoordinatePair(lat, lng)) {
+            put("lat", lat!!)
+            put("lng", lng!!)
+        }
+    }
 
     companion object {
         fun fromMap(raw: Map<*, *>?): TransportStop? {
@@ -121,13 +131,18 @@ data class TransportStop(
             if (name.isEmpty()) return null
             val id = (raw["stopId"] as? String)?.trim().orEmpty()
                 .ifEmpty { "stop_${StableDocId.sanitizeSegment(name)}" }
+            val rawLat = (raw["lat"] as? Number)?.toDouble()
+            val rawLng = (raw["lng"] as? Number)?.toDouble()
+            val validCoords = StopLocationParser.isValidCoordinatePair(rawLat, rawLng)
             return TransportStop(
                 stopId = id,
                 stopName = name,
                 pickupTime = (raw["pickupTime"] as? String)?.trim().orEmpty(),
                 monthlyFeeRs = (raw["monthlyFeeRs"] as? Number)?.toInt()?.coerceAtLeast(0) ?: 0,
                 pickupOnlyFeeRs = (raw["pickupOnlyFeeRs"] as? Number)?.toInt()?.coerceAtLeast(0) ?: 0,
-                dropOnlyFeeRs = (raw["dropOnlyFeeRs"] as? Number)?.toInt()?.coerceAtLeast(0) ?: 0
+                dropOnlyFeeRs = (raw["dropOnlyFeeRs"] as? Number)?.toInt()?.coerceAtLeast(0) ?: 0,
+                lat = if (validCoords) rawLat else null,
+                lng = if (validCoords) rawLng else null
             )
         }
     }

@@ -2234,6 +2234,93 @@ test("Differential matrix across all collections and roles", async () => {
   await probe("ext.driverLinkCodes.delete.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/driverLinkCodes/DRVN2345`).delete());
   await probe("ext.driverLinkCodes.delete.OWNER", () => c.OWNER.doc(`${orgP}/driverLinkCodes/DRVN2345`).delete());
 
+  // G. M11 Live bus location, busViewers, stop lat/lng, childSummaries.transport.busKey
+  const svTs = firebaseCompat.firestore.FieldValue.serverTimestamp();
+  const delF = firebaseCompat.firestore.FieldValue.delete();
+  const m11Now = Date.now();
+  await probe("ext.m11.childSummaries.busKey_ok.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_m11_ok`).set(makeM8AtCaps("ch_m11_ok", {
+    transport: { route: "North", stop: "Gate", mode: "BOTH", busKey: "bus_ext" },
+  })));
+  await probe("ext.m11.childSummaries.busKey_too_long.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_m11_long`).set(makeM8AtCaps("ch_m11_long", {
+    transport: { route: "North", stop: "Gate", mode: "BOTH", busKey: "b".repeat(65) },
+  })));
+  await probe("ext.m11.childSummaries.transport_5keys.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_m11_5k`).set(makeM8AtCaps("ch_m11_5k", {
+    transport: { route: "North", stop: "Gate", mode: "BOTH", busKey: "bus_ext", driverName: "Raju" },
+  })));
+  await probe("ext.m11.busSummaries.stop_coords_ok.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/busSummaries/bus_m11_coords`).set(makeBusMaxCaps("bus_m11_coords", {
+    routes: [{
+      routeName: "Morning", shift: "MORNING",
+      stops: [{ order: 1, stopName: "Gate", plannedTime: "07:30", lat: 28.6279, lng: 77.3649, students: [] }],
+    }],
+  })));
+  await probe("ext.m11.busSummaries.stop_coords_bad_lat.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/busSummaries/bus_m11_badlat`).set(makeBusMaxCaps("bus_m11_badlat", {
+    routes: [{
+      routeName: "Morning", shift: "MORNING",
+      stops: [{ order: 1, stopName: "Gate", plannedTime: "07:30", lat: 95, lng: 77.3649, students: [] }],
+    }],
+  })));
+  await probe("ext.m11.busViewers.create.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/busViewers/bus_ext`).set({
+    schemaVersion: 1, orgId: ORG_ID, busKey: "bus_ext", guardianUids: [UID_GUARDIAN], truncated: false, updatedAtMs: m11Now - 500,
+  }));
+  await probe("ext.m11.busViewers.create_over_cap.OWNER", () => c.OWNER.doc(`${orgP}/busViewers/bus_ext_ov`).set({
+    schemaVersion: 1, orgId: ORG_ID, busKey: "bus_ext_ov", guardianUids: Array.from({ length: 241 }, (_, i) => `g_${i}`), truncated: true, updatedAtMs: m11Now - 500,
+  }));
+  for (const r of M10_ROLES) {
+    await probe(`ext.m11.busViewers.get.${r}`, () => c[r].doc(`${orgP}/busViewers/bus_ext`).get());
+    await probe(`ext.m11.busViewers.list.${r}`, () => c[r].collection(`${orgP}/busViewers`).get());
+  }
+  await probe("ext.m11.busViewers.create.GUARDIAN", () => c.GUARDIAN.doc(`${orgP}/busViewers/bus_g_bad`).set({
+    schemaVersion: 1, orgId: ORG_ID, busKey: "bus_g_bad", guardianUids: [UID_GUARDIAN], truncated: false, updatedAtMs: m11Now,
+  }));
+  await probe("ext.m11.busViewers.create.DRIVER_1", () => c.DRIVER_1.doc(`${orgP}/busViewers/bus_d_bad`).set({
+    schemaVersion: 1, orgId: ORG_ID, busKey: "bus_d_bad", guardianUids: [UID_GUARDIAN], truncated: false, updatedAtMs: m11Now,
+  }));
+  // Re-link DRIVER_1 onto bus_ext cleanly via security-disabled helper or use bus_full_cap (which has [UID_DRIVER_1, UID_DRIVER_2])
+  await probe("ext.m11.busLive.start_revoked.DRIVER_1", () => c.DRIVER_1.doc(`${orgP}/busLive/bus_ext`).set({
+    schemaVersion: 1, orgId: ORG_ID, busKey: "bus_ext", driverUid: UID_DRIVER_1, tripId: "TRPREVOKED01", shift: "MORNING",
+    status: "RUNNING", lat: 28.6279, lng: 77.3649, accuracyM: 10, startedAtMs: m11Now - 1000, updatedAtMs: m11Now, serverTime: svTs,
+  }));
+  await probe("ext.m11.busLive.start_ok.DRIVER_1", () => c.DRIVER_1.doc(`${orgP}/busLive/bus_full_cap`).set({
+    schemaVersion: 1, orgId: ORG_ID, busKey: "bus_full_cap", driverUid: UID_DRIVER_1, tripId: "TRP202612131", shift: "MORNING",
+    status: "RUNNING", lat: 28.6279, lng: 77.3649, accuracyM: 10, speedKmh: 25, headingDeg: 90, nextStopOrder: 1, atStop: false,
+    startedAtMs: m11Now - 2000, updatedAtMs: m11Now, serverTime: svTs,
+  }));
+  await probe("ext.m11.busLive.start_inactive.DRIVER_1", () => c.DRIVER_1.doc(`${orgP}/busLive/bus_inactive`).set({
+    schemaVersion: 1, orgId: ORG_ID, busKey: "bus_inactive", driverUid: UID_DRIVER_1, tripId: "TRPINACTIVE1", shift: "MORNING",
+    status: "RUNNING", lat: 28.6279, lng: 77.3649, accuracyM: 10, startedAtMs: m11Now - 2000, updatedAtMs: m11Now, serverTime: svTs,
+  }));
+  await probe("ext.m11.busLive.ping_ok.DRIVER_1", () => c.DRIVER_1.doc(`${orgP}/busLive/bus_full_cap`).update({
+    lat: 28.63, lng: 77.37, accuracyM: 8, speedKmh: 30, updatedAtMs: m11Now + 1000, serverTime: svTs,
+  }));
+  await probe("ext.m11.busLive.ping_tamper_trip.DRIVER_1", () => c.DRIVER_1.doc(`${orgP}/busLive/bus_full_cap`).update({
+    tripId: "TRPTAMPER001", updatedAtMs: m11Now + 2000, serverTime: svTs,
+  }));
+  await probe("ext.m11.busLive.ping_bad_lat.DRIVER_1", () => c.DRIVER_1.doc(`${orgP}/busLive/bus_full_cap`).update({
+    lat: 91, updatedAtMs: m11Now + 2000, serverTime: svTs,
+  }));
+  await probe("ext.m11.busViewers.seed_full_cap.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/busViewers/bus_full_cap`).set({
+    schemaVersion: 1, orgId: ORG_ID, busKey: "bus_full_cap", guardianUids: [UID_GUARDIAN], truncated: false, updatedAtMs: m11Now,
+  }));
+  for (const r of M10_ROLES) {
+    await probe(`ext.m11.busLive.get.${r}`, () => c[r].doc(`${orgP}/busLive/bus_full_cap`).get());
+    await probe(`ext.m11.busLive.list.${r}`, () => c[r].collection(`${orgP}/busLive`).get());
+  }
+  await probe("ext.m11.busLive.end_keep_lat.DRIVER_1", () => c.DRIVER_1.doc(`${orgP}/busLive/bus_full_cap`).update({
+    status: "ENDED", updatedAtMs: m11Now + 3000, serverTime: svTs,
+  }));
+  await probe("ext.m11.busLive.end_ok.DRIVER_1", () => c.DRIVER_1.doc(`${orgP}/busLive/bus_full_cap`).update({
+    status: "ENDED", updatedAtMs: m11Now + 3000, serverTime: svTs,
+    lat: delF, lng: delF, accuracyM: delF, speedKmh: delF, headingDeg: delF, nextStopOrder: delF, atStop: delF,
+  }));
+  await probe("ext.m11.busLive.delete.GUARDIAN", () => c.GUARDIAN.doc(`${orgP}/busLive/bus_full_cap`).delete());
+  await probe("ext.m11.busLive.delete.DRIVER_1", () => c.DRIVER_1.doc(`${orgP}/busLive/bus_full_cap`).delete());
+  await probe("ext.m11.busLive.delete.S1_VIEW", () => c.S1_VIEW.doc(`${orgP}/busLive/bus_full_cap`).delete());
+  await probe("ext.m11.busLive.delete.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/busLive/bus_full_cap`).delete());
+  await probe("ext.m11.auditLog.busLive.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/auditLog/aud_m11_1`).set({
+    actorUid: UID_S1_EDIT, actorName: "S1", action: "BUS_LIVE_ENDED", targetType: "busLive", targetId: "bus_full_cap",
+    summary: "Ended stuck live bus trip", schoolId: SCHOOL_1, createdAt: ts,
+  }));
+
   if (WRITE_SNAPSHOT) {
     fs.mkdirSync(path.dirname(SNAPSHOT_PATH), { recursive: true });
     fs.writeFileSync(SNAPSHOT_PATH, JSON.stringify(recorded, null, 2) + "\n", "utf8");

@@ -115,9 +115,14 @@ object StudentDataCopyBuilder {
         if (input.siblingNamesOnly.isNotEmpty()) {
             identityRows += "Linked Siblings (names only)" to input.siblingNamesOnly.distinct().joinToString(", ")
         }
-        if (st.usesTransport) {
-            identityRows += "Transport Route / Stop" to listOf(st.transportRouteName, st.transportStopName)
-                .filter { it.isNotBlank() }.joinToString(" • ").ifBlank { "Enabled" }
+        identityRows += "Bus Assignment" to if (st.usesTransport) {
+            val routeAndStop = listOf(st.transportRouteName, st.transportStopName)
+                .filter { it.isNotBlank() }
+                .joinToString(" • ")
+                .ifBlank { "Assigned" }
+            "$routeAndStop (bus assignment only — no live location history is stored)"
+        } else {
+            "Not enrolled (no live location history is stored)"
         }
         identityRows += "Student Photo" to when {
             allowPhoto -> "Included (by school opt-in)"
@@ -330,7 +335,7 @@ object StudentDataCopyBuilder {
         appendLine("  \"schoolName\": \"${escJson(schoolName)}\",")
         appendLine("  \"studentDocId\": \"${escJson(studentDocId)}\",")
         appendLine("  \"studentName\": \"${escJson(student.name)}\",")
-        appendLine("  \"exclusionsNote\": \"Excludes internal staff remarks, other students' personal data, and full 12-digit Aadhaar numbers.\",")
+        appendLine("  \"exclusionsNote\": \"Excludes internal staff remarks, other students' personal data, full 12-digit Aadhaar numbers, and live bus location history (no history is stored).\",")
         appendLine("  \"includedPhoto\": $allowPhoto,")
         appendLine("  \"grievanceOfficer\": { \"name\": \"${escJson(grievanceOfficerName)}\", \"email\": \"${escJson(grievanceOfficerEmail)}\" },")
         appendLine("  \"linkedSiblingNamesOnly\": [${siblingNamesOnly.distinct().joinToString(", ") { "\"${escJson(it)}\"" }}],")
@@ -445,8 +450,8 @@ enum class RetentionCategory(
     ),
     DRIVER_APP_LINK_DATA(
         id = "driver_app_link_data",
-        labelEn = "Driver-app link & bus summary metadata",
-        labelHi = "ड्राइवर ऐप लिंक व बस सारांश मेटाडेटा"
+        labelEn = "Driver-app link, busViewers & live bus metadata (no location history stored)",
+        labelHi = "ड्राइवर ऐप लिंक, busViewers व लाइव बस मेटाडेटा (कोई स्थान इतिहास नहीं)"
     );
 
     companion object {
@@ -753,8 +758,8 @@ object StudentErasurePlanner {
                 category = RetentionCategory.PARENT_APP_LINK_DATA,
                 targetCollection = "childSummaries",
                 targetDocIds = listOf(inventory.studentDocId),
-                descriptionEn = "Delete Parent app child summary document.",
-                descriptionHi = "अभिभावक ऐप छात्र सारांश दस्तावेज़ हटाएँ।"
+                descriptionEn = "Delete Parent app child summary document and immediately remove guardian UIDs from live bus visibility (busViewers).",
+                descriptionHi = "अभिभावक ऐप छात्र सारांश दस्तावेज़ हटाएँ और अभिभावक UID को लाइव बस दृश्यता (busViewers) से तुरंत हटाएँ।"
             )
         }
         if (inventory.activeParentLinkCodes.isNotEmpty()) {

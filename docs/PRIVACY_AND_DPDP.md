@@ -12,11 +12,12 @@
    - `SchoolRetentionSettings`: all **12+ configurable data categories** (including `DRIVER_APP_LINK_DATA` in M10) default to `RetentionAction.KEEP` (`enabled = false`, `afterYears = 0`).
    - **Zero automatic deletion**: the app never auto-deletes student records. Retention flags only mark eligible *left* students for Owner manual review inside the explicit **Review & Erase** wizard.
 2. **Strict Data Isolation**:
-   - **Zero M6 fields in `childSummaries` or `busSummaries`**: Guardians using the Parent app and Drivers using the Transport app have **zero** read or write access to `privacyProfile`, `retentionSettings`, `consentRecords`, `dataRequests`, or `incidentLog`. Bus driver summaries (`busSummaries`) also contain **zero** student/parent/driver phone numbers, Aadhaar digits, addresses, fees, marks, attendance, or driver licence numbers.
+   - **Zero M6 fields in `childSummaries` or `busSummaries`**: Guardians using the Parent app and Drivers using the Transport app have **zero** read or write access to `privacyProfile`, `retentionSettings`, `consentRecords`, `dataRequests`, or `incidentLog`. Bus driver summaries (`busSummaries`) also contain **zero** student/parent/driver phone numbers, Aadhaar digits, addresses, fees, marks, attendance, or driver licence numbers; `childSummaries.transport.busKey` never carries driver name/phone.
+   - **Zero Live Location History (`busLive` + `busViewers`)**: `organisations/{orgId}/busLive/{busKey}` holds a single transient current-trip document per bus overwritten in place (coordinates are stripped on `ENDED`); no historical location crumbs collection exists. `busViewers/{busKey}` stores UIDs only (`<= 240`, zero PII), and guardians are removed immediately on student leave/archive/erasure or parent unlink.
    - **Zero PII in logs, ads, analytics, or audit summaries**: `AdMobController` / ads SDK receives zero student, parent, or school personal data; `auditLog` erasure entries contain **counts only** (`studentErasure`) — never student names, phone numbers, or Aadhaar digits.
    - **Aadhaar Protection**: full 12-digit Aadhaar numbers are never stored or accepted (enforced in both `StudentInfoValidator` and `ConsentRecordValidator` via `WhatsAppPrivacySanitizer`); Student Data Copy displays only `XXXX-XXXX-<last4>` when `aadhaarLast4` is present.
 3. **Zero Home-Launch Read Cost**:
-   - All 5 M6 collections use **on-demand `.get()` queries only** — **0 persistent `.snapshots()` listeners** and **0 reads on Home / Dashboard launch**.
+   - All M6 collections and M11 `Check Live Bus` (`busLive/{busKey}`) use **on-demand `.get()` queries only** — **0 persistent `.snapshots()` listeners** and **0 reads on Home / Dashboard launch**.
 
 ---
 
@@ -55,7 +56,7 @@ Additional Owner-only rules added to support safe Student Erasure:
 10. Certificates & Marksheet Register (`schoolCertificates`, `marksheetRegisters`)
 11. Class Diary & Birthdays (`classDiaryEntries`, `birthdayWishes`)
 12. Privacy & Consent Governance (`consentRecords`, `dataRequests`, `incidentLog`) — never synced
-13. Driver App Bus Summary (`busSummaries`, `driverLinkCodes` — M10) — active bus students only (name, class, section, stop, roll, optional photo respecting photo-consent withdrawal); zero phone numbers, addresses, Aadhaar, licence numbers, fees, or marks; Privacy Notice sharing text explicitly discloses optional Driver-app route roster sharing.
+13. Driver App Bus Summary, Viewer Allowlist & Live Trip (`busSummaries`, `driverLinkCodes`, `busViewers`, `busLive` — M10/M11) — active bus students only (name, class, section, stop + optional stop `lat`/`lng`, roll, optional photo respecting photo-consent withdrawal); UID-only `busViewers` allowlists; transient `busLive` current trip (zero history stored); zero phone numbers, addresses, Aadhaar, licence numbers, fees, or marks; Privacy Notice Section 4 includes an editable **Live Bus Location Notice** (stored in `categoryPurposeOverrides["live_bus_location_notice"]` with bilingual defaults + Lawyer/CA review disclaimer).
 
 Every field listed under `sharedWithParentAppFields` is strictly validated against `ChildSummaryContract.ALLOWED_TOP_LEVEL_KEYS`, and every `busSummaries` payload is strictly validated against `BusSummaryContract.ALLOWED_TOP_LEVEL_KEYS` and `BusSummaryContract.FORBIDDEN_KEYS`.
 
@@ -65,7 +66,7 @@ Every field listed under `sharedWithParentAppFields` is strictly validated again
 
 ### Part 1 — School Privacy Profile & Privacy Notice
 - Accessible via **Manage / Settings → Privacy & Data Protection** (`AppRoutes.ROUTE_PRIVACY_DATA_HUB`) and linked from `PrivacyAndTermsScreen`.
-- Editable fields: Data Controller name, Grievance Officer (name, phone, email, address, office hours), Response Time target (days; `0` = not set), optional DPO details, Notice version & effective date, languages, 5 customizable notice sections, and per-category purpose overrides.
+- Editable fields: Data Controller name, Grievance Officer (name, phone, email, address, office hours), Response Time target (days; `0` = not set), optional DPO details, Notice version & effective date, languages, 5 customizable notice sections + editable **Live Bus Location Notice** (prefilled via bilingual default in Section 4 with Lawyer/CA review disclaimer), and per-category purpose overrides.
 - Export: Ready-to-publish standalone **HTML** Privacy Notice + printable **A4 PDF** Privacy Notice, plus live view inside `PrivacyAndTermsScreen` showing the school's Grievance Officer contact with tap-to-call / email buttons.
 
 ### Part 2 — Consent Register & Explicit Withdrawal Effects
@@ -88,16 +89,17 @@ Every field listed under `sharedWithParentAppFields` is strictly validated again
   - Full 12-digit Aadhaar (only last 4 digits if present)
   - Student photos by default (or always when photo consent is withdrawn)
   - Siblings appear by name only (no sibling private records)
+  - Live bus location history (none is stored; exports show `"Bus assignment (bus assignment only — no live location history is stored)"` in Section 1 & JSON `exclusionsNote`)
 
 ### Part 4 — Retention Settings & Owner-Only Student Erasure Wizard
-- **Retention Settings**: 11 categories, all `KEEP` (OFF) by default, CA review banner beside Fee Receipts & Stock records. `RetentionEvaluator` never flags `ACTIVE` students — only `LEFT` students past the school-configured retention period.
+- **Retention Settings**: 14 categories, all `KEEP` (OFF) by default, CA review banner beside Fee Receipts & Stock records, and explicit zero-history / immediate `busViewers` revocation note under `DRIVER_APP_LINK_DATA`. `RetentionEvaluator` never flags `ACTIVE` students — only `LEFT` students past the school-configured retention period.
 - **Owner-Only Erasure Wizard (`PrivacyErasureWizardDialog.kt` & `StudentErasureExecutor`)**:
   1. **Owner-only gate** (non-Owners blocked in both UI and Firestore rules).
   2. **`keepFeeLedgerAndReceipts = true` (default ON)** — preserves statutory accounting integrity by anonymising fee receipts to `"Former student #<last4>"` with blank `fatherName` while keeping every rupee amount, receipt number, and date intact.
   3. **Backup Gate** — requires the Owner to confirm a recent backup was exported.
   4. **Dry-Run Preview** — simulates the exact counts across all affected collections with **0 writes** before live execution.
   5. **Explicit `ERASE` Confirmation** — Owner must type `ERASE`.
-  6. **Resumable Chunked Execution** — executes in `WriteBatch <= 400` chunks with `nextResumeStepIndex` checkpointing on interruption/cancel, strictly scoped to `(orgId, schoolDocId, studentDocId)`.
+  6. **Resumable Chunked Execution** — executes in `WriteBatch <= 400` chunks with `nextResumeStepIndex` checkpointing on interruption/cancel, strictly scoped to `(orgId, schoolDocId, studentDocId)`, and immediately refreshes `busViewers/{busKey}` to revoke live bus visibility on completion.
   7. **Counts-Only Audit Log** — writes a single `auditLog` entry (`targetType = "studentErasure"`) containing only integer counts and zero PII.
 
 ### Part 5 — Incident / Breach Log

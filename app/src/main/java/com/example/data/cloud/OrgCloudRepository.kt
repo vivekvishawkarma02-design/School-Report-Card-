@@ -466,6 +466,8 @@ class OrgCloudRepository(
             "libraryLoans",
             "librarySettings",
             "busSummaries",
+            "busViewers",
+            "busLive",
             "driverLinkCodes",
             "subscription"
         )

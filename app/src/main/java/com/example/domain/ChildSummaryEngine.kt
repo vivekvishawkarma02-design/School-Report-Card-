@@ -104,7 +104,7 @@ object ChildSummaryContract {
     val ALLOWED_NOTICE_KEYS: Set<String> = setOf("id", "title", "shortBody", "date", "pinned")
     val ALLOWED_DIARY_KEYS: Set<String> = setOf("id", "date", "subject", "shortText", "kind", "dueDate")
     val ALLOWED_NEXT_EVENT_KEYS: Set<String> = setOf("title", "date", "kind")
-    val ALLOWED_TRANSPORT_KEYS: Set<String> = setOf("busName", "busNumber", "stopName")
+    val ALLOWED_TRANSPORT_KEYS: Set<String> = setOf("busName", "busNumber", "stopName", "busKey")
     val ALLOWED_CURRICULUM_ITEM_KEYS: Set<String> = setOf(
         "subject",
         "completedChapters",
@@ -309,13 +309,19 @@ data class ChildSummaryNextEvent(
 data class ChildSummaryTransportBlock(
     val busName: String,
     val busNumber: String,
-    val stopName: String
+    val stopName: String,
+    val busKey: String = ""
 ) {
-    fun toMap(): Map<String, Any> = linkedMapOf(
+    fun toMap(): Map<String, Any> = linkedMapOf<String, Any>(
         "busName" to ChildSummarySanitizer.safeTruncate(busName, 80, addEllipsis = false),
         "busNumber" to busNumber.take(32),
         "stopName" to ChildSummarySanitizer.safeTruncate(stopName, 80, addEllipsis = false)
-    )
+    ).apply {
+        val cleanBusKey = busKey.trim().take(64)
+        if (cleanBusKey.isNotEmpty()) {
+            put("busKey", cleanBusKey)
+        }
+    }
 }
 
 data class ChildSummaryCurriculumItem(
@@ -1589,11 +1595,13 @@ object ChildSummaryEngine {
             32
         )
         val stopName = ChildSummarySanitizer.sanitizeFreeText(resolved.stopName, 80)
-        if (busName.isBlank() && busNumber.isBlank() && stopName.isBlank()) return null
+        val busKey = matchedRoute?.id?.trim()?.take(64).orEmpty()
+        if (busName.isBlank() && busNumber.isBlank() && stopName.isBlank() && busKey.isBlank()) return null
         return ChildSummaryTransportBlock(
             busName = busName,
             busNumber = busNumber,
-            stopName = stopName
+            stopName = stopName,
+            busKey = busKey
         )
     }
 

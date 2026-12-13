@@ -374,6 +374,9 @@ private fun PrivacyProfileAndNoticeTab(
     var noticeSecurity by remember(profile) { mutableStateOf(profile.noticeSecurityText) }
     var requireConsentAdmission by remember(profile) { mutableStateOf(profile.requireConsentBeforeAdmissionComplete) }
     var purposeOverrides by remember(profile) { mutableStateOf(profile.categoryPurposeOverrides) }
+    var liveBusNoticeDraft by remember(profile) {
+        mutableStateOf(profile.categoryPurposeOverrides[PrivacyDpdpNotices.LIVE_BUS_NOTICE_OVERRIDE_KEY].orEmpty())
+    }
 
     var editingCategoryId by remember { mutableStateOf<String?>(null) }
     var editingCategoryDraft by remember { mutableStateOf("") }
@@ -553,6 +556,35 @@ private fun PrivacyProfileAndNoticeTab(
                         minLines = 2,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    OutlinedTextField(
+                        value = liveBusNoticeDraft,
+                        onValueChange = { liveBusNoticeDraft = it.take(PrivacyDpdpNotices.MAX_LIVE_BUS_NOTICE_LEN) },
+                        label = {
+                            Text(
+                                if (isHi) "लाइव बस स्थान सूचना (संपादन योग्य — डिफ़ॉल्ट के लिए खाली छोड़ें)"
+                                else "Live Bus Location Notice (Editable — blank uses default)"
+                            )
+                        },
+                        placeholder = {
+                            Text(
+                                if (isHi) PrivacyDpdpNotices.DEFAULT_LIVE_BUS_NOTICE_HI
+                                else PrivacyDpdpNotices.DEFAULT_LIVE_BUS_NOTICE_EN
+                            )
+                        },
+                        supportingText = {
+                            Text(
+                                if (isHi) {
+                                    "${liveBusNoticeDraft.length}/${PrivacyDpdpNotices.MAX_LIVE_BUS_NOTICE_LEN} • केवल सॉफ़्टवेयर सहायता — उपयोग से पहले अपने वकील/CA से पुष्टि कराएँ।"
+                                } else {
+                                    "${liveBusNoticeDraft.length}/${PrivacyDpdpNotices.MAX_LIVE_BUS_NOTICE_LEN} • Software template only (not legal advice) — have your lawyer/CA approve before publishing."
+                                }
+                            )
+                        },
+                        minLines = 2,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("privacy_live_bus_notice_input")
+                    )
 
                     Row(
                         modifier = Modifier
@@ -586,6 +618,14 @@ private fun PrivacyProfileAndNoticeTab(
                     ) {
                         Button(
                             onClick = {
+                                val nextOverrides = purposeOverrides.toMutableMap().apply {
+                                    val trimmedBusNotice = liveBusNoticeDraft.trim()
+                                    if (trimmedBusNotice.isEmpty()) {
+                                        remove(PrivacyDpdpNotices.LIVE_BUS_NOTICE_OVERRIDE_KEY)
+                                    } else {
+                                        put(PrivacyDpdpNotices.LIVE_BUS_NOTICE_OVERRIDE_KEY, trimmedBusNotice)
+                                    }
+                                }
                                 onSaveProfile(
                                     profile.copy(
                                         dataControllerName = controllerName.trim(),
@@ -605,7 +645,7 @@ private fun PrivacyProfileAndNoticeTab(
                                         noticeSharingText = noticeSharing.trim(),
                                         noticeSecurityText = noticeSecurity.trim(),
                                         requireConsentBeforeAdmissionComplete = requireConsentAdmission,
-                                        categoryPurposeOverrides = purposeOverrides
+                                        categoryPurposeOverrides = nextOverrides
                                     )
                                 )
                             },

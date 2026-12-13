@@ -20,8 +20,11 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.PersonRemove
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.StopCircle
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -47,13 +50,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.cloud.BusSummaryBusDiagnostics
+import com.example.data.cloud.BusViewerPublishDiagnostics
 import com.example.domain.BuiltBusSummary
 import com.example.domain.BusDriverLinkState
+import com.example.domain.BusLiveContract
+import com.example.domain.BusLiveSnapshot
 import com.example.domain.BusSummaryContract
+import com.example.domain.BusViewerContract
 import com.example.domain.DriverLinkCodeEngine
 import com.example.domain.DriverLinkCodeRecord
 import com.example.domain.ParentLinkCardStateResolver
 import com.example.domain.ParentLinkPrivacyMasker
+import com.example.domain.StopLocationParser
 import com.example.domain.TransportRouteRecord
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
@@ -71,7 +79,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * TASK M10 — Driver Link Dialog (Transport screen) + Driver Link Health Diagnostics Card.
+ * TASK M10 + M11 — Driver Link Dialog (Transport screen) + Driver Link & Live Bus Health Diagnostics Card.
  *
  * - Bilingual Hindi + English, dark/light theme safe, >= 48dp touch targets, 320dp + 1.3x font safe.
  * - Zero ad spots, zero raw phone/licence/student PII exposure in codes or share messages.
@@ -90,10 +98,18 @@ fun BusDriverLinkDialog(
     val busStates by viewModel.busLinkStates.collectAsStateWithLifecycle()
     val loadingKeys by viewModel.busLinkLoadingKeys.collectAsStateWithLifecycle()
     val diagnosticsMap by viewModel.busSummaryDiagnostics.collectAsStateWithLifecycle()
+    val viewerDiagnosticsMap by viewModel.busViewerDiagnostics.collectAsStateWithLifecycle()
+    val liveSnapshotsMap by viewModel.busLiveSnapshots.collectAsStateWithLifecycle()
+    val liveCheckedMap by viewModel.busLiveCheckedAtMs.collectAsStateWithLifecycle()
+    val liveLoadingKeys by viewModel.busLiveLoadingKeys.collectAsStateWithLifecycle()
 
     val linkState = busStates[route.id]
     val isLoading = route.id in loadingKeys
     val diagnostics = diagnosticsMap[route.id]
+    val viewerDiagnostics = viewerDiagnosticsMap[route.id]
+    val liveSnapshot = liveSnapshotsMap[route.id]
+    val liveCheckedAtMs = liveCheckedMap[route.id] ?: 0L
+    val isLiveChecking = route.id in liveLoadingKeys
 
     var statusBanner by remember(route.id) { mutableStateOf<Pair<StatusMessageTone, String>?>(null) }
 
@@ -188,6 +204,28 @@ fun BusDriverLinkDialog(
                 }
             }
         },
+        viewerDiagnostics = viewerDiagnostics,
+        liveSnapshot = liveSnapshot,
+        liveCheckedAtMs = liveCheckedAtMs,
+        isLiveChecking = isLiveChecking,
+        onCheckLiveBus = {
+            statusBanner = null
+            viewModel.checkLiveBusOnDemand(route) { _, err ->
+                if (!err.isNullOrBlank()) {
+                    statusBanner = StatusMessageTone.DANGER to err
+                }
+            }
+        },
+        onEndStuckTrip = {
+            statusBanner = null
+            viewModel.endStuckTripForBus(route) { ok, err ->
+                statusBanner = if (ok) {
+                    StatusMessageTone.SUCCESS to p10Label(isHindi, "अटकी लाइव ट्रिप बंद की गई।", "Stuck live trip ended.")
+                } else {
+                    StatusMessageTone.DANGER to (err ?: p10Label(isHindi, "ट्रिप बंद नहीं हो सकी।", "Unable to end stuck trip."))
+                }
+            }
+        },
         onDismiss = onDismiss
     )
 }
@@ -212,7 +250,13 @@ fun BusDriverLinkDialogContent(
     onRevokeCode: (String) -> Unit,
     onRevokeDriver: (String) -> Unit,
     onSyncSummaryNow: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    viewerDiagnostics: BusViewerPublishDiagnostics? = null,
+    liveSnapshot: BusLiveSnapshot? = null,
+    liveCheckedAtMs: Long = 0L,
+    isLiveChecking: Boolean = false,
+    onCheckLiveBus: (() -> Unit)? = null,
+    onEndStuckTrip: (() -> Unit)? = null
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
@@ -220,6 +264,7 @@ fun BusDriverLinkDialogContent(
 
     var pendingRevokeDriverUid by remember { mutableStateOf<String?>(null) }
     var pendingRevokeCode by remember { mutableStateOf<String?>(null) }
+    var pendingEndStuckTripConfirm by remember { mutableStateOf(false) }
 
     val driverUids = linkState?.driverUids.orEmpty()
     val usableCodes = remember(linkState) { linkState?.activeUsableCodes().orEmpty() }
@@ -557,7 +602,37 @@ fun BusDriverLinkDialogContent(
                     .heightIn(min = 48.dp)
                     .testTag("driver_sync_summary_button")
             )
+
+            if (viewerDiagnostics != null || onCheckLiveBus != null) {
+                HorizontalDivider(color = colors.glassSubtleBorder)
+                LiveBusAndViewersSection(
+                    busName = route.routeName,
+                    viewerDiagnostics = viewerDiagnostics,
+                    liveSnapshot = liveSnapshot,
+                    liveCheckedAtMs = liveCheckedAtMs,
+                    isLiveChecking = isLiveChecking,
+                    canManageLiveTrip = canManage,
+                    isHindi = isHindi,
+                    onCheckLiveBus = onCheckLiveBus,
+                    onRequestEndStuckTrip = if (canManage && onEndStuckTrip != null) {
+                        { pendingEndStuckTripConfirm = true }
+                    } else null
+                )
+            }
         }
+    }
+
+    if (pendingEndStuckTripConfirm) {
+        EndStuckTripConfirmDialog(
+            busName = route.routeName,
+            tripId = liveSnapshot?.tripId.orEmpty(),
+            isHindi = isHindi,
+            onDismiss = { pendingEndStuckTripConfirm = false },
+            onConfirm = {
+                pendingEndStuckTripConfirm = false
+                onEndStuckTrip?.invoke()
+            }
+        )
     }
 
     // Confirm revoke driver
@@ -616,8 +691,8 @@ fun BusDriverLinkDialogContent(
 
 /**
  * Sibling diagnostics card ("ड्राइवर-लिंक जाँच / Driver link check") rendered inside
- * [ParentLinkSelfTestScreen] showing bus summary health:
- * last published time, doc size KB, truncated flag, linked driver count, and last 10 triggers.
+ * [ParentLinkSelfTestScreen] showing bus summary health, `busViewers` health,
+ * and on-demand "Check Live Bus" + Staff "End stuck trip".
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -630,12 +705,20 @@ fun DriverLinkHealthCard(
     estimatedSnapshot: BuiltBusSummary?,
     isHindi: Boolean,
     onSyncSelectedBus: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewerDiagnostics: BusViewerPublishDiagnostics? = null,
+    liveSnapshot: BusLiveSnapshot? = null,
+    liveCheckedAtMs: Long = 0L,
+    isLiveChecking: Boolean = false,
+    canManageLiveTrip: Boolean = false,
+    onCheckLiveBus: (() -> Unit)? = null,
+    onEndStuckTrip: (() -> Unit)? = null
 ) {
     val spacing = AppTheme.spacing
     val selectedRoute = remember(routes, selectedRouteId) {
         routes.firstOrNull { it.id == selectedRouteId } ?: routes.firstOrNull()
     }
+    var pendingEndStuckTripConfirm by remember { mutableStateOf(false) }
     val busKey = selectedRoute?.id.orEmpty()
     val maskedBusKey = ParentLinkPrivacyMasker.maskId4(busKey)
     val busLabel = selectedRoute?.routeName?.ifBlank { maskedBusKey } ?: p10Label(isHindi, "कोई बस नहीं", "No bus")
@@ -801,6 +884,23 @@ fun DriverLinkHealthCard(
                     )
                 }
 
+                if (viewerDiagnostics != null || onCheckLiveBus != null) {
+                    HorizontalDivider(color = AppTheme.colors.glassSubtleBorder)
+                    LiveBusAndViewersSection(
+                        busName = busLabel,
+                        viewerDiagnostics = viewerDiagnostics,
+                        liveSnapshot = liveSnapshot,
+                        liveCheckedAtMs = liveCheckedAtMs,
+                        isLiveChecking = isLiveChecking,
+                        canManageLiveTrip = canManageLiveTrip,
+                        isHindi = isHindi,
+                        onCheckLiveBus = onCheckLiveBus,
+                        onRequestEndStuckTrip = if (canManageLiveTrip && onEndStuckTrip != null) {
+                            { pendingEndStuckTripConfirm = true }
+                        } else null
+                    )
+                }
+
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -854,6 +954,226 @@ fun DriverLinkHealthCard(
                 }
             }
         }
+    }
+
+    if (pendingEndStuckTripConfirm && selectedRoute != null) {
+        EndStuckTripConfirmDialog(
+            busName = busLabel,
+            tripId = liveSnapshot?.tripId.orEmpty(),
+            isHindi = isHindi,
+            onDismiss = { pendingEndStuckTripConfirm = false },
+            onConfirm = {
+                pendingEndStuckTripConfirm = false
+                onEndStuckTrip?.invoke()
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LiveBusAndViewersSection(
+    busName: String,
+    viewerDiagnostics: BusViewerPublishDiagnostics?,
+    liveSnapshot: BusLiveSnapshot?,
+    liveCheckedAtMs: Long,
+    isLiveChecking: Boolean,
+    canManageLiveTrip: Boolean,
+    isHindi: Boolean,
+    onCheckLiveBus: (() -> Unit)?,
+    onRequestEndStuckTrip: (() -> Unit)?
+) {
+    val spacing = AppTheme.spacing
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("live_bus_section"),
+        verticalArrangement = Arrangement.spacedBy(spacing.xs)
+    ) {
+        Text(
+            text = p10Label(isHindi, "लाइव बस व अभिभावक दर्शक (M11)", "Live Bus & Guardian Viewers"),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+
+        if (viewerDiagnostics != null) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                DriverMetaBadge(
+                    text = p10Label(
+                        isHindi,
+                        "लाइव दर्शक (UIDs): ${viewerDiagnostics.guardianCount}/${BusViewerContract.MAX_GUARDIAN_UIDS}",
+                        "Live viewers: ${viewerDiagnostics.guardianCount}/${BusViewerContract.MAX_GUARDIAN_UIDS}"
+                    ),
+                    highlight = viewerDiagnostics.guardianCount > 0,
+                    modifier = Modifier.testTag("bus_viewers_count_badge")
+                )
+                if (viewerDiagnostics.lastDocumentBytes > 0) {
+                    val kbStr = String.format(Locale.US, "%.1f KB", viewerDiagnostics.lastDocumentBytes / 1024.0)
+                    DriverMetaBadge(
+                        text = p10Label(isHindi, "दर्शक आकार: $kbStr", "Viewers size: $kbStr"),
+                        highlight = false,
+                        modifier = Modifier.testTag("bus_viewers_size_badge")
+                    )
+                }
+                if (viewerDiagnostics.lastPublishedAtMs > 0L) {
+                    DriverMetaBadge(
+                        text = ParentLinkCardStateResolver.formatLastSyncedLabel(viewerDiagnostics.lastPublishedAtMs, isHindi),
+                        highlight = false
+                    )
+                }
+            }
+            if (viewerDiagnostics.truncated) {
+                StatusMessageBox(
+                    tone = StatusMessageTone.WARNING,
+                    message = p10Label(
+                        isHindi,
+                        "240 से अधिक अभिभावक UID होने के कारण लाइव दर्शक सूची 240 पर सीमित की गई है।",
+                        "Live viewer list truncated at 240 guardian UIDs; additional guardians will not see live bus location."
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("bus_viewers_truncated_warning")
+                )
+            }
+        }
+
+        if (onCheckLiveBus != null) {
+            GlassButton(
+                text = if (isLiveChecking) {
+                    p10Label(isHindi, "लाइव स्थिति जाँच रहे हैं…", "Checking live bus…")
+                } else {
+                    p10Label(isHindi, "लाइव बस जाँचें", "Check Live Bus")
+                },
+                onClick = onCheckLiveBus,
+                variant = GlassButtonVariant.Secondary,
+                leadingIcon = Icons.Default.Refresh,
+                enabled = !isLiveChecking,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("check_live_bus_button")
+            )
+        }
+
+        if (liveCheckedAtMs > 0L) {
+            if (liveSnapshot == null) {
+                StatusMessageBox(
+                    tone = StatusMessageTone.INFO,
+                    message = p10Label(
+                        isHindi,
+                        "'$busName' के लिए कोई लाइव ट्रिप दस्तावेज़ नहीं मिला।",
+                        "No live trip document found for '$busName'."
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("live_bus_empty_box")
+                )
+            } else {
+                val ageText = liveSnapshot.formatAge(isHindi = isHindi)
+                val stale = liveSnapshot.isStale()
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("live_bus_status_row"),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    DriverMetaBadge(
+                        text = p10Label(
+                            isHindi,
+                            "स्थिति: ${liveSnapshot.status} • $ageText",
+                            "Status: ${liveSnapshot.status} • $ageText"
+                        ),
+                        highlight = liveSnapshot.isRunning,
+                        modifier = Modifier.testTag("live_bus_status_badge")
+                    )
+                    DriverMetaBadge(
+                        text = "Shift: ${liveSnapshot.shift}",
+                        highlight = false
+                    )
+                    if (stale) {
+                        DriverMetaBadge(
+                            text = p10Label(isHindi, "पुराना (STALE >10m)", "STALE (>10m)"),
+                            highlight = true,
+                            modifier = Modifier.testTag("live_bus_stale_badge")
+                        )
+                    }
+                }
+                if (liveSnapshot.lat != null && liveSnapshot.lng != null) {
+                    val coords = StopLocationParser.formatInput(liveSnapshot.lat, liveSnapshot.lng)
+                    val acc = liveSnapshot.accuracyM?.let { " • ±${it}m" }.orEmpty()
+                    val spd = liveSnapshot.speedKmh?.let { " • ${it} km/h" }.orEmpty()
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.LocationOn,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "$coords$acc$spd",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.testTag("live_bus_coords_text")
+                        )
+                    }
+                }
+                if (canManageLiveTrip && onRequestEndStuckTrip != null) {
+                    GlassButton(
+                        text = p10Label(isHindi, "अटकी ट्रिप बंद करें", "End stuck trip"),
+                        onClick = onRequestEndStuckTrip,
+                        variant = GlassButtonVariant.Secondary,
+                        isDestructive = true,
+                        leadingIcon = Icons.Default.StopCircle,
+                        enabled = !isLiveChecking,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("end_stuck_trip_button")
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EndStuckTripConfirmDialog(
+    busName: String,
+    tripId: String,
+    isHindi: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    GlassDialog(
+        onDismissRequest = onDismiss,
+        title = p10Label(isHindi, "अटकी लाइव ट्रिप बंद करें?", "End stuck live trip?"),
+        icon = Icons.Default.StopCircle,
+        confirmLabel = p10Label(isHindi, "हाँ, बंद करें", "End Trip"),
+        onConfirm = onConfirm,
+        dismissLabel = p10Label(isHindi, "वापस", "Cancel"),
+        isDestructiveConfirm = true,
+        confirmTestTag = "end_stuck_trip_confirm_button"
+    ) {
+        val tripLabel = if (tripId.isNotBlank()) " ($tripId)" else ""
+        Text(
+            text = p10Label(
+                isHindi,
+                "'$busName'$tripLabel की लाइव लोकेशन तुरंत हटा दी जाएगी और ऑडिट लॉग दर्ज होगा। क्या आप आगे बढ़ना चाहते हैं?",
+                "This deletes the live bus location doc for '$busName'$tripLabel immediately and records an audit log entry. Continue?"
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = AppTheme.colors.textPrimary,
+            modifier = Modifier.testTag("end_stuck_trip_confirm_body")
+        )
     }
 }
 

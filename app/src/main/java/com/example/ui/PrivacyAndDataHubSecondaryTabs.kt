@@ -551,6 +551,17 @@ internal fun RetentionAndErasureHubTab(
                             message = if (isHi) PrivacyDpdpNotices.FEE_RETENTION_CA_BANNER_HI else PrivacyDpdpNotices.FEE_RETENTION_CA_BANNER_EN
                         )
                     }
+                    if (cat == RetentionCategory.DRIVER_APP_LINK_DATA) {
+                        StatusMessageBox(
+                            tone = StatusMessageTone.INFO,
+                            message = if (isHi) {
+                                "लाइव बस (busLive) में केवल चालू यात्रा का वर्तमान स्थान रहता है — कोई रूट इतिहास सहेजा नहीं जाता। छात्र छोड़ने, आर्काइव, विलोपन या अभिभावक अनलिंक होते ही busViewers तुरंत अपडेट होकर लाइव दृश्यता बंद हो जाती है, और स्टाफ फंसी हुई यात्रा को समाप्त कर सकते हैं।"
+                            } else {
+                                "No live location history is stored: busLive holds only the current trip's latest coordinate (overwritten by the next ping). Guardians are removed from busViewers immediately on leaving, archive, erasure, or unlink, and staff can manually end stuck trips."
+                            },
+                            modifier = Modifier.testTag("retention_driver_live_bus_note")
+                        )
+                    }
                     if (rule.mode == RetentionRuleMode.FLAG_AFTER_YEARS) {
                         OutlinedTextField(
                             value = if (rule.years > 0) rule.years.toString() else "",

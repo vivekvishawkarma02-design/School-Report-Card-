@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_1",
+  "busKey": "bus_north_1",
+  "driverUid": "driver_uid_01",
+  "tripId": "trp_20261213",
+  "shift": "MORNING",
+  "status": "RUNNING",
+  "lat": 26.8467,
+  "lng": 80.9462,
+  "accuracyM": 12,
+  "speedKmh": 28,
+  "headingDeg": 135,
+  "nextStopOrder": 2,
+  "atStop": false,
+  "startedAtMs": 1796800000000,
+  "updatedAtMs": 1796800120000
+}

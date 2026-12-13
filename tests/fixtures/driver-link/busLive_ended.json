@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_1",
+  "busKey": "bus_north_1",
+  "driverUid": "driver_uid_01",
+  "tripId": "trp_20261213",
+  "shift": "MORNING",
+  "status": "ENDED",
+  "startedAtMs": 1796800000000,
+  "updatedAtMs": 1796801800000
+}

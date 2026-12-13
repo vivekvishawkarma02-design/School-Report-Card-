@@ -375,10 +375,24 @@ class SchoolViewModel(
         )
     val busSummaryDiagnostics: StateFlow<Map<String, com.example.data.cloud.BusSummaryBusDiagnostics>>
         get() = busSummaryPublisher.busDiagnostics
+    internal val busViewerPublisher: com.example.data.cloud.BusViewerPublisher =
+        com.example.data.cloud.BusViewerPublisher(
+            writer = com.example.data.cloud.FirestoreBusViewerBatchWriter { orgRepo.db },
+            scope = viewModelScope,
+            onQuietFailure = { msg -> feedbackController.showInfo(msg) }
+        )
+    val busViewerDiagnostics: StateFlow<Map<String, com.example.data.cloud.BusViewerPublishDiagnostics>>
+        get() = busViewerPublisher.viewerDiagnostics
     internal val _busLinkStates = MutableStateFlow<Map<String, com.example.domain.BusDriverLinkState>>(emptyMap())
     val busLinkStates: StateFlow<Map<String, com.example.domain.BusDriverLinkState>> = _busLinkStates.asStateFlow()
     internal val _busLinkLoadingKeys = MutableStateFlow<Set<String>>(emptySet())
     val busLinkLoadingKeys: StateFlow<Set<String>> = _busLinkLoadingKeys.asStateFlow()
+    internal val _busLiveSnapshots = MutableStateFlow<Map<String, com.example.domain.BusLiveSnapshot?>>(emptyMap())
+    val busLiveSnapshots: StateFlow<Map<String, com.example.domain.BusLiveSnapshot?>> = _busLiveSnapshots.asStateFlow()
+    internal val _busLiveCheckedAtMs = MutableStateFlow<Map<String, Long>>(emptyMap())
+    val busLiveCheckedAtMs: StateFlow<Map<String, Long>> = _busLiveCheckedAtMs.asStateFlow()
+    internal val _busLiveLoadingKeys = MutableStateFlow<Set<String>>(emptySet())
+    val busLiveLoadingKeys: StateFlow<Set<String>> = _busLiveLoadingKeys.asStateFlow()
 
     internal val studentLeavingRepo: com.example.data.cloud.StudentLeavingRepository =
         com.example.data.cloud.StudentLeavingRepository(
@@ -399,11 +413,18 @@ class SchoolViewModel(
                             allStudents = uiState.value.allStudents.map { if (it.id == st.id) leftStudent else it }
                         )
                         if (st.usesTransport) {
+                            busViewerPublisher.clearChildGuardianCache(ctx.studentDocId)
                             scheduleBusSummarySyncForSchool(
                                 schoolDocId = ctx.schoolDocId,
                                 trigger = com.example.domain.BusSummaryTrigger.STUDENT_LEFT_OR_ARCHIVE,
                                 stateOverride = patchedState,
                                 affectedStudents = listOf(st)
+                            )
+                            publishBusViewersImmediateForStudentChange(
+                                schoolDocId = ctx.schoolDocId,
+                                affectedStudents = listOf(st),
+                                trigger = com.example.domain.BusViewerTrigger.STUDENT_LEFT_OR_ARCHIVE,
+                                stateOverride = patchedState
                             )
                         }
                         val leftSummary = buildChildSummarySnapshot(
@@ -1372,8 +1393,12 @@ class SchoolViewModel(
         com.example.data.cloud.SharedCollectionListeners.clearOrg(orgId)
         com.example.data.cloud.ChildSummaryPublisher.clearSessionCaches()
         busSummaryPublisher.clearCache()
+        busViewerPublisher.clearCache()
         _busLinkStates.value = emptyMap()
         _busLinkLoadingKeys.value = emptySet()
+        _busLiveSnapshots.value = emptyMap()
+        _busLiveCheckedAtMs.value = emptyMap()
+        _busLiveLoadingKeys.value = emptySet()
         playBillingManager?.destroy()
         playBillingManager = null
         super.onCleared()

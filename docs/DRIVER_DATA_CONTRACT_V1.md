@@ -1,8 +1,8 @@
-# Driver Data Contract v1 (`busSummaries` & `driverLinkCodes`)
+# Driver Data Contract v1 (`busSummaries`, `driverLinkCodes`, `busViewers` & `busLive`)
 
-> **Status:** Active (Main App Staff-Side Writer — TASK M10)
-> **Scope:** Main App (`School Report Card`) publishing + Firestore security rules & collection-group index for the future read-only Transport (Driver) App.
-> **Non-Goals (M10):** No GPS, no live location tracking, no student boarding/attendance writes by drivers, no Cloud Functions (Blaze disabled), and **zero changes** to `childSummaries` / `parentLinkCodes` (`PARENT_DATA_CONTRACT_V1.md`).
+> **Status:** Active (Main App Staff-Side Writer + Live Bus Backend — TASK M10 & M11)
+> **Scope:** Main App (`School Report Card`) publishing + Firestore security rules & collection-group contract for the Transport (Driver) App and companion Parent App live-bus backend.
+> **Privacy & Non-Goals (M10 + M11):** No coordinate history is stored (`busLive/{busKey}` holds one overwritten current-trip document per bus), no student boarding/attendance writes by drivers, no Cloud Functions (Blaze disabled), and **zero breaking changes** to existing `childSummaries` / `parentLinkCodes` (`PARENT_DATA_CONTRACT_V1.md` adds only optional `transport.busKey`).
 
 ---
 
@@ -52,6 +52,8 @@
   - `order`: `Int` (1-based stop sequence in exact route stop order)
   - `stopName`: `String` (`1..80` chars)
   - `plannedTime`: `String` (`HH:mm` normalized when parsable, else `""`)
+  - `lat`: `Double?` (optional M11 latitude in `[-90.0, 90.0]`; omitted unless **both** `lat` and `lng` are finite & valid)
+  - `lng`: `Double?` (optional M11 longitude in `[-180.0, 180.0]`; rules enforce `('lat' in stop) == ('lng' in stop)`)
   - `students`: `List<Map>` (bus-wide total across all stops/routes **≤ 60 students**, `MAX_STUDENTS_PER_BUS = 60`)
 - **`stops[].students[]`** (assigned **active** transport students only):
   - `childKey`: `String` (`student.id`)
@@ -127,3 +129,53 @@
   ]
 }
 ```
+
+---
+
+## 4. `organisations/{orgId}/busViewers/{busKey}` Schema (M11 Allowlist)
+
+Maintained exclusively by Main App school staff (`BusViewerEngine` / `BusViewerPublisher`) so `busLive/{busKey}` reads by linked parents take **exactly 1 `get()`** inside Firestore security rules without exposing guardian lists to drivers or other parents.
+
+- **Document Path:** `organisations/{orgId}/busViewers/{busKey}` (`tests/fixtures/driver-link/busViewers_valid.json`)
+- **Fields (5 required + 1 optional):**
+  - `schemaVersion`: `1` (`Int`)
+  - `orgId`: `String` (matches `{orgId}`)
+  - `busKey`: `String` (matches `{busKey}`)
+  - `guardianUids`: `List<String>` (`<= 240` distinct UIDs; sorted deterministically; derived solely from `ACTIVE` assigned students whose `childSummaries/{childKey}` currently has linked guardians — **never** `LEFT`/`ARCHIVED`/TC/erased students or unlinked parents)
+  - `truncated`: `Boolean?` (optional; `true` when deduplicated guardian count exceeds `240`)
+  - `updatedAtMs`: `Long` (epoch ms `1577836800000 .. request.time + 5 min`)
+- **Access Control:** Staff-only (`J1`/`J2`) read/write/delete (plus Owner/teardown `c4`); **zero** parent or driver read/write access (zero PII: UIDs only).
+
+---
+
+## 5. `organisations/{orgId}/busLive/{busKey}` Schema (M11 Live Telemetry)
+
+One document per bus, written by the linked Driver App (T2/T3) and read on-demand by authorized guardians (`me() in get(busViewers/{busKey}).data.guardianUids`), the linked driver (`me() in get(busSummaries/{busKey}).data.driverUids`), or school staff (`J8`), and deletable by authorized school staff (**"End stuck trip"**) or org teardown (`c4`).
+
+### 5.1 Fields
+| Field | Type | When Present | Constraints (`J4` / `J5`) |
+|---|---|---|---|
+| `schemaVersion` | `Int` | Always | Must be `1` |
+| `orgId` | `String` | Always | Matches `{orgId}` |
+| `busKey` | `String` | Always | Matches `{busKey}` |
+| `driverUid` | `String` | Always | Must equal `request.auth.uid` (`G(a.driverUid)`) |
+| `tripId` | `String` | Always | Exact `12`-char ID (`H(a.tripId, 12, 12)`) |
+| `shift` | `String` | Always | `"MORNING" \| "EVENING" \| "BOTH"` |
+| `status` | `String` | Always | `"RUNNING"` or `"ENDED"` |
+| `startedAtMs` | `Long` | Always | `[1577836800000, request.time + 10 min]` and `<= updatedAtMs` |
+| `updatedAtMs` | `Long` | Always | Within `[request.time - 10 min, request.time + 10 min]` |
+| `serverTime` | `Timestamp` | Always | Must equal `request.time` (`FieldValue.serverTimestamp()`) |
+| `lat` | `Double` | `RUNNING` only | `[-90.0, 90.0]` (**stripped** on `ENDED`) |
+| `lng` | `Double` | `RUNNING` only | `[-180.0, 180.0]` (**stripped** on `ENDED`) |
+| `accuracyM` | `Int` | `RUNNING` only | `0..1000` metres (**stripped** on `ENDED`) |
+| `speedKmh` | `Int` | Optional (`RUNNING`) | `0..150` km/h |
+| `headingDeg` | `Int` | Optional (`RUNNING`) | `0..359` deg |
+| `nextStopOrder` | `Int` | Optional (`RUNNING`) | `0..100` |
+| `atStop` | `Boolean` | Optional (`RUNNING`) | Bool |
+
+### 5.2 Driver State Machine (`J6`)
+1. **START (`create`, or `update` after `ENDED` / new `tripId` with `startedAtMs > prev.startedAtMs`)**: Caller must be in `busSummaries/{busKey}.driverUids`, bus summary must be `status == "ACTIVE"`, `status == "RUNNING"`, and valid `lat`/`lng`/`accuracyM` (`J5`).
+2. **PING (`update` while `RUNNING` & same `tripId`)**: Only `lat`, `lng`, `accuracyM`, optional telemetry, `updatedAtMs` (monotonic `>= prev.updatedAtMs`), and `serverTime` may change; `busSummaries/{busKey}` must remain `ACTIVE`.
+3. **END (`update` from `RUNNING` or `ENDED` -> `ENDED`)**: Driver preserves immutable `driverUid`, `orgId`, `busKey`, `tripId`, `shift`, `startedAtMs` (`updatedAtMs >= prev.updatedAtMs`) and sets exact **10 keys only** (`schemaVersion`, `orgId`, `busKey`, `driverUid`, `tripId`, `shift`, `status`, `startedAtMs`, `updatedAtMs`, `serverTime`) — clearing `lat`/`lng`/`accuracyM`/telemetry (`tests/fixtures/driver-link/busLive_ended.json`).
+4. **STUCK TRIP CLEANUP (Staff Delete)**: Authorized school staff (`J9`: `settings`/`transport` edit for the bus's school or Owner) may delete `busLive/{busKey}` with an `auditLog` entry (`targetType = "busLive"`).
+

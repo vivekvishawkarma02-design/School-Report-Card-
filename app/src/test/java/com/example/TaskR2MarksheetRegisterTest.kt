@@ -433,8 +433,10 @@ class TaskR2MarksheetRegisterTest {
         assertTrue("marksheetCounters" in OrgCloudRepository.ORG_DELETE_SUBCOLLECTIONS)
         assertTrue("subscription" in OrgCloudRepository.ORG_DELETE_SUBCOLLECTIONS)
         assertTrue("busSummaries" in OrgCloudRepository.ORG_DELETE_SUBCOLLECTIONS)
+        assertTrue("busViewers" in OrgCloudRepository.ORG_DELETE_SUBCOLLECTIONS)
+        assertTrue("busLive" in OrgCloudRepository.ORG_DELETE_SUBCOLLECTIONS)
         assertTrue("driverLinkCodes" in OrgCloudRepository.ORG_DELETE_SUBCOLLECTIONS)
-        assertEquals(87, OrgCloudRepository.ORG_DELETE_SUBCOLLECTIONS.size)
+        assertEquals(89, OrgCloudRepository.ORG_DELETE_SUBCOLLECTIONS.size)
 
         // Backup ZIP includes marksheet_register.csv
         val ownerProfile = MemberAccessProfile(

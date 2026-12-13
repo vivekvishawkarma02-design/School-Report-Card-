@@ -73,7 +73,7 @@ object BusSummaryContract {
 
     val ALLOWED_TOP_LEVEL_KEYS: Set<String> = REQUIRED_TOP_LEVEL_KEYS + OPTIONAL_TOP_LEVEL_KEYS
     val ALLOWED_ROUTE_KEYS: Set<String> = setOf("routeName", "shift", "stops")
-    val ALLOWED_STOP_KEYS: Set<String> = setOf("order", "stopName", "plannedTime", "students")
+    val ALLOWED_STOP_KEYS: Set<String> = setOf("order", "stopName", "plannedTime", "students", "lat", "lng")
     val ALLOWED_STUDENT_KEYS: Set<String> = setOf(
         "childKey",
         "childName",
@@ -172,7 +172,9 @@ data class BusSummaryStopItem(
     val order: Int,
     val stopName: String,
     val plannedTime: String? = null,
-    val students: List<BusSummaryStudentItem> = emptyList()
+    val students: List<BusSummaryStudentItem> = emptyList(),
+    val lat: Double? = null,
+    val lng: Double? = null
 ) {
     fun toMap(): Map<String, Any> = linkedMapOf<String, Any>(
         "order" to order.coerceIn(0, 999),
@@ -185,6 +187,10 @@ data class BusSummaryStopItem(
         val cleanTime = BusSummarySanitizer.normalizeTimeHHmm(plannedTime)
         if (!cleanTime.isNullOrEmpty()) {
             put("plannedTime", cleanTime)
+        }
+        if (StopLocationParser.isValidCoordinatePair(lat, lng)) {
+            put("lat", lat!!)
+            put("lng", lng!!)
         }
     }
 }
@@ -671,15 +677,20 @@ object BusSummaryEngine {
             val order: Int,
             val stopName: String,
             val plannedTime: String?,
+            val lat: Double?,
+            val lng: Double?,
             val students: List<Pair<String, StudentEntity>>
         )
 
         val allRawStops = mutableListOf<RawStopHolder>()
         cleanStops.forEachIndexed { idx, stop ->
+            val hasValidCoords = StopLocationParser.isValidCoordinatePair(stop.lat, stop.lng)
             allRawStops += RawStopHolder(
                 order = idx + 1,
                 stopName = stop.stopName,
                 plannedTime = BusSummarySanitizer.normalizeTimeHHmm(stop.pickupTime),
+                lat = if (hasValidCoords) stop.lat else null,
+                lng = if (hasValidCoords) stop.lng else null,
                 students = studentsByStopIndex[idx].orEmpty()
             )
         }
@@ -688,6 +699,8 @@ object BusSummaryEngine {
                 order = cleanStops.size + 1,
                 stopName = "Unassigned Stop",
                 plannedTime = null,
+                lat = null,
+                lng = null,
                 students = unassignedStopStudents
             )
         }
@@ -758,7 +771,9 @@ object BusSummaryEngine {
                 order = rawStop.order,
                 stopName = cleanStopName,
                 plannedTime = rawStop.plannedTime,
-                students = studentItems
+                students = studentItems,
+                lat = rawStop.lat,
+                lng = rawStop.lng
             )
         }
 
@@ -1064,6 +1079,18 @@ object BusSummaryLocalSchemaValidator {
                 val sKeys = sMap.keys.mapNotNull { it as? String }.toSet()
                 if ((sKeys - BusSummaryContract.ALLOWED_STOP_KEYS).isNotEmpty()) {
                     return ValidationResult(false, "Disallowed keys in stop", "stop में अमान्य फ़ील्ड")
+                }
+                val hasLat = "lat" in sMap
+                val hasLng = "lng" in sMap
+                if (hasLat != hasLng) {
+                    return ValidationResult(false, "Stop lat and lng must both be present or both omitted", "स्टॉप lat और lng दोनों एक साथ होने चाहिए")
+                }
+                if (hasLat) {
+                    val latVal = (sMap["lat"] as? Number)?.toDouble()
+                    val lngVal = (sMap["lng"] as? Number)?.toDouble()
+                    if (!StopLocationParser.isValidCoordinatePair(latVal, lngVal)) {
+                        return ValidationResult(false, "Invalid stop lat/lng coordinates", "अमान्य स्टॉप निर्देशांक")
+                    }
                 }
                 val students = sMap["students"] as? List<*>
                     ?: return ValidationResult(false, "stop.students must be a List", "stop.students सूची होनी चाहिए")

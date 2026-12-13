@@ -643,7 +643,7 @@ service cloud.firestore {
           'classDiary', 'studentRemark', 'parentMeeting', 'studentAuthorizedPickup', 'gatePass', 'schoolPlan',
           'privacyProfile', 'retentionSettings', 'consentRecord', 'dataRequest', 'studentErasure', 'incidentLog',
           'curriculumPlan', 'curriculumTemplate', 'curriculumSettings',
-          'libraryBook', 'libraryLoan', 'librarySettings'
+          'libraryBook', 'libraryLoan', 'librarySettings', 'busLive'
         ] &&
         b9(a.targetId) &&
         X(a, 'schoolId', 128) && a2(a);
@@ -1900,10 +1900,8 @@ service cloud.firestore {
         function F7(a, b) {
       let c = A();
       let d = E();
-      let e = c.guardianUids;
-      let f = d.guardianUids;
       return B(b) && (
-        (c.schoolId == d.schoolId && e == f &&
+        (c.schoolId == d.schoolId && c.guardianUids == d.guardianUids &&
           x6(a, c.schoolId) && x8(c, a, b)) ||
         (I7(c, d, 'guardianUids', 4) && d1(a, d.schoolId)) ||
         G1('guardianUids') || G0(a, b, 'guardianUids', 4, 'parentLinkCodes', 'childKey')
@@ -1913,8 +1911,8 @@ service cloud.firestore {
       let d = f8(a, p());
       let c = get(d).data;
       return exists(d) && q4(c, b) && (L(c) ||
-        c.permissions.diff({'students': 'edit', 'studentRegister': 'edit', 'fees': 'edit', 'attendance': 'edit', 'marks': 'edit', 'classDiary': 'edit', 'settings': 'edit'}).unchangedKeys().size() > 0 ||
-        (c.role != 'TEACHER' && c.permissions.diff({'stock': 'edit', 'exams': 'edit', 'timetable': 'edit', 'teachers': 'edit'}).unchangedKeys().size() > 0));
+        (c.role != 'TEACHER' && c.permissions.diff({'students': 'edit', 'studentRegister': 'edit', 'fees': 'edit', 'attendance': 'edit', 'marks': 'edit', 'classDiary': 'edit', 'settings': 'edit', 'stock': 'edit', 'exams': 'edit', 'timetable': 'edit', 'teachers': 'edit'}).unchangedKeys().size() > 0) ||
+        (c.role == 'TEACHER' && c.permissions.diff({'students': 'edit', 'studentRegister': 'edit', 'fees': 'edit', 'attendance': 'edit', 'marks': 'edit', 'classDiary': 'edit', 'settings': 'edit'}).unchangedKeys().size() > 0));
     }
         function H6(a) {
       return t(a, 12) && (a.size() == 0 || (
@@ -1925,33 +1923,45 @@ service cloud.firestore {
         function H8(a) {
       let l = a.openLoans;
       let v = a.overdueCount;
+      let pf = a.get('pendingFinePaise', 0);
       return a is map && a.size() == 3 + ('pendingFinePaise' in a ? 1 : 0) && t(l, 5) &&
         v is int && v >= 0 && a.openCount is int && v <= a.openCount &&
-        T(a.get('pendingFinePaise', 0), 0, 1000000000) &&
+        T(pf, 0, 1000000000) &&
         (l.size() == 0 || l[0].keys().hasOnly(['title', 'dueDate', 'overdue']));
     }
         function x8(a, b, c) {
       let r = a.attendance;
       let f = a.fees;
       let g = a.guardianUids;
+      let tr = a.get('transport', {});
+      let lfp = f.get('lateFinePaise', 0);
+      let nia = f.get('nextInstallmentAmountPaise', 0);
+      let pam = a.get('publishedAtMs', 1577836800000);
       let m = request.time.toMillis() + 300000;
       return a.keys().removeAll(['photoUrl', 'lastLinkCode', 'nextEvent', 'transport', 'publishedAtMs', 'curriculum', 'library']).size() == 20 &&
         a.schemaVersion == 1 && a.orgId == b && a.childKey == c && z(a.schoolId) &&
         H(a.schoolDisplayName, 1, 120) && H(a.childName, 1, 100) &&
-        M(a.className, 40) && M(a.section, 12) && N(a.rollNo) &&
+        a.className is string && a.className.size() <= 40 &&
+        a.section is string && a.section.size() <= 12 &&
+        a.rollNo is int && a.rollNo >= 0 &&
         M(a.get('photoUrl', ''), 512) && M(a.get('lastLinkCode', ''), 8) &&
         ((a.status == 'ACTIVE' && a.readOnlyUntilMs == 0) || (a.status == 'LEFT' && f5(a.readOnlyUntilMs))) &&
-        t(g, 4) && (g.size() == 0 || g[0] is string) &&
-        T(a.updatedAtMs, 1577836800000, m) && T(a.get('publishedAtMs', 1577836800000), 1577836800000, m) &&
-        H(a.summaryHash, 16, 128) && a.truncated is bool &&
+        g is list && g.size() <= 4 && (g.size() == 0 || g[0] is string) &&
+        a.updatedAtMs is int && a.updatedAtMs >= 1577836800000 && a.updatedAtMs <= m &&
+        pam is int && pam >= 1577836800000 && pam <= m &&
+        a.summaryHash is string && a.summaryHash.size() >= 16 && a.summaryHash.size() <= 128 && a.truncated is bool &&
         r.keys().hasOnly(['monthIso', 'present', 'absent', 'leave', 'recentDays']) &&
         t(r.get('recentDays', []), 31) &&
         f.keys().hasOnly(['totalDue', 'nextDueDate', 'lastReceipts', 'pendingMonths', 'lateFinePaise', 'nextInstallmentDueDate', 'nextInstallmentAmountPaise', 'installments', 'policyNote']) &&
         t(f.get('lastReceipts', []), 10) && t(f.get('pendingMonths', []), 18) &&
-        T(f.get('lateFinePaise', 0), 0, 1000000000) && T(f.get('nextInstallmentAmountPaise', 0), 0, 1000000000) &&
+        lfp is int && lfp >= 0 && lfp <= 1000000000 &&
+        nia is int && nia >= 0 && nia <= 1000000000 &&
         M(f.get('nextInstallmentDueDate', ''), 20) && M(f.get('policyNote', ''), 120) && t(f.get('installments', []), 12) &&
-        t(a.results, 5) && t(a.notices, 10) && t(a.diary, 10) &&
-        b1(a.get('nextEvent', {}), 3) && b1(a.get('transport', {}), 3) &&
+        a.results is list && a.results.size() <= 5 &&
+        a.notices is list && a.notices.size() <= 10 &&
+        a.diary is list && a.diary.size() <= 10 &&
+        b1(a.get('nextEvent', {}), 3) &&
+        tr is map && tr.size() <= 4 && tr.get('busKey', '') is string && tr.get('busKey', '').size() <= 64 &&
         (!('curriculum' in a) || H6(a.curriculum)) && (!('library' in a) || H8(a.library));
     }
 
@@ -1989,7 +1999,10 @@ service cloud.firestore {
         g3(a.routeName) && a.shift in ['MORNING', 'EVENING', 'BOTH'] &&
         t(a.stops, 40) &&
         (a.stops.size() == 0 || (
-          (a.stops[0] is map) && a.stops[0].keys().hasOnly(['order', 'stopName', 'plannedTime', 'students']) &&
+          (a.stops[0] is map) && a.stops[0].keys().hasOnly(['order', 'stopName', 'plannedTime', 'students', 'lat', 'lng']) &&
+          (('lat' in a.stops[0]) == ('lng' in a.stops[0])) &&
+          (!('lat' in a.stops[0]) || (a.stops[0].lat is number && a.stops[0].lat >= -90 && a.stops[0].lat <= 90)) &&
+          (!('lng' in a.stops[0]) || (a.stops[0].lng is number && a.stops[0].lng >= -180 && a.stops[0].lng <= 180)) &&
           t(a.stops[0].students, 60) &&
           (a.stops[0].students.size() == 0 || a.stops[0].students[0].keys().hasOnly(['childKey', 'childName', 'className', 'section', 'rollNo', 'photoUrl', 'guardianCount']))
         ));
@@ -2035,6 +2048,106 @@ service cloud.firestore {
         allow list: if u5(O, 'transport', 'settings');
         allow create, update: if B(I) && (F() ? (f9(O, 'settings', 'transport', V()) && F8(A(), O, I, 'busKey', 1)) : ((f9(O, 'settings', 'transport', J()) && I6()) || H9(O, 'busSummaries', 'busKey', 'driverUids')));
         allow delete: if c4(O, I);
+      }
+
+      match /busViewers/{I} {
+        function J0(a, b, c) {
+      return a.keys().hasOnly(['schemaVersion', 'orgId', 'busKey', 'guardianUids', 'truncated', 'updatedAtMs']) &&
+        a.keys().removeAll(['truncated']).size() == 5 &&
+        a.schemaVersion == 1 && a.orgId == b && a.busKey == c &&
+        t(a.guardianUids, 240) && (a.guardianUids.size() == 0 || a.guardianUids[0] is string) &&
+        c7(a, 'truncated') &&
+        T(a.updatedAtMs, 1577836800000, f4() + 300000);
+    }
+        function J1(a, b) {
+      let c = K(a);
+      let d = f0(a, 'busSummaries', b);
+      return d7(a, c) && (L(c) || a0(c, 'transport') || a0(c, 'settings') || q(c, 'students') || q(c, 'studentRegister')) &&
+        (!exists(d) || q4(c, a7(d).schoolId));
+    }
+        function J2(a, b) {
+      let c = K(a);
+      let d = f0(a, 'busSummaries', b);
+      return d7(a, c) && (L(c) || i9(c, 'settings', 'transport', 'students') || q(c, 'studentRegister')) &&
+        (!exists(d) || q4(c, a7(d).schoolId));
+    }
+
+        allow get: if B(I) && J1(O, I);
+        allow list: if h3(O, 'transport', 'settings') || u5(O, 'students', 'studentRegister');
+        allow create, update: if B(I) && J0(A(), O, I) && J2(O, I);
+        allow delete: if c4(O, I) || (B(I) && J2(O, I));
+      }
+
+      match /busLive/{I} {
+        function J3(a, b) {
+      let d = f0(a, 'busViewers', b);
+      return exists(d) && p() in a7(d).guardianUids;
+    }
+        function J4(a, b, c) {
+      let m = f4();
+      return a.keys().hasAll(['schemaVersion', 'orgId', 'busKey', 'driverUid', 'tripId', 'shift', 'status', 'startedAtMs', 'updatedAtMs', 'serverTime']) &&
+        a.keys().hasOnly(['schemaVersion', 'orgId', 'busKey', 'driverUid', 'tripId', 'shift', 'status', 'startedAtMs', 'updatedAtMs', 'serverTime', 'lat', 'lng', 'accuracyM', 'speedKmh', 'headingDeg', 'nextStopOrder', 'atStop']) &&
+        a.schemaVersion == 1 && a.orgId == b && a.busKey == c &&
+        G(a.driverUid) && H(a.tripId, 12, 12) &&
+        a.shift in ['MORNING', 'EVENING', 'BOTH'] &&
+        a.status in ['RUNNING', 'ENDED'] &&
+        T(a.startedAtMs, 1577836800000, m + 600000) &&
+        T(a.updatedAtMs, m - 600000, m + 600000) &&
+        a.startedAtMs <= a.updatedAtMs &&
+        a.serverTime == request.time;
+    }
+        function J5(a) {
+      return a.status == 'RUNNING' &&
+        ('lat' in a) && ('lng' in a) && ('accuracyM' in a) &&
+        (a.lat is number && a.lat >= -90 && a.lat <= 90) &&
+        (a.lng is number && a.lng >= -180 && a.lng <= 180) &&
+        T(a.accuracyM, 0, 1000) &&
+        b5(a, 'speedKmh', 0, 150) &&
+        b5(a, 'headingDeg', 0, 359) &&
+        b5(a, 'nextStopOrder', 0, 100) &&
+        c7(a, 'atStop');
+    }
+        function J6(a, b) {
+      let r = A();
+      let pDoc = E();
+      let bsPath = f0(a, 'busSummaries', b);
+      let bs = a7(bsPath);
+      return B(b) && J4(r, a, b) && exists(bsPath) && (p() in bs.driverUids) && (
+        F()
+          ? (f2(bs.status) && J5(r))
+          : (
+              ((pDoc.status == 'ENDED' || (r.tripId != pDoc.tripId && r.startedAtMs > pDoc.startedAtMs)) && f2(bs.status) && J5(r)) ||
+              (pDoc.status == 'RUNNING' && r.tripId == pDoc.tripId && f2(bs.status) && J5(r) &&
+                c8(['lat', 'lng', 'accuracyM', 'speedKmh', 'headingDeg', 'nextStopOrder', 'atStop', 'updatedAtMs', 'serverTime']) &&
+                r.updatedAtMs >= pDoc.updatedAtMs) ||
+              (pDoc.status in ['RUNNING', 'ENDED'] && r.status == 'ENDED' &&
+                c2('driverUid') && c2('orgId') && c2('busKey') && c2('tripId') && c2('shift') && c2('startedAtMs') &&
+                r.updatedAtMs >= pDoc.updatedAtMs &&
+                r.keys().size() == 10 &&
+                r.keys().hasOnly(['schemaVersion', 'orgId', 'busKey', 'driverUid', 'tripId', 'shift', 'status', 'startedAtMs', 'updatedAtMs', 'serverTime']))
+            )
+      );
+    }
+        function J7(a, b) {
+      let d = f0(a, 'busSummaries', b);
+      return exists(d) && p() in a7(d).driverUids;
+    }
+        function J8(a, b) {
+      let c = K(a);
+      let d = f0(a, 'busSummaries', b);
+      return d7(a, c) && (L(c) || a0(c, 'transport') || a0(c, 'settings') || q(c, 'students') || q(c, 'studentRegister')) &&
+        (!exists(d) || q4(c, a7(d).schoolId));
+    }
+        function J9(a, b) {
+      let d = f0(a, 'busSummaries', b);
+      return (exists(d) && f9(a, 'settings', 'transport', a7(d).schoolId)) ||
+        (!exists(d) && u5(a, 'transport', 'settings'));
+    }
+
+        allow get: if B(I) && (J3(O, I) || J7(O, I) || J8(O, I));
+        allow list: if h3(O, 'transport', 'settings') || u5(O, 'students', 'studentRegister');
+        allow create, update: if J6(O, I);
+        allow delete: if c4(O, I) || (B(I) && J9(O, I));
       }
 
       match /studentInfo/{I} {

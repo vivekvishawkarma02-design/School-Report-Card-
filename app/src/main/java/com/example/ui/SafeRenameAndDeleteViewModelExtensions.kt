@@ -186,11 +186,18 @@ fun SchoolViewModel.archiveStudent(
                 allStudents = uiState.value.allStudents.map { if (it.id == student.id) leftStudent else it }
             )
             if (student.usesTransport) {
+                busViewerPublisher.clearChildGuardianCache(docId)
                 scheduleBusSummarySyncForSchool(
                     schoolDocId = rec.docId,
                     trigger = com.example.domain.BusSummaryTrigger.STUDENT_LEFT_OR_ARCHIVE,
                     stateOverride = patchedArchiveState,
                     affectedStudents = listOf(student)
+                )
+                publishBusViewersImmediateForStudentChange(
+                    schoolDocId = rec.docId,
+                    affectedStudents = listOf(student),
+                    trigger = com.example.domain.BusViewerTrigger.STUDENT_LEFT_OR_ARCHIVE,
+                    stateOverride = patchedArchiveState
                 )
             }
             val leftSummary = buildChildSummarySnapshot(

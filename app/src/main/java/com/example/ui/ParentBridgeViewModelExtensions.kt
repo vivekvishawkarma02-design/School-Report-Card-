@@ -401,7 +401,23 @@ fun SchoolViewModel.loadChildParentLinkState(
                 accessProfile = state.accessProfile,
                 schoolDocId = schoolDocId
             ).onSuccess { linkState ->
+                val prevState = _childLinkStates.value[childKey]
                 _childLinkStates.value = _childLinkStates.value + (childKey to linkState)
+                busViewerPublisher.updateGuardianUidsCache(mapOf(childKey to linkState.guardianUids))
+                if (student != null && student.usesTransport && prevState?.guardianUids != linkState.guardianUids) {
+                    val route = state.transportRoutes.firstOrNull {
+                        it.id == student.transportRouteId ||
+                            (student.transportRouteId.isBlank() && it.routeName.equals(student.transportRouteName, ignoreCase = true))
+                    }
+                    if (route != null) {
+                        scheduleBusViewersSyncForBus(
+                            route = route,
+                            schoolDocId = schoolDocId,
+                            trigger = com.example.domain.BusViewerTrigger.GUARDIAN_LINK_OR_UNLINK,
+                            stateOverride = state
+                        )
+                    }
+                }
                 if (userInitiated && linkState.lastError != null) {
                     feedbackController.showError(linkState.lastError.message(isHi))
                 }
@@ -745,6 +761,15 @@ fun SchoolViewModel.removeLinkedGuardian(
                         outcome = "UNLINKED",
                         publishedAtMs = System.currentTimeMillis()
                     )
+                    busViewerPublisher.removeGuardianFromChildCache(childKey, guardianUid)
+                    val student = uiState.value.allStudents.firstOrNull { uiState.value.studentDocIdFor(it.id) == childKey }
+                    if (student != null && student.usesTransport) {
+                        publishBusViewersImmediateForStudentChange(
+                            schoolDocId = schoolDocId,
+                            affectedStudents = listOf(student),
+                            trigger = com.example.domain.BusViewerTrigger.GUARDIAN_LINK_OR_UNLINK
+                        )
+                    }
                     feedbackController.showSuccess(
                         if (isHi) "अभिभावक का Parent App एक्सेस हटाया गया।"
                         else "Removed guardian from Parent App access."

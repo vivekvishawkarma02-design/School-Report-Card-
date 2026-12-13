@@ -2,6 +2,7 @@ package com.example.data.cloud
 
 import com.example.domain.BuiltBusSummary
 import com.example.domain.BusDriverLinkState
+import com.example.domain.BusLiveSnapshot
 import com.example.domain.BusSummaryContract
 import com.example.domain.BusSummaryEngine
 import com.example.domain.BusSummaryLocalSchemaValidator
@@ -12,6 +13,7 @@ import com.example.domain.DriverLinkCodeRecord
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
@@ -33,6 +35,15 @@ class DriverLinkRepository(
 
     private fun busSummariesCol(orgId: String) =
         db.collection("organisations").document(orgId).collection("busSummaries")
+
+    private fun busViewersCol(orgId: String) =
+        db.collection("organisations").document(orgId).collection("busViewers")
+
+    private fun busLiveCol(orgId: String) =
+        db.collection("organisations").document(orgId).collection("busLive")
+
+    private fun childSummariesCol(orgId: String) =
+        db.collection("organisations").document(orgId).collection("childSummaries")
 
     private fun driverLinkCodesCol(orgId: String) =
         db.collection("organisations").document(orgId).collection("driverLinkCodes")
@@ -300,5 +311,119 @@ class DriverLinkRepository(
             SetOptions.mergeFields("status", "routes", "updatedAtMs", "publishedAtMs")
         ).await()
         true
+    }
+
+    data class BusViewerRemoteState(
+        val exists: Boolean,
+        val guardianCount: Int,
+        val truncated: Boolean,
+        val updatedAtMs: Long,
+        val estimatedBytes: Int
+    )
+
+    /**
+     * Single-document on-demand read of `organisations/{orgId}/busViewers/{busKey}` for diagnostics.
+     */
+    suspend fun fetchBusViewersState(
+        orgId: String,
+        busKey: String
+    ): Result<BusViewerRemoteState> = runCatching {
+        if (orgId.isBlank() || busKey.isBlank()) {
+            return@runCatching BusViewerRemoteState(false, 0, false, 0L, 0)
+        }
+        val snap = busViewersCol(orgId).document(busKey).get().await()
+        if (!snap.exists()) {
+            return@runCatching BusViewerRemoteState(false, 0, false, 0L, 0)
+        }
+        val data = snap.data.orEmpty()
+        val uids = (data["guardianUids"] as? List<*>)
+            ?.mapNotNull { (it as? String)?.trim()?.takeIf(String::isNotEmpty) }
+            .orEmpty()
+        val truncated = (data["truncated"] as? Boolean) ?: false
+        val updatedAtMs = (data["updatedAtMs"] as? Number)?.toLong() ?: 0L
+        @Suppress("UNCHECKED_CAST")
+        val bytes = BusSummaryEngine.estimateUtf8Bytes(data.filterValues { it != null } as Map<String, Any>)
+        BusViewerRemoteState(
+            exists = true,
+            guardianCount = uids.size,
+            truncated = truncated,
+            updatedAtMs = updatedAtMs,
+            estimatedBytes = bytes
+        )
+    }
+
+    /**
+     * Targeted lookup of `guardianUids` for a small set of students (<= 30 per query) on a bus,
+     * requiring zero composite/field indexes.
+     */
+    suspend fun fetchGuardianUidsByChildKeys(
+        orgId: String,
+        childKeys: List<String>
+    ): Result<Map<String, List<String>>> = runCatching {
+        val cleanKeys = childKeys.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (orgId.isBlank() || cleanKeys.isEmpty()) return@runCatching emptyMap()
+        val out = LinkedHashMap<String, List<String>>()
+        for (chunk in cleanKeys.chunked(30)) {
+            val snap = childSummariesCol(orgId)
+                .whereIn(FieldPath.documentId(), chunk)
+                .get()
+                .await()
+            for (doc in snap.documents) {
+                val uids = (doc.get("guardianUids") as? List<*>)
+                    ?.mapNotNull { (it as? String)?.trim()?.takeIf(String::isNotEmpty) }
+                    ?.distinct()
+                    .orEmpty()
+                out[doc.id] = uids
+            }
+            for (missingKey in chunk) {
+                if (missingKey !in out) out[missingKey] = emptyList()
+            }
+        }
+        out
+    }
+
+    suspend fun deleteBusViewersDoc(
+        orgId: String,
+        busKey: String
+    ): Result<Unit> = runCatching {
+        if (orgId.isBlank() || busKey.isBlank()) return@runCatching
+        busViewersCol(orgId).document(busKey).delete().await()
+    }
+
+    /**
+     * Single-document on-demand `get()` on `organisations/{orgId}/busLive/{busKey}`.
+     * Never attaches a persistent listener.
+     */
+    suspend fun fetchBusLiveOnDemand(
+        orgId: String,
+        busKey: String
+    ): Result<BusLiveSnapshot?> = runCatching {
+        if (orgId.isBlank() || busKey.isBlank()) return@runCatching null
+        val snap = busLiveCol(orgId).document(busKey).get().await()
+        if (!snap.exists()) return@runCatching null
+        @Suppress("UNCHECKED_CAST")
+        BusLiveSnapshot.fromMap(busKey, snap.data as? Map<String, Any>)
+    }
+
+    /**
+     * Staff "End stuck trip": deletes `organisations/{orgId}/busLive/{busKey}` and writes an auditLog
+     * entry with `targetType = "busLive"`.
+     */
+    suspend fun endStuckBusTrip(
+        orgId: String,
+        busKey: String,
+        schoolId: String,
+        summaryText: String
+    ): Result<Unit> = runCatching {
+        require(orgId.isNotBlank() && busKey.isNotBlank()) { "orgId and busKey are required" }
+        busLiveCol(orgId).document(busKey).delete().await()
+        orgRepo.logAuditNonBlocking(
+            orgId = orgId,
+            action = "END_STUCK_BUS_TRIP",
+            targetType = "busLive",
+            targetId = busKey,
+            summary = summaryText.take(300),
+            schoolId = schoolId.takeIf { it.isNotBlank() }
+        )
     }
 }

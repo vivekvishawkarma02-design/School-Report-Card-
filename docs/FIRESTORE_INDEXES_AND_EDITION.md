@@ -32,7 +32,8 @@ We intentionally keep `firestore.indexes.json` (both `fieldOverrides` blocks) in
 | Query | Feature / Module | Required Index Scope |
 |---|---|---|
 | `db.collectionGroup("childSummaries").whereArrayContains("guardianUids", uid)` | **Parent App** (`PARENT_DATA_CONTRACT_V1.md` / `ParentLinkRepository`) — fetch all linked children across organisations | `childSummaries` (`COLLECTION_GROUP`) on `guardianUids` (`CONTAINS`) |
-| `db.collectionGroup("busSummaries").whereArrayContains("driverUids", uid).whereEqualTo("status", "ACTIVE")` | **Future Transport (Driver) App** (`DRIVER_DATA_CONTRACT_V1.md` / `DRIVER_LINKING_FLOW.md`, M10) — fetch assigned active buses across organisations | `busSummaries` (`COLLECTION_GROUP`) on `driverUids` (`CONTAINS`) + `status` |
+| `db.collectionGroup("busSummaries").whereArrayContains("driverUids", uid).whereEqualTo("status", "ACTIVE")` | **Transport (Driver) App** (`DRIVER_DATA_CONTRACT_V1.md` / `DRIVER_LINKING_FLOW.md`, M10) — fetch assigned active buses across organisations | `busSummaries` (`COLLECTION_GROUP`) on `driverUids` (`CONTAINS`) + `status` |
+| `db.doc(".../busViewers/{busKey}").get()`, `db.doc(".../busLive/{busKey}").get()`, `db.collection(".../childSummaries").whereIn(FieldPath.documentId(), chunk10)` | **Live Bus & Viewer Allowlist** (M11 — Main App, Driver App, Parent App) | **NONE** — point document lookups and single-field `__name__` `IN` queries require **zero** composite or `fieldOverrides` indexes on Firestore Enterprise Edition |
 
 ---
 

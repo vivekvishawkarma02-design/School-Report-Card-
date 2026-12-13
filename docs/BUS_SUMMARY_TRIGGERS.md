@@ -44,3 +44,21 @@ Every Main App school-side mutation that publishes or updates `organisations/{or
 
 - **Main App read overhead**: **0 extra Home-launch reads** (`DriverLinkRepository` fetches `busSummaries/{busKey}` and `driverLinkCodes` only on demand when staff open the `"ड्राइवर लिंक / Driver link"` dialog on a bus card).
 - **Future Transport Driver App read footprint**: 1 collection-group query (`busSummaries` where `driverUids array-contains uid`) per linked driver, typically returning **1–2 small bus docs** instead of scanning students/routes/vehicles.
+
+---
+
+## 4. M11 Additive Triggers & Write-Cost Estimate (`busViewers` + `busLive`)
+
+### 4.1 `BusViewerPublisher` Pipeline (`busViewers/{busKey}`)
+- **1,500 ms debounce + SHA-256 hash dedup**: Normal edits (`ROUTE_OR_STOP_EDIT`, `BUS_OR_DRIVER_EDIT`, `STUDENT_TRANSPORT_CHANGE`, `STUDENT_PROFILE_EDIT`, `PARENT_GUARDIAN_LINKED`, `MANUAL_SYNC`) coalesce for `1,500 ms` and skip unchanged viewer sets via SHA-256 hash (`UNCHANGED`).
+- **Immediate non-debounced revocation (`publishImmediate`)**: Security-sensitive events — `STUDENT_LEFT` (TC/drop/leave), `STUDENT_ARCHIVED`, `STUDENT_ERASED`, `GUARDIAN_UNLINKED`, and `ROUTE_DELETED` — flush immediately so departed/unlinked guardians lose `busLive` read access right away.
+- **On-demand guardian UID cache warm-up**: When `DriverBridgeViewModelExtensions` resolves `childKey -> guardianUids`, it uses point/documentId `whereIn(FieldPath.documentId(), chunk10)` queries strictly for assigned transport students whose `guardianUids` aren't cached yet (**0 Home-launch reads**).
+
+### 4.2 Estimated Extra Daily Firestore Writes (1,000-Student / 15-Bus School)
+- **`busViewers` maintenance (Main App)**:
+  - Student transport changes / new parent link / leave or archive: **~2–10 writes/day** across affected `busViewers/{busKey}` docs (`400`-op batched; unchanged hashes skipped).
+  - Route / stop coordinate edits: **`0` `busViewers` writes** (viewer UIDs unchanged -> hash dedup skips write; only `busSummaries/{busKey}` writes once).
+- **`busLive` telemetry (Transport Driver App during active trips)**:
+  - Steady ping interval (10–20s moving / 60s stopped) for ~2 x 45 min shifts/day across 15 buses: **~150–300 overwrites/bus/day (~2,250–4,500 overwrites/day total)** in place on a single doc per bus (no history collection written).
+  - Main App staff **"Check Live Bus"**: **1 single `get()` on tap** (0 listeners); **"End stuck trip"**: **1 `delete` + 1 `auditLog` write** on rare manual reset.
+

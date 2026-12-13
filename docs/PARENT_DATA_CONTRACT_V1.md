@@ -47,7 +47,7 @@
 | `notices` | `List<Map>` | Yes | Up to 10 active notices (truncated body) |
 | `diary` | `List<Map>` | Yes | Up to 10 recent class/section diary entries |
 | `nextEvent` | `Map` | No | Optional nearest upcoming holiday / exam / event |
-| `transport` | `Map` | No | Optional assigned route (`busName`, `busNumber`, `stopName` only) |
+| `transport` | `Map` | No | Optional assigned route (`busName`, `busNumber`, `stopName`, and optional M11 `busKey` only) |
 | `curriculum` | `List<Map>` | No | Optional (M9) class-level syllabus progress for current session (`<= 12` subjects); omitted when no plans or `LEFT` |
 | `library` | `Map` | No | Optional (M9) student's open library loans (`<= 5`) & pending fine in PAISE; omitted when none or `LEFT` |
 | `lastLinkCode` | `String` | No | Optional `6..8`-char code written solely during atomic parent self-link redemption |
@@ -67,8 +67,8 @@
   - `{ id, date, subject (<=60), shortText (<=240) }`.
 - **`nextEvent`** (optional, 3 keys):
   - `{ title (<=100), date, kind }`.
-- **`transport`** (optional, 3 keys):
-  - `{ busName, busNumber, stopName }`. (Never driver/conductor phone numbers or salaries.)
+- **`transport`** (optional, 3–4 keys):
+  - `{ busName, busNumber, stopName, busKey? }`. (`busKey` is an optional M11 additive string `<= 64` chars matching `busSummaries/{busKey}` / `busLive/{busKey}` so the future Parent App can look up live bus status via `organisations/{orgId}/busLive/{busKey}`. Never driver/conductor names, phone numbers, or salaries.)
 
 ### Hard Size Cap & Truncation
 
@@ -140,6 +140,15 @@ All M9 enhancements are **strictly additive** under `schemaVersion = 1`. Both to
 - **Byte-cap trimming:** If a document approaches `90,000` UTF-8 bytes, `ChildSummaryEngine` also trims `curriculum` and `library.openLoans` after older notices/diary/attendance/results if needed and sets `truncated = true`.
 - **Merge deletion:** When a child's `curriculum` or `library` block becomes absent (e.g., last book returned + fine cleared, last plan deleted, or student marked `LEFT`), `ChildSummaryPublisher` explicitly emits `FieldValue.delete()` for `"curriculum"` / `"library"` inside its merge write so stale blocks never linger.
 - **Canonical M9 fixture:** `tests/fixtures/parent-link/v1-rich-m9.json` (all 7 pre-M9 fixtures untouched).
+
+---
+
+## 2C. Additive field (M11 — Live Bus `busKey` Reference)
+
+- **Field:** `transport.busKey` (`String`, optional, `1..64` chars) — omitted when blank or student is not assigned to a transport route (`usesTransport == false` or `status == "LEFT"`).
+- **Purpose:** Lets the companion Parent App read `organisations/{orgId}/busLive/{busKey}` directly (point `get` / listener only while authorized via `organisations/{orgId}/busViewers/{busKey}`) and fetch stop coordinates from `transport`.
+- **Never included:** Driver name, driver phone, driver licence number, or live GPS history.
+- **Canonical M11 fixture:** `tests/fixtures/parent-link/v1-rich-m11.json` (all pre-M11 fixtures remain untouched and valid).
 
 ---
 

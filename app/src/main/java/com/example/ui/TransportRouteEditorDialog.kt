@@ -1,5 +1,7 @@
 package com.example.ui
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,6 +9,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,6 +20,8 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DirectionsBus
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -30,10 +35,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.domain.StopLocationParseResult
+import com.example.domain.StopLocationParser
 import com.example.domain.TransportRouteRecord
 import com.example.domain.TransportStop
 import com.example.domain.VehicleOwnershipType
@@ -76,6 +84,7 @@ internal fun TransportRouteEditorDialog(
         setError: (String) -> Unit
     ) -> Unit
 ) {
+    val context = LocalContext.current
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
     val radii = AppTheme.radii
@@ -113,11 +122,14 @@ internal fun TransportRouteEditorDialog(
             if (existing != null) addAll(existing.stops)
         }
     }
+    var editingLocationStopIdx by remember { mutableStateOf<Int?>(null) }
+    var editingStopLocationDraft by remember { mutableStateOf("") }
     var newStopName by remember { mutableStateOf("") }
     var newStopTime by remember { mutableStateOf("") }
     var newStopBothFee by remember { mutableStateOf("") }
     var newStopPickupFee by remember { mutableStateOf("") }
     var newStopDropFee by remember { mutableStateOf("") }
+    var newStopLocation by remember { mutableStateOf("") }
     var errorText by remember { mutableStateOf<String?>(null) }
 
     GlassDialog(
@@ -375,67 +387,207 @@ internal fun TransportRouteEditorDialog(
             initiallyExpanded = stops.isNotEmpty()
         ) {
             stops.forEachIndexed { idx, st ->
+                val isEditingLocation = editingLocationStopIdx == idx
+                val editLocParse = remember(editingStopLocationDraft, isEditingLocation) {
+                    if (isEditingLocation) StopLocationParser.parse(editingStopLocationDraft) else StopLocationParseResult.Empty
+                }
                 GlassSurface(
                     shape = RoundedCornerShape(radii.sm),
                     intensity = GlassIntensity.Subtle,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("route_stop_item_$idx")
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = spacing.sm, vertical = spacing.xs),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(spacing.xs)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "${idx + 1}. ${st.stopName}" +
-                                    if (st.pickupTime.isNotBlank()) " (${st.pickupTime})" else "",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.textPrimary
-                            )
-                            val feeSummary = buildString {
-                                append(if (st.monthlyFeeRs > 0) "Both ₹${st.monthlyFeeRs}" else "Route fee")
-                                if (st.pickupOnlyFeeRs > 0) append(" • Pick ₹${st.pickupOnlyFeeRs}")
-                                if (st.dropOnlyFeeRs > 0) append(" • Drop ₹${st.dropOnlyFeeRs}")
-                            }
-                            Text(
-                                text = feeSummary,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.textSecondary
-                            )
-                        }
-                        if (idx > 0) {
-                            IconButton(
-                                onClick = {
-                                    val item = stops.removeAt(idx)
-                                    stops.add(idx - 1, item)
-                                },
-                                modifier = Modifier.minimumInteractiveComponentSize()
-                            ) {
-                                Icon(Icons.Default.ArrowUpward, contentDescription = "Move up", modifier = Modifier.size(18.dp))
-                            }
-                        }
-                        if (idx < stops.lastIndex) {
-                            IconButton(
-                                onClick = {
-                                    val item = stops.removeAt(idx)
-                                    stops.add(idx + 1, item)
-                                },
-                                modifier = Modifier.minimumInteractiveComponentSize()
-                            ) {
-                                Icon(Icons.Default.ArrowDownward, contentDescription = "Move down", modifier = Modifier.size(18.dp))
-                            }
-                        }
-                        IconButton(
-                            onClick = { stops.removeAt(idx) },
-                            modifier = Modifier.minimumInteractiveComponentSize()
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.Delete, contentDescription = "Remove stop", tint = colors.negativeAmount, modifier = Modifier.size(18.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "${idx + 1}. ${st.stopName}" +
+                                        if (st.pickupTime.isNotBlank()) " (${st.pickupTime})" else "",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.textPrimary
+                                )
+                                val feeSummary = buildString {
+                                    append(if (st.monthlyFeeRs > 0) "Both ₹${st.monthlyFeeRs}" else "Route fee")
+                                    if (st.pickupOnlyFeeRs > 0) append(" • Pick ₹${st.pickupOnlyFeeRs}")
+                                    if (st.dropOnlyFeeRs > 0) append(" • Drop ₹${st.dropOnlyFeeRs}")
+                                }
+                                Text(
+                                    text = feeSummary,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.textSecondary
+                                )
+                                if (st.hasValidCoordinates) {
+                                    Text(
+                                        text = StopLocationParser.formatPreview(st.lat, st.lng),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.positiveAmount,
+                                        fontWeight = FontWeight.Medium,
+                                        modifier = Modifier.testTag("stop_coords_preview_$idx")
+                                    )
+                                }
+                            }
+                            IconButton(
+                                onClick = {
+                                    if (isEditingLocation) {
+                                        editingLocationStopIdx = null
+                                    } else {
+                                        editingLocationStopIdx = idx
+                                        editingStopLocationDraft = StopLocationParser.formatInput(st.lat, st.lng)
+                                    }
+                                },
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("stop_edit_location_btn_$idx")
+                            ) {
+                                Icon(
+                                    Icons.Default.LocationOn,
+                                    contentDescription = p10Label(isHindi, "स्टॉप स्थान बदलें", "Edit stop location"),
+                                    tint = if (st.hasValidCoordinates) colors.positiveAmount else colors.textSecondary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            if (idx > 0) {
+                                IconButton(
+                                    onClick = {
+                                        val item = stops.removeAt(idx)
+                                        stops.add(idx - 1, item)
+                                        if (editingLocationStopIdx == idx) editingLocationStopIdx = idx - 1
+                                    },
+                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                ) {
+                                    Icon(Icons.Default.ArrowUpward, contentDescription = "Move up", modifier = Modifier.size(18.dp))
+                                }
+                            }
+                            if (idx < stops.lastIndex) {
+                                IconButton(
+                                    onClick = {
+                                        val item = stops.removeAt(idx)
+                                        stops.add(idx + 1, item)
+                                        if (editingLocationStopIdx == idx) editingLocationStopIdx = idx + 1
+                                    },
+                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                ) {
+                                    Icon(Icons.Default.ArrowDownward, contentDescription = "Move down", modifier = Modifier.size(18.dp))
+                                }
+                            }
+                            IconButton(
+                                onClick = {
+                                    stops.removeAt(idx)
+                                    if (editingLocationStopIdx == idx) editingLocationStopIdx = null
+                                },
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            ) {
+                                Icon(Icons.Default.Delete, contentDescription = "Remove stop", tint = colors.negativeAmount, modifier = Modifier.size(18.dp))
+                            }
+                        }
+
+                        if (!isEditingLocation && st.hasValidCoordinates) {
+                            GlassButton(
+                                text = p10Label(isHindi, "मैप में खोलें", "Open in Maps"),
+                                onClick = {
+                                    val lat = st.lat ?: return@GlassButton
+                                    val lng = st.lng ?: return@GlassButton
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(
+                                                Intent.ACTION_VIEW,
+                                                Uri.parse(StopLocationParser.formatGeoUri(lat, lng, st.stopName))
+                                            )
+                                        )
+                                    }
+                                },
+                                variant = GlassButtonVariant.Text,
+                                leadingIcon = Icons.Default.OpenInNew,
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("stop_open_maps_btn_$idx")
+                            )
+                        }
+
+                        if (isEditingLocation) {
+                            GlassTextField(
+                                value = editingStopLocationDraft,
+                                onValueChange = { raw ->
+                                    editingStopLocationDraft = raw
+                                    when (val parsed = StopLocationParser.parse(raw)) {
+                                        is StopLocationParseResult.Empty -> {
+                                            stops[idx] = st.copy(lat = null, lng = null)
+                                        }
+                                        is StopLocationParseResult.Valid -> {
+                                            stops[idx] = st.copy(lat = parsed.lat, lng = parsed.lng)
+                                        }
+                                        is StopLocationParseResult.Invalid -> Unit
+                                    }
+                                },
+                                label = p10Label(
+                                    isHindi,
+                                    "स्टॉप स्थान (वैकल्पिक: lat, lng या Maps लिंक)",
+                                    "Stop location (opt: lat, lng or Maps link)"
+                                ),
+                                placeholder = "26.8467, 80.9462",
+                                singleLine = true,
+                                modifier = Modifier.testTag("stop_edit_location_input_$idx")
+                            )
+                            when (editLocParse) {
+                                is StopLocationParseResult.Valid -> {
+                                    Text(
+                                        text = StopLocationParser.formatPreview(editLocParse.lat, editLocParse.lng),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.positiveAmount,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.testTag("stop_edit_location_preview_$idx")
+                                    )
+                                    GlassButton(
+                                        text = p10Label(isHindi, "मैप में खोलें", "Open in Maps"),
+                                        onClick = {
+                                            runCatching {
+                                                context.startActivity(
+                                                    Intent(
+                                                        Intent.ACTION_VIEW,
+                                                        Uri.parse(
+                                                            StopLocationParser.formatGeoUri(
+                                                                editLocParse.lat,
+                                                                editLocParse.lng,
+                                                                st.stopName
+                                                            )
+                                                        )
+                                                    )
+                                                )
+                                            }
+                                        },
+                                        variant = GlassButtonVariant.Secondary,
+                                        leadingIcon = Icons.Default.OpenInNew,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp)
+                                            .testTag("stop_edit_open_maps_btn_$idx")
+                                    )
+                                }
+                                is StopLocationParseResult.Invalid -> {
+                                    Text(
+                                        text = if (isHindi) editLocParse.reasonHi else editLocParse.reasonEn,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.negativeAmount
+                                    )
+                                }
+                                is StopLocationParseResult.Empty -> Unit
+                            }
                         }
                     }
                 }
             }
+
+            val newStopParse = remember(newStopLocation) { StopLocationParser.parse(newStopLocation) }
 
             GlassSurface(
                 shape = RoundedCornerShape(radii.md),
@@ -455,7 +607,8 @@ internal fun TransportRouteEditorDialog(
                                 value = newStopName,
                                 onValueChange = { newStopName = it },
                                 label = p10Label(isHindi, "स्टॉप नाम", "Stop Name"),
-                                singleLine = true
+                                singleLine = true,
+                                modifier = Modifier.testTag("add_stop_name_input")
                             )
                         }
                         Box(modifier = Modifier.weight(0.8f)) {
@@ -500,11 +653,76 @@ internal fun TransportRouteEditorDialog(
                             )
                         }
                     }
+                    GlassTextField(
+                        value = newStopLocation,
+                        onValueChange = { newStopLocation = it; errorText = null },
+                        label = p10Label(
+                            isHindi,
+                            "स्टॉप स्थान (वैकल्पिक: lat, lng या Maps लिंक)",
+                            "Stop location (opt: lat, lng or Maps link)"
+                        ),
+                        placeholder = "26.8467, 80.9462",
+                        singleLine = true,
+                        modifier = Modifier.testTag("add_stop_location_input")
+                    )
+                    when (newStopParse) {
+                        is StopLocationParseResult.Valid -> {
+                            Text(
+                                text = StopLocationParser.formatPreview(newStopParse.lat, newStopParse.lng),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.positiveAmount,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.testTag("add_stop_location_preview")
+                            )
+                            GlassButton(
+                                text = p10Label(isHindi, "मैप में खोलें", "Open in Maps"),
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(
+                                                Intent.ACTION_VIEW,
+                                                Uri.parse(
+                                                    StopLocationParser.formatGeoUri(
+                                                        newStopParse.lat,
+                                                        newStopParse.lng,
+                                                        newStopName.ifBlank { "Bus Stop" }
+                                                    )
+                                                )
+                                            )
+                                        )
+                                    }
+                                },
+                                variant = GlassButtonVariant.Secondary,
+                                leadingIcon = Icons.Default.OpenInNew,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("add_stop_open_maps_btn")
+                            )
+                        }
+                        is StopLocationParseResult.Invalid -> {
+                            Text(
+                                text = if (isHindi) newStopParse.reasonHi else newStopParse.reasonEn,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.negativeAmount,
+                                modifier = Modifier.testTag("add_stop_location_error")
+                            )
+                        }
+                        is StopLocationParseResult.Empty -> Unit
+                    }
                     GlassButton(
                         text = p10Label(isHindi, "स्टॉप जोड़ें", "Add Stop to Table"),
                         onClick = {
                             val cleanName = newStopName.trim()
                             if (cleanName.isNotEmpty()) {
+                                val (lat, lng) = when (val parsed = StopLocationParser.parse(newStopLocation)) {
+                                    is StopLocationParseResult.Valid -> parsed.lat to parsed.lng
+                                    is StopLocationParseResult.Empty -> null to null
+                                    is StopLocationParseResult.Invalid -> {
+                                        errorText = if (isHindi) parsed.reasonHi else parsed.reasonEn
+                                        return@GlassButton
+                                    }
+                                }
                                 stops.add(
                                     TransportStop(
                                         stopId = "stop_${UUID.randomUUID().toString().replace("-", "").take(6)}",
@@ -512,7 +730,9 @@ internal fun TransportRouteEditorDialog(
                                         pickupTime = newStopTime.trim(),
                                         monthlyFeeRs = newStopBothFee.toIntOrNull() ?: 0,
                                         pickupOnlyFeeRs = newStopPickupFee.toIntOrNull() ?: 0,
-                                        dropOnlyFeeRs = newStopDropFee.toIntOrNull() ?: 0
+                                        dropOnlyFeeRs = newStopDropFee.toIntOrNull() ?: 0,
+                                        lat = lat,
+                                        lng = lng
                                     )
                                 )
                                 newStopName = ""
@@ -520,11 +740,15 @@ internal fun TransportRouteEditorDialog(
                                 newStopBothFee = ""
                                 newStopPickupFee = ""
                                 newStopDropFee = ""
+                                newStopLocation = ""
                             }
                         },
                         variant = GlassButtonVariant.Secondary,
                         leadingIcon = Icons.Default.Add,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("add_stop_submit_button")
                     )
                 }
             }

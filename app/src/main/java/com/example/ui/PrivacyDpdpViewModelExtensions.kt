@@ -656,7 +656,22 @@ fun SchoolViewModel.executeStudentErasurePlan(
             )
             feedbackController.hideLoading(immediate = true)
             if (result.completed && !result.dryRun) {
-                // Evict local caches for this student
+                // Evict local caches for this student and immediately revoke busViewers access
+                val erasedStudent = uiState.value.allStudents.firstOrNull {
+                    uiState.value.studentDocIdFor(it.id) == plan.studentDocId
+                }
+                busViewerPublisher.clearChildGuardianCache(plan.studentDocId)
+                if (erasedStudent != null && erasedStudent.usesTransport) {
+                    val patched = uiState.value.copy(
+                        allStudents = uiState.value.allStudents.filterNot { it.id == erasedStudent.id }
+                    )
+                    publishBusViewersImmediateForStudentChange(
+                        schoolDocId = plan.schoolDocId.ifBlank { uiState.value.activeSchoolDocId },
+                        affectedStudents = listOf(erasedStudent),
+                        trigger = com.example.domain.BusViewerTrigger.STUDENT_ERASED,
+                        stateOverride = patched
+                    )
+                }
                 _studentInfoByDocId.value = _studentInfoByDocId.value - plan.studentDocId
                 _studentDocumentsByDocId.value = _studentDocumentsByDocId.value - plan.studentDocId
                 _childLinkStates.value = _childLinkStates.value - plan.studentDocId

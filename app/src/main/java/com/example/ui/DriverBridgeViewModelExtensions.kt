@@ -3,9 +3,13 @@ package com.example.ui
 import androidx.lifecycle.viewModelScope
 import com.example.data.StudentEntity
 import com.example.domain.BuiltBusSummary
+import com.example.domain.BuiltBusViewers
 import com.example.domain.BusSummaryBuildInput
 import com.example.domain.BusSummaryEngine
 import com.example.domain.BusSummaryTrigger
+import com.example.domain.BusViewerBuildInput
+import com.example.domain.BusViewerEngine
+import com.example.domain.BusViewerTrigger
 import com.example.domain.CampusOpsAccessEvaluator
 import com.example.domain.DriverBridgeAccessPolicy
 import com.example.domain.DriverLinkCodeRecord
@@ -105,6 +109,13 @@ fun SchoolViewModel.scheduleBusSummarySyncForBus(
         trigger = trigger,
         forceWrite = forceWrite
     )
+    scheduleBusViewersSyncForBus(
+        route = route,
+        schoolDocId = schoolDocId,
+        trigger = BusViewerTrigger.ROUTE_OR_BUS_EDIT,
+        stateOverride = state,
+        forceWrite = forceWrite
+    )
 }
 
 /**
@@ -155,10 +166,27 @@ fun SchoolViewModel.scheduleBusSummarySyncForSchool(
             trigger = trigger
         )
     }
+
+    val viewerTrigger = when (trigger) {
+        BusSummaryTrigger.STUDENT_TRANSPORT_CHANGE -> BusViewerTrigger.STUDENT_TRANSPORT_CHANGE
+        BusSummaryTrigger.STUDENT_LEFT_OR_ARCHIVE -> BusViewerTrigger.STUDENT_LEFT_OR_ARCHIVE
+        BusSummaryTrigger.ROUTE_OR_STOP_EDIT,
+        BusSummaryTrigger.BUS_OR_DRIVER_EDIT -> BusViewerTrigger.ROUTE_OR_BUS_EDIT
+        else -> null
+    }
+    if (viewerTrigger != null) {
+        scheduleBusViewersSyncForRoutes(
+            schoolDocId = schoolDocId,
+            routes = targetRoutes,
+            trigger = viewerTrigger,
+            state = state
+        )
+    }
 }
 
 /**
- * Called after deleting a transport route: marks its `busSummaries/{busKey}` INACTIVE and revokes active codes.
+ * Called after deleting a transport route: marks its `busSummaries/{busKey}` INACTIVE,
+ * deletes `busViewers/{busKey}`, and revokes active codes.
  */
 fun SchoolViewModel.onTransportRouteDeletedForBusSummary(route: TransportRouteRecord) {
     if (orgId.isBlank() || route.id.isBlank()) return
@@ -167,6 +195,7 @@ fun SchoolViewModel.onTransportRouteDeletedForBusSummary(route: TransportRouteRe
     if (!DriverBridgeAccessPolicy.canWriteBusSummary(state.accessProfile, schoolDocId)) return
     viewModelScope.launch {
         runCatching { driverLinkRepo.revokeAllCodesForBus(orgId, route.id) }
+        runCatching { driverLinkRepo.deleteBusViewersDoc(orgId, route.id) }
         val res = driverLinkRepo.markBusSummaryInactive(orgId, route.id)
         if (res.getOrDefault(false)) {
             busSummaryPublisher.recordExternalTrigger(
@@ -243,12 +272,26 @@ fun SchoolViewModel.loadBusDriverLinkState(route: TransportRouteRecord) {
                         .copy(lastError = friendlyFirestoreErrorMessage(e, "Unable to load driver link status."))
                     )
             }
+        runCatching { driverLinkRepo.fetchBusViewersState(orgId, route.id) }
+            .getOrNull()
+            ?.onSuccess { viewerRemote ->
+                if (viewerRemote.exists) {
+                    busViewerPublisher.recordObservedRemoteState(
+                        busKey = route.id,
+                        guardianCount = viewerRemote.guardianCount,
+                        truncated = viewerRemote.truncated,
+                        updatedAtMs = viewerRemote.updatedAtMs,
+                        documentBytes = viewerRemote.estimatedBytes
+                    )
+                }
+            }
         _busLinkLoadingKeys.value = _busLinkLoadingKeys.value - route.id
     }
 }
 
 /**
- * Immediately publishes the latest bus summary for [route] (used by the manual sync button on the sheet/health card).
+ * Immediately publishes the latest bus summary + `busViewers` for [route]
+ * (used by the manual sync button on the sheet/health card).
  */
 fun SchoolViewModel.syncBusSummaryNow(
     route: TransportRouteRecord,
@@ -267,18 +310,247 @@ fun SchoolViewModel.syncBusSummaryNow(
     _busLinkLoadingKeys.value = _busLinkLoadingKeys.value + route.id
     viewModelScope.launch {
         val summary = buildBusSummarySnapshot(route = route, schoolDocId = schoolDocId, state = state)
-        busSummaryPublisher.publishImmediate(
+        val res = busSummaryPublisher.publishImmediate(
             orgId = orgId,
             summary = summary,
             trigger = BusSummaryTrigger.MANUAL_SYNC,
             forceWrite = true
-        ).onSuccess {
+        )
+        runCatching {
+            val viewers = buildBusViewersWithLookup(route = route, schoolDocId = schoolDocId, state = state, forceLookup = true)
+            busViewerPublisher.publishImmediate(
+                orgId = orgId,
+                viewers = viewers,
+                trigger = BusViewerTrigger.MANUAL_SYNC,
+                forceWrite = true
+            )
+        }
+        res.onSuccess {
             loadBusDriverLinkState(route)
             onResult(true, null)
         }.onFailure { e ->
             _busLinkLoadingKeys.value = _busLinkLoadingKeys.value - route.id
             onResult(false, friendlyFirestoreErrorMessage(e, "Unable to sync bus summary. Check internet connection."))
         }
+    }
+}
+
+fun SchoolViewModel.buildBusViewersSnapshot(
+    route: TransportRouteRecord,
+    schoolDocId: String,
+    state: SchoolUiState = uiState.value,
+    guardianMapOverride: Map<String, List<String>>? = null,
+    nowMs: Long = System.currentTimeMillis()
+): BuiltBusViewers {
+    val school = state.schools.firstOrNull { state.schoolDocIdByLongId[it.id] == schoolDocId }
+        ?: state.activeSchool
+    val schoolLongId = school.id
+    val schoolStudents = state.allStudents.filter { it.schoolId == schoolLongId }
+    val mergedGuardians = LinkedHashMap<String, List<String>>()
+    mergedGuardians.putAll(busViewerPublisher.snapshotCachedGuardianUids())
+    childLinkStates.value.forEach { (childKey, linkState) ->
+        mergedGuardians[childKey] = linkState.guardianUids
+    }
+    guardianMapOverride?.forEach { (childKey, uids) ->
+        mergedGuardians[childKey] = uids
+    }
+    return BusViewerEngine.buildViewers(
+        BusViewerBuildInput(
+            orgId = orgId,
+            schoolDocId = schoolDocId,
+            route = route,
+            allSchoolStudents = schoolStudents,
+            studentDocIdByLongId = state.studentDocIdByLongId,
+            certificates = state.schoolCertificates,
+            guardianUidsByChildKey = mergedGuardians,
+            nowMs = nowMs
+        )
+    )
+}
+
+private suspend fun SchoolViewModel.buildBusViewersWithLookup(
+    route: TransportRouteRecord,
+    schoolDocId: String,
+    state: SchoolUiState,
+    forceLookup: Boolean = false
+): BuiltBusViewers {
+    val school = state.schools.firstOrNull { state.schoolDocIdByLongId[it.id] == schoolDocId }
+        ?: state.activeSchool
+    val schoolLongId = school.id
+    val schoolStudents = state.allStudents.filter { it.schoolId == schoolLongId }
+    val cached = busViewerPublisher.snapshotCachedGuardianUids()
+    val linked = childLinkStates.value
+
+    val missingKeys = schoolStudents.mapNotNull { st ->
+        if (!st.usesTransport) return@mapNotNull null
+        val childKey = state.studentDocIdFor(st.id)
+        if (childKey.isBlank()) return@mapNotNull null
+        val matchesBus = (st.transportRouteId.isNotBlank() && st.transportRouteId == route.id) ||
+            (st.transportRouteId.isBlank() && st.transportRouteName.equals(route.routeName, ignoreCase = true))
+        if (!matchesBus) return@mapNotNull null
+        val needsFetch = forceLookup || (childKey !in linked && childKey !in cached)
+        if (needsFetch) childKey else null
+    }.distinct()
+
+    if (missingKeys.isNotEmpty()) {
+        runCatching { driverLinkRepo.fetchGuardianUidsByChildKeys(orgId, missingKeys) }
+            .getOrNull()
+            ?.getOrNull()
+            ?.let { fetched -> busViewerPublisher.updateGuardianUidsCache(fetched) }
+    }
+    return buildBusViewersSnapshot(route = route, schoolDocId = schoolDocId, state = state)
+}
+
+fun SchoolViewModel.scheduleBusViewersSyncForBus(
+    route: TransportRouteRecord,
+    schoolDocId: String = route.schoolId.ifBlank { uiState.value.activeSchoolDocId },
+    trigger: BusViewerTrigger,
+    stateOverride: SchoolUiState? = null,
+    forceWrite: Boolean = false
+) {
+    if (orgId.isBlank() || schoolDocId.isBlank() || route.id.isBlank()) return
+    val state = stateOverride ?: uiState.value
+    if (!DriverBridgeAccessPolicy.canWriteBusSummary(state.accessProfile, schoolDocId)) return
+    viewModelScope.launch {
+        val viewers = buildBusViewersWithLookup(route = route, schoolDocId = schoolDocId, state = state)
+        busViewerPublisher.enqueueIfPermitted(
+            orgId = orgId,
+            schoolDocId = schoolDocId,
+            accessProfile = state.accessProfile,
+            viewers = viewers,
+            trigger = trigger,
+            forceWrite = forceWrite
+        )
+    }
+}
+
+private fun SchoolViewModel.scheduleBusViewersSyncForRoutes(
+    schoolDocId: String,
+    routes: List<TransportRouteRecord>,
+    trigger: BusViewerTrigger,
+    state: SchoolUiState
+) {
+    if (orgId.isBlank() || schoolDocId.isBlank() || routes.isEmpty()) return
+    if (!DriverBridgeAccessPolicy.canWriteBusSummary(state.accessProfile, schoolDocId)) return
+    viewModelScope.launch {
+        for (route in routes) {
+            val viewers = buildBusViewersWithLookup(route = route, schoolDocId = schoolDocId, state = state)
+            busViewerPublisher.enqueueIfPermitted(
+                orgId = orgId,
+                schoolDocId = schoolDocId,
+                accessProfile = state.accessProfile,
+                viewers = viewers,
+                trigger = trigger
+            )
+        }
+    }
+}
+
+/**
+ * Immediate non-debounced `busViewers/{busKey}` update for student leaving / archive / erasure
+ * or guardian unlinking, ensuring live location read access is revoked without debounce delay.
+ */
+fun SchoolViewModel.publishBusViewersImmediateForStudentChange(
+    schoolDocId: String = uiState.value.activeSchoolDocId,
+    affectedStudents: List<StudentEntity>,
+    trigger: BusViewerTrigger,
+    stateOverride: SchoolUiState? = null
+) {
+    if (orgId.isBlank() || schoolDocId.isBlank() || affectedStudents.isEmpty()) return
+    val state = stateOverride ?: uiState.value
+    if (!DriverBridgeAccessPolicy.canWriteBusSummary(state.accessProfile, schoolDocId)) return
+    val schoolRoutes = state.transportRoutes.filter { it.schoolId == schoolDocId && it.id.isNotBlank() }
+    if (schoolRoutes.isEmpty()) return
+
+    val routeIds = affectedStudents.mapNotNull { it.transportRouteId.trim().takeIf(String::isNotEmpty) }.toSet()
+    val routeNames = affectedStudents.mapNotNull { it.transportRouteName.trim().lowercase().takeIf(String::isNotEmpty) }.toSet()
+    val targetRoutes = if (routeIds.isEmpty() && routeNames.isEmpty()) {
+        schoolRoutes
+    } else {
+        schoolRoutes.filter { it.id in routeIds || it.routeName.trim().lowercase() in routeNames }
+            .ifEmpty { schoolRoutes }
+    }
+    viewModelScope.launch {
+        for (route in targetRoutes) {
+            val viewers = buildBusViewersWithLookup(route = route, schoolDocId = schoolDocId, state = state)
+            busViewerPublisher.publishImmediate(
+                orgId = orgId,
+                viewers = viewers,
+                trigger = trigger,
+                forceWrite = false
+            )
+        }
+    }
+}
+
+/**
+ * Single on-demand `get()` on `organisations/{orgId}/busLive/{busKey}` (never opens a listener).
+ */
+fun SchoolViewModel.checkLiveBusOnDemand(
+    route: TransportRouteRecord,
+    onResult: (Boolean, String?) -> Unit = { _, _ -> }
+) {
+    if (orgId.isBlank() || route.id.isBlank()) {
+        onResult(false, "Bus route not found.")
+        return
+    }
+    val state = uiState.value
+    val schoolDocId = route.schoolId.ifBlank { state.activeSchoolDocId }
+    if (!DriverBridgeAccessPolicy.canViewBusSummary(state.accessProfile, schoolDocId)) {
+        onResult(false, "Transport or Settings permission required.")
+        return
+    }
+    _busLiveLoadingKeys.value = _busLiveLoadingKeys.value + route.id
+    viewModelScope.launch {
+        driverLinkRepo.fetchBusLiveOnDemand(orgId, route.id)
+            .onSuccess { snapshot ->
+                _busLiveSnapshots.value = _busLiveSnapshots.value + (route.id to snapshot)
+                _busLiveCheckedAtMs.value = _busLiveCheckedAtMs.value + (route.id to System.currentTimeMillis())
+                onResult(true, null)
+            }
+            .onFailure { e ->
+                onResult(false, friendlyFirestoreErrorMessage(e, "Unable to check live bus status."))
+            }
+        _busLiveLoadingKeys.value = _busLiveLoadingKeys.value - route.id
+    }
+}
+
+/**
+ * Staff "End stuck trip": deletes `organisations/{orgId}/busLive/{busKey}` and writes audit log.
+ */
+fun SchoolViewModel.endStuckTripForBus(
+    route: TransportRouteRecord,
+    onResult: (Boolean, String?) -> Unit = { _, _ -> }
+) {
+    val state = uiState.value
+    val schoolDocId = route.schoolId.ifBlank { state.activeSchoolDocId }
+    if (!DriverBridgeAccessPolicy.canManageDriverLinks(state.accessProfile, schoolDocId)) {
+        onResult(false, "Transport or Settings edit permission required.")
+        return
+    }
+    val isHi = state.phase10HindiLabels
+    val snapshot = _busLiveSnapshots.value[route.id]
+    val tripInfo = snapshot?.tripId?.takeIf { it.isNotBlank() }?.let { " (trip $it)" }.orEmpty()
+    val auditSummary = "Staff ended stuck live trip for bus '${route.routeName}'$tripInfo"
+    _busLiveLoadingKeys.value = _busLiveLoadingKeys.value + route.id
+    viewModelScope.launch {
+        driverLinkRepo.endStuckBusTrip(
+            orgId = orgId,
+            busKey = route.id,
+            schoolId = schoolDocId,
+            summaryText = auditSummary
+        ).onSuccess {
+            _busLiveSnapshots.value = _busLiveSnapshots.value + (route.id to null)
+            _busLiveCheckedAtMs.value = _busLiveCheckedAtMs.value + (route.id to System.currentTimeMillis())
+            emitMessage(
+                if (isHi) "${route.routeName} की अटकी लाइव ट्रिप बंद की गई।"
+                else "Ended stuck live trip for ${route.routeName}."
+            )
+            onResult(true, null)
+        }.onFailure { e ->
+            onResult(false, friendlyFirestoreErrorMessage(e, "Unable to end stuck trip."))
+        }
+        _busLiveLoadingKeys.value = _busLiveLoadingKeys.value - route.id
     }
 }
 

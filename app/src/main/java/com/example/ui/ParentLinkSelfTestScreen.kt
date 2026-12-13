@@ -227,6 +227,26 @@ fun ParentLinkSelfTestScreen(
     } else {
         emptyMap()
     }
+    val liveBusViewerDiagnosticsMap = if (viewModel != null) {
+        viewModel.busViewerDiagnostics.collectAsStateWithLifecycle().value
+    } else {
+        emptyMap()
+    }
+    val liveBusLiveSnapshotsMap = if (viewModel != null) {
+        viewModel.busLiveSnapshots.collectAsStateWithLifecycle().value
+    } else {
+        emptyMap()
+    }
+    val liveBusCheckedAtMap = if (viewModel != null) {
+        viewModel.busLiveCheckedAtMs.collectAsStateWithLifecycle().value
+    } else {
+        emptyMap()
+    }
+    val liveBusCheckingKeys = if (viewModel != null) {
+        viewModel.busLiveLoadingKeys.collectAsStateWithLifecycle().value
+    } else {
+        emptySet()
+    }
     LaunchedEffect(selectedRoute?.id, viewModel) {
         if (viewModel != null && selectedRoute != null && liveBusLinkStatesMap[selectedRoute.id] == null) {
             viewModel.loadBusDriverLinkState(selectedRoute)
@@ -591,7 +611,7 @@ fun ParentLinkSelfTestScreen(
                     }
                 }
 
-                // M10: Sibling Driver-Link Health Diagnostics card ("ड्राइवर-लिंक जाँच")
+                // M10 / M11: Sibling Driver-Link & Live Bus Diagnostics card ("ड्राइवर-लिंक जाँच")
                 item(key = "driver_link_health_card_item") {
                     DriverLinkHealthCard(
                         routes = schoolRoutes,
@@ -607,6 +627,35 @@ fun ParentLinkSelfTestScreen(
                                     if (ok) {
                                         feedback.showSuccess(
                                             p10Label(isHindi, "बस सारांश सिंक हो गया।", "Bus summary synced.")
+                                        )
+                                    } else if (!err.isNullOrBlank()) {
+                                        feedback.showError(err)
+                                    }
+                                }
+                            }
+                        } else null,
+                        viewerDiagnostics = selectedRoute?.let { liveBusViewerDiagnosticsMap[it.id] },
+                        liveSnapshot = selectedRoute?.let { liveBusLiveSnapshotsMap[it.id] },
+                        liveCheckedAtMs = selectedRoute?.let { liveBusCheckedAtMap[it.id] } ?: 0L,
+                        isLiveChecking = selectedRoute != null && selectedRoute.id in liveBusCheckingKeys,
+                        canManageLiveTrip = selectedRoute != null &&
+                            com.example.domain.DriverBridgeAccessPolicy.canManageDriverLinks(
+                                uiState.accessProfile,
+                                selectedRoute.schoolId.ifBlank { uiState.activeSchoolDocId }
+                            ),
+                        onCheckLiveBus = if (viewModel != null && selectedRoute != null) {
+                            {
+                                viewModel.checkLiveBusOnDemand(selectedRoute) { _, err ->
+                                    if (!err.isNullOrBlank()) feedback.showError(err)
+                                }
+                            }
+                        } else null,
+                        onEndStuckTrip = if (viewModel != null && selectedRoute != null) {
+                            {
+                                viewModel.endStuckTripForBus(selectedRoute) { ok, err ->
+                                    if (ok) {
+                                        feedback.showSuccess(
+                                            p10Label(isHindi, "अटकी ट्रिप बंद की गई।", "Stuck live trip ended.")
                                         )
                                     } else if (!err.isNullOrBlank()) {
                                         feedback.showError(err)

@@ -77,3 +77,16 @@ db.collectionGroup("busSummaries")
     .whereArrayContains("driverUids", driverUid)
     .whereEqualTo("status", "ACTIVE")
 ```
+
+---
+
+## 4. M11 Live Bus Operation Map (`busViewers` + `busLive`)
+
+| # | Flow Step | Actor / Role | Operation | Exact Path | Constraints / Rule |
+|---|---|---|---|---|---|
+| **M11-1** | Publish/refresh guardian allowlist | Staff with `settings`/`transport`/`students`/`studentRegister` edit (`J2`) | `set` (`WriteBatch`, debounced `1,500 ms` or immediate on leave/archive/erasure/unlink) | `/organisations/{orgId}/busViewers/{busKey}` | Up to `240` active linked guardian UIDs + `truncated`; zero PII (`J0`) |
+| **M11-2** | Inspect `busViewers` health or fetch missing guardian UIDs | Staff with `transport`/`settings`/`students`/`studentRegister` read (`J1`) | Single `get` / chunked `whereIn(documentId(), ...)` (`<= 10`) | `busViewers/{busKey}`, `childSummaries` | Point-get & documentId `in` only — **zero new indexes** |
+| **M11-3** | Check Live Bus (on-demand) | Staff (`J8`) or linked Driver (`J7`) or authorized Guardian (`J3`) | Single `get()` (never persistent listener in Main App) | `/organisations/{orgId}/busLive/{busKey}` | Guardians verified via `1` `get` on `busViewers/{busKey}` (`J3`) |
+| **M11-4** | Driver Start / Ping / End trip | Linked Driver (`me() in busSummaries.driverUids`) on `ACTIVE` bus | `create` / `update` (`J6`) | `/organisations/{orgId}/busLive/{busKey}` | Location fields valid on `RUNNING`; stripped to 10 keys on `ENDED` |
+| **M11-5** | End stuck trip (staff override) | Owner or bus-school `settings`/`transport` edit (`J9`) | `delete` + `auditLog` (`targetType = 'busLive'`) | `/organisations/{orgId}/busLive/{busKey}` | Requires explicit UI confirmation dialog |
+
