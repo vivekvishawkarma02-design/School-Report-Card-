@@ -414,11 +414,11 @@ class SchoolViewModel(
                         )
                         if (st.usesTransport) {
                             busViewerPublisher.clearChildGuardianCache(ctx.studentDocId)
-                            scheduleBusSummarySyncForSchool(
+                            publishBusSummaryImmediateForStudentChange(
                                 schoolDocId = ctx.schoolDocId,
+                                affectedStudents = listOf(st),
                                 trigger = com.example.domain.BusSummaryTrigger.STUDENT_LEFT_OR_ARCHIVE,
-                                stateOverride = patchedState,
-                                affectedStudents = listOf(st)
+                                stateOverride = patchedState
                             )
                             publishBusViewersImmediateForStudentChange(
                                 schoolDocId = ctx.schoolDocId,

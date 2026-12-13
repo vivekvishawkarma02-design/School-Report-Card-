@@ -71,6 +71,10 @@ class FirestoreBusSummaryBatchWriter(
                             writeMap["vehicleChecks"] = FieldValue.delete()
                             mergeFields.add("vehicleChecks")
                         }
+                        if ("childKeysTruncated" !in writeMap) {
+                            writeMap["childKeysTruncated"] = FieldValue.delete()
+                            mergeFields.add("childKeysTruncated")
+                        }
                         batch.set(docRef, writeMap, SetOptions.mergeFields(mergeFields))
                     }
                     ops++

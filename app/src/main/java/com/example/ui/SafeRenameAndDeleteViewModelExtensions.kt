@@ -187,11 +187,11 @@ fun SchoolViewModel.archiveStudent(
             )
             if (student.usesTransport) {
                 busViewerPublisher.clearChildGuardianCache(docId)
-                scheduleBusSummarySyncForSchool(
+                publishBusSummaryImmediateForStudentChange(
                     schoolDocId = rec.docId,
+                    affectedStudents = listOf(student),
                     trigger = com.example.domain.BusSummaryTrigger.STUDENT_LEFT_OR_ARCHIVE,
-                    stateOverride = patchedArchiveState,
-                    affectedStudents = listOf(student)
+                    stateOverride = patchedArchiveState
                 )
                 publishBusViewersImmediateForStudentChange(
                     schoolDocId = rec.docId,

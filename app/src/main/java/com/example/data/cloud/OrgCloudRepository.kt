@@ -468,6 +468,8 @@ class OrgCloudRepository(
             "busSummaries",
             "busViewers",
             "busLive",
+            "childBusStatus",
+            "busTrips",
             "driverLinkCodes",
             "subscription"
         )

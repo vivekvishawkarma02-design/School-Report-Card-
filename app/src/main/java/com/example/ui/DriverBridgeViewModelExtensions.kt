@@ -484,6 +484,43 @@ fun SchoolViewModel.publishBusViewersImmediateForStudentChange(
 }
 
 /**
+ * M12 — Immediate non-debounced `busSummaries/{busKey}` republish on student leaving / archive / erasure
+ * so `busSummaries/{busKey}.childKeys` revokes driver boarding-mark permission without debounce delay.
+ */
+fun SchoolViewModel.publishBusSummaryImmediateForStudentChange(
+    schoolDocId: String = uiState.value.activeSchoolDocId,
+    affectedStudents: List<StudentEntity>,
+    trigger: BusSummaryTrigger,
+    stateOverride: SchoolUiState? = null
+) {
+    if (orgId.isBlank() || schoolDocId.isBlank() || affectedStudents.isEmpty()) return
+    val state = stateOverride ?: uiState.value
+    if (!DriverBridgeAccessPolicy.canWriteBusSummary(state.accessProfile, schoolDocId)) return
+    val schoolRoutes = state.transportRoutes.filter { it.schoolId == schoolDocId && it.id.isNotBlank() }
+    if (schoolRoutes.isEmpty()) return
+
+    val routeIds = affectedStudents.mapNotNull { it.transportRouteId.trim().takeIf(String::isNotEmpty) }.toSet()
+    val routeNames = affectedStudents.mapNotNull { it.transportRouteName.trim().lowercase().takeIf(String::isNotEmpty) }.toSet()
+    val targetRoutes = if (routeIds.isEmpty() && routeNames.isEmpty()) {
+        schoolRoutes
+    } else {
+        schoolRoutes.filter { it.id in routeIds || it.routeName.trim().lowercase() in routeNames }
+            .ifEmpty { schoolRoutes }
+    }
+    viewModelScope.launch {
+        for (route in targetRoutes) {
+            val summary = buildBusSummarySnapshot(route = route, schoolDocId = schoolDocId, state = state)
+            busSummaryPublisher.publishImmediate(
+                orgId = orgId,
+                summary = summary,
+                trigger = trigger,
+                forceWrite = false
+            )
+        }
+    }
+}
+
+/**
  * Single on-demand `get()` on `organisations/{orgId}/busLive/{busKey}` (never opens a listener).
  */
 fun SchoolViewModel.checkLiveBusOnDemand(

@@ -4,18 +4,18 @@ Reference map of helper functions, collection rules, wildcard dispatchers, reque
 
 ## 1. Compiled AST Size, Per-Scope Functions & Headroom
 
-| Metric | After RULES-SLIM-3 | After TASK M9 | After TASK M10 | After RULES-SLIM-4 | After TASK M11 (Current) | Limit / Headroom |
+| Metric | After RULES-SLIM-3 | After TASK M10 | After RULES-SLIM-4 | After TASK M11 | After TASK M12 (Current) | Limit / Headroom |
 |---|---:|---:|---:|---:|---:|---|
-| Source file size | `111,869 B` | `113,073 B` | `116,448 B` | `117,799 B` | **`123,597 B`** (`+5,798 B` vs SLIM-4) | `2,427` lines |
-| Full compiled AST | `552,656 B` | `559,113 B` | `578,117 B` | `587,823 B` | **`620,917 B`** (`+33,094 B`) | — |
-| Stripped compiled AST | `169,396 B` | `171,356 B` | `176,831 B` | `180,315 B` | **`190,096 B`** (`+9,781 B`) | **`39,904 B`** under CI guard (`230,000 B`) |
-| Total functions / `match` blocks | `368` / `66` | `370` / `66` | `379` / `69` | `311` / `69` | **`321`** / **`71`** (`64` scopes w/ fns) | `errors = 0`, `warnings = 0` |
-| Functions in `/databases/{database}/documents` | `368` | `370` | `379` | `88` | **`88`** (`0` added to DB scope) | **`<= 100`** CI scope guard (`12` headroom) |
-| Max functions in any single scope | `368` | `370` | `379` | `88` | **`88`** (`88` DB, `88` org, `<= 12` leaf) | **`<= 100`** CI scope guard (`12` headroom) |
+| Source file size | `111,869 B` | `116,448 B` | `117,799 B` | `123,597 B` | **`129,700 B`** (`+6,103 B` vs M11) | `2,540` lines |
+| Full compiled AST | `552,656 B` | `578,117 B` | `587,823 B` | `620,917 B` | **`656,290 B`** (`+35,373 B`) | — |
+| Stripped compiled AST | `169,396 B` | `176,831 B` | `180,315 B` | `190,096 B` | **`200,466 B`** (`+10,370 B`) | **`29,534 B`** under CI guard (`230,000 B`) |
+| Total functions / `match` blocks | `368` / `66` | `379` / `69` | `311` / `69` | `321` / `71` | **`332`** / **`73`** (`66` scopes w/ fns) | `errors = 0`, `warnings = 0` |
+| Functions in `/databases/{database}/documents` | `368` | `379` | `88` | `88` | **`88`** (`0` added to DB scope) | **`<= 100`** CI scope guard (`12` headroom) |
+| Max functions in any single scope | `368` | `379` | `88` | `88` | **`88`** (`88` DB, `88` org, `<= 12` leaf) | **`<= 100`** CI scope guard (`12` headroom) |
 | Static max call-chain depth | `7` | `7` | `7` | `7` | **`7`** (`E8 -> D0 -> k4 -> e9 -> g8 -> b8 -> H`) | Limit `20` (`13` levels headroom) |
-| Worst-case distinct doc reads | `4` (`5` pre+after) | `4` (`5` pre+after) | `4` (`5` pre+after) | `4` | **`4`** distinct paths (`5` pre+after) | Limit `10` (single-doc) |
-| Headroom under CI guard (`230,000 B`) | `60,604 B` | `58,644 B` | `53,169 B` | `49,685 B` | **`39,904 B`** | Guard warns below `15,000 B` |
-| Headroom under Firebase hard limit (`256,000 B`) | `86,604 B` | `84,644 B` | `79,169 B` | `75,685 B` | **`65,904 B`** | Hard platform cap |
+| Worst-case distinct doc reads | `4` (`5` pre+after) | `4` (`5` pre+after) | `4` | `4` | **`4`** distinct paths (`5` pre+after) | Limit `10` (single-doc) |
+| Headroom under CI guard (`230,000 B`) | `60,604 B` | `53,169 B` | `49,685 B` | `39,904 B` | **`29,534 B`** | Guard warns below `15,000 B` |
+| Headroom under Firebase hard limit (`256,000 B`) | `86,604 B` | `79,169 B` | `75,685 B` | `65,904 B` | **`55,534 B`** | Hard platform cap |
 
 ### Pass-by-Pass Stripped AST History
 | Pass | Summary | Stripped AST | Delta |
@@ -33,11 +33,12 @@ Reference map of helper functions, collection rules, wildcard dispatchers, reque
 | TASK M9 | Extended `isValidChildSummary` (`x8`) additively under `schemaVersion = 1` with optional `curriculum` (`H6`, `<= 12` subjects, class-level only) and `library` (`H8`, `openLoans <= 5`, `0 <= overdueCount <= openCount`, optional `pendingFinePaise` in PAISE); extended `canStaffWriteChildSummary` (`x6`) via `diff().unchangedKeys().size() > 0` so Librarian (`stock: edit`, non-Teacher) and Academic Manager (`exams`/`timetable`/`teachers: edit`, non-Teacher) can publish summaries; split `childSummaries` `create`/`update` and optimised `x8` keyset via `removeAll().size() == 20` so worst-case max-cap M8+M9 writes stay under 1,000 CEL expressions for all roles | `171,356 B` | `+1,960 B` |
 | TASK M10 | Added Driver Link & Bus Summary collections (`busSummaries`, `driverLinkCodes`, `/{P=**}/busSummaries/{I}`), validators & RBAC helpers (`I0`–`I7`), and parameterized shared link-code helpers (`F8`, `F9`, `H9`, `G0`, `G1`) shared between `parentLinkCodes`/`childSummaries` and `driverLinkCodes`/`busSummaries` with zero changes to Parent rules | `176,831 B` | `+5,475 B` |
 | TASK RULES-SLIM-4 | Pure per-scope refactor to satisfy production `firebaserules.googleapis.com` single-scope compiler complexity limit: moved `135` local functions into their 54 leaf/subtree `match` blocks (max `12` per block), scoped `88` org-only RBAC/domain helpers into `/organisations/{O}`, kept `88` DB-wide pure primitives in `/databases/{database}/documents`, and inlined `68` tiny 1-line micro-wrappers (`379 -> 311` total, `379 -> 88` DB scope, `maxScope = 88 <= 100`, `0` decision changes across all `2,037` probes). Added CI guard `scripts/check-firestore-rules-functions.mjs` (`<= 100` per scope) and loud HTTP 400 diagnostics in `scripts/release-firestore-rules.mjs` | `180,315 B` | `+3,484 B` |
-| **TASK M11** | Added Live Bus & Viewer Allowlist (`busViewers/{I}` with local `J0`–`J2`, `busLive/{I}` with local `J3`–`J9`), optional `busSummaries.routes[].stops[]` `lat`/`lng` pair validation in `I2`, optional `childSummaries.transport.busKey` in `x8`, and `'busLive'` in `auditLog` (`B1`). Zero additions to DB/org scopes (`88` / `88`) and zero changes across all `2,037` existing differential probes (`+95` additive `ext.m11.*` probes = `2,132` total) | **`190,096 B`** | **`+9,781 B`** |
+| TASK M11 | Added Live Bus & Viewer Allowlist (`busViewers/{I}` with local `J0`–`J2`, `busLive/{I}` with local `J3`–`J9`), optional `busSummaries.routes[].stops[]` `lat`/`lng` pair validation in `I2`, optional `childSummaries.transport.busKey` in `x8`, and `'busLive'` in `auditLog` (`B1`). Zero additions to DB/org scopes (`88` / `88`) and zero changes across all `2,037` existing differential probes (`+95` additive `ext.m11.*` probes = `2,132` total) | `190,096 B` | `+9,781 B` |
+| **TASK M12** | Added Boarding Marks & Trip History (`childBusStatus/{I}` with local `K0`–`K6`, `busTrips/{I}` with local `L0`–`L3`) and optional `busSummaries.childKeys` (`<= 60` strings `1..64`) + `childKeysTruncated` (`bool`) in `I0`. Zero additions to DB/org scopes (`88` / `88`) and zero changes across all `2,132` existing differential probes (`+150` additive `ext.m12.*` probes = `2,282` total) | **`200,466 B`** | **`+10,370 B`** |
 
 - `scripts/check-firestore-rules-size.mjs` enforces the `230,000 B` stripped AST ceiling and emits a `WARNING:` whenever headroom drops below `15,000 B`.
 - `scripts/check-firestore-rules-functions.mjs` enforces the `<= 100` functions-per-scope ceiling across `/databases/{database}/documents`, `/organisations/{O}`, and every nested `match` block (wired in `.github/workflows/deploy-firebase.yml`).
-- `firestore.differential.test.js` (**`2,132` probes**: `2,037` existing `0` diffs + `95` additive M11 probes) + all **22** `firestore*.test.js` emulator suites verify access decisions and worst-case expression/depth/read budgets.
+- `firestore.differential.test.js` (**`2,282` probes**: `2,132` existing `0` diffs + `150` additive M12 probes) + all **23** `firestore*.test.js` emulator suites verify access decisions and worst-case expression/depth/read budgets.
 
 ---
 
@@ -166,6 +167,8 @@ Reference map of helper functions, collection rules, wildcard dispatchers, reque
 | `driverLinkCodes/{I}` | `get`: `B(I)`; `list`: `u5(O, 'transport', 'settings')` (edit-only: Owner / `transport`:edit / `settings`:edit) | `create`: `f9(O, 'settings', 'transport', V()) && F8(A(), O, I, 'busKey', 1)`; `update`: staff revoke (`f9 && I6()`) OR atomic driver redeem (`H9(O, 'busSummaries', 'busKey', 'driverUids')`); `delete`: `c4(O, I)` |
 | `busViewers/{I}` | `get`: `J1(O, I)` (staff `transport`/`settings` or `students`/`studentRegister` in bus school; parents & drivers denied); `list`: `h3` / `u5` | `create`/`update`: `J0(A(), O, I) && J2(O, I)` (`<= 240` `guardianUids`, optional `truncated`, `updatedAtMs`, zero PII); `delete`: `c4(O, I) \|\| J2(O, I)` |
 | `busLive/{I}` | `get`: `J3(O, I)` (authorized guardian in `busViewers/{I}` — 1 `get()`) \|\| `J7(O, I)` (linked driver) \|\| `J8(O, I)` (staff); `list`: `h3` / `u5` | `create`/`update`: `J6(O, I)` (linked driver on `ACTIVE` bus: START/PING with `J5` coords, or END stripping coords to exact 10 keys); `delete`: `c4(O, I) \|\| J9(O, I)` (staff "End stuck trip") |
+| `childBusStatus/{I}` | `get`: missing -> `K5(O, childKey)` (parent single-`get` "waiting") \|\| `h3`/`u5` (staff); present -> `K5` (guardian) \|\| `K2` (linked active driver) \|\| `K6` (staff); `list`: `K2` \|\| `h3`/`u5` (parents DENIED) | `create`: `K0` (12 req + 4 opt keys, `expireAtMs <= +10d`) && `K3` (IST `±1d`, `childKey in busSummaries.childKeys`, initial `BOARDED\|ABSENT\|NOT_BOARDED`); `update`: 7 mutable keys only, `K2`, `K4` transition matrix; `delete`: `u(O)` (org teardown only) |
+| `busTrips/{I}` | `get`: missing -> `h3`/`u5`; present -> `L2(O, busKey)` (linked active driver) \|\| `L3(O, busKey)` (staff); `list`: `L2` \|\| `h3`/`u5`; parents DENIED | `create`: `L0` (exact 18 keys, `endedBy`, `stopsReached <= 40` via `L1` zero coords, `expireAtMs <= +10d`) && `L2`; `update`: idempotent `serverTime`-only re-send by same `driverUid`; `delete`: `u(O)` (org teardown only) |
 | `studentInfo/{I}` | `rStuE(O, I)` (`idOk` + `actM` + `inSch` + `students`/`studentRegister` view or Owner) | `create/update`: `wStuE(O, I)` + `isValidStudentInfo` (strict 4-digit `aadhaarLast4`, no full Aadhaar, no `studentId`/`schoolId` mutation); `delete`: `delOwn(O, I)` |
 | `stockTransfers/{I}` | `modV(O, 'stock')` | `create/update`: Owner-only (`isOwn(O)`), `PENDING -> ACCEPTED \| CANCELLED` state machine, immutable `fromSchoolId`/`toSchoolId`/`itemId`/`qty`; `delete`: `td(O)` |
 | `documentTypes/{I}` | `modV3(O, 'students', 'studentRegister', 'settings')` | `create/update`: `schW2(O, 'students', 'studentRegister', iS())` + `isValidDocumentType`; `delete`: `schW2` or `delOwn(O, I)` |
@@ -253,8 +256,9 @@ In `firestore.rules`:
 | `k9` | `canManageLibraryAsStaff` (ex-`G5`) | `G8..H4` | M4 Curriculum & M5 Library validators | `I0` / `I2` | M10 `isValidBusSummary` / `isValidBusRoutePlan` |
 | `I1` / `I7` | `canUpdateBusSummary` / `canRemoveUidSlot` | `I3` | `canReadBusSummaryAsDriver` (`ACTIVE` + `me() in driverUids`) | `I4` / `I5` | `canWriteBusSummary` / `canReadBusSummaryAsStaff` |
 | `I6` | `isLinkCodeRevoke` (`revoked == true && usesLeft == 0`) | `F8` / `F9` / `H9` / `G0` / `G1` | Shared Parent & Driver link-code create / redeem / self-unlink helpers | `J0..J9` | M11 local helpers inside `busViewers/{I}` (`J0..J2`) & `busLive/{I}` (`J3..J9`) |
+| `K0..K6` | M12 local helpers inside `childBusStatus/{I}` (schema, IST date, driver+childKeys, transitions, guardian missing-doc read, staff read) | `L0..L3` | M12 local helpers inside `busTrips/{I}` (schema, IST date, driver, staff read) | — | — |
 
-### Per-Scope Symbol Placement Map (RULES-SLIM-4 + M11 — All 321 Retained Symbols)
+### Per-Scope Symbol Placement Map (RULES-SLIM-4 + M11 + M12 — All 332 Retained Symbols)
 Exact declaration scope of every retained symbol in `firestore.rules` (all `68` eliminated 1-line micro-wrappers are detailed in `docs/RULES_FUNCTION_INVENTORY.md`):
 
 | Scope (`match` block) | Count | Declared Symbols |
@@ -266,9 +270,11 @@ Exact declaration scope of every retained symbol in `firestore.rules` (all `68` 
 | `.../members/{I}` | `10` | `g0, y1, s1, t4, z7, z8, z9, A0, v8, F5` |
 | `.../{C}/{I}` (org wildcard dispatcher) | `9` | `p2, p6, t7, p9, D0, x1, x2, E8, E9` |
 | `.../busLive/{I}` | `7` | `J3, J4, J5, J6, J7, J8, J9` |
+| `.../childBusStatus/{I}` | `7` | `K0, K1, K2, K3, K4, K5, K6` |
 | `.../cashBookEntries/{I}` | `6` | `C6, w5, w6, C7, E7, H5` |
 | `.../busSummaries/{I}` | `5` | `I4, I5, I2, I0, I1` |
 | `.../childSummaries/{I}` | `5` | `F7, x6, H6, H8, x8` |
+| `.../busTrips/{I}` | `4` | `L0, L1, L2, L3` |
 | `.../schools/{S}/marks/{I}` | `4` | `y8, z0, z1, A7` |
 | `.../busViewers/{I}` | `3` | `J0, J1, J2` |
 | `.../parentMeetings/{I}` | `3` | `E0, E1, E3` |

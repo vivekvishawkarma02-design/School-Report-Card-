@@ -13,7 +13,7 @@
    - **Zero automatic deletion**: the app never auto-deletes student records. Retention flags only mark eligible *left* students for Owner manual review inside the explicit **Review & Erase** wizard.
 2. **Strict Data Isolation**:
    - **Zero M6 fields in `childSummaries` or `busSummaries`**: Guardians using the Parent app and Drivers using the Transport app have **zero** read or write access to `privacyProfile`, `retentionSettings`, `consentRecords`, `dataRequests`, or `incidentLog`. Bus driver summaries (`busSummaries`) also contain **zero** student/parent/driver phone numbers, Aadhaar digits, addresses, fees, marks, attendance, or driver licence numbers; `childSummaries.transport.busKey` never carries driver name/phone.
-   - **Zero Live Location History (`busLive` + `busViewers`)**: `organisations/{orgId}/busLive/{busKey}` holds a single transient current-trip document per bus overwritten in place (coordinates are stripped on `ENDED`); no historical location crumbs collection exists. `busViewers/{busKey}` stores UIDs only (`<= 240`, zero PII), and guardians are removed immediately on student leave/archive/erasure or parent unlink.
+   - **Zero Live Location History (`busLive`, `busViewers`, `childBusStatus` & `busTrips`)**: `organisations/{orgId}/busLive/{busKey}` holds a single transient current-trip document per bus overwritten in place (coordinates are stripped on `ENDED`); no historical GPS trail collection exists. `busViewers/{busKey}` stores UIDs only (`<= 240`, zero PII), and guardians are removed immediately on student leave/archive/erasure or parent unlink. Daily boarding marks (`childBusStatus`, opaque `childKey` + stop order + timestamps — zero PII) and trip summaries (`busTrips`, counts & stop timestamps only — zero coordinates) auto-expire via Firestore TTL after **~8 days** (rules cap `<= 10 days`).
    - **Zero PII in logs, ads, analytics, or audit summaries**: `AdMobController` / ads SDK receives zero student, parent, or school personal data; `auditLog` erasure entries contain **counts only** (`studentErasure`) — never student names, phone numbers, or Aadhaar digits.
    - **Aadhaar Protection**: full 12-digit Aadhaar numbers are never stored or accepted (enforced in both `StudentInfoValidator` and `ConsentRecordValidator` via `WhatsAppPrivacySanitizer`); Student Data Copy displays only `XXXX-XXXX-<last4>` when `aadhaarLast4` is present.
 3. **Zero Home-Launch Read Cost**:
@@ -37,7 +37,7 @@ Additional Owner-only rules added to support safe Student Erasure:
 - `feeReceipts/{receiptId}` (`update`): Owner-only anonymisation branch allowing modification of **only** `['studentName', 'fatherName']` (`studentName` 1..120 chars, `fatherName == ''`), preserving every financial amount, receipt number, date, line item, and audit trail.
 - `childSummaries/{childKey}` (`delete`): Owner-only (or org teardown) via `delOwn` (`g3`) so student erasure deletes the student's parent-facing summary.
 - `auditLog/{entryId}`: `targetType` allows `privacyProfile`, `retentionSettings`, `consentRecord`, `dataRequest`, `studentErasure`, and `incidentLog`.
-- **Full Organisation Teardown**: All 5 M6 collections are registered in `OrgCloudRepository.ORG_DELETE_SUBCOLLECTIONS` and verified in `firestore.fix-p1-delete-org.test.js`.
+- **Full Organisation Teardown**: All 5 M6 collections plus all 6 Transport backend collections (`busSummaries`, `busViewers`, `busLive`, `childBusStatus`, `busTrips`, `driverLinkCodes`) are registered in `OrgCloudRepository.ORG_DELETE_SUBCOLLECTIONS` (**91** org subcollections total) and verified in `firestore.fix-p1-delete-org.test.js` & `firestore.busboarding.test.js`.
 
 ---
 
@@ -56,7 +56,7 @@ Additional Owner-only rules added to support safe Student Erasure:
 10. Certificates & Marksheet Register (`schoolCertificates`, `marksheetRegisters`)
 11. Class Diary & Birthdays (`classDiaryEntries`, `birthdayWishes`)
 12. Privacy & Consent Governance (`consentRecords`, `dataRequests`, `incidentLog`) — never synced
-13. Driver App Bus Summary, Viewer Allowlist & Live Trip (`busSummaries`, `driverLinkCodes`, `busViewers`, `busLive` — M10/M11) — active bus students only (name, class, section, stop + optional stop `lat`/`lng`, roll, optional photo respecting photo-consent withdrawal); UID-only `busViewers` allowlists; transient `busLive` current trip (zero history stored); zero phone numbers, addresses, Aadhaar, licence numbers, fees, or marks; Privacy Notice Section 4 includes an editable **Live Bus Location Notice** (stored in `categoryPurposeOverrides["live_bus_location_notice"]` with bilingual defaults + Lawyer/CA review disclaimer).
+13. Driver App Bus Summary, Viewer Allowlist, Live Trip & Boarding (`busSummaries`, `driverLinkCodes`, `busViewers`, `busLive`, `childBusStatus`, `busTrips` — M10/M11/M12) — active bus students only (`childKeys <= 60`, name, class, section, stop + optional stop `lat`/`lng`, roll, optional photo respecting photo-consent withdrawal); UID-only `busViewers` allowlists; transient `busLive` current trip (zero GPS history stored); daily boarding marks (`childBusStatus`, ~8-day TTL, zero PII) and trip summaries (`busTrips`, ~8-day TTL, counts/stop timestamps only, zero coordinates); Privacy Notice Section 4 includes an editable **Live Bus Location Notice** (stored in `categoryPurposeOverrides["live_bus_location_notice"]` with bilingual defaults `<= 300` chars + Lawyer/CA review disclaimer).
 
 Every field listed under `sharedWithParentAppFields` is strictly validated against `ChildSummaryContract.ALLOWED_TOP_LEVEL_KEYS`, and every `busSummaries` payload is strictly validated against `BusSummaryContract.ALLOWED_TOP_LEVEL_KEYS` and `BusSummaryContract.FORBIDDEN_KEYS`.
 
@@ -99,7 +99,7 @@ Every field listed under `sharedWithParentAppFields` is strictly validated again
   3. **Backup Gate** — requires the Owner to confirm a recent backup was exported.
   4. **Dry-Run Preview** — simulates the exact counts across all affected collections with **0 writes** before live execution.
   5. **Explicit `ERASE` Confirmation** — Owner must type `ERASE`.
-  6. **Resumable Chunked Execution** — executes in `WriteBatch <= 400` chunks with `nextResumeStepIndex` checkpointing on interruption/cancel, strictly scoped to `(orgId, schoolDocId, studentDocId)`, and immediately refreshes `busViewers/{busKey}` to revoke live bus visibility on completion.
+  6. **Resumable Chunked Execution** — executes in `WriteBatch <= 400` chunks with `nextResumeStepIndex` checkpointing on interruption/cancel, strictly scoped to `(orgId, schoolDocId, studentDocId)`, attempts best-effort cleanup of recent `childBusStatus` docs (`DELETE_CHILD_BUS_STATUS`; remaining records auto-expire within ~8 days via TTL), and immediately refreshes both `busSummaries/{busKey}` (`childKeys`) and `busViewers/{busKey}` on completion.
   7. **Counts-Only Audit Log** — writes a single `auditLog` entry (`targetType = "studentErasure"`) containing only integer counts and zero PII.
 
 ### Part 5 — Incident / Breach Log

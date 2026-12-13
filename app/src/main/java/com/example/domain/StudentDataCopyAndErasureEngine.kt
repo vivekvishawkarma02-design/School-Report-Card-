@@ -450,8 +450,8 @@ enum class RetentionCategory(
     ),
     DRIVER_APP_LINK_DATA(
         id = "driver_app_link_data",
-        labelEn = "Driver-app link, busViewers & live bus metadata (no location history stored)",
-        labelHi = "ड्राइवर ऐप लिंक, busViewers व लाइव बस मेटाडेटा (कोई स्थान इतिहास नहीं)"
+        labelEn = "Driver-app link, busViewers, live bus, boarding marks & trip summaries (~8-day TTL; no GPS history)",
+        labelHi = "ड्राइवर ऐप लिंक, busViewers, लाइव बस, बोर्डिंग मार्क व ट्रिप सारांश (~8-दिन TTL; कोई GPS इतिहास नहीं)"
     );
 
     companion object {
@@ -634,7 +634,8 @@ enum class ErasureOperationKind {
     DELETE_FEE_RECEIPTS_AND_OVERRIDES,
     DELETE_STUDENT_MARKS,
     ANONYMISE_MONEY_LINKED_LIBRARY_LOANS,
-    DELETE_NON_MONEY_LIBRARY_LOANS
+    DELETE_NON_MONEY_LIBRARY_LOANS,
+    DELETE_CHILD_BUS_STATUS
 }
 
 data class ErasurePlannedAction(
@@ -672,7 +673,8 @@ data class StudentErasureInventory(
     val feeOverrideDocIds: List<String> = emptyList(),
     val markDocIds: List<String> = emptyList(),
     val moneyLinkedLibraryLoanDocIds: List<String> = emptyList(),
-    val nonMoneyLibraryLoanDocIds: List<String> = emptyList()
+    val nonMoneyLibraryLoanDocIds: List<String> = emptyList(),
+    val childBusStatusDocIds: List<String> = emptyList()
 )
 
 /**
@@ -833,6 +835,17 @@ object StudentErasurePlanner {
                 descriptionHi = "${inventory.nonMoneyLibraryLoanDocIds.size} बिना जुर्माने वाले बंद पुस्तकालय रिकॉर्ड हटाएँ।"
             )
         }
+        if (inventory.childBusStatusDocIds.isNotEmpty()) {
+            actions += ErasurePlannedAction(
+                stepIndex = idx++,
+                kind = ErasureOperationKind.DELETE_CHILD_BUS_STATUS,
+                category = RetentionCategory.DRIVER_APP_LINK_DATA,
+                targetCollection = "childBusStatus",
+                targetDocIds = inventory.childBusStatusDocIds,
+                descriptionEn = "Clean up ${inventory.childBusStatusDocIds.size} recent daily bus boarding mark(s) (best-effort; remaining entries auto-expire within ~8 days via TTL) and revoke busSummaries.childKeys.",
+                descriptionHi = "${inventory.childBusStatusDocIds.size} हालिया बस बोर्डिंग मार्क साफ़ करें (सर्वोत्तम प्रयास; शेष ~8 दिन में TTL से स्वतः हटते हैं) और busSummaries.childKeys हटाएँ।"
+            )
+        }
 
         val totalOps = actions.sumOf { it.targetDocIds.size.coerceAtLeast(1) }
         return StudentErasurePlan(
@@ -873,6 +886,8 @@ interface StudentErasureStore {
     suspend fun deleteSchoolSubcollectionDocsBatch(orgId: String, schoolDocId: String, subcollection: String, docIdsChunk: List<String>)
 
     suspend fun deleteOrgSubcollectionDocsBatch(orgId: String, collection: String, docIdsChunk: List<String>)
+
+    suspend fun deleteChildBusStatusBestEffortBatch(orgId: String, docIdsChunk: List<String>) {}
 
     suspend fun writeCountsOnlyAuditLog(
         orgId: String,
@@ -1032,6 +1047,13 @@ object StudentErasureExecutor {
                         executedOps += chunk.size
                     }
                     countsByKind["libraryLoansDeleted"] = action.targetDocIds.size
+                }
+                ErasureOperationKind.DELETE_CHILD_BUS_STATUS -> {
+                    action.targetDocIds.chunked(MAX_BATCH_OPS).forEach { chunk ->
+                        store.deleteChildBusStatusBestEffortBatch(plan.orgId, chunk)
+                        executedOps += chunk.size
+                    }
+                    countsByKind["childBusStatusCleaned"] = action.targetDocIds.size
                 }
             }
             doneSteps++

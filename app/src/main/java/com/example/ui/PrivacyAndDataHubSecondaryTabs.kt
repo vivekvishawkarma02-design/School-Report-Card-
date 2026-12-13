@@ -555,9 +555,9 @@ internal fun RetentionAndErasureHubTab(
                         StatusMessageBox(
                             tone = StatusMessageTone.INFO,
                             message = if (isHi) {
-                                "लाइव बस (busLive) में केवल चालू यात्रा का वर्तमान स्थान रहता है — कोई रूट इतिहास सहेजा नहीं जाता। छात्र छोड़ने, आर्काइव, विलोपन या अभिभावक अनलिंक होते ही busViewers तुरंत अपडेट होकर लाइव दृश्यता बंद हो जाती है, और स्टाफ फंसी हुई यात्रा को समाप्त कर सकते हैं।"
+                                "कोई GPS इतिहास सहेजा नहीं जाता: busLive केवल चालू यात्रा का वर्तमान स्थान रखता है। दैनिक बोर्डिंग मार्क (childBusStatus) और ट्रिप सारांश (busTrips — केवल गिनती व स्टॉप समय, कोई निर्देशांक नहीं) लगभग 8 दिन (अधिकतम 10 दिन) बाद Firestore TTL से स्वतः हटते हैं। छात्र छोड़ने/आर्काइव/विलोपन पर busSummaries.childKeys व busViewers तुरंत अपडेट होते हैं। कृपया अपने वकील/CA से अनुमोदन कराएँ।"
                             } else {
-                                "No live location history is stored: busLive holds only the current trip's latest coordinate (overwritten by the next ping). Guardians are removed from busViewers immediately on leaving, archive, erasure, or unlink, and staff can manually end stuck trips."
+                                "No GPS location history is stored: busLive holds only the current trip's latest coordinate. Daily boarding marks (childBusStatus) and trip summaries (busTrips — counts and stop timestamps only, zero coordinates) auto-expire after ~8 days (max 10 days) via Firestore TTL. Student leave/archive/erasure revokes busSummaries.childKeys and busViewers immediately. Have your lawyer/CA approve this retention note."
                             },
                             modifier = Modifier.testTag("retention_driver_live_bus_note")
                         )

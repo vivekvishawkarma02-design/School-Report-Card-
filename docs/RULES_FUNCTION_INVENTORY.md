@@ -4,16 +4,16 @@ Complete audit of all **379** `function` declarations in `firestore.rules` (base
 
 ## Summary Before vs After
 
-| Metric | Before (Baseline) | After (RULES-SLIM-4) | Delta |
-|---|---:|---:|---:|
-| Total `function` declarations | `379` | `311` | `-68` |
-| `/databases/{database}/documents` (`DB`) scope | `379` | **`88`** | **`-291`** (`<= 100` target) |
-| `/organisations/{O}` (`org`) scope | `0` | **`88`** | `+88` (`<= 100` limit) |
-| Nested / leaf `match` blocks (60 blocks) | `0` | **`135`** (max `12` in any block) | `+135` |
-| Inlined tiny 1-line micro-wrappers | `0` | `68` eliminated | `-68` |
-| Unused functions | `0` | `0` | `0` |
+| Metric | Before (Baseline) | After RULES-SLIM-4 | Current (After M11 + M12) | Delta vs Baseline |
+|---|---:|---:|---:|---:|
+| Total `function` declarations | `379` | `311` | **`332`** | `-47` |
+| `/databases/{database}/documents` (`DB`) scope | `379` | **`88`** | **`88`** | **`-291`** (`<= 100` target) |
+| `/organisations/{O}` (`org`) scope | `0` | **`88`** | **`88`** | `+88` (`<= 100` limit) |
+| Nested / leaf `match` blocks (64 blocks) | `0` | `135` | **`156`** (max `12` in any block) | `+156` |
+| Inlined tiny 1-line micro-wrappers | `0` | `68` eliminated | `68` eliminated | `-68` |
+| Unused functions | `0` | `0` | `0` | `0` |
 
-### Top Scopes After Refactor
+### Top Scopes (Current — After M11 + M12)
 
 | Scope | Functions |
 |---|---:|
@@ -23,10 +23,14 @@ Complete audit of all **379** `function` declarations in `firestore.rules` (base
 | `/databases/{database}/documents/organisations/{O}/schools/{S}/students/{I}` | `12` |
 | `/databases/{database}/documents/organisations/{O}/members/{I}` | `10` |
 | `/databases/{database}/documents/organisations/{O}/{C}/{I}` | `9` |
+| `/databases/{database}/documents/organisations/{O}/busLive/{I}` *(M11)* | `7` |
+| `/databases/{database}/documents/organisations/{O}/childBusStatus/{I}` *(M12)* | `7` |
 | `/databases/{database}/documents/organisations/{O}/cashBookEntries/{I}` | `6` |
 | `/databases/{database}/documents/organisations/{O}/busSummaries/{I}` | `5` |
 | `/databases/{database}/documents/organisations/{O}/childSummaries/{I}` | `5` |
+| `/databases/{database}/documents/organisations/{O}/busTrips/{I}` *(M12)* | `4` |
 | `/databases/{database}/documents/organisations/{O}/schools/{S}/marks/{I}` | `4` |
+| `/databases/{database}/documents/organisations/{O}/busViewers/{I}` *(M11)* | `3` |
 | `/databases/{database}/documents/organisations/{O}/parentMeetings/{I}` | `3` |
 | `/databases/{database}/documents/organisations/{O}/studentInfo/{I}` | `3` |
 | 16 collections with 2 functions each | `2` each (`32`) |

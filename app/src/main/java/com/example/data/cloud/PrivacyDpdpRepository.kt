@@ -643,10 +643,15 @@ class PrivacyDpdpRepository(
                 orgRef.collection("libraryLoans")
                     .whereEqualTo("borrowerId", studentDocId).get().await()
             }.getOrNull()
+            val childBusStatusSnap = runCatching {
+                orgRef.collection("childBusStatus")
+                    .whereEqualTo("childKey", studentDocId).get().await()
+            }.getOrNull()
 
             ReadMeter.recordOneShotGet(
                 "erasureInspect",
-                4 + codesSnap.size() + receiptsSnap.size() + overridesSnap.size() + marksSnap.size() + (libLoansSnap?.size() ?: 0)
+                4 + codesSnap.size() + receiptsSnap.size() + overridesSnap.size() + marksSnap.size() +
+                    (libLoansSnap?.size() ?: 0) + (childBusStatusSnap?.size() ?: 0)
             )
 
             val activeCodes = codesSnap.documents.filter { doc ->
@@ -689,7 +694,8 @@ class PrivacyDpdpRepository(
                     feeOverrideDocIds = overridesSnap.documents.map { it.id },
                     markDocIds = marksSnap.documents.map { it.id },
                     moneyLinkedLibraryLoanDocIds = moneyLinkedLibraryLoanIds,
-                    nonMoneyLibraryLoanDocIds = nonMoneyLibraryLoanIds
+                    nonMoneyLibraryLoanDocIds = nonMoneyLibraryLoanIds,
+                    childBusStatusDocIds = childBusStatusSnap?.documents?.map { it.id }.orEmpty()
                 )
             )
         } catch (e: CancellationException) {
@@ -878,6 +884,20 @@ class FirestoreStudentErasureStore(
         docIdsChunk.forEach { id -> batch.delete(col.document(id)) }
         batch.commit().await()
         WriteMeter.recordWrite("studentErasure", docIdsChunk.size)
+    }
+
+    override suspend fun deleteChildBusStatusBestEffortBatch(orgId: String, docIdsChunk: List<String>) {
+        if (docIdsChunk.isEmpty()) return
+        // Standalone delete on childBusStatus is intentionally denied by firestore.rules while the org is active
+        // (docs contain zero PII — opaque childKey + timestamps — and auto-expire in ~8 days via Firestore TTL).
+        // Best-effort attempt ensures student erasure never fails while remaining compatible if rules/admin cleanup allows it.
+        runCatching {
+            val col = db.collection("organisations").document(orgId).collection("childBusStatus")
+            val batch = db.batch()
+            docIdsChunk.forEach { id -> batch.delete(col.document(id)) }
+            batch.commit().await()
+            WriteMeter.recordWrite("studentErasure", docIdsChunk.size)
+        }
     }
 
     override suspend fun writeCountsOnlyAuditLog(

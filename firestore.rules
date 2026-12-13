@@ -2011,7 +2011,7 @@ service cloud.firestore {
       let d = a.driverUids;
       let r = a.routes;
       let m = f4() + 300000;
-      return a.keys().removeAll(['vehicleChecks', 'lastLinkCode']).size() == 14 &&
+      return a.keys().removeAll(['vehicleChecks', 'lastLinkCode', 'childKeys', 'childKeysTruncated']).size() == 14 &&
         a.schemaVersion == 1 && a.orgId == b && a.busKey == c && z(a.schoolId) &&
         b8(a.schoolDisplayName) && g3(a.busName) && M(a.busNumber, 40) &&
         a.status in ['ACTIVE', 'INACTIVE'] &&
@@ -2020,7 +2020,9 @@ service cloud.firestore {
         H(a.summaryHash, 16, 128) && s(a.truncated) &&
         M(a.get('lastLinkCode', ''), 8) &&
         t(r, 2) && (r.size() == 0 || I2(r[0])) && (r.size() < 2 || I2(r[1])) &&
-        (R(a, 'vehicleChecks') || ((a.vehicleChecks is map) && a.vehicleChecks.keys().hasOnly(['insuranceExpiry', 'fitnessExpiry', 'pucExpiry', 'permitExpiry'])));
+        (R(a, 'vehicleChecks') || ((a.vehicleChecks is map) && a.vehicleChecks.keys().hasOnly(['insuranceExpiry', 'fitnessExpiry', 'pucExpiry', 'permitExpiry']))) &&
+        (R(a, 'childKeys') || (t(a.childKeys, 60) && (a.childKeys.size() == 0 || H(a.childKeys[0], 1, 64)))) &&
+        c7(a, 'childKeysTruncated');
     }
         function I1(a, b) {
       let c = A();
@@ -2148,6 +2150,117 @@ service cloud.firestore {
         allow list: if h3(O, 'transport', 'settings') || u5(O, 'students', 'studentRegister');
         allow create, update: if J6(O, I);
         allow delete: if c4(O, I) || (B(I) && J9(O, I));
+      }
+
+      match /childBusStatus/{I} {
+        function K0(a, b, c) {
+      let m = f4();
+      return n1(a, ['schemaVersion', 'orgId', 'childKey', 'busKey', 'date', 'shift', 'tripId', 'driverUid', 'status', 'updatedAtMs', 'serverTime', 'expireAtMs'], ['boardedAtMs', 'boardedStopOrder', 'droppedAtMs', 'droppedStopOrder']) &&
+        a.schemaVersion == 1 && a.orgId == b &&
+        H(a.childKey, 1, 64) && H(a.busKey, 1, 64) &&
+        a3(a, 'date') &&
+        c == a.childKey + '_' + a.date[0:4] + a.date[5:7] + a.date[8:10] &&
+        a.shift in ['MORNING', 'EVENING'] &&
+        H(a.tripId, 12, 12) &&
+        G(a.driverUid) &&
+        a.status in ['BOARDED', 'DROPPED', 'ABSENT', 'NOT_BOARDED'] &&
+        (R(a, 'boardedAtMs') || N(a.boardedAtMs)) &&
+        b5(a, 'boardedStopOrder', 0, 100) &&
+        (R(a, 'droppedAtMs') || N(a.droppedAtMs)) &&
+        b5(a, 'droppedStopOrder', 0, 100) &&
+        T(a.updatedAtMs, 1577836800000, m + 600000) &&
+        a.serverTime == request.time &&
+        b7(a.expireAtMs) && a.expireAtMs > a.updatedAtMs && a.expireAtMs <= a.updatedAtMs + 864000000;
+    }
+        function K1(x) {
+      return string(x.year()) + '-' + (x.month() < 10 ? '0' : '') + string(x.month()) + '-' + (x.day() < 10 ? '0' : '') + string(x.day());
+    }
+        function K2(a, b) {
+      let d = f0(a, 'busSummaries', b);
+      return a9() && z(b) && exists(d) && (p() in a7(d).driverUids) && f2(a7(d).status) && (!h2(a) || K(a).status == 'active');
+    }
+        function K3(a, b, ch) {
+      let d = f0(a, 'busSummaries', b);
+      let t0 = request.time + duration.value(330, 'm');
+      return K2(a, b) && ('childKeys' in a7(d)) && (ch in a7(d).childKeys) &&
+        A().status in ['BOARDED', 'ABSENT', 'NOT_BOARDED'] &&
+        A().date in [K1(t0 - duration.value(1, 'd')), K1(t0), K1(t0 + duration.value(1, 'd'))];
+    }
+        function K4(pv, nx) {
+      return (pv == nx) ||
+        (pv in ['NOT_BOARDED', 'ABSENT'] && nx in ['BOARDED', 'ABSENT', 'NOT_BOARDED']) ||
+        (pv == 'BOARDED' && nx in ['DROPPED', 'ABSENT', 'NOT_BOARDED']) ||
+        (pv == 'DROPPED' && nx == 'BOARDED');
+    }
+        function K5(a, ch) {
+      let d = f0(a, 'childSummaries', ch);
+      return a9() && z(ch) && exists(d) && (p() in a7(d).guardianUids);
+    }
+        function K6(a, b) {
+      let c = K(a);
+      let d = f0(a, 'busSummaries', b);
+      return d7(a, c) && (L(c) || a0(c, 'transport') || a0(c, 'settings') || q(c, 'students') || q(c, 'studentRegister')) &&
+        (!exists(d) || q4(c, a7(d).schoolId));
+    }
+
+        allow get: if B(I) && (F()
+          ? ((I.size() > 9 && I.matches('^.+_[0-9]{8}$') && K5(O, I[0:I.size() - 9])) || h3(O, 'transport', 'settings') || u5(O, 'students', 'studentRegister'))
+          : (K2(O, E().busKey) || K6(O, E().busKey) || K5(O, E().childKey)));
+        allow list: if K2(O, E().busKey) || h3(O, 'transport', 'settings') || u5(O, 'students', 'studentRegister');
+        allow create: if B(I) && K0(A(), O, I) && K3(O, A().busKey, A().childKey);
+        allow update: if B(I) && K0(A(), O, I) &&
+          c8(['status', 'boardedAtMs', 'boardedStopOrder', 'droppedAtMs', 'droppedStopOrder', 'updatedAtMs', 'serverTime']) &&
+          K2(O, E().busKey) && K4(E().status, A().status);
+        allow delete: if u(O);
+      }
+
+      match /busTrips/{I} {
+        function L1(x) {
+      return (x is map) && x.keys().hasAll(['order', 'arrivedAtMs']) && x.keys().hasOnly(['order', 'arrivedAtMs', 'departedAtMs']) &&
+        N(x.order) && N(x.arrivedAtMs) && (R(x, 'departedAtMs') || (b7(x.departedAtMs) && x.departedAtMs >= x.arrivedAtMs));
+    }
+        function L0(a, b, c) {
+      let m = f4();
+      let sr = a.stopsReached;
+      return U(a, 18) &&
+        a.keys().hasOnly(['schemaVersion', 'orgId', 'busKey', 'tripId', 'driverUid', 'shift', 'date', 'startedAtMs', 'endedAtMs', 'endedBy', 'distanceKm', 'pingsSent', 'stopsReached', 'boardedCount', 'droppedCount', 'absentCount', 'expireAtMs', 'serverTime']) &&
+        a.schemaVersion == 1 && a.orgId == b &&
+        H(a.busKey, 1, 64) && H(a.tripId, 12, 12) &&
+        c == a.busKey + '_' + a.tripId &&
+        G(a.driverUid) &&
+        a.shift in ['MORNING', 'EVENING'] &&
+        a3(a, 'date') &&
+        T(a.startedAtMs, 1577836800000, m + 600000) &&
+        b7(a.endedAtMs) && a.endedAtMs >= a.startedAtMs && a.endedAtMs <= m + 600000 &&
+        a.endedBy in ['DRIVER', 'AUTO_MAX_TIME', 'RECOVERY'] &&
+        (a.distanceKm is number && a.distanceKm >= 0 && a.distanceKm <= 500) &&
+        T(a.pingsSent, 0, 5000) &&
+        t(sr, 40) &&
+        (sr.size() == 0 || L1(sr[0])) &&
+        (sr.size() < 2 || L1(sr[1])) &&
+        (sr.size() < 3 || L1(sr[sr.size() - 1])) &&
+        T(a.boardedCount, 0, 60) && T(a.droppedCount, 0, 60) && T(a.absentCount, 0, 60) &&
+        b7(a.expireAtMs) && a.expireAtMs > a.endedAtMs && a.expireAtMs <= a.endedAtMs + 864000000 &&
+        a.serverTime == request.time;
+    }
+        function L2(a, b) {
+      let d = f0(a, 'busSummaries', b);
+      return a9() && z(b) && exists(d) && (p() in a7(d).driverUids) && f2(a7(d).status) && (!h2(a) || K(a).status == 'active');
+    }
+        function L3(a, b) {
+      let c = K(a);
+      let d = f0(a, 'busSummaries', b);
+      return d7(a, c) && (L(c) || a0(c, 'transport') || a0(c, 'settings') || q(c, 'students') || q(c, 'studentRegister')) &&
+        (!exists(d) || q4(c, a7(d).schoolId));
+    }
+
+        allow get: if B(I) && (F()
+          ? (h3(O, 'transport', 'settings') || u5(O, 'students', 'studentRegister'))
+          : (L2(O, E().busKey) || L3(O, E().busKey)));
+        allow list: if L2(O, E().busKey) || h3(O, 'transport', 'settings') || u5(O, 'students', 'studentRegister');
+        allow create: if B(I) && L0(A(), O, I) && L2(O, A().busKey);
+        allow update: if B(I) && c8(['serverTime']) && A().serverTime == request.time && G(E().driverUid) && L2(O, E().busKey);
+        allow delete: if u(O);
       }
 
       match /studentInfo/{I} {

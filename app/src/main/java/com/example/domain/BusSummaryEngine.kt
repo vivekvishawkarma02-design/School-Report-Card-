@@ -33,6 +33,8 @@ object BusSummaryContract {
     const val MAX_ROUTES_PER_BUS: Int = 2
     const val MAX_STOPS_PER_BUS: Int = 40
     const val MAX_STUDENTS_PER_BUS: Int = 60
+    const val MAX_CHILD_KEYS_PER_BUS: Int = 60
+    const val MAX_CHILD_KEY_CHARS: Int = 64
     const val MAX_DOCUMENT_BYTES: Int = 90_000
 
     const val MAX_SCHOOL_NAME_CHARS: Int = 120
@@ -68,7 +70,9 @@ object BusSummaryContract {
 
     val OPTIONAL_TOP_LEVEL_KEYS: Set<String> = setOf(
         "vehicleChecks",
-        "lastLinkCode"
+        "lastLinkCode",
+        "childKeys",
+        "childKeysTruncated"
     )
 
     val ALLOWED_TOP_LEVEL_KEYS: Set<String> = REQUIRED_TOP_LEVEL_KEYS + OPTIONAL_TOP_LEVEL_KEYS
@@ -275,7 +279,9 @@ data class BuiltBusSummary(
     val routeCount: Int,
     val stopCount: Int,
     val studentCount: Int,
-    val payload: Map<String, Any>
+    val payload: Map<String, Any>,
+    val childKeys: List<String> = emptyList(),
+    val childKeysTruncated: Boolean = false
 )
 
 // =============================================================================
@@ -341,6 +347,21 @@ object BusSummarySanitizer {
                     val m = v as? Map<*, *> ?: continue
                     val filtered = filterFlatMap(m, BusSummaryContract.ALLOWED_VEHICLE_CHECK_KEYS)
                     if (filtered.isNotEmpty()) out[k] = filtered
+                }
+                "childKeys" -> {
+                    val keys = (v as? List<*>).orEmpty()
+                        .mapNotNull { item ->
+                            (item as? String)?.trim()?.takeIf { s ->
+                                s.length in 1..BusSummaryContract.MAX_CHILD_KEY_CHARS
+                            }
+                        }
+                        .distinct()
+                        .sorted()
+                        .take(BusSummaryContract.MAX_CHILD_KEYS_PER_BUS)
+                    out[k] = keys
+                }
+                "childKeysTruncated" -> {
+                    if (v is Boolean) out[k] = v
                 }
                 else -> out[k] = v
             }
@@ -516,6 +537,30 @@ object BusSummaryEngine {
             builtRoutes += routeResult.route
         }
 
+        // M12: Sorted unique allow-list of ACTIVE transport student doc IDs on this bus (cap 60).
+        // Used by firestore.rules (`childBusStatus/{childKey}_{yyyyMMdd}`) to authorise driver boarding marks.
+        val allEligibleChildKeys = routeSpecs.asSequence()
+            .flatMap { it.assignedStudents.asSequence() }
+            .filter { it.usesTransport }
+            .mapNotNull { st ->
+                val childKey = (input.studentDocIdByLongId[st.id] ?: st.id.toString()).trim()
+                if (childKey.isEmpty() || childKey.length > BusSummaryContract.MAX_CHILD_KEY_CHARS) {
+                    return@mapNotNull null
+                }
+                val isActive = StudentLifecycle.isActive(
+                    student = st,
+                    studentDocId = childKey,
+                    schoolDocId = input.schoolDocId,
+                    certificates = input.certificates
+                )
+                if (isActive) childKey else null
+            }
+            .distinct()
+            .sorted()
+            .toList()
+        var workingChildKeysTruncated = allEligibleChildKeys.size > BusSummaryContract.MAX_CHILD_KEYS_PER_BUS
+        var workingChildKeys = allEligibleChildKeys.take(BusSummaryContract.MAX_CHILD_KEYS_PER_BUS)
+
         val vehicleChecks = buildVehicleChecks(
             route = input.route,
             vehicleDocuments = input.vehicleDocuments
@@ -534,14 +579,18 @@ object BusSummaryEngine {
             nowMs = safeNowMs,
             truncated = truncated,
             routes = workingRoutes,
-            vehicleChecks = vehicleChecks
+            vehicleChecks = vehicleChecks,
+            childKeys = workingChildKeys,
+            childKeysTruncated = workingChildKeysTruncated
         )
 
         var estimatedBytes = estimateUtf8Bytes(currentPayload)
         val byteLimit = input.maxDocumentBytes.coerceAtLeast(2_048)
+        // Reserve room for `"summaryHash":"<64-hex>"` (~80 bytes) stamped after trimming.
+        val preHashBudget = (byteLimit - 96).coerceAtLeast(1_536)
 
         // Progressive size trimming to stay strictly < maxDocumentBytes (90 KB)
-        if (estimatedBytes >= byteLimit) {
+        if (estimatedBytes >= preHashBudget) {
             truncated = true
             // Step 1: drop optional photoUrl fields first (preserves every student & stop)
             workingRoutes = stripStudentPhotos(workingRoutes)
@@ -557,14 +606,16 @@ object BusSummaryEngine {
                 nowMs = safeNowMs,
                 truncated = true,
                 routes = workingRoutes,
-                vehicleChecks = vehicleChecks
+                vehicleChecks = vehicleChecks,
+                childKeys = workingChildKeys,
+                childKeysTruncated = workingChildKeysTruncated
             )
             estimatedBytes = estimateUtf8Bytes(currentPayload)
         }
 
         // Step 2: trim trailing students from the last stops until strictly under budget
         var safetyIterations = 0
-        while (estimatedBytes >= byteLimit && safetyIterations < 200) {
+        while (estimatedBytes >= preHashBudget && safetyIterations < 200) {
             safetyIterations++
             val trimmed = trimLastStudentOrStop(workingRoutes) ?: break
             workingRoutes = trimmed
@@ -581,7 +632,33 @@ object BusSummaryEngine {
                 nowMs = safeNowMs,
                 truncated = true,
                 routes = workingRoutes,
-                vehicleChecks = vehicleChecks
+                vehicleChecks = vehicleChecks,
+                childKeys = workingChildKeys,
+                childKeysTruncated = workingChildKeysTruncated
+            )
+            estimatedBytes = estimateUtf8Bytes(currentPayload)
+        }
+
+        // Step 3 (last resort under ultra-tight budgets): trim trailing childKeys if still over budget
+        while (estimatedBytes >= preHashBudget && workingChildKeys.isNotEmpty()) {
+            workingChildKeys = workingChildKeys.dropLast(1)
+            workingChildKeysTruncated = true
+            truncated = true
+            currentPayload = assemblePayload(
+                orgId = input.orgId,
+                schoolDocId = input.schoolDocId,
+                schoolDisplayName = schoolDisplayName,
+                busKey = busKey,
+                busName = busName,
+                busNumber = busNumber,
+                driverUids = cleanDriverUids,
+                status = status,
+                nowMs = safeNowMs,
+                truncated = true,
+                routes = workingRoutes,
+                vehicleChecks = vehicleChecks,
+                childKeys = workingChildKeys,
+                childKeysTruncated = workingChildKeysTruncated
             )
             estimatedBytes = estimateUtf8Bytes(currentPayload)
         }
@@ -607,7 +684,9 @@ object BusSummaryEngine {
             routeCount = workingRoutes.size,
             stopCount = totalStops,
             studentCount = totalStudents,
-            payload = finalPayload
+            payload = finalPayload,
+            childKeys = workingChildKeys,
+            childKeysTruncated = workingChildKeysTruncated
         )
     }
 
@@ -854,7 +933,9 @@ object BusSummaryEngine {
         nowMs: Long,
         truncated: Boolean,
         routes: List<BusSummaryRouteItem>,
-        vehicleChecks: BusSummaryVehicleChecks?
+        vehicleChecks: BusSummaryVehicleChecks?,
+        childKeys: List<String>,
+        childKeysTruncated: Boolean
     ): Map<String, Any> = linkedMapOf<String, Any>(
         "schemaVersion" to BusSummaryContract.SCHEMA_VERSION,
         "orgId" to orgId.trim(),
@@ -869,8 +950,12 @@ object BusSummaryEngine {
         "publishedAtMs" to nowMs,
         "summaryHash" to "",
         "truncated" to truncated,
-        "routes" to routes.map { it.toMap() }
+        "routes" to routes.map { it.toMap() },
+        "childKeys" to childKeys
     ).apply {
+        if (childKeysTruncated) {
+            put("childKeysTruncated", true)
+        }
         if (vehicleChecks != null && !vehicleChecks.isEmpty) {
             val map = vehicleChecks.toMap()
             if (map.isNotEmpty()) put("vehicleChecks", map)
@@ -1118,6 +1203,22 @@ object BusSummaryLocalSchemaValidator {
             if ((vcKeys - BusSummaryContract.ALLOWED_VEHICLE_CHECK_KEYS).isNotEmpty()) {
                 return ValidationResult(false, "Disallowed keys in vehicleChecks", "vehicleChecks में अमान्य फ़ील्ड")
             }
+        }
+        if ("childKeys" in payload) {
+            val ck = payload["childKeys"] as? List<*>
+                ?: return ValidationResult(false, "childKeys must be a List", "childKeys सूची होनी चाहिए")
+            if (ck.size > BusSummaryContract.MAX_CHILD_KEYS_PER_BUS) {
+                return ValidationResult(false, "childKeys (${ck.size}) exceeds cap of 60", "childKeys सीमा 60 से अधिक है")
+            }
+            for (item in ck) {
+                val s = item as? String
+                if (s == null || s.length !in 1..BusSummaryContract.MAX_CHILD_KEY_CHARS) {
+                    return ValidationResult(false, "Every childKey must be a 1..64 char String", "प्रत्येक childKey 1..64 अक्षरों का होना चाहिए")
+                }
+            }
+        }
+        if ("childKeysTruncated" in payload && payload["childKeysTruncated"] !is Boolean) {
+            return ValidationResult(false, "childKeysTruncated must be Boolean", "childKeysTruncated बूलियन होना चाहिए")
         }
         val bytes = BusSummaryEngine.estimateUtf8Bytes(payload)
         if (bytes >= BusSummaryContract.MAX_DOCUMENT_BYTES) {

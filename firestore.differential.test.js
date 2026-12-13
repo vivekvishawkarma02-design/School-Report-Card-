@@ -2321,6 +2321,314 @@ test("Differential matrix across all collections and roles", async () => {
     summary: "Ended stuck live bus trip", schoolId: SCHOOL_1, createdAt: ts,
   }));
 
+  // H. M12 Transport boarding marks (childBusStatus), trip history (busTrips) & busSummaries.childKeys
+  const m12DayMs = 86_400_000;
+  const m12Now = Date.now() - 1000;
+  const m12IstIso = (offsetDays = 0) => {
+    const d = new Date(Date.now() + 330 * 60_000 + offsetDays * m12DayMs);
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+  };
+  const m12Today = m12IstIso(0);
+  const m12Yesterday = m12IstIso(-1);
+  const m12OldDate = m12IstIso(-3);
+  const m12Compact = (iso) => iso.replace(/-/g, "");
+  const makeM12Boarding = (childKey, busKey, driverUid, ov = {}) => {
+    const date = ov.date || m12Today;
+    return {
+      schemaVersion: 1, orgId: ORG_ID, childKey, busKey, date, shift: "MORNING",
+      tripId: "TRPM12000001", driverUid, status: "BOARDED",
+      boardedAtMs: m12Now - 500, boardedStopOrder: 1,
+      updatedAtMs: m12Now, serverTime: svTs, expireAtMs: m12Now + 8 * m12DayMs,
+      ...ov,
+    };
+  };
+  const makeM12Trip = (busKey, tripId, driverUid, ov = {}) => ({
+    schemaVersion: 1, orgId: ORG_ID, busKey, tripId, driverUid, shift: "MORNING", date: m12Today,
+    startedAtMs: m12Now - 1_800_000, endedAtMs: m12Now, endedBy: "DRIVER",
+    distanceKm: 11.5, pingsSent: 120,
+    stopsReached: [{ order: 1, arrivedAtMs: m12Now - 1_500_000, departedAtMs: m12Now - 1_440_000 }],
+    boardedCount: 15, droppedCount: 15, absentCount: 1,
+    expireAtMs: m12Now + 8 * m12DayMs, serverTime: svTs,
+    ...ov,
+  });
+
+  // H.1 busSummaries.childKeys additive validation
+  await probe("ext.m12.busSummaries.childKeys_ok.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/busSummaries/bus_m12_ck`).set(
+    makeBusMaxCaps("bus_m12_ck", { childKeys: ["ch_active", "stu_2"], childKeysTruncated: false })
+  ));
+  await probe("ext.m12.busSummaries.childKeys_over60.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/busSummaries/bus_m12_ck61`).set(
+    makeBusMaxCaps("bus_m12_ck61", { childKeys: Array.from({ length: 61 }, (_, i) => `stu_${i}`), childKeysTruncated: true })
+  ));
+  await probe("ext.m12.busSummaries.childKeys_badBool.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/busSummaries/bus_m12_ckb`).set(
+    makeBusMaxCaps("bus_m12_ckb", { childKeys: ["ch_active"], childKeysTruncated: "yes" })
+  ));
+  // Fail-closed create BEFORE bus_full_cap has childKeys
+  await probe("ext.m12.childBusStatus.create_missing_childKeys.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/childBusStatus/ch_active_${m12Compact(m12Today)}`).set(
+      makeM12Boarding("ch_active", "bus_full_cap", UID_DRIVER_1)
+    )
+  );
+  // Populate childKeys on bus_full_cap (retaining [UID_DRIVER_1, UID_DRIVER_2])
+  await probe("ext.m12.busSummaries.add_childKeys_full_cap.S1_EDIT", () =>
+    c.S1_EDIT.doc(`${orgP}/busSummaries/bus_full_cap`).set(
+      makeBusMaxCaps("bus_full_cap", {
+        driverUids: [UID_DRIVER_1, UID_DRIVER_2],
+        childKeys: ["ch_active", "stu_2"],
+        childKeysTruncated: false,
+      })
+    )
+  );
+
+  // H.2 childBusStatus CREATE & UPDATE
+  const m12CbsId = `ch_active_${m12Compact(m12Today)}`;
+  const m12CbsYestId = `ch_active_${m12Compact(m12Yesterday)}`;
+  const m12CbsWaitId = `ch_active_${m12Compact(m12IstIso(1))}`;
+  await probe("ext.m12.childBusStatus.get_missing_waiting.GUARDIAN", () =>
+    c.GUARDIAN.doc(`${orgP}/childBusStatus/${m12CbsWaitId}`).get()
+  );
+  await probe("ext.m12.childBusStatus.get_missing_other.NON_GUARDIAN", () =>
+    c.NON_GUARDIAN.doc(`${orgP}/childBusStatus/${m12CbsWaitId}`).get()
+  );
+  await probe("ext.m12.childBusStatus.create_ok_today.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/childBusStatus/${m12CbsId}`).set(
+      makeM12Boarding("ch_active", "bus_full_cap", UID_DRIVER_1)
+    )
+  );
+  await probe("ext.m12.childBusStatus.create_ok_yesterday.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/childBusStatus/${m12CbsYestId}`).set(
+      makeM12Boarding("ch_active", "bus_full_cap", UID_DRIVER_1, { date: m12Yesterday, status: "ABSENT" })
+    )
+  );
+  await probe("ext.m12.childBusStatus.create_old_date.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/childBusStatus/ch_active_${m12Compact(m12OldDate)}`).set(
+      makeM12Boarding("ch_active", "bus_full_cap", UID_DRIVER_1, { date: m12OldDate })
+    )
+  );
+  await probe("ext.m12.childBusStatus.create_direct_dropped.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/childBusStatus/stu_2_${m12Compact(m12Today)}`).set(
+      makeM12Boarding("stu_2", "bus_full_cap", UID_DRIVER_1, { status: "DROPPED" })
+    )
+  );
+  await probe("ext.m12.childBusStatus.create_unlisted_child.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/childBusStatus/stu_other_${m12Compact(m12Today)}`).set(
+      makeM12Boarding("stu_other", "bus_full_cap", UID_DRIVER_1)
+    )
+  );
+  await probe("ext.m12.childBusStatus.create_inactive_bus.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/childBusStatus/stu_2_${m12Compact(m12Today)}`).set(
+      makeM12Boarding("stu_2", "bus_inactive", UID_DRIVER_1)
+    )
+  );
+  await probe("ext.m12.childBusStatus.create_unlinked.DRIVER_UNLINKED", () =>
+    c.DRIVER_UNLINKED.doc(`${orgP}/childBusStatus/stu_2_${m12Compact(m12Today)}`).set(
+      makeM12Boarding("stu_2", "bus_full_cap", UID_DRIVER_UNLINKED)
+    )
+  );
+  await probe("ext.m12.childBusStatus.create_spoof_uid.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/childBusStatus/stu_2_${m12Compact(m12Today)}`).set(
+      makeM12Boarding("stu_2", "bus_full_cap", UID_DRIVER_2)
+    )
+  );
+  await probe("ext.m12.childBusStatus.create_docId_mismatch.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/childBusStatus/stu_2_${m12Compact(m12Yesterday)}`).set(
+      makeM12Boarding("stu_2", "bus_full_cap", UID_DRIVER_1, { date: m12Today })
+    )
+  );
+  await probe("ext.m12.childBusStatus.create_extra_key.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/childBusStatus/stu_2_${m12Compact(m12Today)}`).set(
+      makeM12Boarding("stu_2", "bus_full_cap", UID_DRIVER_1, { childName: "Aarav" })
+    )
+  );
+  await probe("ext.m12.childBusStatus.create_bad_expire.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/childBusStatus/stu_2_${m12Compact(m12Today)}`).set(
+      makeM12Boarding("stu_2", "bus_full_cap", UID_DRIVER_1, { expireAtMs: m12Now + 12 * m12DayMs })
+    )
+  );
+  await probe("ext.m12.childBusStatus.create_bad_serverTime.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/childBusStatus/stu_2_${m12Compact(m12Today)}`).set(
+      makeM12Boarding("stu_2", "bus_full_cap", UID_DRIVER_1, { serverTime: ts })
+    )
+  );
+  await probe("ext.m12.childBusStatus.create_bad_shift.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/childBusStatus/stu_2_${m12Compact(m12Today)}`).set(
+      makeM12Boarding("stu_2", "bus_full_cap", UID_DRIVER_1, { shift: "BOTH" })
+    )
+  );
+  await probe("ext.m12.childBusStatus.create_staff.OWNER", () =>
+    c.OWNER.doc(`${orgP}/childBusStatus/stu_2_${m12Compact(m12Today)}`).set(
+      makeM12Boarding("stu_2", "bus_full_cap", UID_OWNER)
+    )
+  );
+  await probe("ext.m12.childBusStatus.create_guardian.GUARDIAN", () =>
+    c.GUARDIAN.doc(`${orgP}/childBusStatus/stu_2_${m12Compact(m12Today)}`).set(
+      makeM12Boarding("stu_2", "bus_full_cap", UID_GUARDIAN)
+    )
+  );
+
+  // Status transitions & immutability
+  await probe("ext.m12.childBusStatus.update_to_dropped.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/childBusStatus/${m12CbsId}`).update({
+      status: "DROPPED", droppedAtMs: m12Now + 200, droppedStopOrder: 4, updatedAtMs: m12Now + 200, serverTime: svTs,
+    })
+  );
+  await probe("ext.m12.childBusStatus.update_dropped_to_absent.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/childBusStatus/${m12CbsId}`).update({
+      status: "ABSENT", updatedAtMs: m12Now + 300, serverTime: svTs,
+    })
+  );
+  await probe("ext.m12.childBusStatus.update_dropped_to_notboarded.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/childBusStatus/${m12CbsId}`).update({
+      status: "NOT_BOARDED", updatedAtMs: m12Now + 310, serverTime: svTs,
+    })
+  );
+  await probe("ext.m12.childBusStatus.update_dropped_to_boarded.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/childBusStatus/${m12CbsId}`).update({
+      status: "BOARDED", updatedAtMs: m12Now + 400, serverTime: svTs,
+    })
+  );
+  await probe("ext.m12.childBusStatus.update_boarded_to_notboarded.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/childBusStatus/${m12CbsId}`).update({
+      status: "NOT_BOARDED", updatedAtMs: m12Now + 500, serverTime: svTs,
+    })
+  );
+  await probe("ext.m12.childBusStatus.update_notboarded_to_dropped.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/childBusStatus/${m12CbsId}`).update({
+      status: "DROPPED", droppedAtMs: m12Now + 550, updatedAtMs: m12Now + 550, serverTime: svTs,
+    })
+  );
+  await probe("ext.m12.childBusStatus.update_notboarded_to_boarded.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/childBusStatus/${m12CbsId}`).update({
+      status: "BOARDED", boardedAtMs: m12Now + 600, updatedAtMs: m12Now + 600, serverTime: svTs,
+    })
+  );
+  await probe("ext.m12.childBusStatus.update_tamper_tripId.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/childBusStatus/${m12CbsId}`).update({
+      tripId: "TRPTAMPER999", updatedAtMs: m12Now + 700, serverTime: svTs,
+    })
+  );
+  await probe("ext.m12.childBusStatus.update_tamper_driverUid.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/childBusStatus/${m12CbsId}`).update({
+      driverUid: UID_DRIVER_2, updatedAtMs: m12Now + 710, serverTime: svTs,
+    })
+  );
+  await probe("ext.m12.childBusStatus.update_other_driver.DRIVER_2", () =>
+    c.DRIVER_2.doc(`${orgP}/childBusStatus/${m12CbsId}`).update({
+      status: "DROPPED", updatedAtMs: m12Now + 720, serverTime: svTs,
+    })
+  );
+
+  // H.3 childBusStatus READ & DELETE matrix
+  for (const r of M10_ROLES) {
+    await probe(`ext.m12.childBusStatus.get.${r}`, () =>
+      c[r].doc(`${orgP}/childBusStatus/${m12CbsId}`).get()
+    );
+    await probe(`ext.m12.childBusStatus.list_bus.${r}`, () =>
+      c[r].collection(`${orgP}/childBusStatus`).where("busKey", "==", "bus_full_cap").get()
+    );
+    await probe(`ext.m12.childBusStatus.list_child.${r}`, () =>
+      c[r].collection(`${orgP}/childBusStatus`).where("childKey", "==", "ch_active").get()
+    );
+  }
+  await probe("ext.m12.childBusStatus.list_unfiltered.DRIVER_1", () =>
+    c.DRIVER_1.collection(`${orgP}/childBusStatus`).get()
+  );
+  for (const r of ["OWNER", "S1_EDIT", "DRIVER_1", "GUARDIAN", "OUTSIDER", "ANON"]) {
+    await probe(`ext.m12.childBusStatus.delete.${r}`, () =>
+      c[r].doc(`${orgP}/childBusStatus/${m12CbsId}`).delete()
+    );
+  }
+
+  // H.4 busTrips CREATE, idempotent UPDATE, READ & DELETE matrix
+  const m12TripId = "TRPM12000001";
+  const m12TripDocId = `bus_full_cap_${m12TripId}`;
+  const m12ValidTrip = makeM12Trip("bus_full_cap", m12TripId, UID_DRIVER_1);
+  await probe("ext.m12.busTrips.create_ok.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/busTrips/${m12TripDocId}`).set(m12ValidTrip)
+  );
+  await probe("ext.m12.busTrips.update_idempotent.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/busTrips/${m12TripDocId}`).set({ ...m12ValidTrip, serverTime: svTs })
+  );
+  await probe("ext.m12.busTrips.update_change_distance.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/busTrips/${m12TripDocId}`).update({ distanceKm: 15.0, serverTime: svTs })
+  );
+  await probe("ext.m12.busTrips.update_other_driver.DRIVER_2", () =>
+    c.DRIVER_2.doc(`${orgP}/busTrips/${m12TripDocId}`).update({ serverTime: svTs })
+  );
+  await probe("ext.m12.busTrips.create_top_coords.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/busTrips/bus_full_cap_TRPM12BAD001`).set(
+      makeM12Trip("bus_full_cap", "TRPM12BAD001", UID_DRIVER_1, { lat: 28.6, lng: 77.3 })
+    )
+  );
+  await probe("ext.m12.busTrips.create_stop_coords.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/busTrips/bus_full_cap_TRPM12BAD002`).set(
+      makeM12Trip("bus_full_cap", "TRPM12BAD002", UID_DRIVER_1, {
+        stopsReached: [{ order: 1, arrivedAtMs: m12Now - 1000, lat: 28.6, lng: 77.3 }],
+      })
+    )
+  );
+  await probe("ext.m12.busTrips.create_docId_mismatch.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/busTrips/bus_full_cap_WRONGID00001`).set(
+      makeM12Trip("bus_full_cap", "TRPM12BAD003", UID_DRIVER_1)
+    )
+  );
+  await probe("ext.m12.busTrips.create_ended_before_start.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/busTrips/bus_full_cap_TRPM12BAD004`).set(
+      makeM12Trip("bus_full_cap", "TRPM12BAD004", UID_DRIVER_1, { startedAtMs: m12Now, endedAtMs: m12Now - 500 })
+    )
+  );
+  await probe("ext.m12.busTrips.create_distance_over500.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/busTrips/bus_full_cap_TRPM12BAD005`).set(
+      makeM12Trip("bus_full_cap", "TRPM12BAD005", UID_DRIVER_1, { distanceKm: 501 })
+    )
+  );
+  await probe("ext.m12.busTrips.create_pings_over5000.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/busTrips/bus_full_cap_TRPM12BAD006`).set(
+      makeM12Trip("bus_full_cap", "TRPM12BAD006", UID_DRIVER_1, { pingsSent: 5001 })
+    )
+  );
+  await probe("ext.m12.busTrips.create_boarded_over60.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/busTrips/bus_full_cap_TRPM12BAD007`).set(
+      makeM12Trip("bus_full_cap", "TRPM12BAD007", UID_DRIVER_1, { boardedCount: 61 })
+    )
+  );
+  await probe("ext.m12.busTrips.create_bad_endedBy.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/busTrips/bus_full_cap_TRPM12BAD008`).set(
+      makeM12Trip("bus_full_cap", "TRPM12BAD008", UID_DRIVER_1, { endedBy: "CRON" })
+    )
+  );
+  await probe("ext.m12.busTrips.create_inactive_bus.DRIVER_1", () =>
+    c.DRIVER_1.doc(`${orgP}/busTrips/bus_inactive_TRPM12BAD009`).set(
+      makeM12Trip("bus_inactive", "TRPM12BAD009", UID_DRIVER_1)
+    )
+  );
+  await probe("ext.m12.busTrips.create_unlinked.DRIVER_UNLINKED", () =>
+    c.DRIVER_UNLINKED.doc(`${orgP}/busTrips/bus_full_cap_TRPM12BAD010`).set(
+      makeM12Trip("bus_full_cap", "TRPM12BAD010", UID_DRIVER_UNLINKED)
+    )
+  );
+  await probe("ext.m12.busTrips.create_guardian.GUARDIAN", () =>
+    c.GUARDIAN.doc(`${orgP}/busTrips/bus_full_cap_TRPM12BAD011`).set(
+      makeM12Trip("bus_full_cap", "TRPM12BAD011", UID_GUARDIAN)
+    )
+  );
+
+  for (const r of M10_ROLES) {
+    await probe(`ext.m12.busTrips.get.${r}`, () =>
+      c[r].doc(`${orgP}/busTrips/${m12TripDocId}`).get()
+    );
+    await probe(`ext.m12.busTrips.list_bus.${r}`, () =>
+      c[r].collection(`${orgP}/busTrips`).where("busKey", "==", "bus_full_cap").get()
+    );
+  }
+  await probe("ext.m12.busTrips.list_unfiltered.DRIVER_1", () =>
+    c.DRIVER_1.collection(`${orgP}/busTrips`).get()
+  );
+  for (const r of ["OWNER", "S1_EDIT", "DRIVER_1", "GUARDIAN", "ANON"]) {
+    await probe(`ext.m12.busTrips.delete.${r}`, () =>
+      c[r].doc(`${orgP}/busTrips/${m12TripDocId}`).delete()
+    );
+  }
+
   if (WRITE_SNAPSHOT) {
     fs.mkdirSync(path.dirname(SNAPSHOT_PATH), { recursive: true });
     fs.writeFileSync(SNAPSHOT_PATH, JSON.stringify(recorded, null, 2) + "\n", "utf8");

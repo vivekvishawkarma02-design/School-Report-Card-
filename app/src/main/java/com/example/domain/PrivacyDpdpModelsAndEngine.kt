@@ -58,10 +58,10 @@ object PrivacyDpdpNotices {
     const val MAX_LIVE_BUS_NOTICE_LEN: Int = 300
 
     const val DEFAULT_LIVE_BUS_NOTICE_EN: String =
-        "Live school bus location is shared only during an active trip with guardians of ACTIVE students assigned to that bus. No route or coordinate history is stored, and tracking stops when the driver ends the trip or a guardian/student is unlinked."
+        "Live bus location is shared only during active trips (no GPS history). Daily boarding marks and trip summaries (counts/stop times only, no coordinates) auto-expire after ~8 days via TTL. Access stops on leave/unlink. Have lawyer/CA approve."
 
     const val DEFAULT_LIVE_BUS_NOTICE_HI: String =
-        "लाइव स्कूल बस स्थान केवल सक्रिय यात्रा के दौरान उस बस के सक्रिय छात्रों के अभिभावकों के साथ साझा होता है। कोई स्थान इतिहास सहेजा नहीं जाता और यात्रा समाप्त होने या लिंक हटने पर साझाकरण बंद हो जाता है।"
+        "लाइव बस स्थान केवल सक्रिय यात्रा में साझा होता है (कोई GPS इतिहास नहीं)। दैनिक बोर्डिंग मार्क और ट्रिप सारांश (बिना निर्देशांक) ~8 दिन में TTL से स्वतः हटते हैं। लिंक हटने पर एक्सेस बंद होता है। वकील/CA से अनुमोदन कराएँ।"
 }
 
 // =============================================================================
@@ -494,12 +494,12 @@ enum class DataCategoryKey(
     ),
     DRIVER_APP_LINK(
         id = "driver_app_link",
-        labelEn = "Transport driver app link, bus summary & live trip",
-        labelHi = "ड्राइवर ऐप लिंक, बस सारांश व लाइव यात्रा",
-        defaultPurposeEn = "Showing only bus stops (with optional coordinates), assigned student name/class/section, and vehicle expiry dates to the linked driver; maintaining guardian-UID allowlists (busViewers); and sharing transient live trip location (busLive — no history stored; never phones, addresses, fees, or licence numbers).",
-        defaultPurposeHi = "केवल संबंधित बस के लिंक ड्राइवर को स्टॉप (वैकल्पिक निर्देशांक), छात्र नाम/कक्षा और वाहन अंतिम तिथियाँ दिखाना; अभिभावक-UID सूची (busViewers) बनाए रखना; तथा केवल चालू यात्रा का लाइव बस स्थान साझा करना (कोई इतिहास सहेजा नहीं जाता)।",
-        whoCanSeeEn = "Owner, Admin, Transport staff & linked Driver / eligible Guardians for that bus only",
-        whoCanSeeHi = "स्वामी, व्यवस्थापक, परिवहन स्टाफ व केवल उस बस के लिंक ड्राइवर / अधिकृत अभिभावक",
+        labelEn = "Transport driver app link, bus summary, live trip & boarding",
+        labelHi = "ड्राइवर ऐप लिंक, बस सारांश, लाइव यात्रा व बोर्डिंग",
+        defaultPurposeEn = "Showing bus stops, active students, childKeys allowlist, and vehicle expiry dates to the linked driver; maintaining guardian UIDs (busViewers); sharing transient live bus location (busLive — no GPS history); and recording daily boarding marks (childBusStatus) & trip summaries (busTrips — counts/stop timestamps only, no coordinates) auto-expiring in ~8 days via TTL.",
+        defaultPurposeHi = "केवल संबंधित बस के लिंक ड्राइवर को स्टॉप, सक्रिय छात्र, childKeys सूची और वाहन अंतिम तिथियाँ दिखाना; busViewers बनाए रखना; चालू यात्रा का लाइव स्थान (कोई GPS इतिहास नहीं) साझा करना; तथा ~8 दिन में TTL से स्वतः हटने वाले दैनिक बोर्डिंग मार्क (childBusStatus) व ट्रिप सारांश (busTrips, बिना निर्देशांक) सहेजना।",
+        whoCanSeeEn = "Owner, Admin, Transport staff & linked Driver / eligible Guardians for that bus/child only",
+        whoCanSeeHi = "स्वामी, व्यवस्थापक, परिवहन स्टाफ व केवल उस बस/छात्र के लिंक ड्राइवर / अधिकृत अभिभावक",
         sharedWithParentAppFields = emptyList(),
         retentionCategoryId = "driver_app_link_data"
     )

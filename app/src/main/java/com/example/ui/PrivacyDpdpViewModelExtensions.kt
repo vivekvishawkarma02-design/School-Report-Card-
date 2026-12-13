@@ -665,8 +665,15 @@ fun SchoolViewModel.executeStudentErasurePlan(
                     val patched = uiState.value.copy(
                         allStudents = uiState.value.allStudents.filterNot { it.id == erasedStudent.id }
                     )
+                    val targetSchoolId = plan.schoolDocId.ifBlank { uiState.value.activeSchoolDocId }
+                    publishBusSummaryImmediateForStudentChange(
+                        schoolDocId = targetSchoolId,
+                        affectedStudents = listOf(erasedStudent),
+                        trigger = com.example.domain.BusSummaryTrigger.STUDENT_LEFT_OR_ARCHIVE,
+                        stateOverride = patched
+                    )
                     publishBusViewersImmediateForStudentChange(
-                        schoolDocId = plan.schoolDocId.ifBlank { uiState.value.activeSchoolDocId },
+                        schoolDocId = targetSchoolId,
                         affectedStudents = listOf(erasedStudent),
                         trigger = com.example.domain.BusViewerTrigger.STUDENT_ERASED,
                         stateOverride = patched

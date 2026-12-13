@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_1",
+  "childKey": "stu_01",
+  "busKey": "bus_north_1",
+  "date": "2026-12-13",
+  "shift": "MORNING",
+  "tripId": "TRP20261213A",
+  "driverUid": "driver_uid_01",
+  "status": "BOARDED",
+  "boardedAtMs": 1796800100000,
+  "boardedStopOrder": 1,
+  "updatedAtMs": 1796800100500,
+  "serverTime": "__SERVER_TIMESTAMP__",
+  "expireAtMs": 1797491300500,
+  "childName": "Aarav Sharma",
+  "lat": 26.8467
+}
