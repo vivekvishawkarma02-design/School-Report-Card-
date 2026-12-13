@@ -9,7 +9,7 @@ Complete audit of all **379** `function` declarations in `firestore.rules` (base
 | Total `function` declarations | `379` | `311` | `-68` |
 | `/databases/{database}/documents` (`DB`) scope | `379` | **`88`** | **`-291`** (`<= 100` target) |
 | `/organisations/{O}` (`org`) scope | `0` | **`88`** | `+88` (`<= 100` limit) |
-| Nested / leaf `match` blocks (54 blocks) | `0` | **`135`** (max `12` in any block) | `+135` |
+| Nested / leaf `match` blocks (60 blocks) | `0` | **`135`** (max `12` in any block) | `+135` |
 | Inlined tiny 1-line micro-wrappers | `0` | `68` eliminated | `-68` |
 | Unused functions | `0` | `0` | `0` |
 
@@ -29,8 +29,8 @@ Complete audit of all **379** `function` declarations in `firestore.rules` (base
 | `/databases/{database}/documents/organisations/{O}/schools/{S}/marks/{I}` | `4` |
 | `/databases/{database}/documents/organisations/{O}/parentMeetings/{I}` | `3` |
 | `/databases/{database}/documents/organisations/{O}/studentInfo/{I}` | `3` |
-| 16 collections with 2 functions each | `2` each |
-| 28 collections with 1 function each | `1` each |
+| 16 collections with 2 functions each | `2` each (`32`) |
+| 34 collections with 1 function each | `1` each (`34`) |
 
 ---
 

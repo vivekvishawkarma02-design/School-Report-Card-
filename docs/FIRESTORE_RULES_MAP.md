@@ -6,10 +6,10 @@ Reference map of helper functions, collection rules, wildcard dispatchers, reque
 
 | Metric | After RULES-SLIM-3 | After TASK M9 | After TASK M10 | After RULES-SLIM-4 (Current) | Limit / Headroom |
 |---|---:|---:|---:|---:|---|
-| Source file size | `111,869 B` | `113,073 B` | `116,448 B` | **`117,764 B`** (`+1,316 B` vs M10) | `2,314` lines |
-| Full compiled AST | `552,656 B` | `559,113 B` | `578,117 B` | **`587,815 B`** (`+9,698 B` vs M10) | — |
+| Source file size | `111,869 B` | `113,073 B` | `116,448 B` | **`117,799 B`** (`+1,351 B` vs M10) | `2,314` lines |
+| Full compiled AST | `552,656 B` | `559,113 B` | `578,117 B` | **`587,823 B`** (`+9,706 B` vs M10) | — |
 | Stripped compiled AST | `169,396 B` | `171,356 B` | `176,831 B` | **`180,315 B`** (`+3,484 B` vs M10) | **`49,685 B`** under CI guard (`230,000 B`) |
-| Total functions / `match` blocks | `368` / `66` | `370` / `66` | `379` / `69` | **`311`** / **`69`** | `errors = 0`, `warnings = 0` |
+| Total functions / `match` blocks | `368` / `66` | `370` / `66` | `379` / `69` | **`311`** / **`69`** (`62` scopes w/ fns) | `errors = 0`, `warnings = 0` |
 | Functions in `/databases/{database}/documents` | `368` | `370` | `379` | **`88`** (`-291` vs M10) | **`<= 100`** CI scope guard (`12` headroom) |
 | Max functions in any single scope | `368` | `370` | `379` | **`88`** (`88` DB, `88` org, `<= 12` leaf) | **`<= 100`** CI scope guard (`12` headroom) |
 | Static max call-chain depth | `7` | `7` | `7` | **`7`** (`E8 -> D0 -> k4 -> e9 -> g8 -> b8 -> H`) | Limit `20` (`13` levels headroom) |
@@ -36,7 +36,7 @@ Reference map of helper functions, collection rules, wildcard dispatchers, reque
 
 - `scripts/check-firestore-rules-size.mjs` enforces the `230,000 B` stripped AST ceiling and emits a `WARNING:` whenever headroom drops below `15,000 B`.
 - `scripts/check-firestore-rules-functions.mjs` enforces the `<= 100` functions-per-scope ceiling across `/databases/{database}/documents`, `/organisations/{O}`, and every nested `match` block (wired in `.github/workflows/deploy-firebase.yml`).
-- `firestore.differential.test.js` (**`2,037` probes**, `0` decision changes) + all 20 module emulator suites verify access decisions and worst-case expression/depth/read budgets (Test 8c / 8c2).
+- `firestore.differential.test.js` (**`2,037` probes**, `0` decision changes) + all **21** `firestore*.test.js` emulator suites (`131 / 131` tests) verify access decisions and worst-case expression/depth/read budgets (Test 8c / 8c2).
 
 ---
 
@@ -250,6 +250,26 @@ In `firestore.rules`:
 | `k9` | `canManageLibraryAsStaff` (ex-`G5`) | `G8..H4` | M4 Curriculum & M5 Library validators | `I0` / `I2` | M10 `isValidBusSummary` / `isValidBusRoutePlan` |
 | `I1` / `I7` | `canUpdateBusSummary` / `canRemoveUidSlot` | `I3` | `canReadBusSummaryAsDriver` (`ACTIVE` + `me() in driverUids`) | `I4` / `I5` | `canWriteBusSummary` / `canReadBusSummaryAsStaff` |
 | `I6` | `isLinkCodeRevoke` (`revoked == true && usesLeft == 0`) | `F8` / `F9` / `H9` / `G0` / `G1` | Shared Parent & Driver link-code create / redeem / self-unlink helpers | | |
+
+### Per-Scope Symbol Placement Map (RULES-SLIM-4 — All 311 Retained Symbols)
+Exact declaration scope of every retained symbol in `firestore.rules` (all `68` eliminated 1-line micro-wrappers are detailed in `docs/RULES_FUNCTION_INVENTORY.md`):
+
+| Scope (`match` block) | Count | Declared Symbols |
+|---|---:|---|
+| `/databases/{database}/documents` (DB-wide pure primitives + CG read) | `88` | `s, b7, U, c5, G, o, c6, d0, f2, R, a7, f3, F, f4, i0, p1, a9, p, A, E, M, H, N, f5, T, t, b1, w, b8, g3, b9, g5, i1, i2, b3, j4, e7, j5, v, d8, x, d9, g6, b4, X, b5, c7, i3, n0, n1, g7, j8, i5, c8, y, j9, z, a2, b6, e8, B, n2, d2, c0, a3, n3, a4, e1, g8, e9, k1, n4, t9, n5, n6, g9, k2, k3, e2, n9, k4, i8, c1, c2, c3, d3, r9, I3` |
+| `/organisations/{O}` (Org-wide RBAC, teacher scope, shared link helpers) | `88` | `c9, s2, s5, e6, W, d7, l8, s8, t0, d1, a8, e0, f6, V, J, f7, Y, p7, i7, h0, n7, b2, q0, u1, a5, e3, h1, q2, f0, f8, h2, K, e4, Q, u, a1, c4, L, q4, a0, q, b0, i9, q5, r, a6, h3, d4, q6, u5, d5, u6, q7, Z, f9, o0, q8, q9, u7, r0, u9, o2, o3, r2, v7, r3, r4, w7, w8, r5, w9, r6, x0, r7, F3, F4, o5, F8, F9, H9, G0, G1, I6, I7, j0, s0, k8, k9` |
+| `.../schools/{S}` | `12` | `s4, p0, t8, q3, y5, y6, y7, v3, v4, r1, A5, r8` |
+| `.../schools/{S}/students/{I}` | `12` | `v0, v1, v2, y3, y4, y9, w0, w1, w2, w3, w4, A6` |
+| `.../members/{I}` | `10` | `g0, y1, s1, t4, z7, z8, z9, A0, v8, F5` |
+| `.../{C}/{I}` (org wildcard dispatcher) | `9` | `p2, p6, t7, p9, D0, x1, x2, E8, E9` |
+| `.../cashBookEntries/{I}` | `6` | `C6, w5, w6, C7, E7, H5` |
+| `.../busSummaries/{I}` | `5` | `I4, I5, I2, I0, I1` |
+| `.../childSummaries/{I}` | `5` | `F7, x6, H6, H8, x8` |
+| `.../schools/{S}/marks/{I}` | `4` | `y8, z0, z1, A7` |
+| `.../parentMeetings/{I}` | `3` | `E0, E1, E3` |
+| `.../studentInfo/{I}` | `3` | `k7, G2, G3` |
+| 16 collections with `2` functions each | `32` | `/appConfig/{I}` (`v6, z4`), `classDiaryEntries/{I}` (`s7, D8`), `curriculumPlans/{I}` (`x9, G8`), `feeReceipts/{I}` (`C0, C1`), `feeStructures/{I}` (`y2, B8`), `joinRequests/{I}` (`v9, F6`), `libraryLoans/{I}` (`H2, H4`), `marksheetRegisters/{I}` (`C4, C5`), `salaryMonthlyRecords/{I}` (`D3, D6`), `schoolCalendars/{I}` (`z2, B5`), `schoolCertificates/{I}` (`C2, x4`), `schools/{S}/termInfo/{I}` (`v5, B0`), `staffSalaryProfiles/{I}` (`D5, x5`), `studentAttendance/{I}` (`z3, B6`), `subscription/{I}` (`z5, z6`), `teacherScopes/{I}` (`B4, x3`) |
+| 34 collections with `1` function each | `34` | `/users/{I}` (`A1`), `/orgCodes/{I}` (`A2`), `auditLog/{I}` (`B1`), `birthdayWishes/{I}` (`D9`), `cashBookAuditLogs/{I}` (`C8`), `curriculumSettings/{S}` (`H0`), `curriculumTemplates/{I}` (`G9`), `dataRequests/{I}` (`G6`), `documentTypes/{I}` (`D2`), `examInvigilatorDuties/{I}` (`C9`), `feePolicy/{S}` (`B9`), `gatePasses/{I}` (`E5`), `incidentLog/{I}` (`G7`), `inviteCodes/{I}` (`A4`), `libraryBooks/{I}` (`H1`), `librarySettings/{S}` (`H3`), `marksheetCounters/{I}` (`C3`), `parentLinkCodes/{I}` (`x7`), `privacyProfile/{S}` (`G4`), `retentionSettings/{S}` (`G5`), `salaryRuleConfigs/{I}` (`D4`), `savedRoles/{I}` (`A3`), `schools/{S}/coScholastic/{I}` (`A9`), `schools/{S}/markEditLogs/{I}` (`A8`), `schoolSignaturePrintConfigs/{S}` (`F1`), `schoolSignatures/{I}` (`F0`), `sessionTransitions/{I}` (`D7`), `stockTransfers/{I}` (`D1`), `studentAttendanceEditLogs/{I}` (`B7`), `studentAuthorizedPickups/{I}` (`E4`), `studentRemarks/{I}` (`E2`), `teacherLeaves/{I}` (`B3`), `teachers/{I}` (`B2`), `visitorEntries/{I}` (`E6`) |
 
 ### Historical Pre-SLIM-3 Legend (Pass C / M4 / M5 Reference)
 | Short | Original | Short | Original | Short | Original |
