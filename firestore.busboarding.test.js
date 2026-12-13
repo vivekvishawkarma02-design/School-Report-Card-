@@ -289,9 +289,27 @@ async function seedBase() {
     await orgRef.collection("members").doc(LIBRARIAN_UID).set(
       makeMember(LIBRARIAN_UID, { permissions: makePermissions({ stock: "edit" }) })
     );
+    // Active DRIVER members (required by M13 strict membership gate)
+    for (const dUid of [DRIVER_1_UID, DRIVER_2_UID, DRIVER_OTHER_BUS_UID, DRIVER_UNLINKED_UID]) {
+      await orgRef.collection("members").doc(dUid).set(
+        makeMember(dUid, {
+          role: "DRIVER",
+          status: "active",
+          allSchools: false,
+          schools: [],
+          permissions: makePermissions(),
+        })
+      );
+    }
     // Driver who also has an INACTIVE membership doc (must be denied!)
     await orgRef.collection("members").doc(DRIVER_INACTIVE_MEMBER_UID).set(
-      makeMember(DRIVER_INACTIVE_MEMBER_UID, { status: "inactive", permissions: makePermissions() })
+      makeMember(DRIVER_INACTIVE_MEMBER_UID, {
+        role: "DRIVER",
+        status: "inactive",
+        allSchools: false,
+        schools: [],
+        permissions: makePermissions(),
+      })
     );
     await db.doc(`organisations/${OTHER_ORG_ID}/members/${OUTSIDER_UID}`).set(
       makeMember(OUTSIDER_UID, { role: "OWNER", allSchools: true })

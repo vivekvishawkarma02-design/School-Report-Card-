@@ -185,8 +185,10 @@ internal class OrgMembersAndRolesRepository(
     ): Result<Unit> {
         val actorUid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
         val safeRole = if (assignedRole == OrgRole.OWNER) OrgRole.OTHER else assignedRole
-        val cleanCustomRole = customRoleName.trim().take(60)
-        val cleanSavedRoleId = savedRoleId.trim().take(128)
+        val isTransportOnly = safeRole.isTransportOnly
+        val cleanCustomRole = if (isTransportOnly) "" else customRoleName.trim().take(60)
+        val cleanSavedRoleId = if (isTransportOnly) "" else savedRoleId.trim().take(128)
+        val effectivePermissions = if (isTransportOnly) MemberPermissions() else permissions
         val roleDisplay = OrgMemberRoleDisplay.resolveBadgeLabel(safeRole, cleanCustomRole)
         val targetUid = request.uid.trim().ifBlank { request.id.trim() }
         val reqDocId = request.id.trim().ifBlank { targetUid }
@@ -201,8 +203,8 @@ internal class OrgMembersAndRolesRepository(
             val orgRef = db.collection("organisations").document(orgId)
             val memberRef = orgRef.collection("members").document(targetUid)
             val existingMemberSnap = memberRef.get().await()
-            val resolvedAllSchools = allSchools
-            val resolvedSchools = if (resolvedAllSchools) emptyList<String>() else allowedSchoolIds.take(50)
+            val resolvedAllSchools = if (isTransportOnly) false else allSchools
+            val resolvedSchools = if (isTransportOnly || resolvedAllSchools) emptyList<String>() else allowedSchoolIds.take(50)
 
             currentStepIndex = 2
             currentStepLabelEn = "saving member"
@@ -219,7 +221,7 @@ internal class OrgMembersAndRolesRepository(
                     "status" to MemberStatus.ACTIVE.wireValue,
                     "allSchools" to resolvedAllSchools,
                     "schools" to resolvedSchools,
-                    "permissions" to permissions.toFirestoreMap(),
+                    "permissions" to effectivePermissions.toFirestoreMap(),
                     "assignedClassSubjects" to emptyList<String>(),
                     "customRoleName" to cleanCustomRole,
                     "savedRoleId" to cleanSavedRoleId,
@@ -249,7 +251,7 @@ internal class OrgMembersAndRolesRepository(
                     "status" to MemberStatus.ACTIVE.wireValue,
                     "allSchools" to resolvedAllSchools,
                     "schools" to resolvedSchools,
-                    "permissions" to permissions.toFirestoreMap(),
+                    "permissions" to effectivePermissions.toFirestoreMap(),
                     "teacherProfileCompleted" to (safeRole != OrgRole.TEACHER),
                     "teacherPhotoBase64" to "",
                     "requestedSubjects" to emptyList<String>(),
@@ -375,9 +377,12 @@ internal class OrgMembersAndRolesRepository(
             authHelper.requireUid()
             authHelper.requireOnline("update member access")
             val safeRole = if (newRole == OrgRole.OWNER) OrgRole.OTHER else newRole
-            val effectiveAllSchools = allSchools
-            val cleanCustomRole = customRoleName.trim().take(60)
-            val cleanSavedRoleId = savedRoleId.trim().take(128)
+            val isTransportOnly = safeRole.isTransportOnly
+            val effectiveAllSchools = if (isTransportOnly) false else allSchools
+            val effectiveSchools = if (isTransportOnly || effectiveAllSchools) emptyList<String>() else allowedSchoolIds.take(50)
+            val effectivePermissions = if (isTransportOnly) MemberPermissions() else permissions
+            val cleanCustomRole = if (isTransportOnly) "" else customRoleName.trim().take(60)
+            val cleanSavedRoleId = if (isTransportOnly) "" else savedRoleId.trim().take(128)
             val roleDisplay = OrgMemberRoleDisplay.resolveBadgeLabel(safeRole, cleanCustomRole)
             db.collection("organisations").document(orgId)
                 .collection("members").document(targetUid)
@@ -385,16 +390,16 @@ internal class OrgMembersAndRolesRepository(
                     mapOf(
                         "role" to safeRole.name,
                         "allSchools" to effectiveAllSchools,
-                        "schools" to if (effectiveAllSchools) emptyList<String>() else allowedSchoolIds.take(50),
-                        "permissions" to permissions.toFirestoreMap(),
-                        "assignedClassSubjects" to assignedClassSubjects.take(100),
+                        "schools" to effectiveSchools,
+                        "permissions" to effectivePermissions.toFirestoreMap(),
+                        "assignedClassSubjects" to if (isTransportOnly) emptyList() else assignedClassSubjects.take(100),
                         "customRoleName" to cleanCustomRole,
                         "savedRoleId" to cleanSavedRoleId,
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 ).await()
             val summary = (auditSummaryOverride?.takeIf { it.isNotBlank() }
-                ?: "Updated ${targetMember.name} to $roleDisplay (schools: ${if (effectiveAllSchools) "All" else allowedSchoolIds.size})")
+                ?: "Updated ${targetMember.name} to $roleDisplay (schools: ${if (isTransportOnly) "Transport App Only" else if (effectiveAllSchools) "All" else effectiveSchools.size})")
                 .take(290)
             authHelper.logAuditNonBlocking(
                 orgId = orgId,

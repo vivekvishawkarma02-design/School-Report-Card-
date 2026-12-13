@@ -79,30 +79,51 @@ class FixP2RemoveAdminAndTransferTest {
 
     @Test
     fun noAdminRoleInAnyRoleListPresetOrSettingsCatalogStrings() {
-        // 1. OrgRole has only OWNER, OFFICE_OPERATOR, TEACHER, OTHER
+        // 1. OrgRole has OWNER, OFFICE_OPERATOR, TEACHER, DRIVER, HELPER, OTHER (never ADMIN)
         assertEquals(
-            listOf(OrgRole.OWNER, OrgRole.OFFICE_OPERATOR, OrgRole.TEACHER, OrgRole.OTHER),
+            listOf(
+                OrgRole.OWNER,
+                OrgRole.OFFICE_OPERATOR,
+                OrgRole.TEACHER,
+                OrgRole.DRIVER,
+                OrgRole.HELPER,
+                OrgRole.OTHER
+            ),
             OrgRole.entries
         )
         assertEquals(
-            listOf(OrgRole.OFFICE_OPERATOR, OrgRole.TEACHER, OrgRole.OTHER),
+            listOf(
+                OrgRole.OFFICE_OPERATOR,
+                OrgRole.TEACHER,
+                OrgRole.DRIVER,
+                OrgRole.HELPER,
+                OrgRole.OTHER
+            ),
             OrgRole.assignablePresets
         )
         assertEquals(
-            listOf(OrgRole.TEACHER, OrgRole.OFFICE_OPERATOR, OrgRole.OTHER),
+            listOf(
+                OrgRole.TEACHER,
+                OrgRole.OFFICE_OPERATOR,
+                OrgRole.DRIVER,
+                OrgRole.HELPER,
+                OrgRole.OTHER
+            ),
             OrgRole.joinRequestRoles
         )
         assertTrue(OrgRole.entries.none { it.name.contains("ADMIN", ignoreCase = true) })
         assertTrue(OrgRole.entries.none { it.label.contains("Admin", ignoreCase = true) })
         assertTrue(OrgRole.entries.none { it.shortLabel.contains("Admin", ignoreCase = true) })
 
-        // 2. RolePresetOption has only TEACHER, OFFICE_STAFF, FEE_CLERK, LIBRARIAN, OTHER
+        // 2. RolePresetOption has TEACHER, OFFICE_STAFF, FEE_CLERK, LIBRARIAN, DRIVER, HELPER, OTHER (never ADMIN)
         assertEquals(
             listOf(
                 RolePresetOption.TEACHER,
                 RolePresetOption.OFFICE_STAFF,
                 RolePresetOption.FEE_CLERK,
                 RolePresetOption.LIBRARIAN,
+                RolePresetOption.DRIVER,
+                RolePresetOption.HELPER,
                 RolePresetOption.OTHER
             ),
             RolePresetOption.entries

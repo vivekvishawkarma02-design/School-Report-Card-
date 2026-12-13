@@ -4,16 +4,16 @@ Complete audit of all **379** `function` declarations in `firestore.rules` (base
 
 ## Summary Before vs After
 
-| Metric | Before (Baseline) | After RULES-SLIM-4 | Current (After M11 + M12) | Delta vs Baseline |
+| Metric | Before (Baseline) | After RULES-SLIM-4 | Current (After M11 + M12 + M13) | Delta vs Baseline |
 |---|---:|---:|---:|---:|
-| Total `function` declarations | `379` | `311` | **`332`** | `-47` |
+| Total `function` declarations | `379` | `311` | **`334`** | `-45` |
 | `/databases/{database}/documents` (`DB`) scope | `379` | **`88`** | **`88`** | **`-291`** (`<= 100` target) |
 | `/organisations/{O}` (`org`) scope | `0` | **`88`** | **`88`** | `+88` (`<= 100` limit) |
-| Nested / leaf `match` blocks (64 blocks) | `0` | `135` | **`156`** (max `12` in any block) | `+156` |
+| Nested / leaf `match` blocks (65 blocks) | `0` | `135` | **`158`** (max `12` in any block) | `+158` |
 | Inlined tiny 1-line micro-wrappers | `0` | `68` eliminated | `68` eliminated | `-68` |
 | Unused functions | `0` | `0` | `0` | `0` |
 
-### Top Scopes (Current — After M11 + M12)
+### Top Scopes (Current — After M11 + M12 + M13)
 
 | Scope | Functions |
 |---|---:|
@@ -23,18 +23,18 @@ Complete audit of all **379** `function` declarations in `firestore.rules` (base
 | `/databases/{database}/documents/organisations/{O}/schools/{S}/students/{I}` | `12` |
 | `/databases/{database}/documents/organisations/{O}/members/{I}` | `10` |
 | `/databases/{database}/documents/organisations/{O}/{C}/{I}` | `9` |
-| `/databases/{database}/documents/organisations/{O}/busLive/{I}` *(M11)* | `7` |
-| `/databases/{database}/documents/organisations/{O}/childBusStatus/{I}` *(M12)* | `7` |
+| `/databases/{database}/documents/organisations/{O}/busLive/{I}` *(M11/M13)* | `7` |
+| `/databases/{database}/documents/organisations/{O}/childBusStatus/{I}` *(M12/M13)* | `7` |
+| `/databases/{database}/documents/organisations/{O}/busSummaries/{I}` *(M10/M13: +`I8`)* | `6` |
 | `/databases/{database}/documents/organisations/{O}/cashBookEntries/{I}` | `6` |
-| `/databases/{database}/documents/organisations/{O}/busSummaries/{I}` | `5` |
 | `/databases/{database}/documents/organisations/{O}/childSummaries/{I}` | `5` |
-| `/databases/{database}/documents/organisations/{O}/busTrips/{I}` *(M12)* | `4` |
+| `/databases/{database}/documents/organisations/{O}/busTrips/{I}` *(M12/M13)* | `4` |
 | `/databases/{database}/documents/organisations/{O}/schools/{S}/marks/{I}` | `4` |
 | `/databases/{database}/documents/organisations/{O}/busViewers/{I}` *(M11)* | `3` |
 | `/databases/{database}/documents/organisations/{O}/parentMeetings/{I}` | `3` |
 | `/databases/{database}/documents/organisations/{O}/studentInfo/{I}` | `3` |
 | 16 collections with 2 functions each | `2` each (`32`) |
-| 34 collections with 1 function each | `1` each (`34`) |
+| 35 collections with 1 function each *(incl. M13 `driverLinkCodes/{I}`: `I9`)* | `1` each (`35`) |
 
 ---
 

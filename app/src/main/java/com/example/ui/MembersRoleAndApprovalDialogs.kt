@@ -228,22 +228,34 @@ fun MemberAccessAndApprovalDialog(
     actorIsOwner: Boolean,
     actorIsAdmin: Boolean,
     confirmLabel: String,
+    isHindi: Boolean = false,
     onConfirm: (MemberAccessDialogResult) -> Unit,
     onDismiss: () -> Unit
 ) {
     val colors = AppTheme.colors
-    val initialRole = existingMember?.orgRole ?: OrgRole.TEACHER
+    val requestedKnownRole = OrgRole.fromRawOrNull(joinRequest?.requestedRole)
+    val initialRole = existingMember?.orgRole
+        ?: requestedKnownRole?.takeIf { it.isTransportOnly }
+        ?: OrgRole.TEACHER
     val initialCustomName = existingMember?.customRoleName.orEmpty()
     val initialSavedRoleId = existingMember?.savedRoleId.orEmpty()
-    val initialPreset = if (existingMember != null) {
-        RolePresetOption.inferFromMember(initialRole, initialCustomName)
-    } else {
-        RolePresetOption.TEACHER
+    val initialPreset = when {
+        existingMember != null -> RolePresetOption.inferFromMember(initialRole, initialCustomName)
+        requestedKnownRole == OrgRole.DRIVER -> RolePresetOption.DRIVER
+        requestedKnownRole == OrgRole.HELPER -> RolePresetOption.HELPER
+        else -> RolePresetOption.TEACHER
     }
-    val initialPerms = existingMember?.parsedPermissions ?: initialPreset.defaultPermissions()
-    val initialAllSchools = existingMember?.allSchools ?: false
-    val initialSchools = existingMember?.schools
-        ?: availableSchools.firstOrNull()?.first?.let { listOf(it) }.orEmpty()
+    val initialPerms = when {
+        initialPreset.isTransportOnly -> MemberPermissions()
+        existingMember != null -> existingMember.parsedPermissions
+        else -> initialPreset.defaultPermissions()
+    }
+    val initialAllSchools = if (initialPreset.isTransportOnly) false else (existingMember?.allSchools ?: false)
+    val initialSchools = if (initialPreset.isTransportOnly) {
+        emptyList()
+    } else {
+        existingMember?.schools ?: availableSchools.firstOrNull()?.first?.let { listOf(it) }.orEmpty()
+    }
 
     var selectedPreset by remember { mutableStateOf(initialPreset) }
     var selectedSavedRoleId by remember { mutableStateOf(initialSavedRoleId) }
@@ -261,6 +273,7 @@ fun MemberAccessAndApprovalDialog(
     var pendingReductionConfirm by remember { mutableStateOf<Pair<MemberAccessDialogResult, MemberAccessChangeDiff>?>(null) }
 
     val visiblePresets = remember(actorIsOwner) { RolePresetOption.visibleOptions(actorIsOwner) }
+    val isTransportOnlyRole = role.isTransportOnly && selectedSavedRoleId.isBlank()
     val needsCustomName = selectedPreset == RolePresetOption.OTHER && selectedSavedRoleId.isBlank()
     val customNameError = if (needsCustomName || saveAsReusableRole) {
         SavedRoleValidator.validateName(
@@ -270,6 +283,19 @@ fun MemberAccessAndApprovalDialog(
     } else null
 
     fun buildResult(): MemberAccessDialogResult {
+        if (role.isTransportOnly) {
+            return MemberAccessDialogResult(
+                role = role,
+                allSchools = false,
+                schoolIds = emptyList(),
+                permissions = MemberPermissions(),
+                customRoleName = "",
+                savedRoleId = "",
+                saveAsReusableRoleName = null,
+                linkTeacherProfileId = null,
+                createTeacherDirectoryEntry = false
+            )
+        }
         val effectivePerms = SavedRoleValidator.sanitizePermissions(permissions, actorIsOwner).let { sanitized ->
             if (actorIsOwner || existingMember == null) sanitized
             else sanitized.copy(salary = existingMember.parsedPermissions.salary)
@@ -359,7 +385,7 @@ fun MemberAccessAndApprovalDialog(
         }
 
         Text(
-            text = "Choose Role",
+            text = if (isHindi) "रोल चुनें" else "Choose Role",
             style = MaterialTheme.typography.labelLarge,
             color = colors.primaryAccent
         )
@@ -369,7 +395,7 @@ fun MemberAccessAndApprovalDialog(
         ) {
             visiblePresets.forEach { preset ->
                 GlassChip(
-                    label = preset.label,
+                    label = preset.localizedLabel(isHindi),
                     selected = selectedSavedRoleId.isBlank() && selectedPreset == preset,
                     onClick = {
                         selectedPreset = preset
@@ -377,6 +403,12 @@ fun MemberAccessAndApprovalDialog(
                         role = preset.underlyingRole
                         customRoleName = preset.defaultCustomRoleName
                         permissions = preset.defaultPermissions()
+                        if (preset.isTransportOnly) {
+                            allSchools = false
+                            selectedSchools.clear()
+                        } else if (!allSchools && selectedSchools.isEmpty()) {
+                            availableSchools.firstOrNull()?.first?.let { selectedSchools.add(it) }
+                        }
                         if (preset != RolePresetOption.OTHER) saveAsReusableRole = false
                     },
                     modifier = Modifier.testTag("role_preset_${preset.name}")
@@ -385,14 +417,45 @@ fun MemberAccessAndApprovalDialog(
         }
         Text(
             text = if (selectedSavedRoleId.isNotBlank()) {
-                "Using saved role '${customRoleName}'. You can adjust any module below."
+                if (isHindi) {
+                    "सेव्ड रोल '${customRoleName}' उपयोग में है। आप नीचे किसी भी मॉड्यूल को बदल सकते हैं।"
+                } else {
+                    "Using saved role '${customRoleName}'. You can adjust any module below."
+                }
             } else {
-                selectedPreset.subtitle
+                selectedPreset.localizedSubtitle(isHindi)
             },
             style = MaterialTheme.typography.labelSmall,
             color = colors.textSecondary
         )
-        if (!actorIsOwner) {
+        if (isTransportOnlyRole) {
+            StatusMessageBox(
+                tone = StatusMessageTone.INFO,
+                cornerRadius = 10.dp,
+                contentPadding = 10.dp,
+                modifier = Modifier.testTag("driver_helper_app_hint")
+            ) { palette ->
+                Text(
+                    text = if (isHindi) {
+                        "ड्राइवर/हेल्पर केवल School Transport ऐप का उपयोग कर सकते हैं।"
+                    } else {
+                        "Driver/Helper can only use the School Transport app."
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.titleColor
+                )
+                Text(
+                    text = if (isHindi) {
+                        "इस रोल में मुख्य स्कूल ऐप के सभी 23 मॉड्यूल बंद (NONE) रहते हैं। स्वीकृति के बाद Transport टैब से बस लिंक कोड दें।"
+                    } else {
+                        "All 23 school modules stay NONE. After approving, share a bus link code from the Transport tab."
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.contentColor
+                )
+            }
+        } else if (!actorIsOwner) {
             Text(
                 text = "Note: Only the organisation Owner can assign Salary permissions.",
                 style = MaterialTheme.typography.labelSmall,
@@ -469,112 +532,114 @@ fun MemberAccessAndApprovalDialog(
             }
         }
 
-        HorizontalDivider(color = colors.solidBorder)
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = "Access to All Schools",
-                style = MaterialTheme.typography.titleSmall,
-                color = colors.textPrimary,
-                modifier = Modifier.weight(1f)
-            )
-            Switch(
-                checked = allSchools,
-                onCheckedChange = { allSchools = it },
-                modifier = Modifier.testTag("all_schools_switch")
-            )
-        }
-
-        if (!allSchools) {
-            Text("Allowed Schools:", style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
-            availableSchools.forEach { (docId, name) ->
-                val checked = docId in selectedSchools
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .clickable {
-                            if (checked) selectedSchools.remove(docId) else selectedSchools.add(docId)
-                        },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Checkbox(
-                        checked = checked,
-                        onCheckedChange = { c ->
-                            if (c) {
-                                if (docId !in selectedSchools) selectedSchools.add(docId)
-                            } else {
-                                selectedSchools.remove(docId)
-                            }
-                        }
-                    )
-                    Text(name, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
-                }
-            }
-        }
-
-        if (joinRequest != null && role == OrgRole.TEACHER && canEditTeachers) {
+        if (!isTransportOnlyRole) {
             HorizontalDivider(color = colors.solidBorder)
-            Text(
-                text = "Link to Teacher Profile",
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.primaryAccent
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                GlassChip(
-                    label = "Create & Link",
-                    selected = teacherLinkMode == "AUTO_CREATE",
-                    onClick = { teacherLinkMode = "AUTO_CREATE" },
-                    modifier = Modifier.testTag("teacher_link_auto")
+                Text(
+                    text = "Access to All Schools",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.textPrimary,
+                    modifier = Modifier.weight(1f)
                 )
-                if (unlinkedTeachers.isNotEmpty()) {
-                    GlassChip(
-                        label = "Link Existing",
-                        selected = teacherLinkMode == "LINK_EXISTING",
-                        onClick = { teacherLinkMode = "LINK_EXISTING" },
-                        modifier = Modifier.testTag("teacher_link_existing")
-                    )
-                }
-                GlassChip(
-                    label = "Link Later",
-                    selected = teacherLinkMode == "NONE",
-                    onClick = { teacherLinkMode = "NONE" },
-                    modifier = Modifier.testTag("teacher_link_none")
+                Switch(
+                    checked = allSchools,
+                    onCheckedChange = { allSchools = it },
+                    modifier = Modifier.testTag("all_schools_switch")
                 )
             }
-            if (teacherLinkMode == "LINK_EXISTING" && unlinkedTeachers.isNotEmpty()) {
+
+            if (!allSchools) {
+                Text("Allowed Schools:", style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
+                availableSchools.forEach { (docId, name) ->
+                    val checked = docId in selectedSchools
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clickable {
+                                if (checked) selectedSchools.remove(docId) else selectedSchools.add(docId)
+                            },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = checked,
+                            onCheckedChange = { c ->
+                                if (c) {
+                                    if (docId !in selectedSchools) selectedSchools.add(docId)
+                                } else {
+                                    selectedSchools.remove(docId)
+                                }
+                            }
+                        )
+                        Text(name, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
+                    }
+                }
+            }
+
+            if (joinRequest != null && role == OrgRole.TEACHER && canEditTeachers) {
+                HorizontalDivider(color = colors.solidBorder)
+                Text(
+                    text = "Link to Teacher Profile",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.primaryAccent
+                )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    unlinkedTeachers.forEach { teacher ->
+                    GlassChip(
+                        label = "Create & Link",
+                        selected = teacherLinkMode == "AUTO_CREATE",
+                        onClick = { teacherLinkMode = "AUTO_CREATE" },
+                        modifier = Modifier.testTag("teacher_link_auto")
+                    )
+                    if (unlinkedTeachers.isNotEmpty()) {
                         GlassChip(
-                            label = teacher.name,
-                            selected = selectedTeacherId == teacher.id,
-                            onClick = { selectedTeacherId = teacher.id }
+                            label = "Link Existing",
+                            selected = teacherLinkMode == "LINK_EXISTING",
+                            onClick = { teacherLinkMode = "LINK_EXISTING" },
+                            modifier = Modifier.testTag("teacher_link_existing")
                         )
+                    }
+                    GlassChip(
+                        label = "Link Later",
+                        selected = teacherLinkMode == "NONE",
+                        onClick = { teacherLinkMode = "NONE" },
+                        modifier = Modifier.testTag("teacher_link_none")
+                    )
+                }
+                if (teacherLinkMode == "LINK_EXISTING" && unlinkedTeachers.isNotEmpty()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        unlinkedTeachers.forEach { teacher ->
+                            GlassChip(
+                                label = teacher.name,
+                                selected = selectedTeacherId == teacher.id,
+                                onClick = { selectedTeacherId = teacher.id }
+                            )
+                        }
                     }
                 }
             }
+
+            HorizontalDivider(color = colors.solidBorder)
+
+            GroupedModulePermissionsEditor(
+                permissions = permissions,
+                onPermissionsChange = { permissions = it },
+                actorIsOwner = actorIsOwner,
+                lockedAsAdmin = false
+            )
         }
-
-        HorizontalDivider(color = colors.solidBorder)
-
-        GroupedModulePermissionsEditor(
-            permissions = permissions,
-            onPermissionsChange = { permissions = it },
-            actorIsOwner = actorIsOwner,
-            lockedAsAdmin = false
-        )
     }
 
     pendingReductionConfirm?.let { (result, diff) ->

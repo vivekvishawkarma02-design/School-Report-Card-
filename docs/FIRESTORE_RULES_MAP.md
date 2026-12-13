@@ -254,11 +254,11 @@ In `firestore.rules`:
 | `C0` | `isValidFeeReceiptCreate` | `w0..w4` | `vStuG1..vStuLife` | `j0` | `canManageCurriculum` (ex-`F8`) |
 | `s0` | `canReadCurriculumAsStaff` (ex-`G3`) | `x9` | `isTeacherAssignedToCurriculum` (ex-`F9`) | `k8` | `canReadLibraryAsStaff` (ex-`G4`) |
 | `k9` | `canManageLibraryAsStaff` (ex-`G5`) | `G8..H4` | M4 Curriculum & M5 Library validators | `I0` / `I2` | M10 `isValidBusSummary` / `isValidBusRoutePlan` |
-| `I1` / `I7` | `canUpdateBusSummary` / `canRemoveUidSlot` | `I3` | `canReadBusSummaryAsDriver` (`ACTIVE` + `me() in driverUids`) | `I4` / `I5` | `canWriteBusSummary` / `canReadBusSummaryAsStaff` |
-| `I6` | `isLinkCodeRevoke` (`revoked == true && usesLeft == 0`) | `F8` / `F9` / `H9` / `G0` / `G1` | Shared Parent & Driver link-code create / redeem / self-unlink helpers | `J0..J9` | M11 local helpers inside `busViewers/{I}` (`J0..J2`) & `busLive/{I}` (`J3..J9`) |
-| `K0..K6` | M12 local helpers inside `childBusStatus/{I}` (schema, IST date, driver+childKeys, transitions, guardian missing-doc read, staff read) | `L0..L3` | M12 local helpers inside `busTrips/{I}` (schema, IST date, driver, staff read) | — | — |
+| `I1` / `I7` | `canUpdateBusSummary` / `canRemoveUidSlot` | `I3` | `canReadBusSummaryAsDriver` (M13: active `DRIVER`/`HELPER` member + `ACTIVE` + `me() in driverUids`) | `I4` / `I5` | `canWriteBusSummary` / `canReadBusSummaryAsStaff` |
+| `I6` | `isLinkCodeRevoke` (`revoked == true && usesLeft == 0`) | `F8` / `F9` / `H9` / `G0` / `G1` | Shared Parent & Driver link-code create / redeem / self-unlink helpers | `J0..J9` | M11 local helpers inside `busViewers/{I}` (`J0..J2`) & `busLive/{I}` (`J3..J9`, M13 tightened `J6`/`J7`) |
+| `K0..K6` | M12/M13 local helpers inside `childBusStatus/{I}` (schema + optional `expireAt`, IST date, active `DRIVER`/`HELPER`+`childKeys`, transitions, guardian missing-doc read, staff read) | `L0..L3` | M12/M13 local helpers inside `busTrips/{I}` (schema + optional `expireAt`, stops, active `DRIVER`/`HELPER`, staff read) | `I8` / `I9` | M13 local active `DRIVER`/`HELPER` membership gates inside `busSummaries/{I}` (`I8`) & `driverLinkCodes/{I}` (`I9`); `i7` org role allow-list includes `'DRIVER'`, `'HELPER'` |
 
-### Per-Scope Symbol Placement Map (RULES-SLIM-4 + M11 + M12 — All 332 Retained Symbols)
+### Per-Scope Symbol Placement Map (RULES-SLIM-4 + M11 + M12 + M13 — All 334 Retained Symbols)
 Exact declaration scope of every retained symbol in `firestore.rules` (all `68` eliminated 1-line micro-wrappers are detailed in `docs/RULES_FUNCTION_INVENTORY.md`):
 
 | Scope (`match` block) | Count | Declared Symbols |
@@ -271,8 +271,8 @@ Exact declaration scope of every retained symbol in `firestore.rules` (all `68` 
 | `.../{C}/{I}` (org wildcard dispatcher) | `9` | `p2, p6, t7, p9, D0, x1, x2, E8, E9` |
 | `.../busLive/{I}` | `7` | `J3, J4, J5, J6, J7, J8, J9` |
 | `.../childBusStatus/{I}` | `7` | `K0, K1, K2, K3, K4, K5, K6` |
+| `.../busSummaries/{I}` | `6` | `I4, I5, I2, I0, I8, I1` |
 | `.../cashBookEntries/{I}` | `6` | `C6, w5, w6, C7, E7, H5` |
-| `.../busSummaries/{I}` | `5` | `I4, I5, I2, I0, I1` |
 | `.../childSummaries/{I}` | `5` | `F7, x6, H6, H8, x8` |
 | `.../busTrips/{I}` | `4` | `L0, L1, L2, L3` |
 | `.../schools/{S}/marks/{I}` | `4` | `y8, z0, z1, A7` |
@@ -280,7 +280,7 @@ Exact declaration scope of every retained symbol in `firestore.rules` (all `68` 
 | `.../parentMeetings/{I}` | `3` | `E0, E1, E3` |
 | `.../studentInfo/{I}` | `3` | `k7, G2, G3` |
 | 16 collections with `2` functions each | `32` | `/appConfig/{I}` (`v6, z4`), `classDiaryEntries/{I}` (`s7, D8`), `curriculumPlans/{I}` (`x9, G8`), `feeReceipts/{I}` (`C0, C1`), `feeStructures/{I}` (`y2, B8`), `joinRequests/{I}` (`v9, F6`), `libraryLoans/{I}` (`H2, H4`), `marksheetRegisters/{I}` (`C4, C5`), `salaryMonthlyRecords/{I}` (`D3, D6`), `schoolCalendars/{I}` (`z2, B5`), `schoolCertificates/{I}` (`C2, x4`), `schools/{S}/termInfo/{I}` (`v5, B0`), `staffSalaryProfiles/{I}` (`D5, x5`), `studentAttendance/{I}` (`z3, B6`), `subscription/{I}` (`z5, z6`), `teacherScopes/{I}` (`B4, x3`) |
-| 34 collections with `1` function each | `34` | `/users/{I}` (`A1`), `/orgCodes/{I}` (`A2`), `auditLog/{I}` (`B1`), `birthdayWishes/{I}` (`D9`), `cashBookAuditLogs/{I}` (`C8`), `curriculumSettings/{S}` (`H0`), `curriculumTemplates/{I}` (`G9`), `dataRequests/{I}` (`G6`), `documentTypes/{I}` (`D2`), `examInvigilatorDuties/{I}` (`C9`), `feePolicy/{S}` (`B9`), `gatePasses/{I}` (`E5`), `incidentLog/{I}` (`G7`), `inviteCodes/{I}` (`A4`), `libraryBooks/{I}` (`H1`), `librarySettings/{S}` (`H3`), `marksheetCounters/{I}` (`C3`), `parentLinkCodes/{I}` (`x7`), `privacyProfile/{S}` (`G4`), `retentionSettings/{S}` (`G5`), `salaryRuleConfigs/{I}` (`D4`), `savedRoles/{I}` (`A3`), `schools/{S}/coScholastic/{I}` (`A9`), `schools/{S}/markEditLogs/{I}` (`A8`), `schoolSignaturePrintConfigs/{S}` (`F1`), `schoolSignatures/{I}` (`F0`), `sessionTransitions/{I}` (`D7`), `stockTransfers/{I}` (`D1`), `studentAttendanceEditLogs/{I}` (`B7`), `studentAuthorizedPickups/{I}` (`E4`), `studentRemarks/{I}` (`E2`), `teacherLeaves/{I}` (`B3`), `teachers/{I}` (`B2`), `visitorEntries/{I}` (`E6`) |
+| 35 collections with `1` function each | `35` | `/users/{I}` (`A1`), `/orgCodes/{I}` (`A2`), `auditLog/{I}` (`B1`), `birthdayWishes/{I}` (`D9`), `cashBookAuditLogs/{I}` (`C8`), `curriculumSettings/{S}` (`H0`), `curriculumTemplates/{I}` (`G9`), `dataRequests/{I}` (`G6`), `documentTypes/{I}` (`D2`), `driverLinkCodes/{I}` (`I9`), `examInvigilatorDuties/{I}` (`C9`), `feePolicy/{S}` (`B9`), `gatePasses/{I}` (`E5`), `incidentLog/{I}` (`G7`), `inviteCodes/{I}` (`A4`), `libraryBooks/{I}` (`H1`), `librarySettings/{S}` (`H3`), `marksheetCounters/{I}` (`C3`), `parentLinkCodes/{I}` (`x7`), `privacyProfile/{S}` (`G4`), `retentionSettings/{S}` (`G5`), `salaryRuleConfigs/{I}` (`D4`), `savedRoles/{I}` (`A3`), `schools/{S}/coScholastic/{I}` (`A9`), `schools/{S}/markEditLogs/{I}` (`A8`), `schoolSignaturePrintConfigs/{S}` (`F1`), `schoolSignatures/{I}` (`F0`), `sessionTransitions/{I}` (`D7`), `stockTransfers/{I}` (`D1`), `studentAttendanceEditLogs/{I}` (`B7`), `studentAuthorizedPickups/{I}` (`E4`), `studentRemarks/{I}` (`E2`), `teacherLeaves/{I}` (`B3`), `teachers/{I}` (`B2`), `visitorEntries/{I}` (`E6`) |
 
 ### Historical Pre-SLIM-3 Legend (Pass C / M4 / M5 Reference)
 | Short | Original | Short | Original | Short | Original |

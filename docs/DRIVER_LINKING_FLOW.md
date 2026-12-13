@@ -90,3 +90,21 @@ db.collectionGroup("busSummaries")
 | **M11-4** | Driver Start / Ping / End trip | Linked Driver (`me() in busSummaries.driverUids`) on `ACTIVE` bus | `create` / `update` (`J6`) | `/organisations/{orgId}/busLive/{busKey}` | Location fields valid on `RUNNING`; stripped to 10 keys on `ENDED` |
 | **M11-5** | End stuck trip (staff override) | Owner or bus-school `settings`/`transport` edit (`J9`) | `delete` + `auditLog` (`targetType = 'busLive'`) | `/organisations/{orgId}/busLive/{busKey}` | Requires explicit UI confirmation dialog |
 
+---
+
+## 5. M13 Membership-Gated Onboarding & Removal Flow
+
+Starting in **M13**, Drivers and Helpers are first-class members inside the **existing** `organisations/{orgId}/members/{uid}` collection (no separate role system):
+
+1. **Join Request or Invite Code:** Driver/Helper requests to join the school using `@orgCode` (with `requestedRole = "DRIVER"` or `"HELPER"`, or legacy `"OTHER"`), or redeems an Owner-created `DRIVER`/`HELPER` invite code.
+2. **Owner Approval (`MembersScreen`):** Owner approves the request as **Driver (`DRIVER`)** or **Helper (`HELPER`)**. Permissions are automatically locked to **all-`NONE`** (`allSchools = false`, `schools = []`), with a clear note that `DRIVER`/`HELPER` can only use the **School Transport** app.
+3. **Link Bus (`driverLinkCodes`):** Owner or `transport: edit` staff generates a single-use 7-day `driverLinkCode`. The active `DRIVER`/`HELPER` redeems the atomic 2-doc batch (`I8`/`I9` verify `members/{uid}.status == 'active' && role in ['DRIVER', 'HELPER']`).
+4. **Query Assigned Buses:**
+   - Preferred: `db.collection("organisations/$orgId/busSummaries").whereArrayContains("driverUids", uid).whereEqualTo("status", "ACTIVE")` (uses path-scoped `I8(O)`).
+   - Collection group: `db.collectionGroup("busSummaries").whereEqualTo("orgId", orgId).whereArrayContains("driverUids", uid).whereEqualTo("status", "ACTIVE")` (requires `orgId` filter so `I3(E())` can statically verify `members/{uid}`).
+5. **Removal vs Self-Unlink:**
+   - If the Owner removes a Driver/Helper (`status = "removed"` or deleted), **every** Transport read/write (`busSummaries`, `driverLinkCodes` redeem, `busLive`, `childBusStatus`, `busTrips`) is immediately **DENIED** by rules — even before removing them from `busSummaries.driverUids`.
+   - Self-unlink (`G1('driverUids')`) remains allowed so the Transport app can still clean up its stale UID slot cleanly.
+   - If a `DRIVER`/`HELPER` opens the main School Report Card app, `TransportOnlyAppGuardScreen` blocks entry before any school Firestore listeners start.
+
+

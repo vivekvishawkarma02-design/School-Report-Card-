@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_1",
+  "busKey": "bus_north_1",
+  "tripId": "TRP20261213A",
+  "driverUid": "driver_uid_01",
+  "shift": "MORNING",
+  "date": "2026-12-13",
+  "startedAtMs": 1796800000000,
+  "endedAtMs": 1796801800000,
+  "endedBy": "DRIVER",
+  "distanceKm": 12.4,
+  "pingsSent": 145,
+  "stopsReached": [
+    {
+      "order": 1,
+      "arrivedAtMs": 1796800120000,
+      "departedAtMs": 1796800180000
+    },
+    {
+      "order": 2,
+      "arrivedAtMs": 1796800600000
+    }
+  ],
+  "boardedCount": 18,
+  "droppedCount": 18,
+  "absentCount": 2,
+  "expireAtMs": 1797493000000,
+  "expireAt": "__TIMESTAMP_FROM_EXPIRE_AT_MS__",
+  "serverTime": "__SERVER_TIMESTAMP__"
+}

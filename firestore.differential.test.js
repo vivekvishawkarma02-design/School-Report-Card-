@@ -2629,6 +2629,306 @@ test("Differential matrix across all collections and roles", async () => {
     );
   }
 
+  // I. M13 DRIVER & HELPER roles, strict membership gate, self-unlink, expireAt TTL, and 44 school isolation probes
+  const UID_M13_DRV = "uid_m13_drv";
+  const UID_M13_HLP = "uid_m13_hlp";
+  const UID_M13_DRV_REM = "uid_m13_drv_rem";
+  const UID_M13_DRV_MISS = "uid_m13_drv_miss";
+  const UID_M13_OTHER = "uid_m13_other";
+  const UID_M13_DRV_UNL = "uid_m13_drv_unl";
+  const m13c = {
+    DRV: testEnv.authenticatedContext(UID_M13_DRV, { email: "m13drv@diff.test", email_verified: true }).firestore(),
+    HLP: testEnv.authenticatedContext(UID_M13_HLP, { email: "m13hlp@diff.test", email_verified: true }).firestore(),
+    REM: testEnv.authenticatedContext(UID_M13_DRV_REM, { email: "m13rem@diff.test", email_verified: true }).firestore(),
+    MISS: testEnv.authenticatedContext(UID_M13_DRV_MISS, { email: "m13miss@diff.test", email_verified: true }).firestore(),
+    OTHER: testEnv.authenticatedContext(UID_M13_OTHER, { email: "m13oth@diff.test", email_verified: true }).firestore(),
+    UNL: testEnv.authenticatedContext(UID_M13_DRV_UNL, { email: "m13unl@diff.test", email_verified: true }).firestore(),
+  };
+  const m13Now = Date.now() - 1000;
+  const m13ExpMs = m13Now + 8 * m12DayMs;
+  const m13ExpTs = Timestamp.fromMillis(m13ExpMs);
+  const m13TodayCompact = m12Compact(m12Today);
+  const m13YestCompact = m12Compact(m12Yesterday);
+
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const adb = ctx.firestore();
+    await adb.doc(`${orgP}/members/${UID_M13_DRV}`).set(memberDoc(UID_M13_DRV, "DRIVER", perms("none"), { schools: [] }));
+    await adb.doc(`${orgP}/members/${UID_M13_HLP}`).set(memberDoc(UID_M13_HLP, "HELPER", perms("none"), { schools: [] }));
+    await adb.doc(`${orgP}/members/${UID_M13_DRV_REM}`).set(memberDoc(UID_M13_DRV_REM, "DRIVER", perms("none"), { schools: [], status: "removed" }));
+    await adb.doc(`${orgP}/members/${UID_M13_OTHER}`).set(memberDoc(UID_M13_OTHER, "OTHER", perms("none"), { schools: [SCHOOL_1] }));
+    await adb.doc(`${orgP}/members/${UID_M13_DRV_UNL}`).set(memberDoc(UID_M13_DRV_UNL, "DRIVER", perms("none"), { schools: [] }));
+    // No member doc for UID_M13_DRV_MISS
+
+    await adb.doc(`${orgP}/busSummaries/bus_m13_ok`).set(makeBusMaxCaps("bus_m13_ok", {
+      driverUids: [UID_M13_DRV, UID_M13_HLP], childKeys: ["ch_active", "stu_2"], childKeysTruncated: false,
+    }));
+    await adb.doc(`${orgP}/busSummaries/bus_m13_inact`).set(makeBusMaxCaps("bus_m13_inact", {
+      driverUids: [UID_M13_DRV], status: "INACTIVE", childKeys: ["ch_active"], childKeysTruncated: false,
+    }));
+    await adb.doc(`${orgP}/busSummaries/bus_m13_gate`).set(makeBusMaxCaps("bus_m13_gate", {
+      driverUids: [UID_M13_DRV_REM, UID_M13_DRV_MISS], childKeys: ["ch_active", "stu_2"], childKeysTruncated: false,
+    }));
+    await adb.doc(`${orgP}/busSummaries/bus_m13_other`).set(makeBusMaxCaps("bus_m13_other", {
+      driverUids: [UID_M13_OTHER], childKeys: ["ch_active", "stu_2"], childKeysTruncated: false,
+    }));
+    await adb.doc(`${orgP}/busSummaries/bus_m13_empty`).set(makeBusMaxCaps("bus_m13_empty", {
+      driverUids: [], childKeys: ["ch_active"], childKeysTruncated: false,
+    }));
+    await adb.doc(`${orgP}/driverLinkCodes/M13CODE1`).set({
+      code: "M13CODE1", orgId: ORG_ID, schoolId: SCHOOL_1, busKey: "bus_m13_empty",
+      expiresAtMs: Date.now() + 86400000, usesLeft: 1, maxUses: 1, revoked: false, createdBy: UID_OWNER, createdAtMs: m13Now,
+    });
+    await adb.doc(`${orgP}/busLive/bus_m13_inact`).set({
+      schemaVersion: 1, orgId: ORG_ID, busKey: "bus_m13_inact", driverUid: UID_M13_DRV,
+      tripId: "TRPM13INACT1", shift: "MORNING", status: "RUNNING",
+      lat: 28.6279, lng: 77.3649, accuracyM: 10, startedAtMs: m13Now - 2000, updatedAtMs: m13Now, serverTime: ts,
+    });
+    await adb.doc(`${orgP}/busLive/bus_m13_gate`).set({
+      schemaVersion: 1, orgId: ORG_ID, busKey: "bus_m13_gate", driverUid: UID_M13_DRV_REM,
+      tripId: "TRPM13GATE01", shift: "MORNING", status: "RUNNING",
+      lat: 28.6279, lng: 77.3649, accuracyM: 10, startedAtMs: m13Now - 2000, updatedAtMs: m13Now, serverTime: ts,
+    });
+    await adb.doc(`${orgP}/childBusStatus/stu_2_${m13TodayCompact}`).set(
+      makeM12Boarding("stu_2", "bus_m13_gate", UID_M13_DRV_REM, { serverTime: ts })
+    );
+    await adb.doc(`${orgP}/busTrips/bus_m13_gate_TRPM13GATE01`).set(
+      makeM12Trip("bus_m13_gate", "TRPM13GATE01", UID_M13_DRV_REM, { serverTime: ts })
+    );
+  });
+
+  // I.1 Role allow-list (10 probes)
+  const UID_M13_JOINER = "uid_m13_joiner";
+  const m13JoinerDb = testEnv.authenticatedContext(UID_M13_JOINER, { email: "m13join@diff.test", email_verified: true }).firestore();
+  await probe("ext.m13.roles.member_driver.OWNER", () => c.OWNER.doc(`${orgP}/members/m13_new_drv`).set(memberDoc("m13_new_drv", "DRIVER", perms("none"), { schools: [] })));
+  await probe("ext.m13.roles.member_helper.OWNER", () => c.OWNER.doc(`${orgP}/members/m13_new_hlp`).set(memberDoc("m13_new_hlp", "HELPER", perms("none"), { schools: [] })));
+  await probe("ext.m13.roles.member_bad.OWNER", () => c.OWNER.doc(`${orgP}/members/m13_new_bad`).set(memberDoc("m13_new_bad", "SUPER_DRIVER", perms("none"), { schools: [] })));
+  await probe("ext.m13.roles.self_promote.M13_DRV", () => m13c.DRV.doc(`${orgP}/members/${UID_M13_DRV}`).update({ role: "OWNER" }));
+  await probe("ext.m13.roles.joinReq_driver.M13_JOINER", () => m13JoinerDb.doc(`${orgP}/joinRequests/${UID_M13_JOINER}`).set({
+    uid: UID_M13_JOINER, name: "Driver", email: "m13join@diff.test", phone: "9000000001",
+    requestedRole: "DRIVER", message: "Route 1", status: "pending", createdAt: ts, updatedAt: ts,
+  }));
+  await probe("ext.m13.roles.joinReq_helper.M13_JOINER", () => m13JoinerDb.doc(`${orgP}/joinRequests/${UID_M13_JOINER}`).set({
+    uid: UID_M13_JOINER, name: "Helper", email: "m13join@diff.test", phone: "9000000002",
+    requestedRole: "HELPER", message: "Route 1", status: "pending", createdAt: ts, updatedAt: ts,
+  }));
+  await probe("ext.m13.roles.joinReq_owner_forbid.M13_JOINER", () => m13JoinerDb.doc(`${orgP}/joinRequests/${UID_M13_JOINER}`).set({
+    uid: UID_M13_JOINER, name: "Bad", email: "m13join@diff.test", phone: "9000000003",
+    requestedRole: "OWNER", message: "No", status: "pending", createdAt: ts, updatedAt: ts,
+  }));
+  await probe("ext.m13.roles.invite_driver.OWNER", () => c.OWNER.doc(`${orgP}/inviteCodes/M13DRVIN`).set({
+    code: "M13DRVIN", orgId: ORG_ID, orgName: "Diff Org", presetRole: "DRIVER", allSchools: false, schools: [],
+    permissions: perms("none"), expiresAt: futureTs(), usedByUid: "", createdByUid: UID_OWNER, createdAt: ts,
+  }));
+  await probe("ext.m13.roles.invite_helper.OWNER", () => c.OWNER.doc(`${orgP}/inviteCodes/M13HLPIN`).set({
+    code: "M13HLPIN", orgId: ORG_ID, orgName: "Diff Org", presetRole: "HELPER", allSchools: false, schools: [],
+    permissions: perms("none"), expiresAt: futureTs(), usedByUid: "", createdByUid: UID_OWNER, createdAt: ts,
+  }));
+  await probe("ext.m13.roles.invite_bad.OWNER", () => c.OWNER.doc(`${orgP}/inviteCodes/M13BADIN`).set({
+    code: "M13BADIN", orgId: ORG_ID, orgName: "Diff Org", presetRole: "CONDUCTOR", allSchools: false, schools: [],
+    permissions: perms("none"), expiresAt: futureTs(), usedByUid: "", createdByUid: UID_OWNER, createdAt: ts,
+  }));
+
+  // I.2 Strict gate on busSummaries + collectionGroup + redeem batch (22 probes)
+  for (const [tag, db, uid, busId] of [
+    ["DRV", m13c.DRV, UID_M13_DRV, "bus_m13_ok"],
+    ["HLP", m13c.HLP, UID_M13_HLP, "bus_m13_ok"],
+    ["UNL", m13c.UNL, UID_M13_DRV_UNL, "bus_m13_ok"],
+    ["REM", m13c.REM, UID_M13_DRV_REM, "bus_m13_gate"],
+    ["MISS", m13c.MISS, UID_M13_DRV_MISS, "bus_m13_gate"],
+    ["OTHER", m13c.OTHER, UID_M13_OTHER, "bus_m13_other"],
+  ]) {
+    await probe(`ext.m13.busSummaries.get.${tag}`, () => db.doc(`${orgP}/busSummaries/${busId}`).get());
+    await probe(`ext.m13.busSummaries.orgList.${tag}`, () => db.collection(`${orgP}/busSummaries`).where("driverUids", "array-contains", uid).where("status", "==", "ACTIVE").get());
+    await probe(`ext.m13.busSummaries.cgScoped.${tag}`, () => db.collectionGroup("busSummaries").where("orgId", "==", ORG_ID).where("driverUids", "array-contains", uid).where("status", "==", "ACTIVE").get());
+  }
+  await probe("ext.m13.busSummaries.cgUnscoped.DRV", () => m13c.DRV.collectionGroup("busSummaries").where("driverUids", "array-contains", UID_M13_DRV).where("status", "==", "ACTIVE").get());
+  for (const [tag, db, uid] of [
+    ["REM", m13c.REM, UID_M13_DRV_REM],
+    ["MISS", m13c.MISS, UID_M13_DRV_MISS],
+    ["OTHER", m13c.OTHER, UID_M13_OTHER],
+    ["UNL", m13c.UNL, UID_M13_DRV_UNL],
+  ]) {
+    const rb = db.batch();
+    rb.update(db.doc(`${orgP}/driverLinkCodes/M13CODE1`), { usesLeft: 0 });
+    rb.update(db.doc(`${orgP}/busSummaries/bus_m13_empty`), { driverUids: [uid], lastLinkCode: "M13CODE1", updatedAtMs: m13Now });
+    await probe(`ext.m13.driverLinkCodes.redeem.${tag}`, () => rb.commit());
+  }
+
+  // I.3 Strict gate on busLive (17 probes)
+  await probe("ext.m13.busLive.start.DRV", () => m13c.DRV.doc(`${orgP}/busLive/bus_m13_ok`).set({
+    schemaVersion: 1, orgId: ORG_ID, busKey: "bus_m13_ok", driverUid: UID_M13_DRV, tripId: "TRPM13LIVE01", shift: "MORNING",
+    status: "RUNNING", lat: 28.6279, lng: 77.3649, accuracyM: 10, startedAtMs: m13Now - 2000, updatedAtMs: m13Now, serverTime: svTs,
+  }));
+  await probe("ext.m13.busLive.ping.DRV", () => m13c.DRV.doc(`${orgP}/busLive/bus_m13_ok`).update({
+    lat: 28.63, lng: 77.37, updatedAtMs: m13Now + 100, serverTime: svTs,
+  }));
+  await probe("ext.m13.busLive.get.DRV", () => m13c.DRV.doc(`${orgP}/busLive/bus_m13_ok`).get());
+  await probe("ext.m13.busLive.get.HLP", () => m13c.HLP.doc(`${orgP}/busLive/bus_m13_ok`).get());
+  await probe("ext.m13.busLive.get.UNL", () => m13c.UNL.doc(`${orgP}/busLive/bus_m13_ok`).get());
+  await probe("ext.m13.busLive.get.REM", () => m13c.REM.doc(`${orgP}/busLive/bus_m13_gate`).get());
+  await probe("ext.m13.busLive.get.MISS", () => m13c.MISS.doc(`${orgP}/busLive/bus_m13_gate`).get());
+  await probe("ext.m13.busLive.get.OTHER", () => m13c.OTHER.doc(`${orgP}/busLive/bus_m13_other`).get());
+  await probe("ext.m13.busLive.ping_gate.REM", () => m13c.REM.doc(`${orgP}/busLive/bus_m13_gate`).update({
+    lat: 28.64, lng: 77.38, updatedAtMs: m13Now + 200, serverTime: svTs,
+  }));
+  await probe("ext.m13.busLive.end_gate.REM", () => m13c.REM.doc(`${orgP}/busLive/bus_m13_gate`).update({
+    status: "ENDED", updatedAtMs: m13Now + 300, serverTime: svTs,
+    lat: delF, lng: delF, accuracyM: delF, speedKmh: delF, headingDeg: delF, nextStopOrder: delF, atStop: delF,
+  }));
+  await probe("ext.m13.busLive.start_other.OTHER", () => m13c.OTHER.doc(`${orgP}/busLive/bus_m13_other`).set({
+    schemaVersion: 1, orgId: ORG_ID, busKey: "bus_m13_other", driverUid: UID_M13_OTHER, tripId: "TRPM13OTHR01", shift: "MORNING",
+    status: "RUNNING", lat: 28.6279, lng: 77.3649, accuracyM: 10, startedAtMs: m13Now - 2000, updatedAtMs: m13Now, serverTime: svTs,
+  }));
+  await probe("ext.m13.busLive.ping_inactive.DRV", () => m13c.DRV.doc(`${orgP}/busLive/bus_m13_inact`).update({
+    lat: 28.64, lng: 77.38, updatedAtMs: m13Now + 200, serverTime: svTs,
+  }));
+  await probe("ext.m13.busLive.end_inactive.DRV", () => m13c.DRV.doc(`${orgP}/busLive/bus_m13_inact`).update({
+    status: "ENDED", updatedAtMs: m13Now + 300, serverTime: svTs,
+    lat: delF, lng: delF, accuracyM: delF, speedKmh: delF, headingDeg: delF, nextStopOrder: delF, atStop: delF,
+  }));
+  await probe("ext.m13.busLive.end_ok.DRV", () => m13c.DRV.doc(`${orgP}/busLive/bus_m13_ok`).update({
+    status: "ENDED", updatedAtMs: m13Now + 400, serverTime: svTs,
+    lat: delF, lng: delF, accuracyM: delF, speedKmh: delF, headingDeg: delF, nextStopOrder: delF, atStop: delF,
+  }));
+  await probe("ext.m13.busLive.start_helper.HLP", () => m13c.HLP.doc(`${orgP}/busLive/bus_m13_ok`).set({
+    schemaVersion: 1, orgId: ORG_ID, busKey: "bus_m13_ok", driverUid: UID_M13_HLP, tripId: "TRPM13HLPL01", shift: "EVENING",
+    status: "RUNNING", lat: 28.6279, lng: 77.3649, accuracyM: 10, startedAtMs: m13Now - 1000, updatedAtMs: m13Now + 500, serverTime: svTs,
+  }));
+
+  // I.4 Strict gate + expireAt TTL on childBusStatus (24 probes)
+  const m13CbsOk = `ch_active_${m13TodayCompact}`;
+  const m13CbsYest = `ch_active_${m13YestCompact}`;
+  await probe("ext.m13.childBusStatus.create_with_expireAt.DRV", () => m13c.DRV.doc(`${orgP}/childBusStatus/${m13CbsOk}`).set(
+    makeM12Boarding("ch_active", "bus_m13_ok", UID_M13_DRV, { expireAtMs: m13ExpMs, expireAt: m13ExpTs })
+  ));
+  await probe("ext.m13.childBusStatus.create_without_expireAt.HLP", () => m13c.HLP.doc(`${orgP}/childBusStatus/${m13CbsYest}`).set(
+    makeM12Boarding("ch_active", "bus_m13_ok", UID_M13_HLP, { date: m12Yesterday, expireAtMs: m13ExpMs })
+  ));
+  await probe("ext.m13.childBusStatus.create_expireAt_mismatch.DRV", () => m13c.DRV.doc(`${orgP}/childBusStatus/stu_2_${m13YestCompact}`).set(
+    makeM12Boarding("stu_2", "bus_m13_ok", UID_M13_DRV, { date: m12Yesterday, expireAtMs: m13ExpMs, expireAt: Timestamp.fromMillis(m13ExpMs + 60000) })
+  ));
+  await probe("ext.m13.childBusStatus.create_expireAt_int.DRV", () => m13c.DRV.doc(`${orgP}/childBusStatus/stu_2_${m13YestCompact}`).set(
+    makeM12Boarding("stu_2", "bus_m13_ok", UID_M13_DRV, { date: m12Yesterday, expireAtMs: m13ExpMs, expireAt: m13ExpMs })
+  ));
+  await probe("ext.m13.childBusStatus.create_expireAt_str.DRV", () => m13c.DRV.doc(`${orgP}/childBusStatus/stu_2_${m13YestCompact}`).set(
+    makeM12Boarding("stu_2", "bus_m13_ok", UID_M13_DRV, { date: m12Yesterday, expireAtMs: m13ExpMs, expireAt: "2026-12-21T00:00:00Z" })
+  ));
+  await probe("ext.m13.childBusStatus.update_keep_expireAt.DRV", () => m13c.DRV.doc(`${orgP}/childBusStatus/${m13CbsOk}`).update({
+    status: "DROPPED", droppedAtMs: m13Now + 500, droppedStopOrder: 2, updatedAtMs: m13Now + 500, serverTime: svTs,
+  }));
+  await probe("ext.m13.childBusStatus.update_mutate_expireAt.DRV", () => m13c.DRV.doc(`${orgP}/childBusStatus/${m13CbsOk}`).update({
+    expireAt: Timestamp.fromMillis(m13ExpMs + 1000), updatedAtMs: m13Now + 600, serverTime: svTs,
+  }));
+  await probe("ext.m13.childBusStatus.update_delete_expireAt.DRV", () => m13c.DRV.doc(`${orgP}/childBusStatus/${m13CbsOk}`).update({
+    expireAt: delF, updatedAtMs: m13Now + 700, serverTime: svTs,
+  }));
+  await probe("ext.m13.childBusStatus.update_add_expireAt.HLP", () => m13c.HLP.doc(`${orgP}/childBusStatus/${m13CbsYest}`).update({
+    expireAt: m13ExpTs, updatedAtMs: m13Now + 800, serverTime: svTs,
+  }));
+  for (const [tag, db, docId, busId] of [
+    ["DRV", m13c.DRV, m13CbsOk, "bus_m13_ok"],
+    ["HLP", m13c.HLP, m13CbsOk, "bus_m13_ok"],
+    ["UNL", m13c.UNL, m13CbsOk, "bus_m13_ok"],
+    ["REM", m13c.REM, `stu_2_${m13TodayCompact}`, "bus_m13_gate"],
+    ["MISS", m13c.MISS, `stu_2_${m13TodayCompact}`, "bus_m13_gate"],
+    ["OTHER", m13c.OTHER, `stu_2_${m13TodayCompact}`, "bus_m13_other"],
+  ]) {
+    await probe(`ext.m13.childBusStatus.get.${tag}`, () => db.doc(`${orgP}/childBusStatus/${docId}`).get());
+    await probe(`ext.m13.childBusStatus.list.${tag}`, () => db.collection(`${orgP}/childBusStatus`).where("busKey", "==", busId).get());
+  }
+  await probe("ext.m13.childBusStatus.create_gate.REM", () => m13c.REM.doc(`${orgP}/childBusStatus/stu_2_${m13YestCompact}`).set(
+    makeM12Boarding("stu_2", "bus_m13_gate", UID_M13_DRV_REM, { date: m12Yesterday })
+  ));
+  await probe("ext.m13.childBusStatus.create_gate.OTHER", () => m13c.OTHER.doc(`${orgP}/childBusStatus/stu_2_${m13YestCompact}`).set(
+    makeM12Boarding("stu_2", "bus_m13_other", UID_M13_OTHER, { date: m12Yesterday })
+  ));
+  await probe("ext.m13.childBusStatus.update_gate.REM", () => m13c.REM.doc(`${orgP}/childBusStatus/stu_2_${m13TodayCompact}`).update({
+    status: "DROPPED", droppedAtMs: m13Now + 900, updatedAtMs: m13Now + 900, serverTime: svTs,
+  }));
+
+  // I.5 Strict gate + expireAt TTL on busTrips (21 probes)
+  const m13TripWithExp = makeM12Trip("bus_m13_ok", "TRPM13EXP001", UID_M13_DRV, { expireAtMs: m13ExpMs, expireAt: m13ExpTs });
+  const m13TripNoExp = makeM12Trip("bus_m13_ok", "TRPM13EXP002", UID_M13_HLP, { expireAtMs: m13ExpMs });
+  await probe("ext.m13.busTrips.create_with_expireAt.DRV", () => m13c.DRV.doc(`${orgP}/busTrips/bus_m13_ok_TRPM13EXP001`).set(m13TripWithExp));
+  await probe("ext.m13.busTrips.create_without_expireAt.HLP", () => m13c.HLP.doc(`${orgP}/busTrips/bus_m13_ok_TRPM13EXP002`).set(m13TripNoExp));
+  await probe("ext.m13.busTrips.update_idempotent_expireAt.DRV", () => m13c.DRV.doc(`${orgP}/busTrips/bus_m13_ok_TRPM13EXP001`).set({ ...m13TripWithExp, serverTime: svTs }));
+  await probe("ext.m13.busTrips.create_expireAt_mismatch.DRV", () => m13c.DRV.doc(`${orgP}/busTrips/bus_m13_ok_TRPM13EXP003`).set(
+    makeM12Trip("bus_m13_ok", "TRPM13EXP003", UID_M13_DRV, { expireAtMs: m13ExpMs, expireAt: Timestamp.fromMillis(m13ExpMs + 60000) })
+  ));
+  await probe("ext.m13.busTrips.create_expireAt_int.DRV", () => m13c.DRV.doc(`${orgP}/busTrips/bus_m13_ok_TRPM13EXP004`).set(
+    makeM12Trip("bus_m13_ok", "TRPM13EXP004", UID_M13_DRV, { expireAtMs: m13ExpMs, expireAt: m13ExpMs })
+  ));
+  await probe("ext.m13.busTrips.update_mutate_expireAt.DRV", () => m13c.DRV.doc(`${orgP}/busTrips/bus_m13_ok_TRPM13EXP001`).update({
+    expireAt: Timestamp.fromMillis(m13ExpMs + 1000), serverTime: svTs,
+  }));
+  await probe("ext.m13.busTrips.update_add_expireAt.HLP", () => m13c.HLP.doc(`${orgP}/busTrips/bus_m13_ok_TRPM13EXP002`).update({
+    expireAt: m13ExpTs, serverTime: svTs,
+  }));
+  for (const [tag, db, docId, busId] of [
+    ["DRV", m13c.DRV, "bus_m13_ok_TRPM13EXP001", "bus_m13_ok"],
+    ["HLP", m13c.HLP, "bus_m13_ok_TRPM13EXP001", "bus_m13_ok"],
+    ["UNL", m13c.UNL, "bus_m13_ok_TRPM13EXP001", "bus_m13_ok"],
+    ["REM", m13c.REM, "bus_m13_gate_TRPM13GATE01", "bus_m13_gate"],
+    ["MISS", m13c.MISS, "bus_m13_gate_TRPM13GATE01", "bus_m13_gate"],
+    ["OTHER", m13c.OTHER, "bus_m13_gate_TRPM13GATE01", "bus_m13_other"],
+  ]) {
+    await probe(`ext.m13.busTrips.get.${tag}`, () => db.doc(`${orgP}/busTrips/${docId}`).get());
+    await probe(`ext.m13.busTrips.list.${tag}`, () => db.collection(`${orgP}/busTrips`).where("busKey", "==", busId).get());
+  }
+  await probe("ext.m13.busTrips.create_gate.REM", () => m13c.REM.doc(`${orgP}/busTrips/bus_m13_gate_TRPM13REM001`).set(
+    makeM12Trip("bus_m13_gate", "TRPM13REM001", UID_M13_DRV_REM)
+  ));
+  await probe("ext.m13.busTrips.create_gate.OTHER", () => m13c.OTHER.doc(`${orgP}/busTrips/bus_m13_other_TRPM13OTH001`).set(
+    makeM12Trip("bus_m13_other", "TRPM13OTH001", UID_M13_OTHER)
+  ));
+
+  // I.6 Self-unlink MUST remain allowed even when removed / missing member / OTHER role (3 probes)
+  await probe("ext.m13.busSummaries.self_unlink.REM", () => m13c.REM.doc(`${orgP}/busSummaries/bus_m13_gate`).update({
+    driverUids: [UID_M13_DRV_MISS], updatedAtMs: m13Now + 2000,
+  }));
+  await probe("ext.m13.busSummaries.self_unlink.MISS", () => m13c.MISS.doc(`${orgP}/busSummaries/bus_m13_gate`).update({
+    driverUids: [], updatedAtMs: m13Now + 3000,
+  }));
+  await probe("ext.m13.busSummaries.self_unlink.OTHER", () => m13c.OTHER.doc(`${orgP}/busSummaries/bus_m13_other`).update({
+    driverUids: [], updatedAtMs: m13Now + 4000,
+  }));
+
+  // I.7 44 school-data isolation probes for active DRIVER and active HELPER
+  for (const [tag, db] of [["DRV", m13c.DRV], ["HLP", m13c.HLP]]) {
+    const readPaths = [
+      ["students", `${s1P}/students/stu_1`],
+      ["marks", `${s1P}/marks/m_1`],
+      ["attendance", `${s1P}/attendance/att_1`],
+      ["classDiary", `${s1P}/classDiary/cd_1`],
+      ["teachers", `${orgP}/teachers/tchr_1`],
+      ["feeStructures", `${orgP}/feeStructures/fs_1`],
+      ["feeReceipts", `${orgP}/feeReceipts/rcpt_1`],
+      ["studentDocuments", `${orgP}/studentDocuments/stu_1`],
+      ["stockCategories", `${orgP}/stockCategories/scat_1`],
+      ["childSummaries", `${orgP}/childSummaries/ch_active`],
+      ["busViewers", `${orgP}/busViewers/bus_ext`],
+      ["members_owner", `${orgP}/members/${UID_OWNER}`],
+      ["auditLog", `${orgP}/auditLog/aud_m11_1`],
+    ];
+    for (const [name, p] of readPaths) {
+      await probe(`ext.m13.isolation.read_${name}.${tag}`, () => db.doc(p).get());
+    }
+    const writePaths = [
+      ["students", `${s1P}/students/stu_m13_x`],
+      ["marks", `${s1P}/marks/m_m13_x`],
+      ["attendance", `${s1P}/attendance/att_m13_x`],
+      ["classDiary", `${s1P}/classDiary/cd_m13_x`],
+      ["teachers", `${orgP}/teachers/tchr_m13_x`],
+      ["feeReceipts", `${orgP}/feeReceipts/rcpt_m13_x`],
+      ["studentDocuments", `${orgP}/studentDocuments/stu_m13_x`],
+      ["childSummaries", `${orgP}/childSummaries/ch_m13_x`],
+      ["busViewers", `${orgP}/busViewers/bus_m13_ok`],
+    ];
+    for (const [name, p] of writePaths) {
+      await probe(`ext.m13.isolation.write_${name}.${tag}`, () => db.doc(p).set({ blocked: true, updatedAt: ts }));
+    }
+  }
+
   if (WRITE_SNAPSHOT) {
     fs.mkdirSync(path.dirname(SNAPSHOT_PATH), { recursive: true });
     fs.writeFileSync(SNAPSHOT_PATH, JSON.stringify(recorded, null, 2) + "\n", "utf8");

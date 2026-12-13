@@ -396,6 +396,21 @@ internal fun OrganisationWorkspace(
         return
     }
 
+    // M13: Live safety guard for DRIVER / HELPER members opening the main school app
+    val liveMember = uiState.currentMember
+    if (liveMember != null && liveMember.isTransportOnly) {
+        TransportOnlyAppGuardScreen(
+            role = liveMember.orgRole,
+            schoolName = uiState.activeOrg?.name.orEmpty(),
+            isHindi = uiState.phase10HindiLabels,
+            canSwitchOrganisation = true,
+            onSwitchOrganisation = { onSwitchOrganisation(null) },
+            onSignOut = onSignOut,
+            modifier = Modifier.fillMaxSize()
+        )
+        return
+    }
+
     // Teacher first-login profile onboarding gate
     if (uiState.needsTeacherProfile && uiState.currentMember != null) {
         AppFeedbackHost(

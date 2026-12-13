@@ -19,28 +19,38 @@ Complete access-control reference for all six Transport / Driver / Parent-Live F
 
 ---
 
-## 2. Key Security Invariants
+## 2. Key Security Invariants (Updated for M13)
 
-1. **Driver Eligibility (`K2` / `L2` / `J7`):**
-   - `exists(busSummaries/{busKey}) && me() in bs.driverUids && bs.status == 'ACTIVE' && (!mEx(orgId) || mDa(orgId).status == 'active')`.
-   - Drivers linked via `driverLinkCodes` do not require an org `members/{uid}` document yet (M13 will add the `DRIVER` role / membership gate). However, if a driver UID does have an org `members/{uid}` doc whose status is not `'active'`, writes are immediately blocked.
+1. **Strict Driver/Helper Membership Gate (M13 — `I3` / `I8` / `I9` / `J6` / `J7` / `K2` / `L2`):**
+   - Every Transport driver path requires **all** of:
+     1. Authenticated user (`request.auth != null`),
+     2. `organisations/{orgId}/members/{uid}` **exists**,
+     3. `member.status == 'active'`,
+     4. `member.role in ['DRIVER', 'HELPER']`,
+     5. `uid in busSummaries/{busKey}.driverUids` (for bus-scoped reads/writes), and
+     6. `busSummaries/{busKey}.status == 'ACTIVE'` *(exception: idempotent `busLive` `ENDED` update stays allowed when a bus turns `INACTIVE` mid-trip while the caller is still an active `DRIVER`/`HELPER` linked to that bus)*.
+   - **Self-unlink preserved:** `G1('driverUids')` on `busSummaries/{busKey}` intentionally stays unguarded by `I8` so a removed/unlinked driver can still remove only their own UID cleanly.
+   - **Read budget:** `<= 2` document reads per rules check (`members/{uid}` + `busSummaries/{busKey}`).
+   - **Scope counts:** `I8` lives inside `busSummaries/{I}` (`6` functions) and `I9` lives inside `driverLinkCodes/{I}` (`1` function), keeping `/databases/{database}/documents` at **`88`** (`<= 100`) and `/organisations/{O}` at **`88`** (`<= 100`).
 2. **Child Allow-List Enforcement (`childBusStatus`):**
-   - Drivers can ONLY create `childBusStatus/{childKey}_{yyyyMMdd}` when `childKey` is present in `busSummaries/{busKey}.childKeys` (`<= 60` `ACTIVE` assigned students).
+   - Drivers/Helpers can ONLY create `childBusStatus/{childKey}_{yyyyMMdd}` when `childKey` is present in `busSummaries/{busKey}.childKeys` (`<= 60` `ACTIVE` assigned students).
    - Main App republishes `busSummaries/{busKey}` **immediately** (non-debounced) whenever a student leaves (TC/drop), is archived, or is erased, revoking `childKeys` alongside `busViewers`.
-3. **Zero Coordinate History & TTL Bounds:**
+3. **Zero Coordinate History & TTL-Ready `expireAt` Timestamp (M13):**
    - `busLive/{busKey}` overwrites one doc per bus in place and strips `lat`/`lng`/`accuracyM` on `ENDED`.
-   - `busTrips/{busKey}_{tripId}` enforces an exact 18-key schema (`L0`) where `stopsReached` is a list (`<= 40`) of `{ order, arrivedAtMs, departedAtMs? }` maps (`L1`); any `lat`/`lng`/coordinate key is rejected.
-   - Both `childBusStatus` and `busTrips` bound `expireAtMs` to `<= +10 days` (`864,000,000 ms`, driver sets `+8 days`).
+   - `busTrips/{busKey}_{tripId}` enforces an exact 18-key base schema (`L0`) plus optional write-once `expireAt` (`Timestamp`), where `stopsReached` is a list (`<= 40`) of `{ order, arrivedAtMs, departedAtMs? }` maps (`L1`); any `lat`/`lng`/coordinate key is rejected.
+   - Both `childBusStatus` (`K0`) and `busTrips` (`L0`) bound `expireAtMs` to `<= +10 days` (`864,000,000 ms`, driver sets `+8 days`) and accept an optional write-once Firestore `Timestamp` `expireAt` where `expireAt is timestamp && expireAt.toMillis() == expireAtMs`.
 4. **Cross-Org Isolation & Tamper Resistance:**
    - Every doc enforces `orgId == {orgId}` and path-bound doc IDs (`{childKey}_{yyyyMMdd}` / `{busKey}_{tripId}`).
+   - `DRIVER` and `HELPER` members have zero read/write access to all school collections (`students`, `marks`, `attendance`, `fees`, `teachers`, `childSummaries`, `busViewers`, `members/{other}`, `auditLog`, etc.) — verified by 44 isolation probes.
    - `childBusStatus` enforces `K4` (`DROPPED -> ABSENT`, `DROPPED -> NOT_BOARDED`, and `NOT_BOARDED/ABSENT -> DROPPED` are **DENIED**; `DROPPED -> BOARDED` undo is allowed) and prevents a second driver from overwriting another driver's record (`driverUid` immutable == `me()`).
-   - `busTrips` prevents editing any count, timestamp, distance, or stop after creation; only an idempotent `serverTime`-only retry by the original driver succeeds.
+   - `busTrips` prevents editing any count, timestamp, distance, `expireAt`, or stop after creation; only an idempotent `serverTime`-only retry by the original driver succeeds.
 
 ---
 
 ## 3. Out-of-Scope / Future Work
 
-- **M13 (`DRIVER` role / membership gate):** Not included in M12; drivers continue authenticating with Firebase Auth + `busSummaries.driverUids`.
-- **Plan / Ads / Subscription gating for Transport App:** Not touched in M12.
+- **M14 (Transport Plan / Bundle / Ads / GPS Gating):** Not included in M13.
 - **Parent App UI (live map & boarding badge):** Separate later task in the Parent repo.
-- **Firestore TTL Policy Activation:** Owner must enable TTL on `expireAtMs` for collection groups `childBusStatus` and `busTrips` in Firebase Console or via `gcloud` (see `docs/DRIVER_DATA_CONTRACT_V1.md` Section 8).
+- **Transport App Repo Changes:** Separate repository; M13 keeps `expireAt` optional for full backward compatibility with T3 builds.
+- **Manual Firebase Console TTL Policy Activation (Owner):** Owner must enable Firestore TTL on field **`expireAt`** for collection groups `childBusStatus` and `busTrips` in Firebase Console or via `gcloud` (see `docs/DRIVER_DATA_CONTRACT_V1.md` Section 8; deletion has up to ~24h lag).
+

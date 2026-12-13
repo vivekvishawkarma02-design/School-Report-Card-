@@ -322,6 +322,8 @@ object ParentLinkErrorMapper {
             OrgRole.OWNER -> "Owner"
             OrgRole.OFFICE_OPERATOR -> if (isOwnerOrAdmin) "Admin" else "Office Staff"
             OrgRole.TEACHER -> "Teacher"
+            OrgRole.DRIVER -> "Driver"
+            OrgRole.HELPER -> "Helper"
             OrgRole.OTHER -> "Staff"
             null -> "Staff"
         }
@@ -329,6 +331,8 @@ object ParentLinkErrorMapper {
             OrgRole.OWNER -> "स्वामी (Owner)"
             OrgRole.OFFICE_OPERATOR -> if (isOwnerOrAdmin) "एडमिन (Admin)" else "कार्यालय स्टाफ़"
             OrgRole.TEACHER -> "शिक्षक (Teacher)"
+            OrgRole.DRIVER -> "ड्राइवर (Driver)"
+            OrgRole.HELPER -> "हेल्पर (Helper)"
             OrgRole.OTHER, null -> "स्टाफ़ (Staff)"
         }
 

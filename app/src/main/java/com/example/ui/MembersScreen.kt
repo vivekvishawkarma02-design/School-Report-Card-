@@ -106,6 +106,15 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
+internal enum class MembersDirectoryFilter {
+    ALL,
+    STAFF,
+    TRANSPORT
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MembersScreen(
     uiState: SchoolUiState,
@@ -117,9 +126,33 @@ fun MembersScreen(
         BackHandler(onBack = onBack)
     }
     val context = LocalContext.current
+    val isHindi = uiState.phase10HindiLabels
     val canEditMembers = uiState.canManageMembers()
     val isAdmin = uiState.isAdmin
     val isOwner = uiState.isOwner
+    val busLinkStates by viewModel.busLinkStates.collectAsStateWithLifecycle()
+
+    val linkedBusCountByUid = remember(busLinkStates) {
+        val counts = HashMap<String, Int>()
+        busLinkStates.values.forEach { state ->
+            state.driverUids.forEach { uid ->
+                if (uid.isNotBlank()) counts[uid] = (counts[uid] ?: 0) + 1
+            }
+        }
+        counts
+    }
+    val transportMemberCount = remember(uiState.orgMembers) {
+        uiState.orgMembers.count { it.isTransportOnly }
+    }
+    val staffMemberCount = uiState.orgMembers.size - transportMemberCount
+    var directoryFilter by remember { mutableStateOf(MembersDirectoryFilter.ALL) }
+    val filteredMembers = remember(uiState.orgMembers, directoryFilter) {
+        when (directoryFilter) {
+            MembersDirectoryFilter.ALL -> uiState.orgMembers
+            MembersDirectoryFilter.STAFF -> uiState.orgMembers.filterNot { it.isTransportOnly }
+            MembersDirectoryFilter.TRANSPORT -> uiState.orgMembers.filter { it.isTransportOnly }
+        }
+    }
 
     val tabs = remember(isAdmin, uiState.orgMembers.size, uiState.pendingJoinRequestCount, uiState.savedRoles.size) {
         buildList {
@@ -206,8 +239,11 @@ fun MembersScreen(
                                         color = colors.primaryAccent,
                                         maxLines = 2
                                     )
+                                    val transportSummary = if (transportMemberCount > 0) {
+                                        if (isHindi) " • $transportMemberCount ट्रांसपोर्ट" else " • $transportMemberCount transport"
+                                    } else ""
                                     Text(
-                                        text = "${com.example.ui.designsystem.SchoolIdentityLabels.labelledOrganisationName(uiState.activeOrg, uiState.phase10HindiLabels)} • @$orgCode • ${uiState.orgMembers.size} active member(s)",
+                                        text = "${com.example.ui.designsystem.SchoolIdentityLabels.labelledOrganisationName(uiState.activeOrg, isHindi)} • @$orgCode • ${uiState.orgMembers.size} ${if (isHindi) "सक्रिय सदस्य" else "active member(s)"}$transportSummary",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colors.textSecondary,
                                         maxLines = 2,
@@ -281,31 +317,62 @@ fun MembersScreen(
                             ),
                             verticalArrangement = Arrangement.spacedBy(spacing.md)
                         ) {
-                            itemsIndexed(uiState.orgMembers, key = { _, it -> it.uid }) { idx, member ->
-                                val isSelf = member.uid == uiState.currentMember?.uid
-                                val canEditThis = canEditMembers &&
-                                    OrgAccessEvaluator.canEditTargetMember(uiState.accessProfile, member.toAccessProfile())
-                                val canRemoveThis = isAdmin &&
-                                    OrgAccessEvaluator.canRemoveMember(
-                                        uiState.accessProfile,
-                                        member.toAccessProfile(),
-                                        uiState.orgMembers.map { it.toAccessProfile() }
-                                    ) == null
-                                val canTransferThis = isOwner &&
-                                    OrgAccessEvaluator.canTransferOwnership(uiState.accessProfile, member.toAccessProfile()) == null
-
-                                MemberCard(
-                                    member = member,
-                                    isSelf = isSelf,
-                                    schoolNamesByDocId = schoolItems.toMap(),
-                                    canEdit = canEditThis,
-                                    canRemove = canRemoveThis,
-                                    canTransferOwnership = canTransferThis,
-                                    onEdit = { editingMember = member },
-                                    onRemove = { removingMember = member },
-                                    onTransfer = { transferTarget = member },
-                                    modifier = Modifier.calmEnterOnce(index = idx)
+                            item(key = "members_filter_chips") {
+                                MembersDirectoryFilterBar(
+                                    selectedFilter = directoryFilter,
+                                    totalCount = uiState.orgMembers.size,
+                                    staffCount = staffMemberCount,
+                                    transportCount = transportMemberCount,
+                                    isHindi = isHindi,
+                                    onSelectFilter = { directoryFilter = it }
                                 )
+                            }
+                            if (filteredMembers.isEmpty()) {
+                                item(key = "members_filter_empty") {
+                                    EmptyStatePanel(
+                                        icon = Icons.Default.People,
+                                        title = if (isHindi) "इस फ़िल्टर में कोई सदस्य नहीं" else "No members in this filter",
+                                        message = if (directoryFilter == MembersDirectoryFilter.TRANSPORT) {
+                                            if (isHindi) {
+                                                "अभी कोई ड्राइवर या हेल्पर जोड़ा नहीं गया है। जॉइन रिक्वेस्ट स्वीकार करते समय Driver या Helper चुनें।"
+                                            } else {
+                                                "No drivers or helpers added yet. Approve a join request or create an invite code with Driver or Helper role."
+                                            }
+                                        } else {
+                                            if (isHindi) "कोई स्टाफ सदस्य नहीं मिला।" else "No school staff members found."
+                                        }
+                                    )
+                                }
+                            } else {
+                                itemsIndexed(filteredMembers, key = { _, it -> it.uid }) { idx, member ->
+                                    val isSelf = member.uid == uiState.currentMember?.uid
+                                    val canEditThis = canEditMembers &&
+                                        OrgAccessEvaluator.canEditTargetMember(uiState.accessProfile, member.toAccessProfile())
+                                    val canRemoveThis = isAdmin &&
+                                        OrgAccessEvaluator.canRemoveMember(
+                                            uiState.accessProfile,
+                                            member.toAccessProfile(),
+                                            uiState.orgMembers.map { it.toAccessProfile() }
+                                        ) == null
+                                    val canTransferThis = isOwner &&
+                                        !member.isTransportOnly &&
+                                        OrgAccessEvaluator.canTransferOwnership(uiState.accessProfile, member.toAccessProfile()) == null
+
+                                    MemberCard(
+                                        member = member,
+                                        isSelf = isSelf,
+                                        isHindi = isHindi,
+                                        linkedBusCount = linkedBusCountByUid[member.uid] ?: 0,
+                                        schoolNamesByDocId = schoolItems.toMap(),
+                                        canEdit = canEditThis,
+                                        canRemove = canRemoveThis,
+                                        canTransferOwnership = canTransferThis,
+                                        onEdit = { editingMember = member },
+                                        onRemove = { removingMember = member },
+                                        onTransfer = { transferTarget = member },
+                                        modifier = Modifier.calmEnterOnce(index = idx)
+                                    )
+                                }
                             }
                         }
                     }
@@ -487,6 +554,7 @@ fun MembersScreen(
             actorIsOwner = isOwner,
             actorIsAdmin = isAdmin,
             confirmLabel = "Save Access",
+            isHindi = isHindi,
             onConfirm = { res ->
                 viewModel.updateMemberAccess(
                     targetMember = member,
@@ -520,6 +588,7 @@ fun MembersScreen(
             actorIsOwner = isOwner,
             actorIsAdmin = isAdmin,
             confirmLabel = "Approve & Grant Access",
+            isHindi = isHindi,
             onConfirm = { res ->
                 viewModel.approveJoinRequest(
                     request = req,
@@ -558,6 +627,7 @@ fun MembersScreen(
             availableSchools = schoolItems,
             actorIsOwner = isOwner,
             savedRoles = uiState.savedRoles,
+            isHindi = isHindi,
             onCreate = { role, allSchools, schools, perms, hours ->
                 viewModel.createInviteCode(role, allSchools, schools, perms, hours) {
                     showCreateInviteDialog = false
@@ -607,7 +677,46 @@ fun MembersScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MemberCard(
+internal fun MembersDirectoryFilterBar(
+    selectedFilter: MembersDirectoryFilter,
+    totalCount: Int,
+    staffCount: Int,
+    transportCount: Int,
+    isHindi: Boolean,
+    onSelectFilter: (MembersDirectoryFilter) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    FlowRow(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("members_filter_bar"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        GlassChip(
+            label = if (isHindi) "सभी ($totalCount)" else "All ($totalCount)",
+            selected = selectedFilter == MembersDirectoryFilter.ALL,
+            onClick = { onSelectFilter(MembersDirectoryFilter.ALL) },
+            modifier = Modifier.testTag("members_filter_all")
+        )
+        GlassChip(
+            label = if (isHindi) "स्कूल स्टाफ ($staffCount)" else "School Staff ($staffCount)",
+            selected = selectedFilter == MembersDirectoryFilter.STAFF,
+            onClick = { onSelectFilter(MembersDirectoryFilter.STAFF) },
+            modifier = Modifier.testTag("members_filter_staff")
+        )
+        GlassChip(
+            label = if (isHindi) "ट्रांसपोर्ट (ड्राइवर/हेल्पर) ($transportCount)" else "Transport (Driver/Helper) ($transportCount)",
+            selected = selectedFilter == MembersDirectoryFilter.TRANSPORT,
+            onClick = { onSelectFilter(MembersDirectoryFilter.TRANSPORT) },
+            modifier = Modifier.testTag("members_filter_transport")
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun MemberCard(
     member: CloudMember,
     isSelf: Boolean,
     schoolNamesByDocId: Map<String, String>,
@@ -617,10 +726,13 @@ private fun MemberCard(
     onEdit: () -> Unit,
     onRemove: () -> Unit,
     onTransfer: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isHindi: Boolean = false,
+    linkedBusCount: Int = 0
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
+    val isTransportOnly = member.isTransportOnly
     val lastActiveMs = member.lastActiveAt?.toDate()?.time ?: 0L
     val isRecentlyOnline = lastActiveMs > 0L && (System.currentTimeMillis() - lastActiveMs) < 5 * 60_000L
     val lastActiveText = when {
@@ -677,17 +789,26 @@ private fun MemberCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                val badgeBg = when {
+                    member.orgRole == OrgRole.OWNER -> MaterialTheme.colorScheme.primaryContainer
+                    isTransportOnly -> MaterialTheme.colorScheme.tertiaryContainer
+                    else -> MaterialTheme.colorScheme.secondaryContainer
+                }
+                val badgeFg = when {
+                    member.orgRole == OrgRole.OWNER -> MaterialTheme.colorScheme.primary
+                    isTransportOnly -> MaterialTheme.colorScheme.onTertiaryContainer
+                    else -> MaterialTheme.colorScheme.onSecondaryContainer
+                }
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = if (member.orgRole == OrgRole.OWNER) MaterialTheme.colorScheme.primaryContainer
-                    else MaterialTheme.colorScheme.secondaryContainer
+                    color = badgeBg,
+                    modifier = Modifier.testTag("member_role_chip_${member.uid}")
                 ) {
                     Text(
-                        text = member.displayRoleLabel,
+                        text = member.localizedRoleLabel(isHindi),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = if (member.orgRole == OrgRole.OWNER) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSecondaryContainer,
+                        color = badgeFg,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -695,11 +816,33 @@ private fun MemberCard(
                 }
             }
 
-            Text(
-                text = "Schools: $schoolsLabel • ${com.example.domain.OrgMemberRoleDisplay.summarizePermissions(member.parsedPermissions)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary
-            )
+            if (isTransportOnly) {
+                val busCountText = if (isHindi) {
+                    "केवल School Transport ऐप • लिंक्ड बसें: $linkedBusCount"
+                } else {
+                    "School Transport app only • Linked buses: $linkedBusCount"
+                }
+                Text(
+                    text = busCountText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                    modifier = Modifier.testTag("member_linked_buses_${member.uid}")
+                )
+            } else {
+                Text(
+                    text = "Schools: $schoolsLabel • ${com.example.domain.OrgMemberRoleDisplay.summarizePermissions(member.parsedPermissions)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary
+                )
+                if (linkedBusCount > 0) {
+                    Text(
+                        text = if (isHindi) "लिंक्ड बसें: $linkedBusCount" else "Linked buses: $linkedBusCount",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.primaryAccent,
+                        modifier = Modifier.testTag("member_linked_buses_${member.uid}")
+                    )
+                }
+            }
 
             if (member.orgRole == OrgRole.TEACHER && (member.requestedSubjects.isNotEmpty() || member.requestedClasses.isNotEmpty())) {
                 Text(
@@ -803,6 +946,15 @@ internal fun JoinRequestAdminCard(
                             color = colors.textPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    val reqKnownRole = OrgRole.fromRawOrNull(request.requestedRole)
+                    if (reqKnownRole != null && reqKnownRole.isTransportOnly) {
+                        Text(
+                            text = "Requested role: ${reqKnownRole.label}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.primaryAccent
                         )
                     }
                     Text(
@@ -1015,6 +1167,7 @@ private fun CreateInviteDialog(
     availableSchools: List<Pair<String, String>>,
     actorIsOwner: Boolean,
     savedRoles: List<com.example.data.cloud.CloudSavedRole>,
+    isHindi: Boolean = false,
     onCreate: (OrgRole, Boolean, List<String>, MemberPermissions, Int) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -1030,19 +1183,24 @@ private fun CreateInviteDialog(
     }
     var hours by remember { mutableIntStateOf(48) }
     val assignableRoles = remember { OrgRole.assignablePresets }
+    val isTransportOnly = role.isTransportOnly && selectedSavedRoleId.isBlank()
 
     GlassDialog(
         onDismissRequest = onDismiss,
         title = "New One-Time Invite Code",
         confirmLabel = "Generate Code",
         onConfirm = {
-            onCreate(
-                role,
-                allSchools,
-                selectedSchools.toList(),
-                com.example.domain.SavedRoleValidator.sanitizePermissions(permissions, actorIsOwner),
-                hours
-            )
+            if (isTransportOnly) {
+                onCreate(role, false, emptyList(), MemberPermissions(), hours)
+            } else {
+                onCreate(
+                    role,
+                    allSchools,
+                    selectedSchools.toList(),
+                    com.example.domain.SavedRoleValidator.sanitizePermissions(permissions, actorIsOwner),
+                    hours
+                )
+            }
         },
         dismissLabel = "Cancel",
         onDismiss = onDismiss,
@@ -1055,13 +1213,37 @@ private fun CreateInviteDialog(
         ) {
             assignableRoles.forEach { preset ->
                 GlassChip(
-                    label = preset.shortLabel,
+                    label = preset.localizedShortLabel(isHindi),
                     selected = selectedSavedRoleId.isBlank() && role == preset,
                     onClick = {
                         selectedSavedRoleId = ""
                         role = preset
                         permissions = MemberPermissions.presetFor(preset)
-                    }
+                        if (preset.isTransportOnly) {
+                            allSchools = false
+                            selectedSchools.clear()
+                        }
+                    },
+                    modifier = Modifier.testTag("invite_role_${preset.name}")
+                )
+            }
+        }
+        if (isTransportOnly) {
+            com.example.ui.designsystem.StatusMessageBox(
+                tone = com.example.ui.designsystem.StatusMessageTone.INFO,
+                cornerRadius = 10.dp,
+                contentPadding = 10.dp,
+                modifier = Modifier.testTag("invite_driver_helper_hint")
+            ) { palette ->
+                Text(
+                    text = if (isHindi) {
+                        "ड्राइवर/हेल्पर केवल School Transport ऐप का उपयोग कर सकते हैं।"
+                    } else {
+                        "Driver/Helper can only use the School Transport app."
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.titleColor
                 )
             }
         }
@@ -1099,43 +1281,45 @@ private fun CreateInviteDialog(
             }
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text("All Schools", style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
-            Switch(
-                checked = allSchools,
-                onCheckedChange = { allSchools = it }
-            )
-        }
+        if (!isTransportOnly) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("All Schools", style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
+                Switch(
+                    checked = allSchools,
+                    onCheckedChange = { allSchools = it }
+                )
+            }
 
-        if (!allSchools) {
-            availableSchools.forEach { (docId, name) ->
-                val checked = docId in selectedSchools
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .clickable {
-                            if (checked) selectedSchools.remove(docId) else selectedSchools.add(docId)
-                        },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Checkbox(
-                        checked = checked,
-                        onCheckedChange = { c ->
-                            if (c) {
-                                if (docId !in selectedSchools) selectedSchools.add(docId)
-                            } else {
-                                selectedSchools.remove(docId)
+            if (!allSchools) {
+                availableSchools.forEach { (docId, name) ->
+                    val checked = docId in selectedSchools
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clickable {
+                                if (checked) selectedSchools.remove(docId) else selectedSchools.add(docId)
+                            },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = checked,
+                            onCheckedChange = { c ->
+                                if (c) {
+                                    if (docId !in selectedSchools) selectedSchools.add(docId)
+                                } else {
+                                    selectedSchools.remove(docId)
+                                }
                             }
-                        }
-                    )
-                    Text(name, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
+                        )
+                        Text(name, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
+                    }
                 }
             }
         }

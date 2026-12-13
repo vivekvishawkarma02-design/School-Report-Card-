@@ -189,7 +189,7 @@ internal fun SchoolViewModel.startObservers() {
         }
             .distinctUntilChanged()
             .flatMapLatest { (_, profile) ->
-                if (profile == null || !OrgAccessEvaluator.isActive(profile)) {
+                if (profile == null || !OrgAccessEvaluator.canUseMainSchoolApp(profile)) {
                     flowOf(CloudSchoolsSnapshot())
                 } else {
                     academicRepo.observeAllowedSchools(orgId, profile)
@@ -255,7 +255,7 @@ internal fun SchoolViewModel.startObservers() {
             .flatMapLatest { key ->
                 val profile = key.profile
                 val schoolDocId = key.schoolDocId
-                if (profile == null || schoolDocId.isNullOrBlank() || !OrgAccessEvaluator.isActive(profile)) {
+                if (profile == null || schoolDocId.isNullOrBlank() || !OrgAccessEvaluator.canUseMainSchoolApp(profile)) {
                     flowOf(AcademicObserverEmission(null, false, false, CloudSchoolAcademicSnapshot()))
                 } else {
                     academicRepo.observeSchoolAcademicData(
@@ -421,7 +421,7 @@ internal fun SchoolViewModel.startObservers() {
     viewModelScope.launch {
         combine(
             _observerRestartTick,
-            _ownMember.map { OrgAccessEvaluator.isActive(it?.toAccessProfile()) }.distinctUntilChanged(),
+            _ownMember.map { OrgAccessEvaluator.canUseMainSchoolApp(it?.toAccessProfile()) }.distinctUntilChanged(),
             moduleDemandRegistry.activeModules.map { ModuleKey.DELETED_USERS in it }.distinctUntilChanged()
         ) { tick, active, demanded ->
             Triple(tick, active, demanded)
@@ -484,7 +484,7 @@ internal fun SchoolViewModel.startObservers() {
             }
             .collect { (includeRules, snap) ->
                 val prev = _teachersSetupSnapshot.value
-                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.isActive(it) } == true
+                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.canUseMainSchoolApp(it) } == true
                 _teachersSetupSnapshot.value = if (!includeRules && isActiveProfile) {
                     snap.copy(subjectRules = prev.subjectRules)
                 } else {
@@ -528,7 +528,7 @@ internal fun SchoolViewModel.startObservers() {
             }
             .collect { (includeLayouts, snap) ->
                 val prev = _timetableSnapshot.value
-                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.isActive(it) } == true
+                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.canUseMainSchoolApp(it) } == true
                 _timetableSnapshot.value = if (!includeLayouts && isActiveProfile) {
                     snap.copy(layoutsBySchool = prev.layoutsBySchool)
                 } else {
@@ -572,7 +572,7 @@ internal fun SchoolViewModel.startObservers() {
             }
             .collect { (includeUndo, snap) ->
                 val prev = _leavesSubsSnapshot.value
-                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.isActive(it) } == true
+                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.canUseMainSchoolApp(it) } == true
                 _leavesSubsSnapshot.value = if (!includeUndo && isActiveProfile) {
                     snap.copy(undoSnapshots = prev.undoSnapshots)
                 } else {
@@ -595,7 +595,7 @@ internal fun SchoolViewModel.startObservers() {
         }
             .distinctUntilChanged()
             .flatMapLatest { (_, profile, includeTeacherAtt) ->
-                if (profile == null || !OrgAccessEvaluator.isActive(profile)) {
+                if (profile == null || !OrgAccessEvaluator.canUseMainSchoolApp(profile)) {
                     flowOf(false to CloudTeacherAttendanceSnapshot())
                 } else {
                     teacherAttendanceRepo.observeTeacherAttendanceData(
@@ -618,7 +618,7 @@ internal fun SchoolViewModel.startObservers() {
             }
             .collect { (includeTeacherAtt, snap) ->
                 val prev = _teacherAttendanceSnapshot.value
-                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.isActive(it) } == true
+                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.canUseMainSchoolApp(it) } == true
                 _teacherAttendanceSnapshot.value = if (!includeTeacherAtt && isActiveProfile) {
                     snap.copy(teacherAttendanceRecords = prev.teacherAttendanceRecords)
                 } else {
@@ -641,7 +641,7 @@ internal fun SchoolViewModel.startObservers() {
                 a.first == b.first && a.second == b.second && a.third.map { it.docId } == b.third.map { it.docId }
             }
             .flatMapLatest { (_, profile, schools) ->
-                if (profile == null || schools.isEmpty() || !OrgAccessEvaluator.isActive(profile)) {
+                if (profile == null || schools.isEmpty() || !OrgAccessEvaluator.canUseMainSchoolApp(profile)) {
                     flowOf(emptyList())
                 } else {
                     academicRepo.observeMultiSchoolPendingBundles(orgId, schools, profile)
@@ -709,7 +709,7 @@ internal fun SchoolViewModel.startObservers() {
             .distinctUntilChanged()
             .flatMapLatest { key ->
                 val profile = key.profile
-                if (profile == null || !OrgAccessEvaluator.isActive(profile)) {
+                if (profile == null || !OrgAccessEvaluator.canUseMainSchoolApp(profile)) {
                     flowOf(false to CloudStudentAttendanceSnapshot())
                 } else {
                     studentAttendanceRepo.observeStudentAttendanceData(
@@ -733,7 +733,7 @@ internal fun SchoolViewModel.startObservers() {
             }
             .collect { (includeEditLogs, snap) ->
                 val prev = _studentAttendanceSnapshot.value
-                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.isActive(it) } == true
+                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.canUseMainSchoolApp(it) } == true
                 _studentAttendanceSnapshot.value = if (!includeEditLogs && isActiveProfile) {
                     snap.copy(
                         attendanceEditLogs = prev.attendanceEditLogs,
@@ -764,7 +764,7 @@ internal fun SchoolViewModel.startObservers() {
         }
             .distinctUntilChanged()
             .flatMapLatest { (_, profile, includeDetail) ->
-                if (profile == null || !OrgAccessEvaluator.isActive(profile)) {
+                if (profile == null || !OrgAccessEvaluator.canUseMainSchoolApp(profile)) {
                     flowOf(Pair(false, CloudFeesSnapshot()))
                 } else {
                     phase9Repo.observeFeesData(
@@ -787,7 +787,7 @@ internal fun SchoolViewModel.startObservers() {
             }
             .collect { (includeDetail, snap) ->
                 val prev = _phase9Snapshot.value
-                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.isActive(it) } == true
+                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.canUseMainSchoolApp(it) } == true
                 _phase9Snapshot.value = if (!includeDetail && isActiveProfile) {
                     snap.copy(
                         schoolNotices = prev.schoolNotices,
@@ -815,7 +815,7 @@ internal fun SchoolViewModel.startObservers() {
             .distinctUntilChanged()
             .flatMapLatest { key ->
                 val profile = key.profile
-                if (profile == null || !OrgAccessEvaluator.isActive(profile)) {
+                if (profile == null || !OrgAccessEvaluator.canUseMainSchoolApp(profile)) {
                     flowOf(Triple(false, false, CloudCertificatesCashBookEnquirySnapshot()))
                 } else {
                     phase10Repo.observeOfficeOpsData(
@@ -839,7 +839,7 @@ internal fun SchoolViewModel.startObservers() {
             }
             .collect { (incCerts, incCbAudit, snap) ->
                 val prev = _phase10Snapshot.value
-                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.isActive(it) } == true
+                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.canUseMainSchoolApp(it) } == true
                 _phase10Snapshot.value = if (isActiveProfile) {
                     snap.copy(
                         certificates = if (incCerts) snap.certificates else prev.certificates,
@@ -875,7 +875,7 @@ internal fun SchoolViewModel.startObservers() {
             .flatMapLatest { key ->
                 val profile = key.profile
                 val flags = key.flags
-                if (profile == null || !OrgAccessEvaluator.isActive(profile)) {
+                if (profile == null || !OrgAccessEvaluator.canUseMainSchoolApp(profile)) {
                     flowOf(CampusOpsDemandFlags() to CloudExamsStockTransportSnapshot())
                 } else {
                     phase11Repo.observeCampusOpsData(
@@ -901,7 +901,7 @@ internal fun SchoolViewModel.startObservers() {
             }
             .collect { (flags, snap) ->
                 val prev = _phase11Snapshot.value
-                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.isActive(it) } == true
+                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.canUseMainSchoolApp(it) } == true
                 _phase11Snapshot.value = if (isActiveProfile) {
                     snap.copy(
                         examRooms = if (flags.includeExamsDetail) snap.examRooms else prev.examRooms,
@@ -934,7 +934,7 @@ internal fun SchoolViewModel.startObservers() {
         }
             .distinctUntilChanged()
             .flatMapLatest { (_, profile, includeFullSalary) ->
-                if (profile == null || !OrgAccessEvaluator.isActive(profile)) {
+                if (profile == null || !OrgAccessEvaluator.canUseMainSchoolApp(profile)) {
                     flowOf(false to CloudSalarySnapshot())
                 } else {
                     phase12Repo.observeSalaryData(
@@ -956,7 +956,7 @@ internal fun SchoolViewModel.startObservers() {
             }
             .collect { (includeFullSalary, snap) ->
                 val prev = _phase12Snapshot.value
-                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.isActive(it) } == true
+                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.canUseMainSchoolApp(it) } == true
                 _phase12Snapshot.value = if (!includeFullSalary && isActiveProfile) {
                     snap.copy(
                         salaryRuleConfigs = prev.salaryRuleConfigs,
@@ -986,7 +986,7 @@ internal fun SchoolViewModel.startObservers() {
         }
             .distinctUntilChanged()
             .flatMapLatest { (_, profile, demanded) ->
-                if (profile == null || !OrgAccessEvaluator.isActive(profile)) {
+                if (profile == null || !OrgAccessEvaluator.canUseMainSchoolApp(profile)) {
                     flowOf(CloudSessionBackupSnapshot())
                 } else if (!demanded) {
                     // Preserve previous snapshot in memory so reopening never flashes empty
@@ -1026,7 +1026,7 @@ internal fun SchoolViewModel.startObservers() {
             .distinctUntilChanged()
             .flatMapLatest { key ->
                 val profile = key.profile
-                if (profile == null || !OrgAccessEvaluator.isActive(profile)) {
+                if (profile == null || !OrgAccessEvaluator.canUseMainSchoolApp(profile)) {
                     flowOf(Triple(false, false, CloudDiaryBirthdaysSnapshot()))
                 } else {
                     phase18Repo.observeDiaryAndBirthdaysData(
@@ -1050,7 +1050,7 @@ internal fun SchoolViewModel.startObservers() {
             }
             .collect { (incEntries, incHistory, snap) ->
                 val prev = _phase18Snapshot.value
-                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.isActive(it) } == true
+                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.canUseMainSchoolApp(it) } == true
                 _phase18Snapshot.value = if (isActiveProfile) {
                     snap.copy(
                         diaryEntries = if (incEntries) snap.diaryEntries else prev.diaryEntries,
@@ -1078,7 +1078,7 @@ internal fun SchoolViewModel.startObservers() {
             .distinctUntilChanged()
             .flatMapLatest { key ->
                 val profile = key.profile
-                if (profile == null || !OrgAccessEvaluator.isActive(profile)) {
+                if (profile == null || !OrgAccessEvaluator.canUseMainSchoolApp(profile)) {
                     flowOf(Triple(false, false, CloudRemarksPtmGateSnapshot()))
                 } else {
                     phase19Repo.observeRemarksPtmGateData(
@@ -1102,7 +1102,7 @@ internal fun SchoolViewModel.startObservers() {
             }
             .collect { (incRemarks, incGate, snap) ->
                 val prev = _phase19Snapshot.value
-                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.isActive(it) } == true
+                val isActiveProfile = _ownMember.value?.toAccessProfile()?.let { OrgAccessEvaluator.canUseMainSchoolApp(it) } == true
                 _phase19Snapshot.value = if (isActiveProfile) {
                     snap.copy(
                         studentRemarks = if (incRemarks) snap.studentRemarks else prev.studentRemarks,
@@ -1132,7 +1132,7 @@ internal fun SchoolViewModel.startObservers() {
             .distinctUntilChanged()
             .flatMapLatest { key ->
                 val profile = key.profile
-                if (profile == null || !OrgAccessEvaluator.isActive(profile)) {
+                if (profile == null || !OrgAccessEvaluator.canUseMainSchoolApp(profile)) {
                     flowOf(CloudSignaturesSnapshot())
                 } else if (!key.demanded) {
                     // Preserve last loaded signatures in memory; detach upstream listener after grace period

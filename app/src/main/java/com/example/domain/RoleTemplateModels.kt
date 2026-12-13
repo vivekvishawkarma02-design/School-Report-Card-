@@ -81,44 +81,81 @@ enum class RolePresetOption(
     val label: String,
     val subtitle: String,
     val underlyingRole: OrgRole,
-    val defaultCustomRoleName: String
+    val defaultCustomRoleName: String,
+    val labelHi: String = label,
+    val subtitleHi: String = subtitle
 ) {
     TEACHER(
         label = "Teacher",
         subtitle = "Marks, co-scholastic, students (view), reports & timetable (view)",
         underlyingRole = OrgRole.TEACHER,
-        defaultCustomRoleName = ""
+        defaultCustomRoleName = "",
+        labelHi = "शिक्षक",
+        subtitleHi = "अंक, सह-शैक्षिक, छात्र (देखें), रिपोर्ट और टाइमटेबल (देखें)"
     ),
     OFFICE_STAFF(
         label = "Office Staff",
         subtitle = "Students, admissions, fees, cash book, certificates, exams & transport",
         underlyingRole = OrgRole.OFFICE_OPERATOR,
-        defaultCustomRoleName = ""
+        defaultCustomRoleName = "",
+        labelHi = "ऑफिस स्टाफ",
+        subtitleHi = "छात्र, प्रवेश, फीस, कैश बुक, प्रमाणपत्र, परीक्षा और ट्रांसपोर्ट"
     ),
     FEE_CLERK(
         label = "Fee Clerk",
         subtitle = "Fee collection, receipts, dues, cash book (view), students & transport (view)",
         underlyingRole = OrgRole.OTHER,
-        defaultCustomRoleName = "Fee Clerk"
+        defaultCustomRoleName = "Fee Clerk",
+        labelHi = "फीस क्लर्क",
+        subtitleHi = "फीस संग्रह, रसीद, बकाया, कैश बुक (देखें), छात्र और ट्रांसपोर्ट (देखें)"
     ),
     LIBRARIAN(
         label = "Librarian",
         subtitle = "Library catalog, book issue/return, reports, stock (edit) & students (view)",
         underlyingRole = OrgRole.OTHER,
-        defaultCustomRoleName = "Librarian"
+        defaultCustomRoleName = "Librarian",
+        labelHi = "लाइब्रेरियन",
+        subtitleHi = "लाइब्रेरी कैटलॉग, पुस्तक जारी/वापसी, रिपोर्ट, स्टॉक (संपादन) और छात्र (देखें)"
+    ),
+    DRIVER(
+        label = "Driver",
+        subtitle = "Driver/Helper can only use the School Transport app (no school module access)",
+        underlyingRole = OrgRole.DRIVER,
+        defaultCustomRoleName = "",
+        labelHi = "ड्राइवर",
+        subtitleHi = "ड्राइवर/हेल्पर केवल School Transport ऐप का उपयोग कर सकते हैं (स्कूल मॉड्यूल एक्सेस नहीं)"
+    ),
+    HELPER(
+        label = "Helper / Conductor",
+        subtitle = "Driver/Helper can only use the School Transport app (no school module access)",
+        underlyingRole = OrgRole.HELPER,
+        defaultCustomRoleName = "",
+        labelHi = "हेल्पर / कंडक्टर",
+        subtitleHi = "ड्राइवर/हेल्पर केवल School Transport ऐप का उपयोग कर सकते हैं (स्कूल मॉड्यूल एक्सेस नहीं)"
     ),
     OTHER(
         label = "Other (Custom Role)",
         subtitle = "Pick a custom role name and choose None / View / Edit per module",
         underlyingRole = OrgRole.OTHER,
-        defaultCustomRoleName = ""
+        defaultCustomRoleName = "",
+        labelHi = "अन्य (कस्टम रोल)",
+        subtitleHi = "कस्टम रोल नाम चुनें और प्रत्येक मॉड्यूल के लिए कोई नहीं / देखें / संपादन चुनें"
     );
+
+    val isTransportOnly: Boolean
+        get() = underlyingRole.isTransportOnly
+
+    fun localizedLabel(isHindi: Boolean): String = if (isHindi) labelHi else label
+
+    fun localizedSubtitle(isHindi: Boolean): String = if (isHindi) subtitleHi else subtitle
 
     fun defaultPermissions(): MemberPermissions = when (this) {
         TEACHER -> MemberPermissions.presetFor(OrgRole.TEACHER)
         OFFICE_STAFF -> MemberPermissions.presetFor(OrgRole.OFFICE_OPERATOR)
         FEE_CLERK -> FEE_CLERK_PERMISSIONS
         LIBRARIAN -> LIBRARIAN_PERMISSIONS
+        DRIVER -> MemberPermissions.presetFor(OrgRole.DRIVER)
+        HELPER -> MemberPermissions.presetFor(OrgRole.HELPER)
         OTHER -> MemberPermissions()
     }
 
@@ -143,6 +180,8 @@ enum class RolePresetOption(
             entries
 
         fun inferFromMember(role: OrgRole, customRoleName: String): RolePresetOption = when {
+            role == OrgRole.DRIVER -> DRIVER
+            role == OrgRole.HELPER -> HELPER
             role == OrgRole.TEACHER && customRoleName.isBlank() -> TEACHER
             role == OrgRole.OFFICE_OPERATOR && customRoleName.isBlank() -> OFFICE_STAFF
             role == OrgRole.OTHER && customRoleName.equals("Fee Clerk", ignoreCase = true) -> FEE_CLERK
@@ -156,8 +195,14 @@ enum class RolePresetOption(
  * Display helpers for member role labels and permission summaries.
  */
 object OrgMemberRoleDisplay {
-    fun resolveBadgeLabel(orgRole: OrgRole, customRoleName: String): String =
-        customRoleName.trim().ifBlank { orgRole.label }
+    fun resolveBadgeLabel(
+        orgRole: OrgRole,
+        customRoleName: String,
+        isHindi: Boolean = false
+    ): String {
+        if (orgRole.isTransportOnly) return orgRole.localizedShortLabel(isHindi)
+        return customRoleName.trim().ifBlank { orgRole.localizedLabel(isHindi) }
+    }
 
     fun summarizePermissions(permissions: MemberPermissions): String {
         val editCount = AppModule.entries.count { permissions.levelFor(it) == AccessLevel.EDIT }
@@ -254,10 +299,11 @@ data class MemberAccessChangeDiff(
 
     companion object {
         private fun roleRank(role: OrgRole): Int = when (role) {
-            OrgRole.OWNER -> 3
-            OrgRole.OFFICE_OPERATOR -> 2
-            OrgRole.TEACHER -> 1
-            OrgRole.OTHER -> 0
+            OrgRole.OWNER -> 4
+            OrgRole.OFFICE_OPERATOR -> 3
+            OrgRole.TEACHER -> 2
+            OrgRole.OTHER -> 1
+            OrgRole.DRIVER, OrgRole.HELPER -> 0
         }
 
         fun compute(

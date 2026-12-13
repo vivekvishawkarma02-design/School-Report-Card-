@@ -449,36 +449,57 @@ private fun AuthenticatedSessionHost(
             }
         }
     } else {
-        key("${user.uid}_$selectedOrgId") {
-            val schoolViewModel: SchoolViewModel = viewModel(
-                key = "school_vm_${user.uid}_$selectedOrgId",
-                factory = SchoolViewModel.provideFactory(
-                    appContext = appContext,
-                    orgId = selectedOrgId,
-                    currentUserId = user.uid,
-                    orgRepo = orgRepo,
-                    academicRepo = academicRepo,
-                    teachersSetupRepo = teachersSetupRepo,
-                    timetableRepo = timetableRepo,
-                    leavesSubsRepo = leavesSubsRepo,
-                    teacherAttendanceRepo = teacherAttendanceRepo,
-                    studentAttendanceRepo = studentAttendanceRepo,
-                    localRepo = localRepo,
-                    connectivityMonitor = connectivityMonitor,
-                    offlinePrefs = offlinePrefs
-                )
-            )
-            OrganisationWorkspace(
-                viewModel = schoolViewModel,
-                localMigrationSummary = sessionState.localMigrationSummary,
-                shouldAutoPromptMigration = sessionState.promptLocalMigrationForOrgId == selectedOrgId,
-                jumpToMembersTrigger = jumpToMembersTrigger,
-                onDismissAutoMigrationPrompt = sessionViewModel::dismissLocalMigrationPrompt,
-                onSwitchOrganisation = { notice -> sessionViewModel.exitOrganisationToPicker(notice) },
+        val selectedMembership = sessionState.userAccount?.memberships
+            ?.firstOrNull { it.orgId == selectedOrgId }
+        val selectedKnownRole = com.example.domain.OrgRole.fromRawOrNull(selectedMembership?.role)
+        val hasOtherNonTransportOrgs = sessionState.userAccount?.memberships.orEmpty().any { entry ->
+            entry.orgId != selectedOrgId &&
+                entry.status.equals(com.example.domain.MemberStatus.ACTIVE.wireValue, ignoreCase = true) &&
+                com.example.domain.OrgRole.fromRawOrNull(entry.role)?.isTransportOnly != true
+        }
+        if (selectedKnownRole != null && selectedKnownRole.isTransportOnly) {
+            TransportOnlyAppGuardScreen(
+                role = selectedKnownRole,
+                schoolName = selectedMembership?.orgName.orEmpty(),
+                isHindi = false,
+                canSwitchOrganisation = hasOtherNonTransportOrgs ||
+                    (sessionState.userAccount?.memberships.orEmpty().size > 1),
+                onSwitchOrganisation = { sessionViewModel.exitOrganisationToPicker(null) },
                 onSignOut = ::performSignOut,
-                onOpenLegalDoc = onOpenLegalDoc,
-                onDeleteAccountClick = { showDeleteAccountDialog = true }
+                modifier = Modifier.fillMaxSize()
             )
+        } else {
+            key("${user.uid}_$selectedOrgId") {
+                val schoolViewModel: SchoolViewModel = viewModel(
+                    key = "school_vm_${user.uid}_$selectedOrgId",
+                    factory = SchoolViewModel.provideFactory(
+                        appContext = appContext,
+                        orgId = selectedOrgId,
+                        currentUserId = user.uid,
+                        orgRepo = orgRepo,
+                        academicRepo = academicRepo,
+                        teachersSetupRepo = teachersSetupRepo,
+                        timetableRepo = timetableRepo,
+                        leavesSubsRepo = leavesSubsRepo,
+                        teacherAttendanceRepo = teacherAttendanceRepo,
+                        studentAttendanceRepo = studentAttendanceRepo,
+                        localRepo = localRepo,
+                        connectivityMonitor = connectivityMonitor,
+                        offlinePrefs = offlinePrefs
+                    )
+                )
+                OrganisationWorkspace(
+                    viewModel = schoolViewModel,
+                    localMigrationSummary = sessionState.localMigrationSummary,
+                    shouldAutoPromptMigration = sessionState.promptLocalMigrationForOrgId == selectedOrgId,
+                    jumpToMembersTrigger = jumpToMembersTrigger,
+                    onDismissAutoMigrationPrompt = sessionViewModel::dismissLocalMigrationPrompt,
+                    onSwitchOrganisation = { notice -> sessionViewModel.exitOrganisationToPicker(notice) },
+                    onSignOut = ::performSignOut,
+                    onOpenLegalDoc = onOpenLegalDoc,
+                    onDeleteAccountClick = { showDeleteAccountDialog = true }
+                )
+            }
         }
     }
 

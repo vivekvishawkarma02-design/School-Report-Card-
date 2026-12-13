@@ -4,18 +4,46 @@ package com.example.domain
  * Phase 2 Multi-Tenant Organisation Roles, Per-Module Access Control, and Safety Rules.
  * Pure Kotlin domain logic with zero Android/Firebase dependencies for direct JUnit testing.
  */
-enum class OrgRole(val label: String, val shortLabel: String) {
-    OWNER("Owner", "Owner"),
-    OFFICE_OPERATOR("Office Operator", "Office"),
-    TEACHER("Teacher", "Teacher"),
-    OTHER("Other Staff", "Staff");
+enum class OrgRole(
+    val label: String,
+    val shortLabel: String,
+    val labelHi: String = label,
+    val shortLabelHi: String = shortLabel
+) {
+    OWNER("Owner", "Owner", "मालिक (Owner)", "मालिक"),
+    OFFICE_OPERATOR("Office Operator", "Office", "ऑफिस ऑपरेटर", "ऑफिस"),
+    TEACHER("Teacher", "Teacher", "शिक्षक", "शिक्षक"),
+    DRIVER("Driver", "Driver", "ड्राइवर", "ड्राइवर"),
+    HELPER("Helper / Conductor", "Helper", "हेल्पर / कंडक्टर", "हेल्पर"),
+    OTHER("Other Staff", "Staff", "अन्य स्टाफ", "स्टाफ");
+
+    val isTransportOnly: Boolean
+        get() = this == DRIVER || this == HELPER
+
+    fun localizedLabel(isHindi: Boolean): String = if (isHindi) labelHi else label
+
+    fun localizedShortLabel(isHindi: Boolean): String = if (isHindi) shortLabelHi else shortLabel
 
     companion object {
-        fun fromRaw(raw: String?): OrgRole =
-            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: OTHER
+        /**
+         * Strict parser for new code paths: returns null for unknown/future role strings
+         * instead of silently mapping them to [OTHER].
+         */
+        fun fromRawOrNull(raw: String?): OrgRole? {
+            val cleaned = raw?.trim().orEmpty()
+            if (cleaned.isEmpty()) return null
+            return entries.firstOrNull { it.name.equals(cleaned, ignoreCase = true) }
+        }
 
-        val assignablePresets: List<OrgRole> = listOf(OFFICE_OPERATOR, TEACHER, OTHER)
-        val joinRequestRoles: List<OrgRole> = listOf(TEACHER, OFFICE_OPERATOR, OTHER)
+        /**
+         * Legacy UI fallback parser. Do NOT use for permission escalation checks;
+         * use [fromRawOrNull] + [OrgAccessEvaluator] for authorization decisions.
+         */
+        fun fromRaw(raw: String?): OrgRole = fromRawOrNull(raw) ?: OTHER
+
+        val assignablePresets: List<OrgRole> = listOf(OFFICE_OPERATOR, TEACHER, DRIVER, HELPER, OTHER)
+        val joinRequestRoles: List<OrgRole> = listOf(TEACHER, OFFICE_OPERATOR, DRIVER, HELPER, OTHER)
+        val transportOnlyRoles: Set<OrgRole> = setOf(DRIVER, HELPER)
     }
 }
 
@@ -257,6 +285,7 @@ data class MemberPermissions(
                 settings = AccessLevel.NONE,
                 members = AccessLevel.NONE
             )
+            OrgRole.DRIVER, OrgRole.HELPER -> MemberPermissions()
             OrgRole.OTHER -> MemberPermissions(
                 students = AccessLevel.NONE,
                 marks = AccessLevel.NONE,
@@ -323,8 +352,19 @@ data class MemberAccessProfile(
     val allowedSchoolIds: List<String>,
     val permissions: MemberPermissions,
     val teacherProfileCompleted: Boolean = false,
-    val assignedClassSubjects: List<String> = emptyList()
-)
+    val assignedClassSubjects: List<String> = emptyList(),
+    val rawRole: String = role.name,
+    val hasExplicitPermissionsMap: Boolean = true
+) {
+    val parsedKnownRole: OrgRole?
+        get() = OrgRole.fromRawOrNull(rawRole)
+
+    val hasUnknownRawRole: Boolean
+        get() = rawRole.isNotBlank() && parsedKnownRole == null
+
+    val isTransportOnly: Boolean
+        get() = role.isTransportOnly || parsedKnownRole?.isTransportOnly == true
+}
 
 data class OrgMembershipRef(
     val orgId: String,
@@ -365,8 +405,52 @@ object OrgAccessEvaluator {
     fun isActive(member: MemberAccessProfile?): Boolean =
         member != null && member.status == MemberStatus.ACTIVE
 
+    fun isTransportOnly(member: MemberAccessProfile?): Boolean =
+        isActive(member) && member!!.isTransportOnly
+
+    fun canUseMainSchoolApp(member: MemberAccessProfile?): Boolean =
+        isActive(member) &&
+            !member!!.isTransportOnly &&
+            !(member.hasUnknownRawRole && !member.hasExplicitPermissionsMap)
+
+    /**
+     * Resolves effective school-module permissions safely:
+     * - Inactive members -> all NONE
+     * - DRIVER / HELPER -> always all NONE (transport-app-only roles never get school-module access)
+     * - Unknown raw role strings without an explicit Firestore permissions map -> all NONE (fail closed)
+     * - OWNER -> full OWNER preset
+     * - Otherwise -> member's explicit permissions map
+     */
+    fun resolveEffectivePermissions(member: MemberAccessProfile?): MemberPermissions {
+        if (!isActive(member)) return MemberPermissions()
+        val m = member!!
+        if (m.isTransportOnly) return MemberPermissions()
+        if (m.hasUnknownRawRole && !m.hasExplicitPermissionsMap) return MemberPermissions()
+        if (m.role == OrgRole.OWNER && !m.hasUnknownRawRole) return MemberPermissions.presetFor(OrgRole.OWNER)
+        return m.permissions
+    }
+
+    /**
+     * Pure helper to resolve permissions directly from raw Firestore fields (`role` + nullable `permissions` map).
+     * Guarantees unknown role strings and DRIVER/HELPER receive ZERO school-module access unless an unknown
+     * non-transport role carries an explicit permissions map.
+     */
+    fun resolveMemberPermissionsFromRaw(
+        rawRole: String?,
+        rawPermissionsMap: Map<*, *>?
+    ): MemberPermissions {
+        val knownRole = OrgRole.fromRawOrNull(rawRole)
+        if (knownRole != null && knownRole.isTransportOnly) return MemberPermissions()
+        if (knownRole == null) {
+            return if (rawPermissionsMap.isNullOrEmpty()) MemberPermissions()
+            else MemberPermissions.fromMap(rawPermissionsMap)
+        }
+        if (knownRole == OrgRole.OWNER) return MemberPermissions.presetFor(OrgRole.OWNER)
+        return if (rawPermissionsMap == null) MemberPermissions() else MemberPermissions.fromMap(rawPermissionsMap)
+    }
+
     fun isOwner(member: MemberAccessProfile?): Boolean =
-        isActive(member) && member!!.role == OrgRole.OWNER
+        isActive(member) && !member!!.hasUnknownRawRole && member.role == OrgRole.OWNER
 
     fun canGrantSalaryAccess(actor: MemberAccessProfile?): Boolean =
         isOwner(actor)
@@ -374,7 +458,9 @@ object OrgAccessEvaluator {
     fun canViewModule(member: MemberAccessProfile?, module: AppModule): Boolean {
         if (!isActive(member)) return false
         val m = member!!
-        if (m.role == OrgRole.OWNER) return true
+        if (m.isTransportOnly) return false
+        if (m.hasUnknownRawRole && !m.hasExplicitPermissionsMap) return false
+        if (m.role == OrgRole.OWNER && !m.hasUnknownRawRole) return true
         val lvl = m.permissions.levelFor(module)
         return lvl == AccessLevel.VIEW || lvl == AccessLevel.EDIT
     }
@@ -382,14 +468,19 @@ object OrgAccessEvaluator {
     fun canEditModule(member: MemberAccessProfile?, module: AppModule): Boolean {
         if (!isActive(member)) return false
         val m = member!!
-        if (m.role == OrgRole.OWNER) return true
+        if (m.isTransportOnly) return false
+        if (m.hasUnknownRawRole && !m.hasExplicitPermissionsMap) return false
+        if (m.role == OrgRole.OWNER && !m.hasUnknownRawRole) return true
         return m.permissions.levelFor(module) == AccessLevel.EDIT
     }
 
     fun canAccessSchool(member: MemberAccessProfile?, schoolDocId: String): Boolean {
         if (!isActive(member) || schoolDocId.isBlank()) return false
         val m = member!!
-        if (m.role == OrgRole.OWNER || m.allSchools) return true
+        if (m.isTransportOnly) return false
+        if (m.hasUnknownRawRole && !m.hasExplicitPermissionsMap) return false
+        if (m.role == OrgRole.OWNER && !m.hasUnknownRawRole) return true
+        if (m.allSchools) return true
         return schoolDocId in m.allowedSchoolIds
     }
 
@@ -414,7 +505,7 @@ object OrgAccessEvaluator {
         "${schoolDocId.trim()}|${className.trim()}|${subjectName.trim()}"
 
     fun needsTeacherProfileOnboarding(member: MemberAccessProfile?): Boolean =
-        isActive(member) && member!!.role == OrgRole.TEACHER && !member.teacherProfileCompleted
+        isActive(member) && !member!!.hasUnknownRawRole && member.role == OrgRole.TEACHER && !member.teacherProfileCompleted
 
     fun canManageMembers(member: MemberAccessProfile?): Boolean =
         isOwner(member)

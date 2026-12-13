@@ -287,14 +287,24 @@ data class CloudMember(
     val inviteCodeUsed: String? = null,
     val adFreeUntil: Timestamp? = null,
     val adsWatchedWindow: CloudAdsWatchedWindow = CloudAdsWatchedWindow(),
+    val hasExplicitPermissionsMap: Boolean = true,
     @ServerTimestamp val lastActiveAt: Timestamp? = null,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 ) {
     val orgRole: OrgRole get() = OrgRole.fromRaw(role)
+    val knownOrgRole: OrgRole? get() = OrgRole.fromRawOrNull(role)
+    val isTransportOnly: Boolean get() = knownOrgRole?.isTransportOnly == true
     val memberStatus: MemberStatus get() = MemberStatus.fromRaw(status)
-    val parsedPermissions: MemberPermissions get() = MemberPermissions.fromMap(permissions)
+    val parsedPermissions: MemberPermissions
+        get() = com.example.domain.OrgAccessEvaluator.resolveMemberPermissionsFromRaw(
+            rawRole = role,
+            rawPermissionsMap = if (hasExplicitPermissionsMap) permissions else null
+        )
     val displayRoleLabel: String get() = com.example.domain.OrgMemberRoleDisplay.resolveBadgeLabel(orgRole, customRoleName)
+
+    fun localizedRoleLabel(isHindi: Boolean): String =
+        com.example.domain.OrgMemberRoleDisplay.resolveBadgeLabel(orgRole, customRoleName, isHindi)
 
     fun toRewardedAdFreeState(): com.example.domain.RewardedAdFreeState =
         com.example.domain.RewardedAdFreeState(
@@ -306,11 +316,13 @@ data class CloudMember(
         uid = uid.ifBlank { id },
         role = orgRole,
         status = memberStatus,
-        allSchools = allSchools,
-        allowedSchoolIds = schools,
+        allSchools = if (isTransportOnly) false else allSchools,
+        allowedSchoolIds = if (isTransportOnly) emptyList() else schools,
         permissions = parsedPermissions,
         teacherProfileCompleted = teacherProfileCompleted,
-        assignedClassSubjects = assignedClassSubjects
+        assignedClassSubjects = assignedClassSubjects,
+        rawRole = role,
+        hasExplicitPermissionsMap = hasExplicitPermissionsMap && permissions.isNotEmpty()
     )
 }
 

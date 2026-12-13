@@ -249,28 +249,45 @@ One summary document per finished bus trip, written once when the driver ends a 
 
 ---
 
-## 8. Firestore TTL Policy Setup (Owner One-Time Console / CLI Action)
+## 8. Firestore TTL Policy Setup (M13 `expireAt` Timestamp + Owner One-Time Console / CLI Action)
 
-Both `childBusStatus` and `busTrips` carry `expireAtMs` set by the Driver App (T3) to `+8 days` (capped at `<= +10 days` in `firestore.rules`).
+Both `childBusStatus` and `busTrips` accept an optional **write-once** Firestore `Timestamp` field `expireAt` (added in **M13** alongside existing `expireAtMs` epoch ms):
+- **Optional on create:** Documents without `expireAt` remain valid (backward-compatible with T3 builds).
+- **Strict equality when present:** `expireAt is timestamp && expireAt.toMillis() == expireAtMs` (still bounded by `expireAtMs <= updatedAtMs/endedAtMs + 10 days`).
+- **Write-once / immutable on update:** Neither `childBusStatus` updates (7 mutable keys only) nor `busTrips` updates (`serverTime` only) can add, modify, or delete `expireAt`.
+- **Fixtures:** See `tests/fixtures/driver-link/childBusStatus_created_with_expireAt.json` and `tests/fixtures/driver-link/busTrip_valid_with_expireAt.json`.
 
-> **Important TTL Note:** Firestore's managed TTL policy expects a Firestore `Timestamp` field. In T3, `expireAtMs` is stored as epoch milliseconds (number), while a future minor Transport app update or TTL field addition can write a Firestore `Timestamp` field if managed TTL auto-deletion is required immediately. Once a `Timestamp` TTL field is enabled on the collection groups, configure TTL via:
+> **Manual Firebase Console Step (Owner):** Firestore managed TTL deletes expired documents asynchronously (typically within **up to 24 hours** after `expireAt`). Enable TTL once per Firebase project:
 
 ### Option A — Firebase Console
 1. Open **Firebase Console → Firestore Database → Time-to-live (TTL) → Create policy**.
-2. Policy 1: **Collection group** = `childBusStatus`, **TTL field** = `expireAtMs` *(or timestamp TTL field)*.
-3. Policy 2: **Collection group** = `busTrips`, **TTL field** = `expireAtMs` *(or timestamp TTL field)*.
+2. Policy 1: **Collection group** = `childBusStatus`, **TTL field** = `expireAt`.
+3. Policy 2: **Collection group** = `busTrips`, **TTL field** = `expireAt`.
 
 ### Option B — `gcloud` CLI
 ```bash
-gcloud firestore fields ttls update expireAtMs \
+gcloud firestore fields ttls update expireAt \
   --collection-group=childBusStatus \
   --enable-ttl \
   --project=<YOUR_FIREBASE_PROJECT_ID>
 
-gcloud firestore fields ttls update expireAtMs \
+gcloud firestore fields ttls update expireAt \
   --collection-group=busTrips \
   --enable-ttl \
   --project=<YOUR_FIREBASE_PROJECT_ID>
 ```
+
+---
+
+## 9. Strict Membership Gate & Collection-Group Query Note (M13)
+
+Starting in **M13**, every Transport-app backend operation requires the signed-in caller to have an active organisation membership document at `organisations/{orgId}/members/{uid}` with:
+- `status == "active"`, AND
+- `role in ["DRIVER", "HELPER"]`.
+
+This applies to `busSummaries` (`get`, `list`, `collectionGroup`), `driverLinkCodes` (atomic redeem batch), `busLive` (`get`, `create`, `update`), `childBusStatus` (`get`, `list`, `create`, `update`), and `busTrips` (`get`, `list`, `create`, `update`).
+- **Self-unlink exception:** Removing oneself from `busSummaries/{busKey}.driverUids` (`G1('driverUids')`) remains allowed for any signed-in UID in `driverUids` even if their membership was removed or deleted.
+- **`collectionGroup("busSummaries")` query requirement:** Because Firestore evaluates security rules statically across collection groups, `collectionGroup("busSummaries")` MUST include `.whereEqualTo("orgId", orgId)` alongside `.whereArrayContains("driverUids", uid).whereEqualTo("status", "ACTIVE")`. Direct org-scoped queries `db.collection("organisations/$orgId/busSummaries").whereArrayContains("driverUids", uid).whereEqualTo("status", "ACTIVE")` work with or without `.whereEqualTo("orgId", orgId)`.
+
 
 

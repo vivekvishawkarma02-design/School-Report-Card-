@@ -266,6 +266,25 @@ async function seedWorld() {
       })
     );
 
+    // Active DRIVER members (required by M13 strict membership gate)
+    for (const dUid of [
+      DRIVER_1_UID,
+      DRIVER_2_UID,
+      DRIVER_3_UID,
+      UNLINKED_DRIVER_UID,
+      OTHER_BUS_DRIVER_UID,
+    ]) {
+      await db.doc(`organisations/${ORG_ID}/members/${dUid}`).set(
+        makeMember(dUid, {
+          role: "DRIVER",
+          status: "active",
+          allSchools: false,
+          schools: [],
+          permissions: makePermissions(),
+        })
+      );
+    }
+
     // Cross-org org
     await db.doc(`organisations/${OTHER_ORG_ID}`).set({
       orgCode: "other-org",
@@ -556,6 +575,7 @@ test("Contract 3: Atomic single-use driverLinkCode redeem batch, max-2 driver ca
   const cgSnap = await assertSucceeds(
     d1Db
       .collectionGroup("busSummaries")
+      .where("orgId", "==", ORG_ID)
       .where("driverUids", "array-contains", DRIVER_1_UID)
       .where("status", "==", "ACTIVE")
       .get()
@@ -563,10 +583,20 @@ test("Contract 3: Atomic single-use driverLinkCode redeem batch, max-2 driver ca
   assert.equal(cgSnap.size, 1);
   assert.equal(cgSnap.docs[0].data().busKey, BUS_KEY);
 
+  // Direct org-scoped busSummaries query also works for active DRIVER
+  const orgBusSnap = await assertSucceeds(
+    busSummariesCollection(d1Db)
+      .where("driverUids", "array-contains", DRIVER_1_UID)
+      .where("status", "==", "ACTIVE")
+      .get()
+  );
+  assert.equal(orgBusSnap.size, 1);
+
   // Unlinked driver gets empty result for their own UID and cannot query all busSummaries
   const emptyCg = await assertSucceeds(
     unlinkedDb
       .collectionGroup("busSummaries")
+      .where("orgId", "==", ORG_ID)
       .where("driverUids", "array-contains", UNLINKED_DRIVER_UID)
       .where("status", "==", "ACTIVE")
       .get()
@@ -643,6 +673,7 @@ test("Contract 3: Atomic single-use driverLinkCode redeem batch, max-2 driver ca
   const inactiveCgSnap = await assertSucceeds(
     d1Db
       .collectionGroup("busSummaries")
+      .where("orgId", "==", ORG_ID)
       .where("driverUids", "array-contains", DRIVER_1_UID)
       .where("status", "==", "ACTIVE")
       .get()
@@ -651,6 +682,7 @@ test("Contract 3: Atomic single-use driverLinkCode redeem batch, max-2 driver ca
   await assertFails(
     d1Db
       .collectionGroup("busSummaries")
+      .where("orgId", "==", ORG_ID)
       .where("driverUids", "array-contains", DRIVER_1_UID)
       .get()
   );

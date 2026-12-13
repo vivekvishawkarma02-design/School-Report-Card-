@@ -96,7 +96,11 @@ service cloud.firestore {
         (f2(a.status) || (a.status == 'LEFT' && f4() <= a.readOnlyUntilMs));
     }
     function I3(a) {
-      return a9() && p() in a.driverUids && f2(a.status);
+      let mp = /databases/$(database)/documents/organisations/$(a.orgId)/members/$(p());
+      return a9() && ('orgId' in a) && exists(mp) &&
+        get(mp).data.status == 'active' &&
+        get(mp).data.role in ['DRIVER', 'HELPER'] &&
+        p() in a.driverUids && f2(a.status);
     }
 
     match /{D=**} {
@@ -208,7 +212,7 @@ service cloud.firestore {
       function f7() { return V() == J(); }
       function Y(a) { return z(a.schoolId); }
       function p7(a) { return (/databases/$(database)/documents/organisations/$(a)/teacherScopes/$(p())); }
-      function i7(a) { return a in ['OFFICE_OPERATOR', 'TEACHER', 'OTHER']; }
+      function i7(a) { return a in ['OFFICE_OPERATOR', 'TEACHER', 'DRIVER', 'HELPER', 'OTHER']; }
       function h0(a, b) { return U(a, b) && (n4(a) && a2(a)) && Y(a); }
       function n7(a, b) { return U(a, b) && n5(a) && b2(a); }
       function b2(a) { return z(a.schoolId) && H(a.session, 4, 30); }
@@ -2024,6 +2028,10 @@ service cloud.firestore {
         (R(a, 'childKeys') || (t(a.childKeys, 60) && (a.childKeys.size() == 0 || H(a.childKeys[0], 1, 64)))) &&
         c7(a, 'childKeysTruncated');
     }
+        function I8(a) {
+      let c = K(a);
+      return d7(a, c) && c.role in ['DRIVER', 'HELPER'];
+    }
         function I1(a, b) {
       let c = A();
       let d = E();
@@ -2032,23 +2040,27 @@ service cloud.firestore {
       return B(b) && (
         (c.schoolId == d.schoolId && e == f && I4(a, c.schoolId) && I0(c, a, b)) ||
         (I7(c, d, 'driverUids', 2) && f9(a, 'settings', 'transport', d.schoolId)) ||
-        G1('driverUids') || G0(a, b, 'driverUids', 2, 'driverLinkCodes', 'busKey')
+        G1('driverUids') || (I8(a) && G0(a, b, 'driverUids', 2, 'driverLinkCodes', 'busKey'))
       );
     }
 
         allow get: if F()
           ? (h3(O, 'transport', 'settings') || u5(O, 'students', 'studentRegister'))
-          : (I3(E()) || I5(O, J()));
-        allow list: if I3(E()) || I5(O, J());
+          : ((I8(O) && p() in E().driverUids && f2(E().status)) || I5(O, J()));
+        allow list: if (I8(O) && p() in E().driverUids && f2(E().status)) || I5(O, J());
         allow create: if B(I) && I0(A(), O, I) && c6(A().driverUids.size()) && I4(O, V());
         allow update: if I1(O, I);
         allow delete: if c4(O, I);
       }
 
       match /driverLinkCodes/{I} {
+        function I9(a) {
+      let c = K(a);
+      return d7(a, c) && c.role in ['DRIVER', 'HELPER'];
+    }
         allow get: if B(I);
         allow list: if u5(O, 'transport', 'settings');
-        allow create, update: if B(I) && (F() ? (f9(O, 'settings', 'transport', V()) && F8(A(), O, I, 'busKey', 1)) : ((f9(O, 'settings', 'transport', J()) && I6()) || H9(O, 'busSummaries', 'busKey', 'driverUids')));
+        allow create, update: if B(I) && (F() ? (f9(O, 'settings', 'transport', V()) && F8(A(), O, I, 'busKey', 1)) : ((f9(O, 'settings', 'transport', J()) && I6()) || (I9(O) && H9(O, 'busSummaries', 'busKey', 'driverUids'))));
         allow delete: if c4(O, I);
       }
 
@@ -2110,11 +2122,12 @@ service cloud.firestore {
         c7(a, 'atStop');
     }
         function J6(a, b) {
+      let c = K(a);
       let r = A();
       let pDoc = E();
       let bsPath = f0(a, 'busSummaries', b);
       let bs = a7(bsPath);
-      return B(b) && J4(r, a, b) && exists(bsPath) && (p() in bs.driverUids) && (
+      return B(b) && d7(a, c) && c.role in ['DRIVER', 'HELPER'] && J4(r, a, b) && exists(bsPath) && (p() in bs.driverUids) && (
         F()
           ? (f2(bs.status) && J5(r))
           : (
@@ -2131,8 +2144,9 @@ service cloud.firestore {
       );
     }
         function J7(a, b) {
+      let c = K(a);
       let d = f0(a, 'busSummaries', b);
-      return exists(d) && p() in a7(d).driverUids;
+      return d7(a, c) && c.role in ['DRIVER', 'HELPER'] && exists(d) && (p() in a7(d).driverUids) && f2(a7(d).status);
     }
         function J8(a, b) {
       let c = K(a);
@@ -2155,7 +2169,7 @@ service cloud.firestore {
       match /childBusStatus/{I} {
         function K0(a, b, c) {
       let m = f4();
-      return n1(a, ['schemaVersion', 'orgId', 'childKey', 'busKey', 'date', 'shift', 'tripId', 'driverUid', 'status', 'updatedAtMs', 'serverTime', 'expireAtMs'], ['boardedAtMs', 'boardedStopOrder', 'droppedAtMs', 'droppedStopOrder']) &&
+      return n1(a, ['schemaVersion', 'orgId', 'childKey', 'busKey', 'date', 'shift', 'tripId', 'driverUid', 'status', 'updatedAtMs', 'serverTime', 'expireAtMs'], ['boardedAtMs', 'boardedStopOrder', 'droppedAtMs', 'droppedStopOrder', 'expireAt']) &&
         a.schemaVersion == 1 && a.orgId == b &&
         H(a.childKey, 1, 64) && H(a.busKey, 1, 64) &&
         a3(a, 'date') &&
@@ -2170,14 +2184,16 @@ service cloud.firestore {
         b5(a, 'droppedStopOrder', 0, 100) &&
         T(a.updatedAtMs, 1577836800000, m + 600000) &&
         a.serverTime == request.time &&
-        b7(a.expireAtMs) && a.expireAtMs > a.updatedAtMs && a.expireAtMs <= a.updatedAtMs + 864000000;
+        b7(a.expireAtMs) && a.expireAtMs > a.updatedAtMs && a.expireAtMs <= a.updatedAtMs + 864000000 &&
+        (R(a, 'expireAt') || (a.expireAt is timestamp && a.expireAt.toMillis() == a.expireAtMs));
     }
         function K1(x) {
       return string(x.year()) + '-' + (x.month() < 10 ? '0' : '') + string(x.month()) + '-' + (x.day() < 10 ? '0' : '') + string(x.day());
     }
         function K2(a, b) {
+      let c = K(a);
       let d = f0(a, 'busSummaries', b);
-      return a9() && z(b) && exists(d) && (p() in a7(d).driverUids) && f2(a7(d).status) && (!h2(a) || K(a).status == 'active');
+      return z(b) && d7(a, c) && c.role in ['DRIVER', 'HELPER'] && exists(d) && (p() in a7(d).driverUids) && f2(a7(d).status);
     }
         function K3(a, b, ch) {
       let d = f0(a, 'busSummaries', b);
@@ -2222,8 +2238,8 @@ service cloud.firestore {
         function L0(a, b, c) {
       let m = f4();
       let sr = a.stopsReached;
-      return U(a, 18) &&
-        a.keys().hasOnly(['schemaVersion', 'orgId', 'busKey', 'tripId', 'driverUid', 'shift', 'date', 'startedAtMs', 'endedAtMs', 'endedBy', 'distanceKm', 'pingsSent', 'stopsReached', 'boardedCount', 'droppedCount', 'absentCount', 'expireAtMs', 'serverTime']) &&
+      return b4(a, 18, 'expireAt') &&
+        a.keys().hasOnly(['schemaVersion', 'orgId', 'busKey', 'tripId', 'driverUid', 'shift', 'date', 'startedAtMs', 'endedAtMs', 'endedBy', 'distanceKm', 'pingsSent', 'stopsReached', 'boardedCount', 'droppedCount', 'absentCount', 'expireAtMs', 'serverTime', 'expireAt']) &&
         a.schemaVersion == 1 && a.orgId == b &&
         H(a.busKey, 1, 64) && H(a.tripId, 12, 12) &&
         c == a.busKey + '_' + a.tripId &&
@@ -2241,11 +2257,13 @@ service cloud.firestore {
         (sr.size() < 3 || L1(sr[sr.size() - 1])) &&
         T(a.boardedCount, 0, 60) && T(a.droppedCount, 0, 60) && T(a.absentCount, 0, 60) &&
         b7(a.expireAtMs) && a.expireAtMs > a.endedAtMs && a.expireAtMs <= a.endedAtMs + 864000000 &&
+        (R(a, 'expireAt') || (a.expireAt is timestamp && a.expireAt.toMillis() == a.expireAtMs)) &&
         a.serverTime == request.time;
     }
         function L2(a, b) {
+      let c = K(a);
       let d = f0(a, 'busSummaries', b);
-      return a9() && z(b) && exists(d) && (p() in a7(d).driverUids) && f2(a7(d).status) && (!h2(a) || K(a).status == 'active');
+      return z(b) && d7(a, c) && c.role in ['DRIVER', 'HELPER'] && exists(d) && (p() in a7(d).driverUids) && f2(a7(d).status);
     }
         function L3(a, b) {
       let c = K(a);

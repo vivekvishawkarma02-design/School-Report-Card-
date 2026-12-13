@@ -585,6 +585,9 @@ internal class OrgAuthAndMembershipRepository(
     ): Result<CloudInviteCode> {
         val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
         val safeRole = if (presetRole == OrgRole.OWNER) OrgRole.OTHER else presetRole
+        val effectiveAllSchools = if (safeRole.isTransportOnly) false else allSchools
+        val effectiveSchools = if (safeRole.isTransportOnly || effectiveAllSchools) emptyList() else schoolIds.take(50)
+        val effectivePermissions = if (safeRole.isTransportOnly) MemberPermissions() else permissions
         val code = OrgCloudRepository.generateShortInviteCode()
         val path = "organisations/$orgId/inviteCodes/$code"
         val expiresAt = Timestamp(Date(System.currentTimeMillis() + expiresInHours.coerceIn(1, 720) * 3600_000L))
@@ -595,9 +598,9 @@ internal class OrgAuthAndMembershipRepository(
                 "orgId" to orgId,
                 "orgName" to orgName.take(120),
                 "presetRole" to safeRole.name,
-                "allSchools" to allSchools,
-                "schools" to if (allSchools) emptyList() else schoolIds.take(50),
-                "permissions" to permissions.toFirestoreMap(),
+                "allSchools" to effectiveAllSchools,
+                "schools" to effectiveSchools,
+                "permissions" to effectivePermissions.toFirestoreMap(),
                 "createdByUid" to uid,
                 "expiresAt" to expiresAt,
                 "usedByUid" to "",
@@ -620,9 +623,9 @@ internal class OrgAuthAndMembershipRepository(
                     orgId = orgId,
                     orgName = orgName,
                     presetRole = safeRole.name,
-                    allSchools = allSchools,
-                    schools = if (allSchools) emptyList() else schoolIds,
-                    permissions = permissions.toFirestoreMap(),
+                    allSchools = effectiveAllSchools,
+                    schools = effectiveSchools,
+                    permissions = effectivePermissions.toFirestoreMap(),
                     createdByUid = uid,
                     expiresAt = expiresAt,
                     usedByUid = ""
@@ -1113,28 +1116,38 @@ internal class OrgAuthAndMembershipRepository(
     }
 }
 
-internal fun parseCloudMember(doc: DocumentSnapshot): CloudMember = CloudMember(
-    id = doc.id,
-    uid = doc.getString("uid").orEmpty().ifBlank { doc.id },
-    name = doc.getString("name").orEmpty(),
-    email = doc.getString("email").orEmpty(),
-    mobile = doc.getString("mobile").orEmpty(),
-    role = doc.getString("role").orEmpty().ifBlank { OrgRole.OTHER.name },
-    status = doc.getString("status").orEmpty().ifBlank { MemberStatus.ACTIVE.wireValue },
-    allSchools = doc.getBoolean("allSchools") ?: false,
-    schools = (doc.get("schools") as? List<*>)?.mapNotNull { it as? String } ?: emptyList(),
-    permissions = MemberPermissions.fromMap(doc.get("permissions") as? Map<*, *>).toFirestoreMap(),
-    teacherProfileCompleted = doc.getBoolean("teacherProfileCompleted") ?: false,
-    teacherPhotoBase64 = doc.getString("teacherPhotoBase64").orEmpty(),
-    requestedSubjects = (doc.get("requestedSubjects") as? List<*>)?.mapNotNull { it as? String } ?: emptyList(),
-    requestedClasses = (doc.get("requestedClasses") as? List<*>)?.mapNotNull { it as? String } ?: emptyList(),
-    assignedClassSubjects = (doc.get("assignedClassSubjects") as? List<*>)?.mapNotNull { it as? String } ?: emptyList(),
-    customRoleName = doc.getString("customRoleName").orEmpty(),
-    savedRoleId = doc.getString("savedRoleId").orEmpty(),
-    inviteCodeUsed = doc.getString("inviteCodeUsed"),
-    adFreeUntil = doc.getTimestamp("adFreeUntil", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE),
-    adsWatchedWindow = CloudAdsWatchedWindow.fromMap(doc.get("adsWatchedWindow") as? Map<*, *>),
-    lastActiveAt = doc.getTimestamp("lastActiveAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE),
-    createdAt = doc.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE),
-    updatedAt = doc.getTimestamp("updatedAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-)
+internal fun parseCloudMember(doc: DocumentSnapshot): CloudMember {
+    val rawRole = doc.getString("role").orEmpty().ifBlank { OrgRole.OTHER.name }
+    val rawPermsMap = doc.get("permissions") as? Map<*, *>
+    val hasExplicitPerms = rawPermsMap != null && rawPermsMap.isNotEmpty()
+    val resolvedPerms = com.example.domain.OrgAccessEvaluator.resolveMemberPermissionsFromRaw(
+        rawRole = rawRole,
+        rawPermissionsMap = rawPermsMap
+    )
+    return CloudMember(
+        id = doc.id,
+        uid = doc.getString("uid").orEmpty().ifBlank { doc.id },
+        name = doc.getString("name").orEmpty(),
+        email = doc.getString("email").orEmpty(),
+        mobile = doc.getString("mobile").orEmpty(),
+        role = rawRole,
+        status = doc.getString("status").orEmpty().ifBlank { MemberStatus.ACTIVE.wireValue },
+        allSchools = doc.getBoolean("allSchools") ?: false,
+        schools = (doc.get("schools") as? List<*>)?.mapNotNull { it as? String } ?: emptyList(),
+        permissions = resolvedPerms.toFirestoreMap(),
+        teacherProfileCompleted = doc.getBoolean("teacherProfileCompleted") ?: false,
+        teacherPhotoBase64 = doc.getString("teacherPhotoBase64").orEmpty(),
+        requestedSubjects = (doc.get("requestedSubjects") as? List<*>)?.mapNotNull { it as? String } ?: emptyList(),
+        requestedClasses = (doc.get("requestedClasses") as? List<*>)?.mapNotNull { it as? String } ?: emptyList(),
+        assignedClassSubjects = (doc.get("assignedClassSubjects") as? List<*>)?.mapNotNull { it as? String } ?: emptyList(),
+        customRoleName = doc.getString("customRoleName").orEmpty(),
+        savedRoleId = doc.getString("savedRoleId").orEmpty(),
+        inviteCodeUsed = doc.getString("inviteCodeUsed"),
+        adFreeUntil = doc.getTimestamp("adFreeUntil", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE),
+        adsWatchedWindow = CloudAdsWatchedWindow.fromMap(doc.get("adsWatchedWindow") as? Map<*, *>),
+        hasExplicitPermissionsMap = hasExplicitPerms,
+        lastActiveAt = doc.getTimestamp("lastActiveAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE),
+        createdAt = doc.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE),
+        updatedAt = doc.getTimestamp("updatedAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+    )
+}
