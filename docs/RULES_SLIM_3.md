@@ -82,12 +82,14 @@ Zero-behaviour-change refactor of `firestore.rules` to recover **>= 60,000 B** o
 
 ## 5. Checklist for Adding Future Modules (Transport App, etc.)
 
-1. **Reuse Existing Helpers First**: Before adding a new helper, check `docs/FIRESTORE_RULES_MAP.md` Section 6 for existing exact-size, optional-field (`X`/`f6`/`i3`), paired-string (`v`/`w`/`y`/`d8`), and school-scoped RBAC (`Z`/`r`/`a6`/`d5`/`c4`) helpers.
-2. **Prefer Exact Key-Count Over Duplicate `hasAll`+`hasOnly`**: For fixed-schema documents where every required key is explicitly validated, use `a.size() == N + optionalCount` instead of repeating a 15-element key list in both `hasAll` and `hasOnly`.
-3. **Never Add Nested Helpers on Wide (>25-field) Hot Validators**: Keep wide validators (`students`, `feeReceipts`, `childSummaries`, `cashBookEntries`) shallow (1-level helpers or inline) and avoid evaluating `K(O)` more than once in an `allow` expression (remember `match /{C}/{I}` also runs on every `/organisations/{O}/...` write and shares the 1,000-expression budget).
-4. **Always Keep `C in [...]` Early-Out Guards Intact**: If adding a collection to `match /{C}/{I}`, add it to the appropriate fast-path `in [...]` list (`isSchoolCfgCol`, `isStdCrudCol`, `isFeeOpsCol`, `isAppendLogCol`).
-5. **Run All Four Guards Before Merging**:
+1. **Scope Module Helpers Inside Their `match` Block (RULES-SLIM-4 Rule)**: New module helpers MUST be declared **inside the module's own `match` block** — NEVER add a helper to `/databases/{database}/documents` (or `/organisations/{O}`) unless it is genuinely shared by `>= 2` modules. Both `/databases/{database}/documents` and every nested `match` block must remain strictly **`<= 100`** functions (see `docs/RULES_SLIM_4.md` and `docs/RULES_FUNCTION_INVENTORY.md`).
+2. **Reuse Existing Helpers First**: Before adding a new helper, check `docs/FIRESTORE_RULES_MAP.md` Section 6 for existing exact-size, optional-field (`X`/`b5`/`c7`), paired-string (`v`/`w`/`x`/`d8`), and school-scoped RBAC (`Z`/`r`/`a6`/`d5`/`c4`) helpers.
+3. **Prefer Exact Key-Count Over Duplicate `hasAll`+`hasOnly`**: For fixed-schema documents where every required key is explicitly validated, use `a.size() == N + optionalCount` instead of repeating a 15-element key list in both `hasAll` and `hasOnly`.
+4. **Never Add Nested Helpers on Wide (>25-field) Hot Validators**: Keep wide validators (`students`, `feeReceipts`, `childSummaries`, `cashBookEntries`) shallow (1-level helpers or inline) and avoid evaluating `K(O)` more than once in an `allow` expression (remember `match /{C}/{I}` also runs on every `/organisations/{O}/...` write and shares the 1,000-expression budget).
+5. **Always Keep `C in [...]` Early-Out Guards Intact**: If adding a collection to `match /{C}/{I}`, add it to the appropriate fast-path `in [...]` list (`isSchoolCfgCol`, `isStdCrudCol`, `isFeeOpsCol`, `isAppendLogCol`).
+6. **Run All Five Guards Before Merging**:
    - `node scripts/check-firestore-rules-size.mjs` (verify `strippedAst <= 230,000 B` and healthy headroom)
+   - `node scripts/check-firestore-rules-functions.mjs firestore.rules 100` (verify `databaseScope <= 100` and `maxScopeCount <= 100`)
    - `firebase emulators:exec --only firestore --project demo-rules "node --test firestore.differential.test.js"` (add new module probes before changing rules, verify 0 unintended diffs)
    - `firebase emulators:exec --only firestore --project demo-rules "node --test firestore.size-and-equivalence.test.js"` (verifies worst-case expression budgets, static depth `<= 20`, and distinct reads `<= 10`)
    - Full `firestore.*.test.js` emulator suite.

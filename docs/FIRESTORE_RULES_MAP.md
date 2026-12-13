@@ -1,19 +1,21 @@
 # Firestore Rules Map (`firestore.rules`)
 
-Reference map of helper functions, collection rules, wildcard dispatchers, request read budgets, shortened symbol legend, and authoring guidelines after **TASK RULES-SLIM-3**, **TASK M9**, and **TASK M10** (see `docs/RULES_SLIM_3.md` for refactor notes, `docs/PARENT_DATA_CONTRACT_V1.md` for M9 additive contract, and `docs/DRIVER_DATA_CONTRACT_V1.md` for M10 contract).
+Reference map of helper functions, collection rules, wildcard dispatchers, request read budgets, shortened symbol legend, and authoring guidelines after **TASK RULES-SLIM-3**, **TASK M9**, **TASK M10**, and **TASK RULES-SLIM-4** (see `docs/RULES_SLIM_4.md` & `docs/RULES_FUNCTION_INVENTORY.md` for per-scope refactoring notes, `docs/PARENT_DATA_CONTRACT_V1.md` for M9 additive contract, and `docs/DRIVER_DATA_CONTRACT_V1.md` for M10 contract).
 
-## 1. Compiled AST Size & Headroom
+## 1. Compiled AST Size, Per-Scope Functions & Headroom
 
-| Metric | Baseline (pre-SLIM-2) | After RULES-SLIM-3 | After TASK M9 | After TASK M10 (Current) | Limit / Headroom |
+| Metric | After RULES-SLIM-3 | After TASK M9 | After TASK M10 | After RULES-SLIM-4 (Current) | Limit / Headroom |
 |---|---:|---:|---:|---:|---|
-| Source file size | `153,390 B` | `111,869 B` | `113,073 B` | **`116,448 B`** (`+3,375 B` vs M9) | `2,475` lines |
-| Full compiled AST | `649,811 B` | `552,656 B` | `559,113 B` | **`578,117 B`** (`+19,004 B` vs M9) | — |
-| Stripped compiled AST | `218,554 B` | `169,396 B` | `171,356 B` | **`176,831 B`** (`+5,475 B` vs M9) | **`53,169 B`** under CI guard (`230,000 B`) |
-| Functions / `match` blocks | `308` / `59` | `368` / `66` | `370` / `66` | **`379`** / **`69`** | `errors = 0`, `warnings = 0` |
-| Static max call-chain depth | — | `7` | `7` | **`7`** (`B3 -> g9 -> n5 -> t9 -> k1 -> g2 -> p`) | Limit `20` (`13` levels headroom) |
-| Worst-case distinct doc reads | `5` | `4` (`5` pre+after) | `4` (`5` pre+after) | **`4`** distinct paths (`5` pre+after) | Limit `10` (single-doc) |
-| Headroom under CI guard (`230,000 B`) | `11,446 B` | `60,604 B` | `58,644 B` | **`53,169 B`** | Guard warns below `15,000 B` |
-| Headroom under Firebase hard limit (`256,000 B`) | `37,446 B` | `86,604 B` | `84,644 B` | **`79,169 B`** | Hard platform cap |
+| Source file size | `111,869 B` | `113,073 B` | `116,448 B` | **`117,764 B`** (`+1,316 B` vs M10) | `2,314` lines |
+| Full compiled AST | `552,656 B` | `559,113 B` | `578,117 B` | **`587,815 B`** (`+9,698 B` vs M10) | — |
+| Stripped compiled AST | `169,396 B` | `171,356 B` | `176,831 B` | **`180,315 B`** (`+3,484 B` vs M10) | **`49,685 B`** under CI guard (`230,000 B`) |
+| Total functions / `match` blocks | `368` / `66` | `370` / `66` | `379` / `69` | **`311`** / **`69`** | `errors = 0`, `warnings = 0` |
+| Functions in `/databases/{database}/documents` | `368` | `370` | `379` | **`88`** (`-291` vs M10) | **`<= 100`** CI scope guard (`12` headroom) |
+| Max functions in any single scope | `368` | `370` | `379` | **`88`** (`88` DB, `88` org, `<= 12` leaf) | **`<= 100`** CI scope guard (`12` headroom) |
+| Static max call-chain depth | `7` | `7` | `7` | **`7`** (`E8 -> D0 -> k4 -> e9 -> g8 -> b8 -> H`) | Limit `20` (`13` levels headroom) |
+| Worst-case distinct doc reads | `4` (`5` pre+after) | `4` (`5` pre+after) | `4` (`5` pre+after) | **`4`** distinct paths (`5` pre+after) | Limit `10` (single-doc) |
+| Headroom under CI guard (`230,000 B`) | `60,604 B` | `58,644 B` | `53,169 B` | **`49,685 B`** | Guard warns below `15,000 B` |
+| Headroom under Firebase hard limit (`256,000 B`) | `86,604 B` | `84,644 B` | `79,169 B` | **`75,685 B`** | Hard platform cap |
 
 ### Pass-by-Pass Stripped AST History
 | Pass | Summary | Stripped AST | Delta |
@@ -29,10 +31,12 @@ Reference map of helper functions, collection rules, wildcard dispatchers, reque
 | TASK M5 | Added 3 Library collections (`libraryBooks`, `libraryLoans`, `librarySettings`), helpers `G4`–`G9` (atomic `activeLoanByAccession` double-issue lock, Fee Clerk fine-settlement whitelist, Owner DPDP closed-loan anonymisation/non-money delete), and M5 `auditLog` target types (`libraryBook`, `libraryLoan`, `librarySettings`) | `203,927 B` | `+5,807 B` |
 | TASK RULES-SLIM-3 | Exact-size `size() == N + O2..O5` replacements for `keys().hasAll`/`hasOnly` validators, AST-mined cold-path micro-helpers (type/size/equality/membership guards, excluding hot validators `x8`/`y4`/`w0..w3`/`C0`/`C1`), 1-level `X`/`i3`/`f6` compaction in student lifecycle validator (`w4`), single-lookup `H5` on `cashBookEntries` create, short-circuit `B(I)` ordering in `E9`, and frequency-ranked 1-char/2-char identifier reassignment across all 368 functions (zero behaviour changes) | `169,396 B` | `-34,531 B` |
 | TASK M9 | Extended `isValidChildSummary` (`x8`) additively under `schemaVersion = 1` with optional `curriculum` (`H6`, `<= 12` subjects, class-level only) and `library` (`H8`, `openLoans <= 5`, `0 <= overdueCount <= openCount`, optional `pendingFinePaise` in PAISE); extended `canStaffWriteChildSummary` (`x6`) via `diff().unchangedKeys().size() > 0` so Librarian (`stock: edit`, non-Teacher) and Academic Manager (`exams`/`timetable`/`teachers: edit`, non-Teacher) can publish summaries; split `childSummaries` `create`/`update` and optimised `x8` keyset via `removeAll().size() == 20` so worst-case max-cap M8+M9 writes stay under 1,000 CEL expressions for all roles | `171,356 B` | `+1,960 B` |
-| **TASK M10** | Added Driver Link & Bus Summary collections (`busSummaries`, `driverLinkCodes`, `/{P=**}/busSummaries/{I}`), validators & RBAC helpers (`I0`–`I7`), and parameterized shared link-code helpers (`F8`, `F9`, `H9`, `G0`, `G1`) shared between `parentLinkCodes`/`childSummaries` and `driverLinkCodes`/`busSummaries` with zero changes to Parent rules | **`176,831 B`** | **`+5,475 B`** |
+| TASK M10 | Added Driver Link & Bus Summary collections (`busSummaries`, `driverLinkCodes`, `/{P=**}/busSummaries/{I}`), validators & RBAC helpers (`I0`–`I7`), and parameterized shared link-code helpers (`F8`, `F9`, `H9`, `G0`, `G1`) shared between `parentLinkCodes`/`childSummaries` and `driverLinkCodes`/`busSummaries` with zero changes to Parent rules | `176,831 B` | `+5,475 B` |
+| **TASK RULES-SLIM-4** | Pure per-scope refactor to satisfy production `firebaserules.googleapis.com` single-scope compiler complexity limit: moved `135` local functions into their 54 leaf/subtree `match` blocks (max `12` per block), scoped `88` org-only RBAC/domain helpers into `/organisations/{O}`, kept `88` DB-wide pure primitives in `/databases/{database}/documents`, and inlined `68` tiny 1-line micro-wrappers (`379 -> 311` total, `379 -> 88` DB scope, `maxScope = 88 <= 100`, `0` decision changes across all `2,037` probes). Added CI guard `scripts/check-firestore-rules-functions.mjs` (`<= 100` per scope) and loud HTTP 400 diagnostics in `scripts/release-firestore-rules.mjs` | **`180,315 B`** | **`+3,484 B`** |
 
 - `scripts/check-firestore-rules-size.mjs` enforces the `230,000 B` stripped AST ceiling and emits a `WARNING:` whenever headroom drops below `15,000 B`.
-- `firestore.differential.test.js` (**`2,037` probes**, `0` decision changes across all `1,930` pre-M10 probes + 107 M10 probes for `busSummaries` and `driverLinkCodes`) + all 20 module emulator suites verify access decisions and worst-case expression/depth/read budgets (Test 8c / 8c2).
+- `scripts/check-firestore-rules-functions.mjs` enforces the `<= 100` functions-per-scope ceiling across `/databases/{database}/documents`, `/organisations/{O}`, and every nested `match` block (wired in `.github/workflows/deploy-firebase.yml`).
+- `firestore.differential.test.js` (**`2,037` probes**, `0` decision changes) + all 20 module emulator suites verify access decisions and worst-case expression/depth/read budgets (Test 8c / 8c2).
 
 ---
 
@@ -201,11 +205,12 @@ All request paths remain strictly `<= 4` distinct document paths (`<= 5` pre+aft
 
 ## 5. Rules of Thumb for Future Chapters
 
-1. **Extend the unified wildcard dispatcher before adding new `match` blocks**: New school-scoped CRUD collections fit directly into `isStdCrudCol`, `isSchoolCfgCol`, `isFeeOpsCol`, or `isAppendLogCol` with minimal AST cost. Keep the fast `C in [...]` guards intact so non-wildcard collections short-circuit immediately.
-2. **Compose existing compact helpers**: Use `kOpt`/`kEx`/`kSC`/`kSF`/`kSUs`/`kSUu`/`kExTs`/`kExUTs`, `dfU`/`dfU4`, `eq`/`eq2`/`eqCS`, `pO2`, `sSe`, `csOk`, `schW`/`modV`/`modE`, and `sm*`/`oS*` helpers instead of duplicating raw `keys().hasAll`/`hasOnly` arrays or timestamp boilerplate.
-3. **Never introduce single-caller wrapper functions**: Keep 1-off logic inline; only extract a `function` when shared across 2+ rules/validators.
-4. **Watch the 1,000 runtime-expression ceiling**: Every document under `/organisations/{O}/...` evaluates BOTH its explicit `match` block AND `match /{C}/{I}`, sharing a single 1,000-expression budget. Keep wide validators (`vStuG1..vStuLife`) and hot-path helpers (`pMem`, `pTS`, `sameCr`, `sameStu`, `sssC`) shallow and direct.
-5. **Run both guards before every push**: Run `node scripts/check-firestore-rules-size.mjs` (verify `strippedAst <= 230,000 B` and no `< 15 KB` warning) and `FIRESTORE_EMULATOR_HOST=... node --test firestore.differential.test.js`.
+1. **Declare new module helpers INSIDE the module's `match` block (RULES-SLIM-4)**: Never add helpers to `/databases/{database}/documents` (or `/organisations/{O}`) unless shared by `>= 2` modules. Keep every scope strictly `<= 100` functions (and function names globally unique across blocks). See `docs/RULES_FUNCTION_INVENTORY.md` and `docs/RULES_SLIM_4.md`.
+2. **Extend the unified wildcard dispatcher before adding new `match` blocks**: New school-scoped CRUD collections fit directly into `isStdCrudCol`, `isSchoolCfgCol`, `isFeeOpsCol`, or `isAppendLogCol` with minimal AST cost. Keep the fast `C in [...]` guards intact so non-wildcard collections short-circuit immediately.
+3. **Compose existing compact helpers**: Use existing DB-wide primitives (`H`/`M`/`N`/`T`/`X`/`b5`/`c7`/`c0`/`c3`/`c8`/`y`/`U`/`b4`/`n1`) and org-wide RBAC helpers (`Z`/`r`/`a6`/`d5`/`c4`/`f9`/`o0`) instead of duplicating raw `keys().hasAll`/`hasOnly` arrays or timestamp boilerplate.
+4. **Never introduce single-caller wrapper functions**: Keep 1-off logic inline or local inside the module's `match` block; only promote to `/organisations/{O}` or `/databases/{database}/documents` when shared across `>= 2` modules.
+5. **Watch the 1,000 runtime-expression ceiling**: Every document under `/organisations/{O}/...` evaluates BOTH its explicit `match` block AND `match /{C}/{I}`, sharing a single 1,000-expression budget. Keep wide validators (`w0..w4`, `y4`, `x8`, `C0`) shallow and direct.
+6. **Run all three guards before every push**: Run `node scripts/check-firestore-rules-size.mjs` (`strippedAst <= 230,000 B`), `node scripts/check-firestore-rules-functions.mjs firestore.rules 100` (`databaseScope <= 100` & `maxScopeCount <= 100`), and `FIRESTORE_EMULATOR_HOST=... node --test firestore.differential.test.js`.
 
 ---
 

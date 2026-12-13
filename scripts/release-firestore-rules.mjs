@@ -16,11 +16,33 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { analyzeRulesFunctions, formatReport } from "./check-firestore-rules-functions.mjs";
 
 const MAX_ATTEMPTS = 6;
 const RETRY_WAITS_SEC = [20, 40, 60, 90, 120];
 const TRANSIENT_RE = /503|unavailable|ETIMEDOUT|ECONNRESET/i;
+const TOO_COMPLEX_RE = /too complex to compile/i;
 const NON_RETRYABLE_STATUSES = new Set([400, 401, 403, 404, 409]);
+
+/**
+ * Returns a loud multi-line diagnostic string (starting with GitHub Actions
+ * `::error::`) when firebaserules.googleapis.com rejects a ruleset with HTTP
+ * 400 "too complex to compile", or null for any other error.
+ */
+export function formatTooComplexCompileDiagnostic(err, rulesFile, rulesContent, limit = 100) {
+  const status = err?.httpStatus ?? null;
+  const bodyText = err?.responseBody ?? err?.message ?? "";
+  if (status !== 400 || !TOO_COMPLEX_RE.test(bodyText)) {
+    return null;
+  }
+  const stats = analyzeRulesFunctions(rulesContent);
+  const report = formatReport(path.basename(rulesFile || "firestore.rules"), stats, limit, 10);
+  return [
+    `::error::Firebase Rules compiler rejected ${path.basename(rulesFile || "firestore.rules")} with HTTP 400 "too complex to compile" (databaseScope=${stats.databaseScopeCount}, maxScope=${stats.maxScopeCount} in ${stats.maxScope}, total=${stats.totalFunctions}). Reduce functions in the same scope; see docs/RULES_FUNCTION_INVENTORY.md.`,
+    report,
+  ].join("\n");
+}
 
 function parseArgs(argv) {
   const opts = {
@@ -213,22 +235,31 @@ async function main() {
 
   if (!opts.readbackOnly) {
     // 2a. Create ruleset
-    const createdRuleset = await withRetry("creating ruleset via firebaserules.googleapis.com", () =>
-      httpJson(`${baseUrl}/rulesets`, {
-        method: "POST",
-        headers: authHeaders,
-        body: JSON.stringify({
-          source: {
-            files: [
-              {
-                name: path.basename(rulesFile),
-                content: rulesContent,
-              },
-            ],
-          },
-        }),
-      })
-    );
+    let createdRuleset;
+    try {
+      createdRuleset = await withRetry("creating ruleset via firebaserules.googleapis.com", () =>
+        httpJson(`${baseUrl}/rulesets`, {
+          method: "POST",
+          headers: authHeaders,
+          body: JSON.stringify({
+            source: {
+              files: [
+                {
+                  name: path.basename(rulesFile),
+                  content: rulesContent,
+                },
+              ],
+            },
+          }),
+        })
+      );
+    } catch (err) {
+      const diag = formatTooComplexCompileDiagnostic(err, rulesFile, rulesContent);
+      if (diag) {
+        console.error(diag);
+      }
+      throw err;
+    }
     expectedRulesetName = createdRuleset.name;
     if (!expectedRulesetName) {
       throw new Error("POST /rulesets succeeded but did not return a ruleset name.");
@@ -302,7 +333,18 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(`ERROR: ${err.message}`);
-  process.exit(1);
-});
+const isMain = (() => {
+  if (!process.argv[1]) return false;
+  try {
+    return import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href;
+  } catch {
+    return false;
+  }
+})();
+
+if (isMain) {
+  main().catch((err) => {
+    console.error(`ERROR: ${err.message}`);
+    process.exit(1);
+  });
+}

@@ -65,6 +65,20 @@ jobs:
           echo "stripped_ast=${STRIPPED_AST:-unknown}" >> "$GITHUB_OUTPUT"
           rm -f "$SIZE_LOG"
 
+      - name: Check Firestore Rules function count per scope (<= 100)
+        id: fn_scope_check
+        run: |
+          set -euo pipefail
+          FN_LOG="$RUNNER_TEMP/rules-fn-scope-check.log"
+          node scripts/check-firestore-rules-functions.mjs firestore.rules 100 | tee "$FN_LOG"
+          DB_SCOPE_FNS="$(sed -n 's/.*databaseScope=\([0-9]*\).*/\1/p' "$FN_LOG" | head -n 1 | tr -d '\r\n')"
+          MAX_SCOPE_FNS="$(sed -n 's/.*maxScopeCount=\([0-9]*\).*/\1/p' "$FN_LOG" | head -n 1 | tr -d '\r\n')"
+          TOTAL_FNS="$(sed -n 's/.*totalFunctions=\([0-9]*\).*/\1/p' "$FN_LOG" | head -n 1 | tr -d '\r\n')"
+          echo "db_scope_fns=${DB_SCOPE_FNS:-unknown}" >> "$GITHUB_OUTPUT"
+          echo "max_scope_fns=${MAX_SCOPE_FNS:-unknown}" >> "$GITHUB_OUTPUT"
+          echo "total_fns=${TOTAL_FNS:-unknown}" >> "$GITHUB_OUTPUT"
+          rm -f "$FN_LOG"
+
       - name: Deploy Firestore indexes (best effort)
         id: deploy_indexes
         if: ${{ (inputs.target || 'rules-only') == 'rules-only' }}
@@ -277,6 +291,9 @@ jobs:
         env:
           TARGET_INPUT: ${{ inputs.target || 'rules-only' }}
           STRIPPED_AST: ${{ steps.size_check.outputs.stripped_ast || 'unknown' }}
+          DB_SCOPE_FNS: ${{ steps.fn_scope_check.outputs.db_scope_fns || 'unknown' }}
+          MAX_SCOPE_FNS: ${{ steps.fn_scope_check.outputs.max_scope_fns || 'unknown' }}
+          TOTAL_FNS: ${{ steps.fn_scope_check.outputs.total_fns || 'unknown' }}
           IDX_STATUS_RULES_ONLY: ${{ steps.deploy_indexes.outputs.status || '' }}
           IDX_REASON_RULES_ONLY: ${{ steps.deploy_indexes.outputs.reason || '' }}
           IDX_STATUS_FULL: ${{ steps.deploy_rules_and_functions.outputs.indexes_status || '' }}
@@ -298,6 +315,7 @@ jobs:
             echo "|---|---|---|"
             echo "| **Target** | \`${TARGET_INPUT}\` | Named Firestore database |"
             echo "| **Compiled Rules (stripped AST)** | \`${STRIPPED_AST}\` | Guard limit \`<= 230,000 B\` |"
+            echo "| **Functions per Scope** | \`db=${DB_SCOPE_FNS}, max=${MAX_SCOPE_FNS}\` | Total \`${TOTAL_FNS}\`, guard limit \`<= 100\` per scope |"
             echo "| **Firestore Indexes** | \`${IDX_STATUS}\` | ${IDX_REASON} |"
             echo "| **Rules Released** | \`${RULES_REL}\` | Ruleset: \`${RULESET}\` |"
           } >> "$GITHUB_STEP_SUMMARY"

@@ -1,224 +1,223 @@
-// See docs/FIRESTORE_RULES_MAP.md for full symbol map and architecture.
+// See docs/FIRESTORE_RULES_MAP.md and docs/RULES_SLIM_4.md for full symbol map and per-scope architecture.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    match /{D=**} {
-      allow read, write: if false;
-    }
-
-    function h4(a) { return a is string; }
+    // RULES-SLIM-4: DB-wide pure primitives (<= 100 per scope). Org helpers live in /organisations/{O}; collection helpers live inside their own match block.
     function s(a) { return a is bool; }
     function b7(a) { return a is int; }
-    function h5(a) { return a is timestamp; }
-    function j1(a) { return a is map; }
     function U(a, b) { return a.size() == b; }
-    function y0(a, b) { return a.size() <= b; }
     function c5(a) { return a.size() > 0; }
-    function j2() { return request.time; }
-    function c9(a, b) { return a.schoolId == b; }
-    function l0(a, b) { return a.uid == b; }
     function G(a) { return a == p(); }
     function o(a) { return a == ''; }
     function c6(a) { return a == 0; }
     function d0(a) { return a == true; }
-    function g0(a) { return a == 'active'; }
-    function f1(a) { return a == 'OWNER'; }
     function f2(a) { return a == 'ACTIVE'; }
-    function h6(a) { return a == 'CANCELLED'; }
     function R(a, b) { return !(b in a); }
-    function l1(a) { return a > 0; }
-    function y1(a, b, c) { return a[b] is timestamp && a[c] is timestamp; }
-    function s1(a, b, c) { return i3(a, b) && i3(a, c); }
-    function s2(a) { return !('sourceModule' in a) || a.sourceModule in ['', 'TRANSPORT']; }
-    function o6(a) { return i1(a, 'createdAtMs', 'updatedAtMs'); }
-    function o7(a) { return L(a) || q(a, 'settings'); }
-    function d6(a) { return a3(a, 'dateIso'); }
-    function e5(a) { return z(a.studentId); }
-    function o8(a, b) { return B(b) && d1(a, b); }
-    function o9(a, b) { return B(b) && d5(a, b); }
-    function s3(a, b) { return a.diff(b).affectedKeys(); }
-    function s4(a, c) { return a0(c, 'resultAnalysis') && (e0(c) || v3(a)); }
-    function g1(a) { return a6(a, 'timetable'); }
-    function h7(a) { return r(a, 'members'); }
-    function h8(a) { return a6(a, 'settings'); }
-    function l2(a) { return a6(a, 'teachers'); }
-    function l3(a) { return r(a, 'timetable'); }
-    function p0(a, b) { return r1(a, b, A().studentId); }
-    function h9(a) { return b8(a.name); }
-    function s5(a) { return r(a, 'attendance') || (d5(a, J()) && o5(a, E())); }
     function a7(a) { return get(a).data; }
     function f3(a) { return getAfter(a).data; }
-    function e6(a) { return d5(a, J()); }
-    function l4(a) { return d5(a, V()); }
-    function l5() { return A().studentId; }
-    function l6() { return A().createdByUid; }
-    function l7(a) { return r(a, 'salary'); }
-    function s6(a, b) { return B(b) && (j0(a, J()) || u(a)); }
-
     function F() { return resource == null; }
     function f4() { return request.time.toMillis(); }
-    function g2(a) { return a.updatedByUid == p(); }
     function i0(a, b, c) { return a + '|' + b + '|' + c; }
-    function W(a, d, b) { return h2(a) && q4(d, b); }
-    function d7(a, d) { return h2(a) && d.status == 'active'; }
-    function l8(a) { return 'sourceModule' in a && a.sourceModule == 'TRANSPORT'; }
     function p1(a) { return existsAfter(d3(a)) && getAfter(d3(a)).data.ownerUid == p(); }
-    function s7(a) { return Q(a) || (E().authorUid == p() && r5(a, J(), E().className, E().section, E().subjectName)); }
-    function s8(a, b) { return B(b) && (F() ? (r(a, 'settings') || d4(a, 'stock', 'students', 'fees') || q5(a)) : k8(a, J())); }
-    function s9(a, b) { return B(b) && (F() ? a6(a, 'settings') : d1(a, J())); }
-    function t0(a) { return r(a, 'cashBook') || (r(a, 'transport') && E().sourceModule == 'TRANSPORT'); }
-
     function a9() { return request.auth != null; }
     function p() { return request.auth.uid; }
     function A() { return request.resource.data; }
     function E() { return resource.data; }
-
     function M(a, b) { return a is string && a.size() <= b; }
     function H(a, b, c) { return a is string && a.size() >= b && a.size() <= c; }
     function N(a) { return a is int && a >= 0; }
     function f5(a) { return a is int && a >= 1; }
     function T(a, b, c) { return a is int && a >= b && a <= c; }
     function t(a, b) { return a is list && a.size() <= b; }
-    function t1(a, b, c) { return a is list && a.size() >= b && a.size() <= c; }
     function b1(a, b) { return a is map && a.size() <= b; }
-
     function w(a, b, c, d) { return M(a[b], d) && M(a[c], d); }
-    function l9(a, b, c, d, e) { return M(a[b], e) && M(a[c], e) && M(a[d], e); }
-    function m0(a, b, c, d, e) { return H(a[b], d, e) && H(a[c], d, e); }
     function b8(a) { return H(a, 1, 120); }
     function g3(a) { return H(a, 1, 80); }
-    function p2(a) { return H(a, 1, 60); }
-    function t2(a) { return H(a, 1, 40); }
-    
-    function p3(a) { return M(a, 40); }
-    function g4(a) { return M(a, 120); }
     function b9(a) { return M(a, 128); }
-    
-    function j3(a) { return M(a, 300); }
-    
     function g5(a, b, c) { return a[b] is bool && a[c] is bool; }
-    function m1(a, b, c, d) { return g5(a, b, c) && a[d] is bool; }
     function i1(a, b, c) { return N(a[b]) && N(a[c]); }
     function i2(a, b, c, d, e) { return N(a[b]) && N(a[c]) && N(a[d]) && N(a[e]); }
     function b3(a, b, c, d, e) { return T(a[b], d, e) && T(a[c], d, e); }
-    function p4(a, b, c, d) { return t(a[b], d) && t(a[c], d); }
-    function t3(a, b, c, d) { return a4(a[b], d) && a4(a[c], d); }
     function j4(a, b, c) { return H(a[b], 1, 128) && b8(a[c]); }
-    function e7(a, b, c) { return b9(a[b]) && g4(a[c]); }
-    function j5(a, b, c) { return H(a[b], 1, 128) && g4(a[c]); }
+    function e7(a, b, c) { return b9(a[b]) && M(a[c], 120); }
+    function j5(a, b, c) { return H(a[b], 1, 128) && M(a[c], 120); }
     function v(a, b, c, d, e) { return M(a[b], c) && M(a[d], e); }
     function d8(a, b, c, d, e, f, g) { return v(a, b, c, d, e) && M(a[f], g); }
     function x(a, b, c, d, e) { return H(a[b], 1, c) && H(a[d], 1, e); }
-    function m2(a, b, c, d, e, f, g) { return x(a, b, c, d, e) && H(a[f], 1, g); }
     function d9(a, b, c, d, e, f, g) { return H(a[b], c, d) && H(a[e], f, g); }
-    function j6(a, b, c, d, e) { return X(a, b, c) && X(a, d, e); }
-    function m3(a, b, c, d, e, f, g) { return j6(a, b, c, d, e) && X(a, f, g); }
-    
     function g6(a, b, c, d, e, f, g) { return T(a[b], c, d) && T(a[e], f, g); }
-    function m4(a, b, c, d, e) { return t(a[b], c) && t(a[d], e); }
-    function m5(a, b, c, d, e) { return a4(a[b], c) && a4(a[d], e); }
-    function m6(a, b, c, d, e) { return b1(a[b], c) && b1(a[d], e); }
-
-    function d1(a, b) { return Z(a, 'settings', b); }
-    function a8() { return F() || e3(); }
-    
-    
-    function t4(a, b, c, d) { return j7(a, b, d) && j7(a, c, d); }
     function b4(a, b, c) { return a.size() == b + (c in a ? 1 : 0); }
-    function e0(a) { return a.role != 'TEACHER'; }
-    function p5() { return h1() && q1(); }
-    function f6(a) { let d = p7(a); return exists(d) ? get(d).data : null; }
-    
-    
     function X(a, b, c) { return !(b in a) || (a[b] is string && a[b].size() <= c); }
     function b5(a, b, c, d) { return !(b in a) || (a[b] is int && a[b] >= c && a[b] <= d); }
     function c7(a, b) { return !(b in a) || a[b] is bool; }
     function i3(a, b) { return !(b in a) || (a[b] is timestamp && a[b] <= request.time); }
-    function m7(a, b, c) { return !(b in a) || (a[b] is map && a[b].size() <= c); }
-    function j7(a, b, c) { return !(b in a) || a4(a[b], c); }
-    function m8(a, b, c, d) { return X(a, b, d) && X(a, c, d); }
-    
-    function m9(a, b, c, d) { return c7(a, b) && c7(a, c) && c7(a, d); }
-    function p6(a, b, c, d, e) { return b5(a, b, d, e) && b5(a, c, d, e); }
-    function i4(a, b, c) { return !(b in a) || (a[b] is list && a[b].size() <= c); }
-    function n0(a) { return g2(a) && X(a, 'updatedByName', 120) && N(a.updatedAtMs) && b6(a); }
-
+    function n0(a) { return (a.updatedByUid == p()) && X(a, 'updatedByName', 120) && N(a.updatedAtMs) && b6(a); }
     function n1(a, b, c) { return a.keys().hasAll(b) && a.keys().hasOnly(b.concat(c)); }
     function g7(a, b, c) { return (b in a ? 1 : 0) + (c in a ? 1 : 0); }
     function j8(a, b, c, d) { return g7(a, b, c) + (d in a ? 1 : 0); }
     function i5(a, b, c, d, e, f) { return j8(a, b, c, d) + g7(a, e, f); }
-    function c8(a) { return s3(A(), E()).hasOnly(a); }
+    function c8(a) { return (A().diff(E()).affectedKeys()).hasOnly(a); }
     function y(a) { return c8(a.concat(['updatedAt'])); }
     function j9(a) { return c8(a.concat(n6())); }
-    function V() { return A().schoolId; }
-    function J() { return E().schoolId; }
-    function f7() { return V() == J(); }
-
     function z(a) { return H(a, 1, 128) && a.matches('^[a-zA-Z0-9_\\-]+$'); }
-    function Y(a) { return z(a.schoolId); }
-    function i6(a) { return H(a, 4, 30); }
     function a2(a) { return d2(a.createdAt); }
     function b6(a) { return d2(a.updatedAt); }
-    function t5(a, b, c) { return i6(a[b]) && i6(a[c]); }
-    function p7(a) { return (/databases/$(database)/documents/organisations/$(a)/teacherScopes/$(p())); }
     function e8(a, b, c) { return z(a[b]) && z(a[c]); }
-    function p8(a, b, c, d) { return z(a[b]) && z(a[c]) && z(a[d]); }
     function B(a) { return a9() && z(a); }
     function n2(a) { return H(a, 4, 30) && a.matches('^[a-z0-9][a-z0-9\\-]{2,28}[a-z0-9]$'); }
     function d2(a) { return a is timestamp && a <= request.time; }
     function c0(a) { return d2(a.createdAt) && d2(a.updatedAt); }
     function a3(a, b) { return a[b] is string && a[b].matches('^20[0-9]{2}-[0-1][0-9]-[0-3][0-9]$'); }
-    function k0(a, b, c) { return a3(a, b) && a3(a, c); }
-    function t6(a) { return a is string && a.size() == 7 && a.matches('^\\d{4}-\\d{2}$'); }
     function n3(a) { return a in ['CASH', 'UPI', 'CHEQUE', 'OTHER']; }
-    function t7(a) { return a in ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']; }
-    function t8(a) { return a in ['T1_IA', 'T1_UT', 'T1_EXAM', 'T2_IA', 'T2_UT', 'T2_EXAM']; }
-    function i7(a) { return a in ['OFFICE_OPERATOR', 'TEACHER', 'OTHER']; }
     function a4(a, b) {
       return t(a, b) && (a.size() == 0 || a[0] is string);
     }
     function e1(a, b) { return a4(a, b) && a.size() >= 1; }
-
     function g8(a, b, c) { return a[b] == p() && b8(a[c]); }
     function e9(a, b, c, d) { return g8(a, b, c) && N(a[d]); }
-    function k1(a) { return g2(a) && N(a.clientEditedAtMs) && b6(a); }
+    function k1(a) { return (a.updatedByUid == p()) && N(a.clientEditedAtMs) && b6(a); }
     function n4(a) { return b8(a.updatedByName) && k1(a); }
-    function t9(a) { return g4(a.updatedByName) && k1(a); }
-    function u0(a) { return n4(a) && a2(a); }
+    function t9(a) { return M(a.updatedByName, 120) && k1(a); }
     function n5(a) { return t9(a) && a2(a); }
-    
     function n6() { return ['updatedByUid', 'updatedByName', 'clientEditedAtMs', 'updatedAt']; }
-    
     function g9(a, b) { return U(a, b) && n5(a); }
     function k2(a, b) { return U(a, b) && t9(a); }
-    function h0(a, b) { return U(a, b) && u0(a) && Y(a); }
-    function n7(a, b) { return U(a, b) && n5(a) && b2(a); }
-    function p9(a, b) { return U(a, b) && n4(a) && Y(a); }
-    function n8(a, b) { return U(a, b) && k1(a) && Y(a); }
-    
-    function k3(a, b) { return U(a, b) && g2(a) && c0(a); }
+    function k3(a, b) { return U(a, b) && (a.updatedByUid == p()) && c0(a); }
     function e2(a, b) { return U(a, b) && c0(a); }
     function n9(a) { return e9(a, 'updatedByUid', 'updatedByName', 'updatedAtMs') && b6(a); }
     function k4(a) { return e9(a, 'createdByUid', 'createdByName', 'createdAtMs'); }
     function i8(a) { return g8(a, 'actorUid', 'actorName'); }
-    function b2(a) { return z(a.schoolId) && H(a.session, 4, 30); }
     function c1(a, b) { return H(a.className, 1, 40) && H(a.section, 1, b); }
-    
-    function q0() { return ['cancelledAtMs', 'cancelledByUid', 'cancelledByName', 'cancelReason']; }
-    
-    function u1(a) { return a.cancelledAtMs == 0 && a.cancelledByUid == '' && a.cancelledByName == ''; }
-    function u2(a) { return u1(a) && a.cancelReason == ''; }
-    function k5(a) { return a is int && a <= f4() + 300000; }
     function c2(a) { return A()[a] == E()[a]; }
-    function a5(a, b) { return c2(a) && c2(b); }
-    function q1() { return a5('className', 'section'); }
     function c3() { return A().createdAt == E().createdAt; }
-    function k6() { return A().studentId == E().studentId; }
-    function e3() { return f7() && c3(); }
-    function h1() { return f7() && c3() && A().session == E().session; }
+    function d3(a) { return /databases/$(database)/documents/organisations/$(a); }
+    function r9(a) {
+      return a9() && p() in a.guardianUids &&
+        (f2(a.status) || (a.status == 'LEFT' && f4() <= a.readOnlyUntilMs));
+    }
+    function I3(a) {
+      return a9() && p() in a.driverUids && f2(a.status);
+    }
 
-    function q2(a) {
+    match /{D=**} {
+      allow read, write: if false;
+    }
+
+    
+    
+    
+    
+
+    
+    
+    
+    
+    
+
+    
+    
+    
+    
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    
+    
+    
+
+    
+
+    
+
+    
+
+    
+    
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+
+    match /users/{I} {
+      function A1(a, b) {
+      return e2(a, 7) &&
+        (a.uid == b) && x(a, 'name', 120, 'email', 160) &&
+        (t(a['memberships'], 30) && t(a['pendingRequests'], 20));
+    }
+
+      allow get: if a9() && G(I);
+      allow list: if false;
+      allow create, update: if a9() && G(I) && A1(A(), I) && (
+        F() || (A().uid == E().uid && c3() &&
+          y(['name', 'email', 'memberships', 'pendingRequests']))
+      );
+      allow delete: if a9() && G(I);
+    }
+
+    match /orgCodes/{I} {
+      function A2(a) {
+      return U(a, 4) &&
+        z(a.orgId) && d9(a, 'name', 2, 120, 'ownerUid', 1, 128) && a2(a);
+    }
+
+      allow get: if a9() && n2(I);
+      allow list: if false;
+      allow create, update: if a9() && n2(I) && A2(A()) && (
+        F()
+          ? (G(A().ownerUid) && existsAfter(d3(A().orgId)) &&
+              getAfter(d3(A().orgId)).data.ownerUid == p() &&
+              getAfter(d3(A().orgId)).data.code == I)
+          : (G(E().ownerUid) && A().orgId == E().orgId && c3() && c8(['name', 'ownerUid']) &&
+              (A().ownerUid == E().ownerUid || (existsAfter(d3(E().orgId)) && getAfter(d3(E().orgId)).data.ownerUid == A().ownerUid)))
+      );
+      allow delete: if a9() && n2(I) && G(E().ownerUid);
+    }
+
+    match /organisations/{O} {
+      // RULES-SLIM-4: Org-wide shared RBAC & domain helpers (<= 100 per scope).
+      function c9(a, b) { return a.schoolId == b; }
+      function s2(a) { return !('sourceModule' in a) || a.sourceModule in ['', 'TRANSPORT']; }
+      function s5(a) { return r(a, 'attendance') || (d5(a, J()) && o5(a, E())); }
+      function e6(a) { return d5(a, J()); }
+      function W(a, d, b) { return h2(a) && q4(d, b); }
+      function d7(a, d) { return h2(a) && d.status == 'active'; }
+      function l8(a) { return 'sourceModule' in a && a.sourceModule == 'TRANSPORT'; }
+      function s8(a, b) { return B(b) && (F() ? (r(a, 'settings') || d4(a, 'stock', 'students', 'fees') || q5(a)) : k8(a, J())); }
+      function t0(a) { return r(a, 'cashBook') || (r(a, 'transport') && E().sourceModule == 'TRANSPORT'); }
+      function d1(a, b) { return Z(a, 'settings', b); }
+      function a8() { return F() || e3(); }
+      function e0(a) { return a.role != 'TEACHER'; }
+      function f6(a) { let d = p7(a); return exists(d) ? get(d).data : null; }
+      function V() { return A().schoolId; }
+      function J() { return E().schoolId; }
+      function f7() { return V() == J(); }
+      function Y(a) { return z(a.schoolId); }
+      function p7(a) { return (/databases/$(database)/documents/organisations/$(a)/teacherScopes/$(p())); }
+      function i7(a) { return a in ['OFFICE_OPERATOR', 'TEACHER', 'OTHER']; }
+      function h0(a, b) { return U(a, b) && (n4(a) && a2(a)) && Y(a); }
+      function n7(a, b) { return U(a, b) && n5(a) && b2(a); }
+      function b2(a) { return z(a.schoolId) && H(a.session, 4, 30); }
+      function q0() { return ['cancelledAtMs', 'cancelledByUid', 'cancelledByName', 'cancelReason']; }
+      function u1(a) { return a.cancelledAtMs == 0 && a.cancelledByUid == '' && a.cancelledByName == ''; }
+      function a5(a, b) { return c2(a) && c2(b); }
+      function e3() { return f7() && c3(); }
+      function h1() { return f7() && c3() && A().session == E().session; }
+      function q2(a) {
       let b = ['students', 'marks', 'coScholastic', 'reports', 'timetable', 'teachers', 'settings', 'members'];
       return a is map &&
         a.size() >= 8 && a.size() <= 23 &&
@@ -230,335 +229,285 @@ service cloud.firestore {
         ])) &&
         a.values().hasOnly(['none', 'view', 'edit']);
     }
-
-    
-
-    function u3(a) { return /databases/$(database)/documents/orgCodes/$(a); }
-    function d3(a) { return /databases/$(database)/documents/organisations/$(a); }
-    function f0(a, b, c) { return /databases/$(database)/documents/organisations/$(a)/$(b)/$(c); }
-    function f8(a, b) { return /databases/$(database)/documents/organisations/$(a)/members/$(b); }
-    
-    function u4(a, b) { return f0(a, 'schools', b); }
-    function q3(a, b, c) { return /databases/$(database)/documents/organisations/$(a)/schools/$(b)/students/$(c); }
-
-    function h2(a) { return a9() && exists(f8(a, p())); }
-    function K(a) { return get(f8(a, p())).data; }
-    function e4(a) { return h2(a) && K(a).status == 'active'; }
-    function Q(a) { let c = K(a); return d7(a, c) && c.role == 'OWNER'; }
-    function u(a) { return Q(a) && !existsAfter(d3(a)); }
-    function a1(a, b) { return B(b) && Q(a); }
-    function c4(a, b) { return u(a) || a1(a, b); }
-
-    function L(a) { return a.role == 'OWNER'; }
-    
-    function q4(a, b) { return a.status == 'active' && (L(a) || a.allSchools == true || ('schools' in a && b in a.schools) || ('allowedSchoolIds' in a && b in a.allowedSchoolIds)); }
-    function a0(a, b) { return a.permissions.get(b, '') in ['view', 'edit']; }
-    function q(a, b) { return a.permissions.get(b, '') == 'edit'; }
-    function b0(a, b, c, d) { return a0(a, b) || a0(a, c) || a0(a, d); }
-    function i9(a, b, c, d) { return q(a, b) || q(a, c) || q(a, d); }
-    function q5(a) {
+      function f0(a, b, c) { return /databases/$(database)/documents/organisations/$(a)/$(b)/$(c); }
+      function f8(a, b) { return /databases/$(database)/documents/organisations/$(a)/members/$(b); }
+      function h2(a) { return a9() && exists(f8(a, p())); }
+      function K(a) { return get(f8(a, p())).data; }
+      function e4(a) { return h2(a) && K(a).status == 'active'; }
+      function Q(a) { let c = K(a); return d7(a, c) && c.role == 'OWNER'; }
+      function u(a) { return Q(a) && !existsAfter(d3(a)); }
+      function a1(a, b) { return B(b) && Q(a); }
+      function c4(a, b) { return u(a) || a1(a, b); }
+      function L(a) { return a.role == 'OWNER'; }
+      function q4(a, b) { return a.status == 'active' && (L(a) || a.allSchools == true || ('schools' in a && b in a.schools) || ('allowedSchoolIds' in a && b in a.allowedSchoolIds)); }
+      function a0(a, b) { return a.permissions.get(b, '') in ['view', 'edit']; }
+      function q(a, b) { return a.permissions.get(b, '') == 'edit'; }
+      function b0(a, b, c, d) { return a0(a, b) || a0(a, c) || a0(a, d); }
+      function i9(a, b, c, d) { return q(a, b) || q(a, c) || q(a, d); }
+      function q5(a) {
       let b = K(a);
       return d7(a, b) && b.role == 'TEACHER';
     }
-
-    function r(a, b) {
+      function r(a, b) {
       let c = K(a);
       return d7(a, c) && (L(c) || a0(c, b));
     }
-    function a6(a, b) {
+      function a6(a, b) {
       let c = K(a);
       return d7(a, c) && (L(c) || q(c, b));
     }
-    function h3(a, b, c) {
+      function h3(a, b, c) {
       let d = K(a);
       return d7(a, d) && (L(d) || a0(d, b) || a0(d, c));
     }
-    function d4(a, b, c, d) {
+      function d4(a, b, c, d) {
       let e = K(a);
       return d7(a, e) && (L(e) || b0(e, b, c, d));
     }
-    function q6(a, b, c, d, e, f) {
+      function q6(a, b, c, d, e, f) {
       let g = K(a);
       return d7(a, g) && (L(g) || b0(g, b, c, d) || a0(g, e) || a0(g, f));
     }
-    function u5(a, b, c) {
+      function u5(a, b, c) {
       let d = K(a);
       return d7(a, d) && (L(d) || q(d, b) || q(d, c));
     }
-    function y2(a, b, c, d) {
-      let e = K(a);
-      return d7(a, e) && (L(e) || i9(e, b, c, d));
-    }
-    function d5(a, b) { return W(a, K(a), b); }
-
-    function u6(a, b) {
+      function d5(a, b) { return W(a, K(a), b); }
+      function u6(a, b) {
       let c = f8(a, b);
       return b != '' && exists(c) && get(c).data.status == 'active' && get(c).data.role == 'OWNER';
     }
-
-    function q7(a, b) {
+      function q7(a, b) {
       return Q(a) || (R(b, 'salary') || b.salary == 'none');
     }
-
-    function Z(a, b, c) { let d = K(a); return W(a, d, c) && (L(d) || q(d, b)); }
-    function f9(a, b, c, d) { let e = K(a); return W(a, e, d) && (L(e) || q(e, b) || q(e, c)); }
-    function o0(a, b, c, d, e) { let f = K(a); return W(a, f, e) && (L(f) || i9(f, b, c, d)); }
-    function q8(a, b, c) { let d = K(a); return W(a, d, c) && (L(d) || a0(d, b)); }
-    function q9(a, b, c, d) { let e = K(a); return W(a, e, d) && (L(e) || a0(e, b) || a0(e, c)); }
-    function u7(a, b, c, d, e) { let f = K(a); return W(a, f, e) && (L(f) || b0(f, b, c, d)); }
-    function o1(a, b) { return q9(a, 'students', 'studentRegister', b); }
-    function u8(a, b) { return f9(a, 'students', 'studentRegister', b); }
-    
-    function r0(a, b) { return B(b) && (F() ? (h3(a, 'students', 'studentRegister')) : o1(a, J())); }
-    function u9(a, b) { return B(b) && l5() == b && u8(a, V()) && a8(); }
-
-    
-    
-    
-    function v0() {
-      return [
-        'usesTransport', 'transportRouteId', 'transportRouteName', 'transportStopId', 'transportStopName',
-        'transportTripType', 'transportMonthlyAmount', 'transportStartMonth', 'transportEndMonth',
-        'transportFeeOverridden', 'transportOverrideRemark', 'transportPriorMonthlyAmount',
-        'transportFeeEffectiveFromMonth'
-      ];
+      function Z(a, b, c) { let d = K(a); return W(a, d, c) && (L(d) || q(d, b)); }
+      function f9(a, b, c, d) { let e = K(a); return W(a, e, d) && (L(e) || q(e, b) || q(e, c)); }
+      function o0(a, b, c, d, e) { let f = K(a); return W(a, f, e) && (L(f) || i9(f, b, c, d)); }
+      function q8(a, b, c) { let d = K(a); return W(a, d, c) && (L(d) || a0(d, b)); }
+      function q9(a, b, c, d) { let e = K(a); return W(a, e, d) && (L(e) || a0(e, b) || a0(e, c)); }
+      function u7(a, b, c, d, e) { let f = K(a); return W(a, f, e) && (L(f) || b0(f, b, c, d)); }
+      function r0(a, b) { return B(b) && (F() ? (h3(a, 'students', 'studentRegister')) : (q9(a, 'students', 'studentRegister', J()))); }
+      function u9(a, b) { return B(b) && (A().studentId) == b && (f9(a, 'students', 'studentRegister', V())) && a8(); }
+      function o2(a, b, c, d) { let e = f6(a); return a9() && e != null && (i0(b, c, d)) in e.classTeacherSections; }
+      function o3(a) { let b = f6(a); return a9() && b != null && c5(b.classTeacherSections); }
+      function r2(a) {
+      let b = A();
+      return g8(b, 'cancelledByUid', 'cancelledByName') &&
+        f5(b.cancelledAtMs) && H(b.cancelReason, 1, a) && d2(b.updatedAt);
     }
-    function v1() {
-      return ['leftDate', 'leftReason', 'leftTcNumber', 'leftTcIssuedAtMs', 'leftBy', 'leavingInProgress', 'transportHistorySnapshot', 'leavingHistoryJson'];
+      function v7(a) {
+      return r2(a) && c8(q0().concat(['status', 'updatedAt']));
     }
-    
-    function v2() {
-      return [
-        'classId', 'session', 'admNo', 'name', 'fatherName', 'motherName',
-        'dob', 'mobile', 'secondMobile', 'address', 'photoBase64',
-        'className', 'section', 'rollNo', 'admissionDate', 'previousSchool', 'siblingGroupId', 'sample',
-        'updatedAt',
-        'usesTransport', 'transportRouteId', 'transportRouteName', 'transportStopId', 'transportStopName',
-        'transportTripType', 'transportMonthlyAmount', 'transportStartMonth', 'transportEndMonth',
-        'transportFeeOverridden', 'transportOverrideRemark', 'transportPriorMonthlyAmount',
-        'transportFeeEffectiveFromMonth',
-        'status', 'leftDate', 'leftReason', 'leftTcNumber', 'leftTcIssuedAtMs', 'leftBy', 'leavingInProgress',
-        'transportHistorySnapshot', 'leavingHistoryJson'
-      ];
+      function r3(a, b) {
+      return b.status == 'ISSUED' && (a.status == 'CANCELLED') && v7(300);
     }
-
-    function y3(a, b) {
-      let c = K(a);
-      return W(a, c, b) && (
-        L(c) || i9(c, 'students', 'studentRegister', 'enquiry') || q(c, 'sessionPromotion')
+      function r4(a) {
+      return b2(a) && f5(a.sequenceNo) && b8(a.studentName) &&
+        c1(a, 10) && T(a.rollNo, 1, 9999) && a.status == 'ISSUED' && (u1(a) && a.cancelReason == '') && c0(a);
+    }
+      function w7(a) {
+      return b4(a, 7, 'updatedByName') &&
+        e8(a, 'studentId', 'schoolId') && b1(a.entries, 60) &&
+        n0(a) && a2(a);
+    }
+      function w8(a, b) { let c = K(a); let f = f6(a); return W(a, c, b) && (L(c) || a0(c, 'classDiary') || (f != null && (c5(f.classTeacherSections) || c5(f.assignedClassSectionSubjects))) || c5(c.assignedClassSubjects)); }
+      function r5(a, b, c, d, e) {
+      let f = K(a);
+      let g = L(f) || q(f, 'classDiary');
+      let j = f6(a);
+      let h = b + '|' + c + '|' + d;
+      let l = h + '|' + e;
+      return h2(a) && q4(f, b) && (
+        L(f) || (f.role != 'TEACHER' && g) ||
+        (j != null && (h in j.classTeacherSections || l in j.assignedClassSectionSubjects)) ||
+        (f.assignedClassSubjects.size() > 0 && (l in f.assignedClassSubjects || (b + '|' + c + '|' + e) in f.assignedClassSubjects)) ||
+        (g && j == null && f.assignedClassSubjects.size() == 0)
       );
     }
-
-    function y4(a, b) {
+      function w9(a, b, c, d) {
+      let e = K(a);
+      return W(a, e, b) && (L(e) || a0(e, 'studentRemarks') || o2(a, b, c, d));
+    }
+      function r6(a, b, c, d) {
+      let e = K(a);
+      return W(a, e, b) && (L(e) || q(e, 'studentRemarks') || ((R(e.permissions, 'studentRemarks') || e.permissions.studentRemarks != 'view') && o2(a, b, c, d)));
+    }
+      function x0(a, b) {
+      let c = K(a);
+      return W(a, c, b) && (L(c) || a0(c, 'studentRemarks') || o3(a));
+    }
+      function r7(a, b) {
+      let c = K(a);
+      let d = p7(a);
+      return W(a, c, b) && (
+        L(c) ||
+        b0(c, 'fees', 'reports', 'certificates') ||
+        b0(c, 'exams', 'students', 'studentRegister') ||
+        b0(c, 'settings', 'marks', 'salary') ||
+        (exists(d) && a7(d).classTeacherSections.size() > 0)
+      );
+    }
+      function F3(a) {
+      let b = A();
+      let c = b.settings;
+      let d = f8(a, p());
+      return B(a) && (b4(b, 8, 'subscription') &&
+        d9(b, 'name', 2, 120, 'ownerUid', 1, 128) && n2(b.code) &&
+        v(b, 'contactMobile', 40, 'contactEmail', 160) && ((c is map) && U(c, 6) &&
+        d9(c, 'currentSession', 4, 30, 'sessionsCsv', 4, 500) &&
+        T(c.passPercent, 1, 100) && g5(c, 'showPhotoAndAdmOnAnnual', 'showClassRank') && N(c.lastBackupEpochMs)) &&
+        (R(b, 'subscription') || ((b.subscription is map) && n1(b.subscription, ['status'], ['plan', 'expiresAt', 'autoRenewing', 'updatedAt', 'purchaseTokenHash']) &&
+        b.subscription.status in ['none', 'active', 'grace', 'on_hold', 'cancelled_active', 'expired', 'revoked'] &&
+        (X(b.subscription, 'plan', 80) && X(b.subscription, 'purchaseTokenHash', 128)) &&
+        (R(b.subscription, 'expiresAt') || b.subscription.expiresAt == null || (b.subscription.expiresAt is timestamp)) && c7(b.subscription, 'autoRenewing') &&
+        (R(b.subscription, 'updatedAt') || b.subscription.updatedAt == null || (b.subscription.updatedAt is timestamp)))) && c0(b)) && (
+        F()
+          ? (R(b, 'subscription') && G(b.ownerUid) &&
+              existsAfter((/databases/$(database)/documents/orgCodes/$(b.code))) && existsAfter(d) &&
+              f3(d).role == 'OWNER' && f3(d).status == 'active')
+          : F4(a, b)
+      );
+    }
+      function F4(a, b) {
+      let c = E();
+      let d = (/databases/$(database)/documents/orgCodes/$(c.code));
+      let e = b.ownerUid;
+      let f = c.ownerUid;
+      let g = b.settings;
+      let h = c.settings;
+      let i = f8(a, e);
+      return !(b.diff(c).affectedKeys()).hasAny(['subscription']) && b.code == c.code && c3() && (
+        (a6(a, 'settings') && e == f && y(['name', 'contactMobile', 'contactEmail', 'settings'])) ||
+        (a6(a, 'sessionPromotion') && e == f && y(['settings']) &&
+          g.passPercent == h.passPercent && g.showPhotoAndAdmOnAnnual == h.showPhotoAndAdmOnAnnual &&
+          g.showClassRank == h.showClassRank && g.lastBackupEpochMs == h.lastBackupEpochMs) ||
+        (G(f) && Q(a) && e != f && exists(i) && a7(i).status == 'active' &&
+          f3(i).role == 'OWNER' && getAfter(f8(a, p())).data.role == 'OTHER' &&
+          existsAfter(d) && f3(d).ownerUid == e && y(['ownerUid']))
+      );
+    }
+      function o5(a, b) {
+      return o2(a, b.schoolId, b.className, b.section);
+    }
+      function F8(a, b, c, k, m) {
+      return U(a, 10) &&
+        a.code == c && H(c, 6, 8) && a.orgId == b && e8(a, 'schoolId', k) &&
+        b7(a.expiresAtMs) && a.expiresAtMs > f4() && a.expiresAtMs <= f4() + 2678400000 &&
+        b3(a, 'maxUses', 'usesLeft', 1, m) && a.usesLeft <= a.maxUses &&
+        a.revoked == false && G(a.createdBy) && N(a.createdAtMs);
+    }
+      function F9(a, col, k, b, c) {
+      let d = f0(a, col, c);
+      let e = a7(d);
+      return exists(d) && e[k] == b && !e.revoked && (e.usesLeft > 0) &&
+        e.expiresAtMs > f4() && f3(d).usesLeft == e.usesLeft - 1;
+    }
+      function H9(a, col, k, uKey) {
+      return c8(['usesLeft']) && E().revoked == false && (E().usesLeft > 0) &&
+        E().expiresAtMs > f4() && A().usesLeft == E().usesLeft - 1 &&
+        p() in getAfter(f0(a, col, E()[k])).data[uKey];
+    }
+      function G0(a, b, uKey, maxU, col, k) {
       let c = A();
       let d = E();
-      let e = c.diff(d).affectedKeys();
-      let f = K(a);
-      let g = L(f);
-      let h = g || q(f, 'students') || q(f, 'studentRegister');
-      let l = e.size() > 20;
-      return c.schoolId == b && c.schoolId == d.schoolId && c.createdAt == d.createdAt &&
-        h2(a) && f.status == 'active' && (g || f.allSchools == true || b in f.schools) && (
-          (h && (g || !(('status' in c && c.status == 'ARCHIVED') || ('status' in d && d.status == 'ARCHIVED'))) &&
-            (g || !(('status' in c && c.status == 'LEFT') || ('status' in d && d.status == 'LEFT') || e.hasAny(v1()))) && e.hasOnly(v2())) ||
-          (!h && q(f, 'transport') && e.hasOnly(v0().concat(['updatedAt'])))
-        ) && d2(c.updatedAt) &&
-        ((!l && !e.hasAny((['classId', 'session', 'admNo', 'name', 'fatherName', 'motherName']))) || w0(c)) &&
-        ((!l && !e.hasAny((['dob', 'mobile', 'secondMobile', 'address', 'photoBase64']))) || w1(c)) &&
-        ((!l && !e.hasAny((['className', 'section', 'rollNo', 'admissionDate', 'previousSchool', 'siblingGroupId', 'sample']))) || w2(c)) &&
-        ((!l && !e.hasAny(v0())) || w3(c)) &&
-        ((!l && !e.hasAny((['status'].concat(v1())))) || w4(c));
+      let e = c[uKey];
+      let f = d[uKey];
+      return a9() && f2(d.status) &&
+        c8([uKey, 'lastLinkCode', 'updatedAtMs']) &&
+        R(f, p()) && p() in e && e.size() == f.size() + 1 &&
+        (e.size() <= maxU) && f.hasOnly(e) &&
+        (c.updatedAtMs is int && c.updatedAtMs <= f4() + 300000) && 'lastLinkCode' in c && H(c.lastLinkCode, 6, 8) &&
+        F9(a, col, k, b, c.lastLinkCode);
     }
-
-    function y5(a, b) {
-      return (b == 'T1_UT' && ('UT1' in a || 'HALF_YEARLY' in a)) ||
-        (b == 'T2_UT' && ('UT2' in a || 'ANNUAL' in a)) ||
-        (b in ['T1_IA', 'T1_EXAM'] && 'HALF_YEARLY' in a) ||
-        (b in ['T2_IA', 'T2_EXAM'] && 'ANNUAL' in a);
+      function G1(uKey) {
+      let a = A();
+      let b = E();
+      return a9() && c8([uKey, 'updatedAtMs']) &&
+        p() in b[uKey] && R(a[uKey], p()) &&
+        a[uKey].size() == b[uKey].size() - 1 &&
+        a[uKey].hasOnly(b[uKey]) && (a.updatedAtMs is int && a.updatedAtMs <= f4() + 300000);
     }
-    function y6(a, b, c) {
-      let d = u4(a, b);
-      let e = exists(d) ? a7(d) : {};
-      return !('openExamsForTeachers' in e && e.openExamsForTeachers is list) || y5(e.openExamsForTeachers, c);
+      function I6() {
+      return c8(['revoked', 'usesLeft']) && d0(A().revoked) && c6(A().usesLeft);
     }
-
-    function y7(a, b, c, d, e, f) {
-      let g = K(a);
-      let j = f6(a);
-      let k = q3(a, b, c);
-      return W(a, g, b) && (L(g) || g.permissions.marks == 'edit') && (
-        L(g) || e0(g) || (y6(a, b, f) && (
-          (j != null && exists(k) && (i0(b, a7(k).className, a7(k).section) + '|' + e) in j.assignedClassSectionSubjects) ||
-          (j == null && c5(g.assignedClassSubjects) && i0(b, d, e) in g.assignedClassSubjects)
-        ))
-      );
+      function I7(c, d, k, m) {
+      let e = c[k];
+      let f = d[k];
+      return c8([k, 'updatedAtMs']) && a4(e, m) && e.size() <= f.size() && e.hasOnly(f) && (c.updatedAtMs is int && c.updatedAtMs <= f4() + 300000);
     }
-
-    function v3(a) { let c = f6(a); return (c != null && c5(c.assignedClassSectionSubjects)) || (c == null && K(a).assignedClassSubjects.size() > 0); }
-
-    function y8(a, b, c) {
-      let d = K(a);
-      let e = f6(a);
-      let f = q3(a, b, c.studentId);
-      return e0(d) ||
-        (e != null && exists(f) && (i0(b, a7(f).className, a7(f).section) + '|' + c.subjectName) in e.assignedClassSectionSubjects) ||
-        (e == null && c5(d.assignedClassSubjects) && i0(b, c.className, c.subjectName) in d.assignedClassSubjects);
+      function j0(a, b) {
+      let c = K(a);
+      return W(a, c, b) && ((L(c) || q(c, 'settings')) || (e0(c) && i9(c, 'exams', 'timetable', 'teachers')));
     }
-
-    function y9(a, b) {
+      function s0(a, b) {
       let c = K(a);
       return W(a, c, b) && (
-        L(c) || b0(c, 'students', 'studentRegister', 'fees') ||
-        b0(c, 'certificates', 'enquiry', 'exams') || b0(c, 'transport', 'marks', 'coScholastic') ||
-        b0(c, 'reports', 'attendance', 'sessionPromotion') || b0(c, 'classDiary', 'studentRemarks', 'gate') ||
-        s4(a, c) || o3(a) || v3(a)
+        L(c) || (e0(c) && (b0(c, 'exams', 'timetable', 'teachers') || b0(c, 'marks', 'reports', 'settings')))
       );
     }
-
-    function z0(a, b, c) {
-      let d = K(a);
-      return W(a, d, b) && (L(d) || b0(d, 'marks', 'reports', 'sessionPromotion') || (a0(d, 'resultAnalysis') && y8(a, b, c)));
-    }
-
-    function z1(a, b) {
+      function k8(a, b) {
       let c = K(a);
-      return W(a, c, b) && (L(c) || b0(c, 'marks', 'reports', 'sessionPromotion') || s4(a, c));
+      return W(a, c, b) && (L(c) || c.role == 'TEACHER' || b0(c, 'stock', 'students', 'fees') || a0(c, 'settings'));
     }
-
-    function v4(a, b, c) {
-      let d = p7(a);
-      let e = q3(a, b, c);
-      return exists(d) && exists(e) &&
-        (b + '|' + a7(e).className + '|' + a7(e).section) in a7(d).classTeacherSections;
-    }
-
-    function r1(a, b, c) {
-      let d = K(a);
-      return W(a, d, b) && (L(d) || d.permissions.coScholastic == 'edit') &&
-        (L(d) || e0(d) || v4(a, b, c));
-    }
-
-    function o2(a, b, c, d) { let e = f6(a); return a9() && e != null && (i0(b, c, d)) in e.classTeacherSections; }
-
-    function o3(a) { let b = f6(a); return a9() && b != null && c5(b.classTeacherSections); }
-
-    function z2(a, b) {
+      function k9(a, b) {
       let c = K(a);
-      return W(a, c, b) && (
-        o7(c) || q(c, 'sessionPromotion') || (e0(c) && q(c, 'attendance'))
-      );
+      return W(a, c, b) && ((L(c) || q(c, 'settings')) || (e0(c) && q(c, 'stock')));
     }
 
-    function z3(a, b, c, d, e) {
-      let f = K(a);
-      let i = u4(a, b);
-      let k = exists(i) ? a7(i) : {};
-      let m = int(f4() / 86400000);
-      return W(a, f, b) && (
-        L(f) || (e0(f) && q(f, 'attendance')) ||
-        ((q(f, 'attendance') || o2(a, b, c, d)) &&
-          e <= (m + 1) && e >= (m - (('classTeacherAttendanceEditDaysBack' in k && b7(k.classTeacherAttendanceEditDaysBack)) ? k.classTeacherAttendanceEditDaysBack : 7) - 1))
-      );
-    }
+      allow get: if B(O) && e4(O);
+      allow list: if false;
+      allow create, update: if F3(O);
+      allow delete: if a1(O, O) && G(E().ownerUid);
 
-    function v5(a, b, c) {
-      let d = K(a);
-      return W(a, d, b) && (
-        L(d) || q(d, 'attendance') || v4(a, b, c)
-      );
-    }
-
-    function v6() {
-      let a = request.auth.token;
-      return a9() && (
-        ('appOwner' in a && d0(a.appOwner)) ||
-        ('email' in a && 'email_verified' in a &&
-          a.email == 'vivekvishawkarma02@gmail.com' && d0(a.email_verified))
-      );
-    }
-
-    
-
-    
-
-    function z4(a) {
-      return a.keys().hasOnly([
-          'globalEnabled', 'todayBannerEnabled', 'orgChooserBannerEnabled', 'schoolChooserBannerEnabled',
-          'studentListBannerEnabled', 'teacherListBannerEnabled', 'reportListBannerEnabled', 'timetableViewBannerEnabled',
-          'pdfCloseInterstitialEnabled', 'rewardedAdFreeEnabled', 'requireServerVerifiedRewards',
-          'planTrialDays', 'aseemInternalCap', 'updatedAt', 'updatedByEmail'
-        ]) &&
-        m9(a, 'globalEnabled', 'todayBannerEnabled', 'orgChooserBannerEnabled') &&
-        m9(a, 'schoolChooserBannerEnabled', 'studentListBannerEnabled', 'teacherListBannerEnabled') &&
-        m9(a, 'reportListBannerEnabled', 'timetableViewBannerEnabled', 'pdfCloseInterstitialEnabled') &&
-        (c7(a, 'rewardedAdFreeEnabled') && c7(a, 'requireServerVerifiedRewards')) &&
-        b5(a, 'planTrialDays', 0, 365) && b5(a, 'aseemInternalCap', 1001, 100000) &&
-        i3(a, 'updatedAt') && X(a, 'updatedByEmail', 160);
-    }
-
-    function z5(a, b) {
-      let c = a7(d3(b));
-      return b4(a, 6, 'createdAt') &&
-        a.planId == 'aarambh' && a.state in ['TRIAL_7D', 'FREE'] &&
-        T(a.activeChildCount, 0, 500000) && i1(a, 'countedAtMs', 'trialEndsAtMs') && (
-          ('createdAt' in c && h5(c.createdAt) && a.trialEndsAtMs <= c.createdAt.toMillis() + 691200000) ||
-          (!('createdAt' in c && h5(c.createdAt)) && a.trialEndsAtMs <= f4() + 691200000)
-        ) &&
-        b6(a) && i3(a, 'createdAt');
-    }
-
-    function z6(a) {
-      return y(['activeChildCount', 'countedAtMs']) &&
-        T(a.activeChildCount, 0, 500000) && N(a.countedAtMs) && b6(a);
-    }
-
-    function z7(a, b) {
+      match /members/{I} {
+        function g0(a) { return a == 'active'; }
+        function y1(a, b, c) { return a[b] is timestamp && a[c] is timestamp; }
+        function s1(a, b, c) { return i3(a, b) && i3(a, c); }
+        function t4(a, b, c, d) { return (!(b in a) || a4(a[b], d)) && (!(c in a) || a4(a[c], d)); }
+        function z7(a, b) {
       let c = a.adsWatchedWindow;
       let d = b.adsWatchedWindow;
-      return 'adsWatchedWindow' in a && (j1(c) &&
+      return 'adsWatchedWindow' in a && ((c is map) &&
         b4(c, 6, 'verifiedByServer') &&
         y1(c, 'windowStartAt', 'lastRewardedAt') && g6(c, 'countInWindow', 1, 4, 'dailyCount', 1, 8) &&
-        h4(c.dailyDateKey) && U(c.dailyDateKey, 10) &&
+        (c.dailyDateKey is string) && U(c.dailyDateKey, 10) &&
         f5(c.totalCount) && c7(c, 'verifiedByServer')) &&
-        'adFreeUntil' in a && h5(a.adFreeUntil) &&
-        a.adFreeUntil <= j2() + duration.value(24, 'h') &&
+        'adFreeUntil' in a && (a.adFreeUntil is timestamp) &&
+        a.adFreeUntil <= request.time + duration.value(24, 'h') &&
         (R(b, 'adFreeUntil') || a.adFreeUntil >= b.adFreeUntil) &&
-        c.lastRewardedAt == j2() && (
+        c.lastRewardedAt == request.time && (
           (R(b, 'adsWatchedWindow') && c.totalCount == 1 && c.countInWindow == 1 && c.dailyCount == 1) ||
           (('adsWatchedWindow' in b) && c.totalCount >= d.totalCount && c.totalCount <= d.totalCount + 1 &&
             (c.dailyDateKey > d.dailyDateKey || (c.dailyDateKey == d.dailyDateKey && c.dailyCount >= d.dailyCount)) &&
             (c.windowStartAt > d.windowStartAt || (c.windowStartAt == d.windowStartAt && c.countInWindow >= d.countInWindow)))
         );
     }
-
-    function z8(a, b, c) {
+        function z8(a, b, c) {
       let d = f0(a, 'inviteCodes', c.inviteCodeUsed);
       let e = a7(d);
       return G(b) && i7(c.role) && g0(c.status) &&
         'inviteCodeUsed' in c && z(c.inviteCodeUsed) &&
-        exists(d) && o(e.usedByUid) && e.expiresAt > j2() &&
+        exists(d) && o(e.usedByUid) && e.expiresAt > request.time &&
         f3(d).usedByUid == p() &&
         c.role == e.presetRole && c.allSchools == e.allSchools &&
         c.schools == e.schools && c.permissions == e.permissions;
     }
-
-    function z9(a, b, c, d, e, f) {
+        function z9(a, b, c, d, e, f) {
       let g = f3(d3(a)).ownerUid;
       return g0(f.status) && (
         ((L(f) || q(f, 'members')) && d.role != 'OWNER' &&
           i7(c.role) &&
-          (f1(f.role) || (c.permissions.get('salary', 'none') == d.permissions.get('salary', 'none'))) &&
+          ((f.role == 'OWNER') || (c.permissions.get('salary', 'none') == d.permissions.get('salary', 'none'))) &&
           e.hasOnly(['uid', 'name', 'email', 'mobile', 'role', 'status', 'allSchools', 'schools', 'permissions', 'assignedClassSubjects', 'customRoleName', 'savedRoleId', 'updatedAt'])) ||
-        (f1(f.role) && g0(c.status) &&
+        ((f.role == 'OWNER') && g0(c.status) &&
           e.hasOnly(['role', 'allSchools', 'permissions', 'customRoleName', 'savedRoleId', 'updatedAt']) &&
           g != p() && (
-            (b == g && f1(c.role) && d0(c.allSchools)) ||
-            (G(b) && f1(d.role) && c.role == 'OTHER')
+            (b == g && (c.role == 'OWNER') && d0(c.allSchools)) ||
+            (G(b) && (d.role == 'OWNER') && c.role == 'OTHER')
           ))
       );
     }
-
-    function A0(a, b) {
+        function A0(a, b) {
       let c = A();
       let d = E();
       let e = c.diff(d).affectedKeys();
@@ -573,175 +522,113 @@ service cloud.firestore {
         ) && v8(c, b)
       );
     }
-
-    function r2(a) {
-      let b = A();
-      return g8(b, 'cancelledByUid', 'cancelledByName') &&
-        f5(b.cancelledAtMs) && H(b.cancelReason, 1, a) && d2(b.updatedAt);
-    }
-
-    function v7(a) {
-      return r2(a) && c8(q0().concat(['status', 'updatedAt']));
-    }
-
-    function r3(a, b) {
-      return b.status == 'ISSUED' && h6(a.status) && v7(300);
-    }
-
-    function A1(a, b) {
-      return e2(a, 7) &&
-        l0(a, b) && x(a, 'name', 120, 'email', 160) &&
-        m4(a, 'memberships', 30, 'pendingRequests', 20);
-    }
-
-    function A2(a) {
-      return U(a, 4) &&
-        z(a.orgId) && d9(a, 'name', 2, 120, 'ownerUid', 1, 128) && a2(a);
-    }
-
-    
-
-    function v8(a, b) {
+        function v8(a, b) {
       return n1(a,
           ['name', 'role', 'status', 'allSchools', 'permissions', 'updatedAt'],
           ['uid', 'email', 'mobile', 'phone', 'schools', 'allowedSchoolIds',
            'teacherProfileCompleted', 'teacherPhotoBase64', 'requestedSubjects', 'requestedClasses',
            'assignedClassSubjects', 'lastActiveAt', 'createdAt', 'joinedAt',
            'inviteCodeUsed', 'adFreeUntil', 'adsWatchedWindow', 'customRoleName', 'savedRoleId']) &&
-        (R(a, 'uid') || l0(a, b)) &&
-        h9(a) && m3(a, 'email', 160, 'teacherPhotoBase64', 220000, 'customRoleName', 60) &&
-        m8(a, 'mobile', 'phone', 40) &&
-        (f1(a.role) || i7(a.role) ||
+        (R(a, 'uid') || (a.uid == b)) &&
+        b8(a.name) && ((X(a, 'email', 160) && X(a, 'teacherPhotoBase64', 220000)) && X(a, 'customRoleName', 60)) &&
+        (X(a, 'mobile', 40) && X(a, 'phone', 40)) &&
+        ((a.role == 'OWNER') || i7(a.role) ||
           (resource != null && E().role == 'ADMIN' && a.role == 'ADMIN')) &&
         a.status in ['active', 'removed'] && s(a.allSchools) &&
         t4(a, 'schools', 'allowedSchoolIds', 50) && q2(a.permissions) && c7(a, 'teacherProfileCompleted') && X(a, 'savedRoleId', 128) && t4(a, 'requestedSubjects', 'requestedClasses', 30) &&
-        j7(a, 'assignedClassSubjects', 100) &&
-        (R(a, 'inviteCodeUsed') || a.inviteCodeUsed == null || M(a.inviteCodeUsed, 32)) && (R(a, 'adsWatchedWindow') || a.adsWatchedWindow == null || j1(a.adsWatchedWindow)) &&
+        (!('assignedClassSubjects' in a) || a4(a['assignedClassSubjects'], 100)) &&
+        (R(a, 'inviteCodeUsed') || a.inviteCodeUsed == null || M(a.inviteCodeUsed, 32)) && (R(a, 'adsWatchedWindow') || a.adsWatchedWindow == null || (a.adsWatchedWindow is map)) &&
         s1(a, 'adFreeUntil', 'joinedAt') && s1(a, 'lastActiveAt', 'createdAt') &&
         b6(a);
     }
+        function F5(a, b) { let c = A(); return v8(c, b) &&
+        R(c, 'adFreeUntil') && R(c, 'adsWatchedWindow') && (
+          (G(b) && (c.role == 'OWNER') && g0(c.status) &&
+            d0(c.allSchools) && p1(a)) ||
+          (a6(a, 'members') && i7(c.role) &&
+            g0(c.status) && q7(a, c.permissions)) ||
+          ('inviteCodeUsed' in c && z(c.inviteCodeUsed) && z8(a, b, c))
+        );
+    }
 
-    function v9(a, b) {
+        allow get: if B(I) && (G(I) || r(O, 'members'));
+        allow list: if r(O, 'members');
+        allow create, update: if B(I) && (F() ? F5(O, I) : A0(O, I));
+        allow delete: if B(I) && (
+          ((E().role == 'OWNER') && u(O)) ||
+          (E().role != 'OWNER' && (G(I) || Q(O)))
+        );
+      }
+
+      match /joinRequests/{I} {
+        function v9(a, b) {
       return a.size() == 8 + j8(a, 'reviewedByUid', 'phone', 'rejectionReason') &&
-        l0(a, b) && h9(a) && v(a, 'email', 160, 'message', 400) &&
-        i7(a.requestedRole) && m3(a, 'phone', 40, 'rejectionReason', 300, 'reviewedByUid', 128) &&
+        (a.uid == b) && b8(a.name) && v(a, 'email', 160, 'message', 400) &&
+        i7(a.requestedRole) && ((X(a, 'phone', 40) && X(a, 'rejectionReason', 300)) && X(a, 'reviewedByUid', 128)) &&
         a.status in ['pending', 'approved', 'rejected'] && c0(a);
     }
-
-    function A3(a) {
-      return e2(a, 6) &&
-        H(a.name, 2, 60) && q2(a.permissions) &&
-        m0(a, 'createdByUid', 'updatedByUid', 1, 128);
+        function F6(a, b) {
+      let c = A();
+      let d = E();
+      return B(b) && d2(c.updatedAt) && (R(d, 'createdAt') || c3()) && (
+        (a6(a, 'members') && c.status in ['approved', 'rejected'] &&
+          X(c, 'reviewedByUid', 128) && X(c, 'rejectionReason', 300) &&
+          y(['status', 'reviewedByUid', 'rejectionReason'])) ||
+        (G(b) && v9(c, b) &&
+          (R(d, 'uid') || c.uid == d.uid) &&
+          d.status in ['pending', 'rejected'] && c.status == 'pending' &&
+          (R(c, 'rejectionReason') || o(c.rejectionReason)) &&
+          (R(c, 'reviewedByUid') || o(c.reviewedByUid)) &&
+          y(['name', 'phone', 'message', 'requestedRole', 'status', 'rejectionReason', 'reviewedByUid']))
+      );
     }
 
-    function A4(a, b, c) {
+        allow get: if B(I) && (G(I) || r(O, 'members'));
+        allow list: if r(O, 'members');
+        allow create, update: if F() ? (B(I) && v9(A(), I) && G(I) && A().status == 'pending' && exists(d3(O)) && (R(A(), 'rejectionReason') || o(A().rejectionReason)) && (R(A(), 'reviewedByUid') || o(A().reviewedByUid))) : F6(O, I);
+        allow delete: if B(I) && (G(I) || a6(O, 'members'));
+      }
+
+      match /inviteCodes/{I} {
+        function A4(a, b, c) {
       return b4(a, 11, 'usedAt') &&
         a.code == c && a.orgId == b && d9(a, 'orgName', 2, 120, 'createdByUid', 1, 128) &&
         i7(a.presetRole) && s(a.allSchools) &&
         a4(a.schools, 50) && q2(a.permissions) &&
-        h5(a.expiresAt) && b9(a.usedByUid) &&
+        (a.expiresAt is timestamp) && b9(a.usedByUid) &&
         i3(a, 'usedAt') && a2(a);
     }
 
-    function A5(a, b) {
-      return a.size() == 11 + i5(a, 'printClassTeacherNameOnReports', 'checkReportCardsReadyBeforeBatch', 'openExamsForTeachers', 'classTeacherNamesBySection', 'autoFillReportAttendance') + g7(a, 'classTeacherAttendanceEditDaysBack', 'renameAliases') &&
-        a.schoolKey == b && h9(a) && d8(a, 'mobile', 40, 'email', 160, 'address', 300) &&
-        M(a.logoBase64, 220000) &&
-        s(a.active) && m4(a, 'classGroups', 30, 'classes', 60) &&
-        m9(a, 'printClassTeacherNameOnReports', 'checkReportCardsReadyBeforeBatch', 'autoFillReportAttendance') &&
-        j7(a, 'openExamsForTeachers', 4) && m7(a, 'classTeacherNamesBySection', 120) &&
-        (R(a, 'renameAliases') ? true : i4(a, 'renameAliases', 200)) &&
-        b5(a, 'classTeacherAttendanceEditDaysBack', 0, 365) && c0(a);
+        allow get: if B(I);
+        allow list: if r(O, 'members');
+        allow create, update: if B(I) && A4(A(), O, I) && (
+          F()
+            ? (Q(O) &&
+                q7(O, A().permissions) &&
+                G((A().createdByUid)) && o(A().usedByUid) && A().expiresAt > request.time)
+            : (o(E().usedByUid) && E().expiresAt > request.time &&
+                G(A().usedByUid) && c3() &&
+                c8(['usedByUid', 'usedAt']) && existsAfter(f8(O, p())))
+        );
+        allow delete: if a1(O, I);
+      }
+
+      match /savedRoles/{I} {
+        function A3(a) {
+      return e2(a, 6) &&
+        H(a.name, 2, 60) && q2(a.permissions) &&
+        (H(a['createdByUid'], 1, 128) && H(a['updatedByUid'], 1, 128));
     }
 
-    function w0(a) {
-      return a.classId is string && a.classId.size() <= 128 &&
-        a.session is string && a.session.size() >= 4 && a.session.size() <= 30 &&
-        a.admNo is string && a.admNo.size() >= 1 && a.admNo.size() <= 60 &&
-        a.name is string && a.name.size() >= 1 && a.name.size() <= 120 &&
-        a.fatherName is string && a.fatherName.size() <= 120 &&
-        a.motherName is string && a.motherName.size() <= 120;
-    }
+        allow get, list: if r(O, 'members');
+        allow create, update: if a1(O, I) && A3(A()) &&
+          G(A().updatedByUid) && q7(O, A().permissions) &&
+          (F() ? G((A().createdByUid)) : ((A().createdByUid) == E().createdByUid && c3()));
+        allow delete: if a1(O, I);
+      }
 
-    function w1(a) {
-      return a.dob is string && a.dob.size() <= 40 &&
-        a.mobile is string && a.mobile.size() <= 40 &&
-        (!('secondMobile' in a) || (a.secondMobile is string && a.secondMobile.size() <= 40)) &&
-        a.address is string && a.address.size() <= 300 &&
-        a.photoBase64 is string && a.photoBase64.size() <= 220000;
-    }
-
-    function w2(a) {
-      return a.className is string && a.className.size() >= 1 && a.className.size() <= 40 &&
-        a.section is string && a.section.size() >= 1 && a.section.size() <= 10 &&
-        a.rollNo is int && a.rollNo >= 1 && a.rollNo <= 9999 &&
-        (!('admissionDate' in a) || (a.admissionDate is string && a.admissionDate.size() <= 40)) &&
-        (!('previousSchool' in a) || (a.previousSchool is string && a.previousSchool.size() <= 160)) &&
-        (!('siblingGroupId' in a) || (a.siblingGroupId is string && a.siblingGroupId.size() <= 80)) &&
-        a.sample is bool;
-    }
-
-    function w3(a) {
-      return (!('usesTransport' in a) || a.usesTransport is bool) &&
-        (!('transportFeeOverridden' in a) || a.transportFeeOverridden is bool) &&
-        (!('transportRouteId' in a) || (a.transportRouteId is string && a.transportRouteId.size() <= 128)) &&
-        (!('transportRouteName' in a) || (a.transportRouteName is string && a.transportRouteName.size() <= 120)) &&
-        (!('transportStopId' in a) || (a.transportStopId is string && a.transportStopId.size() <= 60)) &&
-        (!('transportStopName' in a) || (a.transportStopName is string && a.transportStopName.size() <= 80)) &&
-        (!('transportOverrideRemark' in a) || (a.transportOverrideRemark is string && a.transportOverrideRemark.size() <= 240)) &&
-        (!('transportTripType' in a) || a.transportTripType in ['BOTH_WAYS', 'PICKUP_ONLY', 'DROP_ONLY']) &&
-        (!('transportMonthlyAmount' in a) || (a.transportMonthlyAmount is int && a.transportMonthlyAmount >= 0 && a.transportMonthlyAmount <= 500000)) &&
-        (!('transportPriorMonthlyAmount' in a) || (a.transportPriorMonthlyAmount is int && a.transportPriorMonthlyAmount >= 0 && a.transportPriorMonthlyAmount <= 500000)) &&
-        (!('transportStartMonth' in a) || (a.transportStartMonth is string && a.transportStartMonth.size() <= 10)) &&
-        (!('transportEndMonth' in a) || (a.transportEndMonth is string && a.transportEndMonth.size() <= 10)) &&
-        (!('transportFeeEffectiveFromMonth' in a) || (a.transportFeeEffectiveFromMonth is string && a.transportFeeEffectiveFromMonth.size() <= 10));
-    }
-
-    function w4(a) {
-      return (!('status' in a) || a.status in ['ACTIVE', 'LEFT', 'ARCHIVED']) &&
-        X(a, 'leftDate', 40) && X(a, 'leftReason', 300) && X(a, 'leftTcNumber', 60) &&
-        b5(a, 'leftTcIssuedAtMs', 0, 999999999999999) && X(a, 'leftBy', 128) &&
-        X(a, 'transportHistorySnapshot', 600) && X(a, 'leavingHistoryJson', 1800) && c7(a, 'leavingInProgress');
-    }
-
-    function A6(a, b) {
-      return a.keys().hasOnly(['schoolId', 'createdAt'].concat(v2())) &&
-        a.schoolId == b && c0(a) &&
-        w0(a) && w1(a) && w2(a) && w3(a) && w4(a);
-    }
-
-    function A7(a, b) {
-      return a.size() == 9 + g7(a, 'updatedByName', 'clientEditedAtMs') &&
-        e5(a) && c9(a, b) &&
-        x(a, 'className', 40, 'subjectName', 80) && t8(a.componentKey) &&
-        M(a.rawValue, 16) && g2(a) &&
-        X(a, 'updatedByName', 120) && b5(a, 'clientEditedAtMs', 0, 999999999999999) && c0(a);
-    }
-
-    function A8(a, b) {
-      return U(a, 13) &&
-        e8(a, 'markDocId', 'studentId') && g4(a.studentName) &&
-        c9(a, b) && x(a, 'className', 40, 'subjectName', 80) &&
-        t8(a.componentKey) &&
-        w(a, 'oldValue', 'newValue', 16) && g8(a, 'editorUid', 'editorName') &&
-        N(a.clientEditedAtMs) && a2(a);
-    }
-
-    function A9(a, b) {
-      return k3(a, 8) &&
-        e5(a) && c9(a, b) && a.termNo in [1, 2] &&
-        H(a.areaCode, 1, 40) && M(a.grade, 10);
-    }
-
-    function B0(a, b) {
-      return b4(a, 11, 'attendanceManualOverride') &&
-        e5(a) && c9(a, b) && a.termNo in [1, 2] &&
-        b3(a, 'daysPresent', 'workingDays', 0, 366) &&
-        d8(a, 'remarks', 400, 'promotedTo', 60, 'reportDate', 40) &&
-        c7(a, 'attendanceManualOverride') && g2(a) && c0(a);
-    }
-
-    function B1(a) {
+      match /auditLog/{I} {
+        function B1(a) {
       return b4(a, 7, 'schoolId') &&
         i8(a) && x(a, 'action', 80, 'summary', 300) &&
         a.targetType in [
@@ -762,210 +649,350 @@ service cloud.firestore {
         X(a, 'schoolId', 128) && a2(a);
     }
 
-    function B2(a) {
+        allow get, list: if Q(O);
+        allow create: if B(I) && B1(A()) &&
+          (e4(O) || (p1(O)));
+        allow update: if false;
+        allow delete: if u(O);
+      }
+
+      match /deletedUsers/{I} {
+        allow get, list: if e4(O);
+        allow create: if B(I) && G(I) && e4(O) &&
+          A().keys().hasOnly(['uid', 'deletedAt']) && A().uid == I && d2(A().deletedAt);
+        allow update: if false;
+        allow delete: if u(O);
+      }
+
+      match /schools/{S} {
+        function s4(a, c) { return a0(c, 'resultAnalysis') && (e0(c) || v3(a)); }
+        function p0(a, b) { return r1(a, b, A().studentId); }
+        function t8(a) { return a in ['T1_IA', 'T1_UT', 'T1_EXAM', 'T2_IA', 'T2_UT', 'T2_EXAM']; }
+        function q3(a, b, c) { return /databases/$(database)/documents/organisations/$(a)/schools/$(b)/students/$(c); }
+        function y5(a, b) {
+      return (b == 'T1_UT' && ('UT1' in a || 'HALF_YEARLY' in a)) ||
+        (b == 'T2_UT' && ('UT2' in a || 'ANNUAL' in a)) ||
+        (b in ['T1_IA', 'T1_EXAM'] && 'HALF_YEARLY' in a) ||
+        (b in ['T2_IA', 'T2_EXAM'] && 'ANNUAL' in a);
+    }
+        function y6(a, b, c) {
+      let d = f0(a, 'schools', b);
+      let e = exists(d) ? a7(d) : {};
+      return !('openExamsForTeachers' in e && e.openExamsForTeachers is list) || y5(e.openExamsForTeachers, c);
+    }
+        function y7(a, b, c, d, e, f) {
+      let g = K(a);
+      let j = f6(a);
+      let k = q3(a, b, c);
+      return W(a, g, b) && (L(g) || g.permissions.marks == 'edit') && (
+        L(g) || e0(g) || (y6(a, b, f) && (
+          (j != null && exists(k) && (i0(b, a7(k).className, a7(k).section) + '|' + e) in j.assignedClassSectionSubjects) ||
+          (j == null && c5(g.assignedClassSubjects) && i0(b, d, e) in g.assignedClassSubjects)
+        ))
+      );
+    }
+        function v3(a) { let c = f6(a); return (c != null && c5(c.assignedClassSectionSubjects)) || (c == null && K(a).assignedClassSubjects.size() > 0); }
+        function v4(a, b, c) {
+      let d = p7(a);
+      let e = q3(a, b, c);
+      return exists(d) && exists(e) &&
+        (b + '|' + a7(e).className + '|' + a7(e).section) in a7(d).classTeacherSections;
+    }
+        function r1(a, b, c) {
+      let d = K(a);
+      return W(a, d, b) && (L(d) || d.permissions.coScholastic == 'edit') &&
+        (L(d) || e0(d) || v4(a, b, c));
+    }
+        function A5(a, b) {
+      return a.size() == 11 + i5(a, 'printClassTeacherNameOnReports', 'checkReportCardsReadyBeforeBatch', 'openExamsForTeachers', 'classTeacherNamesBySection', 'autoFillReportAttendance') + g7(a, 'classTeacherAttendanceEditDaysBack', 'renameAliases') &&
+        a.schoolKey == b && b8(a.name) && d8(a, 'mobile', 40, 'email', 160, 'address', 300) &&
+        M(a.logoBase64, 220000) &&
+        s(a.active) && (t(a['classGroups'], 30) && t(a['classes'], 60)) &&
+        (c7(a, 'printClassTeacherNameOnReports') && c7(a, 'checkReportCardsReadyBeforeBatch') && c7(a, 'autoFillReportAttendance')) &&
+        (!('openExamsForTeachers' in a) || a4(a['openExamsForTeachers'], 4)) && (!('classTeacherNamesBySection' in a) || (a['classTeacherNamesBySection'] is map && a['classTeacherNamesBySection'].size() <= 120)) &&
+        (R(a, 'renameAliases') ? true : (!('renameAliases' in a) || (a['renameAliases'] is list && a['renameAliases'].size() <= 200))) &&
+        b5(a, 'classTeacherAttendanceEditDaysBack', 0, 365) && c0(a);
+    }
+        function r8(a, b, c) {
+      return y7(a, b, c.studentId, c.className, c.subjectName, c.componentKey);
+    }
+
+        allow get: if (B(S) && d5(O, S));
+        allow list: if e4(O) && (K(O).role == 'OWNER' || K(O).allSchools == true);
+        allow create, update: if B(S) && A5(A(), S) && (
+          F()
+            ? ((p1(O)) || a6(O, 'settings'))
+            : (A().schoolKey == E().schoolKey && c3() && d5(O, S) && (
+                (Q(O) && y(['classGroups', 'classes', 'renameAliases'])) ||
+                (a6(O, 'settings') && y([
+                  'name', 'address', 'mobile', 'email', 'logoBase64', 'active', 'classGroups', 'classes',
+                  'printClassTeacherNameOnReports', 'checkReportCardsReadyBeforeBatch', 'openExamsForTeachers',
+                  'classTeacherNamesBySection', 'autoFillReportAttendance', 'classTeacherAttendanceEditDaysBack'
+                ])) ||
+                (a6(O, 'teachers') && y(['classTeacherNamesBySection']))
+              ))
+        );
+        allow delete: if a1(O, S);
+
+        match /students/{I} {
+          function v0() {
+      return [
+        'usesTransport', 'transportRouteId', 'transportRouteName', 'transportStopId', 'transportStopName',
+        'transportTripType', 'transportMonthlyAmount', 'transportStartMonth', 'transportEndMonth',
+        'transportFeeOverridden', 'transportOverrideRemark', 'transportPriorMonthlyAmount',
+        'transportFeeEffectiveFromMonth'
+      ];
+    }
+          function v1() {
+      return ['leftDate', 'leftReason', 'leftTcNumber', 'leftTcIssuedAtMs', 'leftBy', 'leavingInProgress', 'transportHistorySnapshot', 'leavingHistoryJson'];
+    }
+          function v2() {
+      return [
+        'classId', 'session', 'admNo', 'name', 'fatherName', 'motherName',
+        'dob', 'mobile', 'secondMobile', 'address', 'photoBase64',
+        'className', 'section', 'rollNo', 'admissionDate', 'previousSchool', 'siblingGroupId', 'sample',
+        'updatedAt',
+        'usesTransport', 'transportRouteId', 'transportRouteName', 'transportStopId', 'transportStopName',
+        'transportTripType', 'transportMonthlyAmount', 'transportStartMonth', 'transportEndMonth',
+        'transportFeeOverridden', 'transportOverrideRemark', 'transportPriorMonthlyAmount',
+        'transportFeeEffectiveFromMonth',
+        'status', 'leftDate', 'leftReason', 'leftTcNumber', 'leftTcIssuedAtMs', 'leftBy', 'leavingInProgress',
+        'transportHistorySnapshot', 'leavingHistoryJson'
+      ];
+    }
+          function y3(a, b) {
+      let c = K(a);
+      return W(a, c, b) && (
+        L(c) || i9(c, 'students', 'studentRegister', 'enquiry') || q(c, 'sessionPromotion')
+      );
+    }
+          function y4(a, b) {
+      let c = A();
+      let d = E();
+      let e = c.diff(d).affectedKeys();
+      let f = K(a);
+      let g = L(f);
+      let h = g || q(f, 'students') || q(f, 'studentRegister');
+      let l = e.size() > 20;
+      return c.schoolId == b && c.schoolId == d.schoolId && c.createdAt == d.createdAt &&
+        h2(a) && f.status == 'active' && (g || f.allSchools == true || b in f.schools) && (
+          (h && (g || !(('status' in c && c.status == 'ARCHIVED') || ('status' in d && d.status == 'ARCHIVED'))) &&
+            (g || !(('status' in c && c.status == 'LEFT') || ('status' in d && d.status == 'LEFT') || e.hasAny(v1()))) && e.hasOnly(v2())) ||
+          (!h && q(f, 'transport') && e.hasOnly(v0().concat(['updatedAt'])))
+        ) && d2(c.updatedAt) &&
+        ((!l && !e.hasAny((['classId', 'session', 'admNo', 'name', 'fatherName', 'motherName']))) || w0(c)) &&
+        ((!l && !e.hasAny((['dob', 'mobile', 'secondMobile', 'address', 'photoBase64']))) || w1(c)) &&
+        ((!l && !e.hasAny((['className', 'section', 'rollNo', 'admissionDate', 'previousSchool', 'siblingGroupId', 'sample']))) || w2(c)) &&
+        ((!l && !e.hasAny(v0())) || w3(c)) &&
+        ((!l && !e.hasAny((['status'].concat(v1())))) || w4(c));
+    }
+          function y9(a, b) {
+      let c = K(a);
+      return W(a, c, b) && (
+        L(c) || b0(c, 'students', 'studentRegister', 'fees') ||
+        b0(c, 'certificates', 'enquiry', 'exams') || b0(c, 'transport', 'marks', 'coScholastic') ||
+        b0(c, 'reports', 'attendance', 'sessionPromotion') || b0(c, 'classDiary', 'studentRemarks', 'gate') ||
+        s4(a, c) || o3(a) || v3(a)
+      );
+    }
+          function w0(a) {
+      return a.classId is string && a.classId.size() <= 128 &&
+        a.session is string && a.session.size() >= 4 && a.session.size() <= 30 &&
+        a.admNo is string && a.admNo.size() >= 1 && a.admNo.size() <= 60 &&
+        a.name is string && a.name.size() >= 1 && a.name.size() <= 120 &&
+        a.fatherName is string && a.fatherName.size() <= 120 &&
+        a.motherName is string && a.motherName.size() <= 120;
+    }
+          function w1(a) {
+      return a.dob is string && a.dob.size() <= 40 &&
+        a.mobile is string && a.mobile.size() <= 40 &&
+        (!('secondMobile' in a) || (a.secondMobile is string && a.secondMobile.size() <= 40)) &&
+        a.address is string && a.address.size() <= 300 &&
+        a.photoBase64 is string && a.photoBase64.size() <= 220000;
+    }
+          function w2(a) {
+      return a.className is string && a.className.size() >= 1 && a.className.size() <= 40 &&
+        a.section is string && a.section.size() >= 1 && a.section.size() <= 10 &&
+        a.rollNo is int && a.rollNo >= 1 && a.rollNo <= 9999 &&
+        (!('admissionDate' in a) || (a.admissionDate is string && a.admissionDate.size() <= 40)) &&
+        (!('previousSchool' in a) || (a.previousSchool is string && a.previousSchool.size() <= 160)) &&
+        (!('siblingGroupId' in a) || (a.siblingGroupId is string && a.siblingGroupId.size() <= 80)) &&
+        a.sample is bool;
+    }
+          function w3(a) {
+      return (!('usesTransport' in a) || a.usesTransport is bool) &&
+        (!('transportFeeOverridden' in a) || a.transportFeeOverridden is bool) &&
+        (!('transportRouteId' in a) || (a.transportRouteId is string && a.transportRouteId.size() <= 128)) &&
+        (!('transportRouteName' in a) || (a.transportRouteName is string && a.transportRouteName.size() <= 120)) &&
+        (!('transportStopId' in a) || (a.transportStopId is string && a.transportStopId.size() <= 60)) &&
+        (!('transportStopName' in a) || (a.transportStopName is string && a.transportStopName.size() <= 80)) &&
+        (!('transportOverrideRemark' in a) || (a.transportOverrideRemark is string && a.transportOverrideRemark.size() <= 240)) &&
+        (!('transportTripType' in a) || a.transportTripType in ['BOTH_WAYS', 'PICKUP_ONLY', 'DROP_ONLY']) &&
+        (!('transportMonthlyAmount' in a) || (a.transportMonthlyAmount is int && a.transportMonthlyAmount >= 0 && a.transportMonthlyAmount <= 500000)) &&
+        (!('transportPriorMonthlyAmount' in a) || (a.transportPriorMonthlyAmount is int && a.transportPriorMonthlyAmount >= 0 && a.transportPriorMonthlyAmount <= 500000)) &&
+        (!('transportStartMonth' in a) || (a.transportStartMonth is string && a.transportStartMonth.size() <= 10)) &&
+        (!('transportEndMonth' in a) || (a.transportEndMonth is string && a.transportEndMonth.size() <= 10)) &&
+        (!('transportFeeEffectiveFromMonth' in a) || (a.transportFeeEffectiveFromMonth is string && a.transportFeeEffectiveFromMonth.size() <= 10));
+    }
+          function w4(a) {
+      return (!('status' in a) || a.status in ['ACTIVE', 'LEFT', 'ARCHIVED']) &&
+        X(a, 'leftDate', 40) && X(a, 'leftReason', 300) && X(a, 'leftTcNumber', 60) &&
+        b5(a, 'leftTcIssuedAtMs', 0, 999999999999999) && X(a, 'leftBy', 128) &&
+        X(a, 'transportHistorySnapshot', 600) && X(a, 'leavingHistoryJson', 1800) && c7(a, 'leavingInProgress');
+    }
+          function A6(a, b) {
+      return a.keys().hasOnly(['schoolId', 'createdAt'].concat(v2())) &&
+        a.schoolId == b && c0(a) &&
+        w0(a) && w1(a) && w2(a) && w3(a) && w4(a);
+    }
+
+          allow get, list: if y9(O, S);
+          allow create: if B(I) && y3(O, S) && A6(A(), S);
+          allow update: if B(I) && y4(O, S);
+          allow delete: if B(I) && o0(O, 'students', 'studentRegister', 'sessionPromotion', S);
+        }
+
+        match /marks/{I} {
+          function y8(a, b, c) {
+      let d = K(a);
+      let e = f6(a);
+      let f = q3(a, b, c.studentId);
+      return e0(d) ||
+        (e != null && exists(f) && (i0(b, a7(f).className, a7(f).section) + '|' + c.subjectName) in e.assignedClassSectionSubjects) ||
+        (e == null && c5(d.assignedClassSubjects) && i0(b, c.className, c.subjectName) in d.assignedClassSubjects);
+    }
+          function z0(a, b, c) {
+      let d = K(a);
+      return W(a, d, b) && (L(d) || b0(d, 'marks', 'reports', 'sessionPromotion') || (a0(d, 'resultAnalysis') && y8(a, b, c)));
+    }
+          function z1(a, b) {
+      let c = K(a);
+      return W(a, c, b) && (L(c) || b0(c, 'marks', 'reports', 'sessionPromotion') || s4(a, c));
+    }
+          function A7(a, b) {
+      return a.size() == 9 + g7(a, 'updatedByName', 'clientEditedAtMs') &&
+        z(a.studentId) && c9(a, b) &&
+        x(a, 'className', 40, 'subjectName', 80) && t8(a.componentKey) &&
+        M(a.rawValue, 16) && (a.updatedByUid == p()) &&
+        X(a, 'updatedByName', 120) && b5(a, 'clientEditedAtMs', 0, 999999999999999) && c0(a);
+    }
+
+          allow get: if z0(O, S, E());
+          allow list: if z1(O, S);
+          allow create, update: if B(I) && A7(A(), S) &&
+            r8(O, S, A()) && (
+              F() || (
+                (A().studentId == E().studentId) && e3() && a5('subjectName', 'componentKey') &&
+                y(['className', 'rawValue', 'updatedByUid', 'updatedByName', 'clientEditedAtMs'])
+              )
+            );
+          allow delete: if B(I) && r8(O, S, E());
+        }
+
+        match /markEditLogs/{I} {
+          function A8(a, b) {
+      return U(a, 13) &&
+        e8(a, 'markDocId', 'studentId') && M(a.studentName, 120) &&
+        c9(a, b) && x(a, 'className', 40, 'subjectName', 80) &&
+        t8(a.componentKey) &&
+        w(a, 'oldValue', 'newValue', 16) && g8(a, 'editorUid', 'editorName') &&
+        N(a.clientEditedAtMs) && a2(a);
+    }
+
+          allow get, list: if q8(O, 'marks', S);
+          allow create: if B(I) && A8(A(), S) && r8(O, S, A());
+          allow update: if false;
+          allow delete: if u(O);
+        }
+
+        match /coScholastic/{I} {
+          function A9(a, b) {
+      return k3(a, 8) &&
+        z(a.studentId) && c9(a, b) && a.termNo in [1, 2] &&
+        H(a.areaCode, 1, 40) && M(a.grade, 10);
+    }
+
+          allow get, list: if q9(O, 'coScholastic', 'reports', S);
+          allow create, update: if B(I) && A9(A(), S) && p0(O, S) && (
+            F() || (
+              (A().studentId == E().studentId) && e3() && a5('termNo', 'areaCode') &&
+              y(['grade', 'updatedByUid'])
+            )
+          );
+          allow delete: if B(I) && r1(O, S, E().studentId);
+        }
+
+        match /termInfo/{I} {
+          function v5(a, b, c) {
+      let d = K(a);
+      return W(a, d, b) && (
+        L(d) || q(d, 'attendance') || v4(a, b, c)
+      );
+    }
+          function B0(a, b) {
+      return b4(a, 11, 'attendanceManualOverride') &&
+        z(a.studentId) && c9(a, b) && a.termNo in [1, 2] &&
+        b3(a, 'daysPresent', 'workingDays', 0, 366) &&
+        d8(a, 'remarks', 400, 'promotedTo', 60, 'reportDate', 40) &&
+        c7(a, 'attendanceManualOverride') && (a.updatedByUid == p()) && c0(a);
+    }
+
+          allow get, list: if d5(O, S) && (
+            d4(O, 'coScholastic', 'reports', 'attendance') || o3(O)
+          );
+          allow create, update: if B(I) && B0(A(), S) && (
+            F()
+              ? (p0(O, S) || (
+                  v5(O, S, (A().studentId)) &&
+                  o(A().remarks) && o(A().promotedTo) && o(A().reportDate)
+                ))
+              : ((A().studentId == E().studentId) && e3() && c2('termNo') && (
+                  (p0(O, S) &&
+                    y(['daysPresent', 'workingDays', 'remarks', 'promotedTo', 'reportDate', 'attendanceManualOverride', 'updatedByUid'])) ||
+                  (v5(O, S, (A().studentId)) &&
+                    y(['daysPresent', 'workingDays', 'attendanceManualOverride', 'updatedByUid']))
+                ))
+          );
+          allow delete: if B(I) && r1(O, S, E().studentId);
+        }
+      }
+
+      match /teachers/{I} {
+        function B2(a) {
       return b4(a, 13, 'dob') &&
-        h9(a) && d8(a, 'mobile', 40, 'email', 160, 'photoBase64', 220000) &&
-        m5(a, 'subjects', 40, 'schoolIds', 50) &&
+        b8(a.name) && d8(a, 'mobile', 40, 'email', 160, 'photoBase64', 220000) &&
+        (a4(a['subjects'], 40) && a4(a['schoolIds'], 50)) &&
         b3(a, 'maxPeriodsPerDay', 'maxConsecutivePeriods', 1, 20) &&
         a4(a.weeklyOffDays, 7) && s(a.active) &&
         b9(a.linkedMemberUid) && X(a, 'dob', 40) && c0(a);
     }
 
+        allow get, list: if d4(O, 'teachers', 'exams', 'resultAnalysis') ||
+          h3(O, 'classDiary', 'salary') || a6(O, 'timetable') ||
+          (h3(O, 'timetable', 'marks') && G(E().linkedMemberUid));
+        allow create, update: if B(I) && B2(A()) && (
+          F()
+            ? (a6(O, 'teachers') || (q5(O) &&
+                I == ('tchr_member_' + p()) && G(A().linkedMemberUid)))
+            : (c3() && (
+                a6(O, 'teachers') || (q5(O) &&
+                  I == ('tchr_member_' + p()) && G(E().linkedMemberUid) &&
+                  G(A().linkedMemberUid) && y(['name', 'mobile', 'photoBase64', 'subjects']))
+              ))
+        );
+        allow delete: if B(I) && a6(O, 'teachers');
+      }
 
-
-
-
-    function B3(a) {
-      return g9(a, 19) &&
-        z(a.teacherId) && v(a, 'teacherName', 120, 'reasonNote', 240) &&
-        k0(a, 'startDate', 'endDate') && a.endDate >= a.startDate &&
-        a.reasonType in ['CASUAL_LEAVE', 'SICK', 'DUTY', 'OTHER'] &&
-        s(a.halfDay) && a4(a.halfDaySlotIds, 20) &&
-        a.status in ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'] &&
-        j5(a, 'requestedByUid', 'requestedByName') &&
-        e7(a, 'approvedByUid', 'approvedByName') && N(a.approvedAtMs);
-    }
-
-
-
-    function B4(a, b) {
-      return b4(a, 7, 'assignedClassSubjects') &&
-        l0(a, b) && e7(a, 'teacherId', 'teacherName') &&
-        m5(a, 'assignedClassSectionSubjects', 200, 'classTeacherSections', 50) && j7(a, 'assignedClassSubjects', 200) &&
-        g2(a) && b6(a);
-    }
-
-
-    function B5(a) {
-      return k3(a, 13) &&
-        b2(a) && e1(a.workingDays, 7) &&
-        t(a.holidays, 120) && p4(a, 'halfWorkingDays', 'workingDayExceptions', 60) &&
-        k0(a, 'term1StartDate', 'term1EndDate') && a.term1EndDate >= a.term1StartDate &&
-        k0(a, 'term2StartDate', 'term2EndDate') && a.term2EndDate >= a.term2StartDate &&
-        (a.term1EndDate < a.term2StartDate || a.term2EndDate < a.term1StartDate);
-    }
-
-    function B6(a) {
-      return n7(a, 18) &&
-        c1(a, 10) && a3(a, 'date') && T(a.dateEpochDay, 18000, 40000) && b1(a.entries, 200) &&
-        b3(a, 'presentCount', 'absentCount', 0, 200) && b3(a, 'leaveCount', 'lateCount', 0, 200) &&
-        b3(a, 'halfDayCount', 'totalStudents', 0, 200);
-    }
-
-    function B7(a) {
-      return U(a, 12) &&
-        z(a.attendanceDocId) && b2(a) && c1(a, 10) && a3(a, 'date') &&
-        g8(a, 'editorUid', 'editorName') && H(a.summary, 1, 350) && t1(a.changes, 1, 80) &&
-        N(a.clientEditedAtMs) && a2(a);
-    }
-
-    function B8(a) {
-      return n7(a, 16) &&
-        e1(a.monthOrder, 12) &&
-        t3(a, 'chargedTuitionMonths', 'chargedTransportMonths', 12) &&
-        m6(a, 'tuitionByClassAndMonth', 60, 'frozenPastCellAmountsByClass', 800) &&
-        m4(a, 'examFees', 10, 'optionalCatalogue', 150) &&
-        T(a.maxConcessionPercentWithoutAdminApproval, 0, 100) && b1(a.messageTemplates, 10);
-    }
-
-    function B9(a, b) {
-      return g9(a, 15) &&
-        c9(a, b) && a.schemaVersion == 1 && T(a.policyRevision, 1, 100000) &&
-        (o(a.effectiveFromDateIso) || a3(a, 'effectiveFromDateIso')) &&
-        a.roundingMode in ['NEAREST', 'UP', 'DOWN'] &&
-        m6(a, 'lateFinePolicy', 16, 'installmentPolicy', 5) &&
-        m6(a, 'siblingDiscountPolicy', 6, 'concessionPolicy', 4) && b1(a.oneTimeAdmissionPolicy, 2);
-    }
-
-
-    function r4(a) {
-      return b2(a) && f5(a.sequenceNo) && b8(a.studentName) &&
-        c1(a, 10) && T(a.rollNo, 1, 9999) && a.status == 'ISSUED' && u2(a) && c0(a);
-    }
-
-    function C0(a) {
-      return b4(a, 40, 'policySnapshot') && a.keys().hasAll(['studentAdmNo', 'fatherName', 'deviceNodeCode', 'concessionTargetLineId', 'concessionInputValue', 'concessionGivenByUid', 'concessionGivenByName', 'concessionApprovedByAdminName', 'paymentNote']) &&
-        r4(a) && H(a.receiptNumber, 3, 60) && a3(a, 'receiptDateIso') &&
-        e5(a) && t1(a.lineItems, 1, 80) && f5(a.totalBeforeConcession) &&
-        a.concessionMode in ['NONE', 'RUPEES', 'PERCENTAGE'] &&
-        a.concessionScope in ['WHOLE_RECEIPT', 'SINGLE_LINE'] &&
-        T(a.concessionAmount, 0, a.totalBeforeConcession) &&
-        v(a, 'concessionRemark', 300, 'concessionApprovedByAdminUid', 128) && (a.concessionAmount == 0 || a.concessionRemark.size() >= 1) &&
-        i1(a, 'netPayableAmount', 'balanceDueOnReceipt') && a.netPayableAmount == (a.totalBeforeConcession - a.concessionAmount) && f5(a.amountPaid) && a.amountPaid <= a.netPayableAmount && a.balanceDueOnReceipt == (a.netPayableAmount - a.amountPaid) &&
-        m7(a, 'policySnapshot', 20) &&
-        n3(a.paymentMode) && e9(a, 'receivedByUid', 'receivedByName', 'issuedAtMs');
-    }
-
-    function C1(a, b) {
-      return c6(b.concessionAmount) ||
-        (b.concessionAmount * 100) <= (b.totalBeforeConcession * 20) ||
-        Q(a) || u6(a, b.concessionApprovedByAdminUid);
-    }
-
-
-
-
-    function C2(a) {
-      return U(a, 36) &&
-        r4(a) && a.certificateType in ['TC', 'BONAFIDE', 'CHARACTER'] &&
-        d9(a, 'certificateNumber', 3, 60, 'deviceNodeCode', 1, 12) &&
-        a3(a, 'issueDateIso') && x(a, 'studentId', 128, 'conduct', 80) && w(a, 'studentAdmNo', 'reissuedFromCertNumber', 60) &&
-        w(a, 'fatherName', 'motherName', 120) && w(a, 'dob', 'admissionDate', 30) &&
-        l9(a, 'address', 'reasonForLeaving', 'remarks', 300) &&
-        v(a, 'lastAttendanceDateIso', 20, 'reissuedFromCertId', 128) &&
-        w(a, 'promotionStatus', 'feeDuesStatus', 120) &&
-        e9(a, 'issuedByUid', 'issuedByName', 'issuedAtMs');
-    }
-
-    function C3(a) {
-      return U(a, 4) &&
-        b2(a) && f5(a.lastSequenceNo) && b6(a);
-    }
-
-    function C4(a) {
-      return U(a, 36) &&
-        r4(a) && e5(a) &&
-        w(a, 'studentAdmNo', 'replacesSerial', 60) && w(a, 'fatherName', 'motherName', 120) &&
-        e1(a.examsCovered, 8) &&
-        a.examScopeKey in ['UT1', 'UT2', 'HALF_YEARLY', 'ANNUAL'] && M(a.templateLabel, 100) &&
-        t(a.subjectsSnapshot, 40) && H(a.marksHash, 1, 128) &&
-        a.totalObtained is number && a.totalObtained >= 0 && N(a.totalMax) &&
-        a.percentage is number && a.percentage >= 0 && a.percentage <= 100 &&
-        x(a, 'grade', 16, 'resultStatus', 24) && H(a.serial, 5, 60) &&
-        e9(a, 'issuedByUid', 'issuedByName', 'issuedAtMs') &&
-        o(a.replacedBySerial) && c6(a.reprintCount) && c6(a.lastReprintedAtMs);
-    }
-
-    function C5(a, b) {
-      return r3(a, b) || (
-        o(b.replacedBySerial) && H(a.replacedBySerial, 5, 60) && b6(a) && (
-          (b.status == 'ISSUED' && h6(a.status) && r2(300) &&
-            y(q0().concat(['status', 'replacedBySerial']))) ||
-          (h6(b.status) && y(['replacedBySerial']))
-        )
-      ) || (
-        b7(a.reprintCount) && a.reprintCount == b.reprintCount + 1 &&
-        b7(a.lastReprintedAtMs) && a.lastReprintedAtMs >= b.lastReprintedAtMs &&
-        b6(a) && y(['reprintCount', 'lastReprintedAtMs'])
-      );
-    }
-
-    function C6(a, b) {
-      let c = f0(a, 'cashBookSettings', 'cbset_' + b);
-      let d = exists(c);
-      let e = d ? a7(c) : {};
-      return (d && 'expenseApprovalLimitRs' in e && b7(e.expenseApprovalLimitRs)) ? e.expenseApprovalLimitRs : 5000;
-    }
-
-    function w5(a, b) {
-      let c = C6(a, b.schoolId);
-      return b.entryType != 'EXPENSE' || c <= 0 || b.amount <= c ||
-        Q(a) || u6(a, b.approvedByAdminUid);
-    }
-
-
-    function w6(a) {
-      return g3(a.category) && T(a.amount, 1, 100000000) && n3(a.paymentMode) &&
-        v(a, 'note', 300, 'billPhotoBase64', 260000) &&
-        m3(a, 'transportRouteId', 128, 'vehicleNumber', 40, 'transportCategory', 80);
-    }
-
-    function C7(a) {
-      return a.size() == 25 + ('sourceModule' in a ? 1 : 0) + j8(a, 'transportRouteId', 'vehicleNumber', 'transportCategory') &&
-        Y(a) && d6(a) &&
-        a.entryType in ['EXPENSE', 'OTHER_INCOME'] && w6(a) && f2(a.status) &&
-        e7(a, 'approvedByAdminUid', 'approvedByAdminName') && M(a.approvalNote, 200) &&
-        k4(a) && o(a.lastEditReason) && u2(a) &&
-        s2(a) && u0(a);
-    }
-
-
-    function C8(a) {
-      return b4(a, 11, 'sourceModule') &&
-        Y(a) && m2(a, 'action', 60, 'targetId', 128, 'summary', 400) &&
-        d6(a) && b7(a.amount) && j3(a.reason) &&
-        i8(a) && N(a.clientCreatedAtMs) &&
-        s2(a) && a2(a);
-    }
-
-
-
-
-
-
-    function C9(a) {
-      return n8(a, 16) &&
-        i6(a.session) && p8(a, 'examId', 'roomId', 'teacherId') &&
-        m2(a, 'examTitle', 120, 'roomName', 60, 'teacherName', 120) && d6(a) &&
-        m0(a, 'startTime', 'endTime', 4, 8) &&
-        b9(a.teacherUid) && s(a.assignedManually);
-    }
-
-    function D0(a) {
+      match /{C}/{I} {
+        function p2(a) { return H(a, 1, 60); }
+        function p6(a, b, c, d, e) { return b5(a, b, d, e) && b5(a, c, d, e); }
+        function t7(a) { return a in ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']; }
+        function p9(a, b) { return U(a, b) && n4(a) && Y(a); }
+        function D0(a) {
       let b = a.quantityDelta;
       let c = a.txType;
       return b7(b) && (
-          (c in ['STOCK_IN', 'RETURN', 'TRANSFER_IN'] && l1(b)) ||
+          (c in ['STOCK_IN', 'RETURN', 'TRANSFER_IN'] && (b > 0)) ||
           (c in ['ISSUE', 'SALE', 'DAMAGE_LOSS', 'TRANSFER_OUT'] && b < 0) ||
           (c in ['ADJUSTMENT', 'OPENING_BALANCE', 'STOCK_TAKE_ADJUSTMENT'] && b != 0)
         ) &&
@@ -977,7 +1004,7 @@ service cloud.firestore {
           'feeChargeMode', 'receiptId', 'feeHeadId', 'batchId', 'supplierId', 'invoiceNo',
           'note', 'clientRequestId', 'transferGroupId', 'counterpartySchoolId'
         ]) &&
-        b2(a) && x(a, 'itemId', 80, 'itemName', 100) && d6(a) &&
+        b2(a) && x(a, 'itemId', 80, 'itemName', 100) && a3(a, 'dateIso') &&
         g6(a, 'unitCostRs', 0, 1000000, 'totalCostRs', 0, 100000000) &&
         p6(a, 'unitCostPaise', 'unitPricePaise', 0, 100000000) &&
         p6(a, 'totalCostPaise', 'totalPaise', 0, 10000000000) &&
@@ -985,268 +1012,19 @@ service cloud.firestore {
         (!(c in ['ADJUSTMENT', 'DAMAGE_LOSS', 'STOCK_TAKE_ADJUSTMENT']) || c5(a.reason)) &&
         k4(a) && a2(a);
     }
-
-
-
-
-
-    function D1(a) {
-      return e2(a, 18) &&
-        p8(a, 'fromSchoolId', 'toSchoolId', 'itemId') &&
-        a.fromSchoolId != a.toSchoolId &&
-        H(a.itemName, 1, 100) && v(a, 'variantKey', 48, 'note', 300) &&
-        g6(a, 'quantity', 1, 100000, 'unitCostPaise', 0, 100000000) &&
-        z(a.transferGroupId) &&
-        a.status in ['PENDING', 'ACCEPTED', 'CANCELLED'] &&
-        e7(a, 'resolvedByUid', 'resolvedByName') && N(a.resolvedAtMs) && k4(a);
-    }
-
-    function D2(a) {
-      return h0(a, 13) &&
-        g3(a.name) &&
-        a.applicableTo in ['ALL', 'NEW_ADMISSIONS_ONLY', 'SELECTED_CLASSES', 'TRANSPORT_ONLY'] &&
-        a4(a.applicableClasses, 40) &&
-        m1(a, 'required', 'hasExpiry', 'active') &&
-        T(a.sortOrder, 0, 1000);
-    }
-
-    function w7(a) {
-      return b4(a, 7, 'updatedByName') &&
-        e8(a, 'studentId', 'schoolId') && b1(a.entries, 60) &&
-        n0(a) && a2(a);
-    }
-
-
-
-
-    function D3(a, b, c) {
-      let d = f0(a, 'salaryMonthLocks', 'sallock_' + b + '_' + c);
-      return exists(d) && a7(d).locked == true;
-    }
-
-    function D4(a) {
-      return k2(a, 14) &&
-        Y(a) && a.perDayBasis in ['FIXED_30_DAYS', 'WORKING_DAYS_IN_MONTH'] &&
-        b3(a, 'freeLeavesPerMonth', 'lateDaysPerHalfDayPenalty', 0, 31) &&
-        a.halfDayAbsenceWeight is number && a.halfDayAbsenceWeight >= 0.0 && a.halfDayAbsenceWeight <= 1.0 &&
-        g5(a, 'halfDayConsumesFreeLeave', 'allowTeachersToViewOwnSlips') &&
-        T(a.fixedPerAbsentDayDeductionRs, 0, 500000) && p4(a, 'defaultAllowances', 'defaultDeductions', 40);
-    }
-
-    function D5(a) {
-      return k2(a, 17) &&
-        z(a.staffId) && x(a, 'staffName', 120, 'designation', 80) &&
-        m1(a, 'isTeachingStaff', 'allSchools', 'active') && w(a, 'linkedMemberUid', 'primarySchoolId', 128) &&
-        M(a.joiningDateIso, 20) && t(a.schoolIds, 50) &&
-        (d0(a.allSchools) || z(a.primarySchoolId)) &&
-        T(a.basicMonthlySalaryRs, 0, 10000000) && p4(a, 'allowances', 'fixedDeductions', 40);
-    }
-
-    function D6(a) {
-      return U(a, 38) && a.keys().hasAll([
-          'designation', 'joiningDateIso', 'workingDaysInMonth', 'presentDays', 'absentDays', 'onLeaveDays',
-          'halfDays', 'lateDays', 'freeLeavesApplied', 'unpaidAbsenceDays', 'perDayRateRs', 'allowances',
-          'totalAllowancesRs', 'fixedDeductions', 'totalFixedDeductionsRs', 'linkedAdvanceIds', 'paidDateIso',
-          'paymentReference', 'updatedByName'
-        ]) &&
-        e8(a, 'schoolId', 'staffId') && t6(a.yearMonth) &&
-        b8(a.staffName) && b9(a.staffUid) &&
-        i2(a, 'basicSalaryRs', 'grossEarningsRs', 'attendanceDeductionRs', 'advanceDeductionRs') &&
-        b7(a.manualAdjustmentRs) && h4(a.adjustmentRemark) &&
-        (c6(a.manualAdjustmentRs) || c5(a.adjustmentRemark)) &&
-        N(a.netPayableRs) && a.status in ['PENDING', 'PAID'] && n3(a.paymentMode) &&
-        s(a.teacherSelfViewEnabled) && h4(a.lastLockOverrideReason) && k1(a);
-    }
-
-
-
-
-
-    function D7(a) {
-      return U(a, 31) &&
-        Y(a) && t5(a, 'fromSession', 'toSession') &&
-        a.fromSession != a.toSession &&
-        k0(a, 'startDateIso', 'endDateIso') && a.endDateIso >= a.startDateIso &&
-        a.status in ['IN_PROGRESS', 'COMPLETED', 'ROLLED_BACK', 'UNDONE'] && b1(a.copyOptions, 12) &&
-        i2(a, 'totalStudentsEvaluated', 'promotedCount', 'gracePromotedCount', 'detainedCount') &&
-        i2(a, 'leftCount', 'passedOutCount', 'totalDuesCarriedForwardRs', 'totalBatches') &&
-        i2(a, 'completedBatches', 'appliedAtMs', 'undoExpiresAtMs', 'undoneAtMs') &&
-        t3(a, 'createdStudentDocIds', 'createdFeeOverrideDocIds', 3000) &&
-        a4(a.createdPromotionRecordIds, 3000) &&
-        w(a, 'createdFeeStructureDocId', 'createdCalendarDocId', 128) &&
-        v(a, 'previousCurrentSession', 30, 'previousSessionsCsv', 500) &&
-        j5(a, 'appliedByUid', 'appliedByName') && e7(a, 'undoneByUid', 'undoneByName') &&
-        b6(a);
-    }
-
-
-
-
-    function w8(a, b) { let c = K(a); let f = f6(a); return W(a, c, b) && (L(c) || a0(c, 'classDiary') || (f != null && (c5(f.classTeacherSections) || c5(f.assignedClassSectionSubjects))) || c5(c.assignedClassSubjects)); }
-
-    function r5(a, b, c, d, e) {
-      let f = K(a);
-      let g = L(f) || q(f, 'classDiary');
-      let j = f6(a);
-      let h = b + '|' + c + '|' + d;
-      let l = h + '|' + e;
-      return h2(a) && q4(f, b) && (
-        L(f) || (f.role != 'TEACHER' && g) ||
-        (j != null && (h in j.classTeacherSections || l in j.assignedClassSectionSubjects)) ||
-        (f.assignedClassSubjects.size() > 0 && (l in f.assignedClassSubjects || (b + '|' + c + '|' + e) in f.assignedClassSubjects)) ||
-        (g && j == null && f.assignedClassSubjects.size() == 0)
-      );
-    }
-
-    function o4(a, b) {
-      return u7(a, 'students', 'studentRegister', 'teachers', b);
-    }
-
-    function D8(a) {
-      return a.size() == 19 + g7(a, 'lastEditedByUid', 'lastEditedByName') &&
-        b2(a) && a3(a, 'dateIso') && c1(a, 10) && g3(a.subjectName) &&
-        M(a.classwork, 2000) && M(a.homework, 2000) && M(a.note, 1000) && M(a.photoBase64, 260000) &&
-        (a.classwork.size() > 0 || a.homework.size() > 0 || a.note.size() > 0) &&
-        H(a.authorUid, 1, 128) && b8(a.authorName) &&
-        N(a.createdAtMs) && n9(a) && t(a.editHistory, 50) && d2(a.createdAt);
-    }
-
-
-
-    function D9(a) {
-      return a.size() == 11 + j8(a, 'className', 'section', 'createdAt') &&
-        Y(a) && a.personType in ['STUDENT', 'TEACHER'] &&
-        j4(a, 'personId', 'personName') &&
-        a3(a, 'celebrationDateIso') && T(a.celebrationYear, 2000, 2100) &&
-        e9(a, 'wishedByUid', 'wishedByName', 'wishedAtMs') &&
-        a.channel in ['WHATSAPP', 'COPY', 'CARD', 'MANUAL', 'SHARE'] && b6(a);
-    }
-
-    function w9(a, b, c, d) {
-      let e = K(a);
-      return W(a, e, b) && (L(e) || a0(e, 'studentRemarks') || o2(a, b, c, d));
-    }
-
-    function r6(a, b, c, d) {
-      let e = K(a);
-      return W(a, e, b) && (L(e) || q(e, 'studentRemarks') || ((R(e.permissions, 'studentRemarks') || e.permissions.studentRemarks != 'view') && o2(a, b, c, d)));
-    }
-
-    function x0(a, b) {
-      let c = K(a);
-      return W(a, c, b) && (L(c) || a0(c, 'studentRemarks') || o3(a));
-    }
-
-    function E0(a, b, c, d) {
-      return Q(a) || (c == 'ALL' ? x0(a, b) : w9(a, b, c, d));
-    }
-
-    function E1(a, b, c, d) {
-      return c == 'ALL' ? Z(a, 'studentRemarks', b) : r6(a, b, c, d);
-    }
-
-    function E2(a) {
-      return e2(a, 25) &&
-        b2(a) && e5(a) &&
-        p3(a.studentAdmNo) && x(a, 'studentName', 120, 'category', 40) && H(a.note, 2, 1000) && c1(a, 16) && N(a.rollNo) &&
-        d6(a) &&
-        (o(a.followUpDateIso) || a3(a, 'followUpDateIso')) &&
-        s(a.followUpCompleted) && M(a.followUpCompletedNote, 500) &&
-        f2(a.status) && o(a.cancelledReason) && u1(a) &&
-        g8(a, 'authorUid', 'authorName') && o6(a);
-    }
-
-
-    function E3(a) {
-      return e2(a, 15) &&
-        b2(a) && x(a, 'title', 120, 'timeLabel', 60) &&
-        d6(a) &&
-        c1(a, 16) && M(a.agenda, 600) && t(a.entries, 250) &&
-        j4(a, 'createdByUid', 'createdByName') && o6(a);
-    }
-
-    function E4(a) {
-      return a.size() == 15 + j8(a, 'active', 'closedDateIso', 'closedReason') &&
-        e8(a, 'schoolId', 'studentId') && v(a, 'studentAdmNo', 40, 'mobile', 24) &&
-        x(a, 'studentName', 120, 'relation', 60) && H(a.personName, 2, 120) && c1(a, 16) &&
-        (M(a.photoBase64, 260000)) && c7(a, 'active') &&
-        j6(a, 'closedDateIso', 16, 'closedReason', 200) &&
-        n9(a) && a2(a);
-    }
-
-    function E5(a) {
-      return a.size() == 28 + i5(a, 'status', 'cancelledAtMs', 'cancelledByUid', 'cancelledByName', 'cancelReason') &&
-        d9(a, 'passNumber', 4, 48, 'reason', 2, 400) && b2(a) &&
-        d6(a) && x(a, 'leaveTime', 24, 'studentName', 120) &&
-        e5(a) && v(a, 'studentAdmNo', 40, 'pickupPersonId', 128) &&
-        c1(a, 16) && N(a.rollNo) &&
-        d9(a, 'pickupPersonName', 2, 120, 'pickupRelation', 1, 60) &&
-        d8(a, 'pickupMobile', 24, 'oneTimeNote', 300, 'attendanceNote', 240) &&
-        m1(a, 'isOneTimePickup', 'guardianPhoneConfirmed', 'markedHalfDayAttendance') &&
-        (!a.isOneTimePickup || d0(a.guardianPhoneConfirmed)) &&
-        j4(a, 'approvedByUid', 'approvedByName') &&
-        (R(a, 'status') || a.status in ['ACTIVE', 'CANCELLED']) &&
-        m3(a, 'cancelReason', 240, 'cancelledByUid', 128, 'cancelledByName', 120) &&
-        b5(a, 'cancelledAtMs', 0, 999999999999999) &&
-        k4(a) && c0(a);
-    }
-
-    function E6(a) {
-      return e2(a, 18) &&
-        Y(a) && d6(a) && d9(a, 'visitorName', 2, 120, 'purpose', 2, 300) &&
-        d8(a, 'mobile', 24, 'timeOut', 24, 'photoBase64', 260000) && x(a, 'whomToMeet', 120, 'timeIn', 24) &&
-        a.status in ['IN', 'OUT'] &&
-        j4(a, 'recordedByUid', 'recordedByName') &&
-        e7(a, 'signedOutByUid', 'signedOutByName') && o6(a);
-    }
-
-    function E7(a, b) {
-      let c = A();
-      let d = E();
-      let e = c.diff(d).affectedKeys();
-      return B(b) &&
-        (a6(a, 'cashBook') || (a6(a, 'transport') && l8(d) && l8(c) && d.entryType == 'EXPENSE')) &&
-        d5(a, d.schoolId) && f2(d.status) &&
-        e3() && a5('dateIso', 'entryType') && c2('createdByUid') &&
-        R(e, 'sourceModule') && n4(c) && (
-          (f2(c.status) && w6(c) && H(c.lastEditReason, 1, 300) &&
-            w5(a, c) &&
-            e.hasOnly([
-              'category', 'amount', 'paymentMode', 'note', 'billPhotoBase64',
-              'transportRouteId', 'vehicleNumber', 'transportCategory',
-              'approvedByAdminUid', 'approvedByAdminName', 'approvalNote', 'lastEditReason'
-            ].concat(n6()))) ||
-          (h6(c.status) && r2(300) &&
-            e.hasOnly(q0().concat(['status']).concat(n6())))
-        );
-    }
-
-    
-    function x1(a) { return a in ['classAssignments', 'subjectRules', 'timetableCells', 'substitutions', 'timetableUndoSnapshots', 'teacherAttendance', 'schoolNotices', 'examSchedules', 'transportRoutes', 'examRooms', 'examSeatings', 'transportVehicleDocuments', 'stockCategories', 'stockItems', 'stockSuppliers']; }
-    
-    
-
-    
-    function x2(a) {
+        function x1(a) { return a in ['classAssignments', 'subjectRules', 'timetableCells', 'substitutions', 'timetableUndoSnapshots', 'teacherAttendance', 'schoolNotices', 'examSchedules', 'transportRoutes', 'examRooms', 'examSeatings', 'transportVehicleDocuments', 'stockCategories', 'stockItems', 'stockSuppliers']; }
+        function x2(a) {
       return a in ['classAssignments', 'subjectRules'] ? 'teachers' :
         (a in ['timetableCells', 'substitutions', 'timetableUndoSnapshots', 'teacherAttendance'] ? 'timetable' :
           (a == 'schoolNotices' ? 'fees' :
             (a in ['transportRoutes', 'transportVehicleDocuments'] ? 'transport' :
               (a in ['stockCategories', 'stockItems', 'stockSuppliers'] ? 'stock' : 'exams'))));
     }
-    
-    
-    
-    
-    
-    
-    
-    
-    function E8(a, b, c) {
+        function E8(a, b, c) {
       let d = A();
       return B(c) && (
         (b == 'feeAuditLogs' && (U(d, 11) &&
-        b2(d) && m2(d, 'action', 60, 'targetId', 128, 'summary', 400) &&
+        b2(d) && (x(d, 'action', 60, 'targetId', 128) && H(d['summary'], 1, 400)) &&
         e7(d, 'studentId', 'studentName') &&
         i8(d) && N(d.clientCreatedAtMs) && a2(d)) && Z(a, 'fees', d.schoolId)) ||
         (b == 'stockTransactions' &&
@@ -1255,7 +1033,7 @@ service cloud.firestore {
         (b == 'salaryAuditLogs' && (U(d, 12) &&
         Y(d) && v(d, 'yearMonth', 12, 'reason', 300) && e7(d, 'staffId', 'staffName') &&
         x(d, 'action', 60, 'summary', 400) &&
-        N(d.amountRs) && G(d.actorUid) && g4(d.actorName) &&
+        N(d.amountRs) && G(d.actorUid) && M(d.actorName, 120) &&
         N(d.clientCreatedAtMs) && a2(d)) && Z(a, 'salary', d.schoolId)) ||
         (b == 'bulkImportLogs' && Q(a) && (U(d, 13) &&
         b2(d) && (M(d.fileName, 160)) &&
@@ -1265,9 +1043,9 @@ service cloud.firestore {
         (b == 'backupExportLogs' && Q(a) && (U(d, 11) &&
         d.scope in ['SCHOOL', 'ORGANISATION'] && v(d, 'schoolId', 128, 'fileName', 160) &&
         s(d.includedSalaryCsv) && (i1(d, 'studentCount', 'receiptCount') && N(d.exportedAtMs)) &&
-        i8(d) && f1(d.actorRole) && a2(d))) ||
+        i8(d) && (d.actorRole == 'OWNER') && a2(d))) ||
         (b == 'classDiaryHistory' && (d.size() == 18 + i5(d, 'classworkSnapshot', 'homeworkSnapshot', 'noteSnapshot', 'authorUid', 'authorName') &&
-        b2(d) && z(d.entryId) && d6(d) &&
+        b2(d) && z(d.entryId) && a3(d, 'dateIso') &&
         c1(d, 10) && g3(d.subjectName) &&
         d.action in ['CREATED', 'EDITED', 'DELETED'] &&
         w(d, 'classwork', 'homework', 2000) && w(d, 'previousClasswork', 'previousHomework', 2000) &&
@@ -1275,7 +1053,7 @@ service cloud.firestore {
         i8(d) && N(d.timestampMs) && a2(d)) && r5(a, d.schoolId, d.className, d.section, d.subjectName))
       );
     }
-    function E9(a, b, c) {
+        function E9(a, b, c) {
       let d = A();
       return (((b in ['periodStructures', 'timetableLayouts', 'schoolClassOrders', 'schoolBirthdayConfigs', 'studentRemarkCategories', 'stockSettings']) && c9(d, c) && (
         (b in ['periodStructures', 'timetableLayouts'] && k3(d, 6) &&
@@ -1284,8 +1062,8 @@ service cloud.firestore {
         (b == 'schoolClassOrders' && k2(d, 6) &&
         e1(d.orderedClassNames, 40) && Z(a, 'sessionPromotion', c)) ||
         (b == 'schoolBirthdayConfigs' && d.size() == 11 + g7(d, 'templateEn', 'templateHi') &&
-        s(d.birthdayWishesEnabled) && m0(d, 'wishTemplateEn', 'wishTemplateHi', 1, 600) &&
-        m5(d, 'excludedStudentKeys', 500, 'excludedTeacherIds', 200) &&
+        s(d.birthdayWishesEnabled) && (H(d['wishTemplateEn'], 1, 600) && H(d['wishTemplateHi'], 1, 600)) &&
+        (a4(d['excludedStudentKeys'], 500) && a4(d['excludedTeacherIds'], 200)) &&
         b1(d.staffDobByTeacherId, 200) && n9(d) &&
           (o0(a, 'students', 'studentRegister', 'teachers', c) || d1(a, c))) ||
         (b == 'studentRemarkCategories' && U(d, 7) &&
@@ -1306,7 +1084,7 @@ service cloud.firestore {
         (b == 'timetableCells' && (n7(d, 15) &&
         c1(d, 10) && t7(d.day) &&
         x(d, 'slotId', 64, 'subjectName', 80) &&
-        e7(d, 'teacherId', 'teacherName') && s(d.locked)) && (F() || (p5() && a5('day', 'slotId')))) ||
+        e7(d, 'teacherId', 'teacherName') && s(d.locked)) && (F() || ((h1() && a5('className', 'section')) && a5('day', 'slotId')))) ||
         (b == 'substitutions' && (g9(d, 23) &&
         a3(d, 'date') && t7(d.day) &&
         Y(d) && H(d.session, 4, 32) && c1(d, 20) &&
@@ -1314,12 +1092,12 @@ service cloud.firestore {
         b3(d, 'startMinutes', 'endMinutes', 0, 1440) &&
         j5(d, 'absentTeacherId', 'absentTeacherName') &&
         b9(d.leaveId) && j5(d, 'substituteTeacherId', 'substituteTeacherName') &&
-        s(d.overrideUsed)) && (F() || (p5() && a5('date', 'slotId')))) ||
+        s(d.overrideUsed)) && (F() || ((h1() && a5('className', 'section')) && a5('date', 'slotId')))) ||
         (b == 'timetableUndoSnapshots' && (e2(d, 13) &&
         Y(d) && H(d.session, 4, 32) &&
         d8(d, 'scopeLabel', 120, 'classNameFilter', 40, 'sectionFilter', 20) && b7(d.seedUsed) &&
-        m4(d, 'previousCells', 1500, 'affectedCellIds', 1800) &&
-        G(d.createdByUid) && g4(d.createdByName) && N(d.createdAtMs))) ||
+        (t(d['previousCells'], 1500) && t(d['affectedCellIds'], 1800)) &&
+        G(d.createdByUid) && M(d.createdByName, 120) && N(d.createdAtMs))) ||
         (b == 'teacherAttendance' && (g9(d, 12) &&
         a3(d, 'date') && e8(d, 'schoolId', 'teacherId') &&
         d8(d, 'teacherName', 120, 'note', 240, 'linkedLeaveId', 120) &&
@@ -1328,25 +1106,25 @@ service cloud.firestore {
         Y(d) && x(d, 'title', 140, 'bodyText', 2000) && M(d.noticeDateIso, 20) &&
         k4(d)) && a8()) ||
         (b == 'examSchedules' && (p9(d, 13) &&
-        i6(d.session) && d.examType in ['UT_I', 'UT_II', 'HALF_YEARLY', 'YEARLY', 'CUSTOM'] &&
+        H(d.session, 4, 30) && d.examType in ['UT_I', 'UT_II', 'HALF_YEARLY', 'YEARLY', 'CUSTOM'] &&
         x(d, 'title', 120, 'createdByUid', 128) && t(d.entries, 300) &&
         T(d.withholdAdmitCardAboveDuesRs, 0, 10000000) &&
         a4(d.admitCardOverrideStudentIds, 500) && M(d.admitCardInstructions, 500)) && (F() || f7())) ||
         (b == 'transportRoutes' && (n1(d, ['schoolId', 'routeName', 'vehicleNumber', 'vehicleType', 'seatCapacity', 'monthlyFeeRs', 'driverName', 'driverPhone', 'stops', 'active'].concat(n6()), ['pickupOnlyFeeRs', 'dropOnlyFeeRs', 'vehicleOwnership', 'ownerContractorName', 'ownerContractorPhone', 'monthlyRentRs', 'driverLicenceNo', 'driverLicenceExpiryIso', 'conductorName', 'conductorPhone']) &&
-        Y(d) && m2(d, 'routeName', 80, 'vehicleNumber', 40, 'vehicleType', 24) &&
+        Y(d) && (x(d, 'routeName', 80, 'vehicleNumber', 40) && H(d['vehicleType'], 1, 24)) &&
         g6(d, 'seatCapacity', 1, 200, 'monthlyFeeRs', 0, 500000) &&
         v(d, 'driverName', 100, 'driverPhone', 24) &&
         p6(d, 'pickupOnlyFeeRs', 'dropOnlyFeeRs', 0, 500000) &&
         (R(d, 'vehicleOwnership') || d.vehicleOwnership in ['OWN', 'RENTED']) &&
-        m8(d, 'ownerContractorName', 'conductorName', 100) && m8(d, 'ownerContractorPhone', 'conductorPhone', 24) &&
-        b5(d, 'monthlyRentRs', 0, 500000) && j6(d, 'driverLicenceNo', 48, 'driverLicenceExpiryIso', 16) &&
+        (X(d, 'ownerContractorName', 100) && X(d, 'conductorName', 100)) && (X(d, 'ownerContractorPhone', 24) && X(d, 'conductorPhone', 24)) &&
+        b5(d, 'monthlyRentRs', 0, 500000) && (X(d, 'driverLicenceNo', 48) && X(d, 'driverLicenceExpiryIso', 16)) &&
         t(d.stops, 60) && s(d.active) && n4(d))) ||
-        (b == 'examRooms' && (n8(d, 7) &&
+        (b == 'examRooms' && ((U(d, 7) && k1(d) && Y(d)) &&
         p2(d.roomName) && T(d.capacity, 1, 500) && s(d.active))) ||
-        (b == 'examSeatings' && (n8(d, 11) &&
-        i6(d.session) && z(d.examId) &&
+        (b == 'examSeatings' && ((U(d, 11) && k1(d) && Y(d)) &&
+        H(d.session, 4, 30) && z(d.examId) &&
         d.allocationMode in ['BY_ROLL_NUMBER', 'MIXED_BY_CLASS'] &&
-        m5(d, 'includedClasses', 60, 'roomIds', 100) &&
+        (a4(d['includedClasses'], 60) && a4(d['roomIds'], 100)) &&
         t(d.allocations, 2500) && a4(d.unallocatedStudentIds, 1000))) ||
         (b == 'transportVehicleDocuments' && (p9(d, 12) &&
         v(d, 'routeId', 128, 'vehicleNumber', 40) &&
@@ -1358,30 +1136,30 @@ service cloud.firestore {
         Y(d) && w(d, 'categoryId', 'feeHeadId', 128) && x(d, 'name', 100, 'unit', 24) &&
         b3(d, 'sellingPricePaise', 'defaultCostPaise', 0, 100000000) &&
         T(d.lowStockThreshold, 0, 100000) &&
-        m1(d, 'trackBySize', 'feeLinkEnabled', 'active') &&
+        (g5(d, 'trackBySize', 'feeLinkEnabled') && d['active'] is bool) &&
         t(d.variants, 30) &&
         M(d.legacyCatalogueItemId, 80) &&
-        j6(d, 'sku', 40, 'description', 240) && n5(d)) && a8()) ||
+        (X(d, 'sku', 40) && X(d, 'description', 240)) && n5(d)) && a8()) ||
         (b == 'stockSuppliers' && (h0(d, 10) &&
-        h9(d) && v(d, 'phone', 24, 'notes', 300) && s(d.active)) && a8())) && Z(a, x2(b), d.schoolId)) ||
+        b8(d.name) && v(d, 'phone', 24, 'notes', 300) && s(d.active)) && a8())) && Z(a, x2(b), d.schoolId)) ||
         ((b in ['studentFeeOverrides', 'feeMessageSentLogs', 'admissionEnquiries', 'staffSalaryAdvances', 'salaryMonthLocks', 'promotionRecords', 'transportSettings', 'cashBookSettings', 'cashBookDayClosings', 'enquirySettings']) && (((b == 'studentFeeOverrides' && (d.size() == 11 + i5(d, 'previousSessionDueAmount', 'previousSessionDueLabel', 'concessionTypeId', 'installmentPlanId', 'stockDueCharges') &&
-        b2(d) && e5(d) &&
-        g4(d.studentName) && b1(d.cellOverrides, 120) && H(d.remark, 1, 300) &&
+        b2(d) && z(d.studentId) &&
+        M(d.studentName, 120) && b1(d.cellOverrides, 120) && H(d.remark, 1, 300) &&
         b5(d, 'previousSessionDueAmount', 0, 10000000) && X(d, 'previousSessionDueLabel', 120) &&
-        m8(d, 'concessionTypeId', 'installmentPlanId', 64) &&
-        i4(d, 'stockDueCharges', 40) && n5(d)) && (F() || (h1() && k6()))) ||
+        (X(d, 'concessionTypeId', 64) && X(d, 'installmentPlanId', 64)) &&
+        (!('stockDueCharges' in d) || (d['stockDueCharges'] is list && d['stockDueCharges'].size() <= 40)) && n5(d)) && (F() || (h1() && (A().studentId == E().studentId)))) ||
         (b == 'feeMessageSentLogs' && (e2(d, 17) &&
-        b2(d) && e5(d) &&
+        b2(d) && z(d.studentId) &&
         w(d, 'studentName', 'guardianName', 120) && c1(d, 10) &&
         (M(d.normalizedMobile, 24)) &&
         d.messageType in ['FEE_DUE_REMINDER', 'FEE_RECEIPT', 'GENERAL', 'TRANSPORT_DUE_REMINDER'] &&
         x(d, 'contextKey', 80, 'messageText', 600) && d.channel in ['WHATSAPP', 'SMS'] &&
-        e9(d, 'sentByUid', 'sentByName', 'sentAtMs')) && (F() || (h1() && k6()))) ||
+        e9(d, 'sentByUid', 'sentByName', 'sentAtMs')) && (F() || (h1() && (A().studentId == E().studentId)))) ||
         (b == 'admissionEnquiries' && (h0(d, 23) &&
-        i6(d.session) && m0(d, 'childName', 'guardianName', 1, 120) &&
+        H(d.session, 4, 30) && (H(d['childName'], 1, 120) && H(d['guardianName'], 1, 120)) &&
         v(d, 'classWanted', 40, 'mobile', 24) &&
         p2(d.source) && d8(d, 'notes', 400, 'lostReason', 240, 'convertedStudentAdmNo', 60) &&
-        k0(d, 'enquiryDateIso', 'nextFollowUpDateIso') &&
+        (a3(d, 'enquiryDateIso') && a3(d, 'nextFollowUpDateIso')) &&
         d.status in ['NEW', 'CONTACTED', 'VISIT_PLANNED', 'ADMITTED', 'LOST'] &&
         (d.status != 'LOST' || c5(d.lostReason)) &&
         b9(d.convertedStudentDocId) &&
@@ -1391,15 +1169,15 @@ service cloud.firestore {
         b9(d.staffUid) && a3(d, 'advanceDateIso') &&
         T(d.principalAmountRs, 1, 50000000) &&
         b3(d, 'monthlyInstalmentRs', 'repaidAmountRs', 0, d.principalAmountRs) &&
-        t(d.repayments, 240) && n3(d.paymentMode) && j3(d.note) &&
+        t(d.repayments, 240) && n3(d.paymentMode) && M(d.note, 300) &&
         d.status in ['ACTIVE', 'CLOSED'] && j5(d, 'createdByUid', 'createdByName') &&
         i3(d, 'createdAt') && k1(d))) ||
-        (b == 'salaryMonthLocks' && (n8(d, 10) &&
-        t6(d.yearMonth) && s(d.locked) &&
+        (b == 'salaryMonthLocks' && ((U(d, 10) && k1(d) && Y(d)) &&
+        (d.yearMonth is string && d.yearMonth.size() == 7 && d.yearMonth.matches('^\\d{4}-\\d{2}$')) && s(d.locked) &&
         G(d.lockedByUid) && v(d, 'lockedByName', 120, 'note', 300) && N(d.lockedAtMs))) ||
         (b == 'promotionRecords' && (U(d, 28) &&
-        p8(d, 'schoolId', 'transitionId', 'oldStudentDocId') &&
-        t5(d, 'fromSession', 'toSession') &&
+        (z(d['schoolId']) && z(d['transitionId']) && z(d['oldStudentDocId'])) &&
+        (H(d['fromSession'], 4, 30) && H(d['toSession'], 4, 30)) &&
         d8(d, 'newStudentDocId', 128, 'admNo', 60, 'mobile', 40) &&
         b8(d.studentName) && w(d, 'fatherName', 'graceApprovedByName', 120) &&
         d9(d, 'fromClassName', 1, 40, 'fromSection', 1, 10) &&
@@ -1417,9 +1195,9 @@ service cloud.firestore {
         e1(d.expenseCategories, 40) && e1(d.otherIncomeCategories, 30) &&
         g6(d, 'expenseApprovalLimitRs', 0, 10000000, 'defaultOpeningBalanceRs', -10000000, 100000000)) && a8()) ||
         (b == 'cashBookDayClosings' && (e2(d, 16) &&
-        Y(d) && d6(d) &&
+        Y(d) && a3(d, 'dateIso') &&
         (b7(d.openingCashBalance) && b7(d.expectedClosingCash) && b7(d.countedCash) && b7(d.cashDifference)) && i2(d, 'cashInTotal', 'cashOutTotal', 'nonCashInTotal', 'nonCashOutTotal') && d.cashDifference == (d.countedCash - d.expectedClosingCash) &&
-        j3(d.note) && e9(d, 'closedByUid', 'closedByName', 'closedAtMs')) && (F() || (e3() && d.dateIso == E().dateIso))) ||
+        M(d.note, 300) && e9(d, 'closedByUid', 'closedByName', 'closedAtMs')) && (F() || (e3() && d.dateIso == E().dateIso))) ||
         (b == 'enquirySettings' && (h0(d, 8) &&
         e1(d.sources, 30) && H(d.whatsappTemplate, 1, 500)) && a8())) && (
         b == 'studentFeeOverrides' ? o0(a, 'fees', 'sessionPromotion', 'stock', d.schoolId) :
@@ -1435,332 +1213,10 @@ service cloud.firestore {
       ))) && B(c));
     }
 
-    function r7(a, b) {
-      let c = K(a);
-      let d = p7(a);
-      return W(a, c, b) && (
-        L(c) ||
-        b0(c, 'fees', 'reports', 'certificates') ||
-        b0(c, 'exams', 'students', 'studentRegister') ||
-        b0(c, 'settings', 'marks', 'salary') ||
-        (exists(d) && a7(d).classTeacherSections.size() > 0)
-      );
-    }
-    function F0(a) {
-      let b = a.slot == 'SCHOOL_SEAL';
-      return U(a, 11) &&
-        Y(a) &&
-        a.slot in ['PRINCIPAL', 'DIRECTOR_OWNER', 'EXAM_INCHARGE', 'FEE_CLERK', 'CLASS_TEACHER', 'SCHOOL_SEAL', 'CUSTOM'] &&
-        g3(a.label) && b9(a.teacherId) && (a.slot == 'CLASS_TEACHER' ? c5(a.teacherId) : o(a.teacherId)) &&
-        H(a.imageBase64, 16, 109232) &&
-        g6(a, 'widthPx', 1, b ? 500 : 600, 'heightPx', 1, b ? 500 : 240) &&
-        a3(a, 'effectiveFrom') && d0(a.active) && G(a.createdBy) && a2(a);
-    }
-    function F1(a, b) {
-      return U(a, 4) &&
-        c9(a, b) && Y(a) &&
-        H(a.configJson, 2, 12000) && G(a.updatedBy) && b6(a);
-    }
-
-    function F2(a) {
-      return j1(a) && n1(a, ['status'], ['plan', 'expiresAt', 'autoRenewing', 'updatedAt', 'purchaseTokenHash']) &&
-        a.status in ['none', 'active', 'grace', 'on_hold', 'cancelled_active', 'expired', 'revoked'] &&
-        j6(a, 'plan', 80, 'purchaseTokenHash', 128) &&
-        (R(a, 'expiresAt') || a.expiresAt == null || h5(a.expiresAt)) && c7(a, 'autoRenewing') &&
-        (R(a, 'updatedAt') || a.updatedAt == null || h5(a.updatedAt));
-    }
-    function F3(a) {
-      let b = A();
-      let c = b.settings;
-      let d = f8(a, p());
-      return B(a) && (b4(b, 8, 'subscription') &&
-        d9(b, 'name', 2, 120, 'ownerUid', 1, 128) && n2(b.code) &&
-        v(b, 'contactMobile', 40, 'contactEmail', 160) && (j1(c) && U(c, 6) &&
-        d9(c, 'currentSession', 4, 30, 'sessionsCsv', 4, 500) &&
-        T(c.passPercent, 1, 100) && g5(c, 'showPhotoAndAdmOnAnnual', 'showClassRank') && N(c.lastBackupEpochMs)) &&
-        (R(b, 'subscription') || F2(b.subscription)) && c0(b)) && (
-        F()
-          ? (R(b, 'subscription') && G(b.ownerUid) &&
-              existsAfter(u3(b.code)) && existsAfter(d) &&
-              f3(d).role == 'OWNER' && f3(d).status == 'active')
-          : F4(a, b)
-      );
-    }
-    function F4(a, b) {
-      let c = E();
-      let d = u3(c.code);
-      let e = b.ownerUid;
-      let f = c.ownerUid;
-      let g = b.settings;
-      let h = c.settings;
-      let i = f8(a, e);
-      return !s3(b, c).hasAny(['subscription']) && b.code == c.code && c3() && (
-        (h8(a) && e == f && y(['name', 'contactMobile', 'contactEmail', 'settings'])) ||
-        (a6(a, 'sessionPromotion') && e == f && y(['settings']) &&
-          g.passPercent == h.passPercent && g.showPhotoAndAdmOnAnnual == h.showPhotoAndAdmOnAnnual &&
-          g.showClassRank == h.showClassRank && g.lastBackupEpochMs == h.lastBackupEpochMs) ||
-        (G(f) && Q(a) && e != f && exists(i) && a7(i).status == 'active' &&
-          f3(i).role == 'OWNER' && getAfter(f8(a, p())).data.role == 'OTHER' &&
-          existsAfter(d) && f3(d).ownerUid == e && y(['ownerUid']))
-      );
-    }
-
-    function F5(a, b) { let c = A(); return v8(c, b) &&
-        R(c, 'adFreeUntil') && R(c, 'adsWatchedWindow') && (
-          (G(b) && f1(c.role) && g0(c.status) &&
-            d0(c.allSchools) && p1(a)) ||
-          (a6(a, 'members') && i7(c.role) &&
-            g0(c.status) && q7(a, c.permissions)) ||
-          ('inviteCodeUsed' in c && z(c.inviteCodeUsed) && z8(a, b, c))
-        );
-    }
-
-    function F6(a, b) {
-      let c = A();
-      let d = E();
-      return B(b) && d2(c.updatedAt) && (R(d, 'createdAt') || c3()) && (
-        (a6(a, 'members') && c.status in ['approved', 'rejected'] &&
-          X(c, 'reviewedByUid', 128) && X(c, 'rejectionReason', 300) &&
-          y(['status', 'reviewedByUid', 'rejectionReason'])) ||
-        (G(b) && v9(c, b) &&
-          (R(d, 'uid') || c.uid == d.uid) &&
-          d.status in ['pending', 'rejected'] && c.status == 'pending' &&
-          (R(c, 'rejectionReason') || o(c.rejectionReason)) &&
-          (R(c, 'reviewedByUid') || o(c.reviewedByUid)) &&
-          y(['name', 'phone', 'message', 'requestedRole', 'status', 'rejectionReason', 'reviewedByUid']))
-      );
-    }
-
-    function o5(a, b) {
-      return o2(a, b.schoolId, b.className, b.section);
-    }
-
-    function F7(a, b) {
-      let c = A();
-      let d = E();
-      let e = c.guardianUids;
-      let f = d.guardianUids;
-      return B(b) && (
-        (c.schoolId == d.schoolId && e == f &&
-          x6(a, c.schoolId) && x8(c, a, b)) ||
-        (I7(c, d, 'guardianUids', 4) && d1(a, d.schoolId)) ||
-        G1('guardianUids') || G0(a, b, 'guardianUids', 4, 'parentLinkCodes', 'childKey')
-      );
-    }
-
-    function r8(a, b, c) {
-      return y7(a, b, c.studentId, c.className, c.subjectName, c.componentKey);
-    }
-
-    function x3(a) {
-      let b = K(a);
-      return d7(a, b) &&
-        (L(b) || a0(b, 'teachers') || (e0(b) && (a0(b, 'marks') || a0(b, 'reports'))));
-    }
-
-    function x4(a, b) {
-      return b.certificateType == 'TC'
-        ? (Q(a) && d5(a, b.schoolId))
-        : Z(a, 'certificates', b.schoolId);
-    }
-
-    function x5(a, b) {
-      return a6(a, 'salary') && (d0(b.allSchools) || d5(a, b.primarySchoolId));
-    }
-
-    function H5(a, b) {
-      let c = K(a);
-      return h2(a) && q4(c, b.schoolId) && (L(c) || q(c, 'cashBook') || (
-        q(c, 'transport') && l8(b) && b.entryType == 'EXPENSE' &&
-        'transportCategory' in b && b.transportCategory is string && b.transportCategory.size() >= 1
-      ));
-    }
-
-    match /users/{I} {
-      allow get: if a9() && G(I);
-      allow list: if false;
-      allow create, update: if a9() && G(I) && A1(A(), I) && (
-        F() || (A().uid == E().uid && c3() &&
-          y(['name', 'email', 'memberships', 'pendingRequests']))
-      );
-      allow delete: if a9() && G(I);
-    }
-
-    match /orgCodes/{I} {
-      allow get: if a9() && n2(I);
-      allow list: if false;
-      allow create, update: if a9() && n2(I) && A2(A()) && (
-        F()
-          ? (G(A().ownerUid) && existsAfter(d3(A().orgId)) &&
-              getAfter(d3(A().orgId)).data.ownerUid == p() &&
-              getAfter(d3(A().orgId)).data.code == I)
-          : (G(E().ownerUid) && A().orgId == E().orgId && c3() && c8(['name', 'ownerUid']) &&
-              (A().ownerUid == E().ownerUid || (existsAfter(d3(E().orgId)) && getAfter(d3(E().orgId)).data.ownerUid == A().ownerUid)))
-      );
-      allow delete: if a9() && n2(I) && G(E().ownerUid);
-    }
-
-    match /organisations/{O} {
-      allow get: if B(O) && e4(O);
-      allow list: if false;
-      allow create, update: if F3(O);
-      allow delete: if a1(O, O) && G(E().ownerUid);
-
-      match /members/{I} {
-        allow get: if B(I) && (G(I) || h7(O));
-        allow list: if h7(O);
-        allow create, update: if B(I) && (F() ? F5(O, I) : A0(O, I));
-        allow delete: if B(I) && (
-          (f1(E().role) && u(O)) ||
-          (E().role != 'OWNER' && (G(I) || Q(O)))
-        );
-      }
-
-      match /joinRequests/{I} {
-        allow get: if B(I) && (G(I) || h7(O));
-        allow list: if h7(O);
-        allow create, update: if F() ? (B(I) && v9(A(), I) && G(I) && A().status == 'pending' && exists(d3(O)) && (R(A(), 'rejectionReason') || o(A().rejectionReason)) && (R(A(), 'reviewedByUid') || o(A().reviewedByUid))) : F6(O, I);
-        allow delete: if B(I) && (G(I) || a6(O, 'members'));
-      }
-
-      match /inviteCodes/{I} {
-        allow get: if B(I);
-        allow list: if h7(O);
-        allow create, update: if B(I) && A4(A(), O, I) && (
-          F()
-            ? (Q(O) &&
-                q7(O, A().permissions) &&
-                G(l6()) && o(A().usedByUid) && A().expiresAt > j2())
-            : (o(E().usedByUid) && E().expiresAt > j2() &&
-                G(A().usedByUid) && c3() &&
-                c8(['usedByUid', 'usedAt']) && existsAfter(f8(O, p())))
-        );
-        allow delete: if a1(O, I);
-      }
-
-      match /savedRoles/{I} {
-        allow get, list: if h7(O);
-        allow create, update: if a1(O, I) && A3(A()) &&
-          G(A().updatedByUid) && q7(O, A().permissions) &&
-          (F() ? G(l6()) : (l6() == E().createdByUid && c3()));
-        allow delete: if a1(O, I);
-      }
-
-      match /auditLog/{I} {
-        allow get, list: if Q(O);
-        allow create: if B(I) && B1(A()) &&
-          (e4(O) || (p1(O)));
-        allow update: if false;
-        allow delete: if u(O);
-      }
-
-      match /deletedUsers/{I} {
-        allow get, list: if e4(O);
-        allow create: if B(I) && G(I) && e4(O) &&
-          A().keys().hasOnly(['uid', 'deletedAt']) && A().uid == I && d2(A().deletedAt);
-        allow update: if false;
-        allow delete: if u(O);
-      }
-
-      match /schools/{S} {
-        allow get: if o9(O, S);
-        allow list: if e4(O) && (K(O).role == 'OWNER' || K(O).allSchools == true);
-        allow create, update: if B(S) && A5(A(), S) && (
-          F()
-            ? ((p1(O)) || h8(O))
-            : (A().schoolKey == E().schoolKey && c3() && d5(O, S) && (
-                (Q(O) && y(['classGroups', 'classes', 'renameAliases'])) ||
-                (h8(O) && y([
-                  'name', 'address', 'mobile', 'email', 'logoBase64', 'active', 'classGroups', 'classes',
-                  'printClassTeacherNameOnReports', 'checkReportCardsReadyBeforeBatch', 'openExamsForTeachers',
-                  'classTeacherNamesBySection', 'autoFillReportAttendance', 'classTeacherAttendanceEditDaysBack'
-                ])) ||
-                (l2(O) && y(['classTeacherNamesBySection']))
-              ))
-        );
-        allow delete: if a1(O, S);
-
-        match /students/{I} {
-          allow get, list: if y9(O, S);
-          allow create: if B(I) && y3(O, S) && A6(A(), S);
-          allow update: if B(I) && y4(O, S);
-          allow delete: if B(I) && o0(O, 'students', 'studentRegister', 'sessionPromotion', S);
-        }
-
-        match /marks/{I} {
-          allow get: if z0(O, S, E());
-          allow list: if z1(O, S);
-          allow create, update: if B(I) && A7(A(), S) &&
-            r8(O, S, A()) && (
-              F() || (
-                k6() && e3() && a5('subjectName', 'componentKey') &&
-                y(['className', 'rawValue', 'updatedByUid', 'updatedByName', 'clientEditedAtMs'])
-              )
-            );
-          allow delete: if B(I) && r8(O, S, E());
-        }
-
-        match /markEditLogs/{I} {
-          allow get, list: if q8(O, 'marks', S);
-          allow create: if B(I) && A8(A(), S) && r8(O, S, A());
-          allow update: if false;
-          allow delete: if u(O);
-        }
-
-        match /coScholastic/{I} {
-          allow get, list: if q9(O, 'coScholastic', 'reports', S);
-          allow create, update: if B(I) && A9(A(), S) && p0(O, S) && (
-            F() || (
-              k6() && e3() && a5('termNo', 'areaCode') &&
-              y(['grade', 'updatedByUid'])
-            )
-          );
-          allow delete: if B(I) && r1(O, S, E().studentId);
-        }
-
-        match /termInfo/{I} {
-          allow get, list: if d5(O, S) && (
-            d4(O, 'coScholastic', 'reports', 'attendance') || o3(O)
-          );
-          allow create, update: if B(I) && B0(A(), S) && (
-            F()
-              ? (p0(O, S) || (
-                  v5(O, S, l5()) &&
-                  o(A().remarks) && o(A().promotedTo) && o(A().reportDate)
-                ))
-              : (k6() && e3() && c2('termNo') && (
-                  (p0(O, S) &&
-                    y(['daysPresent', 'workingDays', 'remarks', 'promotedTo', 'reportDate', 'attendanceManualOverride', 'updatedByUid'])) ||
-                  (v5(O, S, l5()) &&
-                    y(['daysPresent', 'workingDays', 'attendanceManualOverride', 'updatedByUid']))
-                ))
-          );
-          allow delete: if B(I) && r1(O, S, E().studentId);
-        }
-      }
-
-      match /teachers/{I} {
-        allow get, list: if d4(O, 'teachers', 'exams', 'resultAnalysis') ||
-          h3(O, 'classDiary', 'salary') || g1(O) ||
-          (h3(O, 'timetable', 'marks') && G(E().linkedMemberUid));
-        allow create, update: if B(I) && B2(A()) && (
-          F()
-            ? (l2(O) || (q5(O) &&
-                I == ('tchr_member_' + p()) && G(A().linkedMemberUid)))
-            : (c3() && (
-                l2(O) || (q5(O) &&
-                  I == ('tchr_member_' + p()) && G(E().linkedMemberUid) &&
-                  G(A().linkedMemberUid) && y(['name', 'mobile', 'photoBase64', 'subjects']))
-              ))
-        );
-        allow delete: if B(I) && l2(O);
-      }
-
-      match /{C}/{I} {
-        allow get, list: if (C in ['periodStructures', 'subjectRules'] && (r(O, 'teachers') || g1(O))) ||
-        (C in ['timetableLayouts', 'timetableCells', 'substitutions'] && l3(O)) ||
+        allow get, list: if (C in ['periodStructures', 'subjectRules'] && (r(O, 'teachers') || a6(O, 'timetable'))) ||
+        (C in ['timetableLayouts', 'timetableCells', 'substitutions'] && r(O, 'timetable')) ||
         (C == 'schoolClassOrders' && r(O, 'sessionPromotion')) ||
-        (C == 'schoolBirthdayConfigs' && o4(O, I)) ||
+        (C == 'schoolBirthdayConfigs' && u7(O, 'students', 'studentRegister', 'teachers', I)) ||
         (C == 'studentRemarkCategories' && x0(O, I)) ||
         (C == 'stockSettings' && h3(O, 'stock', 'settings')) ||
         (C in ['examSchedules', 'examRooms', 'examSeatings'] && r(O, 'exams')) ||
@@ -1768,13 +1224,13 @@ service cloud.firestore {
         (C in ['transportVehicleDocuments', 'transportSettings'] && r(O, 'transport')) ||
         (C in ['stockCategories', 'stockItems'] && h3(O, 'stock', 'fees')) ||
         (C in ['stockSuppliers', 'stockTransactions'] && r(O, 'stock')) ||
-        (C == 'timetableUndoSnapshots' && g1(O)) ||
+        (C == 'timetableUndoSnapshots' && a6(O, 'timetable')) ||
         (C == 'teacherAttendance' && h3(O, 'timetable', 'salary')) ||
-        (C == 'classAssignments' && (d4(O, 'teachers', 'resultAnalysis', 'classDiary') || g1(O))) ||
+        (C == 'classAssignments' && (d4(O, 'teachers', 'resultAnalysis', 'classDiary') || a6(O, 'timetable'))) ||
         (C == 'transportRoutes' && d4(O, 'transport', 'studentRegister', 'fees')) ||
         (C == 'studentFeeOverrides' && d4(O, 'fees', 'exams', 'sessionPromotion')) ||
         (C in ['admissionEnquiries', 'enquirySettings'] && r(O, 'enquiry')) ||
-        (C in ['staffSalaryAdvances', 'salaryMonthLocks', 'salaryAuditLogs'] && l7(O)) ||
+        (C in ['staffSalaryAdvances', 'salaryMonthLocks', 'salaryAuditLogs'] && r(O, 'salary')) ||
         (C == 'promotionRecords' && d4(O, 'sessionPromotion', 'students', 'studentRegister')) ||
         (C in ['cashBookSettings', 'cashBookDayClosings'] && r(O, 'cashBook')) ||
         (C in ['bulkImportLogs', 'backupExportLogs'] && Q(O)) ||
@@ -1792,22 +1248,45 @@ service cloud.firestore {
       }
 
       match /teacherLeaves/{I} {
+        function B3(a) {
+      return g9(a, 19) &&
+        z(a.teacherId) && v(a, 'teacherName', 120, 'reasonNote', 240) &&
+        (a3(a, 'startDate') && a3(a, 'endDate')) && a.endDate >= a.startDate &&
+        a.reasonType in ['CASUAL_LEAVE', 'SICK', 'DUTY', 'OTHER'] &&
+        s(a.halfDay) && a4(a.halfDaySlotIds, 20) &&
+        a.status in ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'] &&
+        j5(a, 'requestedByUid', 'requestedByName') &&
+        e7(a, 'approvedByUid', 'approvedByName') && N(a.approvedAtMs);
+    }
+
         allow get, list: if d4(O, 'timetable', 'exams', 'salary');
         allow create, update: if B(I) && B3(A()) && (
           F()
-            ? (g1(O) || (l3(O) && A().status == 'PENDING' &&
+            ? (a6(O, 'timetable') || (r(O, 'timetable') && A().status == 'PENDING' &&
                 G(A().requestedByUid) && o(A().approvedByUid) && c6(A().approvedAtMs) &&
                 exists(f0(O, 'teachers', A().teacherId)) && get(f0(O, 'teachers', A().teacherId)).data.linkedMemberUid == p()))
             : (a5('teacherId', 'requestedByUid') && c3() && (
-                g1(O) || (l3(O) && G(E().requestedByUid) &&
+                a6(O, 'timetable') || (r(O, 'timetable') && G(E().requestedByUid) &&
                   E().status == 'PENDING' && A().status in ['PENDING', 'CANCELLED'] &&
                   o(A().approvedByUid) && c6(A().approvedAtMs))
               ))
         );
-        allow delete: if B(I) && g1(O);
+        allow delete: if B(I) && a6(O, 'timetable');
       }
 
       match /teacherScopes/{I} {
+        function B4(a, b) {
+      return b4(a, 7, 'assignedClassSubjects') &&
+        (a.uid == b) && e7(a, 'teacherId', 'teacherName') &&
+        (a4(a['assignedClassSectionSubjects'], 200) && a4(a['classTeacherSections'], 50)) && (!('assignedClassSubjects' in a) || a4(a['assignedClassSubjects'], 200)) &&
+        (a.updatedByUid == p()) && b6(a);
+    }
+        function x3(a) {
+      let b = K(a);
+      return d7(a, b) &&
+        (L(b) || a0(b, 'teachers') || (e0(b) && (a0(b, 'marks') || a0(b, 'reports'))));
+    }
+
         allow get: if B(I) && ((G(I) && e4(O)) || x3(O));
         allow list: if x3(O);
         allow create, update: if B(I) && B4(A(), I) && u5(O, 'teachers', 'members');
@@ -1815,6 +1294,21 @@ service cloud.firestore {
       }
 
       match /schoolCalendars/{I} {
+        function z2(a, b) {
+      let c = K(a);
+      return W(a, c, b) && (
+        (L(c) || q(c, 'settings')) || q(c, 'sessionPromotion') || (e0(c) && q(c, 'attendance'))
+      );
+    }
+        function B5(a) {
+      return k3(a, 13) &&
+        b2(a) && e1(a.workingDays, 7) &&
+        t(a.holidays, 120) && (t(a['halfWorkingDays'], 60) && t(a['workingDayExceptions'], 60)) &&
+        (a3(a, 'term1StartDate') && a3(a, 'term1EndDate')) && a.term1EndDate >= a.term1StartDate &&
+        (a3(a, 'term2StartDate') && a3(a, 'term2EndDate')) && a.term2EndDate >= a.term2StartDate &&
+        (a.term1EndDate < a.term2StartDate || a.term2EndDate < a.term1StartDate);
+    }
+
         allow get, list: if e4(O) && (
           q6(O, 'attendance', 'reports', 'coScholastic', 'settings', 'sessionPromotion') || o3(O)
         );
@@ -1824,25 +1318,50 @@ service cloud.firestore {
       }
 
       match /studentAttendance/{I} {
+        function z3(a, b, c, d, e) {
+      let f = K(a);
+      let i = f0(a, 'schools', b);
+      let k = exists(i) ? a7(i) : {};
+      let m = int(f4() / 86400000);
+      return W(a, f, b) && (
+        L(f) || (e0(f) && q(f, 'attendance')) ||
+        ((q(f, 'attendance') || o2(a, b, c, d)) &&
+          e <= (m + 1) && e >= (m - (('classTeacherAttendanceEditDaysBack' in k && b7(k.classTeacherAttendanceEditDaysBack)) ? k.classTeacherAttendanceEditDaysBack : 7) - 1))
+      );
+    }
+        function B6(a) {
+      return n7(a, 18) &&
+        c1(a, 10) && a3(a, 'date') && T(a.dateEpochDay, 18000, 40000) && b1(a.entries, 200) &&
+        b3(a, 'presentCount', 'absentCount', 0, 200) && b3(a, 'leaveCount', 'lateCount', 0, 200) &&
+        b3(a, 'halfDayCount', 'totalStudents', 0, 200);
+    }
+
         allow get: if e6(O) && (
           d4(O, 'attendance', 'reports', 'coScholastic') || o5(O, E())
         );
         allow list: if s5(O);
         allow create, update: if B(I) && B6(A()) &&
           z3(O, V(), A().className, A().section, A().dateEpochDay) && (
-            F() || (p5() && a5('date', 'dateEpochDay') &&
+            F() || ((h1() && a5('className', 'section')) && a5('date', 'dateEpochDay') &&
               j9(['entries', 'presentCount', 'absentCount', 'leaveCount', 'lateCount', 'halfDayCount', 'totalStudents']))
           );
         allow delete: if a1(O, I);
       }
 
       match /studentAttendanceEditLogs/{I} {
+        function B7(a) {
+      return U(a, 12) &&
+        z(a.attendanceDocId) && b2(a) && c1(a, 10) && a3(a, 'date') &&
+        g8(a, 'editorUid', 'editorName') && H(a.summary, 1, 350) && (a.changes is list && a.changes.size() >= 1 && a.changes.size() <= 80) &&
+        N(a.clientEditedAtMs) && a2(a);
+    }
+
         allow get: if e6(O) && (
           r(O, 'attendance') || o5(O, E())
         );
         allow list: if s5(O);
         allow create: if B(I) && B7(A()) && (
-          Q(O) || (l4(O) && (
+          Q(O) || ((d5(O, V())) && (
             a6(O, 'attendance') || o5(O, A())
           ))
         );
@@ -1851,8 +1370,21 @@ service cloud.firestore {
       }
 
       match /feeStructures/{I} {
+        function y2(a, b, c, d) {
+      let e = K(a);
+      return d7(a, e) && (L(e) || i9(e, b, c, d));
+    }
+        function B8(a) {
+      return n7(a, 16) &&
+        e1(a.monthOrder, 12) &&
+        (a4(a['chargedTuitionMonths'], 12) && a4(a['chargedTransportMonths'], 12)) &&
+        (b1(a['tuitionByClassAndMonth'], 60) && b1(a['frozenPastCellAmountsByClass'], 800)) &&
+        (t(a['examFees'], 10) && t(a['optionalCatalogue'], 150)) &&
+        T(a.maxConcessionPercentWithoutAdminApproval, 0, 100) && b1(a.messageTemplates, 10);
+    }
+
         allow get, list: if q6(O, 'fees', 'stock', 'exams', 'transport', 'sessionPromotion');
-        allow create, update: if B(I) && B8(A()) && l4(O) && (
+        allow create, update: if B(I) && B8(A()) && (d5(O, V())) && (
           F()
             ? y2(O, 'fees', 'stock', 'sessionPromotion')
             : (h1() && (a6(O, 'fees') || (a6(O, 'stock') &&
@@ -1862,6 +1394,15 @@ service cloud.firestore {
       }
 
       match /feePolicy/{S} {
+        function B9(a, b) {
+      return g9(a, 15) &&
+        c9(a, b) && a.schemaVersion == 1 && T(a.policyRevision, 1, 100000) &&
+        (o(a.effectiveFromDateIso) || a3(a, 'effectiveFromDateIso')) &&
+        a.roundingMode in ['NEAREST', 'UP', 'DOWN'] &&
+        (b1(a['lateFinePolicy'], 16) && b1(a['installmentPolicy'], 5)) &&
+        (b1(a['siblingDiscountPolicy'], 6) && b1(a['concessionPolicy'], 4)) && b1(a.oneTimeAdmissionPolicy, 2);
+    }
+
         allow get: if B(S) && q9(O, 'fees', 'settings', S);
         allow list: if e6(O) && h3(O, 'fees', 'settings');
         allow create, update: if B(S) && f9(O, 'fees', 'settings', S) &&
@@ -1870,24 +1411,119 @@ service cloud.firestore {
       }
 
       match /feeReceipts/{I} {
+        function C0(a) {
+      return b4(a, 40, 'policySnapshot') && a.keys().hasAll(['studentAdmNo', 'fatherName', 'deviceNodeCode', 'concessionTargetLineId', 'concessionInputValue', 'concessionGivenByUid', 'concessionGivenByName', 'concessionApprovedByAdminName', 'paymentNote']) &&
+        r4(a) && H(a.receiptNumber, 3, 60) && a3(a, 'receiptDateIso') &&
+        z(a.studentId) && (a.lineItems is list && a.lineItems.size() >= 1 && a.lineItems.size() <= 80) && f5(a.totalBeforeConcession) &&
+        a.concessionMode in ['NONE', 'RUPEES', 'PERCENTAGE'] &&
+        a.concessionScope in ['WHOLE_RECEIPT', 'SINGLE_LINE'] &&
+        T(a.concessionAmount, 0, a.totalBeforeConcession) &&
+        v(a, 'concessionRemark', 300, 'concessionApprovedByAdminUid', 128) && (a.concessionAmount == 0 || a.concessionRemark.size() >= 1) &&
+        i1(a, 'netPayableAmount', 'balanceDueOnReceipt') && a.netPayableAmount == (a.totalBeforeConcession - a.concessionAmount) && f5(a.amountPaid) && a.amountPaid <= a.netPayableAmount && a.balanceDueOnReceipt == (a.netPayableAmount - a.amountPaid) &&
+        (!('policySnapshot' in a) || (a['policySnapshot'] is map && a['policySnapshot'].size() <= 20)) &&
+        n3(a.paymentMode) && e9(a, 'receivedByUid', 'receivedByName', 'issuedAtMs');
+    }
+        function C1(a, b) {
+      return c6(b.concessionAmount) ||
+        (b.concessionAmount * 100) <= (b.totalBeforeConcession * 20) ||
+        Q(a) || u6(a, b.concessionApprovedByAdminUid);
+    }
+
         allow get, list: if q6(O, 'fees', 'cashBook', 'stock', 'exams', 'transport') || r(O, 'sessionPromotion');
         allow create, update: if B(I) && (F() ? (C0(A()) && Z(O, 'fees', V()) && C1(O, A())) : ((Z(O, 'fees', J()) && r3(A(), E())) || (Q(O) && c8(['studentName', 'fatherName']) && H(A().studentName, 1, 120) && o(A().fatherName))));
         allow delete: if u(O);
       }
 
       match /schoolCertificates/{I} {
+        function C2(a) {
+      return U(a, 36) &&
+        r4(a) && a.certificateType in ['TC', 'BONAFIDE', 'CHARACTER'] &&
+        d9(a, 'certificateNumber', 3, 60, 'deviceNodeCode', 1, 12) &&
+        a3(a, 'issueDateIso') && x(a, 'studentId', 128, 'conduct', 80) && w(a, 'studentAdmNo', 'reissuedFromCertNumber', 60) &&
+        w(a, 'fatherName', 'motherName', 120) && w(a, 'dob', 'admissionDate', 30) &&
+        (M(a['address'], 300) && M(a['reasonForLeaving'], 300) && M(a['remarks'], 300)) &&
+        v(a, 'lastAttendanceDateIso', 20, 'reissuedFromCertId', 128) &&
+        w(a, 'promotionStatus', 'feeDuesStatus', 120) &&
+        e9(a, 'issuedByUid', 'issuedByName', 'issuedAtMs');
+    }
+        function x4(a, b) {
+      return b.certificateType == 'TC'
+        ? (Q(a) && d5(a, b.schoolId))
+        : Z(a, 'certificates', b.schoolId);
+    }
+
         allow get, list: if r(O, 'certificates');
         allow create, update: if B(I) && (F() ? (C2(A()) && x4(O, A())) : (r3(A(), E()) && x4(O, E())));
         allow delete: if u(O);
       }
 
       match /cashBookEntries/{I} {
+        function C6(a, b) {
+      let c = f0(a, 'cashBookSettings', 'cbset_' + b);
+      let d = exists(c);
+      let e = d ? a7(c) : {};
+      return (d && 'expenseApprovalLimitRs' in e && b7(e.expenseApprovalLimitRs)) ? e.expenseApprovalLimitRs : 5000;
+    }
+        function w5(a, b) {
+      let c = C6(a, b.schoolId);
+      return b.entryType != 'EXPENSE' || c <= 0 || b.amount <= c ||
+        Q(a) || u6(a, b.approvedByAdminUid);
+    }
+        function w6(a) {
+      return g3(a.category) && T(a.amount, 1, 100000000) && n3(a.paymentMode) &&
+        v(a, 'note', 300, 'billPhotoBase64', 260000) &&
+        ((X(a, 'transportRouteId', 128) && X(a, 'vehicleNumber', 40)) && X(a, 'transportCategory', 80));
+    }
+        function C7(a) {
+      return a.size() == 25 + ('sourceModule' in a ? 1 : 0) + j8(a, 'transportRouteId', 'vehicleNumber', 'transportCategory') &&
+        Y(a) && a3(a, 'dateIso') &&
+        a.entryType in ['EXPENSE', 'OTHER_INCOME'] && w6(a) && f2(a.status) &&
+        e7(a, 'approvedByAdminUid', 'approvedByAdminName') && M(a.approvalNote, 200) &&
+        k4(a) && o(a.lastEditReason) && (u1(a) && a.cancelReason == '') &&
+        s2(a) && (n4(a) && a2(a));
+    }
+        function E7(a, b) {
+      let c = A();
+      let d = E();
+      let e = c.diff(d).affectedKeys();
+      return B(b) &&
+        (a6(a, 'cashBook') || (a6(a, 'transport') && l8(d) && l8(c) && d.entryType == 'EXPENSE')) &&
+        d5(a, d.schoolId) && f2(d.status) &&
+        e3() && a5('dateIso', 'entryType') && c2('createdByUid') &&
+        R(e, 'sourceModule') && n4(c) && (
+          (f2(c.status) && w6(c) && H(c.lastEditReason, 1, 300) &&
+            w5(a, c) &&
+            e.hasOnly([
+              'category', 'amount', 'paymentMode', 'note', 'billPhotoBase64',
+              'transportRouteId', 'vehicleNumber', 'transportCategory',
+              'approvedByAdminUid', 'approvedByAdminName', 'approvalNote', 'lastEditReason'
+            ].concat(n6()))) ||
+          ((c.status == 'CANCELLED') && r2(300) &&
+            e.hasOnly(q0().concat(['status']).concat(n6())))
+        );
+    }
+        function H5(a, b) {
+      let c = K(a);
+      return h2(a) && q4(c, b.schoolId) && (L(c) || q(c, 'cashBook') || (
+        q(c, 'transport') && l8(b) && b.entryType == 'EXPENSE' &&
+        'transportCategory' in b && b.transportCategory is string && b.transportCategory.size() >= 1
+      ));
+    }
+
         allow get, list: if t0(O);
         allow create, update: if F() ? (B(I) && C7(A()) && H5(O, A()) && w5(O, A())) : E7(O, I);
         allow delete: if u(O);
       }
 
       match /cashBookAuditLogs/{I} {
+        function C8(a) {
+      return b4(a, 11, 'sourceModule') &&
+        Y(a) && (x(a, 'action', 60, 'targetId', 128) && H(a['summary'], 1, 400)) &&
+        a3(a, 'dateIso') && b7(a.amount) && M(a.reason, 300) &&
+        i8(a) && N(a.clientCreatedAtMs) &&
+        s2(a) && a2(a);
+    }
+
         allow get, list: if t0(O);
         allow create: if B(I) && C8(A()) && (
           Z(O, 'cashBook', V()) || (Z(O, 'transport', V()) && l8(A()))
@@ -1897,13 +1533,30 @@ service cloud.firestore {
       }
 
       match /examInvigilatorDuties/{I} {
+        function C9(a) {
+      return (U(a, 16) && k1(a) && Y(a)) &&
+        H(a.session, 4, 30) && (z(a['examId']) && z(a['roomId']) && z(a['teacherId'])) &&
+        (x(a, 'examTitle', 120, 'roomName', 60) && H(a['teacherName'], 1, 120)) && a3(a, 'dateIso') &&
+        (H(a['startTime'], 4, 8) && H(a['endTime'], 4, 8)) &&
+        b9(a.teacherUid) && s(a.assignedManually);
+    }
+
         allow get, list: if r(O, 'exams') || (e4(O) && G(E().teacherUid));
         allow create, update: if B(I) && C9(A()) && Z(O, 'exams', V());
         allow delete: if B(I) && Z(O, 'exams', J());
       }
 
       match /salaryRuleConfigs/{I} {
-        allow get, list: if l7(O);
+        function D4(a) {
+      return k2(a, 14) &&
+        Y(a) && a.perDayBasis in ['FIXED_30_DAYS', 'WORKING_DAYS_IN_MONTH'] &&
+        b3(a, 'freeLeavesPerMonth', 'lateDaysPerHalfDayPenalty', 0, 31) &&
+        a.halfDayAbsenceWeight is number && a.halfDayAbsenceWeight >= 0.0 && a.halfDayAbsenceWeight <= 1.0 &&
+        g5(a, 'halfDayConsumesFreeLeave', 'allowTeachersToViewOwnSlips') &&
+        T(a.fixedPerAbsentDayDeductionRs, 0, 500000) && (t(a['defaultAllowances'], 40) && t(a['defaultDeductions'], 40));
+    }
+
+        allow get, list: if r(O, 'salary');
         allow create, update: if B(I) && D4(A()) && Z(O, 'salary', V()) && (
           F()
             ? (A().allowTeachersToViewOwnSlips == false || Q(O))
@@ -1913,24 +1566,73 @@ service cloud.firestore {
       }
 
       match /staffSalaryProfiles/{I} {
-        allow get, list: if l7(O);
+        function D5(a) {
+      return k2(a, 17) &&
+        z(a.staffId) && x(a, 'staffName', 120, 'designation', 80) &&
+        (g5(a, 'isTeachingStaff', 'allSchools') && a['active'] is bool) && w(a, 'linkedMemberUid', 'primarySchoolId', 128) &&
+        M(a.joiningDateIso, 20) && t(a.schoolIds, 50) &&
+        (d0(a.allSchools) || z(a.primarySchoolId)) &&
+        T(a.basicMonthlySalaryRs, 0, 10000000) && (t(a['allowances'], 40) && t(a['fixedDeductions'], 40));
+    }
+        function x5(a, b) {
+      return a6(a, 'salary') && (d0(b.allSchools) || d5(a, b.primarySchoolId));
+    }
+
+        allow get, list: if r(O, 'salary');
         allow create, update: if B(I) && D5(A()) && x5(O, A());
         allow delete: if B(I) && (Q(O) || x5(O, E()));
       }
 
       match /salaryMonthlyRecords/{I} {
-        allow get, list: if l7(O) ||
+        function D3(a, b, c) {
+      let d = f0(a, 'salaryMonthLocks', 'sallock_' + b + '_' + c);
+      return exists(d) && a7(d).locked == true;
+    }
+        function D6(a) {
+      return U(a, 38) && a.keys().hasAll([
+          'designation', 'joiningDateIso', 'workingDaysInMonth', 'presentDays', 'absentDays', 'onLeaveDays',
+          'halfDays', 'lateDays', 'freeLeavesApplied', 'unpaidAbsenceDays', 'perDayRateRs', 'allowances',
+          'totalAllowancesRs', 'fixedDeductions', 'totalFixedDeductionsRs', 'linkedAdvanceIds', 'paidDateIso',
+          'paymentReference', 'updatedByName'
+        ]) &&
+        e8(a, 'schoolId', 'staffId') && (a.yearMonth is string && a.yearMonth.size() == 7 && a.yearMonth.matches('^\\d{4}-\\d{2}$')) &&
+        b8(a.staffName) && b9(a.staffUid) &&
+        i2(a, 'basicSalaryRs', 'grossEarningsRs', 'attendanceDeductionRs', 'advanceDeductionRs') &&
+        b7(a.manualAdjustmentRs) && (a.adjustmentRemark is string) &&
+        (c6(a.manualAdjustmentRs) || c5(a.adjustmentRemark)) &&
+        N(a.netPayableRs) && a.status in ['PENDING', 'PAID'] && n3(a.paymentMode) &&
+        s(a.teacherSelfViewEnabled) && (a.lastLockOverrideReason is string) && k1(a);
+    }
+
+        allow get, list: if r(O, 'salary') ||
           (e4(O) && G(E().staffUid) && d0(E().teacherSelfViewEnabled));
         allow create, update: if B(I) && D6(A()) &&
           Z(O, 'salary', V()) && (
             !D3(O, V(), A().yearMonth) ||
-            (h4(A().lastLockOverrideReason) && A().lastLockOverrideReason.size() >= 1) ||
+            ((A().lastLockOverrideReason is string) && A().lastLockOverrideReason.size() >= 1) ||
             (resource != null && Q(O) && j9(['teacherSelfViewEnabled']))
           );
         allow delete: if a1(O, I);
       }
 
       match /sessionTransitions/{I} {
+        function D7(a) {
+      return U(a, 31) &&
+        Y(a) && (H(a['fromSession'], 4, 30) && H(a['toSession'], 4, 30)) &&
+        a.fromSession != a.toSession &&
+        (a3(a, 'startDateIso') && a3(a, 'endDateIso')) && a.endDateIso >= a.startDateIso &&
+        a.status in ['IN_PROGRESS', 'COMPLETED', 'ROLLED_BACK', 'UNDONE'] && b1(a.copyOptions, 12) &&
+        i2(a, 'totalStudentsEvaluated', 'promotedCount', 'gracePromotedCount', 'detainedCount') &&
+        i2(a, 'leftCount', 'passedOutCount', 'totalDuesCarriedForwardRs', 'totalBatches') &&
+        i2(a, 'completedBatches', 'appliedAtMs', 'undoExpiresAtMs', 'undoneAtMs') &&
+        (a4(a['createdStudentDocIds'], 3000) && a4(a['createdFeeOverrideDocIds'], 3000)) &&
+        a4(a.createdPromotionRecordIds, 3000) &&
+        w(a, 'createdFeeStructureDocId', 'createdCalendarDocId', 128) &&
+        v(a, 'previousCurrentSession', 30, 'previousSessionsCsv', 500) &&
+        j5(a, 'appliedByUid', 'appliedByName') && e7(a, 'undoneByUid', 'undoneByName') &&
+        b6(a);
+    }
+
         allow get, list: if r(O, 'sessionPromotion');
         allow create, update: if B(I) && D7(A()) && Z(O, 'sessionPromotion', V()) && (
           F()
@@ -1944,12 +1646,22 @@ service cloud.firestore {
       }
 
       match /classDiaryEntries/{I} {
+        function s7(a) { return Q(a) || (E().authorUid == p() && r5(a, J(), E().className, E().section, E().subjectName)); }
+        function D8(a) {
+      return a.size() == 19 + g7(a, 'lastEditedByUid', 'lastEditedByName') &&
+        b2(a) && a3(a, 'dateIso') && c1(a, 10) && g3(a.subjectName) &&
+        M(a.classwork, 2000) && M(a.homework, 2000) && M(a.note, 1000) && M(a.photoBase64, 260000) &&
+        (a.classwork.size() > 0 || a.homework.size() > 0 || a.note.size() > 0) &&
+        H(a.authorUid, 1, 128) && b8(a.authorName) &&
+        N(a.createdAtMs) && n9(a) && t(a.editHistory, 50) && d2(a.createdAt);
+    }
+
         allow get, list: if w8(O, J());
         allow create, update: if B(I) && D8(A()) && (
           F()
             ? (G(A().authorUid) && c6(A().editHistory.size()) &&
                 r5(O, V(), A().className, A().section, A().subjectName))
-            : (h1() && q1() && a5('dateIso', 'subjectName') &&
+            : (h1() && a5('className', 'section') && a5('dateIso', 'subjectName') &&
                 a5('authorUid', 'authorName') && c2('createdAtMs') && A().editHistory.size() >= E().editHistory.size() && (
                   s7(O)
                 ))
@@ -1960,18 +1672,38 @@ service cloud.firestore {
       }
 
       match /birthdayWishes/{I} {
-        allow get, list: if o4(O, J());
-        allow create, update: if B(I) && D9(A()) && o4(O, V());
-        allow delete: if B(I) && o4(O, J());
+        function D9(a) {
+      return a.size() == 11 + j8(a, 'className', 'section', 'createdAt') &&
+        Y(a) && a.personType in ['STUDENT', 'TEACHER'] &&
+        j4(a, 'personId', 'personName') &&
+        a3(a, 'celebrationDateIso') && T(a.celebrationYear, 2000, 2100) &&
+        e9(a, 'wishedByUid', 'wishedByName', 'wishedAtMs') &&
+        a.channel in ['WHATSAPP', 'COPY', 'CARD', 'MANUAL', 'SHARE'] && b6(a);
+    }
+
+        allow get, list: if (u7(O, 'students', 'studentRegister', 'teachers', J()));
+        allow create, update: if B(I) && D9(A()) && (u7(O, 'students', 'studentRegister', 'teachers', V()));
+        allow delete: if B(I) && (u7(O, 'students', 'studentRegister', 'teachers', J()));
       }
 
       match /studentRemarks/{I} {
+        function E2(a) {
+      return e2(a, 25) &&
+        b2(a) && z(a.studentId) &&
+        M(a.studentAdmNo, 40) && x(a, 'studentName', 120, 'category', 40) && H(a.note, 2, 1000) && c1(a, 16) && N(a.rollNo) &&
+        a3(a, 'dateIso') &&
+        (o(a.followUpDateIso) || a3(a, 'followUpDateIso')) &&
+        s(a.followUpCompleted) && M(a.followUpCompletedNote, 500) &&
+        f2(a.status) && o(a.cancelledReason) && u1(a) &&
+        g8(a, 'authorUid', 'authorName') && i1(a, 'createdAtMs', 'updatedAtMs');
+    }
+
         allow get, list: if w9(O, J(), E().className, E().section);
         allow create, update: if B(I) && (F()
           ? (E2(A()) && r6(O, V(), A().className, A().section))
           : (f2(E().status) && r6(O, J(), E().className, E().section) &&
               d2(A().updatedAt) && N(A().updatedAtMs) && (
-                (h6(A().status) && g8(A(), 'cancelledByUid', 'cancelledByName') && f5(A().cancelledAtMs) && H(A().cancelledReason, 3, 500) &&
+                ((A().status == 'CANCELLED') && g8(A(), 'cancelledByUid', 'cancelledByName') && f5(A().cancelledAtMs) && H(A().cancelledReason, 3, 500) &&
                   y(['status', 'cancelledReason', 'cancelledByUid', 'cancelledByName', 'cancelledAtMs', 'updatedAtMs'])) ||
                 (f2(A().status) && s(A().followUpCompleted) && M(A().followUpCompletedNote, 500) &&
                   y(['followUpCompleted', 'followUpCompletedNote', 'updatedAtMs']))
@@ -1980,32 +1712,81 @@ service cloud.firestore {
       }
 
       match /parentMeetings/{I} {
+        function E0(a, b, c, d) {
+      return Q(a) || (c == 'ALL' ? x0(a, b) : w9(a, b, c, d));
+    }
+        function E1(a, b, c, d) {
+      return c == 'ALL' ? Z(a, 'studentRemarks', b) : r6(a, b, c, d);
+    }
+        function E3(a) {
+      return e2(a, 15) &&
+        b2(a) && x(a, 'title', 120, 'timeLabel', 60) &&
+        a3(a, 'dateIso') &&
+        c1(a, 16) && M(a.agenda, 600) && t(a.entries, 250) &&
+        j4(a, 'createdByUid', 'createdByName') && i1(a, 'createdAtMs', 'updatedAtMs');
+    }
+
         allow get, list: if E0(O, J(), E().className, E().section);
         allow create, update: if B(I) && E3(A()) &&
           E1(O, V(), A().className, A().section) && (
             F()
-              ? (G(l6()))
-              : (f7() && q1() && a5('session', 'createdByUid'))
+              ? (G((A().createdByUid)))
+              : (f7() && a5('className', 'section') && a5('session', 'createdByUid'))
           );
         allow delete: if a1(O, I) && e6(O);
       }
 
       match /studentAuthorizedPickups/{I} {
+        function E4(a) {
+      return a.size() == 15 + j8(a, 'active', 'closedDateIso', 'closedReason') &&
+        e8(a, 'schoolId', 'studentId') && v(a, 'studentAdmNo', 40, 'mobile', 24) &&
+        x(a, 'studentName', 120, 'relation', 60) && H(a.personName, 2, 120) && c1(a, 16) &&
+        (M(a.photoBase64, 260000)) && c7(a, 'active') &&
+        (X(a, 'closedDateIso', 16) && X(a, 'closedReason', 200)) &&
+        n9(a) && a2(a);
+    }
+
         allow get, list: if u7(O, 'studentRegister', 'students', 'gate', J());
         allow create, update: if B(I) && E4(A()) && Z(O, 'studentRegister', V());
         allow delete: if B(I) && Z(O, 'studentRegister', J());
       }
 
       match /gatePasses/{I} {
+        function E5(a) {
+      return a.size() == 28 + i5(a, 'status', 'cancelledAtMs', 'cancelledByUid', 'cancelledByName', 'cancelReason') &&
+        d9(a, 'passNumber', 4, 48, 'reason', 2, 400) && b2(a) &&
+        a3(a, 'dateIso') && x(a, 'leaveTime', 24, 'studentName', 120) &&
+        z(a.studentId) && v(a, 'studentAdmNo', 40, 'pickupPersonId', 128) &&
+        c1(a, 16) && N(a.rollNo) &&
+        d9(a, 'pickupPersonName', 2, 120, 'pickupRelation', 1, 60) &&
+        d8(a, 'pickupMobile', 24, 'oneTimeNote', 300, 'attendanceNote', 240) &&
+        (g5(a, 'isOneTimePickup', 'guardianPhoneConfirmed') && a['markedHalfDayAttendance'] is bool) &&
+        (!a.isOneTimePickup || d0(a.guardianPhoneConfirmed)) &&
+        j4(a, 'approvedByUid', 'approvedByName') &&
+        (R(a, 'status') || a.status in ['ACTIVE', 'CANCELLED']) &&
+        ((X(a, 'cancelReason', 240) && X(a, 'cancelledByUid', 128)) && X(a, 'cancelledByName', 120)) &&
+        b5(a, 'cancelledAtMs', 0, 999999999999999) &&
+        k4(a) && c0(a);
+    }
+
         allow get, list: if q8(O, 'gate', J());
         allow create, update: if B(I) && (F()
           ? (E5(A()) && Z(O, 'gate', V()))
           : (Q(O) && e6(O) && (R(E(), 'status') || E().status != 'CANCELLED') &&
-              h6(A().status) && v7(240)));
+              (A().status == 'CANCELLED') && v7(240)));
         allow delete: if u(O);
       }
 
       match /visitorEntries/{I} {
+        function E6(a) {
+      return e2(a, 18) &&
+        Y(a) && a3(a, 'dateIso') && d9(a, 'visitorName', 2, 120, 'purpose', 2, 300) &&
+        d8(a, 'mobile', 24, 'timeOut', 24, 'photoBase64', 260000) && x(a, 'whomToMeet', 120, 'timeIn', 24) &&
+        a.status in ['IN', 'OUT'] &&
+        j4(a, 'recordedByUid', 'recordedByName') &&
+        e7(a, 'signedOutByUid', 'signedOutByName') && i1(a, 'createdAtMs', 'updatedAtMs');
+    }
+
         allow get, list: if q8(O, 'gate', J());
         allow create, update: if B(I) && E6(A()) && Z(O, 'gate', V()) && (
           F()
@@ -2017,12 +1798,29 @@ service cloud.firestore {
       }
 
       match /schoolSignatures/{I} {
+        function F0(a) {
+      let b = a.slot == 'SCHOOL_SEAL';
+      return U(a, 11) &&
+        Y(a) &&
+        a.slot in ['PRINCIPAL', 'DIRECTOR_OWNER', 'EXAM_INCHARGE', 'FEE_CLERK', 'CLASS_TEACHER', 'SCHOOL_SEAL', 'CUSTOM'] &&
+        g3(a.label) && b9(a.teacherId) && (a.slot == 'CLASS_TEACHER' ? c5(a.teacherId) : o(a.teacherId)) &&
+        H(a.imageBase64, 16, 109232) &&
+        g6(a, 'widthPx', 1, b ? 500 : 600, 'heightPx', 1, b ? 500 : 240) &&
+        a3(a, 'effectiveFrom') && d0(a.active) && G(a.createdBy) && a2(a);
+    }
+
         allow get, list: if r7(O, J());
         allow create, update: if a1(O, I) && (F() ? F0(A()) : (c8(['active']) && d0(E().active) && A().active == false));
         allow delete: if u(O);
       }
 
       match /schoolSignaturePrintConfigs/{S} {
+        function F1(a, b) {
+      return U(a, 4) &&
+        c9(a, b) && Y(a) &&
+        H(a.configJson, 2, 12000) && G(a.updatedBy) && b6(a);
+    }
+
         allow get: if r7(O, S);
         allow list: if r7(O, J());
         allow create, update: if a1(O, S) && F1(A(), S);
@@ -2030,6 +1828,11 @@ service cloud.firestore {
       }
 
       match /marksheetCounters/{I} {
+        function C3(a) {
+      return U(a, 4) &&
+        b2(a) && f5(a.lastSequenceNo) && b6(a);
+    }
+
         allow get, list: if Q(O);
         allow create, update: if a1(O, I) && C3(A()) && (
           F() ||
@@ -2039,12 +1842,54 @@ service cloud.firestore {
       }
 
       match /marksheetRegisters/{I} {
+        function C4(a) {
+      return U(a, 36) &&
+        r4(a) && z(a.studentId) &&
+        w(a, 'studentAdmNo', 'replacesSerial', 60) && w(a, 'fatherName', 'motherName', 120) &&
+        e1(a.examsCovered, 8) &&
+        a.examScopeKey in ['UT1', 'UT2', 'HALF_YEARLY', 'ANNUAL'] && M(a.templateLabel, 100) &&
+        t(a.subjectsSnapshot, 40) && H(a.marksHash, 1, 128) &&
+        a.totalObtained is number && a.totalObtained >= 0 && N(a.totalMax) &&
+        a.percentage is number && a.percentage >= 0 && a.percentage <= 100 &&
+        x(a, 'grade', 16, 'resultStatus', 24) && H(a.serial, 5, 60) &&
+        e9(a, 'issuedByUid', 'issuedByName', 'issuedAtMs') &&
+        o(a.replacedBySerial) && c6(a.reprintCount) && c6(a.lastReprintedAtMs);
+    }
+        function C5(a, b) {
+      return r3(a, b) || (
+        o(b.replacedBySerial) && H(a.replacedBySerial, 5, 60) && b6(a) && (
+          (b.status == 'ISSUED' && (a.status == 'CANCELLED') && r2(300) &&
+            y(q0().concat(['status', 'replacedBySerial']))) ||
+          ((b.status == 'CANCELLED') && y(['replacedBySerial']))
+        )
+      ) || (
+        b7(a.reprintCount) && a.reprintCount == b.reprintCount + 1 &&
+        b7(a.lastReprintedAtMs) && a.lastReprintedAtMs >= b.lastReprintedAtMs &&
+        b6(a) && y(['reprintCount', 'lastReprintedAtMs'])
+      );
+    }
+
         allow get, list: if Q(O);
         allow create, update: if a1(O, I) && (F() ? C4(A()) : C5(A(), E()));
         allow delete: if u(O);
       }
 
       match /subscription/{I} {
+        function z5(a, b) {
+      let c = a7(d3(b));
+      return b4(a, 6, 'createdAt') &&
+        a.planId == 'aarambh' && a.state in ['TRIAL_7D', 'FREE'] &&
+        T(a.activeChildCount, 0, 500000) && i1(a, 'countedAtMs', 'trialEndsAtMs') && (
+          ('createdAt' in c && (c.createdAt is timestamp) && a.trialEndsAtMs <= c.createdAt.toMillis() + 691200000) ||
+          (!('createdAt' in c && (c.createdAt is timestamp)) && a.trialEndsAtMs <= f4() + 691200000)
+        ) &&
+        b6(a) && i3(a, 'createdAt');
+    }
+        function z6(a) {
+      return y(['activeChildCount', 'countedAtMs']) &&
+        T(a.activeChildCount, 0, 500000) && N(a.countedAtMs) && b6(a);
+    }
+
         allow get: if I == 'current' && Q(O);
         allow list: if false;
         allow create, update: if I == 'current' && Q(O) && (F() ? z5(A(), O) : z6(A()));
@@ -2052,169 +1897,32 @@ service cloud.firestore {
       }
 
       match /childSummaries/{I} {
-        allow get: if F()
-          ? e4(O)
-          : (r9(E()) || e6(O));
-        allow list: if r9(E()) || e6(O);
-        allow create: if B(I) && x6(O, V()) && x8(A(), O, I);
-        allow update: if F7(O, I);
-        allow delete: if c4(O, I);
-      }
-
-      match /parentLinkCodes/{I} {
-        allow get: if B(I);
-        allow list: if d4(O, 'students', 'studentRegister', 'settings');
-        allow create, update: if B(I) && (F() ? (x7(O, V()) && F8(A(), O, I, 'childKey', 4)) : ((x7(O, J()) && I6()) || H9(O, 'childSummaries', 'childKey', 'guardianUids')));
-        allow delete: if c4(O, I);
-      }
-
-      match /busSummaries/{I} {
-        allow get: if F()
-          ? (h3(O, 'transport', 'settings') || u5(O, 'students', 'studentRegister'))
-          : (I3(E()) || I5(O, J()));
-        allow list: if I3(E()) || I5(O, J());
-        allow create: if B(I) && I0(A(), O, I) && c6(A().driverUids.size()) && I4(O, V());
-        allow update: if I1(O, I);
-        allow delete: if c4(O, I);
-      }
-
-      match /driverLinkCodes/{I} {
-        allow get: if B(I);
-        allow list: if u5(O, 'transport', 'settings');
-        allow create, update: if B(I) && (F() ? (f9(O, 'settings', 'transport', V()) && F8(A(), O, I, 'busKey', 1)) : ((f9(O, 'settings', 'transport', J()) && I6()) || H9(O, 'busSummaries', 'busKey', 'driverUids')));
-        allow delete: if c4(O, I);
-      }
-
-      match /studentInfo/{I} {
-        allow get: if r0(O, I);
-        allow list: if o1(O, J());
-        allow create, update: if u9(O, I) && G3();
-        allow delete: if c4(O, I);
-      }
-
-      match /stockTransfers/{I} {
-        allow get, list: if r(O, 'stock');
-        allow create, update: if a1(O, I) && D1(A()) && (F() ? (A().status == 'PENDING' && o(A().resolvedByUid) && o(A().resolvedByName) && c6(A().resolvedAtMs)) : (E().status == 'PENDING' && A().status in ['ACCEPTED', 'CANCELLED'] && a5('fromSchoolId', 'toSchoolId') && a5('itemId', 'quantity') && c2('transferGroupId') && c2('createdAtMs') && a5('createdByUid', 'createdByName') && c3() && G(A().resolvedByUid) && l1(A().resolvedAtMs)));
-        allow delete: if u(O);
-      }
-
-      match /documentTypes/{I} {
-        allow get, list: if d4(O, 'students', 'studentRegister', 'settings');
-        allow create, update: if B(I) && D2(A()) &&
-          f9(O, 'students', 'studentRegister', V()) && a8();
-        allow delete: if B(I) && (f9(O, 'students', 'studentRegister', J()) || c4(O, I));
-      }
-
-      match /studentDocuments/{I} {
-        allow get: if r0(O, I);
-        allow list: if o1(O, J());
-        allow create, update: if u9(O, I) && w7(A());
-        allow delete: if c4(O, I);
-      }
-
-      match /privacyProfile/{S} {
-        allow get: if o9(O, S);
-        allow list: if r(O, 'settings');
-        allow create, update: if o8(O, S) && G4(A(), S);
-        allow delete: if c4(O, S);
-      }
-
-      match /retentionSettings/{S} {
-        allow get: if o8(O, S);
-        allow list: if h8(O);
-        allow create, update: if o8(O, S) && G5(A(), S);
-        allow delete: if c4(O, S);
-      }
-
-      match /consentRecords/{I} {
-        allow get: if r0(O, I) || (B(I) && resource != null && d1(O, J()));
-        allow list: if o1(O, J()) || d1(O, J());
-        allow create, update: if B(I) && l5() == I &&
-          (u8(O, V()) || d1(O, V())) &&
-          a8() && w7(A());
-        allow delete: if c4(O, I);
-      }
-
-      match /dataRequests/{I} {
-        allow get: if s9(O, I);
-        allow list: if h8(O) && e6(O);
-        allow create, update: if B(I) && d1(O, V()) && a8() && G6(A());
-        allow delete: if c4(O, I);
-      }
-
-      match /incidentLog/{I} {
-        allow get: if s9(O, I);
-        allow list: if h8(O) && e6(O);
-        allow create, update: if B(I) && d1(O, V()) && a8() && G7(A());
-        allow delete: if c4(O, I);
-      }
-
-      match /curriculumPlans/{I} {
-        allow get: if B(I) && (F()
-          ? (r(O, 'marks') || l3(O) || r(O, 'teachers'))
-          : (s0(O, J()) || x9(O, J(), E())));
-        allow list: if s0(O, J());
-        allow create, update: if B(I) && G8(A()) && (F() ? j0(O, V()) : (h1() && a5('className', 'subjectName') && (j0(O, J()) || (x9(O, J(), E()) && j9(['progressByChapterId'])))));
-        allow delete: if s6(O, I);
-      }
-
-      match /curriculumTemplates/{I} {
-        allow get, list: if j0(O, J());
-        allow create, update: if B(I) && a8() && j0(O, V()) && G9(A());
-        allow delete: if s6(O, I);
-      }
-
-      match /curriculumSettings/{S} {
-        allow get: if o9(O, S);
-        allow list: if s0(O, J());
-        allow create, update: if B(S) && j0(O, S) && H0(A(), S);
-        allow delete: if c4(O, S);
-      }
-
-      match /libraryBooks/{I} {
-        allow get: if s8(O, I);
-        allow list: if k8(O, J());
-        allow create, update: if B(I) && a8() && k9(O, V()) && H1(A());
-        allow delete: if B(I) && ((k9(O, J()) && !E().hasHistory && c6(E().activeLoanByAccession.size())) || u(O));
-      }
-
-      match /libraryLoans/{I} {
-        allow get: if s8(O, I);
-        allow list: if k8(O, J());
-        allow create, update: if B(I) && H2(A()) && (F() ? (k9(O, V()) && H4(O, A(), I)) : (e3() && c2('bookId') && c2('accessionNumber') && ((k9(O, J()) && (Q(O) || c2('borrowerId'))) || (Z(O, 'fees', J()) && j9(['fineStatus', 'finePaidPaise', 'fineReceiptId', 'meta'])))));
-        allow delete: if B(I) && (u(O) || (Q(O) && E().status != 'ISSUED' && c6(E().fineDuePaise) && c6(E().finePaidPaise) && o(E().fineReceiptId)));
-      }
-
-      match /librarySettings/{S} {
-        allow get: if B(S) && k8(O, S);
-        allow list: if k8(O, J());
-        allow create, update: if B(S) && k9(O, S) && H3(A(), S);
-        allow delete: if c4(O, S);
-      }
-
-      }
-
-    function r9(a) {
-      return a9() && p() in a.guardianUids &&
-        (f2(a.status) || (a.status == 'LEFT' && f4() <= a.readOnlyUntilMs));
+        function F7(a, b) {
+      let c = A();
+      let d = E();
+      let e = c.guardianUids;
+      let f = d.guardianUids;
+      return B(b) && (
+        (c.schoolId == d.schoolId && e == f &&
+          x6(a, c.schoolId) && x8(c, a, b)) ||
+        (I7(c, d, 'guardianUids', 4) && d1(a, d.schoolId)) ||
+        G1('guardianUids') || G0(a, b, 'guardianUids', 4, 'parentLinkCodes', 'childKey')
+      );
     }
-    function x6(a, b) {
+        function x6(a, b) {
       let d = f8(a, p());
       let c = get(d).data;
       return exists(d) && q4(c, b) && (L(c) ||
         c.permissions.diff({'students': 'edit', 'studentRegister': 'edit', 'fees': 'edit', 'attendance': 'edit', 'marks': 'edit', 'classDiary': 'edit', 'settings': 'edit'}).unchangedKeys().size() > 0 ||
         (c.role != 'TEACHER' && c.permissions.diff({'stock': 'edit', 'exams': 'edit', 'timetable': 'edit', 'teachers': 'edit'}).unchangedKeys().size() > 0));
     }
-    function x7(a, b) {
-      return o0(a, 'settings', 'students', 'studentRegister', b);
-    }
-    function H6(a) {
+        function H6(a) {
       return t(a, 12) && (a.size() == 0 || (
         a[0].keys().hasOnly(['subject', 'completedChapters', 'totalChapters', 'percentDone', 'nextChapterTitle', 'nextPlannedEnd']) &&
         T(a[0].percentDone, 0, 100)
       ));
     }
-    function H8(a) {
+        function H8(a) {
       let l = a.openLoans;
       let v = a.overdueCount;
       return a is map && a.size() == 3 + ('pendingFinePaise' in a ? 1 : 0) && t(l, 5) &&
@@ -2222,7 +1930,7 @@ service cloud.firestore {
         T(a.get('pendingFinePaise', 0), 0, 1000000000) &&
         (l.size() == 0 || l[0].keys().hasOnly(['title', 'dueDate', 'overdue']));
     }
-    function x8(a, b, c) {
+        function x8(a, b, c) {
       let r = a.attendance;
       let f = a.fees;
       let g = a.guardianUids;
@@ -2246,89 +1954,62 @@ service cloud.firestore {
         b1(a.get('nextEvent', {}), 3) && b1(a.get('transport', {}), 3) &&
         (!('curriculum' in a) || H6(a.curriculum)) && (!('library' in a) || H8(a.library));
     }
-    function F8(a, b, c, k, m) {
-      return U(a, 10) &&
-        a.code == c && H(c, 6, 8) && a.orgId == b && e8(a, 'schoolId', k) &&
-        b7(a.expiresAtMs) && a.expiresAtMs > f4() && a.expiresAtMs <= f4() + 2678400000 &&
-        b3(a, 'maxUses', 'usesLeft', 1, m) && a.usesLeft <= a.maxUses &&
-        a.revoked == false && G(a.createdBy) && N(a.createdAtMs);
+
+        allow get: if F()
+          ? e4(O)
+          : (r9(E()) || e6(O));
+        allow list: if r9(E()) || e6(O);
+        allow create: if B(I) && x6(O, V()) && x8(A(), O, I);
+        allow update: if F7(O, I);
+        allow delete: if c4(O, I);
+      }
+
+      match /parentLinkCodes/{I} {
+        function x7(a, b) {
+      return o0(a, 'settings', 'students', 'studentRegister', b);
     }
-    function F9(a, col, k, b, c) {
-      let d = f0(a, col, c);
-      let e = a7(d);
-      return exists(d) && e[k] == b && !e.revoked && l1(e.usesLeft) &&
-        e.expiresAtMs > f4() && f3(d).usesLeft == e.usesLeft - 1;
-    }
-    function H9(a, col, k, uKey) {
-      return c8(['usesLeft']) && E().revoked == false && l1(E().usesLeft) &&
-        E().expiresAtMs > f4() && A().usesLeft == E().usesLeft - 1 &&
-        p() in getAfter(f0(a, col, E()[k])).data[uKey];
-    }
-    function G0(a, b, uKey, maxU, col, k) {
-      let c = A();
-      let d = E();
-      let e = c[uKey];
-      let f = d[uKey];
-      return a9() && f2(d.status) &&
-        c8([uKey, 'lastLinkCode', 'updatedAtMs']) &&
-        R(f, p()) && p() in e && e.size() == f.size() + 1 &&
-        y0(e, maxU) && f.hasOnly(e) &&
-        k5(c.updatedAtMs) && 'lastLinkCode' in c && H(c.lastLinkCode, 6, 8) &&
-        F9(a, col, k, b, c.lastLinkCode);
-    }
-    function G1(uKey) {
-      let a = A();
-      let b = E();
-      return a9() && c8([uKey, 'updatedAtMs']) &&
-        p() in b[uKey] && R(a[uKey], p()) &&
-        a[uKey].size() == b[uKey].size() - 1 &&
-        a[uKey].hasOnly(b[uKey]) && k5(a.updatedAtMs);
-    }
-    function I6() {
-      return c8(['revoked', 'usesLeft']) && d0(A().revoked) && c6(A().usesLeft);
-    }
-    function I3(a) {
-      return a9() && p() in a.driverUids && f2(a.status);
-    }
-    function I4(a, b) {
+
+        allow get: if B(I);
+        allow list: if d4(O, 'students', 'studentRegister', 'settings');
+        allow create, update: if B(I) && (F() ? (x7(O, V()) && F8(A(), O, I, 'childKey', 4)) : ((x7(O, J()) && I6()) || H9(O, 'childSummaries', 'childKey', 'guardianUids')));
+        allow delete: if c4(O, I);
+      }
+
+      match /busSummaries/{I} {
+        function I4(a, b) {
       let c = K(a);
       return W(a, c, b) && (L(c) || i9(c, 'settings', 'transport', 'students') || q(c, 'studentRegister'));
     }
-    function I5(a, b) {
+        function I5(a, b) {
       let c = K(a);
       return W(a, c, b) && (L(c) || a0(c, 'transport') || a0(c, 'settings') || q(c, 'students') || q(c, 'studentRegister'));
     }
-    function I2(a) {
-      return j1(a) && a.keys().hasOnly(['routeName', 'shift', 'stops']) &&
+        function I2(a) {
+      return (a is map) && a.keys().hasOnly(['routeName', 'shift', 'stops']) &&
         g3(a.routeName) && a.shift in ['MORNING', 'EVENING', 'BOTH'] &&
         t(a.stops, 40) &&
         (a.stops.size() == 0 || (
-          j1(a.stops[0]) && a.stops[0].keys().hasOnly(['order', 'stopName', 'plannedTime', 'students']) &&
+          (a.stops[0] is map) && a.stops[0].keys().hasOnly(['order', 'stopName', 'plannedTime', 'students']) &&
           t(a.stops[0].students, 60) &&
           (a.stops[0].students.size() == 0 || a.stops[0].students[0].keys().hasOnly(['childKey', 'childName', 'className', 'section', 'rollNo', 'photoUrl', 'guardianCount']))
         ));
     }
-    function I0(a, b, c) {
+        function I0(a, b, c) {
       let d = a.driverUids;
       let r = a.routes;
       let m = f4() + 300000;
       return a.keys().removeAll(['vehicleChecks', 'lastLinkCode']).size() == 14 &&
         a.schemaVersion == 1 && a.orgId == b && a.busKey == c && z(a.schoolId) &&
-        b8(a.schoolDisplayName) && g3(a.busName) && p3(a.busNumber) &&
+        b8(a.schoolDisplayName) && g3(a.busName) && M(a.busNumber, 40) &&
         a.status in ['ACTIVE', 'INACTIVE'] &&
-        t(d, 2) && (d.size() == 0 || h4(d[0])) &&
+        t(d, 2) && (d.size() == 0 || (d[0] is string)) &&
         T(a.updatedAtMs, 1577836800000, m) && T(a.publishedAtMs, 1577836800000, m) &&
         H(a.summaryHash, 16, 128) && s(a.truncated) &&
         M(a.get('lastLinkCode', ''), 8) &&
         t(r, 2) && (r.size() == 0 || I2(r[0])) && (r.size() < 2 || I2(r[1])) &&
-        (R(a, 'vehicleChecks') || (j1(a.vehicleChecks) && a.vehicleChecks.keys().hasOnly(['insuranceExpiry', 'fitnessExpiry', 'pucExpiry', 'permitExpiry'])));
+        (R(a, 'vehicleChecks') || ((a.vehicleChecks is map) && a.vehicleChecks.keys().hasOnly(['insuranceExpiry', 'fitnessExpiry', 'pucExpiry', 'permitExpiry'])));
     }
-    function I7(c, d, k, m) {
-      let e = c[k];
-      let f = d[k];
-      return c8([k, 'updatedAtMs']) && a4(e, m) && e.size() <= f.size() && e.hasOnly(f) && k5(c.updatedAtMs);
-    }
-    function I1(a, b) {
+        function I1(a, b) {
       let c = A();
       let d = E();
       let e = c.driverUids;
@@ -2340,13 +2021,29 @@ service cloud.firestore {
       );
     }
 
-    function k7(a, b, c) { return R(a, b) || (j1(a[b]) && a[b].keys().hasOnly(c)); }
-    
-    function G2(a) { return (R(a, 'aadhaarLast4') || (h4(a.aadhaarLast4) && (o(a.aadhaarLast4) || a.aadhaarLast4.matches('^[0-9]{4}$')))) && c7(a, 'aadhaarOnFile') && (R(a, 'gender') || a.gender in ['', 'MALE', 'FEMALE', 'TRANSGENDER']); }
-    function G3() {
+        allow get: if F()
+          ? (h3(O, 'transport', 'settings') || u5(O, 'students', 'studentRegister'))
+          : (I3(E()) || I5(O, J()));
+        allow list: if I3(E()) || I5(O, J());
+        allow create: if B(I) && I0(A(), O, I) && c6(A().driverUids.size()) && I4(O, V());
+        allow update: if I1(O, I);
+        allow delete: if c4(O, I);
+      }
+
+      match /driverLinkCodes/{I} {
+        allow get: if B(I);
+        allow list: if u5(O, 'transport', 'settings');
+        allow create, update: if B(I) && (F() ? (f9(O, 'settings', 'transport', V()) && F8(A(), O, I, 'busKey', 1)) : ((f9(O, 'settings', 'transport', J()) && I6()) || H9(O, 'busSummaries', 'busKey', 'driverUids')));
+        allow delete: if c4(O, I);
+      }
+
+      match /studentInfo/{I} {
+        function k7(a, b, c) { return R(a, b) || ((a[b] is map) && a[b].keys().hasOnly(c)); }
+        function G2(a) { return (R(a, 'aadhaarLast4') || ((a.aadhaarLast4 is string) && (o(a.aadhaarLast4) || a.aadhaarLast4.matches('^[0-9]{4}$')))) && c7(a, 'aadhaarOnFile') && (R(a, 'gender') || a.gender in ['', 'MALE', 'FEMALE', 'TRANSGENDER']); }
+        function G3() {
       let a = A();
       return a.size() == 6 + i5(a, 'identityIds', 'categoryFacilities', 'familyBank', 'addressLocation', 'previousAcademic') &&
-        e8(a, 'studentId', 'schoolId') && g2(a) && N(a.updatedAtMs) && c0(a) &&
+        e8(a, 'studentId', 'schoolId') && (a.updatedByUid == p()) && N(a.updatedAtMs) && c0(a) &&
         k7(a, 'identityIds', ['pen', 'apaarId', 'aadhaarLast4', 'aadhaarOnFile', 'birthRegNo', 'gender', 'bloodGroup', 'nationality', 'motherTongue']) &&
         (R(a, 'identityIds') || G2(a.identityIds)) &&
         k7(a, 'categoryFacilities', ['socialCategory', 'minorityGroup', 'religion', 'bplCard', 'bplNumber', 'ewsEligible', 'cwsn', 'disabilityType', 'freeTextbook', 'freeUniform', 'freeTransportFacility', 'scholarshipType']) &&
@@ -2357,33 +2054,113 @@ service cloud.firestore {
         (R(a, 'previousAcademic') || b5(a.previousAcademic, 'previousAttendanceDays', 0, 366));
     }
 
-    function G4(a, b) {
+        allow get: if r0(O, I);
+        allow list: if (q9(O, 'students', 'studentRegister', J()));
+        allow create, update: if u9(O, I) && G3();
+        allow delete: if c4(O, I);
+      }
+
+      match /stockTransfers/{I} {
+        function D1(a) {
+      return e2(a, 18) &&
+        (z(a['fromSchoolId']) && z(a['toSchoolId']) && z(a['itemId'])) &&
+        a.fromSchoolId != a.toSchoolId &&
+        H(a.itemName, 1, 100) && v(a, 'variantKey', 48, 'note', 300) &&
+        g6(a, 'quantity', 1, 100000, 'unitCostPaise', 0, 100000000) &&
+        z(a.transferGroupId) &&
+        a.status in ['PENDING', 'ACCEPTED', 'CANCELLED'] &&
+        e7(a, 'resolvedByUid', 'resolvedByName') && N(a.resolvedAtMs) && k4(a);
+    }
+
+        allow get, list: if r(O, 'stock');
+        allow create, update: if a1(O, I) && D1(A()) && (F() ? (A().status == 'PENDING' && o(A().resolvedByUid) && o(A().resolvedByName) && c6(A().resolvedAtMs)) : (E().status == 'PENDING' && A().status in ['ACCEPTED', 'CANCELLED'] && a5('fromSchoolId', 'toSchoolId') && a5('itemId', 'quantity') && c2('transferGroupId') && c2('createdAtMs') && a5('createdByUid', 'createdByName') && c3() && G(A().resolvedByUid) && (A().resolvedAtMs > 0)));
+        allow delete: if u(O);
+      }
+
+      match /documentTypes/{I} {
+        function D2(a) {
+      return h0(a, 13) &&
+        g3(a.name) &&
+        a.applicableTo in ['ALL', 'NEW_ADMISSIONS_ONLY', 'SELECTED_CLASSES', 'TRANSPORT_ONLY'] &&
+        a4(a.applicableClasses, 40) &&
+        (g5(a, 'required', 'hasExpiry') && a['active'] is bool) &&
+        T(a.sortOrder, 0, 1000);
+    }
+
+        allow get, list: if d4(O, 'students', 'studentRegister', 'settings');
+        allow create, update: if B(I) && D2(A()) &&
+          f9(O, 'students', 'studentRegister', V()) && a8();
+        allow delete: if B(I) && (f9(O, 'students', 'studentRegister', J()) || c4(O, I));
+      }
+
+      match /studentDocuments/{I} {
+        allow get: if r0(O, I);
+        allow list: if (q9(O, 'students', 'studentRegister', J()));
+        allow create, update: if u9(O, I) && w7(A());
+        allow delete: if c4(O, I);
+      }
+
+      match /privacyProfile/{S} {
+        function G4(a, b) {
       return b4(a, 25, 'updatedByName') &&
-        c9(a, b) && l9(a, 'dataControllerName', 'grievanceOfficerEmail', 'dpoEmail', 160) &&
-        l9(a, 'grievanceOfficerName', 'grievanceOfficeHours', 'dpoName', 120) &&
-        w(a, 'grievanceOfficerPhone', 'dpoPhone', 40) && j3(a.grievanceOfficerAddress) &&
+        c9(a, b) && (M(a['dataControllerName'], 160) && M(a['grievanceOfficerEmail'], 160) && M(a['dpoEmail'], 160)) &&
+        (M(a['grievanceOfficerName'], 120) && M(a['grievanceOfficeHours'], 120) && M(a['dpoName'], 120)) &&
+        w(a, 'grievanceOfficerPhone', 'dpoPhone', 40) && M(a.grievanceOfficerAddress, 300) &&
         T(a.responseTimePromiseDays, 0, 365) && H(a.noticeVersion, 1, 24) &&
         M(a.noticeEffectiveDateIso, 20) && a4(a.languages, 6) &&
-        l9(a, 'noticeIntroText', 'noticeRightsText', 'noticeSharingText', 2000) &&
+        (M(a['noticeIntroText'], 2000) && M(a['noticeRightsText'], 2000) && M(a['noticeSharingText'], 2000)) &&
         w(a, 'noticeSecurityText', 'incidentGuidanceText', 2000) &&
         b1(a.categoryPurposeOverrides, 20) && s(a.requireConsentBeforeAdmissionComplete) &&
         t(a.consentPurposes, 25) && n0(a);
     }
-    function G5(a, b) {
+
+        allow get: if (B(S) && d5(O, S));
+        allow list: if r(O, 'settings');
+        allow create, update: if (B(S) && d1(O, S)) && G4(A(), S);
+        allow delete: if c4(O, S);
+      }
+
+      match /retentionSettings/{S} {
+        function G5(a, b) {
       return b4(a, 5, 'updatedByName') &&
         c9(a, b) && b1(a.rules, 20) && n0(a);
     }
-    function G6(a) {
+
+        allow get: if (B(S) && d1(O, S));
+        allow list: if a6(O, 'settings');
+        allow create, update: if (B(S) && d1(O, S)) && G5(A(), S);
+        allow delete: if c4(O, S);
+      }
+
+      match /consentRecords/{I} {
+        allow get: if r0(O, I) || (B(I) && resource != null && d1(O, J()));
+        allow list: if (q9(O, 'students', 'studentRegister', J())) || d1(O, J());
+        allow create, update: if B(I) && (A().studentId) == I &&
+          ((f9(O, 'students', 'studentRegister', V())) || d1(O, V())) &&
+          a8() && w7(A());
+        allow delete: if c4(O, I);
+      }
+
+      match /dataRequests/{I} {
+        function G6(a) {
       return U(a, 18) &&
         Y(a) && a.type in ['ACCESS_COPY', 'CORRECTION', 'ERASURE', 'WITHDRAW_CONSENT', 'GRIEVANCE', 'OTHER'] &&
         b9(a.studentId) && b8(a.requestedByName) &&
-        w(a, 'studentDisplayName', 'handledByName', 120) && p3(a.requestedByRelation) &&
+        w(a, 'studentDisplayName', 'handledByName', 120) && M(a.requestedByRelation, 40) &&
         H(a.receivedDateIso, 10, 20) && a.channel in ['PAPER_FORM', 'IN_PERSON', 'WHATSAPP', 'APP'] &&
         w(a, 'details', 'resolutionNote', 500) && w(a, 'dueDateIso', 'closedDateIso', 20) &&
         a.status in ['OPEN', 'IN_PROGRESS', 'DONE', 'REJECTED'] &&
         G(a.handledByUid) && N(a.updatedAtMs) && c0(a);
     }
-    function G7(a) {
+
+        allow get: if (B(I) && (F() ? a6(O, 'settings') : d1(O, J())));
+        allow list: if a6(O, 'settings') && e6(O);
+        allow create, update: if B(I) && d1(O, V()) && a8() && G6(A());
+        allow delete: if c4(O, I);
+      }
+
+      match /incidentLog/{I} {
+        function G7(a) {
       return U(a, 16) &&
         Y(a) && d9(a, 'discoveredDateIso', 10, 20, 'whatHappened', 1, 500) &&
         a4(a.affectedCategories, 15) && T(a.approxStudentCount, 0, 1000000) &&
@@ -2392,68 +2169,107 @@ service cloud.firestore {
         a.status in ['OPEN', 'CONTAINED', 'CLOSED'] && n0(a) && a2(a);
     }
 
-    function j0(a, b) {
-      let c = K(a);
-      return W(a, c, b) && (o7(c) || (e0(c) && i9(c, 'exams', 'timetable', 'teachers')));
-    }
-    function x9(a, b, c) { let d = K(a); let g = f6(a); let h = g != null && 'assignedClassSubjects' in g; let i = i0(b, c.className, c.subjectName); return W(a, d, b) && d.role == 'TEACHER' && ( (h && i in g.assignedClassSubjects) || (!h && 'assignedClassSubjects' in d && i in d.assignedClassSubjects) ); }
-    function G8(a) {
+        allow get: if (B(I) && (F() ? a6(O, 'settings') : d1(O, J())));
+        allow list: if a6(O, 'settings') && e6(O);
+        allow create, update: if B(I) && d1(O, V()) && a8() && G7(A());
+        allow delete: if c4(O, I);
+      }
+
+      match /curriculumPlans/{I} {
+        function x9(a, b, c) { let d = K(a); let g = f6(a); let h = g != null && 'assignedClassSubjects' in g; let i = i0(b, c.className, c.subjectName); return W(a, d, b) && d.role == 'TEACHER' && ( (h && i in g.assignedClassSubjects) || (!h && 'assignedClassSubjects' in d && i in d.assignedClassSubjects) ); }
+        function G8(a) {
       return n7(a, 11) &&
-        t2(a.className) && g3(a.subjectName) &&
+        H(a.className, 1, 40) && g3(a.subjectName) &&
         t(a.chapters, 60) && b1(a.progressByChapterId, 60);
     }
-    function G9(a) {
+
+        allow get: if B(I) && (F()
+          ? (r(O, 'marks') || r(O, 'timetable') || r(O, 'teachers'))
+          : (s0(O, J()) || x9(O, J(), E())));
+        allow list: if s0(O, J());
+        allow create, update: if B(I) && G8(A()) && (F() ? j0(O, V()) : (h1() && a5('className', 'subjectName') && (j0(O, J()) || (x9(O, J(), E()) && j9(['progressByChapterId'])))));
+        allow delete: if (B(I) && (j0(O, J()) || u(O)));
+      }
+
+      match /curriculumTemplates/{I} {
+        function G9(a) {
       return g9(a, 10) &&
-        Y(a) && h9(a) && M(a.subjectName, 80) && j3(a.description) && t(a.chapters, 60);
+        Y(a) && b8(a.name) && M(a.subjectName, 80) && M(a.description, 300) && t(a.chapters, 60);
     }
-    function H0(a, b) {
+
+        allow get, list: if j0(O, J());
+        allow create, update: if B(I) && a8() && j0(O, V()) && G9(A());
+        allow delete: if (B(I) && (j0(O, J()) || u(O)));
+      }
+
+      match /curriculumSettings/{S} {
+        function H0(a, b) {
       return k2(a, 7) &&
         c9(a, b) && T(a.slightlyBehindPct, 1, 80) && T(a.behindPct, 2, 95) &&
         a.behindPct > a.slightlyBehindPct;
     }
-    function s0(a, b) {
-      let c = K(a);
-      return W(a, c, b) && (
-        L(c) || (e0(c) && (b0(c, 'exams', 'timetable', 'teachers') || b0(c, 'marks', 'reports', 'settings')))
-      );
-    }
 
-    function k8(a, b) {
-      let c = K(a);
-      return W(a, c, b) && (L(c) || c.role == 'TEACHER' || b0(c, 'stock', 'students', 'fees') || a0(c, 'settings'));
-    }
-    function k9(a, b) {
-      let c = K(a);
-      return W(a, c, b) && (o7(c) || (e0(c) && q(c, 'stock')));
-    }
-    function H1(a) {
+        allow get: if (B(S) && d5(O, S));
+        allow list: if s0(O, J());
+        allow create, update: if B(S) && j0(O, S) && H0(A(), S);
+        allow delete: if c4(O, S);
+      }
+
+      match /libraryBooks/{I} {
+        function H1(a) {
       return g9(a, 15) &&
         Y(a) && H(a.title, 1, 200) && b8(a.author) &&
-        T(a.pricePaise, 0, 100000000) && t(a.copies, 50) && m6(a, 'activeLoanByAccession', 50, 'meta', 10) && g5(a, 'archived', 'hasHistory') && N(a.totalIssuesCount);
+        T(a.pricePaise, 0, 100000000) && t(a.copies, 50) && (b1(a['activeLoanByAccession'], 50) && b1(a['meta'], 10)) && g5(a, 'archived', 'hasHistory') && N(a.totalIssuesCount);
     }
-    function H2(a) {
+
+        allow get: if s8(O, I);
+        allow list: if k8(O, J());
+        allow create, update: if B(I) && a8() && k9(O, V()) && H1(A());
+        allow delete: if B(I) && ((k9(O, J()) && !E().hasHistory && c6(E().activeLoanByAccession.size())) || u(O));
+      }
+
+      match /libraryLoans/{I} {
+        function H2(a) {
       return g9(a, 21) &&
         Y(a) && e8(a, 'bookId', 'borrowerId') && H(a.bookTitle, 1, 200) && b8(a.borrowerName) &&
-        t2(a.accessionNumber) && a.borrowerType in ['STUDENT', 'STAFF'] &&
+        H(a.accessionNumber, 1, 40) && a.borrowerType in ['STUDENT', 'STAFF'] &&
         a3(a, 'issueDateIso') && a3(a, 'dueDateIso') && T(a.renewCount, 0, 10) &&
         a.status in ['ISSUED', 'RETURNED', 'DAMAGED', 'LOST'] &&
         b3(a, 'fineDuePaise', 'finePaidPaise', 0, 10000000) &&
         a.fineStatus in ['NONE', 'PENDING', 'PAID', 'WAIVED'] &&
         b9(a.fineReceiptId) && b1(a.meta, 14);
     }
-    function H3(a, b) {
-      return k2(a, 16) &&
-        c9(a, b) && b3(a, 'studentLoanDays', 'staffLoanDays', 1, 365) && b3(a, 'studentMaxBooks', 'staffMaxBooks', 1, 50) &&
-        T(a.maxRenewals, 0, 10) && g5(a, 'allowRenewWhenOverdue', 'finesEnabled') &&
-        b3(a, 'lateFinePerDayPaise', 'fineCapPerBookPaise', 0, 10000000) && T(a.fineGraceDays, 0, 60) && b1(a.cfg, 14);
-    }
-    function H4(a, b, c) {
+        function H4(a, b, c) {
       let d = f0(a, 'libraryBooks', b.bookId);
       let e = a7(d);
       return b.status == 'ISSUED' && exists(d) && e.schoolId == b.schoolId &&
         !e.archived && !(b.accessionNumber in e.activeLoanByAccession) &&
         f3(d).activeLoanByAccession[b.accessionNumber] == c;
     }
+
+        allow get: if s8(O, I);
+        allow list: if k8(O, J());
+        allow create, update: if B(I) && H2(A()) && (F() ? (k9(O, V()) && H4(O, A(), I)) : (e3() && c2('bookId') && c2('accessionNumber') && ((k9(O, J()) && (Q(O) || c2('borrowerId'))) || (Z(O, 'fees', J()) && j9(['fineStatus', 'finePaidPaise', 'fineReceiptId', 'meta'])))));
+        allow delete: if B(I) && (u(O) || (Q(O) && E().status != 'ISSUED' && c6(E().fineDuePaise) && c6(E().finePaidPaise) && o(E().fineReceiptId)));
+      }
+
+      match /librarySettings/{S} {
+        function H3(a, b) {
+      return k2(a, 16) &&
+        c9(a, b) && b3(a, 'studentLoanDays', 'staffLoanDays', 1, 365) && b3(a, 'studentMaxBooks', 'staffMaxBooks', 1, 50) &&
+        T(a.maxRenewals, 0, 10) && g5(a, 'allowRenewWhenOverdue', 'finesEnabled') &&
+        b3(a, 'lateFinePerDayPaise', 'fineCapPerBookPaise', 0, 10000000) && T(a.fineGraceDays, 0, 60) && b1(a.cfg, 14);
+    }
+
+        allow get: if B(S) && k8(O, S);
+        allow list: if k8(O, J());
+        allow create, update: if B(S) && k9(O, S) && H3(A(), S);
+        allow delete: if c4(O, S);
+      }
+
+      }
+
+    
 
     match /{P=**}/childSummaries/{I} {
       allow get: if r9(resource.data);
@@ -2465,6 +2281,29 @@ service cloud.firestore {
     }
 
     match /appConfig/{I} {
+      function v6() {
+      let a = request.auth.token;
+      return a9() && (
+        ('appOwner' in a && d0(a.appOwner)) ||
+        ('email' in a && 'email_verified' in a &&
+          a.email == 'vivekvishawkarma02@gmail.com' && d0(a.email_verified))
+      );
+    }
+      function z4(a) {
+      return a.keys().hasOnly([
+          'globalEnabled', 'todayBannerEnabled', 'orgChooserBannerEnabled', 'schoolChooserBannerEnabled',
+          'studentListBannerEnabled', 'teacherListBannerEnabled', 'reportListBannerEnabled', 'timetableViewBannerEnabled',
+          'pdfCloseInterstitialEnabled', 'rewardedAdFreeEnabled', 'requireServerVerifiedRewards',
+          'planTrialDays', 'aseemInternalCap', 'updatedAt', 'updatedByEmail'
+        ]) &&
+        (c7(a, 'globalEnabled') && c7(a, 'todayBannerEnabled') && c7(a, 'orgChooserBannerEnabled')) &&
+        (c7(a, 'schoolChooserBannerEnabled') && c7(a, 'studentListBannerEnabled') && c7(a, 'teacherListBannerEnabled')) &&
+        (c7(a, 'reportListBannerEnabled') && c7(a, 'timetableViewBannerEnabled') && c7(a, 'pdfCloseInterstitialEnabled')) &&
+        (c7(a, 'rewardedAdFreeEnabled') && c7(a, 'requireServerVerifiedRewards')) &&
+        b5(a, 'planTrialDays', 0, 365) && b5(a, 'aseemInternalCap', 1001, 100000) &&
+        i3(a, 'updatedAt') && X(a, 'updatedByEmail', 160);
+    }
+
       allow get: if a9() && I == 'adsConfig';
       allow list: if false;
       allow create, update: if v6() && I == 'adsConfig' && z4(A());
