@@ -169,6 +169,13 @@ fun SchoolReportCardApp() {
     )
     var verificationRefreshTick by remember(user?.uid) { mutableStateOf(0) }
 
+    val needsEmailVerification = user != null && remember(user.uid, user.isEmailVerified, verificationRefreshTick) {
+        GoogleAuthHelper.requiresEmailVerification(Firebase.auth.currentUser ?: user)
+    }
+    LaunchedEffect(user, needsEmailVerification) {
+        com.example.ads.AdTriggers.setLoginOrConsentShowing(user == null || needsEmailVerification)
+    }
+
     com.example.ui.designsystem.StatusBarScrimHost(modifier = Modifier.fillMaxSize()) {
         if (user == null) {
             AuthScreen(
@@ -176,10 +183,7 @@ fun SchoolReportCardApp() {
                 onOpenLegalDoc = { viewingLegalDoc = it },
                 modifier = Modifier.fillMaxSize()
             )
-        } else if (remember(user.uid, user.isEmailVerified, verificationRefreshTick) {
-                GoogleAuthHelper.requiresEmailVerification(Firebase.auth.currentUser ?: user)
-            }
-        ) {
+        } else if (needsEmailVerification) {
             EmailVerificationGateScreen(
                 email = user.email.orEmpty(),
                 isOnline = rootIsOnline,
@@ -254,6 +258,11 @@ private fun AuthenticatedSessionHost(
         com.example.util.AppLockUiState()
     }
 
+    val foregroundResumeEpoch by com.example.ads.AdTriggers.foregroundResumeEpoch.collectAsStateWithLifecycle()
+    val isConsentFormShowing by AdMobController.isConsentFormShowing.collectAsStateWithLifecycle()
+    val isPdfOrExportShowing by com.example.ads.AdTriggers.isPdfOrExportShowing.collectAsStateWithLifecycle()
+    val isLoginOrConsentShowing by com.example.ads.AdTriggers.isLoginOrConsentShowing.collectAsStateWithLifecycle()
+
     LaunchedEffect(
         sessionState.isOnline,
         sessionAdsUiState.effectiveSubscription.suppressesAllAds,
@@ -274,7 +283,8 @@ private fun AuthenticatedSessionHost(
     LaunchedEffect(
         sessionState.isOnline,
         sessionAdsUiState.canRequestAdsFromConsent,
-        appLockState.isLocked
+        appLockState.isLocked,
+        foregroundResumeEpoch
     ) {
         if (!appLockState.isLocked &&
             sessionState.isOnline &&
@@ -291,7 +301,10 @@ private fun AuthenticatedSessionHost(
                 isAppLocked = appLockState.isLocked,
                 rewardedState = sessionAdsUiState.rewardedState,
                 serverNowMs = sessionAdsUiState.serverNowMs,
-                isParentFlow = false
+                isParentFlow = false,
+                isForegroundResume = foregroundResumeEpoch > 0,
+                isPdfOrExportShowing = isPdfOrExportShowing,
+                isLoginOrConsentShowing = isLoginOrConsentShowing || isConsentFormShowing
             )
         }
     }

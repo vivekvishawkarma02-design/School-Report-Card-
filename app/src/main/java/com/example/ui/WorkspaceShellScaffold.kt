@@ -24,12 +24,15 @@ import androidx.compose.material3.Text
 import com.example.ui.feedback.AppFeedbackHost
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -350,8 +353,33 @@ internal fun OrganisationWorkspace(
 
     val appScope = rememberCoroutineScope()
     val homePdfStateState = viewModel.timetablePdfState.collectAsStateWithLifecycle()
+    val reportPdfState by viewModel.pdfState.collectAsStateWithLifecycle()
+    val anyPdfShowing = homePdfStateState.value.isGenerating ||
+        homePdfStateState.value.generatedFile != null ||
+        homePdfStateState.value.error != null ||
+        reportPdfState.isGenerating ||
+        reportPdfState.generatedFile != null ||
+        reportPdfState.generatedZipFile != null
+    LaunchedEffect(anyPdfShowing) {
+        com.example.ads.AdTriggers.setPdfOrExportShowing(anyPdfShowing)
+    }
+    DisposableEffect(Unit) {
+        onDispose { com.example.ads.AdTriggers.setPdfOrExportShowing(false) }
+    }
+
     val workspaceAdsUiStateState = viewModel.adsUiState.collectAsStateWithLifecycle()
     val workspaceAdsUiState by workspaceAdsUiStateState
+    val isConsentFormShowing by AdMobController.isConsentFormShowing.collectAsStateWithLifecycle()
+    val interstitialClosedCount by com.example.ads.AdTriggers.interstitialClosedNormallyCount.collectAsStateWithLifecycle()
+    var lastSeenInterstitialCount by remember { mutableIntStateOf(interstitialClosedCount) }
+    var pendingQuickRewardForCount by remember { mutableIntStateOf(0) }
+    LaunchedEffect(interstitialClosedCount) {
+        if (interstitialClosedCount > lastSeenInterstitialCount) {
+            lastSeenInterstitialCount = interstitialClosedCount
+            pendingQuickRewardForCount = interstitialClosedCount
+        }
+    }
+
     val workspaceBillingStateState = viewModel.billingUiState.collectAsStateWithLifecycle()
     val dismissedLapsedNoticeMarkerState = viewModel.dismissedLapsedNoticeMarkerMs.collectAsStateWithLifecycle()
     val workspaceContext = LocalContext.current
@@ -516,6 +544,30 @@ internal fun OrganisationWorkspace(
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                         val useRail = maxWidth >= 600.dp
                         val showSchoolSwitcher = !isSubScreen && currentRoute != AppRoutes.ROUTE_DASHBOARD
+                        val density = androidx.compose.ui.platform.LocalDensity.current
+                        val imeVisible = com.example.ui.designsystem.LocalImeVisibleOverride.current
+                            ?: (WindowInsets.ime.getBottom(density) > 0)
+                        var bannerOccupyingSpace by remember(currentRoute) { mutableStateOf(false) }
+
+                        val quickRewardDecision = workspaceAdsUiState.quickRewardPanelDecision(
+                            interstitialClosedNormally = pendingQuickRewardForCount > 0,
+                            alreadyPromptedForThisInterstitial = pendingQuickRewardForCount == 0,
+                            isImeOpen = imeVisible,
+                            isDialogOrAppLockOpen = navState.showMigrationDialog ||
+                                navState.showDeleteOrgDialog ||
+                                navState.showSyncDetailDialog ||
+                                navState.showConflictHistoryDialog ||
+                                isConsentFormShowing,
+                            isPdfOrExportOpen = anyPdfShowing
+                        )
+                        LaunchedEffect(quickRewardDecision.visible, quickRewardDecision.reason, pendingQuickRewardForCount) {
+                            if (!quickRewardDecision.visible &&
+                                pendingQuickRewardForCount > 0 &&
+                                quickRewardDecision.reason != com.example.domain.QuickRewardPanelBlockReason.UI_BLOCKER_OPEN
+                            ) {
+                                pendingQuickRewardForCount = 0
+                            }
+                        }
 
                         Row(modifier = Modifier.fillMaxSize()) {
                             if (useRail && !isSubScreen) {
@@ -591,9 +643,6 @@ internal fun OrganisationWorkspace(
 
                                     val bannerSurface = com.example.domain.AdBannerAllowList.surfaceForRoute(currentRoute)
                                     val bannerEligibility = bannerSurface?.let { workspaceAdsUiState.bannerEligibility(it) }
-                                    val density = androidx.compose.ui.platform.LocalDensity.current
-                                    val imeVisible = com.example.ui.designsystem.LocalImeVisibleOverride.current
-                                        ?: (WindowInsets.ime.getBottom(density) > 0)
                                     val bannerSlotAllowed = bannerSurface != null &&
                                         bannerEligibility != null &&
                                         isAdaptiveBannerSlotVisible(
@@ -601,7 +650,6 @@ internal fun OrganisationWorkspace(
                                             bannerUnitId = workspaceAdsUiState.unitIds.bannerId,
                                             imeVisible = imeVisible
                                         )
-                                    var bannerOccupyingSpace by remember(currentRoute) { mutableStateOf(false) }
 
                                     CompositionLocalProvider(
                                         LocalStatusBarTopInsetConsumed provides showSchoolSwitcher,
@@ -637,6 +685,7 @@ internal fun OrganisationWorkspace(
                                             canRequestAds = workspaceAdsUiState.canRequestAdsFromConsent,
                                             bannerUnitId = workspaceAdsUiState.unitIds.bannerId,
                                             isOnline = uiState.isOnline,
+                                            refreshIntervalSeconds = workspaceAdsUiState.remoteConfig.adsBannerRefreshSeconds,
                                             routeLabel = currentRoute.orEmpty(),
                                             testTagPrefix = "hub_${currentRoute.orEmpty()}",
                                             onSlotVisibilityChanged = { visible ->
@@ -648,6 +697,32 @@ internal fun OrganisationWorkspace(
                                     }
                                 }
                             }
+                        }
+
+                        if (quickRewardDecision.visible) {
+                            val panelBottomClearance = when {
+                                bannerOccupyingSpace && !useRail && !isSubScreen -> 148.dp
+                                !useRail && !isSubScreen -> 92.dp
+                                bannerOccupyingSpace -> 72.dp
+                                else -> 20.dp
+                            }
+                            QuickRewardOptInPanel(
+                                quickMinutes = workspaceAdsUiState.quickRewardOfferMinutes,
+                                isHindi = uiState.phase10HindiLabels,
+                                isLoading = workspaceAdsUiState.isRewardedLoading,
+                                bottomClearance = panelBottomClearance,
+                                onWatchVideo = {
+                                    pendingQuickRewardForCount = 0
+                                    viewModel.watchQuickRewardedAd(
+                                        activity = workspaceActivity,
+                                        quickMinutes = workspaceAdsUiState.quickRewardOfferMinutes
+                                    )
+                                },
+                                onDismiss = {
+                                    pendingQuickRewardForCount = 0
+                                },
+                                modifier = Modifier.align(Alignment.BottomCenter)
+                            )
                         }
 
                         if (!uiState.isInitialized && uiState.schools.isEmpty()) {

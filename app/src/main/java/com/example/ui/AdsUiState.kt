@@ -95,6 +95,31 @@ data class AdsUiState(
             isOnline = isOnline,
             serverNowMs = serverNowMs
         )
+
+    val quickRewardOfferMinutes: Int
+        get() = com.example.domain.RewardedLadderEngine.clampQuickRewardMinutes(remoteConfig.rewardedQuickMinutes)
+
+    fun quickRewardPanelDecision(
+        interstitialClosedNormally: Boolean,
+        alreadyPromptedForThisInterstitial: Boolean,
+        isImeOpen: Boolean = false,
+        isDialogOrAppLockOpen: Boolean = false,
+        isPdfOrExportOpen: Boolean = false
+    ): com.example.domain.QuickRewardPanelDecision =
+        com.example.domain.QuickRewardPanelPolicy.evaluate(
+            interstitialClosedNormally = interstitialClosedNormally,
+            alreadyPromptedForThisInterstitial = alreadyPromptedForThisInterstitial,
+            effectiveSubscription = effectiveSubscription,
+            rewardedState = rewardedState,
+            remoteConfig = remoteConfig,
+            unitIds = unitIds,
+            isOnline = isOnline,
+            canRequestAdsFromConsent = canRequestAdsFromConsent,
+            serverNowMs = serverNowMs,
+            isImeOpen = isImeOpen,
+            isDialogOrAppLockOpen = isDialogOrAppLockOpen,
+            isPdfOrExportOpen = isPdfOrExportOpen
+        )
 }
 
 /**

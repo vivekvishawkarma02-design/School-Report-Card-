@@ -151,6 +151,8 @@ fun AdaptiveAdBannerSlot(
     forceRuntimeReadyForTest: Boolean? = null,
     simulateLoadFailedForTest: Boolean = false,
     adSizeHeightOverrideDp: Int? = null,
+    refreshIntervalSeconds: Int = AdBannerRetryPolicy.DEFAULT_REFRESH_SECONDS,
+    onAutoRefreshTickForTest: (() -> Unit)? = null,
     onSlotVisibilityChanged: (Boolean) -> Unit = {}
 ) {
     val density = LocalDensity.current
@@ -271,22 +273,35 @@ fun AdaptiveAdBannerSlot(
         }
     }
 
-    // Lifecycle resume retry when collapsed due to failure (respects >= 60s refresh rule)
+    var isLifecycleResumed by remember(lifecycleOwner) {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+
+    // Lifecycle resume/pause tracking + retry when collapsed due to failure (respects >= 60s refresh rule)
     DisposableEffect(lifecycleOwner, isOnline, useTestPlaceholderInRobolectric) {
         val observer = LifecycleEventObserver { _, event ->
-            if (!useTestPlaceholderInRobolectric && event == Lifecycle.Event.ON_RESUME && isOnline) {
-                if (!canRequestAds) {
-                    AdMobController.gatherConsentAndInitializeIfAllowed(
-                        activity = context.findActivityOrNull(),
-                        isOnline = true
-                    )
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> {
+                    isLifecycleResumed = true
+                    if (!useTestPlaceholderInRobolectric && isOnline) {
+                        if (!canRequestAds) {
+                            AdMobController.gatherConsentAndInitializeIfAllowed(
+                                activity = context.findActivityOrNull(),
+                                isOnline = true
+                            )
+                        }
+                        if (loadFailed && AdBannerRetryPolicy.canTriggerManualRetry(lastRequestAtMs, System.currentTimeMillis())) {
+                            consecutiveFailures = 0
+                            lastRequestAtMs = System.currentTimeMillis()
+                            loadFailed = false
+                            retryEpoch += 1
+                        }
+                    }
                 }
-                if (loadFailed && AdBannerRetryPolicy.canTriggerManualRetry(lastRequestAtMs, System.currentTimeMillis())) {
-                    consecutiveFailures = 0
-                    lastRequestAtMs = System.currentTimeMillis()
-                    loadFailed = false
-                    retryEpoch += 1
+                Lifecycle.Event.ON_PAUSE -> {
+                    isLifecycleResumed = false
                 }
+                else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -383,6 +398,35 @@ fun AdaptiveAdBannerSlot(
                 contentAlignment = Alignment.Center
             ) {
                 if (useTestPlaceholderInRobolectric) {
+                    if (onAutoRefreshTickForTest != null) {
+                        val clampedRefreshSec = remember(refreshIntervalSeconds) {
+                            AdBannerRetryPolicy.clampRefreshSeconds(refreshIntervalSeconds)
+                        }
+                        LaunchedEffect(
+                            isLifecycleResumed,
+                            isOnline,
+                            canRequestAds,
+                            loadFailed,
+                            clampedRefreshSec,
+                            routeLabel
+                        ) {
+                            val canLoop = AdBannerRetryPolicy.shouldAutoRefreshBanner(
+                                isVisible = canRenderBanner,
+                                isLifecycleResumed = isLifecycleResumed,
+                                isOnline = isOnline,
+                                canRequestAds = canRequestAds,
+                                loadFailed = loadFailed
+                            )
+                            if (canLoop) {
+                                val refreshDelayMs = AdBannerRetryPolicy.refreshIntervalMs(clampedRefreshSec)
+                                while (true) {
+                                    delay(refreshDelayMs)
+                                    lastRequestAtMs = System.currentTimeMillis()
+                                    onAutoRefreshTickForTest.invoke()
+                                }
+                            }
+                        }
+                    }
                     Spacer(
                         modifier = Modifier
                             .fillMaxSize()
@@ -456,6 +500,40 @@ fun AdaptiveAdBannerSlot(
                     }
 
                     if (adView != null) {
+                        val clampedRefreshSec = remember(refreshIntervalSeconds) {
+                            AdBannerRetryPolicy.clampRefreshSeconds(refreshIntervalSeconds)
+                        }
+                        LaunchedEffect(
+                            adView,
+                            isLifecycleResumed,
+                            isOnline,
+                            canRequestAds,
+                            loadFailed,
+                            clampedRefreshSec,
+                            routeLabel
+                        ) {
+                            val canLoop = AdBannerRetryPolicy.shouldAutoRefreshBanner(
+                                isVisible = canRenderBanner,
+                                isLifecycleResumed = isLifecycleResumed,
+                                isOnline = isOnline,
+                                canRequestAds = canRequestAds,
+                                loadFailed = loadFailed
+                            )
+                            if (canLoop) {
+                                val refreshDelayMs = AdBannerRetryPolicy.refreshIntervalMs(clampedRefreshSec)
+                                while (true) {
+                                    delay(refreshDelayMs)
+                                    lastRequestAtMs = System.currentTimeMillis()
+                                    AdDiagnosticsStore.recordLoading(
+                                        format = AdFormat.BANNER,
+                                        widthDp = stableSlotWidthDp,
+                                        heightDp = computedAdHeightDp,
+                                        detail = "auto_refresh route=$routeLabel intervalSec=$clampedRefreshSec"
+                                    )
+                                    runCatching { adView.loadAd(AdMobRequestFactory.buildZeroPiiAdRequest()) }
+                                }
+                            }
+                        }
                         DisposableEffect(adView, lifecycleOwner) {
                             val pauseResumeObserver = LifecycleEventObserver { _, event ->
                                 when (event) {
@@ -559,6 +637,20 @@ fun RewardedAdFreeCard(
                     color = colors.textSecondary
                 )
             }
+        }
+
+        if (offerStatus.isAdFreeActive) {
+            GlassChip(
+                label = p10Label(
+                    isHindi,
+                    "विज्ञापन-रहित: $remainingText शेष",
+                    "Ad-free: $remainingText left"
+                ),
+                selected = true,
+                leadingIcon = Icons.Default.CheckCircle,
+                onClick = {},
+                modifier = Modifier.testTag("${testTagPrefix}_ad_free_chip")
+            )
         }
 
         LinearProgressIndicator(
@@ -722,12 +814,18 @@ fun RemoveAdsForEveryoneCard(
     isHindi: Boolean,
     modifier: Modifier = Modifier,
     onOpenSubscriptionScreen: (() -> Unit)? = null,
-    planStatus: OrgPlanStatusSnapshot? = null
+    planStatus: OrgPlanStatusSnapshot? = null,
+    rewardedOfferStatus: RewardedOfferStatus? = null
 ) {
     val colors = AppTheme.colors
     val isEntitled = effectiveSubscription.suppressesAllAds
     val dateLabel = remember(effectiveSubscription.expiresAtMs) {
         SubscriptionPricingEngine.formatSubscriptionDate(effectiveSubscription.expiresAtMs)
+    }
+    val remainingAdFreeText = remember(rewardedOfferStatus?.remainingAdFreeMs, isHindi) {
+        rewardedOfferStatus?.takeIf { it.isAdFreeActive }?.let {
+            RewardedLadderEngine.formatRemainingTime(it.remainingAdFreeMs, isHindi)
+        }.orEmpty()
     }
 
     GlassCard(
@@ -768,6 +866,20 @@ fun RemoveAdsForEveryoneCard(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textPrimary
+            )
+        }
+
+        if (!isEntitled && remainingAdFreeText.isNotEmpty()) {
+            GlassChip(
+                label = p10Label(
+                    isHindi,
+                    "विज्ञापन-रहित: $remainingAdFreeText शेष",
+                    "Ad-free: $remainingAdFreeText left"
+                ),
+                selected = true,
+                leadingIcon = Icons.Default.CheckCircle,
+                onClick = {},
+                modifier = Modifier.testTag("settings_ad_free_chip")
             )
         }
 
@@ -982,6 +1094,13 @@ fun PrivacyAndAdChoicesDialog(
     val context = LocalContext.current
     val colors = AppTheme.colors
     val activity = remember(context) { context.findActivityOrNull() }
+
+    DisposableEffect(Unit) {
+        com.example.ads.AdTriggers.setLoginOrConsentShowing(true)
+        onDispose {
+            com.example.ads.AdTriggers.setLoginOrConsentShowing(false)
+        }
+    }
 
     GlassDialog(
         onDismissRequest = onDismiss,

@@ -114,11 +114,15 @@ data class RemoteAdsConfig(
     val planTrialDays: Int = 7,
     val aseemInternalCap: Int = 3_000,
     val adsInterstitialEnabled: Boolean = true,
-    val adsInterstitialMinGapSeconds: Int = 300,
+    val adsInterstitialMinGapSeconds: Int = InterstitialCapPolicy.DEFAULT_MIN_GAP_SECONDS,
+    @Deprecated("M15: daily interstitial limit removed from user-facing rules; ignored at runtime.")
     val adsInterstitialMaxPerDay: Int = 4,
     val adsAppOpenEnabled: Boolean = true,
-    val adsAppOpenMinGapMinutes: Int = 240,
+    val adsAppOpenMinGapMinutes: Int = AppOpenCapPolicy.DEFAULT_MIN_GAP_MINUTES,
+    val adsBannerRefreshSeconds: Int = AdBannerRetryPolicy.DEFAULT_REFRESH_SECONDS,
     val adsNativeEnabled: Boolean = true,
+    val rewardedQuickEnabled: Boolean = true,
+    val rewardedQuickMinutes: Int = RewardedLadderEngine.DEFAULT_QUICK_REWARD_MINUTES,
     // M14: Transport Plan monthly display prices (GST-inclusive, editable via appConfig/adsConfig, clamped 1..9999)
     val busSlotPriceRs: Int = TransportPlanConstants.DEFAULT_BUS_SLOT_PRICE_RS,
     val vanSlotPriceRs: Int = TransportPlanConstants.DEFAULT_VAN_SLOT_PRICE_RS
@@ -375,8 +379,14 @@ object RewardedLadderEngine {
     const val WINDOW_DURATION_MS: Long = 24L * HOUR_MS
     const val MAX_ADS_PER_LADDER: Int = 4
     const val MAX_ADS_PER_DAY: Int = 8
+    const val DEFAULT_QUICK_REWARD_MINUTES: Int = 30
+    const val MIN_QUICK_REWARD_MINUTES: Int = 5
+    const val MAX_QUICK_REWARD_MINUTES: Int = 120
 
     private val UTC_DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
+
+    fun clampQuickRewardMinutes(rawMinutes: Int): Int =
+        rawMinutes.coerceIn(MIN_QUICK_REWARD_MINUTES, MAX_QUICK_REWARD_MINUTES)
 
     fun utcDateKey(serverNowMs: Long): String =
         Instant.ofEpochMilli(serverNowMs.coerceAtLeast(0L))
@@ -401,10 +411,14 @@ object RewardedLadderEngine {
         if (!within24h) return 0
         // If user finished 4 ads and ad-free time has already ended, ladder resets for the next watch
         if (w.countInWindow >= MAX_ADS_PER_LADDER && serverNowMs >= state.adFreeUntilMs) return 0
-        // If previous partial window's next step target is already in the past and ad-free ended, display 0
-        if (w.countInWindow < MAX_ADS_PER_LADDER && serverNowMs >= state.adFreeUntilMs) {
+        // If previous partial window's next step target is already in the past and ad-free ended (or a quick
+        // reward ran after that target without advancing the ladder), display 0
+        if (w.countInWindow < MAX_ADS_PER_LADDER) {
             val nextTarget = w.windowStartAtMs + ladderTotalHoursForStep(w.countInWindow + 1) * HOUR_MS
-            if (nextTarget <= serverNowMs) return 0
+            val lapsedBeforeQuickReward = w.lastRewardedAtMs >= nextTarget && w.lastRewardedAtMs > w.windowStartAtMs
+            if (nextTarget <= serverNowMs && (serverNowMs >= state.adFreeUntilMs || lapsedBeforeQuickReward)) {
+                return 0
+            }
         }
         return w.countInWindow.coerceIn(0, MAX_ADS_PER_LADDER)
     }
@@ -490,6 +504,51 @@ object RewardedLadderEngine {
     }
 
     /**
+     * M15: Records ONE completed post-interstitial quick-reward video at [serverNowMs].
+     * - Grants `max(existing adFreeUntilMs, serverNowMs + clamped(quickMinutes) * 60_000L)`, capped at `<= serverNowMs + 24h`.
+     * - Counts toward the existing 8-per-UTC-day cap (`dailyCount`) and monotonic `totalCount`.
+     * - Preserves the 4-step School Plan ladder untouched (`windowStartAtMs` & `countInWindow` never advance or reset).
+     *   When no ladder has started (`windowStartAtMs <= 0L`), keeps `windowStartAtMs = 0L` with `countInWindow = 1`
+     *   so Firestore rules `1..4` invariant holds while `activeWindowCount(...)` still evaluates to `0`.
+     * - Closing early MUST NOT invoke this function.
+     */
+    fun recordCompletedQuickReward(
+        current: RewardedAdFreeState,
+        serverNowMs: Long,
+        quickMinutes: Int = DEFAULT_QUICK_REWARD_MINUTES
+    ): RewardedAdFreeState? {
+        if (serverNowMs <= 0L) return null
+        val todayKey = utcDateKey(serverNowMs)
+        val currentDaily = if (current.window.dailyDateKey == todayKey) {
+            current.window.dailyCount.coerceAtLeast(0)
+        } else {
+            0
+        }
+        if (currentDaily >= MAX_ADS_PER_DAY) return null
+
+        val minutes = clampQuickRewardMinutes(quickMinutes)
+        val quickUntil = serverNowMs + minutes.toLong() * 60_000L
+        val maxAllowedUntil = serverNowMs + WINDOW_DURATION_MS
+        val boundedUntil = min(max(current.adFreeUntilMs, quickUntil), maxAllowedUntil)
+        val safeUntil = max(boundedUntil, current.adFreeUntilMs)
+
+        val preservedWindowStart = current.window.windowStartAtMs.coerceAtLeast(0L)
+        val preservedCountInWindow = current.window.countInWindow.coerceIn(1, MAX_ADS_PER_LADDER)
+
+        return RewardedAdFreeState(
+            adFreeUntilMs = safeUntil,
+            window = RewardedAdsWindow(
+                windowStartAtMs = preservedWindowStart,
+                countInWindow = preservedCountInWindow,
+                dailyDateKey = todayKey,
+                dailyCount = currentDaily + 1,
+                totalCount = current.window.totalCount.coerceAtLeast(0L) + 1L,
+                lastRewardedAtMs = serverNowMs
+            )
+        )
+    }
+
+    /**
      * Merges local cached state and cloud snapshot conservatively (keeps latest monotonic progress).
      */
     fun mergeMonotonic(local: RewardedAdFreeState, remote: RewardedAdFreeState): RewardedAdFreeState {
@@ -521,9 +580,9 @@ object RewardedLadderEngine {
 }
 
 /**
- * Per-device interstitial frequency cap state:
- *  - At most once per 8 minutes
- *  - At most 8 per UTC day per device
+ * Legacy frequency state retained for compatibility and unified with M15 interstitial policy:
+ *  - Minimum 10 minutes between interstitials (Remote Config `ads_interstitial_min_gap_seconds`, default 600s)
+ *  - No user-facing daily cap (silent code-only safety cap of 100/day to guard against clock bugs)
  */
 data class InterstitialFrequencyState(
     val lastShownServerMs: Long = 0L,
@@ -532,32 +591,41 @@ data class InterstitialFrequencyState(
 ) {
     fun effectiveDailyCount(serverNowMs: Long): Int {
         val today = RewardedLadderEngine.utcDateKey(serverNowMs)
+        if (dailyDateKey.isNotBlank() && today < dailyDateKey) {
+            return dailyShownCount.coerceAtLeast(0)
+        }
         return if (dailyDateKey == today) dailyShownCount.coerceAtLeast(0) else 0
     }
 
-    fun canShowAt(serverNowMs: Long): Boolean {
+    fun canShowAt(
+        serverNowMs: Long,
+        minIntervalMs: Long = MIN_INTERVAL_MS
+    ): Boolean {
         if (serverNowMs <= 0L) return false
-        if (effectiveDailyCount(serverNowMs) >= MAX_PER_DAY) return false
+        if (effectiveDailyCount(serverNowMs) >= SILENT_SAFETY_MAX_PER_DAY) return false
         if (lastShownServerMs > 0L) {
             val elapsed = serverNowMs - lastShownServerMs
-            if (elapsed < MIN_INTERVAL_MS) return false
+            if (elapsed < minIntervalMs) return false
         }
         return true
     }
 
     fun recordShownAt(serverNowMs: Long): InterstitialFrequencyState {
         val today = RewardedLadderEngine.utcDateKey(serverNowMs)
-        val count = if (dailyDateKey == today) dailyShownCount.coerceAtLeast(0) + 1 else 1
+        val effectiveDate = if (dailyDateKey.isNotBlank() && today < dailyDateKey) dailyDateKey else today
+        val count = if (dailyDateKey == effectiveDate) dailyShownCount.coerceAtLeast(0) + 1 else 1
         return InterstitialFrequencyState(
-            lastShownServerMs = serverNowMs,
-            dailyDateKey = today,
+            lastShownServerMs = maxOf(lastShownServerMs, serverNowMs),
+            dailyDateKey = effectiveDate,
             dailyShownCount = count
         )
     }
 
     companion object {
-        const val MIN_INTERVAL_MS: Long = 8L * 60_000L
-        const val MAX_PER_DAY: Int = 8
+        const val MIN_INTERVAL_MS: Long = 10L * 60_000L
+        const val SILENT_SAFETY_MAX_PER_DAY: Int = InterstitialCapPolicy.SILENT_SAFETY_DAILY_CAP
+        @Deprecated("M15: daily interstitial limit removed from user-facing rules; only silent 100/day safety cap applies.")
+        const val MAX_PER_DAY: Int = SILENT_SAFETY_MAX_PER_DAY
         val EMPTY = InterstitialFrequencyState()
     }
 }
@@ -712,7 +780,10 @@ object AdsPolicyEngine {
         if (!unitIds.hasInterstitialUnit) {
             return AdEligibilityResult(false, AdSuppressionReason.MISSING_OR_INVALID_AD_IDS)
         }
-        if (!remoteConfig.globalEnabled || !remoteConfig.pdfCloseInterstitialEnabled) {
+        if (!remoteConfig.globalEnabled ||
+            !remoteConfig.adsInterstitialEnabled ||
+            !remoteConfig.pdfCloseInterstitialEnabled
+        ) {
             return AdEligibilityResult(false, AdSuppressionReason.REMOTE_DISABLED)
         }
         if (!isOnline) {
@@ -724,7 +795,8 @@ object AdsPolicyEngine {
         if (rewardedState.isAdFreeAt(serverNowMs)) {
             return AdEligibilityResult(false, AdSuppressionReason.AD_FREE_REWARD_ACTIVE)
         }
-        if (!frequencyState.canShowAt(serverNowMs)) {
+        val minIntervalMs = InterstitialCapPolicy.minGapMs(remoteConfig)
+        if (!frequencyState.canShowAt(serverNowMs, minIntervalMs)) {
             return AdEligibilityResult(false, AdSuppressionReason.INTERSTITIAL_FREQUENCY_CAP)
         }
         return AdEligibilityResult(true, AdSuppressionReason.ALLOWED)

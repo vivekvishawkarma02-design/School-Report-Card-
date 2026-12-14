@@ -474,10 +474,15 @@ class OfflinePrefsStore(context: Context) {
     }
 
     fun saveInterstitialFrequencyState(state: com.example.domain.InterstitialFrequencyState) {
+        val prevLast = prefs.getLong(KEY_INTERSTITIAL_LAST_SHOWN_MS, 0L)
+        val prevDate = prefs.getString(KEY_INTERSTITIAL_DAILY_DATE, null).orEmpty()
+        val prevCount = prefs.getInt(KEY_INTERSTITIAL_DAILY_COUNT, 0).coerceAtLeast(0)
+        val safeDate = if (prevDate.isNotBlank() && state.dailyDateKey < prevDate) prevDate else state.dailyDateKey
+        val safeCount = if (safeDate == prevDate) maxOf(prevCount, state.dailyShownCount.coerceAtLeast(0)) else state.dailyShownCount.coerceAtLeast(0)
         prefs.edit()
-            .putLong(KEY_INTERSTITIAL_LAST_SHOWN_MS, state.lastShownServerMs.coerceAtLeast(0L))
-            .putString(KEY_INTERSTITIAL_DAILY_DATE, state.dailyDateKey)
-            .putInt(KEY_INTERSTITIAL_DAILY_COUNT, state.dailyShownCount.coerceAtLeast(0))
+            .putLong(KEY_INTERSTITIAL_LAST_SHOWN_MS, maxOf(prevLast, state.lastShownServerMs.coerceAtLeast(0L)))
+            .putString(KEY_INTERSTITIAL_DAILY_DATE, safeDate)
+            .putInt(KEY_INTERSTITIAL_DAILY_COUNT, safeCount)
             .apply()
     }
 
@@ -491,10 +496,15 @@ class OfflinePrefsStore(context: Context) {
         )
 
     fun saveInterstitialCapState(state: com.example.domain.InterstitialCapState) {
+        val prevLast = prefs.getLong(KEY_INTERSTITIAL_LOCAL_LAST_SHOWN_MS, 0L)
+        val prevDate = prefs.getString(KEY_INTERSTITIAL_LOCAL_DATE, null).orEmpty()
+        val prevCount = prefs.getInt(KEY_INTERSTITIAL_LOCAL_COUNT, 0).coerceAtLeast(0)
+        val safeDate = if (prevDate.isNotBlank() && state.dailyLocalDate < prevDate) prevDate else state.dailyLocalDate
+        val safeCount = if (safeDate == prevDate) maxOf(prevCount, state.dailyShownCount.coerceAtLeast(0)) else state.dailyShownCount.coerceAtLeast(0)
         prefs.edit()
-            .putLong(KEY_INTERSTITIAL_LOCAL_LAST_SHOWN_MS, state.lastShownMs.coerceAtLeast(0L))
-            .putString(KEY_INTERSTITIAL_LOCAL_DATE, state.dailyLocalDate)
-            .putInt(KEY_INTERSTITIAL_LOCAL_COUNT, state.dailyShownCount.coerceAtLeast(0))
+            .putLong(KEY_INTERSTITIAL_LOCAL_LAST_SHOWN_MS, maxOf(prevLast, state.lastShownMs.coerceAtLeast(0L)))
+            .putString(KEY_INTERSTITIAL_LOCAL_DATE, safeDate)
+            .putInt(KEY_INTERSTITIAL_LOCAL_COUNT, safeCount)
             .putLong(KEY_INTERSTITIAL_FIRST_SESSION_START_MS, state.firstSessionOfDayStartMs.coerceAtLeast(0L))
             .putString(KEY_INTERSTITIAL_FIRST_SESSION_DATE, state.firstSessionLocalDate)
             .apply()
@@ -518,7 +528,8 @@ class OfflinePrefsStore(context: Context) {
     fun getLastAppOpenShownMs(): Long = prefs.getLong(KEY_APP_OPEN_LAST_SHOWN_MS, 0L)
 
     fun setLastAppOpenShownMs(shownAtMs: Long) {
-        prefs.edit().putLong(KEY_APP_OPEN_LAST_SHOWN_MS, shownAtMs.coerceAtLeast(0L)).apply()
+        val prev = prefs.getLong(KEY_APP_OPEN_LAST_SHOWN_MS, 0L)
+        prefs.edit().putLong(KEY_APP_OPEN_LAST_SHOWN_MS, maxOf(prev, shownAtMs.coerceAtLeast(0L))).apply()
     }
 
     fun getLastActiveOrgIdAnyUser(): String? = prefs.getString(KEY_LAST_ACTIVE_ORG_ID_GLOBAL, null)

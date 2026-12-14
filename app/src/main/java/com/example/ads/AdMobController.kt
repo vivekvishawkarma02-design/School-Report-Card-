@@ -91,6 +91,9 @@ object AdMobController {
     private val _isRewardedLoading = MutableStateFlow(false)
     val isRewardedLoading: StateFlow<Boolean> = _isRewardedLoading.asStateFlow()
 
+    private val _isConsentFormShowing = MutableStateFlow(false)
+    val isConsentFormShowing: StateFlow<Boolean> = _isConsentFormShowing.asStateFlow()
+
     @Volatile
     private var preloadedInterstitial: InterstitialAd? = null
 
@@ -159,7 +162,9 @@ object AdMobController {
                 params,
                 {
                     try {
+                        _isConsentFormShowing.value = true
                         UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { formError ->
+                            _isConsentFormShowing.value = false
                             if (formError != null) {
                                 Log.w(TAG, "UMP form error: ${formError.message}")
                             }
@@ -172,6 +177,7 @@ object AdMobController {
                             }
                         }
                     } catch (t: Throwable) {
+                        _isConsentFormShowing.value = false
                         Log.w(TAG, "UMP show form skipped safely: ${t.message}")
                     }
                 },
@@ -226,7 +232,9 @@ object AdMobController {
                 onCompleted(false, null)
                 return
             }
+            _isConsentFormShowing.value = true
             UserMessagingPlatform.showPrivacyOptionsForm(activity) { formError ->
+                _isConsentFormShowing.value = false
                 _isPrivacyOptionsRequired.value =
                     consentInfo.privacyOptionsRequirementStatus ==
                         ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
@@ -234,6 +242,7 @@ object AdMobController {
                 onCompleted(true, formError?.message)
             }
         } catch (t: Throwable) {
+            _isConsentFormShowing.value = false
             Log.w(TAG, "Privacy options form unavailable: ${t.message}")
             onCompleted(false, null)
         }
@@ -445,18 +454,24 @@ object AdMobController {
 
     /**
      * Shows a preloaded interstitial ONLY if already ready (never blocks the user).
-     * Invokes [onShown] once the ad actually opens so the frequency cap can be recorded.
+     * Invokes [onShown] once the ad actually opens so the frequency cap can be recorded,
+     * [onDismissedNormally] ONLY after a shown interstitial closes normally, or
+     * [onFailedToShow] if display fails.
      */
     fun showPreloadedInterstitialIfReady(
         activity: Activity?,
-        onShown: () -> Unit
+        onShown: () -> Unit,
+        onDismissedNormally: () -> Unit = {},
+        onFailedToShow: () -> Unit = {}
     ): Boolean {
         val ad = preloadedInterstitial ?: return false
         if (activity == null || activity.isFinishing || activity.isDestroyed) return false
         preloadedInterstitial = null
+        var didShow = false
         return try {
             ad.fullScreenContentCallback = object : FullScreenContentCallback() {
                 override fun onAdShowedFullScreenContent() {
+                    didShow = true
                     AdDiagnosticsStore.recordImpression(AdFormat.INTERSTITIAL)
                     onShown()
                 }
@@ -465,13 +480,21 @@ object AdMobController {
                     AdDiagnosticsStore.recordImpression(AdFormat.INTERSTITIAL, detail = "sdk_impression")
                 }
 
+                override fun onAdDismissedFullScreenContent() {
+                    if (didShow) {
+                        onDismissedNormally()
+                    }
+                }
+
                 override fun onAdFailedToShowFullScreenContent(adError: AdError) {
+                    didShow = false
                     AdDiagnosticsStore.recordFailed(
                         format = AdFormat.INTERSTITIAL,
                         errorCode = adError.code,
                         errorMessage = adError.message,
                         errorDomain = adError.domain
                     )
+                    onFailedToShow()
                 }
             }
             ad.show(activity)
@@ -482,6 +505,7 @@ object AdMobController {
                 errorCode = -1,
                 errorMessage = t.message.orEmpty()
             )
+            onFailedToShow()
             false
         }
     }

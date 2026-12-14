@@ -115,8 +115,18 @@ class MainActivity : FragmentActivity() {
             DisposableEffect(lifecycleOwner, appLockController) {
                 val observer = LifecycleEventObserver { _, event ->
                     when (event) {
-                        Lifecycle.Event.ON_STOP -> appLockController.onAppBackgrounded()
-                        Lifecycle.Event.ON_START -> appLockController.onAppForegrounded()
+                        Lifecycle.Event.ON_STOP -> {
+                            appLockController.onAppBackgrounded()
+                            AdTriggers.onAppMovedToBackground(
+                                isChangingConfigurations = this@MainActivity.isChangingConfigurations
+                            )
+                        }
+                        Lifecycle.Event.ON_START -> {
+                            appLockController.onAppForegrounded()
+                            AdTriggers.onAppReturnedToForeground(
+                                isAppLocked = appLockController.uiState.value.isLocked
+                            )
+                        }
                         else -> Unit
                     }
                 }

@@ -65,11 +65,28 @@ data class AdFormatDiagnostic(
 object AdBannerRetryPolicy {
     const val MAX_TRIES_PER_VISIT: Int = 5
     const val MIN_REFRESH_INTERVAL_MS: Long = 60_000L
+    const val DEFAULT_REFRESH_SECONDS: Int = 60
+    const val MIN_REFRESH_SECONDS: Int = 30
+    const val MAX_REFRESH_SECONDS: Int = 120
     const val WIDTH_RECREATE_THRESHOLD_DP: Int = 8
     const val DEFAULT_BANNER_HEIGHT_DP: Int = 50
     const val TOP_OUTER_SPACING_DP: Int = 12
     const val BAR_GAP_DP: Int = 4
     const val CORNER_RADIUS_DP: Int = 14
+
+    fun clampRefreshSeconds(rawSeconds: Int): Int =
+        rawSeconds.coerceIn(MIN_REFRESH_SECONDS, MAX_REFRESH_SECONDS)
+
+    fun refreshIntervalMs(configSeconds: Int = DEFAULT_REFRESH_SECONDS): Long =
+        clampRefreshSeconds(configSeconds) * 1_000L
+
+    fun shouldAutoRefreshBanner(
+        isVisible: Boolean,
+        isLifecycleResumed: Boolean,
+        isOnline: Boolean,
+        canRequestAds: Boolean,
+        loadFailed: Boolean
+    ): Boolean = isVisible && isLifecycleResumed && isOnline && canRequestAds && !loadFailed
 
     val BACKOFF_DELAYS_MS: List<Long> = listOf(
         30_000L,
@@ -191,14 +208,31 @@ data class InterstitialCapState(
     val firstSessionLocalDate: String = "",
     val shownInCurrentScreenSession: Boolean = false
 ) {
-    fun effectiveDailyCount(localDate: String): Int =
-        if (dailyLocalDate == localDate) dailyShownCount.coerceAtLeast(0) else 0
+    /**
+     * Rollback-resilient local-day count for the silent code-only safety cap:
+     * if device wall clock moved backwards (`localDate < dailyLocalDate`), keeps the active day's
+     * count instead of resetting to 0.
+     */
+    fun effectiveDailyCount(localDate: String): Int {
+        if (dailyLocalDate.isBlank()) return 0
+        if (localDate < dailyLocalDate) return dailyShownCount.coerceAtLeast(0)
+        return if (dailyLocalDate == localDate) dailyShownCount.coerceAtLeast(0) else 0
+    }
 
     fun recordShown(nowMs: Long, localDate: String): InterstitialCapState {
-        val nextDaily = effectiveDailyCount(localDate) + 1
+        val effectiveDate = if (dailyLocalDate.isNotBlank() && localDate < dailyLocalDate) {
+            dailyLocalDate
+        } else {
+            localDate
+        }
+        val nextDaily = if (dailyLocalDate == effectiveDate) {
+            dailyShownCount.coerceAtLeast(0) + 1
+        } else {
+            1
+        }
         return copy(
-            lastShownMs = nowMs,
-            dailyLocalDate = localDate,
+            lastShownMs = maxOf(lastShownMs, nowMs),
+            dailyLocalDate = effectiveDate,
             dailyShownCount = nextDaily,
             shownInCurrentScreenSession = true
         )
@@ -248,11 +282,11 @@ data class InterstitialDecision(
 )
 
 /**
- * Pure policy engine for conservative natural-break interstitials.
- * Hard caps (with Remote Config overrides):
+ * Single source of truth for natural-break interstitials (M15 unified policy):
  *  - Not during the first 3 minutes of the first session of the day
- *  - At least 5 minutes between interstitials (default 300s)
- *  - Max 4 per local day (resets by local date)
+ *  - At least 10 minutes between interstitials (`ads_interstitial_min_gap_seconds`, default 600s, clamped >= 60s)
+ *  - NO user-facing daily limit (`ads_interstitial_max_per_day` is ignored)
+ *  - One silent code-level safety cap of 100 interstitials per local day (guards runaway/clock-bug loops)
  *  - Max 1 per screen session
  *  - Never right after app launch, never exiting app, never during typing/editing,
  *    never within 10s of dialog/permission/biometric/app-lock/external-intent return,
@@ -262,8 +296,16 @@ object InterstitialCapPolicy {
     const val FIRST_SESSION_WARMUP_MS: Long = 3L * 60_000L
     const val LAUNCH_COOLDOWN_MS: Long = 30_000L
     const val EXTERNAL_INTERACTION_COOLDOWN_MS: Long = 10_000L
-    const val DEFAULT_MIN_GAP_SECONDS: Int = 300
-    const val DEFAULT_MAX_PER_DAY: Int = 4
+    const val DEFAULT_MIN_GAP_SECONDS: Int = 600
+    const val MIN_GAP_CLAMP_SECONDS: Int = 60
+    const val MAX_GAP_CLAMP_SECONDS: Int = 3_600
+    const val SILENT_SAFETY_DAILY_CAP: Int = 100
+
+    fun clampMinGapSeconds(rawSeconds: Int): Int =
+        rawSeconds.coerceIn(MIN_GAP_CLAMP_SECONDS, MAX_GAP_CLAMP_SECONDS)
+
+    fun minGapMs(remoteConfig: RemoteAdsConfig): Long =
+        clampMinGapSeconds(remoteConfig.adsInterstitialMinGapSeconds) * 1_000L
 
     fun localDateKey(epochMs: Long, zoneId: ZoneId = ZoneId.systemDefault()): String =
         Instant.ofEpochMilli(epochMs.coerceAtLeast(0L)).atZone(zoneId).toLocalDate().toString()
@@ -339,12 +381,12 @@ object InterstitialCapPolicy {
         if (capState.shownInCurrentScreenSession) {
             return InterstitialDecision(false, InterstitialBlockReason.SCREEN_SESSION_CAP)
         }
-        val maxPerDay = remoteConfig.adsInterstitialMaxPerDay.coerceIn(0, 10)
-        if (maxPerDay == 0 || capState.effectiveDailyCount(localDate) >= maxPerDay) {
+        // Silent code-level safety cap (100/local day; never user-facing; adsInterstitialMaxPerDay ignored)
+        if (capState.effectiveDailyCount(localDate) >= SILENT_SAFETY_DAILY_CAP) {
             return InterstitialDecision(false, InterstitialBlockReason.DAILY_CAP_REACHED)
         }
-        val minGapMs = remoteConfig.adsInterstitialMinGapSeconds.coerceIn(60, 3_600) * 1_000L
-        if (capState.lastShownMs > 0L && (localNowMs - capState.lastShownMs) < minGapMs) {
+        val minGap = minGapMs(remoteConfig)
+        if (capState.lastShownMs > 0L && (localNowMs - capState.lastShownMs) < minGap) {
             return InterstitialDecision(false, InterstitialBlockReason.MIN_GAP_NOT_ELAPSED)
         }
         return InterstitialDecision(true, InterstitialBlockReason.ALLOWED)
@@ -352,7 +394,7 @@ object InterstitialCapPolicy {
 }
 
 /**
- * Pure policy engine for conservative cold-start App-Open ads.
+ * Pure policy engine for startup App-Open ads (cold start OR returning from background).
  */
 data class AppOpenEligibilityInput(
     val isColdStart: Boolean,
@@ -375,7 +417,11 @@ data class AppOpenEligibilityInput(
     val firstInstallServerMs: Long,
     val serverNowMs: Long,
     val localNowMs: Long,
-    val debugBypassInstallGrace: Boolean = false
+    val debugBypassInstallGrace: Boolean = false,
+    val isForegroundResume: Boolean = false,
+    val lastInterstitialEventMs: Long = 0L,
+    val isPdfOrExportShowing: Boolean = false,
+    val isLoginOrConsentShowing: Boolean = false
 )
 
 enum class AppOpenBlockReason {
@@ -395,7 +441,9 @@ enum class AppOpenBlockReason {
     FIRST_24H_INSTALL_GRACE,
     AD_FREE_REWARD_ACTIVE,
     MIN_GAP_NOT_ELAPSED,
-    NOT_PRELOADED
+    NOT_PRELOADED,
+    INTERSTITIAL_COOLDOWN,
+    PDF_OR_LOGIN_OR_CONSENT_SHOWING
 }
 
 data class AppOpenDecision(
@@ -404,13 +452,22 @@ data class AppOpenDecision(
 )
 
 object AppOpenCapPolicy {
-    const val DEFAULT_MIN_GAP_MINUTES: Int = 240 // 4 hours
+    const val DEFAULT_MIN_GAP_MINUTES: Int = 30
+    const val MIN_GAP_CLAMP_MINUTES: Int = 10
+    const val MAX_GAP_CLAMP_MINUTES: Int = 1_440
+    const val INTERSTITIAL_COOLDOWN_MS: Long = 60_000L
+
+    fun clampMinGapMinutes(rawMinutes: Int): Int =
+        rawMinutes.coerceIn(MIN_GAP_CLAMP_MINUTES, MAX_GAP_CLAMP_MINUTES)
+
+    fun minGapMs(remoteConfig: RemoteAdsConfig): Long =
+        clampMinGapMinutes(remoteConfig.adsAppOpenMinGapMinutes) * 60_000L
 
     fun evaluate(input: AppOpenEligibilityInput): AppOpenDecision {
         if (input.isParentFlow) {
             return AppOpenDecision(false, AppOpenBlockReason.PARENT_FLOW_FORBIDDEN)
         }
-        if (!input.isColdStart) {
+        if (!input.isColdStart && !input.isForegroundResume) {
             return AppOpenDecision(false, AppOpenBlockReason.NOT_COLD_START)
         }
         if (input.launchCount < 2) {
@@ -422,8 +479,11 @@ object AppOpenCapPolicy {
         if (input.isReturningFromExternalOrSystemUi) {
             return AppOpenDecision(false, AppOpenBlockReason.EXTERNAL_OR_SYSTEM_RETURN)
         }
-        if (input.isAppLocked || input.hasUserAlreadyNavigated) {
+        if (input.isAppLocked || (input.isColdStart && !input.isForegroundResume && input.hasUserAlreadyNavigated)) {
             return AppOpenDecision(false, AppOpenBlockReason.APP_LOCKED_OR_NAVIGATED)
+        }
+        if (input.isPdfOrExportShowing || input.isLoginOrConsentShowing) {
+            return AppOpenDecision(false, AppOpenBlockReason.PDF_OR_LOGIN_OR_CONSENT_SHOWING)
         }
         if (!input.cachedSubscriptionKnown) {
             return AppOpenDecision(false, AppOpenBlockReason.SUBSCRIPTION_STATE_UNKNOWN)
@@ -451,14 +511,94 @@ object AppOpenCapPolicy {
         if (input.rewardedState.isAdFreeAt(input.serverNowMs)) {
             return AppOpenDecision(false, AppOpenBlockReason.AD_FREE_REWARD_ACTIVE)
         }
-        val minGapMs = input.remoteConfig.adsAppOpenMinGapMinutes.coerceIn(60, 1_440) * 60_000L
-        if (input.lastShownMs > 0L && (input.localNowMs - input.lastShownMs) < minGapMs) {
+        if (input.lastInterstitialEventMs > 0L && (input.localNowMs - input.lastInterstitialEventMs) < INTERSTITIAL_COOLDOWN_MS) {
+            return AppOpenDecision(false, AppOpenBlockReason.INTERSTITIAL_COOLDOWN)
+        }
+        // Strictly "more than 30 minutes have passed since the last startup ad"
+        val minGap = minGapMs(input.remoteConfig)
+        if (input.lastShownMs > 0L && (input.localNowMs - input.lastShownMs) <= minGap) {
             return AppOpenDecision(false, AppOpenBlockReason.MIN_GAP_NOT_ELAPSED)
         }
         if (!input.isAdAlreadyLoaded) {
             return AppOpenDecision(false, AppOpenBlockReason.NOT_PRELOADED)
         }
         return AppOpenDecision(true, AppOpenBlockReason.ALLOWED)
+    }
+}
+
+enum class QuickRewardPanelBlockReason {
+    ALLOWED,
+    NOT_AFTER_NORMAL_INTERSTITIAL_CLOSE,
+    ALREADY_OFFERED_FOR_INTERSTITIAL,
+    SUBSCRIPTION_ACTIVE,
+    REMOTE_DISABLED,
+    MISSING_REWARDED_UNIT_ID,
+    OFFLINE,
+    CONSENT_NOT_GRANTED,
+    AD_FREE_ALREADY_ACTIVE,
+    DAILY_REWARD_CAP_REACHED,
+    UI_BLOCKER_OPEN
+}
+
+data class QuickRewardPanelDecision(
+    val visible: Boolean,
+    val reason: QuickRewardPanelBlockReason,
+    val rewardMinutes: Int
+)
+
+/**
+ * Pure policy governing the optional post-interstitial quick-reward opt-in panel (M15).
+ */
+object QuickRewardPanelPolicy {
+    fun evaluate(
+        interstitialClosedNormally: Boolean,
+        alreadyPromptedForThisInterstitial: Boolean,
+        effectiveSubscription: OrgSubscription,
+        rewardedState: RewardedAdFreeState,
+        remoteConfig: RemoteAdsConfig,
+        unitIds: AdUnitIdsConfig,
+        isOnline: Boolean,
+        canRequestAdsFromConsent: Boolean,
+        serverNowMs: Long,
+        isImeOpen: Boolean = false,
+        isDialogOrAppLockOpen: Boolean = false,
+        isPdfOrExportOpen: Boolean = false
+    ): QuickRewardPanelDecision {
+        val quickMinutes = RewardedLadderEngine.clampQuickRewardMinutes(remoteConfig.rewardedQuickMinutes)
+        if (!interstitialClosedNormally) {
+            return QuickRewardPanelDecision(false, QuickRewardPanelBlockReason.NOT_AFTER_NORMAL_INTERSTITIAL_CLOSE, quickMinutes)
+        }
+        if (alreadyPromptedForThisInterstitial) {
+            return QuickRewardPanelDecision(false, QuickRewardPanelBlockReason.ALREADY_OFFERED_FOR_INTERSTITIAL, quickMinutes)
+        }
+        if (effectiveSubscription.isEntitledAt(serverNowMs)) {
+            return QuickRewardPanelDecision(false, QuickRewardPanelBlockReason.SUBSCRIPTION_ACTIVE, quickMinutes)
+        }
+        if (!remoteConfig.globalEnabled ||
+            !remoteConfig.rewardedAdFreeEnabled ||
+            !remoteConfig.rewardedQuickEnabled
+        ) {
+            return QuickRewardPanelDecision(false, QuickRewardPanelBlockReason.REMOTE_DISABLED, quickMinutes)
+        }
+        if (!unitIds.hasRewardedUnit) {
+            return QuickRewardPanelDecision(false, QuickRewardPanelBlockReason.MISSING_REWARDED_UNIT_ID, quickMinutes)
+        }
+        if (!isOnline) {
+            return QuickRewardPanelDecision(false, QuickRewardPanelBlockReason.OFFLINE, quickMinutes)
+        }
+        if (!canRequestAdsFromConsent) {
+            return QuickRewardPanelDecision(false, QuickRewardPanelBlockReason.CONSENT_NOT_GRANTED, quickMinutes)
+        }
+        if (rewardedState.isAdFreeAt(serverNowMs)) {
+            return QuickRewardPanelDecision(false, QuickRewardPanelBlockReason.AD_FREE_ALREADY_ACTIVE, quickMinutes)
+        }
+        if (RewardedLadderEngine.effectiveDailyCount(rewardedState, serverNowMs) >= RewardedLadderEngine.MAX_ADS_PER_DAY) {
+            return QuickRewardPanelDecision(false, QuickRewardPanelBlockReason.DAILY_REWARD_CAP_REACHED, quickMinutes)
+        }
+        if (isImeOpen || isDialogOrAppLockOpen || isPdfOrExportOpen) {
+            return QuickRewardPanelDecision(false, QuickRewardPanelBlockReason.UI_BLOCKER_OPEN, quickMinutes)
+        }
+        return QuickRewardPanelDecision(true, QuickRewardPanelBlockReason.ALLOWED, quickMinutes)
     }
 }
 

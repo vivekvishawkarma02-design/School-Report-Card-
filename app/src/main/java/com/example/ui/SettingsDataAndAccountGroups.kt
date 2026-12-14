@@ -679,7 +679,8 @@ internal fun SettingsDataBackupAccountGroupContent(
         isOwner = uiState.isOwner,
         isHindi = isHindi,
         onOpenSubscriptionScreen = onOpenSubscriptionScreen,
-        planStatus = uiState.orgPlanStatus
+        planStatus = uiState.orgPlanStatus,
+        rewardedOfferStatus = adsUiState.rewardedOfferStatus
     )
 
     GlassCard(

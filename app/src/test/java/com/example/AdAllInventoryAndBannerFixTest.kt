@@ -405,19 +405,27 @@ class AdAllInventoryAndBannerFixTest {
         val earlySessionCap = baseCap.copy(firstSessionOfDayStartMs = nowMs - 120_000L)
         assertEquals(InterstitialBlockReason.FIRST_SESSION_WARMUP_GRACE, eval(cap = earlySessionCap).reason)
 
-        // Min gap 5 min enforced
+        // Min gap 10 min enforced (M15)
         val shown2mAgo = baseCap.copy(lastShownMs = nowMs - 120_000L, dailyShownCount = 1)
         assertEquals(InterstitialBlockReason.MIN_GAP_NOT_ELAPSED, eval(cap = shown2mAgo).reason)
-        val shown6mAgo = baseCap.copy(lastShownMs = nowMs - 360_000L, dailyShownCount = 1)
-        assertTrue(eval(cap = shown6mAgo).allowed)
+        val shown9mAgo = baseCap.copy(lastShownMs = nowMs - 540_000L, dailyShownCount = 1)
+        assertEquals(InterstitialBlockReason.MIN_GAP_NOT_ELAPSED, eval(cap = shown9mAgo).reason)
+        val shown11mAgo = baseCap.copy(lastShownMs = nowMs - 660_000L, dailyShownCount = 1)
+        assertTrue(eval(cap = shown11mAgo).allowed)
 
-        // Daily max 4 enforced & resets cleanly on next local calendar day
-        val maxedDay1 = baseCap.copy(lastShownMs = nowMs - 600_000L, dailyShownCount = 4, dailyLocalDate = day1)
-        assertEquals(InterstitialBlockReason.DAILY_CAP_REACHED, eval(cap = maxedDay1, localDate = day1).reason)
+        // No user-facing daily cap: 4+ shows are allowed; silent 100/day safety cap protects & resets on next local day
+        val fourShownSameDay = baseCap.copy(lastShownMs = nowMs - 660_000L, dailyShownCount = 4, dailyLocalDate = day1)
+        assertTrue("M15 removes user daily cap above 4 shows/day", eval(cap = fourShownSameDay, localDate = day1).allowed)
+        val silentSafetyMaxedDay1 = baseCap.copy(
+            lastShownMs = nowMs - 660_000L,
+            dailyShownCount = InterstitialCapPolicy.SILENT_SAFETY_DAILY_CAP,
+            dailyLocalDate = day1
+        )
+        assertEquals(InterstitialBlockReason.DAILY_CAP_REACHED, eval(cap = silentSafetyMaxedDay1, localDate = day1).reason)
         assertTrue(
-            "Daily cap must reset on new local date",
+            "Silent safety cap resets on new local date",
             eval(
-                cap = maxedDay1.copy(firstSessionLocalDate = day2, firstSessionOfDayStartMs = nowMs - 600_000L),
+                cap = silentSafetyMaxedDay1.copy(firstSessionLocalDate = day2, firstSessionOfDayStartMs = nowMs - 660_000L),
                 localDate = day2
             ).allowed
         )
@@ -440,12 +448,14 @@ class AdAllInventoryAndBannerFixTest {
             eval(moment = baseMoment.copy(lastExternalInteractionReturnMs = nowMs - 11_000L)).allowed
         )
 
-        // Plan, consent, offline, remote config overrides
+        // Plan, consent, offline, remote config overrides (deprecated adsInterstitialMaxPerDay is ignored)
         assertEquals(InterstitialBlockReason.SUBSCRIPTION_ACTIVE, eval(sub = OrgSubscription(status = OrgSubscriptionStatus.ACTIVE)).reason)
         assertEquals(InterstitialBlockReason.CONSENT_NOT_GRANTED, eval(consent = false).reason)
         assertEquals(InterstitialBlockReason.OFFLINE, eval(online = false).reason)
         assertEquals(InterstitialBlockReason.REMOTE_DISABLED, eval(remote = RemoteAdsConfig(adsInterstitialEnabled = false)).reason)
-        assertEquals(InterstitialBlockReason.DAILY_CAP_REACHED, eval(remote = RemoteAdsConfig(adsInterstitialMaxPerDay = 0)).reason)
+        @Suppress("DEPRECATION")
+        val ignoredDailyCapConfig = RemoteAdsConfig(adsInterstitialMaxPerDay = 0)
+        assertEquals(InterstitialBlockReason.ALLOWED, eval(remote = ignoredDailyCapConfig).reason)
         assertEquals(InterstitialBlockReason.MISSING_OR_INVALID_AD_IDS, eval(units = AdUnitIdsConfig.OFFICIAL_TEST.copy(interstitialId = "")).reason)
     }
 
@@ -494,11 +504,20 @@ class AdAllInventoryAndBannerFixTest {
         assertEquals(AppOpenBlockReason.REMOTE_DISABLED, AppOpenCapPolicy.evaluate(baseInput.copy(remoteConfig = RemoteAdsConfig(adsAppOpenEnabled = false))).reason)
         assertEquals(AppOpenBlockReason.MISSING_OR_INVALID_AD_IDS, AppOpenCapPolicy.evaluate(baseInput.copy(unitIds = AdUnitIdsConfig.OFFICIAL_TEST.copy(appOpenId = ""))).reason)
 
-        // 4 hour gap enforced
-        val shown2hAgo = baseInput.copy(lastShownMs = nowMs - 2L * 3_600_000L)
-        assertEquals(AppOpenBlockReason.MIN_GAP_NOT_ELAPSED, AppOpenCapPolicy.evaluate(shown2hAgo).reason)
-        val shown5hAgo = baseInput.copy(lastShownMs = nowMs - 5L * 3_600_000L)
-        assertTrue(AppOpenCapPolicy.evaluate(shown5hAgo).allowed)
+        // > 30 minute gap enforced (M15); allowed on cold start OR foreground return
+        val shown29mAgo = baseInput.copy(lastShownMs = nowMs - 29L * 60_000L)
+        assertEquals(AppOpenBlockReason.MIN_GAP_NOT_ELAPSED, AppOpenCapPolicy.evaluate(shown29mAgo).reason)
+        val shownExactly30mAgo = baseInput.copy(lastShownMs = nowMs - 30L * 60_000L)
+        assertEquals(AppOpenBlockReason.MIN_GAP_NOT_ELAPSED, AppOpenCapPolicy.evaluate(shownExactly30mAgo).reason)
+        val shown31mAgo = baseInput.copy(lastShownMs = nowMs - 31L * 60_000L)
+        assertTrue(AppOpenCapPolicy.evaluate(shown31mAgo).allowed)
+        val foregroundResumeAllowed = baseInput.copy(
+            isColdStart = false,
+            isForegroundResume = true,
+            hasUserAlreadyNavigated = true,
+            lastShownMs = nowMs - 31L * 60_000L
+        )
+        assertTrue(AppOpenCapPolicy.evaluate(foregroundResumeAllowed).allowed)
     }
 
     // =========================================================================
@@ -831,14 +850,17 @@ class AdAllInventoryAndBannerFixTest {
         assertTrue("No hardcoded production AdMob unit IDs allowed in source: $realUnitIdViolations", realUnitIdViolations.isEmpty())
 
         // New ad UI files must not use Toast/Snackbar or hardcoded Color(0x...) hex literals
-        val newUiFile = File(mainJavaDir, "ui/NativeAdCard.kt")
-        val newUiText = newUiFile.readText()
-        assertFalse("NativeAdCard must not use Toast", newUiText.contains("Toast.makeText"))
-        assertFalse("NativeAdCard must not use Snackbar", newUiText.contains("Snackbar"))
-        assertFalse("NativeAdCard must use theme colour roles only (no hardcoded hex Color)", Regex("""Color\(0x[0-9A-Fa-f]+\)""").containsMatchIn(newUiText))
+        listOf("ui/NativeAdCard.kt", "ui/QuickRewardOptInPanel.kt").forEach { relPath ->
+            val newUiFile = File(mainJavaDir, relPath)
+            val newUiText = newUiFile.readText()
+            assertFalse("$relPath must not use Toast", newUiText.contains("Toast.makeText"))
+            assertFalse("$relPath must not use Snackbar", newUiText.contains("Snackbar"))
+            assertFalse("$relPath must use theme colour roles only (no hardcoded hex Color)", Regex("""Color\(0x[0-9A-Fa-f]+\)""").containsMatchIn(newUiText))
+        }
 
         // Verify docs exist
         assertTrue("docs/ADS_ELIGIBILITY.md must exist", File(root, "docs/ADS_ELIGIBILITY.md").exists())
         assertTrue("docs/ADS_POLICY_AND_PLACEMENTS.md must exist", File(root, "docs/ADS_POLICY_AND_PLACEMENTS.md").exists())
+        assertTrue("docs/ADS_REMOTE_CONFIG_KEYS.md must exist", File(root, "docs/ADS_REMOTE_CONFIG_KEYS.md").exists())
     }
 }

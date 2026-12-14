@@ -841,13 +841,30 @@ internal class OrgAuthAndMembershipRepository(
                             ?: snap.getBoolean("pdfCloseInterstitialEnabled")
                             ?: true,
                         adsInterstitialMinGapSeconds = (snap.getLong("ads_interstitial_min_gap_seconds")?.toInt()
-                            ?: com.example.domain.InterstitialCapPolicy.DEFAULT_MIN_GAP_SECONDS).coerceIn(60, 3_600),
+                            ?: com.example.domain.InterstitialCapPolicy.DEFAULT_MIN_GAP_SECONDS).coerceIn(
+                            com.example.domain.InterstitialCapPolicy.MIN_GAP_CLAMP_SECONDS,
+                            com.example.domain.InterstitialCapPolicy.MAX_GAP_CLAMP_SECONDS
+                        ),
                         adsInterstitialMaxPerDay = (snap.getLong("ads_interstitial_max_per_day")?.toInt()
-                            ?: com.example.domain.InterstitialCapPolicy.DEFAULT_MAX_PER_DAY).coerceIn(0, 10),
+                            ?: 4).coerceIn(0, com.example.domain.InterstitialCapPolicy.SILENT_SAFETY_DAILY_CAP),
                         adsAppOpenEnabled = snap.getBoolean("ads_app_open_enabled") ?: true,
                         adsAppOpenMinGapMinutes = (snap.getLong("ads_app_open_min_gap_minutes")?.toInt()
-                            ?: com.example.domain.AppOpenCapPolicy.DEFAULT_MIN_GAP_MINUTES).coerceIn(60, 1_440),
+                            ?: com.example.domain.AppOpenCapPolicy.DEFAULT_MIN_GAP_MINUTES).coerceIn(
+                            com.example.domain.AppOpenCapPolicy.MIN_GAP_CLAMP_MINUTES,
+                            com.example.domain.AppOpenCapPolicy.MAX_GAP_CLAMP_MINUTES
+                        ),
+                        adsBannerRefreshSeconds = (snap.getLong("ads_banner_refresh_seconds")?.toInt()
+                            ?: com.example.domain.AdBannerRetryPolicy.DEFAULT_REFRESH_SECONDS).coerceIn(
+                            com.example.domain.AdBannerRetryPolicy.MIN_REFRESH_SECONDS,
+                            com.example.domain.AdBannerRetryPolicy.MAX_REFRESH_SECONDS
+                        ),
                         adsNativeEnabled = snap.getBoolean("ads_native_enabled") ?: true,
+                        rewardedQuickEnabled = snap.getBoolean("rewarded_quick_enabled") ?: true,
+                        rewardedQuickMinutes = (snap.getLong("rewarded_quick_minutes")?.toInt()
+                            ?: com.example.domain.RewardedLadderEngine.DEFAULT_QUICK_REWARD_MINUTES).coerceIn(
+                            com.example.domain.RewardedLadderEngine.MIN_QUICK_REWARD_MINUTES,
+                            com.example.domain.RewardedLadderEngine.MAX_QUICK_REWARD_MINUTES
+                        ),
                         busSlotPriceRs = (snap.getLong("bus_slot_price_rs")?.toInt()
                             ?: com.example.domain.TransportPlanConstants.DEFAULT_BUS_SLOT_PRICE_RS).coerceIn(
                             com.example.domain.TransportPlanConstants.MIN_SLOT_PRICE_RS,

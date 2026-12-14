@@ -400,7 +400,7 @@ class AdsDomainAndPolicyTest {
     }
 
     @Test
-    fun interstitial_requiresFinishedTaskAndEnforces8MinAnd8PerDayCap() {
+    fun interstitial_requiresFinishedTaskAndEnforces10MinGapAndSilentSafetyCapOnly() {
         val t0 = baseDayUtcMs + 1L * hourMs
 
         // Unfinished PDF -> blocked
@@ -424,8 +424,8 @@ class AdsDomainAndPolicyTest {
         assertTrue(freq.canShowAt(t0))
         freq = freq.recordShownAt(t0)
 
-        // 7m59s later -> blocked
-        val tooSoon = t0 + 8L * minMs - 1_000L
+        // 9m59s later -> blocked by 10m gap
+        val tooSoon = t0 + 10L * minMs - 1_000L
         val resSoon = AdsPolicyEngine.evaluateInterstitialOnPdfClosed(
             surface = AdScreenSurface.PDF_PREVIEW_CLOSED,
             pdfWasFinishedSuccessfully = true,
@@ -441,17 +441,22 @@ class AdsDomainAndPolicyTest {
         assertFalse(resSoon.allowed)
         assertEquals(AdSuppressionReason.INTERSTITIAL_FREQUENCY_CAP, resSoon.reason)
 
-        // Shows #2 through #8 spaced exactly 8 minutes apart -> all allowed
+        // Shows #2 through #12 spaced 10 minutes apart -> ALL allowed (user daily cap removed in M15)
         var current = t0
-        for (showNum in 2..8) {
-            current += 8L * minMs
-            assertTrue("Show #$showNum at +8m should be allowed", freq.canShowAt(current))
+        for (showNum in 2..12) {
+            current += 10L * minMs
+            assertTrue("Show #$showNum at +10m should be allowed", freq.canShowAt(current))
             freq = freq.recordShownAt(current)
             assertEquals(showNum, freq.dailyShownCount)
         }
 
-        // 9th show on same UTC day (even 2 hours later) -> blocked by 8/day cap
-        val ninthSameDay = current + 2L * hourMs
+        // Silent safety cap at 100/day blocks 101st show, and resets next UTC day
+        val silentCapState = InterstitialFrequencyState(
+            lastShownServerMs = t0,
+            dailyDateKey = RewardedLadderEngine.utcDateKey(t0),
+            dailyShownCount = InterstitialFrequencyState.SILENT_SAFETY_MAX_PER_DAY
+        )
+        val after10mAtCap = t0 + 10L * minMs
         val resCap = AdsPolicyEngine.evaluateInterstitialOnPdfClosed(
             surface = AdScreenSurface.TASK_FINISHED_RETURN,
             pdfWasFinishedSuccessfully = true,
@@ -459,17 +464,17 @@ class AdsDomainAndPolicyTest {
             rewardedState = RewardedAdFreeState.EMPTY,
             remoteConfig = RemoteAdsConfig(),
             unitIds = AdUnitIdsConfig.OFFICIAL_TEST,
-            frequencyState = freq,
+            frequencyState = silentCapState,
             isOnline = true,
             firstInstallServerMs = oldInstallMs,
-            serverNowMs = ninthSameDay
+            serverNowMs = after10mAtCap
         )
-        assertFalse("9th interstitial in one day must be blocked", resCap.allowed)
+        assertFalse("101st interstitial on same day must hit silent safety cap", resCap.allowed)
         assertEquals(AdSuppressionReason.INTERSTITIAL_FREQUENCY_CAP, resCap.reason)
 
         // Next UTC day -> allowed again
         val nextDay = baseDayUtcMs + 25L * hourMs
-        assertTrue(freq.canShowAt(nextDay))
+        assertTrue(silentCapState.canShowAt(nextDay))
     }
 
     @Test

@@ -226,6 +226,113 @@ fun SchoolViewModel.watchRewardedAdForAdFreeTime(activity: android.app.Activity?
     }
 }
 
+/**
+ * M15: Starts an optional quick-reward video after an interstitial closed normally.
+ * Completing the full video sets `adFreeUntil = max(existing, now + quickMinutes)` without
+ * advancing or resetting the 4-step ladder, while counting toward the 8/UTC day cap.
+ * Closing early grants nothing.
+ */
+fun SchoolViewModel.watchQuickRewardedAd(
+    activity: android.app.Activity?,
+    quickMinutes: Int = adsUiState.value.quickRewardOfferMinutes
+) {
+    val isHindi = _phase10HindiLabels.value
+    val snap = adsUiState.value
+    val dailyCount = com.example.domain.RewardedLadderEngine.effectiveDailyCount(snap.rewardedState, snap.serverNowMs)
+    val allowed = !snap.effectiveSubscription.suppressesAllAds &&
+        snap.remoteConfig.globalEnabled &&
+        snap.remoteConfig.rewardedAdFreeEnabled &&
+        snap.remoteConfig.rewardedQuickEnabled &&
+        snap.unitIds.hasRewardedUnit &&
+        snap.isOnline &&
+        dailyCount < com.example.domain.RewardedLadderEngine.MAX_ADS_PER_DAY
+    if (!allowed) {
+        feedbackController.showInfo(
+            if (isHindi) "अभी रिवॉर्ड विज्ञापन उपलब्ध नहीं है।"
+            else "Rewarded ad is not available right now."
+        )
+        return
+    }
+    val resolvedQuickMinutes = com.example.domain.RewardedLadderEngine.clampQuickRewardMinutes(quickMinutes)
+    viewModelScope.launch {
+        val ssvNonce = if (snap.isOnline) {
+            orgRepo.requestRewardedAdSsvNonce(orgId)
+        } else null
+
+        com.example.ads.AdMobController.showRewardedAd(
+            activity = activity,
+            isOnline = snap.isOnline,
+            unitIds = snap.unitIds,
+            opaqueSsvNonce = ssvNonce,
+            onRewardEarned = {
+                viewModelScope.launch {
+                    val refreshedOffset = orgRepo.syncServerClockOffset(currentUserId)
+                    if (refreshedOffset != null) {
+                        offlinePrefs.setLastKnownServerOffsetMs(refreshedOffset)
+                        _serverClockOffsetMs.value = refreshedOffset
+                    }
+                    val serverNow = offlinePrefs.resolveTrustedServerNowMs(
+                        System.currentTimeMillis(),
+                        _serverClockOffsetMs.value
+                    )
+                    if (adsUiState.value.remoteConfig.requireServerVerifiedRewards && !ssvNonce.isNullOrBlank()) {
+                        com.example.ads.AdMobController.clearPreloadedAds()
+                        feedbackController.showSuccess(
+                            if (isHindi) "धन्यवाद! विज्ञापन-रहित समय सर्वर से सत्यापित होकर कुछ ही सेकंड में चालू हो जाएगा।"
+                            else "Thank you! Your ad-free time is being verified by the server and will activate in a moment."
+                        )
+                        return@launch
+                    }
+                    val current = adsUiState.value.rewardedState
+                    val nextState = com.example.domain.RewardedLadderEngine.recordCompletedQuickReward(
+                        current = current,
+                        serverNowMs = serverNow,
+                        quickMinutes = resolvedQuickMinutes
+                    )
+                    if (nextState != null) {
+                        _localRewardedState.value = nextState
+                        offlinePrefs.saveCachedRewardedAdFreeState(currentUserId, orgId, nextState)
+                        _adsClockTickMs.value = System.currentTimeMillis()
+                        com.example.ads.AdMobController.clearPreloadedAds()
+                        val writeRes = orgRepo.recordMemberRewardedAdCompletion(
+                            orgId = orgId,
+                            uid = currentUserId,
+                            updatedState = nextState
+                        )
+                        val remaining = com.example.domain.RewardedLadderEngine.formatRemainingTime(
+                            nextState.remainingAdFreeMs(serverNow),
+                            isHindi
+                        )
+                        if (writeRes.isSuccess) {
+                            feedbackController.showSuccess(
+                                if (isHindi) "धन्यवाद! अब $remaining तक विज्ञापन-रहित समय चालू है।"
+                                else "Ad-free time active for $remaining."
+                            )
+                        } else {
+                            feedbackController.showInfo(
+                                if (isHindi) "विज्ञापन-रहित समय इस फोन पर चालू है ($remaining); ऑनलाइन होने पर सिंक होगा।"
+                                else "Ad-free time active on this phone ($remaining); will sync when online."
+                            )
+                        }
+                    }
+                }
+            },
+            onClosedWithoutReward = {
+                feedbackController.showInfo(
+                    if (isHindi) "विज्ञापन पूरा नहीं देखा गया — कोई विज्ञापन-रहित समय नहीं जोड़ा गया।"
+                    else "Ad closed early — no ad-free time was added."
+                )
+            },
+            onUnavailable = {
+                feedbackController.showInfo(
+                    if (isHindi) "अभी विज्ञापन उपलब्ध नहीं है। ऐप सामान्य रूप से काम करता रहेगा।"
+                    else "No ad available right now. You can continue using the app normally."
+                )
+            }
+        )
+    }
+}
+
 // =========================================================================
 // TASK N8: OWNER GOOGLE PLAY SUBSCRIPTION ACTIONS (5-PLAN SET C)
 // =========================================================================
