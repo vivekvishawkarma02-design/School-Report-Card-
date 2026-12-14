@@ -208,16 +208,7 @@ fun BirthdaysScreen(
                 title = p10Label(hi, "जन्मदिन व शुभकामनाएँ (Birthdays)", "Birthdays & Wishes"),
                 subtitle = "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, hi)} • ${p10Label(hi, "आज: ${summary.todayItems.size} | अगले 7 दिन: ${summary.upcoming7DaysItems.size}", "Today: ${summary.todayItems.size} | Next 7 Days: ${summary.upcoming7DaysItems.size}")}",
                 onNavigationClick = onBack,
-                backTestTag = "birthdays_back_btn",
-                adaptiveActions = listOf(
-                    AdaptiveActionItem(
-                        id = "birthdays_lang",
-                        label = standardLanguageToggleLabel(hi),
-                        icon = Icons.Default.Translate,
-                        testTag = "birthdays_lang_toggle_btn",
-                        onClick = { viewModel.setHindiLabels(!hi) }
-                    )
-                )
+                backTestTag = "birthdays_back_btn"
             )
 
             if (visibleTabs.size > 1) {

@@ -52,6 +52,13 @@ import com.example.data.LegacyImportTarget
 import com.example.data.SchoolEntity
 import com.example.data.cloud.LocalMigrationSummary
 import com.example.domain.LegalConfig
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material3.Switch
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ui.design.ListItemRow
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.EmptyState
 import com.example.ui.designsystem.GlassBackdropCanvas
@@ -65,6 +72,8 @@ import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.SectionHeader
 import com.example.ui.theme.AppTheme
+import com.example.ui.theme.AppearancePrefsStore
+import com.example.ui.theme.LocalAppearanceController
 import com.example.ui.theme.calmEnterOnce
 
 @Composable
@@ -292,12 +301,84 @@ fun SettingsScreen(
                         }
                     }
                 } else {
+                    val settingsContext = LocalContext.current
+                    val appearanceController = LocalAppearanceController.current
+                        ?: remember(settingsContext) { AppearancePrefsStore(settingsContext.applicationContext) }
+                    val appearanceSettings by appearanceController.settings.collectAsStateWithLifecycle()
+
+                    SectionHeader(
+                        title = if (hi) "भाषा व अनुभव" else "Language & Feedback",
+                        subtitle = if (hi) {
+                            "ऐप भाषा केवल यहीं से बदलें; बदलाव तुरंत पूरे ऐप पर लागू होता है।"
+                        } else {
+                            "Change app language in one place; updates every screen immediately."
+                        }
+                    )
+
+                    ListItemRow(
+                        headline = if (hi) "ऐप भाषा (Language)" else "App Language",
+                        supportingText = if (hi) {
+                            "वर्तमान: हिंदी"
+                        } else {
+                            "Current: English"
+                        },
+                        leadingIcon = Icons.Default.Translate,
+                        isHindi = hi,
+                        trailingContent = {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                GlassChip(
+                                    label = "EN",
+                                    selected = !hi,
+                                    leadingIcon = if (!hi) Icons.Default.Check else null,
+                                    onClick = {
+                                        if (hi) viewModel?.toggleHindiLabels()
+                                    },
+                                    modifier = Modifier.testTag("settings_home_language_chip_en")
+                                )
+                                GlassChip(
+                                    label = "हिंदी",
+                                    selected = hi,
+                                    leadingIcon = if (hi) Icons.Default.Check else null,
+                                    onClick = {
+                                        if (!hi) viewModel?.toggleHindiLabels()
+                                    },
+                                    modifier = Modifier.testTag("settings_home_language_chip_hi")
+                                )
+                            }
+                        },
+                        modifier = Modifier.testTag("settings_home_language_row")
+                    )
+
+                    ListItemRow(
+                        headline = if (hi) "वाइब्रेशन फ़ीडबैक" else "Vibration feedback",
+                        supportingText = if (hi) {
+                            "सहेजने या त्रुटि पर हल्का हैप्टिक स्पर्श।"
+                        } else {
+                            "Light tactile feedback on save confirmation and errors."
+                        },
+                        leadingIcon = Icons.Default.Vibration,
+                        isHindi = hi,
+                        trailingContent = {
+                            Switch(
+                                checked = appearanceSettings.vibrationFeedback,
+                                onCheckedChange = { enabled ->
+                                    appearanceController.setVibrationFeedback(enabled)
+                                },
+                                modifier = Modifier.testTag("settings_vibration_feedback_switch")
+                            )
+                        },
+                        onClick = {
+                            appearanceController.setVibrationFeedback(!appearanceSettings.vibrationFeedback)
+                        },
+                        modifier = Modifier.testTag("settings_vibration_feedback_row")
+                    )
+
                     SectionHeader(
                         title = if (hi) "सेटिंग समूह (${visibleGroups.size})" else "Settings Groups (${visibleGroups.size})",
                         subtitle = if (hi) {
-                            "स्कूल, सत्र, विषय, शुल्क, परीक्षा, थीम और बैकअप की सभी सेटिंग्स।"
+                            "स्कूल, सत्र, विषय, शुल्क, परीक्षा, थीम, सुरक्षा, सहायता और बैकअप की सभी सेटिंग्स।"
                         } else {
-                            "All school, session, class, fee, exam, appearance, and backup settings in clear groups."
+                            "All school, session, class, fee, exam, appearance, security, help, and account settings in clear groups."
                         }
                     )
 

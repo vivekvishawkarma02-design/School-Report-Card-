@@ -252,16 +252,6 @@ fun EnquiryScreen(
                             )
                         )
                     }
-                    add(
-                        AdaptiveActionItem(
-                            id = "enquiry_lang",
-                            label = standardLanguageToggleLabel(isHindi),
-                            icon = Icons.Default.Translate,
-                            variant = GlassButtonVariant.Secondary,
-                            onClick = viewModel::toggleHindiLabels,
-                            testTag = "phase10_lang_toggle_chip"
-                        )
-                    )
                 }
             )
 

@@ -141,14 +141,7 @@ fun SalaryScreen(
                 onNavigationClick = onBack,
                 navigationContentDescription = "Back",
                 backTestTag = "salary_back_button",
-                applyStatusBarInsets = false,
-                actions = {
-                    BilingualLanguageToggleChip(
-                        isHindi = isHindi,
-                        onToggle = { viewModel.toggleHindiLabels() },
-                        modifier = Modifier.padding(end = spacing.xs)
-                    )
-                }
+                applyStatusBarInsets = false
             )
 
             if (!canView) {

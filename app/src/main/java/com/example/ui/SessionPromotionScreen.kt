@@ -190,12 +190,7 @@ fun SessionPromotionScreen(
                 backTestTag = "phase14_session_back_btn",
                 titleTestTag = "phase14_session_title",
                 applyStatusBarInsets = false
-            ) {
-                BilingualLanguageToggleChip(
-                    isHindi = hi,
-                    onToggle = { viewModel.toggleHindiLabels() }
-                )
-            }
+            )
 
             val sessions = uiState.settings.sessionsList()
             if (sessions.size > 1) {

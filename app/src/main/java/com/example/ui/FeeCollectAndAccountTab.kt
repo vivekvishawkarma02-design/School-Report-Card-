@@ -205,6 +205,7 @@ internal fun FeeCollectAndAccountContent(
     ) -> Unit)? = null
 ) {
     val spacing = AppTheme.spacing
+    val appFeedback = com.example.ui.design.LocalAppFeedbackHost.current
 
     val schoolDocId = uiState.activeSchoolDocId
     val session = uiState.filter.session
@@ -932,6 +933,7 @@ internal fun FeeCollectAndAccountContent(
                         } else {
                             ConcessionScope.SINGLE_LINE
                         }
+                        val isHi = uiState.phase10HindiLabels
                         val handleCallback: (Boolean, String?, FeeReceiptRecord?) -> Unit = { ok, err, issuedReceipt ->
                             if (ok && issuedReceipt != null) {
                                 tickedCellKeys.clear()
@@ -947,9 +949,20 @@ internal fun FeeCollectAndAccountContent(
                                 customAmountPaidText = ""
                                 paymentModeRef = ""
                                 receiptNote = ""
+                                appFeedback?.showSuccess(
+                                    if (isHi) {
+                                        "रसीद ${issuedReceipt.receiptNumber} सफलतापूर्वक जारी हुई।"
+                                    } else {
+                                        "Fee receipt ${issuedReceipt.receiptNumber} saved."
+                                    }
+                                )
                                 onGenerateFeeReceiptPdf(issuedReceipt)
                             } else if (!err.isNullOrBlank()) {
-                                onEmitMessage(err)
+                                if (appFeedback != null) {
+                                    appFeedback.showError(err)
+                                } else {
+                                    onEmitMessage(err)
+                                }
                             }
                         }
                         val policyAction = onIssueFeeReceiptWithPolicy

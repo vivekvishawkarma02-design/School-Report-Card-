@@ -257,15 +257,7 @@ fun FeeRegisterScreen(
                 title = p10Label(isHindi, "शुल्क रजिस्टर (Fee Register)", "Fee Register"),
                 subtitle = "${activeSchool.name} • ${if (allSessions) p10Label(isHindi, "सभी सत्र", "All Sessions") else session}",
                 onNavigationClick = onBack,
-                backTestTag = "fee_register_back_button",
-                actions = {
-                    if (viewModel != null) {
-                        BilingualLanguageToggleChip(
-                            isHindi = isHindi,
-                            onToggle = viewModel::toggleHindiLabels
-                        )
-                    }
-                }
+                backTestTag = "fee_register_back_button"
             )
 
             if (!canViewFees) {

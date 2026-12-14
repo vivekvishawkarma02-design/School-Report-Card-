@@ -434,9 +434,8 @@ class UiCleanupAndBrandedLoaderTest {
         composeRule.onNodeWithTag("home_plan_chip").assertIsDisplayed()
         composeRule.onNodeWithText("Free").assertIsDisplayed()
         assertEquals(0, composeRule.onAllNodesWithText("1/200", substring = true).fetchSemanticsNodes().size)
-        // Language toggle uses consistent "EN / हिं" label and >= 48dp touch height
-        val langBounds = composeRule.onNodeWithTag("phase13_language_toggle").assertIsDisplayed().getUnclippedBoundsInRoot()
-        assertTrue("Language toggle must be >= 48.dp tall, was ${langBounds.height}", langBounds.height >= 48.dp)
+        // Language toggle lives exclusively in Settings (removed from Home header in UI-M1)
+        composeRule.onNodeWithTag("phase13_language_toggle").assertDoesNotExist()
         assertEquals("EN / हिं", standardLanguageToggleLabel(false))
         assertEquals("हिं / EN", standardLanguageToggleLabel(true))
     }

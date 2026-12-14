@@ -150,14 +150,7 @@ fun ExamsScreen(
                 subtitle = "${uiState.activeSchool.name} • $session",
                 onNavigationClick = onBack,
                 backTestTag = "exams_back_button",
-                applyStatusBarInsets = false,
-                actions = {
-                    BilingualLanguageToggleChip(
-                        isHindi = isHindi,
-                        onToggle = { viewModel.toggleHindiLabels() },
-                        modifier = Modifier.padding(end = 8.dp)
-                    )
-                }
+                applyStatusBarInsets = false
             )
 
             if (!uiState.canViewExams) {

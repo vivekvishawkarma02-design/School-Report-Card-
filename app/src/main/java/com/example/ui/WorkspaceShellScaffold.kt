@@ -528,17 +528,26 @@ internal fun OrganisationWorkspace(
         navState.navigateTopLevel(AppRoutes.ROUTE_DASHBOARD, uiState)
     }
 
-    AppFeedbackHost(
-        controller = viewModel.feedbackController,
-        isHindi = uiState.phase10HindiLabels
+    val appFeedbackHost = remember { com.example.ui.design.FeedbackHostController() }
+
+    CompositionLocalProvider(
+        com.example.ui.design.LocalAppFeedbackHost provides appFeedbackHost
     ) {
-        CompositionLocalProvider(
-            LocalOnFinishedPdfPreviewClosed provides { finishedOk ->
-                viewModel.onFinishedPdfPreviewClosed(workspaceActivity, finishedOk)
-            },
-            LocalEnforceStatusBarTopInsetsInGlassTopBar provides true,
-            LocalInEdgeToEdgeShell provides true
+        com.example.ui.design.FeedbackHost(
+            controller = appFeedbackHost,
+            isHindi = uiState.phase10HindiLabels
         ) {
+            AppFeedbackHost(
+                controller = viewModel.feedbackController,
+                isHindi = uiState.phase10HindiLabels
+            ) {
+                CompositionLocalProvider(
+                    LocalOnFinishedPdfPreviewClosed provides { finishedOk ->
+                        viewModel.onFinishedPdfPreviewClosed(workspaceActivity, finishedOk)
+                    },
+                    LocalEnforceStatusBarTopInsetsInGlassTopBar provides true,
+                    LocalInEdgeToEdgeShell provides true
+                ) {
             GlassBackdropCanvas(modifier = Modifier.fillMaxSize()) {
                 com.example.ui.designsystem.StatusBarScrimHost(modifier = Modifier.fillMaxSize()) {
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -629,7 +638,6 @@ internal fun OrganisationWorkspace(
                                             onSyncStatusClick = { navState.showSyncDetailDialog = true },
                                             onOpenConflictLog = { navState.showConflictHistoryDialog = true },
                                             onDismissConflicts = viewModel::dismissConflictBanner,
-                                            onToggleHindiLabels = viewModel::toggleHindiLabels,
                                             onOpenSubscriptionScreen = {
                                                 navState.navigateSectionChild(AppRoutes.ROUTE_SCHOOL_SUBSCRIPTION, uiState)
                                             },
@@ -738,6 +746,8 @@ internal fun OrganisationWorkspace(
                     }
                 }
             }
+        }
+    }
         }
     }
 

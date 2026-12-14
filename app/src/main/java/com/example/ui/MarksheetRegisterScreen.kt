@@ -318,17 +318,6 @@ fun MarksheetRegisterScreen(
                             )
                         )
                     }
-                    if (viewModel != null) {
-                        add(
-                            com.example.ui.designsystem.AdaptiveActionItem(
-                                id = "marksheet_lang",
-                                label = standardLanguageToggleLabel(isHindi),
-                                icon = Icons.Default.Translate,
-                                onClick = viewModel::toggleHindiLabels,
-                                testTag = "phase10_lang_toggle_chip"
-                            )
-                        )
-                    }
                 }
             )
 

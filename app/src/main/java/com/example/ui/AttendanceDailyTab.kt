@@ -916,6 +916,33 @@ fun DailyAttendanceTab(
 
         // Sticky Glass Action Bar for "Mark All Present" + "Save"
         if (canEditThisSheet) {
+            val appFeedback = com.example.ui.design.LocalAppFeedbackHost.current
+            val hi = uiState.phase10HindiLabels
+            val saveAttendanceAction: () -> Unit = {
+                val mapToSave = buildMap {
+                    // Preserve historical entries for already-left students untouched
+                    savedSheet?.entries?.forEach { (k, v) -> put(k, v) }
+                    activeSectionStudents.forEach { (docId, _) ->
+                        put(docId, draftEntries[docId] ?: StudentAttendanceEntry(StudentAttendanceStatus.PRESENT))
+                    }
+                }
+                viewModel?.saveDailyStudentAttendance(
+                    schoolDocId = selectedSchoolDocId,
+                    className = effectiveClass,
+                    section = effectiveSection,
+                    dateIso = selectedDateIso,
+                    entries = mapToSave
+                ) {
+                    hasLocalChanges = false
+                    appFeedback?.showSuccess(
+                        if (hi) {
+                            "कक्षा $effectiveClass-$effectiveSection की उपस्थिति सहेजी गई।"
+                        } else {
+                            "Attendance saved for Class $effectiveClass-$effectiveSection."
+                        }
+                    )
+                }
+            }
             StickyGlassActionBar(applyNavigationBarInsets = false) {
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                     val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
@@ -926,24 +953,7 @@ fun DailyAttendanceTab(
                         ) {
                             GlassButton(
                                 text = "Save",
-                                onClick = {
-                                    val mapToSave = buildMap {
-                                        // Preserve historical entries for already-left students untouched
-                                        savedSheet?.entries?.forEach { (k, v) -> put(k, v) }
-                                        activeSectionStudents.forEach { (docId, _) ->
-                                            put(docId, draftEntries[docId] ?: StudentAttendanceEntry(StudentAttendanceStatus.PRESENT))
-                                        }
-                                    }
-                                    viewModel?.saveDailyStudentAttendance(
-                                        schoolDocId = selectedSchoolDocId,
-                                        className = effectiveClass,
-                                        section = effectiveSection,
-                                        dateIso = selectedDateIso,
-                                        entries = mapToSave
-                                    ) {
-                                        hasLocalChanges = false
-                                    }
-                                },
+                                onClick = saveAttendanceAction,
                                 leadingIcon = Icons.Filled.Save,
                                 variant = GlassButtonVariant.Primary,
                                 modifier = Modifier
@@ -986,23 +996,7 @@ fun DailyAttendanceTab(
                             )
                             GlassButton(
                                 text = "Save",
-                                onClick = {
-                                    val mapToSave = buildMap {
-                                        savedSheet?.entries?.forEach { (k, v) -> put(k, v) }
-                                        activeSectionStudents.forEach { (docId, _) ->
-                                            put(docId, draftEntries[docId] ?: StudentAttendanceEntry(StudentAttendanceStatus.PRESENT))
-                                        }
-                                    }
-                                    viewModel?.saveDailyStudentAttendance(
-                                        schoolDocId = selectedSchoolDocId,
-                                        className = effectiveClass,
-                                        section = effectiveSection,
-                                        dateIso = selectedDateIso,
-                                        entries = mapToSave
-                                    ) {
-                                        hasLocalChanges = false
-                                    }
-                                },
+                                onClick = saveAttendanceAction,
                                 leadingIcon = Icons.Filled.Save,
                                 variant = GlassButtonVariant.Primary,
                                 modifier = Modifier

@@ -16,7 +16,8 @@ data class AppearanceSettings(
     val liquidGlass: Boolean = true,
     val defaultLiquidGlass: Boolean = true,
     val isBlurSupportedByDevice: Boolean = true,
-    val isLowRamDevice: Boolean = false
+    val isLowRamDevice: Boolean = false,
+    val vibrationFeedback: Boolean = true
 )
 
 object DeviceCapabilityDetector {
@@ -76,22 +77,11 @@ interface AppearanceController {
     val settings: StateFlow<AppearanceSettings>
     fun setDarkMode(enabled: Boolean)
     fun setLiquidGlass(enabled: Boolean)
+    fun setVibrationFeedback(enabled: Boolean) {}
 }
 
 /**
- * Local SharedPreferences-backed store for Appearance settings (Dark mode & Liquid glass).
- *
- * Migration & first-launch behavior:
- * - Dark mode:
- *   - Legacy `d1_theme_mode`: `"dark"` -> On (`true`), `"light"` -> Off (`false`),
- *     `"system"` -> resolved once from the phone's current night mode and persisted.
- *   - First launch (no stored preference): follows the phone's current night mode once,
- *     persists the resolved On/Off choice, and always uses the stored choice thereafter.
- * - Liquid glass:
- *   - Legacy `d1_simple_look`: inverted (`true` -> Liquid glass Off, `false` -> Liquid glass On)
- *     and persisted under the new key.
- *   - First launch: defaults On on capable devices (Android 12+ and sufficient RAM),
- *     defaults Off on older or low-memory devices.
+ * Local SharedPreferences-backed store for Appearance settings (Dark mode, Liquid glass, Vibration feedback).
  */
 class AppearancePrefsStore(
     context: Context,
@@ -146,6 +136,8 @@ class AppearancePrefsStore(
             capability.defaultLiquidGlass
         }
 
+        val vibrationFeedback: Boolean = prefs.getBoolean(KEY_VIBRATION_FEEDBACK, true)
+
         if (needsWrite) {
             editor.apply()
         }
@@ -155,7 +147,8 @@ class AppearancePrefsStore(
             liquidGlass = liquidGlass,
             defaultLiquidGlass = capability.defaultLiquidGlass,
             isBlurSupportedByDevice = capability.blurSupportedByDevice,
-            isLowRamDevice = capability.isLowRamDevice
+            isLowRamDevice = capability.isLowRamDevice,
+            vibrationFeedback = vibrationFeedback
         )
     }
 
@@ -166,12 +159,14 @@ class AppearancePrefsStore(
         } else {
             capability.defaultLiquidGlass
         }
+        val vibrationFeedback = prefs.getBoolean(KEY_VIBRATION_FEEDBACK, true)
         return AppearanceSettings(
             darkMode = darkMode,
             liquidGlass = liquidGlass,
             defaultLiquidGlass = capability.defaultLiquidGlass,
             isBlurSupportedByDevice = capability.blurSupportedByDevice,
-            isLowRamDevice = capability.isLowRamDevice
+            isLowRamDevice = capability.isLowRamDevice,
+            vibrationFeedback = vibrationFeedback
         )
     }
 
@@ -185,10 +180,16 @@ class AppearancePrefsStore(
         _settings.value = readStored()
     }
 
+    override fun setVibrationFeedback(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_VIBRATION_FEEDBACK, enabled).apply()
+        _settings.value = readStored()
+    }
+
     companion object {
         const val PREFS_NAME = "school_report_appearance_prefs"
         const val KEY_DARK_MODE = "appearance_dark_mode"
         const val KEY_LIQUID_GLASS = "appearance_liquid_glass"
+        const val KEY_VIBRATION_FEEDBACK = "appearance_vibration_feedback"
         const val LEGACY_KEY_THEME_MODE = "d1_theme_mode"
         const val LEGACY_KEY_SIMPLE_LOOK = "d1_simple_look"
     }

@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Password
 import androidx.compose.material.icons.filled.School
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +35,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import com.example.ui.design.ConfirmDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -338,49 +338,24 @@ fun AppLockScreen(
     }
 
     if (showSignOutConfirm) {
-        AlertDialog(
-            onDismissRequest = { showSignOutConfirm = false },
-            modifier = Modifier.testTag("app_lock_sign_out_confirm_dialog"),
-            title = {
-                Text(
-                    text = if (isHindi) "साइन आउट करें?" else "Sign out of account?",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
+        ConfirmDialog(
+            title = if (isHindi) "साइन आउट करें?" else "Sign out of account?",
+            message = if (isHindi) {
+                "साइन आउट करने पर आप लॉगिन स्क्रीन पर वापस चले जाएँगे और दोबारा Google खाते से साइन इन कर सकेंगे।"
+            } else {
+                "Signing out will return to the sign-in screen so you can sign in again with your Google account."
             },
-            text = {
-                Text(
-                    text = if (isHindi) {
-                        "साइन आउट करने पर आप लॉगिन स्क्रीन पर वापस चले जाएँगे और दोबारा Google खाते से साइन इन कर सकेंगे।"
-                    } else {
-                        "Signing out will return to the sign-in screen so you can sign in again with your Google account."
-                    },
-                    style = MaterialTheme.typography.bodyMedium
-                )
+            confirmLabel = if (isHindi) "साइन आउट करें" else "Sign out",
+            dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
+            onConfirm = {
+                showSignOutConfirm = false
+                onSignOutClick()
             },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showSignOutConfirm = false
-                        onSignOutClick()
-                    },
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("app_lock_sign_out_confirm_button")
-                ) {
-                    Text(if (isHindi) "साइन आउट करें" else "Sign out")
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showSignOutConfirm = false },
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("app_lock_sign_out_cancel_button")
-                ) {
-                    Text(if (isHindi) "रद्द करें" else "Cancel")
-                }
-            }
+            onDismiss = { showSignOutConfirm = false },
+            isHindi = isHindi,
+            confirmTestTag = "app_lock_sign_out_confirm_button",
+            dismissTestTag = "app_lock_sign_out_cancel_button",
+            modifier = Modifier.testTag("app_lock_sign_out_confirm_dialog")
         )
     }
 }

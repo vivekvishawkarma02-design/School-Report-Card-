@@ -108,12 +108,7 @@ fun BackupExportScreen(
                 onNavigationClick = onBack,
                 backTestTag = "phase14_backup_back_btn",
                 applyStatusBarInsets = false
-            ) {
-                BilingualLanguageToggleChip(
-                    isHindi = hi,
-                    onToggle = { viewModel.toggleHindiLabels() }
-                )
-            }
+            )
 
             if (!uiState.canUseBackupExport) {
                 BoxNoAccessSessionPromotion(

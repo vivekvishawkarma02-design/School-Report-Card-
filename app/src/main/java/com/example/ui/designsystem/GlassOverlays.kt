@@ -75,7 +75,10 @@ fun GlassSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = radii.xl, topEnd = radii.xl),
+        shape = RoundedCornerShape(
+            topStart = com.example.ui.design.DesignTokens.Radius.sheet,
+            topEnd = com.example.ui.design.DesignTokens.Radius.sheet
+        ),
         containerColor = containerColor,
         contentColor = colors.textPrimary,
         contentWindowInsets = { WindowInsets.navigationBars },
@@ -199,7 +202,7 @@ fun GlassDialog(
             contentAlignment = Alignment.Center
         ) {
             GlassSurface(
-                shape = RoundedCornerShape(radii.xl),
+                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Radius.dialog),
                 intensity = GlassIntensity.Prominent,
                 modifier = Modifier
                     .fillMaxWidth()

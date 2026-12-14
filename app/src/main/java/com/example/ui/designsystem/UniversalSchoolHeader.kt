@@ -491,33 +491,24 @@ fun UniversalSchoolHeader(
                         }
                     }
 
-                    // Right actions: compact Owner Plan chip + Language toggle (inline when room permits)
-                    if (!isVeryTight && (showPlanChip || onToggleLanguage != null)) {
+                    // Right actions: compact Plan Badge in top-bar slot (language toggle is exclusively in Settings)
+                    if (!isVeryTight && showPlanChip) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            if (showPlanChip) {
-                                OwnerHeaderPlanChip(
-                                    planStatus = planStatus!!,
-                                    isHindi = isHindi,
-                                    onClick = onOpenSubscriptionScreen!!,
-                                    testTag = planChipTestTag
-                                )
-                            }
-                            if (onToggleLanguage != null) {
-                                HeaderLanguageToggleButton(
-                                    isHindi = isHindi,
-                                    onClick = onToggleLanguage,
-                                    testTag = languageToggleTestTag
-                                )
-                            }
+                            OwnerHeaderPlanChip(
+                                planStatus = planStatus!!,
+                                isHindi = isHindi,
+                                onClick = onOpenSubscriptionScreen!!,
+                                testTag = planChipTestTag
+                            )
                         }
                     }
                 }
 
                 // Secondary compact action strip ONLY when tight (320dp / 1.3x) or when Setup guide is shown
-                val showSecondaryStrip = (isVeryTight && (showPlanChip || onToggleLanguage != null)) ||
+                val showSecondaryStrip = (isVeryTight && showPlanChip) ||
                     (showReopenGuideButton && onReopenSetupGuide != null)
                 if (showSecondaryStrip) {
                     Row(
@@ -531,13 +522,6 @@ fun UniversalSchoolHeader(
                                 isHindi = isHindi,
                                 onClick = onOpenSubscriptionScreen!!,
                                 testTag = planChipTestTag
-                            )
-                        }
-                        if (isVeryTight && onToggleLanguage != null) {
-                            HeaderLanguageToggleButton(
-                                isHindi = isHindi,
-                                onClick = onToggleLanguage,
-                                testTag = languageToggleTestTag
                             )
                         }
                         if (showReopenGuideButton && onReopenSetupGuide != null) {
@@ -708,48 +692,6 @@ private fun OwnerHeaderPlanChip(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun HeaderLanguageToggleButton(
-    isHindi: Boolean,
-    onClick: () -> Unit,
-    testTag: String
-) {
-    val colors = AppTheme.colors
-    val label = standardLanguageToggleLabel(isHindi)
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        border = BorderStroke(1.dp, colors.solidBorder),
-        modifier = Modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .minimumInteractiveComponentSize()
-            .clickable(onClick = onClick)
-            .testTag(testTag)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Translate,
-                contentDescription = if (isHindi) "भाषा बदलें" else "Switch language",
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                maxLines = 1,
-                softWrap = false
-            )
         }
     }
 }

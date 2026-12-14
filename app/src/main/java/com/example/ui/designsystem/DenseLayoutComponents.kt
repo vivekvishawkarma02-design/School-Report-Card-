@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -51,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -59,6 +61,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.ui.design.DesignTokens
 import com.example.ui.theme.AppTheme
 
 /**
@@ -397,40 +400,56 @@ fun StickyGlassActionBar(
 ) {
     val spacing = AppTheme.spacing
     val colors = AppTheme.colors
-    val radii = AppTheme.radii
     val glass = AppTheme.glass
     val floatingClearance = LocalFloatingBottomBarClearance.current
     val inEdgeToEdgeShell = LocalInEdgeToEdgeShell.current
     val needsNavBottomInset = floatingClearance == 0.dp && (applyNavigationBarInsets || inEdgeToEdgeShell)
 
-    GlassSurface(
-        shape = RoundedCornerShape(topStart = radii.lg, topEnd = radii.lg),
-        intensity = GlassIntensity.Prominent,
-        borderOverride = BorderStroke(
-            1.dp,
-            if (glass.glassEnabled) colors.glassBorder else colors.solidBorder
-        ),
+    val floatingShape = RoundedCornerShape(DesignTokens.Radius.floatingActionBar)
+    Box(
         modifier = modifier
             .fillMaxWidth()
+            .imePadding()
             .then(
-                if (floatingClearance > 0.dp) Modifier.padding(bottom = floatingClearance)
-                else Modifier
+                if (needsNavBottomInset) {
+                    Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+                } else {
+                    Modifier
+                }
             )
-            .testTag("sticky_glass_action_bar")
+            .padding(
+                start = DesignTokens.Spacing.lg,
+                end = DesignTokens.Spacing.lg,
+                top = DesignTokens.Spacing.sm,
+                bottom = if (floatingClearance > 0.dp) {
+                    floatingClearance + DesignTokens.Spacing.sm
+                } else {
+                    DesignTokens.Spacing.lg
+                }
+            )
     ) {
-        Column(
+        GlassSurface(
+            shape = floatingShape,
+            intensity = GlassIntensity.Prominent,
+            borderOverride = BorderStroke(
+                1.dp,
+                if (glass.glassEnabled) colors.glassBorder else colors.solidBorder
+            ),
             modifier = Modifier
                 .fillMaxWidth()
-                .then(
-                    if (needsNavBottomInset) {
-                        Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
-                    } else {
-                        Modifier
-                    }
+                .shadow(
+                    elevation = DesignTokens.Elevation.floatingActionBar,
+                    shape = floatingShape,
+                    clip = false
                 )
-                .padding(horizontal = spacing.lg, vertical = spacing.md),
-            verticalArrangement = Arrangement.spacedBy(spacing.sm)
+                .testTag("sticky_glass_action_bar")
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.lg, vertical = spacing.md),
+                verticalArrangement = Arrangement.spacedBy(spacing.sm)
+            ) {
             if (!summaryText.isNullOrBlank() || !summaryValue.isNullOrBlank()) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -460,6 +479,7 @@ fun StickyGlassActionBar(
                 }
             }
             content()
+            }
         }
     }
 }

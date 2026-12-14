@@ -115,13 +115,13 @@ fun SchoolSwitcherBar(
             subtitle = sessionSubtitle,
             isHindi = isHindi,
             onSelectSchool = onSelectSchool,
-            onToggleLanguage = onToggleHindiLabels,
+            onToggleLanguage = null,
             onManageSchools = if (canManageSchools) onManageSchools else null,
             onSwitchOrganisation = if (uiState.activeOrg != null) onSwitchOrganisation else null,
             activeOrgName = uiState.activeOrg?.let {
                 com.example.ui.designsystem.SchoolIdentityLabels.organisationDisplayName(it, isHindi)
             },
-            planStatus = uiState.orgPlanStatus,
+            planStatus = if (uiState.isInitialized) uiState.orgPlanStatus else null,
             isOwner = uiState.isOwner,
             onOpenSubscriptionScreen = onOpenSubscriptionScreen,
             planChipTestTag = "hub_plan_chip",
@@ -132,8 +132,7 @@ fun SchoolSwitcherBar(
             headerTestTag = "universal_hub_school_header",
             switcherTestTag = "top_school_switcher",
             staticTitleTestTag = "top_school_switcher",
-            subtitleTestTag = "hub_session_subtitle",
-            languageToggleTestTag = "hub_language_toggle"
+            subtitleTestTag = "hub_session_subtitle"
         )
         if (uiState.markConflicts.isNotEmpty()) {
             ConflictNoticeBanner(

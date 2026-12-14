@@ -202,12 +202,24 @@ class OfflinePrefsStore(context: Context) {
         )
     }
 
-    fun getHindiLabelsEnabled(defaultValue: Boolean = true): Boolean =
-        prefs.getBoolean(KEY_HINDI_LABELS_ENABLED, defaultValue)
+    fun getHindiLabelsEnabled(defaultValue: Boolean? = null): Boolean {
+        if (prefs.contains(KEY_HINDI_LABELS_ENABLED)) {
+            return prefs.getBoolean(
+                KEY_HINDI_LABELS_ENABLED,
+                defaultValue ?: defaultHindiFromLocale()
+            )
+        }
+        val initial = defaultValue ?: defaultHindiFromLocale()
+        prefs.edit().putBoolean(KEY_HINDI_LABELS_ENABLED, initial).apply()
+        return initial
+    }
 
     fun setHindiLabelsEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_HINDI_LABELS_ENABLED, enabled).apply()
     }
+
+    fun defaultHindiFromLocale(locale: java.util.Locale = java.util.Locale.getDefault()): Boolean =
+        locale.language.equals("hi", ignoreCase = true)
 
     fun isFirstTimeGuideSkipped(uid: String, orgId: String): Boolean =
         prefs.getBoolean(keyFirstTimeGuideSkipped(uid, orgId), false)

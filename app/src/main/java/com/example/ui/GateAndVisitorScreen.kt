@@ -197,16 +197,7 @@ fun GateAndVisitorScreen(
                     "$schoolName • Leaves: ${todaySummary.todayEarlyLeavesCount} • Visitors: ${todaySummary.todayVisitorsTotal}"
                 ),
                 onNavigationClick = onBack,
-                backTestTag = "phase19_gate_back_btn",
-                adaptiveActions = listOf(
-                    AdaptiveActionItem(
-                        id = "gate_lang_toggle",
-                        label = standardLanguageToggleLabel(hi),
-                        icon = Icons.Default.Translate,
-                        onClick = { viewModel.setHindiLabels(!hi) },
-                        testTag = "phase19_gate_lang_toggle"
-                    )
-                )
+                backTestTag = "phase19_gate_back_btn"
             )
 
             GlassScrollableTabStrip(

@@ -294,13 +294,7 @@ fun ResultAnalysisScreen(
                 onNavigationClick = onBack,
                 backTestTag = "phase17_back_btn",
                 titleTestTag = "phase17_title",
-                applyStatusBarInsets = false,
-                actions = {
-                    BilingualLanguageToggleChip(
-                        isHindi = hi,
-                        onToggle = { viewModel.toggleHindiLabels() }
-                    )
-                }
+                applyStatusBarInsets = false
             )
 
             if (!uiState.canViewResultAnalysis) {

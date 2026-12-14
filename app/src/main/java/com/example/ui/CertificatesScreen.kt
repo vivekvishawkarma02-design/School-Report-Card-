@@ -297,15 +297,7 @@ fun CertificatesScreen(
                 title = p10Label(isHindi, "प्रमाण पत्र (Certificates)", "Certificates"),
                 subtitle = "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, isHindi)} • $session",
                 onNavigationClick = onBack,
-                backTestTag = "cert_back_button",
-                actions = {
-                    if (viewModel != null) {
-                        BilingualLanguageToggleChip(
-                            isHindi = isHindi,
-                            onToggle = viewModel::toggleHindiLabels
-                        )
-                    }
-                }
+                backTestTag = "cert_back_button"
             )
 
             if (canEdit) {

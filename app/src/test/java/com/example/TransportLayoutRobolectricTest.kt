@@ -97,7 +97,7 @@ class TransportLayoutRobolectricTest {
         composeRule.waitForIdle()
 
         val titleBounds = composeRule.onNodeWithTag("transport_header_title").assertIsDisplayed().getUnclippedBoundsInRoot()
-        val langBounds = composeRule.onNodeWithTag("transport_lang_toggle").assertIsDisplayed().getUnclippedBoundsInRoot()
+        composeRule.onNodeWithTag("transport_lang_toggle").assertDoesNotExist()
         val summaryBounds = composeRule.onNodeWithTag("transport_summary_bar").assertIsDisplayed().getUnclippedBoundsInRoot()
         val backBounds = composeRule.onNodeWithTag("transport_back_button").assertIsDisplayed().getUnclippedBoundsInRoot()
         val tab0Bounds = composeRule.onNodeWithTag("transport_tab_0").assertIsDisplayed().getUnclippedBoundsInRoot()
@@ -107,11 +107,6 @@ class TransportLayoutRobolectricTest {
             titleBounds.width > titleBounds.height && titleBounds.width >= 140.dp
         )
         assertTrue("Back button >= 48dp touch target, got ${backBounds.height}", backBounds.height >= 47.5.dp)
-        assertTrue("Toggle right (${langBounds.right}) <= 320dp at $fontScale", langBounds.right <= 320.5.dp)
-        assertTrue(
-            "Language toggle (${langBounds.top}) below title/header row (${titleBounds.bottom}) at $fontScale",
-            langBounds.top >= titleBounds.bottom - 1.dp
-        )
         assertTrue("Summary bar right (${summaryBounds.right}) <= 320dp at $fontScale", summaryBounds.right <= 320.5.dp)
         assertTrue("Tab height >= 48dp at $fontScale", tab0Bounds.height >= 47.5.dp)
     }

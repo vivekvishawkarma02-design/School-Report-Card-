@@ -373,13 +373,6 @@ fun ClassDiaryScreen(
                                 anyDateInWeekIso = selectedDateIso
                             )
                         }
-                    ),
-                    AdaptiveActionItem(
-                        id = "diary_lang",
-                        label = standardLanguageToggleLabel(hi),
-                        icon = Icons.Default.Translate,
-                        testTag = "class_diary_lang_toggle_btn",
-                        onClick = { viewModel.setHindiLabels(!hi) }
                     )
                 ),
                 collapseActionsToOverflowWhenTight = true
@@ -722,6 +715,7 @@ fun ClassDiaryScreen(
                                         }
                                     }
 
+                                    val appFeedback = com.example.ui.design.LocalAppFeedbackHost.current
                                     GlassButton(
                                         text = if (editingEntryId != null) {
                                             p10Label(hi, "$selectedSubject डायरी अपडेट करें", "Update $selectedSubject Entry")
@@ -742,7 +736,11 @@ fun ClassDiaryScreen(
                                                 photoBase64 = photoBase64,
                                                 existingEntryId = editingEntryId
                                             ) { ok, msg ->
-                                                viewModel.feedbackController.showResult(ok, msg)
+                                                if (appFeedback != null) {
+                                                    if (ok) appFeedback.showSuccess(msg) else appFeedback.showError(msg)
+                                                } else {
+                                                    viewModel.feedbackController.showResult(ok, msg)
+                                                }
                                                 if (ok) {
                                                     val nextSubj = availableSubjects.firstOrNull { cand ->
                                                         !cand.equals(selectedSubject, ignoreCase = true) &&

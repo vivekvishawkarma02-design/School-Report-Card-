@@ -185,7 +185,6 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
             },
             onRestorePurchase = viewModel::restoreOwnerPurchases,
             onOpenPrivacyAndTerms = { onOpenLegalDoc(LegalDocType.PRIVACY_POLICY) },
-            onToggleLanguage = viewModel::toggleHindiLabels,
             onBack = { navController.popBackStack() },
             planStatus = uiState.orgPlanStatus,
             isRefreshingChildCount = uiState.isRefreshingPlanCount,

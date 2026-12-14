@@ -48,7 +48,8 @@ import kotlin.math.roundToInt
  */
 @Immutable
 data class MotionConfig(
-    val reduceMotion: Boolean = false
+    val reduceMotion: Boolean = false,
+    val isLowRamDevice: Boolean = false
 ) {
     fun screenTransitionDurationMs(): Int = if (reduceMotion) 0 else SCREEN_TRANSITION_MS
     fun tabIndicatorDurationMs(): Int = if (reduceMotion) 0 else TAB_INDICATOR_MS
@@ -57,11 +58,12 @@ data class MotionConfig(
     fun summaryCountUpDurationMs(): Int = if (reduceMotion) 0 else SUMMARY_COUNT_UP_MS
     fun collapseExpandDurationMs(): Int = if (reduceMotion) 0 else COLLAPSE_EXPAND_MS
     fun collapseFadeDurationMs(): Int = if (reduceMotion) 0 else COLLAPSE_FADE_MS
-    fun shouldAnimateListItem(index: Int): Boolean = !reduceMotion && index in 0 until LIST_ENTER_MAX_ITEMS
+    fun shouldAnimateListItem(index: Int): Boolean =
+        !reduceMotion && !isLowRamDevice && index in 0 until LIST_ENTER_MAX_ITEMS
     fun listItemStaggerDelayMs(index: Int): Int =
         if (shouldAnimateListItem(index)) index * LIST_ENTER_STAGGER_MS else 0
     fun durationOrZero(normalMs: Int): Int = if (reduceMotion) 0 else normalMs.coerceAtLeast(0)
-    val shouldAnimateShimmer: Boolean get() = !reduceMotion
+    val shouldAnimateShimmer: Boolean get() = !reduceMotion && !isLowRamDevice
 
     companion object {
         const val SCREEN_TRANSITION_MS = 240
@@ -73,7 +75,8 @@ data class MotionConfig(
         const val SUMMARY_COUNT_UP_MS = 280
         const val COLLAPSE_EXPAND_MS = 220
         const val COLLAPSE_FADE_MS = 180
-        const val SHIMMER_CYCLE_MS = 1100
+        const val SHIMMER_CYCLE_MS = 1200
+        const val UI_M1_SCREEN_TRANSITION_MS = 300
     }
 }
 
@@ -113,15 +116,23 @@ object MotionPreferences {
     }
 
     fun resolveMotionConfig(context: Context): MotionConfig =
-        MotionConfig(reduceMotion = isReduceMotionEnabled(context))
+        MotionConfig(
+            reduceMotion = isReduceMotionEnabled(context),
+            isLowRamDevice = DeviceCapabilityDetector.inspectDevice(context).isLowRamDevice
+        )
 }
 
 @Composable
-fun rememberMotionConfig(overrideReduceMotion: Boolean? = null): MotionConfig {
+fun rememberMotionConfig(
+    overrideReduceMotion: Boolean? = null,
+    isLowRamDevice: Boolean = false
+): MotionConfig {
     val context = LocalContext.current
     val systemReduced = remember(context) { MotionPreferences.isReduceMotionEnabled(context) }
     val reduce = overrideReduceMotion ?: systemReduced
-    return remember(reduce) { MotionConfig(reduceMotion = reduce) }
+    return remember(reduce, isLowRamDevice) {
+        MotionConfig(reduceMotion = reduce, isLowRamDevice = isLowRamDevice)
+    }
 }
 
 /**
@@ -169,6 +180,62 @@ fun calmScreenPopExitTransition(motion: MotionConfig): ExitTransition {
     ) + slideOutHorizontally(
         animationSpec = tween(durationMillis = duration, easing = FastOutSlowInEasing),
         targetOffsetX = { fullWidth -> (fullWidth * 0.04f).roundToInt() }
+    )
+}
+
+/**
+ * Standard UI-foundation NavHost transitions: fade + 24 dp horizontal slide (300 ms).
+ * Degrades to a plain fade when reduced motion is enabled.
+ */
+fun appScreenEnterTransition(motion: MotionConfig, slidePx: Int): EnterTransition {
+    if (motion.reduceMotion) {
+        return fadeIn(animationSpec = tween(durationMillis = 120))
+    }
+    val duration = MotionConfig.UI_M1_SCREEN_TRANSITION_MS
+    return fadeIn(
+        animationSpec = tween(durationMillis = duration, easing = FastOutSlowInEasing)
+    ) + slideInHorizontally(
+        animationSpec = tween(durationMillis = duration, easing = FastOutSlowInEasing),
+        initialOffsetX = { slidePx }
+    )
+}
+
+fun appScreenExitTransition(motion: MotionConfig, slidePx: Int): ExitTransition {
+    if (motion.reduceMotion) {
+        return fadeOut(animationSpec = tween(durationMillis = 120))
+    }
+    val duration = MotionConfig.UI_M1_SCREEN_TRANSITION_MS
+    return fadeOut(
+        animationSpec = tween(durationMillis = duration, easing = FastOutSlowInEasing)
+    ) + slideOutHorizontally(
+        animationSpec = tween(durationMillis = duration, easing = FastOutSlowInEasing),
+        targetOffsetX = { -slidePx }
+    )
+}
+
+fun appScreenPopEnterTransition(motion: MotionConfig, slidePx: Int): EnterTransition {
+    if (motion.reduceMotion) {
+        return fadeIn(animationSpec = tween(durationMillis = 120))
+    }
+    val duration = MotionConfig.UI_M1_SCREEN_TRANSITION_MS
+    return fadeIn(
+        animationSpec = tween(durationMillis = duration, easing = FastOutSlowInEasing)
+    ) + slideInHorizontally(
+        animationSpec = tween(durationMillis = duration, easing = FastOutSlowInEasing),
+        initialOffsetX = { -slidePx }
+    )
+}
+
+fun appScreenPopExitTransition(motion: MotionConfig, slidePx: Int): ExitTransition {
+    if (motion.reduceMotion) {
+        return fadeOut(animationSpec = tween(durationMillis = 120))
+    }
+    val duration = MotionConfig.UI_M1_SCREEN_TRANSITION_MS
+    return fadeOut(
+        animationSpec = tween(durationMillis = duration, easing = FastOutSlowInEasing)
+    ) + slideOutHorizontally(
+        animationSpec = tween(durationMillis = duration, easing = FastOutSlowInEasing),
+        targetOffsetX = { slidePx }
     )
 }
 

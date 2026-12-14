@@ -262,12 +262,7 @@ fun BulkStudentImportScreen(
                 onNavigationClick = onBack,
                 backTestTag = "phase14_import_back_btn",
                 applyStatusBarInsets = false
-            ) {
-                BilingualLanguageToggleChip(
-                    isHindi = hi,
-                    onToggle = { viewModel.toggleHindiLabels() }
-                )
-            }
+            )
 
             if (!uiState.canUseBulkStudentImport) {
                 BoxNoAccessSessionPromotion(

@@ -614,7 +614,7 @@ class SchoolViewModel(
         _reportPrintSignaturesOverride.value = enabled
     }
 
-    internal val _phase10HindiLabels = MutableStateFlow(offlinePrefs.getHindiLabelsEnabled(true))
+    internal val _phase10HindiLabels = MutableStateFlow(offlinePrefs.getHindiLabelsEnabled())
     internal val _firstTimeGuideSkipped = MutableStateFlow(offlinePrefs.isFirstTimeGuideSkipped(currentUserId, orgId))
     internal val _attendanceConflicts = MutableStateFlow<List<AttendanceConflictNotice>>(emptyList())
     internal val _multiSchoolPendingBundles = MutableStateFlow<List<SchoolAcademicBundleForPending>>(emptyList())

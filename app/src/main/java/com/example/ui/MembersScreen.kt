@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
@@ -146,11 +147,23 @@ fun MembersScreen(
     }
     val staffMemberCount = uiState.orgMembers.size - transportMemberCount
     var directoryFilter by remember { mutableStateOf(MembersDirectoryFilter.ALL) }
-    val filteredMembers = remember(uiState.orgMembers, directoryFilter) {
-        when (directoryFilter) {
+    var memberSearchQuery by remember { mutableStateOf("") }
+    val filteredMembers = remember(uiState.orgMembers, directoryFilter, memberSearchQuery) {
+        val byCategory = when (directoryFilter) {
             MembersDirectoryFilter.ALL -> uiState.orgMembers
             MembersDirectoryFilter.STAFF -> uiState.orgMembers.filterNot { it.isTransportOnly }
             MembersDirectoryFilter.TRANSPORT -> uiState.orgMembers.filter { it.isTransportOnly }
+        }
+        val q = memberSearchQuery.trim().lowercase(Locale.ROOT)
+        if (q.isEmpty()) {
+            byCategory
+        } else {
+            byCategory.filter { member ->
+                member.name.lowercase(Locale.ROOT).contains(q) ||
+                    member.email.lowercase(Locale.ROOT).contains(q) ||
+                    member.role.lowercase(Locale.ROOT).contains(q) ||
+                    OrgRole.fromRaw(member.role).label.lowercase(Locale.ROOT).contains(q)
+            }
         }
     }
 
@@ -317,6 +330,32 @@ fun MembersScreen(
                             ),
                             verticalArrangement = Arrangement.spacedBy(spacing.md)
                         ) {
+                            item(key = "members_search_bar") {
+                                GlassTextField(
+                                    value = memberSearchQuery,
+                                    onValueChange = { memberSearchQuery = it },
+                                    label = if (isHindi) "स्टाफ या सदस्य खोजें" else "Search staff or members",
+                                    placeholder = if (isHindi) "नाम, ईमेल या भूमिका..." else "Name, email, or role...",
+                                    singleLine = true,
+                                    leadingIcon = Icons.Default.Search,
+                                    trailingIcon = if (memberSearchQuery.isNotBlank()) {
+                                        {
+                                            IconButton(
+                                                onClick = { memberSearchQuery = "" },
+                                                modifier = Modifier.testTag("members_search_clear_button")
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Close,
+                                                    contentDescription = if (isHindi) "साफ़ करें" else "Clear search"
+                                                )
+                                            }
+                                        }
+                                    } else null,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("members_search_input")
+                                )
+                            }
                             item(key = "members_filter_chips") {
                                 MembersDirectoryFilterBar(
                                     selectedFilter = directoryFilter,

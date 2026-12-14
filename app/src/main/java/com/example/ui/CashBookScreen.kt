@@ -214,10 +214,6 @@ fun CashBookScreen(
                     leadingIcon = Icons.Default.History,
                     modifier = Modifier.testTag("cashbook_audit_log_button")
                 )
-                BilingualLanguageToggleChip(
-                    isHindi = isHindi,
-                    onToggle = viewModel::toggleHindiLabels
-                )
             }
 
             GlassScrollableTabStrip(

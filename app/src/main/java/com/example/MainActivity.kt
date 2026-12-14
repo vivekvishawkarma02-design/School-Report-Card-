@@ -193,7 +193,8 @@ class MainActivity : FragmentActivity() {
             ) {
                 SchoolAppTheme(
                     darkTheme = appearanceSettings.darkMode,
-                    liquidGlass = appearanceSettings.liquidGlass
+                    liquidGlass = appearanceSettings.liquidGlass,
+                    hapticsEnabled = appearanceSettings.vibrationFeedback
                 ) {
                     SchoolReportCardApp()
                 }

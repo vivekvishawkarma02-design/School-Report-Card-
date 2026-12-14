@@ -54,6 +54,15 @@ import com.example.domain.PendingMarksItem
 import com.example.domain.SalaryMonthlyRecord
 import com.example.domain.SalarySlipPageSize
 import com.example.domain.SyncStatus
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import com.example.ui.design.OfflineBanner
+import com.example.ui.design.staggerEnterOnce
 import com.example.ui.designsystem.GlassBackdropCanvas
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -207,16 +216,21 @@ fun DashboardScreen(
         recentStudentIds = prefsStore.loadRecentStudentIds(userIdKey, schoolDocIdKey)
     }
 
-    // Pull-to-refresh state
+    // Pull-to-refresh state with brief "Updated just now" / "अभी अपडेट हुआ" confirmation
     var isRefreshing by remember { mutableStateOf(false) }
+    var showUpdatedJustNow by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
     val triggerRefresh: () -> Unit = {
         if (!isRefreshing) {
             isRefreshing = true
+            showUpdatedJustNow = false
             onRefresh()
             coroutineScope.launch {
                 delay(450L)
                 isRefreshing = false
+                showUpdatedJustNow = true
+                delay(2500L)
+                showUpdatedJustNow = false
             }
         }
     }
@@ -396,7 +410,7 @@ fun DashboardScreen(
                     ),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // 1. UNIVERSAL HEADER: School logo + school name (+ switcher ONLY if > 1 school), date & language
+                    // 1. UNIVERSAL HEADER: School logo + school name (+ switcher ONLY if > 1 school), date & plan badge
                     item(key = "home_top_bar") {
                         HomeTopBarCard(
                             activeSchoolName = uiState.activeSchool.name,
@@ -413,10 +427,37 @@ fun DashboardScreen(
                             onSyncStatusClick = onSyncStatusClick,
                             onToggleHindiLabels = onToggleHindiLabels,
                             onReopenSetupGuide = onReopenFirstTimeGuide,
-                            planStatus = uiState.orgPlanStatus,
+                            planStatus = if (uiState.isInitialized) uiState.orgPlanStatus else null,
                             isOwner = uiState.isOwner,
-                            onOpenSubscriptionScreen = onOpenSubscriptionScreen
+                            onOpenSubscriptionScreen = onOpenSubscriptionScreen,
+                            modifier = Modifier.staggerEnterOnce(0)
                         )
+                    }
+
+                    if (showUpdatedJustNow) {
+                        item(key = "home_updated_just_now") {
+                            AnimatedVisibility(visible = showUpdatedJustNow) {
+                                Text(
+                                    text = if (isHindi) "अभी अपडेट हुआ" else "Updated just now",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .semantics { liveRegion = LiveRegionMode.Polite }
+                                        .testTag("home_updated_just_now_caption")
+                                )
+                            }
+                        }
+                    }
+
+                    if (!uiState.isOnline) {
+                        item(key = "home_offline_banner") {
+                            OfflineBanner(
+                                isOffline = !uiState.isOnline,
+                                isHindi = isHindi
+                            )
+                        }
                     }
 
                     // 2. TOP SEARCH BOX (Debounced local-first search using N4 EntityLookup + recent searches)
@@ -763,6 +804,41 @@ fun DashboardScreen(
                                     )
                                 }
                             }
+                        }
+                    }
+
+                    if (snapshot.roleMode != HomeRoleMode.NO_ACCESS) {
+                        item(key = "home_grouped_modules") {
+                            HomeModuleLauncherCard(
+                                uiState = uiState,
+                                isHindi = isHindi,
+                                onNavigateToAttendance = {
+                                    onNavigateToStudentAttendance(uiState.activeSchoolDocId.ifBlank { null }, todayIso)
+                                },
+                                onNavigateToMarks = onNavigateToMarks,
+                                onNavigateToExams = onNavigateToExams,
+                                onNavigateToTimetable = onNavigateToTimetable,
+                                onNavigateToReports = onNavigateToReports,
+                                onNavigateToResultAnalysis = onNavigateToResultAnalysis,
+                                onNavigateToFees = onNavigateToFeeManagement,
+                                onNavigateToCashBook = onNavigateToCashBook,
+                                onNavigateToSalary = onNavigateToSalary,
+                                onNavigateToStock = onNavigateToStock,
+                                onNavigateToStudentRegister = onNavigateToStudentRegister,
+                                onNavigateToEnquiry = onNavigateToEnquiry,
+                                onNavigateToTeachers = onNavigateToTeachers,
+                                onNavigateToMembers = onNavigateToMembers,
+                                onNavigateToGatePass = onNavigateToGatePass,
+                                onNavigateToClassDiary = onNavigateToClassDiary,
+                                onNavigateToRemarks = onNavigateToStudentRemarks,
+                                onNavigateToBirthdays = onNavigateToBirthdays,
+                                onNavigateToCertificates = onNavigateToCertificates,
+                                onNavigateToTransport = onNavigateToTransport,
+                                onNavigateToSettings = onNavigateToSettings,
+                                onNavigateToBackupExport = onNavigateToBackupExport,
+                                onOpenSubscriptionScreen = onOpenSubscriptionScreen,
+                                modifier = Modifier.staggerEnterOnce(5)
+                            )
                         }
                     }
                 }

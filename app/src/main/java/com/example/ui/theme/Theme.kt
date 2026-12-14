@@ -84,6 +84,7 @@ fun SchoolAppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     liquidGlass: Boolean? = null,
     reduceMotion: Boolean? = null,
+    hapticsEnabled: Boolean? = null,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -99,10 +100,17 @@ fun SchoolAppTheme(
         )
     }
 
+    val appearanceController = LocalAppearanceController.current
+    val appearanceSettings = appearanceController?.settings?.value
+    val resolvedHaptics = hapticsEnabled ?: appearanceSettings?.vibrationFeedback ?: true
+
     val semanticColors = remember(resolvedDark) {
         if (resolvedDark) darkAppSemanticColors() else lightAppSemanticColors()
     }
-    val motionConfig = rememberMotionConfig(overrideReduceMotion = reduceMotion)
+    val motionConfig = rememberMotionConfig(
+        overrideReduceMotion = reduceMotion,
+        isLowRamDevice = capability.isLowRamDevice
+    )
     val colorScheme = if (resolvedDark) DarkColorScheme else LightColorScheme
 
     CompositionLocalProvider(
@@ -112,7 +120,9 @@ fun SchoolAppTheme(
         LocalAppBlurTokens provides AppBlurTokens(),
         LocalAppSemanticColors provides semanticColors,
         LocalGlassStyle provides glassStyle,
-        LocalMotionConfig provides motionConfig
+        LocalMotionConfig provides motionConfig,
+        com.example.ui.design.LocalIsLowRamDevice provides capability.isLowRamDevice,
+        com.example.ui.design.LocalHapticsEnabled provides resolvedHaptics
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

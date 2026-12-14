@@ -11,11 +11,13 @@ import com.example.data.cloud.LocalMigrationSummary
 import com.example.domain.AppModule
 import com.example.domain.FeeRegisterDatePreset
 import com.example.domain.PlayBillingUiSnapshot
+import androidx.compose.ui.platform.LocalDensity
+import com.example.ui.design.DesignTokens
 import com.example.ui.theme.LocalMotionConfig
-import com.example.ui.theme.calmScreenEnterTransition
-import com.example.ui.theme.calmScreenExitTransition
-import com.example.ui.theme.calmScreenPopEnterTransition
-import com.example.ui.theme.calmScreenPopExitTransition
+import com.example.ui.theme.appScreenEnterTransition
+import com.example.ui.theme.appScreenExitTransition
+import com.example.ui.theme.appScreenPopEnterTransition
+import com.example.ui.theme.appScreenPopExitTransition
 import kotlinx.coroutines.CoroutineScope
 
 @Composable
@@ -37,14 +39,15 @@ internal fun WorkspaceNavHost(
 ) {
     val navController = navState.navController
     val motion = LocalMotionConfig.current
+    val slidePx = with(LocalDensity.current) { DesignTokens.Motion.screenSlideDp.roundToPx() }
 
     NavHost(
         navController = navController,
         startDestination = AppRoutes.ROUTE_DASHBOARD,
-        enterTransition = { calmScreenEnterTransition(motion) },
-        exitTransition = { calmScreenExitTransition(motion) },
-        popEnterTransition = { calmScreenPopEnterTransition(motion) },
-        popExitTransition = { calmScreenPopExitTransition(motion) }
+        enterTransition = { appScreenEnterTransition(motion, slidePx) },
+        exitTransition = { appScreenExitTransition(motion, slidePx) },
+        popEnterTransition = { appScreenPopEnterTransition(motion, slidePx) },
+        popExitTransition = { appScreenPopExitTransition(motion, slidePx) }
     ) {
         composable(AppRoutes.ROUTE_DASHBOARD) {
             val uiState = uiStateState.value
@@ -269,7 +272,6 @@ internal fun WorkspaceNavHost(
                         navController.navigate(AppRoutes.ROUTE_TIMETABLE) { launchSingleTop = true }
                     }
                 },
-                onToggleHindiLabels = viewModel::toggleHindiLabels,
                 onSyncStatusClick = { navState.showSyncDetailDialog = true },
                 onSkipFirstTimeGuide = {
                     viewModel.setFirstTimeGuideSkipped(true)

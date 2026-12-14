@@ -229,15 +229,6 @@ fun RemarksAndPtmScreen(
                             )
                         )
                     }
-                    add(
-                        AdaptiveActionItem(
-                            id = "remark_lang_toggle",
-                            label = standardLanguageToggleLabel(hi),
-                            icon = Icons.Default.Translate,
-                            onClick = { viewModel.setHindiLabels(!hi) },
-                            testTag = "phase19_remarks_lang_toggle"
-                        )
-                    )
                 }
             )
 

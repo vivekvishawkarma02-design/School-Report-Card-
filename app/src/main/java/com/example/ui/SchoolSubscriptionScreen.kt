@@ -31,13 +31,13 @@ import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material.icons.filled.WorkspacePremium
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import com.example.ui.design.AppDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -114,7 +114,7 @@ fun SchoolSubscriptionScreen(
     onSubscribePlan: (PlaySubscriptionPlanOffer) -> Unit = {},
     onRestorePurchase: () -> Unit,
     onOpenPrivacyAndTerms: () -> Unit,
-    onToggleLanguage: () -> Unit,
+    onToggleLanguage: () -> Unit = {},
     onBack: () -> Unit,
     planStatus: OrgPlanStatusSnapshot = OrgPlanStatusSnapshot(),
     isRefreshingChildCount: Boolean = false,
@@ -189,69 +189,48 @@ fun SchoolSubscriptionScreen(
             )
         }
 
-        AlertDialog(
+        AppDialog(
             onDismissRequest = { pendingConfirmEvaluation = null },
-            modifier = Modifier.testTag("plan_purchase_confirm_dialog"),
-            title = {
-                Text(
-                    text = stringResource(
-                        if (isHindi) R.string.school_plan_confirm_title_hi else R.string.school_plan_confirm_title_en
-                    ),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "${tier.nameHi} (${tier.nameEn}) • ${tier.rangeLabel(isHindi)}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = "$cycleText: $priceText",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = colors.primaryAccent,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = switchExplanation,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary
-                    )
+            title = stringResource(
+                if (isHindi) R.string.school_plan_confirm_title_hi else R.string.school_plan_confirm_title_en
+            ),
+            confirmLabel = stringResource(
+                if (isHindi) R.string.school_plan_confirm_proceed_hi else R.string.school_plan_confirm_proceed_en
+            ),
+            onConfirm = {
+                pendingConfirmEvaluation = null
+                if (liveOffer != null) {
+                    @Suppress("UNUSED_EXPRESSION")
+                    onSubscribePlan
                 }
+                onSelectSetCPlan(eval.targetTier, eval.targetCycle)
             },
-            confirmButton = {
-                GlassButton(
-                    text = stringResource(
-                        if (isHindi) R.string.school_plan_confirm_proceed_hi else R.string.school_plan_confirm_proceed_en
-                    ),
-                    onClick = {
-                        pendingConfirmEvaluation = null
-                        if (liveOffer != null) {
-                            @Suppress("UNUSED_EXPRESSION")
-                            onSubscribePlan
-                        }
-                        onSelectSetCPlan(eval.targetTier, eval.targetCycle)
-                    },
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("plan_confirm_proceed_button")
-                )
-            },
-            dismissButton = {
-                GlassButton(
-                    text = stringResource(
-                        if (isHindi) R.string.school_plan_confirm_cancel_hi else R.string.school_plan_confirm_cancel_en
-                    ),
-                    onClick = { pendingConfirmEvaluation = null },
-                    variant = GlassButtonVariant.Text,
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("plan_confirm_cancel_button")
-                )
-            }
-        )
+            dismissLabel = stringResource(
+                if (isHindi) R.string.school_plan_confirm_cancel_hi else R.string.school_plan_confirm_cancel_en
+            ),
+            onDismiss = { pendingConfirmEvaluation = null },
+            isHindi = isHindi,
+            confirmTestTag = "plan_confirm_proceed_button",
+            dismissTestTag = "plan_confirm_cancel_button",
+            modifier = Modifier.testTag("plan_purchase_confirm_dialog")
+        ) {
+            Text(
+                text = "${tier.nameHi} (${tier.nameEn}) • ${tier.rangeLabel(isHindi)}",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = "$cycleText: $priceText",
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.primaryAccent,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = switchExplanation,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary
+            )
+        }
     }
 
     GlassBackdropCanvas(modifier = Modifier.fillMaxSize()) {
@@ -260,16 +239,7 @@ fun SchoolSubscriptionScreen(
                 title = stringResource(if (isHindi) R.string.school_plan_title_hi else R.string.school_plan_title_en),
                 subtitle = stringResource(if (isHindi) R.string.school_plan_subtitle_hi else R.string.school_plan_subtitle_en),
                 onNavigationClick = onBack,
-                backTestTag = "subscription_back_button",
-                adaptiveActions = listOf(
-                    AdaptiveActionItem(
-                        id = "subscription_lang",
-                        label = standardLanguageToggleLabel(isHindi),
-                        icon = Icons.Default.Translate,
-                        testTag = "subscription_language_toggle",
-                        onClick = onToggleLanguage
-                    )
-                )
+                backTestTag = "subscription_back_button"
             )
 
             Column(

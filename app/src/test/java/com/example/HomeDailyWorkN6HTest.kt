@@ -925,8 +925,8 @@ class HomeDailyWorkN6HTest {
 
             // Verify key interactive controls meet >= 48dp height and stay inside viewport width
             composeRule.onNodeWithTag("today_sync_status_pill").assertDoesNotExist()
+            composeRule.onNodeWithTag("phase13_language_toggle").assertDoesNotExist()
             val tagsToVerify = listOf(
-                "phase13_language_toggle",
                 "home_kpi_attendance",
                 "home_kpi_fees_today"
             )

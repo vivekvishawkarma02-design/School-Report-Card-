@@ -309,7 +309,6 @@ fun TransportScreen(
                 activeRouteCount = allRoutesForSchool.count { it.active },
                 isHindi = isHindi,
                 onBack = onBack,
-                onToggleHindi = { viewModel.toggleHindiLabels() },
                 applyStatusBarInsets = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -516,7 +515,7 @@ internal fun TransportTopHeader(
     activeRouteCount: Int,
     isHindi: Boolean,
     onBack: () -> Unit,
-    onToggleHindi: () -> Unit,
+    onToggleHindi: () -> Unit = {},
     applyStatusBarInsets: Boolean = true,
     modifier: Modifier = Modifier
 ) {
@@ -583,17 +582,6 @@ internal fun TransportTopHeader(
                             .testTag("transport_header_subtitle")
                     )
                 }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                BilingualLanguageToggleChip(
-                    isHindi = isHindi,
-                    onToggle = onToggleHindi,
-                    modifier = Modifier.testTag("transport_lang_toggle")
-                )
             }
         }
     }

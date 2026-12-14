@@ -87,6 +87,7 @@ internal fun StudentRegisterAddEditDialog(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val isHindi = uiState.phase10HindiLabels
+    val appFeedback = com.example.ui.design.LocalAppFeedbackHost.current
     val structure = remember(uiState.feeStructures, uiState.activeSchoolDocId, uiState.filter.session, uiState.activeSchoolClassNames) {
         uiState.feeStructureForSchool(uiState.activeSchoolDocId, uiState.filter.session)
     }
@@ -318,9 +319,19 @@ internal fun StudentRegisterAddEditDialog(
                                 )
                             }
                         }
+                        appFeedback?.showSuccess(
+                            if (isHindi) {
+                                if (existingStudent == null) "छात्र जोड़ा गया।" else "छात्र विवरण अपडेट हुआ।"
+                            } else {
+                                if (existingStudent == null) "Student added." else "Student updated."
+                            }
+                        )
                         onDismiss()
                     } else {
                         errorMsg = err
+                        if (!err.isNullOrBlank()) {
+                            appFeedback?.showError(err)
+                        }
                     }
                 }
             }
@@ -359,6 +370,7 @@ internal fun StudentRegisterAddEditDialog(
         dismissLabel = "Cancel",
         onDismiss = onDismiss
     ) {
+        val dupFeedback = com.example.ui.design.LocalAppFeedbackHost.current
         if (pendingDuplicateStudentToSave != null && detectedDuplicates.isNotEmpty()) {
             DuplicateStudentWarningDialog(
                 matches = detectedDuplicates,
@@ -376,9 +388,15 @@ internal fun StudentRegisterAddEditDialog(
                     if (toSave != null) {
                         viewModel.saveStudent(toSave) { ok, err ->
                             if (ok) {
+                                dupFeedback?.showSuccess(
+                                    if (isHindi) "छात्र जोड़ा गया।" else "Student added."
+                                )
                                 onDismiss()
                             } else {
                                 errorMsg = err
+                                if (!err.isNullOrBlank()) {
+                                    dupFeedback?.showError(err)
+                                }
                             }
                         }
                     }
