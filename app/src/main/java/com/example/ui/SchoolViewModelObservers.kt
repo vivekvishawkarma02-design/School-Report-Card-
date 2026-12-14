@@ -923,6 +923,58 @@ internal fun SchoolViewModel.startObservers() {
             }
     }
 
+    // 18b. M14 Transport Plan (per-vehicle entitlements): owner + Transport/Settings view staff only (never DRIVER/HELPER)
+    viewModelScope.launch {
+        combine(
+            _observerRestartTick,
+            _ownMember.map { it?.toAccessProfile() }.distinctUntilChanged()
+        ) { tick, profile -> tick to profile }
+            .distinctUntilChanged()
+            .flatMapLatest { (_, profile) ->
+                val canViewPlan = profile != null &&
+                    OrgAccessEvaluator.canUseMainSchoolApp(profile) &&
+                    (OrgAccessEvaluator.isOwner(profile) ||
+                        profile.permissions.transport != com.example.domain.AccessLevel.NONE ||
+                        profile.permissions.settings != com.example.domain.AccessLevel.NONE)
+                if (!canViewPlan) {
+                    flowOf(null)
+                } else {
+                    transportPlanRepo.observeTransportPlan(orgId)
+                }
+            }
+            .distinctUntilChanged()
+            .collect { plan ->
+                val changed = _transportPlan.value != plan
+                _transportPlan.value = plan
+                if (changed) {
+                    scheduleBusSummarySyncForAllSchoolsOnPlanChange()
+                }
+            }
+    }
+
+    // 18c. M14 Transport Plan activation request (owner-only)
+    viewModelScope.launch {
+        combine(
+            _observerRestartTick,
+            _ownMember.map { it?.toAccessProfile() }.distinctUntilChanged()
+        ) { tick, profile -> tick to profile }
+            .distinctUntilChanged()
+            .flatMapLatest { (_, profile) ->
+                val isActiveOwner = profile != null &&
+                    OrgAccessEvaluator.canUseMainSchoolApp(profile) &&
+                    OrgAccessEvaluator.isOwner(profile)
+                if (!isActiveOwner) {
+                    flowOf(null)
+                } else {
+                    transportPlanRepo.observeTransportPlanRequest(orgId)
+                }
+            }
+            .distinctUntilChanged()
+            .collect { req ->
+                _transportPlanRequest.value = req
+            }
+    }
+
     // 19. Staff Salary: monthly records / teacher own slips (Home eager) + full salary setup/advances/locks/audit (lazy: SALARY)
     viewModelScope.launch {
         combine(

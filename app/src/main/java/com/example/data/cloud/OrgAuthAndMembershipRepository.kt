@@ -847,7 +847,17 @@ internal class OrgAuthAndMembershipRepository(
                         adsAppOpenEnabled = snap.getBoolean("ads_app_open_enabled") ?: true,
                         adsAppOpenMinGapMinutes = (snap.getLong("ads_app_open_min_gap_minutes")?.toInt()
                             ?: com.example.domain.AppOpenCapPolicy.DEFAULT_MIN_GAP_MINUTES).coerceIn(60, 1_440),
-                        adsNativeEnabled = snap.getBoolean("ads_native_enabled") ?: true
+                        adsNativeEnabled = snap.getBoolean("ads_native_enabled") ?: true,
+                        busSlotPriceRs = (snap.getLong("bus_slot_price_rs")?.toInt()
+                            ?: com.example.domain.TransportPlanConstants.DEFAULT_BUS_SLOT_PRICE_RS).coerceIn(
+                            com.example.domain.TransportPlanConstants.MIN_SLOT_PRICE_RS,
+                            com.example.domain.TransportPlanConstants.MAX_SLOT_PRICE_RS
+                        ),
+                        vanSlotPriceRs = (snap.getLong("van_slot_price_rs")?.toInt()
+                            ?: com.example.domain.TransportPlanConstants.DEFAULT_VAN_SLOT_PRICE_RS).coerceIn(
+                            com.example.domain.TransportPlanConstants.MIN_SLOT_PRICE_RS,
+                            com.example.domain.TransportPlanConstants.MAX_SLOT_PRICE_RS
+                        )
                     )
                 }
             }

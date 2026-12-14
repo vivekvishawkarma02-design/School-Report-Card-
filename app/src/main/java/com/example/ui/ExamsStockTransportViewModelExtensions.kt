@@ -792,6 +792,7 @@ fun SchoolViewModel.saveTransportRouteRecord(
     conductorName: String = existing?.conductorName.orEmpty(),
     conductorPhone: String = existing?.conductorPhone.orEmpty(),
     active: Boolean = existing?.active ?: true,
+    planPinned: Boolean = existing?.planPinned ?: false,
     onResult: (Boolean, String?) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value
@@ -810,6 +811,8 @@ fun SchoolViewModel.saveTransportRouteRecord(
     }
     val actorName = state.currentMember?.name?.ifBlank { state.currentMember.email } ?: "Staff"
     val cleanOwnership = vehicleOwnership
+    val effectivePinned = if (state.isOwner) planPinned else (existing?.planPinned ?: false)
+    val stableCreatedMs = existing?.effectiveCreatedOrderMs?.takeIf { it > 0L } ?: System.currentTimeMillis()
     val rec = TransportRouteRecord(
         id = existing?.id.orEmpty(),
         schoolId = schoolDocId,
@@ -831,7 +834,9 @@ fun SchoolViewModel.saveTransportRouteRecord(
         conductorName = conductorName.trim(),
         conductorPhone = conductorPhone.trim(),
         stops = stops.filter { it.stopName.isNotBlank() },
-        active = active
+        active = active,
+        planPinned = effectivePinned,
+        createdAtMs = stableCreatedMs
     )
     viewModelScope.launch {
         campusOpsRepo.saveTransportRoute(orgId, rec, actorName)
@@ -855,7 +860,20 @@ fun SchoolViewModel.saveTransportRouteRecord(
                         stateOverride = patchedState
                     )
                 }
-                scheduleBusSummarySyncForBus(savedRoute, schoolDocId, com.example.domain.BusSummaryTrigger.ROUTE_OR_STOP_EDIT, patchedState)
+                val entitlementAffectingChange = existing == null ||
+                    existing.planPinned != savedRoute.planPinned ||
+                    existing.active != savedRoute.active ||
+                    com.example.domain.TransportPlanEngine.classifyVehicleClass(existing.vehicleType) !=
+                    com.example.domain.TransportPlanEngine.classifyVehicleClass(savedRoute.vehicleType)
+                if (entitlementAffectingChange) {
+                    scheduleBusSummarySyncForSchool(
+                        schoolDocId = schoolDocId,
+                        trigger = com.example.domain.BusSummaryTrigger.TRANSPORT_PLAN_CHANGE,
+                        stateOverride = patchedState
+                    )
+                } else {
+                    scheduleBusSummarySyncForBus(savedRoute, schoolDocId, com.example.domain.BusSummaryTrigger.ROUTE_OR_STOP_EDIT, patchedState)
+                }
                 emitMessage("Saved route '${rec.routeName}'")
                 onResult(true, null)
             }
@@ -897,7 +915,11 @@ fun SchoolViewModel.toggleTransportRouteActive(
                         stateOverride = patchedState
                     )
                 }
-                scheduleBusSummarySyncForBus(updatedRoute, route.schoolId, com.example.domain.BusSummaryTrigger.BUS_OR_DRIVER_EDIT, patchedState)
+                scheduleBusSummarySyncForSchool(
+                    schoolDocId = route.schoolId,
+                    trigger = com.example.domain.BusSummaryTrigger.TRANSPORT_PLAN_CHANGE,
+                    stateOverride = patchedState
+                )
                 emitMessage(if (active) "Activated '${route.routeName}'" else "Deactivated '${route.routeName}'")
                 onResult(true, null)
             }

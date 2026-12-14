@@ -2929,6 +2929,245 @@ test("Differential matrix across all collections and roles", async () => {
     }
   }
 
+  // J. M14 Transport plan, requests, busSummaries plan metadata, route pinning & slot prices (103 additive probes)
+  const m14Now = Date.now() - 1_000;
+  const m14Future = m14Now + 30 * 86_400_000;
+  const m14PlanDoc = `${orgP}/transportPlan/current`;
+  const m14PlanOtherDoc = `${orgP}/transportPlan/other`;
+  const m14ReqDoc = `${orgP}/transportPlanRequests/current`;
+  const m14RoutesCol = `${orgP}/transportRoutes`;
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const adb = ctx.firestore();
+    await adb.doc(m14PlanDoc).set({
+      schemaVersion: 1,
+      busSlots: 1,
+      vanSlots: 1,
+      validUntilMs: m14Future,
+      graceHours: 24,
+      state: "ACTIVE",
+      updatedAtMs: m14Now,
+      note: "Diff seed",
+      activatedBy: "vivekvishawkarma02@gmail.com",
+    });
+    await adb.doc(m14PlanOtherDoc).set({
+      schemaVersion: 1,
+      busSlots: 1,
+      vanSlots: 0,
+      validUntilMs: m14Future,
+      graceHours: 24,
+      state: "ACTIVE",
+      updatedAtMs: m14Now,
+    });
+  });
+
+  // J.1 transportPlan/current reads, wrong docId, list & client write blocks (38 probes)
+  for (const r of ["OWNER", "ADMIN", "S1_EDIT", "S1_VIEW", "S2_EDIT", "NONE", "TCHR_S", "FEE_CLERK", "LIBRARIAN", "GUARDIAN", "OUTSIDER", "ANON", "APP_OWNER"]) {
+    await probe(`ext.m14.transportPlan.get.${r}`, () => c[r].doc(m14PlanDoc).get());
+  }
+  await probe("ext.m14.transportPlan.get.M13_DRV", () => m13c.DRV.doc(m14PlanDoc).get());
+  await probe("ext.m14.transportPlan.get.M13_HLP", () => m13c.HLP.doc(m14PlanDoc).get());
+  await probe("ext.m14.transportPlan.get_wrong_id.OWNER", () => c.OWNER.doc(m14PlanOtherDoc).get());
+  await probe("ext.m14.transportPlan.get_wrong_id.S1_EDIT", () => c.S1_EDIT.doc(m14PlanOtherDoc).get());
+  await probe("ext.m14.transportPlan.list.OWNER", () => c.OWNER.collection(`${orgP}/transportPlan`).get());
+  await probe("ext.m14.transportPlan.list.S1_EDIT", () => c.S1_EDIT.collection(`${orgP}/transportPlan`).get());
+  await probe("ext.m14.transportPlan.list.M13_DRV", () => m13c.DRV.collection(`${orgP}/transportPlan`).get());
+  for (const [tag, db] of [
+    ["OWNER", c.OWNER],
+    ["ADMIN", c.ADMIN],
+    ["S1_EDIT", c.S1_EDIT],
+    ["APP_OWNER", c.APP_OWNER],
+    ["M13_DRV", m13c.DRV],
+    ["OUTSIDER", c.OUTSIDER],
+  ]) {
+    await probe(`ext.m14.transportPlan.create.${tag}`, () => db.doc(`${orgP}/transportPlan/custom1`).set({
+      schemaVersion: 1, busSlots: 2, vanSlots: 1, validUntilMs: m14Future, graceHours: 24, state: "ACTIVE", updatedAtMs: m14Now,
+    }));
+    await probe(`ext.m14.transportPlan.update.${tag}`, () => db.doc(m14PlanDoc).update({ busSlots: 5 }));
+    await probe(`ext.m14.transportPlan.delete.${tag}`, () => db.doc(m14PlanDoc).delete());
+  }
+
+  // J.2 transportPlanRequests/current access & validation (33 probes)
+  const makeM14Req = (ov = {}) => ({
+    schemaVersion: 1,
+    requestedBusSlots: 2,
+    requestedVanSlots: 1,
+    months: 3,
+    contactPhone: "+919876543210",
+    note: "Call 10am-1pm",
+    status: "requested",
+    createdAtMs: m14Now - 500,
+    updatedAtMs: m14Now,
+    orgName: "Diff School",
+    ownerName: "Owner User",
+    ...ov,
+  });
+  for (const [tag, db] of [
+    ["ADMIN", c.ADMIN],
+    ["S1_EDIT", c.S1_EDIT],
+    ["M13_DRV", m13c.DRV],
+    ["OUTSIDER", c.OUTSIDER],
+  ]) {
+    await probe(`ext.m14.transportPlanReq.create.${tag}`, () => db.doc(m14ReqDoc).set(makeM14Req()));
+  }
+  await probe("ext.m14.transportPlanReq.create_wrong_id.OWNER", () => c.OWNER.doc(`${orgP}/transportPlanRequests/other`).set(makeM14Req()));
+  await probe("ext.m14.transportPlanReq.create_ok.OWNER", () => c.OWNER.doc(m14ReqDoc).set(makeM14Req()));
+  for (const r of ["OWNER", "ADMIN", "S1_EDIT", "S1_VIEW", "NONE", "TCHR_S", "FEE_CLERK", "GUARDIAN", "OUTSIDER", "ANON"]) {
+    await probe(`ext.m14.transportPlanReq.get.${r}`, () => c[r].doc(m14ReqDoc).get());
+  }
+  await probe("ext.m14.transportPlanReq.get.M13_DRV", () => m13c.DRV.doc(m14ReqDoc).get());
+  await probe("ext.m14.transportPlanReq.get.M13_HLP", () => m13c.HLP.doc(m14ReqDoc).get());
+  await probe("ext.m14.transportPlanReq.list.OWNER", () => c.OWNER.collection(`${orgP}/transportPlanRequests`).get());
+  await probe("ext.m14.transportPlanReq.update_ok.OWNER", () => c.OWNER.doc(m14ReqDoc).update({
+    requestedBusSlots: 4, months: 6, updatedAtMs: m14Now + 100,
+  }));
+  await probe("ext.m14.transportPlanReq.update.ADMIN", () => c.ADMIN.doc(m14ReqDoc).update({ requestedBusSlots: 9 }));
+  await probe("ext.m14.transportPlanReq.update.S1_EDIT", () => c.S1_EDIT.doc(m14ReqDoc).update({ requestedBusSlots: 9 }));
+  await probe("ext.m14.transportPlanReq.update.M13_DRV", () => m13c.DRV.doc(m14ReqDoc).update({ requestedBusSlots: 9 }));
+  for (const [label, patch] of [
+    ["slots11", { requestedBusSlots: 11 }],
+    ["months2", { months: 2 }],
+    ["badStatus", { status: "approved" }],
+    ["badPhone", { contactPhone: "abc-123" }],
+    ["note201", { note: "n".repeat(201) }],
+    ["tsReversed", { createdAtMs: m14Now, updatedAtMs: m14Now - 10 }],
+    ["extraKey", { priceRs: 99 }],
+  ]) {
+    await probe(`ext.m14.transportPlanReq.invalid_${label}.OWNER`, () => c.OWNER.doc(m14ReqDoc).set(makeM14Req(patch)));
+  }
+  await probe("ext.m14.transportPlanReq.delete.S1_EDIT", () => c.S1_EDIT.doc(m14ReqDoc).delete());
+  await probe("ext.m14.transportPlanReq.delete.M13_DRV", () => m13c.DRV.doc(m14ReqDoc).delete());
+  await probe("ext.m14.transportPlanReq.delete.OWNER", () => c.OWNER.doc(m14ReqDoc).delete());
+
+  // J.3 busSummaries M14 optional plan keys (19 probes)
+  const makeM14PlanFields = (ov = {}) => ({
+    vehicleClass: "BUS",
+    planTier: "PAID",
+    gpsAllowed: true,
+    adsRequired: false,
+    planValidUntilMs: m14Future,
+    planGraceUntilMs: m14Future + 24 * 3_600_000,
+    planMessageCode: "",
+    planPublishedAtMs: m14Now,
+    ...ov,
+  });
+  await probe("ext.m14.busSummaries.create_paid_bus.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/busSummaries/bus_m14_paid`).set(
+    makeBusMaxCaps("bus_m14_paid", { ...makeM14PlanFields() })
+  ));
+  await probe("ext.m14.busSummaries.create_paid_van.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/busSummaries/van_m14_paid`).set(
+    makeBusMaxCaps("van_m14_paid", { ...makeM14PlanFields({ vehicleClass: "VAN" }) })
+  ));
+  await probe("ext.m14.busSummaries.create_free_van.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/busSummaries/van_m14_free`).set(
+    makeBusMaxCaps("van_m14_free", {
+      ...makeM14PlanFields({
+        vehicleClass: "VAN", planTier: "FREE", gpsAllowed: false, adsRequired: true,
+        planValidUntilMs: 0, planGraceUntilMs: 0, planMessageCode: "",
+      }),
+    })
+  ));
+  await probe("ext.m14.busSummaries.create_over_limit.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/busSummaries/bus_m14_ol`).set(
+    makeBusMaxCaps("bus_m14_ol", {
+      ...makeM14PlanFields({
+        planTier: "OVER_LIMIT", gpsAllowed: false, adsRequired: true,
+        planValidUntilMs: 0, planGraceUntilMs: 0, planMessageCode: "NOT_IN_PLAN",
+      }),
+    })
+  ));
+  await probe("ext.m14.busSummaries.create_over_limit_exp.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/busSummaries/bus_m14_exp`).set(
+    makeBusMaxCaps("bus_m14_exp", {
+      ...makeM14PlanFields({
+        planTier: "OVER_LIMIT", gpsAllowed: false, adsRequired: true,
+        planValidUntilMs: 0, planGraceUntilMs: 0, planMessageCode: "PLAN_EXPIRED",
+      }),
+    })
+  ));
+  await probe("ext.m14.busSummaries.create_legacy_no_plan.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/busSummaries/bus_m14_leg`).set(
+    makeBusMaxCaps("bus_m14_leg")
+  ));
+  const { planPublishedAtMs: _omittedPub, ...m14PartialSeven } = makeM14PlanFields();
+  await probe("ext.m14.busSummaries.invalid_partial_1.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/busSummaries/bus_m14_bad1`).set(
+    makeBusMaxCaps("bus_m14_bad1", { planTier: "FREE" })
+  ));
+  await probe("ext.m14.busSummaries.invalid_partial_7.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/busSummaries/bus_m14_bad2`).set(
+    makeBusMaxCaps("bus_m14_bad2", m14PartialSeven)
+  ));
+  for (const [label, extra] of [
+    ["paid_no_gps", makeM14PlanFields({ gpsAllowed: false })],
+    ["paid_with_ads", makeM14PlanFields({ adsRequired: true })],
+    ["paid_zero_valid", makeM14PlanFields({ planValidUntilMs: 0, planGraceUntilMs: 0 })],
+    ["paid_grace_lt_valid", makeM14PlanFields({ planGraceUntilMs: m14Future - 1 })],
+    ["free_with_gps", makeM14PlanFields({ planTier: "FREE", gpsAllowed: true, adsRequired: true, planValidUntilMs: 0, planGraceUntilMs: 0 })],
+    ["over_limit_no_ads", makeM14PlanFields({ planTier: "OVER_LIMIT", gpsAllowed: false, adsRequired: false, planValidUntilMs: 0, planGraceUntilMs: 0, planMessageCode: "NOT_IN_PLAN" })],
+    ["free_with_valid", makeM14PlanFields({ planTier: "FREE", gpsAllowed: false, adsRequired: true, planValidUntilMs: m14Future, planGraceUntilMs: m14Future })],
+    ["bad_vehicleClass", makeM14PlanFields({ vehicleClass: "AUTO" })],
+    ["bad_messageCode", makeM14PlanFields({ planMessageCode: "OK" })],
+    ["forbidden_price", makeM14PlanFields({ priceRs: 99 })],
+  ]) {
+    await probe(`ext.m14.busSummaries.invalid_${label}.S1_EDIT`, () => c.S1_EDIT.doc(`${orgP}/busSummaries/bus_m14_x_${label}`).set(
+      makeBusMaxCaps(`bus_m14_x_${label}`, extra)
+    ));
+  }
+  await probe("ext.m14.busSummaries.tamper_plan.M13_DRV", () => m13c.DRV.doc(`${orgP}/busSummaries/bus_m14_paid`).update({
+    planTier: "FREE", updatedAtMs: m14Now + 200,
+  }));
+
+  // J.4 transportRoutes planPinned/createdAtMs & appConfig slot prices (13 probes)
+  const makeM14Route = (uid, ov = {}) => ({
+    schoolId: SCHOOL_1,
+    routeName: "Route M14",
+    vehicleNumber: "UP32 M14",
+    vehicleType: "BUS",
+    seatCapacity: 30,
+    monthlyFeeRs: 600,
+    driverName: "Ram",
+    driverPhone: "9000000000",
+    stops: [],
+    active: true,
+    updatedByUid: uid,
+    updatedByName: "Staff",
+    clientEditedAtMs: m14Now,
+    updatedAt: ts,
+    ...ov,
+  });
+  await probe("ext.m14.transportRoutes.create_pin_true.S1_EDIT", () => c.S1_EDIT.doc(`${m14RoutesCol}/rt_m14_s_bad`).set(
+    makeM14Route(UID_S1_EDIT, { planPinned: true, createdAtMs: m14Now })
+  ));
+  await probe("ext.m14.transportRoutes.create_pin_false.S1_EDIT", () => c.S1_EDIT.doc(`${m14RoutesCol}/rt_m14_s_ok`).set(
+    makeM14Route(UID_S1_EDIT, { planPinned: false, createdAtMs: m14Now })
+  ));
+  await probe("ext.m14.transportRoutes.update_pin_true.S1_EDIT", () => c.S1_EDIT.doc(`${m14RoutesCol}/rt_m14_s_ok`).update({
+    planPinned: true, updatedByUid: UID_S1_EDIT, clientEditedAtMs: m14Now + 100, updatedAt: ts,
+  }));
+  await probe("ext.m14.transportRoutes.update_fee_keep_pin.S1_EDIT", () => c.S1_EDIT.doc(`${m14RoutesCol}/rt_m14_s_ok`).update({
+    monthlyFeeRs: 750, planPinned: false, updatedByUid: UID_S1_EDIT, clientEditedAtMs: m14Now + 200, updatedAt: ts,
+  }));
+  await probe("ext.m14.transportRoutes.create_pin_true.OWNER", () => c.OWNER.doc(`${m14RoutesCol}/rt_m14_o_pin`).set(
+    makeM14Route(UID_OWNER, { planPinned: true, createdAtMs: m14Now })
+  ));
+  await probe("ext.m14.transportRoutes.update_pin_true.OWNER", () => c.OWNER.doc(`${m14RoutesCol}/rt_m14_s_ok`).update({
+    planPinned: true, updatedByUid: UID_OWNER, clientEditedAtMs: m14Now + 300, updatedAt: ts,
+  }));
+  await probe("ext.m14.transportRoutes.update_pin_false.OWNER", () => c.OWNER.doc(`${m14RoutesCol}/rt_m14_s_ok`).update({
+    planPinned: false, updatedByUid: UID_OWNER, clientEditedAtMs: m14Now + 400, updatedAt: ts,
+  }));
+  await probe("ext.m14.transportRoutes.create_bad_createdAt.OWNER", () => c.OWNER.doc(`${m14RoutesCol}/rt_m14_bad_ts`).set(
+    makeM14Route(UID_OWNER, { createdAtMs: -1 })
+  ));
+  await probe("ext.m14.appConfig.slot_prices_ok.APP_OWNER", () => c.APP_OWNER.doc("appConfig/adsConfig").update({
+    bus_slot_price_rs: 99, van_slot_price_rs: 59, updatedAt: ts,
+  }));
+  await probe("ext.m14.appConfig.bus_price_zero.APP_OWNER", () => c.APP_OWNER.doc("appConfig/adsConfig").update({
+    bus_slot_price_rs: 0, updatedAt: ts,
+  }));
+  await probe("ext.m14.appConfig.van_price_over.APP_OWNER", () => c.APP_OWNER.doc("appConfig/adsConfig").update({
+    van_slot_price_rs: 10000, updatedAt: ts,
+  }));
+  await probe("ext.m14.appConfig.slot_prices.OWNER", () => c.OWNER.doc("appConfig/adsConfig").update({
+    bus_slot_price_rs: 10, updatedAt: ts,
+  }));
+  await probe("ext.m14.appConfig.slot_prices.S1_EDIT", () => c.S1_EDIT.doc("appConfig/adsConfig").update({
+    van_slot_price_rs: 10, updatedAt: ts,
+  }));
+
   if (WRITE_SNAPSHOT) {
     fs.mkdirSync(path.dirname(SNAPSHOT_PATH), { recursive: true });
     fs.writeFileSync(SNAPSHOT_PATH, JSON.stringify(recorded, null, 2) + "\n", "utf8");

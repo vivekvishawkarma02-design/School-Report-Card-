@@ -37,7 +37,7 @@ Additional Owner-only rules added to support safe Student Erasure:
 - `feeReceipts/{receiptId}` (`update`): Owner-only anonymisation branch allowing modification of **only** `['studentName', 'fatherName']` (`studentName` 1..120 chars, `fatherName == ''`), preserving every financial amount, receipt number, date, line item, and audit trail.
 - `childSummaries/{childKey}` (`delete`): Owner-only (or org teardown) via `delOwn` (`g3`) so student erasure deletes the student's parent-facing summary.
 - `auditLog/{entryId}`: `targetType` allows `privacyProfile`, `retentionSettings`, `consentRecord`, `dataRequest`, `studentErasure`, and `incidentLog`.
-- **Full Organisation Teardown**: All 5 M6 collections plus all 6 Transport backend collections (`busSummaries`, `busViewers`, `busLive`, `childBusStatus`, `busTrips`, `driverLinkCodes`) are registered in `OrgCloudRepository.ORG_DELETE_SUBCOLLECTIONS` (**91** org subcollections total) and verified in `firestore.fix-p1-delete-org.test.js` & `firestore.busboarding.test.js`.
+- **Full Organisation Teardown**: All 5 M6 collections plus all 8 Transport backend collections (`busSummaries`, `busViewers`, `busLive`, `childBusStatus`, `busTrips`, `driverLinkCodes`, `transportPlan`, `transportPlanRequests`) are registered in `OrgCloudRepository.ORG_DELETE_SUBCOLLECTIONS` (**93** org subcollections total) and verified in `firestore.fix-p1-delete-org.test.js`, `firestore.busboarding.test.js`, and `firestore.transport-plan.test.js`. Owner `contactPhone` submitted in `transportPlanRequests/current` is readable only by the school Owner (and Firebase Console admin) and is **never** written to `busSummaries` or visible to drivers or parents.
 
 ---
 

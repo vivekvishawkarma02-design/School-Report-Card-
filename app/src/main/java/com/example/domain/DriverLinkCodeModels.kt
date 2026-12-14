@@ -126,6 +126,7 @@ enum class BusSummaryTrigger(
     STUDENT_LEFT_OR_ARCHIVE("Student left/archive", "छात्र TC/आर्काइव"),
     VEHICLE_DOC_EDIT("Vehicle document date", "वाहन दस्तावेज़ तिथि"),
     DRIVER_LINK_OR_REVOKE("Driver link/revoke", "ड्राइवर लिंक/हटाना"),
+    TRANSPORT_PLAN_CHANGE("Transport plan update", "परिवहन प्लान अपडेट"),
     MANUAL_SYNC("Manual sync", "मैनुअल सिंक")
 }
 

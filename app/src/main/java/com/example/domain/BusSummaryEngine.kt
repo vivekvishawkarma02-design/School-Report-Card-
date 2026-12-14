@@ -68,12 +68,23 @@ object BusSummaryContract {
         "routes"
     )
 
+    val PLAN_OPTIONAL_KEYS: Set<String> = setOf(
+        "vehicleClass",
+        "planTier",
+        "gpsAllowed",
+        "adsRequired",
+        "planValidUntilMs",
+        "planGraceUntilMs",
+        "planMessageCode",
+        "planPublishedAtMs"
+    )
+
     val OPTIONAL_TOP_LEVEL_KEYS: Set<String> = setOf(
         "vehicleChecks",
         "lastLinkCode",
         "childKeys",
         "childKeysTruncated"
-    )
+    ) + PLAN_OPTIONAL_KEYS
 
     val ALLOWED_TOP_LEVEL_KEYS: Set<String> = REQUIRED_TOP_LEVEL_KEYS + OPTIONAL_TOP_LEVEL_KEYS
     val ALLOWED_ROUTE_KEYS: Set<String> = setOf("routeName", "shift", "stops")
@@ -125,7 +136,15 @@ object BusSummaryContract {
         "salary",
         "netSalary",
         "guardianUids",
-        "guardianPhones"
+        "guardianPhones",
+        // M14: Never publish prices, invoices, or billing/plan request financials to driver docs
+        "priceRs",
+        "busSlotPriceRs",
+        "vanSlotPriceRs",
+        "monthlyPriceRs",
+        "totalPriceRs",
+        "estimatedPriceRs",
+        "contactPhone"
     )
 }
 
@@ -265,7 +284,8 @@ data class BusSummaryBuildInput(
     val explicitRouteSpecs: List<BusSummaryRouteSpec> = emptyList(),
     val forceInactive: Boolean = false,
     val nowMs: Long = System.currentTimeMillis(),
-    val maxDocumentBytes: Int = BusSummaryContract.MAX_DOCUMENT_BYTES
+    val maxDocumentBytes: Int = BusSummaryContract.MAX_DOCUMENT_BYTES,
+    val vehicleEntitlement: VehiclePlanEntitlement? = null
 )
 
 data class BuiltBusSummary(
@@ -565,6 +585,16 @@ object BusSummaryEngine {
             route = input.route,
             vehicleDocuments = input.vehicleDocuments
         )
+        val effectiveEntitlement = input.vehicleEntitlement ?: VehiclePlanEntitlement(
+            busKey = busKey,
+            vehicleClass = TransportPlanEngine.classifyVehicleClass(input.route.vehicleType),
+            planTier = TransportPlanTier.FREE,
+            gpsAllowed = false,
+            adsRequired = true,
+            planValidUntilMs = 0L,
+            planGraceUntilMs = 0L,
+            planMessageCode = TransportPlanConstants.MSG_NONE
+        )
 
         var workingRoutes = builtRoutes.toList()
         var currentPayload = assemblePayload(
@@ -581,7 +611,8 @@ object BusSummaryEngine {
             routes = workingRoutes,
             vehicleChecks = vehicleChecks,
             childKeys = workingChildKeys,
-            childKeysTruncated = workingChildKeysTruncated
+            childKeysTruncated = workingChildKeysTruncated,
+            entitlement = effectiveEntitlement
         )
 
         var estimatedBytes = estimateUtf8Bytes(currentPayload)
@@ -608,7 +639,8 @@ object BusSummaryEngine {
                 routes = workingRoutes,
                 vehicleChecks = vehicleChecks,
                 childKeys = workingChildKeys,
-                childKeysTruncated = workingChildKeysTruncated
+                childKeysTruncated = workingChildKeysTruncated,
+                entitlement = effectiveEntitlement
             )
             estimatedBytes = estimateUtf8Bytes(currentPayload)
         }
@@ -634,7 +666,8 @@ object BusSummaryEngine {
                 routes = workingRoutes,
                 vehicleChecks = vehicleChecks,
                 childKeys = workingChildKeys,
-                childKeysTruncated = workingChildKeysTruncated
+                childKeysTruncated = workingChildKeysTruncated,
+                entitlement = effectiveEntitlement
             )
             estimatedBytes = estimateUtf8Bytes(currentPayload)
         }
@@ -658,7 +691,8 @@ object BusSummaryEngine {
                 routes = workingRoutes,
                 vehicleChecks = vehicleChecks,
                 childKeys = workingChildKeys,
-                childKeysTruncated = workingChildKeysTruncated
+                childKeysTruncated = workingChildKeysTruncated,
+                entitlement = effectiveEntitlement
             )
             estimatedBytes = estimateUtf8Bytes(currentPayload)
         }
@@ -935,7 +969,8 @@ object BusSummaryEngine {
         routes: List<BusSummaryRouteItem>,
         vehicleChecks: BusSummaryVehicleChecks?,
         childKeys: List<String>,
-        childKeysTruncated: Boolean
+        childKeysTruncated: Boolean,
+        entitlement: VehiclePlanEntitlement
     ): Map<String, Any> = linkedMapOf<String, Any>(
         "schemaVersion" to BusSummaryContract.SCHEMA_VERSION,
         "orgId" to orgId.trim(),
@@ -951,7 +986,15 @@ object BusSummaryEngine {
         "summaryHash" to "",
         "truncated" to truncated,
         "routes" to routes.map { it.toMap() },
-        "childKeys" to childKeys
+        "childKeys" to childKeys,
+        "vehicleClass" to entitlement.vehicleClass.wireValue,
+        "planTier" to entitlement.planTier.wireValue,
+        "gpsAllowed" to entitlement.gpsAllowed,
+        "adsRequired" to entitlement.adsRequired,
+        "planValidUntilMs" to entitlement.planValidUntilMs,
+        "planGraceUntilMs" to entitlement.planGraceUntilMs,
+        "planMessageCode" to entitlement.planMessageCode,
+        "planPublishedAtMs" to nowMs
     ).apply {
         if (childKeysTruncated) {
             put("childKeysTruncated", true)
@@ -1004,7 +1047,14 @@ object BusSummaryEngine {
      */
     fun computeSummaryHash(payload: Map<String, Any>): String {
         val semantic = LinkedHashMap<String, Any>()
-        val volatileKeys = setOf("updatedAtMs", "publishedAtMs", "summaryHash", "driverUids", "lastLinkCode")
+        val volatileKeys = setOf(
+            "updatedAtMs",
+            "publishedAtMs",
+            "planPublishedAtMs",
+            "summaryHash",
+            "driverUids",
+            "lastLinkCode"
+        )
         for ((k, v) in payload) {
             if (k !in volatileKeys) semantic[k] = v
         }
@@ -1219,6 +1269,55 @@ object BusSummaryLocalSchemaValidator {
         }
         if ("childKeysTruncated" in payload && payload["childKeysTruncated"] !is Boolean) {
             return ValidationResult(false, "childKeysTruncated must be Boolean", "childKeysTruncated बूलियन होना चाहिए")
+        }
+        val presentPlanKeys = keys.intersect(BusSummaryContract.PLAN_OPTIONAL_KEYS)
+        if (presentPlanKeys.isNotEmpty()) {
+            if (presentPlanKeys.size != BusSummaryContract.PLAN_OPTIONAL_KEYS.size) {
+                return ValidationResult(
+                    false,
+                    "All 8 transport plan fields must be present together when publishing plan metadata",
+                    "परिवहन प्लान के सभी 8 फ़ील्ड एक साथ होने चाहिए"
+                )
+            }
+            val vc = payload["vehicleClass"] as? String
+            if (vc !in setOf("BUS", "VAN")) {
+                return ValidationResult(false, "Invalid vehicleClass: $vc", "अमान्य vehicleClass: $vc")
+            }
+            val tier = payload["planTier"] as? String
+            if (tier !in setOf("PAID", "FREE", "OVER_LIMIT")) {
+                return ValidationResult(false, "Invalid planTier: $tier", "अमान्य planTier: $tier")
+            }
+            val gps = payload["gpsAllowed"] as? Boolean
+                ?: return ValidationResult(false, "gpsAllowed must be Boolean", "gpsAllowed बूलियन होना चाहिए")
+            val ads = payload["adsRequired"] as? Boolean
+                ?: return ValidationResult(false, "adsRequired must be Boolean", "adsRequired बूलियन होना चाहिए")
+            val validUntil = (payload["planValidUntilMs"] as? Number)?.toLong() ?: -1L
+            val graceUntil = (payload["planGraceUntilMs"] as? Number)?.toLong() ?: -1L
+            val msgCode = payload["planMessageCode"] as? String
+            val planPubAt = (payload["planPublishedAtMs"] as? Number)?.toLong() ?: -1L
+            if (msgCode == null || msgCode !in TransportPlanConstants.ALLOWED_MESSAGE_CODES) {
+                return ValidationResult(false, "Invalid planMessageCode: $msgCode", "अमान्य planMessageCode")
+            }
+            if (planPubAt < BusSummaryContract.MIN_EPOCH_MS) {
+                return ValidationResult(false, "planPublishedAtMs must be >= 2020-01-01", "अमान्य planPublishedAtMs")
+            }
+            if (tier == "PAID") {
+                if (!gps || ads || validUntil <= 0L || graceUntil < validUntil) {
+                    return ValidationResult(
+                        false,
+                        "PAID tier requires gpsAllowed=true, adsRequired=false, planValidUntilMs>0, planGraceUntilMs>=planValidUntilMs",
+                        "PAID प्लान के फ़ील्ड असंगत हैं"
+                    )
+                }
+            } else {
+                if (gps || !ads || validUntil != 0L || graceUntil != 0L) {
+                    return ValidationResult(
+                        false,
+                        "Non-PAID tier requires gpsAllowed=false, adsRequired=true, planValidUntilMs=0, planGraceUntilMs=0",
+                        "FREE/OVER_LIMIT प्लान के फ़ील्ड असंगत हैं"
+                    )
+                }
+            }
         }
         val bytes = BusSummaryEngine.estimateUtf8Bytes(payload)
         if (bytes >= BusSummaryContract.MAX_DOCUMENT_BYTES) {

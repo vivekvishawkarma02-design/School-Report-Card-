@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "requestedBusSlots": 2,
+  "requestedVanSlots": 1,
+  "months": 3,
+  "contactPhone": "+919876543210",
+  "note": "Please activate before Monday morning.",
+  "orgName": "Sunrise Public School",
+  "ownerName": "Rajesh Kumar",
+  "status": "requested",
+  "createdAtMs": 1796800000000,
+  "updatedAtMs": 1796800000000
+}

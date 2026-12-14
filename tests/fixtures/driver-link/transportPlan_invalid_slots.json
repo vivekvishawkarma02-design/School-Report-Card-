@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "busSlots": 15,
+  "vanSlots": -1,
+  "state": "ACTIVE",
+  "validUntilMs": 1802000000000,
+  "graceHours": 96,
+  "activatedBy": "vivek",
+  "note": "Out-of-bounds slots & graceHours fixture",
+  "updatedAtMs": 1796800000000
+}

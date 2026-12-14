@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "busSlots": 2,
+  "vanSlots": 1,
+  "state": "ACTIVE",
+  "validUntilMs": 1802000000000,
+  "graceHours": 24,
+  "activatedBy": "vivek",
+  "note": "UPI ref #123456 - 2 bus + 1 van for 1 month",
+  "updatedAtMs": 1796800000000
+}

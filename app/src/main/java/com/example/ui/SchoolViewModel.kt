@@ -394,6 +394,25 @@ class SchoolViewModel(
     internal val _busLiveLoadingKeys = MutableStateFlow<Set<String>>(emptySet())
     val busLiveLoadingKeys: StateFlow<Set<String>> = _busLiveLoadingKeys.asStateFlow()
 
+    // M14: Transport Plan (per-vehicle entitlements) — isolated StateFlows, zero disruption to SchoolPlanTier
+    internal val transportPlanRepo: com.example.data.cloud.TransportPlanRepository =
+        com.example.data.cloud.TransportPlanRepository(orgRepo)
+    internal val _transportPlan = MutableStateFlow<com.example.domain.TransportPlanDocument?>(null)
+    val transportPlan: StateFlow<com.example.domain.TransportPlanDocument?> = _transportPlan.asStateFlow()
+    internal val _transportPlanRequest = MutableStateFlow<com.example.domain.TransportPlanRequestDocument?>(null)
+    val transportPlanRequest: StateFlow<com.example.domain.TransportPlanRequestDocument?> = _transportPlanRequest.asStateFlow()
+    internal val _isSubmittingTransportPlanRequest = MutableStateFlow(false)
+    val isSubmittingTransportPlanRequest: StateFlow<Boolean> = _isSubmittingTransportPlanRequest.asStateFlow()
+    val transportPlanPricing: StateFlow<com.example.domain.TransportPlanPricingConfig> by lazy {
+        _remoteAdsConfig
+            .map { com.example.domain.TransportPlanPricingConfig.fromRemoteAdsConfig(it) }
+            .stateIn(
+                scope = viewModelScope,
+                started = kotlinx.coroutines.flow.SharingStarted.Eagerly,
+                initialValue = com.example.domain.TransportPlanPricingConfig()
+            )
+    }
+
     internal val studentLeavingRepo: com.example.data.cloud.StudentLeavingRepository =
         com.example.data.cloud.StudentLeavingRepository(
             orgRepo = orgRepo,

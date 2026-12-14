@@ -174,8 +174,19 @@ data class TransportRouteRecord(
     val driverLicenceNo: String = "",
     val driverLicenceExpiryIso: String = "",
     val conductorName: String = "",
-    val conductorPhone: String = ""
+    val conductorPhone: String = "",
+    // M14: Transport Plan pinning & stable creation-order timestamp
+    val planPinned: Boolean = false,
+    val createdAtMs: Long = 0L
 ) {
+    /**
+     * Stable ordering key used by [TransportPlanEngine] so editing an older vehicle
+     * never pushes it to the end ("last added"). Falls back to [clientEditedAtMs] for
+     * legacy documents that pre-date [createdAtMs].
+     */
+    val effectiveCreatedOrderMs: Long
+        get() = if (createdAtMs > 0L) createdAtMs else clientEditedAtMs
+
     fun routeFeeForTripType(tripType: TransportTripType): Int = when (tripType) {
         TransportTripType.BOTH_WAYS -> monthlyFeeRs.coerceAtLeast(0)
         TransportTripType.PICKUP_ONLY -> if (pickupOnlyFeeRs > 0) pickupOnlyFeeRs else monthlyFeeRs.coerceAtLeast(0)
@@ -207,7 +218,7 @@ data class TransportRouteRecord(
         return null
     }
 
-    fun toFirestoreMap(uid: String, editorName: String, nowMs: Long): Map<String, Any> = mapOf(
+    fun toFirestoreMap(uid: String, editorName: String, nowMs: Long): Map<String, Any> = linkedMapOf<String, Any>(
         "schoolId" to schoolId,
         "routeName" to routeName.trim().take(80),
         "vehicleNumber" to vehicleNumber.trim().take(40),
@@ -228,6 +239,8 @@ data class TransportRouteRecord(
         "conductorPhone" to conductorPhone.trim().take(24),
         "stops" to stops.take(60).map { it.toMap() },
         "active" to active,
+        "planPinned" to planPinned,
+        "createdAtMs" to (if (createdAtMs > 0L) createdAtMs else if (clientEditedAtMs > 0L) clientEditedAtMs else nowMs),
         "updatedByUid" to uid,
         "updatedByName" to editorName.trim().take(120),
         "clientEditedAtMs" to nowMs
@@ -242,6 +255,8 @@ data class TransportRouteRecord(
             val schoolId = (data["schoolId"] as? String)?.trim().orEmpty()
             val routeName = (data["routeName"] as? String)?.trim().orEmpty()
             if (schoolId.isEmpty() || routeName.isEmpty()) return null
+            val editedMs = (data["clientEditedAtMs"] as? Number)?.toLong() ?: 0L
+            val parsedCreatedMs = (data["createdAtMs"] as? Number)?.toLong()?.coerceAtLeast(0L) ?: 0L
             return TransportRouteRecord(
                 id = docId,
                 schoolId = schoolId,
@@ -256,7 +271,7 @@ data class TransportRouteRecord(
                 active = (data["active"] as? Boolean) ?: true,
                 updatedByUid = (data["updatedByUid"] as? String).orEmpty(),
                 updatedByName = (data["updatedByName"] as? String).orEmpty(),
-                clientEditedAtMs = (data["clientEditedAtMs"] as? Number)?.toLong() ?: 0L,
+                clientEditedAtMs = editedMs,
                 hasPendingWrites = hasPendingWrites,
                 pickupOnlyFeeRs = (data["pickupOnlyFeeRs"] as? Number)?.toInt()?.coerceAtLeast(0) ?: 0,
                 dropOnlyFeeRs = (data["dropOnlyFeeRs"] as? Number)?.toInt()?.coerceAtLeast(0) ?: 0,
@@ -267,7 +282,9 @@ data class TransportRouteRecord(
                 driverLicenceNo = (data["driverLicenceNo"] as? String)?.trim().orEmpty(),
                 driverLicenceExpiryIso = (data["driverLicenceExpiryIso"] as? String)?.trim().orEmpty(),
                 conductorName = (data["conductorName"] as? String)?.trim().orEmpty(),
-                conductorPhone = (data["conductorPhone"] as? String)?.trim().orEmpty()
+                conductorPhone = (data["conductorPhone"] as? String)?.trim().orEmpty(),
+                planPinned = (data["planPinned"] as? Boolean) ?: false,
+                createdAtMs = parsedCreatedMs
             )
         }
     }

@@ -61,6 +61,11 @@ import java.util.UUID
 internal fun TransportRouteEditorDialog(
     existing: TransportRouteRecord?,
     isHindi: Boolean,
+    isOwner: Boolean = false,
+    currentClassPaidSlotsFor: (com.example.domain.TransportVehicleClass) -> Int = { 0 },
+    otherPinnedCountFor: (com.example.domain.TransportVehicleClass) -> Int = { 0 },
+    planPinned: Boolean = existing?.planPinned ?: false,
+    onPlanPinnedChange: (Boolean) -> Unit = {},
     onDismiss: () -> Unit,
     onSave: (
         routeName: String,
@@ -257,6 +262,17 @@ internal fun TransportRouteEditorDialog(
                         singleLine = true
                     )
                 }
+            }
+            if (isOwner) {
+                val detectedClass = com.example.domain.TransportPlanEngine.classifyVehicleClass(vehicleType)
+                VehiclePlanPinSwitchSection(
+                    planPinned = planPinned,
+                    onPinnedChange = onPlanPinnedChange,
+                    currentClassPaidSlots = currentClassPaidSlotsFor(detectedClass),
+                    otherPinnedInClassCount = otherPinnedCountFor(detectedClass),
+                    vehicleClass = detectedClass,
+                    isHindi = isHindi
+                )
             }
             Text(
                 text = p10Label(isHindi, "वाहन स्वामित्व (Ownership)", "Vehicle Ownership"),

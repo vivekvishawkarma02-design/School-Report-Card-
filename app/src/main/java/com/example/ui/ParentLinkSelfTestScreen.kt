@@ -611,8 +611,18 @@ fun ParentLinkSelfTestScreen(
                     }
                 }
 
-                // M10 / M11: Sibling Driver-Link & Live Bus Diagnostics card ("ड्राइवर-लिंक जाँच")
+                // M10 / M11 / M14: Sibling Driver-Link & Live Bus Diagnostics card ("ड्राइवर-लिंक जाँच")
                 item(key = "driver_link_health_card_item") {
+                    val activeTransportPlan = viewModel?.transportPlan?.collectAsStateWithLifecycle()?.value
+                    val selectedRouteEntitlement = remember(schoolRoutes, activeTransportPlan, selectedRoute) {
+                        selectedRoute?.let { rt ->
+                            com.example.domain.TransportPlanEngine.evaluateForRoutes(
+                                routes = schoolRoutes,
+                                plan = activeTransportPlan,
+                                nowMs = System.currentTimeMillis()
+                            ).entitlementFor(rt.id, rt.vehicleType)
+                        }
+                    }
                     DriverLinkHealthCard(
                         routes = schoolRoutes,
                         selectedRouteId = selectedRoute?.id.orEmpty(),
@@ -620,6 +630,7 @@ fun ParentLinkSelfTestScreen(
                         linkState = selectedRoute?.let { liveBusLinkStatesMap[it.id] },
                         diagnostics = selectedRoute?.let { liveBusDiagnosticsMap[it.id] },
                         estimatedSnapshot = estimatedBusSnapshot,
+                        vehicleEntitlement = selectedRouteEntitlement,
                         isHindi = isHindi,
                         onSyncSelectedBus = if (viewModel != null && selectedRoute != null) {
                             {

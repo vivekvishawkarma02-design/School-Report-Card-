@@ -118,7 +118,10 @@ data class RemoteAdsConfig(
     val adsInterstitialMaxPerDay: Int = 4,
     val adsAppOpenEnabled: Boolean = true,
     val adsAppOpenMinGapMinutes: Int = 240,
-    val adsNativeEnabled: Boolean = true
+    val adsNativeEnabled: Boolean = true,
+    // M14: Transport Plan monthly display prices (GST-inclusive, editable via appConfig/adsConfig, clamped 1..9999)
+    val busSlotPriceRs: Int = TransportPlanConstants.DEFAULT_BUS_SLOT_PRICE_RS,
+    val vanSlotPriceRs: Int = TransportPlanConstants.DEFAULT_VAN_SLOT_PRICE_RS
 )
 
 /**

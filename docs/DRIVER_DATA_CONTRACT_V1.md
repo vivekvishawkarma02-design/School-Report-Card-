@@ -43,6 +43,14 @@
 | `lastLinkCode` | `String` | No | Optional `6..8`-char code written solely during atomic driver self-link redemption; preserved on merge writes. |
 | `childKeys` | `List<String>` | No *(published by M12)* | Optional sorted unique list of `ACTIVE` assigned student doc IDs on this bus (`<= 60` entries, each `1..64` chars). Used by `firestore.rules` (`childBusStatus/{I}`) to authorize driver boarding marks in 1 `get()`. Included in `summaryHash` and republished **immediately** (no debounce) when a student leaves, is archived, or is erased. |
 | `childKeysTruncated` | `Boolean` | No | Optional (`true` only when active assigned student count exceeds `60`; omitted & cleared via `FieldValue.delete()` when `<= 60`). |
+| `vehicleClass` | `String` | No *(M14 all-or-none 8-field plan block)* | `"BUS"` or `"VAN"`. Present together with all 7 plan fields below, or all 8 omitted for legacy docs (`M0`). |
+| `planTier` | `String` | No *(M14)* | `"PAID"`, `"FREE"`, or `"OVER_LIMIT"`. Included in `summaryHash`. |
+| `gpsAllowed` | `Boolean` | No *(M14)* | Must be `true` iff `planTier == "PAID"`, else `false`. Included in `summaryHash`. |
+| `adsRequired` | `Boolean` | No *(M14)* | Must be `false` iff `planTier == "PAID"`, else `true`. Included in `summaryHash`. |
+| `planValidUntilMs` | `Long` | No *(M14)* | Epoch ms `> 0` when `planTier == "PAID"`; strictly `0` when `FREE` or `OVER_LIMIT`. Included in `summaryHash`. |
+| `planGraceUntilMs` | `Long` | No *(M14)* | Epoch ms `>= planValidUntilMs` when `PAID`; strictly `0` when `FREE` or `OVER_LIMIT`. Included in `summaryHash`. |
+| `planMessageCode` | `String` | No *(M14)* | `""`, `"NOT_IN_PLAN"`, or `"PLAN_EXPIRED"`. Included in `summaryHash`. |
+| `planPublishedAtMs` | `Long` | No *(M14)* | Epoch ms (`1577836800000 .. request.time + 5 min`); **excluded** from `summaryHash` to prevent churn. |
 
 ### 2.2 Nested Structures & Hard Caps
 
@@ -78,7 +86,7 @@
    - Step 2: Drop trailing student entries from stops (and set `truncated = true`).
    - Step 3: Drop trailing empty/excess stops (and set `truncated = true`).
 5. **Strictly forbidden keys** (rejected at any nesting depth by `BusSummaryLocalSchemaValidator`):
-   `phone`, `mobile`, `secondMobile`, `driverPhone`, `conductorPhone`, `guardianPhone`, `guardianMobile`, `guardianName`, `fatherName`, `motherName`, `address`, `aadhaar`, `aadhaarLast4`, `pan`, `driverLicenceNo`, `licenceNo`, `licenseNo`, `documentNumber`, `photoBase64`, `fees`, `totalDue`, `marks`, `results`, `attendance`, `remarks`, `salary`, `staffPhone`.
+   `phone`, `mobile`, `secondMobile`, `driverPhone`, `conductorPhone`, `guardianPhone`, `guardianMobile`, `guardianName`, `fatherName`, `motherName`, `address`, `aadhaar`, `aadhaarLast4`, `pan`, `driverLicenceNo`, `licenceNo`, `licenseNo`, `documentNumber`, `photoBase64`, `fees`, `totalDue`, `marks`, `results`, `attendance`, `remarks`, `salary`, `staffPhone`, `priceRs`, `busSlotPriceRs`, `vanSlotPriceRs`, `monthlyPriceRs`, `totalPriceRs`, `estimatedPriceRs`, `contactPhone`. *(See `docs/TRANSPORT_PLAN.md` for full M14 entitlement rules.)*
 
 ---
 

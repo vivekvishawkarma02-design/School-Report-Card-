@@ -75,6 +75,10 @@ import com.example.ui.theme.AppTheme
 internal fun TransportRoutesTab(
     isHindi: Boolean,
     canEdit: Boolean,
+    isOwner: Boolean = false,
+    planEvaluation: com.example.domain.TransportPlanEvaluation? = null,
+    pendingPlanRequest: com.example.domain.TransportPlanRequestDocument? = null,
+    onOpenChoosePlan: () -> Unit = {},
     allRoutesForSchool: List<TransportRouteRecord>,
     schoolStudents: List<StudentEntity>,
     schoolSummary: TransportSchoolSummary,
@@ -114,6 +118,19 @@ internal fun TransportRoutesTab(
             ),
             verticalArrangement = Arrangement.spacedBy(spacing.md)
         ) {
+            if (planEvaluation != null) {
+                item(key = "transport_plan_card") {
+                    TransportPlanSummaryCard(
+                        evaluation = planEvaluation,
+                        routes = allRoutesForSchool,
+                        pendingRequest = pendingPlanRequest,
+                        isOwner = isOwner,
+                        isHindi = isHindi,
+                        onOpenChoosePlan = onOpenChoosePlan
+                    )
+                }
+            }
+
             item {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -179,8 +196,10 @@ internal fun TransportRoutesTab(
                 }
             } else {
                 items(displayedSummaries, key = { it.route.id }) { summary ->
+                    val entitlement = planEvaluation?.entitlementFor(summary.route.id, summary.route.vehicleType)
                     TransportRouteCard(
                         summary = summary,
+                        entitlement = entitlement,
                         canEdit = canEdit,
                         isHindi = isHindi,
                         onCallDriver = { phone ->
@@ -228,9 +247,27 @@ internal fun TransportRoutesTab(
     }
 
     if (showRouteDialog) {
+        var pendingPlanPinned by remember(editingRoute) { mutableStateOf(editingRoute?.planPinned ?: false) }
         TransportRouteEditorDialog(
             existing = editingRoute,
             isHindi = isHindi,
+            isOwner = isOwner,
+            currentClassPaidSlotsFor = { cls ->
+                when (cls) {
+                    com.example.domain.TransportVehicleClass.BUS -> planEvaluation?.effectiveBusSlots ?: 0
+                    com.example.domain.TransportVehicleClass.VAN -> planEvaluation?.effectiveVanSlots ?: 0
+                }
+            },
+            otherPinnedCountFor = { cls ->
+                allRoutesForSchool.count { r ->
+                    r.active &&
+                        r.id != editingRoute?.id &&
+                        r.planPinned &&
+                        com.example.domain.TransportPlanEngine.classifyVehicleClass(r.vehicleType) == cls
+                }
+            },
+            planPinned = pendingPlanPinned,
+            onPlanPinnedChange = { pendingPlanPinned = it },
             onDismiss = { showRouteDialog = false },
             onSave = { name, vehNo, vehType, cap, driver, phone, fee, stops, pickupFee, dropFee, ownership, contractor, contractorPhone, rent, licNo, licExp, condName, condPhone, setError ->
                 viewModel.saveTransportRouteRecord(
@@ -253,7 +290,8 @@ internal fun TransportRoutesTab(
                     driverLicenceExpiryIso = licExp,
                     conductorName = condName,
                     conductorPhone = condPhone,
-                    active = editingRoute?.active ?: true
+                    active = editingRoute?.active ?: true,
+                    planPinned = if (isOwner) pendingPlanPinned else (editingRoute?.planPinned ?: false)
                 ) { ok, err ->
                     if (ok) showRouteDialog = false else setError(err ?: "Unable to save route")
                 }
@@ -322,6 +360,7 @@ internal fun TransportRoutesTab(
             isHindi = isHindi,
             canManage = canManageDriverLinks,
             viewModel = viewModel,
+            vehicleEntitlement = planEvaluation?.entitlementFor(rt.id, rt.vehicleType),
             onDismiss = { driverLinkTargetRoute = null }
         )
     }
@@ -331,6 +370,7 @@ internal fun TransportRoutesTab(
 @Composable
 private fun TransportRouteCard(
     summary: TransportRouteSummary,
+    entitlement: com.example.domain.VehiclePlanEntitlement? = null,
     canEdit: Boolean,
     isHindi: Boolean,
     onCallDriver: (String) -> Unit,
@@ -397,6 +437,31 @@ private fun TransportRouteCard(
                     modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs)
                 )
             }
+        }
+
+        if (route.active && entitlement != null) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(spacing.xs)
+            ) {
+                VehiclePlanTierBadge(entitlement = entitlement, isHindi = isHindi)
+                if (entitlement.isPinned && entitlement.planTier == com.example.domain.TransportPlanTier.PAID) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = RoundedCornerShape(radii.pill)
+                    ) {
+                        Text(
+                            text = p10Label(isHindi, "पेड स्लॉट पिन", "Pinned slot"),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+            VehicleOverLimitNotice(entitlement = entitlement, isHindi = isHindi)
         }
 
         if (summary.isOverCapacity) {

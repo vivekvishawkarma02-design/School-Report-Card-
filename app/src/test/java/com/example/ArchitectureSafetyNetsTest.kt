@@ -336,7 +336,8 @@ class ArchitectureSafetyNetsTest {
             "app/src/main/java/com/example/data/cloud/StudentsAndMarksCloudRepository.kt",
             "app/src/main/java/com/example/data/cloud/TeacherAttendanceAndScopeRepository.kt",
             "app/src/main/java/com/example/data/cloud/TeachersAndSetupRepository.kt",
-            "app/src/main/java/com/example/data/cloud/TimetableRepository.kt"
+            "app/src/main/java/com/example/data/cloud/TimetableRepository.kt",
+            "app/src/main/java/com/example/data/cloud/TransportPlanRepository.kt"
         )
 
         // Collections that were shared in Task N9-a must NEVER use direct `.collection("<name>")...snapshots(`

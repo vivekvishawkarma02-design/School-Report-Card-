@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "requestedBusSlots": 1,
+  "requestedVanSlots": 0,
+  "months": 1,
+  "contactPhone": "call-me-now!",
+  "note": "",
+  "orgName": "Sunrise Public School",
+  "ownerName": "Rajesh Kumar",
+  "status": "requested",
+  "createdAtMs": 1796800000000,
+  "updatedAtMs": 1796800000000
+}

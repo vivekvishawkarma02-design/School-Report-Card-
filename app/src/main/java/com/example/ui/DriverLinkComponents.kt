@@ -91,6 +91,7 @@ fun BusDriverLinkDialog(
     isHindi: Boolean,
     canManage: Boolean,
     viewModel: SchoolViewModel,
+    vehicleEntitlement: com.example.domain.VehiclePlanEntitlement? = null,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -226,6 +227,7 @@ fun BusDriverLinkDialog(
                 }
             }
         },
+        vehicleEntitlement = vehicleEntitlement,
         onDismiss = onDismiss
     )
 }
@@ -256,7 +258,8 @@ fun BusDriverLinkDialogContent(
     liveCheckedAtMs: Long = 0L,
     isLiveChecking: Boolean = false,
     onCheckLiveBus: (() -> Unit)? = null,
-    onEndStuckTrip: (() -> Unit)? = null
+    onEndStuckTrip: (() -> Unit)? = null,
+    vehicleEntitlement: com.example.domain.VehiclePlanEntitlement? = null
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
@@ -453,6 +456,13 @@ fun BusDriverLinkDialogContent(
                                     fontWeight = FontWeight.SemiBold,
                                     color = colors.textPrimary,
                                     modifier = Modifier.weight(1f)
+                                )
+                            }
+                            if (vehicleEntitlement != null) {
+                                VehiclePlanTierBadge(
+                                    entitlement = vehicleEntitlement,
+                                    isHindi = isHindi,
+                                    modifier = Modifier.testTag("driver_linked_tier_chip_$idx")
                                 )
                             }
                             if (canManage) {
@@ -712,7 +722,8 @@ fun DriverLinkHealthCard(
     isLiveChecking: Boolean = false,
     canManageLiveTrip: Boolean = false,
     onCheckLiveBus: (() -> Unit)? = null,
-    onEndStuckTrip: (() -> Unit)? = null
+    onEndStuckTrip: (() -> Unit)? = null,
+    vehicleEntitlement: com.example.domain.VehiclePlanEntitlement? = null
 ) {
     val spacing = AppTheme.spacing
     val selectedRoute = remember(routes, selectedRouteId) {
@@ -833,6 +844,13 @@ fun DriverLinkHealthCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    if (vehicleEntitlement != null) {
+                        VehiclePlanTierBadge(
+                            entitlement = vehicleEntitlement,
+                            isHindi = isHindi,
+                            modifier = Modifier.testTag("driver_link_health_plan_tier")
+                        )
+                    }
                     DriverMetaBadge(
                         text = p10Label(
                             isHindi,

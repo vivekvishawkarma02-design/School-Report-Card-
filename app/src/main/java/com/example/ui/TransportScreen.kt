@@ -97,6 +97,10 @@ fun TransportScreen(
     BackHandler(onBack = onBack)
 
     val pdfState by viewModel.timetablePdfState.collectAsStateWithLifecycle()
+    val transportPlan by viewModel.transportPlan.collectAsStateWithLifecycle()
+    val transportPlanRequest by viewModel.transportPlanRequest.collectAsStateWithLifecycle()
+    val transportPlanPricing by viewModel.transportPlanPricing.collectAsStateWithLifecycle()
+    val isSubmittingTransportPlanRequest by viewModel.isSubmittingTransportPlanRequest.collectAsStateWithLifecycle()
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
     val radii = AppTheme.radii
@@ -112,6 +116,7 @@ fun TransportScreen(
     var jumpNeedsAttention by remember { mutableStateOf(false) }
     var jumpRouteId by remember { mutableStateOf<String?>(null) }
     var showMigrationDialog by remember { mutableStateOf(false) }
+    var showChoosePlanScreen by remember { mutableStateOf(false) }
     var photoPreviewTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     LaunchedEffect(initialTab) {
@@ -181,6 +186,42 @@ fun TransportScreen(
 
     val migrationItems = remember(schoolStudents, allRoutesForSchool, structure) {
         TransportEngine.findAndPrepareLegacyMigration(schoolStudents, allRoutesForSchool, structure)
+    }
+
+    val transportPlanEvaluation = remember(allRoutesForSchool, transportPlan) {
+        com.example.domain.TransportPlanEngine.evaluateForRoutes(
+            routes = allRoutesForSchool,
+            plan = transportPlan,
+            nowMs = System.currentTimeMillis()
+        )
+    }
+
+    if (showChoosePlanScreen && uiState.isOwner) {
+        val defaultPhone = uiState.currentMember?.mobile?.ifBlank { uiState.activeSchool.mobile }.orEmpty()
+        ChooseTransportPlanScreen(
+            currentPlan = transportPlan,
+            pendingRequest = transportPlanRequest,
+            routes = allRoutesForSchool,
+            pricing = transportPlanPricing,
+            defaultOwnerPhone = defaultPhone,
+            isHindi = isHindi,
+            isSubmitting = isSubmittingTransportPlanRequest,
+            onSubmitRequest = { busSlots, vanSlots, months, phone, note, onDone ->
+                viewModel.submitTransportPlanRequest(
+                    requestedBusSlots = busSlots,
+                    requestedVanSlots = vanSlots,
+                    months = months,
+                    rawPhone = phone,
+                    note = note,
+                    onResult = onDone
+                )
+            },
+            onCancelPendingRequest = { onDone ->
+                viewModel.cancelTransportPlanRequest(onResult = onDone)
+            },
+            onBack = { showChoosePlanScreen = false }
+        )
+        return
     }
 
     if (pdfState.isGenerating || pdfState.generatedFile != null || pdfState.error != null) {
@@ -394,6 +435,10 @@ fun TransportScreen(
                     0 -> TransportRoutesTab(
                         isHindi = isHindi,
                         canEdit = canEditTransport,
+                        isOwner = uiState.isOwner,
+                        planEvaluation = transportPlanEvaluation,
+                        pendingPlanRequest = transportPlanRequest,
+                        onOpenChoosePlan = { if (uiState.isOwner) showChoosePlanScreen = true },
                         allRoutesForSchool = allRoutesForSchool,
                         schoolStudents = schoolStudents,
                         schoolSummary = schoolSummary,

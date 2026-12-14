@@ -63,6 +63,14 @@ fun SchoolViewModel.buildBusSummarySnapshot(
     val vehicleDocs = state.transportVehicleDocuments.filter {
         it.schoolId.isBlank() || it.schoolId == schoolDocId
     }
+    val schoolRoutes = state.transportRoutes.filter { it.schoolId == schoolDocId }
+        .let { list -> if (list.any { it.id == route.id }) list.map { if (it.id == route.id) route else it } else list + route }
+    val planEval = com.example.domain.TransportPlanEngine.evaluateForRoutes(
+        routes = schoolRoutes,
+        plan = transportPlan.value,
+        nowMs = nowMs
+    )
+    val vehicleEntitlement = planEval.entitlementFor(route.id, route.vehicleType)
 
     return BusSummaryEngine.buildSummary(
         BusSummaryBuildInput(
@@ -78,7 +86,8 @@ fun SchoolViewModel.buildBusSummarySnapshot(
             suppressPhotoChildKeys = suppressPhotoChildKeys,
             guardianCountByChildKey = guardianCountByChildKey,
             forceInactive = forceInactive,
-            nowMs = nowMs
+            nowMs = nowMs,
+            vehicleEntitlement = vehicleEntitlement
         )
     )
 }
@@ -718,6 +727,14 @@ fun SchoolViewModel.deleteTransportRouteRecord(
         campusOpsRepo.deleteTransportRoute(orgId, route.schoolId, route.id, route.routeName)
             .onSuccess {
                 onTransportRouteDeletedForBusSummary(route)
+                val patchedState = uiState.value.copy(
+                    transportRoutes = uiState.value.transportRoutes.filterNot { it.id == route.id }
+                )
+                scheduleBusSummarySyncForSchool(
+                    schoolDocId = route.schoolId,
+                    trigger = BusSummaryTrigger.TRANSPORT_PLAN_CHANGE,
+                    stateOverride = patchedState
+                )
                 emitMessage("Deleted route '${route.routeName}'")
                 onResult(true, null)
             }
@@ -726,6 +743,100 @@ fun SchoolViewModel.deleteTransportRouteRecord(
                 emitMessage(msg)
                 onResult(false, msg)
             }
+    }
+}
+
+/**
+ * M14 — Debounced, hash-deduplicated republish across all schools when `transportPlan/current` changes.
+ * Only buses whose plan tier / flags / validity actually changed will trigger Firestore writes.
+ */
+fun SchoolViewModel.scheduleBusSummarySyncForAllSchoolsOnPlanChange() {
+    if (orgId.isBlank()) return
+    val state = uiState.value
+    val schoolIds = state.transportRoutes.map { it.schoolId }.filter { it.isNotBlank() }.distinct()
+    for (sid in schoolIds) {
+        scheduleBusSummarySyncForSchool(
+            schoolDocId = sid,
+            trigger = BusSummaryTrigger.TRANSPORT_PLAN_CHANGE,
+            stateOverride = state
+        )
+    }
+}
+
+/**
+ * M14 — Owner-only submission of `organisations/{orgId}/transportPlanRequests/current`.
+ */
+fun SchoolViewModel.submitTransportPlanRequest(
+    requestedBusSlots: Int,
+    requestedVanSlots: Int,
+    months: Int,
+    rawPhone: String,
+    note: String = "",
+    onResult: (Boolean, String?) -> Unit = { _, _ -> }
+) {
+    val state = uiState.value
+    if (!state.isOwner) {
+        onResult(false, "Only the school Owner can request a Transport plan.")
+        return
+    }
+    if (orgId.isBlank()) {
+        onResult(false, "Organisation not found.")
+        return
+    }
+    val cleanPhone = com.example.domain.TransportPlanRequestDocument.sanitizePhone(rawPhone)
+    val phoneErr = com.example.domain.TransportPlanRequestDocument.validatePhone(cleanPhone)
+    if (phoneErr != null) {
+        onResult(false, phoneErr)
+        return
+    }
+    val nowMs = System.currentTimeMillis()
+    val existingCreatedAt = transportPlanRequest.value?.createdAtMs?.takeIf { it >= 1_577_836_800_000L } ?: nowMs
+    val request = com.example.domain.TransportPlanRequestDocument(
+        schemaVersion = com.example.domain.TransportPlanConstants.SCHEMA_VERSION,
+        requestedBusSlots = requestedBusSlots.coerceIn(0, com.example.domain.TransportPlanConstants.MAX_PAID_SLOTS),
+        requestedVanSlots = requestedVanSlots.coerceIn(0, com.example.domain.TransportPlanConstants.MAX_PAID_SLOTS),
+        months = if (months in com.example.domain.TransportPlanConstants.ALLOWED_MONTHS) months else 1,
+        contactPhone = cleanPhone,
+        note = note.trim().take(com.example.domain.TransportPlanConstants.MAX_NOTE_LEN),
+        status = com.example.domain.TransportPlanConstants.REQUEST_STATUS_REQUESTED,
+        createdAtMs = existingCreatedAt.coerceAtMost(nowMs),
+        updatedAtMs = nowMs,
+        orgName = state.activeOrg?.name?.trim()?.take(com.example.domain.TransportPlanConstants.MAX_NAME_LEN).orEmpty(),
+        ownerName = state.currentMember?.name?.trim()?.take(com.example.domain.TransportPlanConstants.MAX_NAME_LEN).orEmpty()
+    )
+    _isSubmittingTransportPlanRequest.value = true
+    viewModelScope.launch {
+        transportPlanRepo.submitTransportPlanRequest(orgId, request)
+            .onSuccess {
+                _transportPlanRequest.value = request
+                onResult(true, null)
+            }
+            .onFailure { e ->
+                onResult(false, friendlyFirestoreErrorMessage(e, "Unable to send request. Please check internet and try again."))
+            }
+        _isSubmittingTransportPlanRequest.value = false
+    }
+}
+
+fun SchoolViewModel.cancelTransportPlanRequest(
+    onResult: (Boolean, String?) -> Unit = { _, _ -> }
+) {
+    val state = uiState.value
+    if (!state.isOwner) {
+        onResult(false, "Only the school Owner can cancel a Transport plan request.")
+        return
+    }
+    _isSubmittingTransportPlanRequest.value = true
+    viewModelScope.launch {
+        transportPlanRepo.cancelTransportPlanRequest(orgId)
+            .onSuccess {
+                _transportPlanRequest.value = null
+                onResult(true, null)
+            }
+            .onFailure { e ->
+                onResult(false, friendlyFirestoreErrorMessage(e, "Unable to cancel request."))
+            }
+        _isSubmittingTransportPlanRequest.value = false
     }
 }
 

@@ -471,6 +471,8 @@ class OrgCloudRepository(
             "childBusStatus",
             "busTrips",
             "driverLinkCodes",
+            "transportPlan",
+            "transportPlanRequests",
             "subscription"
         )
 

@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_1",
+  "schoolId": "sch_1",
+  "schoolDisplayName": "Sunrise Public School",
+  "busKey": "bus_north_3",
+  "busName": "North Bus 3",
+  "busNumber": "UP32 EF 9012",
+  "driverUids": [],
+  "status": "ACTIVE",
+  "updatedAtMs": 1796800000000,
+  "publishedAtMs": 1796800000000,
+  "summaryHash": "3333333344444444555555556666666677777777888888889999999900000000",
+  "truncated": false,
+  "vehicleClass": "BUS",
+  "planTier": "OVER_LIMIT",
+  "gpsAllowed": false,
+  "adsRequired": true,
+  "planValidUntilMs": 0,
+  "planGraceUntilMs": 0,
+  "planMessageCode": "NOT_IN_PLAN",
+  "planPublishedAtMs": 1796800000000,
+  "routes": [
+    {
+      "routeName": "Bypass Road Line",
+      "shift": "MORNING",
+      "stops": [
+        {
+          "order": 1,
+          "stopName": "Bypass Crossing",
+          "plannedTime": "07:50",
+          "students": []
+        }
+      ]
+    }
+  ]
+}
