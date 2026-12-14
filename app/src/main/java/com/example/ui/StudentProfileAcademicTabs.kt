@@ -51,6 +51,8 @@ import com.example.domain.SignatureDocumentType
 import com.example.domain.StudentAttendanceStatus
 import com.example.domain.StudentRangeAttendanceSummaryRow
 import com.example.domain.StudentRegisterEngine
+import com.example.ui.design.ProgressRing
+import com.example.ui.design.StatusTone
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
@@ -483,18 +485,44 @@ internal fun StudentProfileAttendanceTab(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
-                ProfileKeyValueRow(
-                    label = if (isHindi) "उपस्थिति प्रतिशत" else "Attendance %",
-                    value = "${ReportCalculations.formatPercent(currentMonthSummary.attendancePercent)}% ($currentMonthMarkedDays/${currentMonthSummary.totalWorkingDays} days)"
-                )
-                ProfileKeyValueRow(
-                    label = if (isHindi) "उपस्थित (Present / Late)" else "Present / Late",
-                    value = "${currentMonthSummary.presentCount} P • ${currentMonthSummary.lateCount} L"
-                )
-                ProfileKeyValueRow(
-                    label = if (isHindi) "अनुपस्थित / अर्ध-दिवस / छुट्टी" else "Absent / Half-day / Leave",
-                    value = "${currentMonthSummary.absentCount} A • ${currentMonthSummary.halfDayCount} HD • ${currentMonthSummary.leaveCount} LV"
-                )
+                val pctFloat = (currentMonthSummary.attendancePercent / 100.0).toFloat()
+                val ringTone = when {
+                    currentMonthSummary.attendancePercent >= 75.0 -> StatusTone.SUCCESS
+                    currentMonthSummary.attendancePercent >= 60.0 -> StatusTone.WARNING
+                    else -> StatusTone.ERROR
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    ProgressRing(
+                        progress = pctFloat,
+                        label = "${ReportCalculations.formatPercent(currentMonthSummary.attendancePercent)}%",
+                        subLabel = p10Label(isHindi, "माह", "Month"),
+                        tone = ringTone,
+                        size = 76.dp,
+                        isHindi = isHindi,
+                        modifier = Modifier.testTag("profile_attendance_month_ring")
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        ProfileKeyValueRow(
+                            label = if (isHindi) "उपस्थिति प्रतिशत" else "Attendance %",
+                            value = "${ReportCalculations.formatPercent(currentMonthSummary.attendancePercent)}% ($currentMonthMarkedDays/${currentMonthSummary.totalWorkingDays} days)"
+                        )
+                        ProfileKeyValueRow(
+                            label = if (isHindi) "उपस्थित (Present / Late)" else "Present / Late",
+                            value = "${currentMonthSummary.presentCount} P • ${currentMonthSummary.lateCount} L"
+                        )
+                        ProfileKeyValueRow(
+                            label = if (isHindi) "अनुपस्थित / अर्ध-दिवस / छुट्टी" else "Absent / Half-day / Leave",
+                            value = "${currentMonthSummary.absentCount} A • ${currentMonthSummary.halfDayCount} HD • ${currentMonthSummary.leaveCount} LV"
+                        )
+                    }
+                }
             }
         }
 

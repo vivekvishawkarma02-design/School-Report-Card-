@@ -15,12 +15,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,7 +36,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -40,21 +49,28 @@ import com.example.domain.CashBookEntryRecord
 import com.example.domain.CashBookEntryType
 import com.example.domain.CashBookSettingsConfig
 import com.example.domain.PaymentMode
-import com.example.ui.designsystem.AppIcons
-import com.example.ui.designsystem.GlassButton
-import com.example.ui.designsystem.GlassButtonVariant
+import com.example.ui.design.AppBottomSheet
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.FormField
+import com.example.ui.design.InfoCard
+import com.example.ui.design.LocalAppFeedbackHost
+import com.example.ui.design.LocalHapticsEnabled
+import com.example.ui.design.PrimaryButton
+import com.example.ui.design.SecondaryButton
+import com.example.ui.design.StatusChip
+import com.example.ui.design.StatusTone
+import com.example.ui.design.focusFirstInvalidField
+import com.example.ui.design.formatIndianRupees
+import com.example.ui.design.formatIstDateDdMmmYyyy
+import com.example.ui.design.semanticColorsFor
 import com.example.ui.designsystem.GlassChip
-import com.example.ui.designsystem.GlassDialog
-import com.example.ui.designsystem.GlassIntensity
-import com.example.ui.designsystem.GlassSurface
-import com.example.ui.designsystem.GlassTextField
 import com.example.ui.theme.AppTheme
 import com.example.util.ImageUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 internal fun CashBookAddEditEntryDialog(
     isHindi: Boolean,
@@ -72,7 +88,9 @@ internal fun CashBookAddEditEntryDialog(
     val scope = rememberCoroutineScope()
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
-    val radii = AppTheme.radii
+    val feedbackHost = LocalAppFeedbackHost.current
+    val hapticsEnabled = LocalHapticsEnabled.current
+    val haptics = LocalHapticFeedback.current
     val categories = if (entryType == CashBookEntryType.EXPENSE) settings.expenseCategories else settings.otherIncomeCategories
 
     var selectedCategory by remember { mutableStateOf(editingEntry?.category ?: categories.firstOrNull().orEmpty()) }
@@ -84,7 +102,13 @@ internal fun CashBookAddEditEntryDialog(
     var selectedAdminUid by remember { mutableStateOf(editingEntry?.approvedByAdminUid.orEmpty()) }
     var selectedAdminName by remember { mutableStateOf(editingEntry?.approvedByAdminName.orEmpty()) }
     var approvalNote by remember { mutableStateOf(editingEntry?.approvalNote.orEmpty()) }
+    var amountError by remember { mutableStateOf<String?>(null) }
+    var editReasonError by remember { mutableStateOf<String?>(null) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+    var isSubmitting by remember { mutableStateOf(false) }
+
+    val amountFocusRequester = remember { FocusRequester() }
+    val editReasonFocusRequester = remember { FocusRequester() }
 
     val amountInt = amountText.toIntOrNull() ?: 0
     val needsApproval = entryType == CashBookEntryType.EXPENSE &&
@@ -102,45 +126,26 @@ internal fun CashBookAddEditEntryDialog(
                 }
                 if (encoded != null) {
                     billPhotoBase64 = encoded
+                    errorMsg = null
                 } else {
-                    errorMsg = "Could not load selected photo."
+                    errorMsg = p10Label(isHindi, "चयनित फोटो लोड नहीं हो सकी।", "Could not load selected photo.")
                 }
             }
         }
     }
 
-    val formattedDialogDate = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(dateIso, isHindi)
+    val formattedDialogDate = formatIstDateDdMmmYyyy(dateIso)
     val dialogTitle = when {
         editingEntry != null -> p10Label(isHindi, "एंट्री संपादित करें", "Edit Cash Book Entry")
         entryType == CashBookEntryType.EXPENSE -> p10Label(isHindi, "नया खर्च जोड़ें ($formattedDialogDate)", "Add Expense ($formattedDialogDate)")
         else -> p10Label(isHindi, "अन्य आय जोड़ें ($formattedDialogDate)", "Add Other Income ($formattedDialogDate)")
     }
 
-    GlassDialog(
+    AppBottomSheet(
         onDismissRequest = onDismiss,
         title = dialogTitle,
-        icon = AppIcons.CashBook,
-        confirmLabel = p10Label(isHindi, "सेव करें", "Save"),
-        onConfirm = {
-            val amt = amountText.toIntOrNull() ?: 0
-            if (editingEntry == null) {
-                onSaveNew(
-                    selectedCategory, amt, selectedMode, noteText, billPhotoBase64,
-                    selectedAdminUid, selectedAdminName, approvalNote
-                ) { ok, err ->
-                    if (ok) onDismiss() else errorMsg = err
-                }
-            } else {
-                onSaveEdit(
-                    editingEntry, selectedCategory, amt, selectedMode, noteText, billPhotoBase64,
-                    editReasonText, selectedAdminUid, selectedAdminName, approvalNote
-                ) { ok, err ->
-                    if (ok) onDismiss() else errorMsg = err
-                }
-            }
-        },
-        dismissLabel = p10Label(isHindi, "रद्द", "Cancel"),
-        confirmTestTag = "cashbook_entry_save_button"
+        isHindi = isHindi,
+        modifier = Modifier.testTag("cashbook_entry_bottom_sheet")
     ) {
         Text(
             text = p10Label(isHindi, "श्रेणी चुनें (Category)", "Select Category"),
@@ -164,16 +169,20 @@ internal fun CashBookAddEditEntryDialog(
             }
         }
 
-        GlassTextField(
+        FormField(
             value = amountText,
             onValueChange = {
                 amountText = it.filter(Char::isDigit)
+                amountError = null
                 errorMsg = null
             },
             label = p10Label(isHindi, "राशि (₹)", "Amount (₹)"),
+            errorText = amountError,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true,
-            modifier = Modifier.testTag("cashbook_entry_amount_input")
+            focusRequester = amountFocusRequester,
+            fieldTestTag = "cashbook_entry_amount_input",
+            isHindi = isHindi
         )
 
         Text(
@@ -187,21 +196,29 @@ internal fun CashBookAddEditEntryDialog(
             verticalArrangement = Arrangement.spacedBy(spacing.xs)
         ) {
             PaymentMode.entries.forEach { mode ->
+                val modeIcon = when (mode) {
+                    PaymentMode.CASH -> Icons.Default.Payments
+                    PaymentMode.UPI -> Icons.Default.QrCode2
+                    PaymentMode.CHEQUE -> Icons.Default.ReceiptLong
+                    PaymentMode.OTHER -> Icons.Default.AccountBalance
+                }
                 GlassChip(
                     label = mode.label,
                     selected = selectedMode == mode,
+                    leadingIcon = modeIcon,
                     onClick = { selectedMode = mode }
                 )
             }
         }
 
-        GlassTextField(
+        FormField(
             value = noteText,
             onValueChange = { noteText = it },
             label = p10Label(isHindi, "विवरण / नोट (वैकल्पिक)", "Note / Bill details (optional)"),
             singleLine = false,
             maxLines = 3,
-            modifier = Modifier.testTag("cashbook_entry_note_input")
+            fieldTestTag = "cashbook_entry_note_input",
+            isHindi = isHindi
         )
 
         Row(
@@ -209,7 +226,7 @@ internal fun CashBookAddEditEntryDialog(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(spacing.sm)
         ) {
-            GlassButton(
+            SecondaryButton(
                 text = if (billPhotoBase64.isBlank()) {
                     p10Label(isHindi, "बिल फोटो जोड़ें (वैकल्पिक)", "Attach Bill Photo (optional)")
                 } else {
@@ -220,8 +237,8 @@ internal fun CashBookAddEditEntryDialog(
                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                     )
                 },
-                variant = GlassButtonVariant.Secondary,
                 leadingIcon = Icons.Default.CameraAlt,
+                isHindi = isHindi,
                 modifier = Modifier
                     .weight(1f)
                     .testTag("cashbook_pick_bill_photo_button")
@@ -231,37 +248,40 @@ internal fun CashBookAddEditEntryDialog(
                     onClick = { billPhotoBase64 = "" },
                     modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(Icons.Default.Close, contentDescription = "Remove bill photo")
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = p10Label(isHindi, "बिल फोटो हटाएँ", "Remove bill photo")
+                    )
                 }
             }
         }
 
         if (needsApproval) {
-            GlassSurface(
-                shape = RoundedCornerShape(radii.md),
-                intensity = GlassIntensity.Regular,
-                tintOverride = colors.warningMoneyDueContainer,
-                borderOverride = BorderStroke(1.dp, colors.warningMoneyDue.copy(alpha = 0.55f)),
+            val warnPalette = semanticColorsFor(StatusTone.WARNING)
+            Surface(
+                shape = RoundedCornerShape(DesignTokens.Radius.card),
+                color = warnPalette.container,
+                border = BorderStroke(1.dp, warnPalette.border),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(spacing.sm),
+                    modifier = Modifier.padding(spacing.md),
                     verticalArrangement = Arrangement.spacedBy(spacing.xs)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(spacing.xs)
                     ) {
-                        Icon(Icons.Default.WarningAmber, contentDescription = null, tint = colors.warningMoneyDue)
+                        Icon(Icons.Default.WarningAmber, contentDescription = null, tint = warnPalette.content)
                         Text(
                             text = p10Label(
                                 isHindi,
-                                "₹${settings.expenseApprovalLimitRs} से अधिक खर्च के लिए स्वामी स्वीकृति आवश्यक है।",
-                                "Expenses above ₹${settings.expenseApprovalLimitRs} require Owner approval."
+                                "${formatIndianRupees(settings.expenseApprovalLimitRs)} से अधिक खर्च के लिए स्वामी स्वीकृति आवश्यक है।",
+                                "Expenses above ${formatIndianRupees(settings.expenseApprovalLimitRs)} require Owner approval."
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Bold,
-                            color = colors.warningMoneyDue
+                            color = warnPalette.content
                         )
                     }
                     FlowRow(
@@ -281,36 +301,141 @@ internal fun CashBookAddEditEntryDialog(
                             )
                         }
                     }
-                    GlassTextField(
+                    FormField(
                         value = approvalNote,
                         onValueChange = { approvalNote = it },
                         label = p10Label(isHindi, "स्वीकृति टिप्पणी", "Approval note (e.g. Approved on phone)"),
-                        singleLine = true
+                        singleLine = true,
+                        fieldTestTag = "cashbook_entry_approval_note_input",
+                        isHindi = isHindi
                     )
                 }
             }
         }
 
         if (editingEntry != null) {
-            GlassTextField(
+            FormField(
                 value = editReasonText,
                 onValueChange = {
                     editReasonText = it
+                    editReasonError = null
                     errorMsg = null
                 },
                 label = p10Label(isHindi, "बदलाव का कारण (अनिवार्य)", "Reason for editing (required)"),
+                errorText = editReasonError,
                 singleLine = false,
                 maxLines = 2,
-                modifier = Modifier.testTag("cashbook_edit_reason_input")
+                focusRequester = editReasonFocusRequester,
+                fieldTestTag = "cashbook_edit_reason_input",
+                isHindi = isHindi
             )
         }
 
-        if (errorMsg != null) {
-            Text(
-                text = errorMsg!!,
-                color = colors.negativeAmount,
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold
+        if (!errorMsg.isNullOrBlank()) {
+            val errorPalette = semanticColorsFor(StatusTone.ERROR)
+            Surface(
+                shape = RoundedCornerShape(DesignTokens.Radius.button),
+                color = errorPalette.container,
+                border = BorderStroke(1.dp, errorPalette.border),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = errorMsg.orEmpty(),
+                    color = errorPalette.content,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(DesignTokens.Spacing.md)
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.adjacentButtonGap)
+        ) {
+            SecondaryButton(
+                text = p10Label(isHindi, "रद्द", "Cancel"),
+                onClick = onDismiss,
+                enabled = !isSubmitting,
+                isHindi = isHindi,
+                modifier = Modifier.weight(1f)
+            )
+            PrimaryButton(
+                text = p10Label(isHindi, "सेव करें", "Save"),
+                loading = isSubmitting,
+                isHindi = isHindi,
+                onClick = {
+                    val amt = amountText.toIntOrNull() ?: 0
+                    val amtInvalid = amt <= 0
+                    val reasonInvalid = editingEntry != null && editReasonText.trim().isBlank()
+                    if (amtInvalid || reasonInvalid) {
+                        amountError = if (amtInvalid) {
+                            p10Label(isHindi, "कृपया 0 से अधिक राशि दर्ज करें।", "Enter an amount greater than 0.")
+                        } else {
+                            null
+                        }
+                        editReasonError = if (reasonInvalid) {
+                            p10Label(isHindi, "बदलाव का कारण आवश्यक है।", "Reason for editing is required.")
+                        } else {
+                            null
+                        }
+                        focusFirstInvalidField(
+                            listOf(
+                                amtInvalid to amountFocusRequester,
+                                reasonInvalid to editReasonFocusRequester
+                            )
+                        )
+                        return@PrimaryButton
+                    }
+
+                    isSubmitting = true
+                    if (editingEntry == null) {
+                        onSaveNew(
+                            selectedCategory, amt, selectedMode, noteText, billPhotoBase64,
+                            selectedAdminUid, selectedAdminName, approvalNote
+                        ) { ok, err ->
+                            isSubmitting = false
+                            if (ok) {
+                                if (hapticsEnabled) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                }
+                                feedbackHost?.showSuccess(
+                                    p10Label(isHindi, "रोकड़ बही एंट्री सेव हो गई।", "Cash Book entry saved.")
+                                )
+                                onDismiss()
+                            } else {
+                                errorMsg = err
+                                if (!err.isNullOrBlank()) {
+                                    feedbackHost?.showError(err)
+                                }
+                            }
+                        }
+                    } else {
+                        onSaveEdit(
+                            editingEntry, selectedCategory, amt, selectedMode, noteText, billPhotoBase64,
+                            editReasonText, selectedAdminUid, selectedAdminName, approvalNote
+                        ) { ok, err ->
+                            isSubmitting = false
+                            if (ok) {
+                                if (hapticsEnabled) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                }
+                                feedbackHost?.showSuccess(
+                                    p10Label(isHindi, "रोकड़ बही एंट्री अपडेट हो गई।", "Cash Book entry updated.")
+                                )
+                                onDismiss()
+                            } else {
+                                errorMsg = err
+                                if (!err.isNullOrBlank()) {
+                                    feedbackHost?.showError(err)
+                                }
+                            }
+                        }
+                    }
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("cashbook_entry_save_button")
             )
         }
     }
@@ -319,43 +444,40 @@ internal fun CashBookAddEditEntryDialog(
 @Composable
 internal fun CashBookAuditRow(log: CashBookAuditLogRecord, deletedUserUids: Set<String> = emptySet()) {
     val colors = AppTheme.colors
-    val spacing = AppTheme.spacing
-    val radii = AppTheme.radii
     val actorLabel = com.example.domain.AuthorDisplayHelper.resolveAuthorName(
         authorUid = log.actorUid,
         storedName = log.actorName,
         deletedUserUids = deletedUserUids
     )
-    GlassSurface(
-        shape = RoundedCornerShape(radii.sm),
-        intensity = GlassIntensity.Subtle,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+    val actionTone = when {
+        log.action.contains("CANCEL", ignoreCase = true) -> StatusTone.ERROR
+        log.action.contains("EDIT", ignoreCase = true) -> StatusTone.WARNING
+        else -> StatusTone.INFO
+    }
+    InfoCard(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = log.action,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.primaryAccent
-                )
-                Text(
-                    text = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(log.dateIso),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.textSecondary
-                )
-            }
-            Text(log.summary, style = MaterialTheme.typography.bodySmall, color = colors.textPrimary)
-            if (log.reason.isNotBlank()) {
-                Text("Reason: ${log.reason}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
-            }
-            Text("By: $actorLabel", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
+            StatusChip(
+                label = log.action,
+                tone = actionTone
+            )
+            Text(
+                text = formatIstDateDdMmmYyyy(log.dateIso),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.textSecondary
+            )
         }
+        Text(log.summary, style = MaterialTheme.typography.bodySmall, color = colors.textPrimary)
+        if (log.reason.isNotBlank()) {
+            Text(
+                text = "Reason: ${log.reason}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.tertiary
+            )
+        }
+        Text("By: $actorLabel", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
     }
 }

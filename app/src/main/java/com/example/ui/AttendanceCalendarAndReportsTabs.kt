@@ -1,8 +1,7 @@
 package com.example.ui
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -11,27 +10,28 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.EventBusy
-import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material.icons.filled.Weekend
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,7 +40,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -48,38 +47,44 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.data.StudentEntity
 import com.example.domain.CalendarHoliday
+import com.example.domain.DayCalendarStatus
 import com.example.domain.DayOfWeekCode
 import com.example.domain.HalfWorkingDayEntry
 import com.example.domain.HolidayKind
 import com.example.domain.LeaveSubDateUtils
 import com.example.domain.SchoolCalendarConfig
 import com.example.domain.SchoolCalendarEngine
+import com.example.ui.design.AppBottomSheet
+import com.example.ui.design.AppDialog
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.FloatingActionBar
+import com.example.ui.design.FormField
+import com.example.ui.design.InfoCard
+import com.example.ui.design.ProgressRing
+import com.example.ui.design.SecondaryButton
+import com.example.ui.design.StatusChip
+import com.example.ui.design.StatusTone
+import com.example.ui.design.focusFirstInvalidField
+import com.example.ui.design.formatIstDateDdMmmYyyy
+import com.example.ui.design.semanticColorsFor
 import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.AdaptiveTitleText
-import com.example.ui.designsystem.AppIcons
 import com.example.ui.designsystem.CollapsibleGlassSection
-import com.example.ui.designsystem.EmptyState
-import com.example.ui.designsystem.GlassButton
-import com.example.ui.designsystem.GlassButtonVariant
-import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
-import com.example.ui.designsystem.GlassDialog
-import com.example.ui.designsystem.GlassIntensity
-import com.example.ui.designsystem.GlassSurface
-import com.example.ui.designsystem.GlassTextField
-import com.example.ui.designsystem.StatusChip
-import com.example.ui.designsystem.StatusMessageBox
-import com.example.ui.designsystem.StatusMessageTone
-import com.example.ui.designsystem.StickyGlassActionBar
 import com.example.ui.theme.AppTheme
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.YearMonth
 import java.util.Locale
 
 private val MONTH_LABELS = listOf(
@@ -87,20 +92,22 @@ private val MONTH_LABELS = listOf(
     "July", "August", "September", "October", "November", "December"
 )
 
+private val WEEKDAY_HEADERS_EN = listOf("M", "T", "W", "T", "F", "S", "S")
+private val WEEKDAY_HEADERS_HI = listOf("सो", "मं", "बु", "गु", "शु", "श", "र")
+
 // =============================================================================
-// TAB 2: SCHOOL CALENDAR (PER SCHOOL & SESSION)
+// TAB 2: SCHOOL CALENDAR (PER SCHOOL & SESSION + MONTHLY GRID)
 // =============================================================================
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun SchoolCalendarTab(
     uiState: SchoolUiState,
     viewModel: SchoolViewModel,
     selectedSchoolDocId: String,
-    onSelectSchoolDocId: (String) -> Unit
+    onSelectSchoolDocId: (String) -> Unit,
+    onOpenDailyForDate: (String) -> Unit = {}
 ) {
-    val colors = AppTheme.colors
-    val spacing = AppTheme.spacing
-    val radii = AppTheme.radii
+    val isHindi = uiState.phase10HindiLabels
     val session = uiState.filter.session
     val savedCal = remember(uiState.schoolCalendars, selectedSchoolDocId, session, uiState.periodStructuresBySchool) {
         uiState.calendarForSchool(selectedSchoolDocId, session)
@@ -119,6 +126,12 @@ fun SchoolCalendarTab(
 
     var showAddHolidayDialog by remember { mutableStateOf(false) }
     var showAddHalfDayDialog by remember { mutableStateOf(false) }
+    var quickDialogDefaultDate by remember { mutableStateOf(LeaveSubDateUtils.todayIso()) }
+    var selectedGridDateIso by remember { mutableStateOf<String?>(null) }
+
+    val todayParts = remember { LeaveSubDateUtils.todayIso().split("-") }
+    var gridYear by remember { mutableIntStateOf(todayParts.getOrNull(0)?.toIntOrNull() ?: 2026) }
+    var gridMonth by remember { mutableIntStateOf(todayParts.getOrNull(1)?.toIntOrNull()?.coerceIn(1, 12) ?: 4) }
 
     var calcStart by remember(selectedSchoolDocId, session, savedCal) { mutableStateOf(savedCal.term1StartDate) }
     var calcEnd by remember(selectedSchoolDocId, session, savedCal) { mutableStateOf(savedCal.term1EndDate) }
@@ -175,18 +188,18 @@ fun SchoolCalendarTab(
                 .weight(1f)
                 .fillMaxWidth(),
             contentPadding = PaddingValues(
-                start = spacing.lg,
-                end = spacing.lg,
-                top = spacing.md,
-                bottom = spacing.lg
+                start = DesignTokens.Spacing.lg,
+                end = DesignTokens.Spacing.lg,
+                top = DesignTokens.Spacing.md,
+                bottom = DesignTokens.Spacing.lg
             ),
-            verticalArrangement = Arrangement.spacedBy(spacing.md)
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
         ) {
             if (visibleSchools.size > 1) {
                 item {
-                    GlassCard(intensity = GlassIntensity.Subtle) {
+                    InfoCard {
                         CompactDropdownSelector(
-                            label = "School ($session)",
+                            label = "${p10Label(isHindi, "विद्यालय", "School")} ($session)",
                             selectedValue = schoolName,
                             options = visibleSchools.map { it.second },
                             onSelect = { chosen ->
@@ -198,24 +211,42 @@ fun SchoolCalendarTab(
                 }
             }
 
+            // Monthly Attendance Calendar Grid Card with ProgressRing
+            item {
+                MonthlyCalendarGridCard(
+                    config = draftConfig,
+                    session = session,
+                    year = gridYear,
+                    month1Based = gridMonth,
+                    onYearChange = { gridYear = it },
+                    onMonthChange = { gridMonth = it },
+                    onDayTap = { dateIso -> selectedGridDateIso = dateIso },
+                    isHindi = isHindi
+                )
+            }
+
             // 1. Working Days of Week
             item {
-                GlassCard(intensity = GlassIntensity.Regular) {
+                InfoCard {
                     AdaptiveTitleText(
-                        text = "Working Days of the Week",
+                        text = p10Label(isHindi, "सप्ताह के कार्य दिवस", "Working Days of the Week"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = colors.primaryAccent
+                        color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "Defaulted from $schoolName's period structure; toggle to override for session $session.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary
+                        text = p10Label(
+                            isHindi,
+                            "$schoolName की पीरियड संरचना से डिफ़ॉल्ट; सत्र $session के लिए बदलें।",
+                            "Defaulted from $schoolName's period structure; toggle to override for session $session."
+                        ),
+                        style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                        verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
                     ) {
                         DayOfWeekCode.entries.forEach { day ->
                             val selected = day in workingDays
@@ -242,67 +273,70 @@ fun SchoolCalendarTab(
             // 2. Term-I and Term-II Date Ranges
             item {
                 CollapsibleGlassSection(
-                    title = "Term Dates (Session $session)",
-                    subtitle = "Term-I ${t1Stats.workingDays}d • Term-II ${t2Stats.workingDays}d",
+                    title = p10Label(isHindi, "सत्र तिथियाँ (सत्र $session)", "Term Dates (Session $session)"),
+                    subtitle = "${p10Label(isHindi, "सत्र-I", "Term-I")} ${t1Stats.workingDays}d • ${p10Label(isHindi, "सत्र-II", "Term-II")} ${t2Stats.workingDays}d",
                     leadingIcon = Icons.Filled.CalendarMonth,
                     initiallyExpanded = true
                 ) {
                     Text(
-                        text = "Format: YYYY-MM-DD. Term-I and Term-II cannot overlap and must stay inside session $session.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary
+                        text = p10Label(
+                            isHindi,
+                            "प्रारूप: YYYY-MM-DD। सत्र-I और सत्र-II ओवरलैप नहीं कर सकते और सत्र $session में रहने चाहिए।",
+                            "Format: YYYY-MM-DD. Term-I and Term-II cannot overlap and must stay inside session $session."
+                        ),
+                        style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Text(
-                        text = "Term-I  •  ${t1Stats.workingDays} working day(s) (${t1Stats.holidayDays} holiday)",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = colors.secondaryAccent,
-                        fontWeight = FontWeight.Bold
+                        text = "${p10Label(isHindi, "सत्र-I", "Term-I")} • ${t1Stats.workingDays} ${p10Label(isHindi, "कार्य दिवस", "working day(s)")} (${t1Stats.holidayDays} ${p10Label(isHindi, "अवकाश", "holiday")})",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.primary
                     )
                     ResponsiveDatePair(
                         startValue = term1Start,
                         onStartChange = { term1Start = it },
-                        startLabel = "Term-I Start",
+                        startLabel = p10Label(isHindi, "सत्र-I प्रारंभ", "Term-I Start"),
                         startTag = "cal_t1_start",
                         endValue = term1End,
                         onEndChange = { term1End = it },
-                        endLabel = "Term-I End",
+                        endLabel = p10Label(isHindi, "सत्र-I समाप्ति", "Term-I End"),
                         endTag = "cal_t1_end",
-                        readOnly = !canEditCal
+                        readOnly = !canEditCal,
+                        isHindi = isHindi
                     )
 
                     Text(
-                        text = "Term-II  •  ${t2Stats.workingDays} working day(s) (${t2Stats.holidayDays} holiday)",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = colors.secondaryAccent,
-                        fontWeight = FontWeight.Bold
+                        text = "${p10Label(isHindi, "सत्र-II", "Term-II")} • ${t2Stats.workingDays} ${p10Label(isHindi, "कार्य दिवस", "working day(s)")} (${t2Stats.holidayDays} ${p10Label(isHindi, "अवकाश", "holiday")})",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.primary
                     )
                     ResponsiveDatePair(
                         startValue = term2Start,
                         onStartChange = { term2Start = it },
-                        startLabel = "Term-II Start",
+                        startLabel = p10Label(isHindi, "सत्र-II प्रारंभ", "Term-II Start"),
                         startTag = "cal_t2_start",
                         endValue = term2End,
                         onEndChange = { term2End = it },
-                        endLabel = "Term-II End",
+                        endLabel = p10Label(isHindi, "सत्र-II समाप्ति", "Term-II End"),
                         endTag = "cal_t2_end",
-                        readOnly = !canEditCal
+                        readOnly = !canEditCal,
+                        isHindi = isHindi
                     )
 
                     if (termValidationError != null) {
-                        GlassSurface(
-                            shape = RoundedCornerShape(radii.sm),
-                            intensity = GlassIntensity.Subtle,
-                            tintOverride = colors.negativeAmountContainer,
-                            borderOverride = BorderStroke(1.dp, colors.negativeAmount.copy(alpha = 0.45f)),
+                        val errorPalette = semanticColorsFor(StatusTone.ERROR)
+                        Surface(
+                            shape = RoundedCornerShape(DesignTokens.Radius.button),
+                            color = errorPalette.container,
+                            border = BorderStroke(1.dp, errorPalette.border),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
                                 text = termValidationError,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.negativeAmount,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(spacing.sm)
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                                color = errorPalette.content,
+                                modifier = Modifier.padding(DesignTokens.Spacing.sm)
                             )
                         }
                     }
@@ -312,17 +346,20 @@ fun SchoolCalendarTab(
             // 3. Holidays & Declared Off Days
             item {
                 CollapsibleGlassSection(
-                    title = "Holidays & Declared Off",
+                    title = p10Label(isHindi, "अवकाश व घोषित छुट्टियाँ", "Holidays & Declared Off"),
                     badgeText = "${holidays.size}",
                     leadingIcon = Icons.Filled.EventBusy,
                     initiallyExpanded = true
                 ) {
                     if (canEditCal) {
-                        GlassButton(
-                            text = "Add Holiday / Off Day",
-                            onClick = { showAddHolidayDialog = true },
+                        SecondaryButton(
+                            text = p10Label(isHindi, "अवकाश / छुट्टी जोड़ें", "Add Holiday / Off Day"),
+                            onClick = {
+                                quickDialogDefaultDate = LeaveSubDateUtils.todayIso()
+                                showAddHolidayDialog = true
+                            },
                             leadingIcon = Icons.Filled.Add,
-                            variant = GlassButtonVariant.Secondary,
+                            isHindi = isHindi,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("cal_add_holiday_button")
@@ -331,13 +368,17 @@ fun SchoolCalendarTab(
 
                     if (holidays.isEmpty()) {
                         Text(
-                            text = "No holidays added yet. Add single dates (e.g. National Holiday), date ranges (e.g. Winter Break), or declared-off days.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary
+                            text = p10Label(
+                                isHindi,
+                                "अभी तक कोई अवकाश नहीं जोड़ा गया है। एकल तिथियाँ या अवधि जोड़ें।",
+                                "No holidays added yet. Add single dates (e.g. National Holiday), date ranges (e.g. Winter Break), or declared-off days."
+                            ),
+                            style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
                         holidays.sortedBy { it.startDate }.forEachIndexed { idx, hol ->
-                            if (idx > 0) HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.5f))
+                            if (idx > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -347,15 +388,18 @@ fun SchoolCalendarTab(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = hol.name,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = colors.textPrimary
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
-                                    val rangeLabel = if (hol.startDate == hol.endDate) hol.startDate else "${hol.startDate} to ${hol.endDate}"
+                                    val rangeLabel = if (hol.startDate == hol.endDate) {
+                                        formatIstDateDdMmmYyyy(hol.startDate)
+                                    } else {
+                                        "${formatIstDateDdMmmYyyy(hol.startDate)} – ${formatIstDateDdMmmYyyy(hol.endDate)}"
+                                    }
                                     Text(
-                                        text = "${hol.kind.label}  •  $rangeLabel",
+                                        text = "${hol.kind.label} • $rangeLabel",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = colors.textSecondary
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 if (canEditCal) {
@@ -365,8 +409,8 @@ fun SchoolCalendarTab(
                                     ) {
                                         Icon(
                                             Icons.Filled.DeleteOutline,
-                                            contentDescription = "Remove holiday",
-                                            tint = colors.negativeAmount
+                                            contentDescription = p10Label(isHindi, "अवकाश हटाएँ", "Remove holiday"),
+                                            tint = semanticColorsFor(StatusTone.ERROR).content
                                         )
                                     }
                                 }
@@ -379,54 +423,65 @@ fun SchoolCalendarTab(
             // 4. Optional Half Working Days & Working-Day Exceptions
             item {
                 CollapsibleGlassSection(
-                    title = "Half Working Days & Exceptions",
+                    title = p10Label(isHindi, "आधे कार्य दिवस व अपवाद", "Half Working Days & Exceptions"),
                     badgeText = "${halfWorkingDays.size + workingDayExceptions.size}",
                     leadingIcon = Icons.Filled.Schedule,
                     initiallyExpanded = halfWorkingDays.isNotEmpty() || workingDayExceptions.isNotEmpty()
                 ) {
                     if (canEditCal) {
-                        GlassButton(
-                            text = "Add Half Working Day",
-                            onClick = { showAddHalfDayDialog = true },
+                        SecondaryButton(
+                            text = p10Label(isHindi, "आधा कार्य दिवस जोड़ें", "Add Half Working Day"),
+                            onClick = {
+                                quickDialogDefaultDate = LeaveSubDateUtils.todayIso()
+                                showAddHalfDayDialog = true
+                            },
                             leadingIcon = Icons.Filled.Add,
-                            variant = GlassButtonVariant.Secondary,
+                            isHindi = isHindi,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("cal_add_halfday_button")
                         )
                     }
                     Text(
-                        text = "Half working days still count as 1 working day in report card totals and are highlighted on daily sheets and the monthly register.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary
+                        text = p10Label(
+                            isHindi,
+                            "आधे कार्य दिवस रिपोर्ट कार्ड योग में 1 कार्य दिवस के रूप में गिने जाते हैं।",
+                            "Half working days still count as 1 working day in report card totals and are highlighted on daily sheets and the monthly calendar."
+                        ),
+                        style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     halfWorkingDays.sortedBy { it.date }.forEachIndexed { idx, hd ->
-                        if (idx > 0) HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.5f))
+                        if (idx > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(hd.name, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
-                                Text(hd.date, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+                                Text(hd.name, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                                Text("${formatIstDateDdMmmYyyy(hd.date)} (${hd.date})", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             if (canEditCal) {
                                 IconButton(
                                     onClick = { halfWorkingDays = halfWorkingDays.filterNot { it.id == hd.id } },
                                     modifier = Modifier.minimumInteractiveComponentSize()
                                 ) {
-                                    Icon(Icons.Filled.DeleteOutline, contentDescription = "Remove half working day", tint = colors.negativeAmount)
+                                    Icon(
+                                        Icons.Filled.DeleteOutline,
+                                        contentDescription = p10Label(isHindi, "आधा दिवस हटाएँ", "Remove half working day"),
+                                        tint = semanticColorsFor(StatusTone.ERROR).content
+                                    )
                                 }
                             }
                         }
                     }
 
                     if (workingDayExceptions.isNotEmpty()) {
-                        HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.5f))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         Text(
-                            text = "Owner Working-Day Exceptions (${workingDayExceptions.size})",
+                            text = p10Label(isHindi, "स्वामी कार्य-दिवस अपवाद (${workingDayExceptions.size})", "Owner Working-Day Exceptions (${workingDayExceptions.size})"),
                             style = MaterialTheme.typography.titleSmall,
-                            color = colors.primaryAccent
+                            color = MaterialTheme.colorScheme.primary
                         )
                         workingDayExceptions.sortedBy { it.date }.forEach { ex ->
                             Row(
@@ -434,14 +489,18 @@ fun SchoolCalendarTab(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text("${ex.date} — ${ex.note}", style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
+                                    Text("${formatIstDateDdMmmYyyy(ex.date)} — ${ex.note}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                                 }
                                 if (canEditCal) {
                                     IconButton(
                                         onClick = { workingDayExceptions = workingDayExceptions.filterNot { it.date == ex.date } },
                                         modifier = Modifier.minimumInteractiveComponentSize()
                                     ) {
-                                        Icon(Icons.Filled.DeleteOutline, contentDescription = "Remove working day exception", tint = colors.negativeAmount)
+                                        Icon(
+                                            Icons.Filled.DeleteOutline,
+                                            contentDescription = p10Label(isHindi, "अपवाद हटाएँ", "Remove working day exception"),
+                                            tint = semanticColorsFor(StatusTone.ERROR).content
+                                        )
                                     }
                                 }
                             }
@@ -450,11 +509,11 @@ fun SchoolCalendarTab(
                 }
             }
 
-            // 5. Live Working-Days Calculator (Any Date Range)
+            // 5. Live Working-Days Calculator
             item {
                 CollapsibleGlassSection(
-                    title = "Live Working-Days Calculator",
-                    subtitle = "${customRangeStats.workingDays} working days",
+                    title = p10Label(isHindi, "लाइव कार्य-दिवस कैलकुलेटर", "Live Working-Days Calculator"),
+                    subtitle = "${customRangeStats.workingDays} ${p10Label(isHindi, "कार्य दिवस", "working days")}",
                     leadingIcon = Icons.Filled.Calculate,
                     initiallyExpanded = true,
                     modifier = Modifier.testTag("cal_working_days_calculator")
@@ -462,34 +521,35 @@ fun SchoolCalendarTab(
                     ResponsiveDatePair(
                         startValue = calcStart,
                         onStartChange = { calcStart = it },
-                        startLabel = "From (YYYY-MM-DD)",
+                        startLabel = p10Label(isHindi, "से (YYYY-MM-DD)", "From (YYYY-MM-DD)"),
                         startTag = null,
                         endValue = calcEnd,
                         onEndChange = { calcEnd = it },
-                        endLabel = "To (YYYY-MM-DD)",
+                        endLabel = p10Label(isHindi, "तक (YYYY-MM-DD)", "To (YYYY-MM-DD)"),
                         endTag = null,
-                        readOnly = false
+                        readOnly = false,
+                        isHindi = isHindi
                     )
-                    GlassSurface(
-                        shape = RoundedCornerShape(radii.md),
-                        intensity = GlassIntensity.Subtle,
-                        tintOverride = colors.secondaryContainer
+                    Surface(
+                        shape = RoundedCornerShape(DesignTokens.Radius.card),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         BoxWithConstraints(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(spacing.md)
+                                .padding(DesignTokens.Spacing.md)
                         ) {
                             val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
                             if (tight) {
-                                Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                        CalcStatPill("Working", "${customRangeStats.workingDays}", highlight = true)
-                                        CalcStatPill("Half-Days", "${customRangeStats.halfWorkingDays}")
+                                        CalcStatPill(p10Label(isHindi, "कार्य", "Working"), "${customRangeStats.workingDays}", highlight = true)
+                                        CalcStatPill(p10Label(isHindi, "आधा दिन", "Half-Days"), "${customRangeStats.halfWorkingDays}")
                                     }
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                        CalcStatPill("Holidays", "${customRangeStats.holidayDays}")
-                                        CalcStatPill("Weekly Off", "${customRangeStats.weeklyOffDays}")
+                                        CalcStatPill(p10Label(isHindi, "अवकाश", "Holidays"), "${customRangeStats.holidayDays}")
+                                        CalcStatPill(p10Label(isHindi, "साप्ताहिक", "Weekly Off"), "${customRangeStats.weeklyOffDays}")
                                     }
                                 }
                             } else {
@@ -497,10 +557,10 @@ fun SchoolCalendarTab(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    CalcStatPill("Working", "${customRangeStats.workingDays}", highlight = true)
-                                    CalcStatPill("Half-Days", "${customRangeStats.halfWorkingDays}")
-                                    CalcStatPill("Holidays", "${customRangeStats.holidayDays}")
-                                    CalcStatPill("Weekly Off", "${customRangeStats.weeklyOffDays}")
+                                    CalcStatPill(p10Label(isHindi, "कार्य", "Working"), "${customRangeStats.workingDays}", highlight = true)
+                                    CalcStatPill(p10Label(isHindi, "आधा दिन", "Half-Days"), "${customRangeStats.halfWorkingDays}")
+                                    CalcStatPill(p10Label(isHindi, "अवकाश", "Holidays"), "${customRangeStats.holidayDays}")
+                                    CalcStatPill(p10Label(isHindi, "साप्ताहिक", "Weekly Off"), "${customRangeStats.weeklyOffDays}")
                                 }
                             }
                         }
@@ -510,24 +570,108 @@ fun SchoolCalendarTab(
         }
 
         if (canEditCal) {
-            StickyGlassActionBar(applyNavigationBarInsets = false) {
-                GlassButton(
-                    text = "Save School Calendar ($schoolName)",
-                    onClick = { viewModel.saveSchoolCalendar(draftConfig) },
-                    enabled = termValidationError == null,
-                    leadingIcon = Icons.Filled.Save,
-                    variant = GlassButtonVariant.Primary,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("cal_save_button")
+            FloatingActionBar(
+                primaryLabel = p10Label(isHindi, "कैलेंडर सहेजें ($schoolName)", "Save Calendar ($schoolName)"),
+                onPrimaryClick = { viewModel.saveSchoolCalendar(draftConfig) },
+                primaryEnabled = termValidationError == null,
+                primaryIcon = Icons.Filled.Save,
+                primaryTestTag = "cal_save_button",
+                isHindi = isHindi
+            )
+        }
+    }
+
+    // Day Tap AppBottomSheet
+    selectedGridDateIso?.let { tappedIso ->
+        val dayStatus = SchoolCalendarEngine.dayStatus(draftConfig, tappedIso)
+        val daySummaries = uiState.computeTodayAttendanceSummaries(tappedIso)
+            .firstOrNull { it.schoolDocId == selectedSchoolDocId }
+        val dayTone = when (dayStatus) {
+            is DayCalendarStatus.Working -> if (dayStatus.isHalfWorkingDay) StatusTone.WARNING else StatusTone.SUCCESS
+            is DayCalendarStatus.NonWorking -> if (dayStatus.isHoliday) StatusTone.ERROR else StatusTone.NEUTRAL
+        }
+        val dayIcon = when (dayStatus) {
+            is DayCalendarStatus.Working -> if (dayStatus.isHalfWorkingDay) Icons.Filled.Schedule else Icons.Filled.CheckCircle
+            is DayCalendarStatus.NonWorking -> if (dayStatus.isHoliday) Icons.Filled.EventBusy else Icons.Filled.Weekend
+        }
+
+        AppBottomSheet(
+            onDismissRequest = { selectedGridDateIso = null },
+            title = formatIstDateDdMmmYyyy(tappedIso),
+            isHindi = isHindi,
+            modifier = Modifier.testTag("calendar_day_detail_sheet")
+        ) {
+            StatusChip(
+                label = when (dayStatus) {
+                    is DayCalendarStatus.Working -> when {
+                        dayStatus.isHalfWorkingDay -> p10Label(isHindi, "आधा कार्य दिवस: ${dayStatus.halfDayName}", "Half Working Day: ${dayStatus.halfDayName}")
+                        dayStatus.isExceptionOverride -> p10Label(isHindi, "कार्य दिवस अपवाद: ${dayStatus.exceptionNote}", "Working Exception: ${dayStatus.exceptionNote}")
+                        else -> p10Label(isHindi, "कार्य दिवस", "Working Day")
+                    }
+                    is DayCalendarStatus.NonWorking -> dayStatus.reasonTitle
+                },
+                tone = dayTone,
+                leadingIcon = dayIcon,
+                isHindi = isHindi
+            )
+
+            val takenSections = daySummaries?.sectionStatuses?.filter { it.taken }.orEmpty()
+            if (takenSections.isNotEmpty()) {
+                InfoCard {
+                    Text(
+                        text = p10Label(isHindi, "दर्ज अनुभाग (${takenSections.size})", "Recorded Sections (${takenSections.size})"),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    takenSections.take(6).forEach { sec ->
+                        Text(
+                            text = "${sec.className}-${sec.section}: ${sec.presentEquivalent}/${sec.totalStudents} (${sec.presentPercent}%)",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            } else {
+                Text(
+                    text = p10Label(isHindi, "इस तिथि के लिए अभी तक कोई उपस्थिति शीट दर्ज नहीं है।", "No attendance sheets saved for this date yet."),
+                    style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
+            ) {
+                SecondaryButton(
+                    text = p10Label(isHindi, "दैनिक टैब खोलें", "Open Daily Tab"),
+                    onClick = {
+                        selectedGridDateIso = null
+                        onOpenDailyForDate(tappedIso)
+                    },
+                    isHindi = isHindi
+                )
+                if (canEditCal) {
+                    SecondaryButton(
+                        text = p10Label(isHindi, "अवकाश जोड़ें", "Mark Holiday"),
+                        onClick = {
+                            quickDialogDefaultDate = tappedIso
+                            selectedGridDateIso = null
+                            showAddHolidayDialog = true
+                        },
+                        leadingIcon = Icons.Filled.EventBusy,
+                        isHindi = isHindi
+                    )
+                }
             }
         }
     }
 
     if (showAddHolidayDialog) {
         AddHolidayDialog(
-            defaultDate = LeaveSubDateUtils.todayIso(),
+            defaultDate = quickDialogDefaultDate,
+            isHindi = isHindi,
             onAdd = { hol ->
                 holidays = (holidays + hol).sortedBy { it.startDate }
                 showAddHolidayDialog = false
@@ -538,7 +682,8 @@ fun SchoolCalendarTab(
 
     if (showAddHalfDayDialog) {
         AddHalfWorkingDayDialog(
-            defaultDate = LeaveSubDateUtils.todayIso(),
+            defaultDate = quickDialogDefaultDate,
+            isHindi = isHindi,
             onAdd = { hd ->
                 halfWorkingDays = (halfWorkingDays.filterNot { it.date == hd.date } + hd).sortedBy { it.date }
                 showAddHalfDayDialog = false
@@ -548,8 +693,188 @@ fun SchoolCalendarTab(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ResponsiveDatePair(
+private fun MonthlyCalendarGridCard(
+    config: SchoolCalendarConfig,
+    session: String,
+    year: Int,
+    month1Based: Int,
+    onYearChange: (Int) -> Unit,
+    onMonthChange: (Int) -> Unit,
+    onDayTap: (String) -> Unit,
+    isHindi: Boolean
+) {
+    val (sy, ey) = SchoolCalendarEngine.parseSessionYears(session)
+    val years = listOf(sy, ey).distinct().map { it.toString() }
+    val ym = remember(year, month1Based) {
+        YearMonth.of(year.coerceIn(2000, 2100), month1Based.coerceIn(1, 12))
+    }
+    val monthStartIso = String.format(Locale.US, "%04d-%02d-01", ym.year, ym.monthValue)
+    val monthEndIso = String.format(Locale.US, "%04d-%02d-%02d", ym.year, ym.monthValue, ym.lengthOfMonth())
+    val stats = remember(config, monthStartIso, monthEndIso) {
+        SchoolCalendarEngine.countWorkingDaysInRange(config, monthStartIso, monthEndIso)
+    }
+    val workingProgress = if (stats.totalCalendarDays > 0) {
+        stats.workingDays.toFloat() / stats.totalCalendarDays.toFloat()
+    } else 0f
+
+    InfoCard(modifier = Modifier.testTag("calendar_monthly_grid_card")) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
+        ) {
+            ProgressRing(
+                progress = workingProgress,
+                label = "${stats.workingDays}d",
+                subLabel = p10Label(isHindi, "कार्य", "Work"),
+                tone = StatusTone.SUCCESS,
+                size = 68.dp,
+                isHindi = isHindi
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "${MONTH_LABELS[(ym.monthValue - 1).coerceIn(0, 11)]} ${ym.year}",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = p10Label(
+                        isHindi,
+                        "कार्य: ${stats.workingDays} • आधे: ${stats.halfWorkingDays} • अवकाश: ${stats.holidayDays}",
+                        "Working: ${stats.workingDays} • Half: ${stats.halfWorkingDays} • Holidays: ${stats.holidayDays}"
+                    ),
+                    style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = p10Label(isHindi, "विवरण देखने के लिए किसी तिथि पर टैप करें", "Tap any date for day details"),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
+        ) {
+            CompactDropdownSelector(
+                label = p10Label(isHindi, "माह", "Month"),
+                selectedValue = MONTH_LABELS[(month1Based - 1).coerceIn(0, 11)],
+                options = MONTH_LABELS,
+                onSelect = { chosen ->
+                    val idx = MONTH_LABELS.indexOf(chosen)
+                    if (idx >= 0) onMonthChange(idx + 1)
+                },
+                modifier = Modifier.weight(1.3f),
+                testTag = "calendar_grid_month_picker"
+            )
+            CompactDropdownSelector(
+                label = p10Label(isHindi, "वर्ष", "Year"),
+                selectedValue = year.toString(),
+                options = years,
+                onSelect = { chosen -> chosen.toIntOrNull()?.let(onYearChange) },
+                modifier = Modifier.weight(0.7f),
+                testTag = "calendar_grid_year_picker"
+            )
+        }
+
+        // Legend with distinct color AND icon
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
+        ) {
+            StatusChip(p10Label(isHindi, "कार्य", "Working"), StatusTone.SUCCESS, leadingIcon = Icons.Filled.CheckCircle, isHindi = isHindi)
+            StatusChip(p10Label(isHindi, "आधा दिन", "Half-Day"), StatusTone.WARNING, leadingIcon = Icons.Filled.Schedule, isHindi = isHindi)
+            StatusChip(p10Label(isHindi, "अवकाश", "Holiday"), StatusTone.ERROR, leadingIcon = Icons.Filled.EventBusy, isHindi = isHindi)
+            StatusChip(p10Label(isHindi, "साप्ताहिक", "Off"), StatusTone.NEUTRAL, leadingIcon = Icons.Filled.Weekend, isHindi = isHindi)
+        }
+
+        // Weekday header row
+        val headers = if (isHindi) WEEKDAY_HEADERS_HI else WEEKDAY_HEADERS_EN
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            headers.forEach { hdr ->
+                Text(
+                    text = hdr,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        val firstDowOffset = (ym.atDay(1).dayOfWeek.value - DayOfWeek.MONDAY.value).coerceIn(0, 6)
+        val totalCells = firstDowOffset + ym.lengthOfMonth()
+        val weeks = (totalCells + 6) / 7
+
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (week in 0 until weeks) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    for (col in 0 until 7) {
+                        val dayNum = week * 7 + col - firstDowOffset + 1
+                        if (dayNum !in 1..ym.lengthOfMonth()) {
+                            Spacer(modifier = Modifier.weight(1f).height(48.dp))
+                        } else {
+                            val dateIso = String.format(Locale.US, "%04d-%02d-%02d", ym.year, ym.monthValue, dayNum)
+                            val st = SchoolCalendarEngine.dayStatus(config, dateIso)
+                            val tone = when (st) {
+                                is DayCalendarStatus.Working -> if (st.isHalfWorkingDay) StatusTone.WARNING else StatusTone.SUCCESS
+                                is DayCalendarStatus.NonWorking -> if (st.isHoliday) StatusTone.ERROR else StatusTone.NEUTRAL
+                            }
+                            val palette = semanticColorsFor(tone)
+                            val icon = when (st) {
+                                is DayCalendarStatus.Working -> if (st.isHalfWorkingDay) Icons.Filled.Schedule else Icons.Filled.CheckCircle
+                                is DayCalendarStatus.NonWorking -> if (st.isHoliday) Icons.Filled.EventBusy else Icons.Filled.Weekend
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = palette.container,
+                                border = BorderStroke(1.dp, palette.border),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .semantics {
+                                        contentDescription = "${formatIstDateDdMmmYyyy(dateIso)}, ${if (st is DayCalendarStatus.Working) "Working" else st.toString()}"
+                                    }
+                                    .clickable(role = Role.Button) { onDayTap(dateIso) }
+                                    .testTag("calendar_day_cell_$dateIso")
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(vertical = 4.dp, horizontal = 2.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Text(
+                                        text = dayNum.toString(),
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = palette.content,
+                                        maxLines = 1
+                                    )
+                                    Icon(
+                                        imageVector = icon,
+                                        contentDescription = null,
+                                        tint = palette.content,
+                                        modifier = Modifier.size(11.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ResponsiveDatePair(
     startValue: String,
     onStartChange: (String) -> Unit,
     startLabel: String,
@@ -558,50 +883,54 @@ private fun ResponsiveDatePair(
     onEndChange: (String) -> Unit,
     endLabel: String,
     endTag: String?,
-    readOnly: Boolean
+    readOnly: Boolean,
+    isHindi: Boolean = false
 ) {
-    val spacing = AppTheme.spacing
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
         if (tight) {
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                GlassTextField(
+            Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
+                FormField(
                     value = startValue,
                     onValueChange = onStartChange,
                     readOnly = readOnly,
                     label = startLabel,
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth().let { m -> if (startTag != null) m.testTag(startTag) else m }
+                    fieldTestTag = startTag,
+                    isHindi = isHindi
                 )
-                GlassTextField(
+                FormField(
                     value = endValue,
                     onValueChange = onEndChange,
                     readOnly = readOnly,
                     label = endLabel,
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth().let { m -> if (endTag != null) m.testTag(endTag) else m }
+                    fieldTestTag = endTag,
+                    isHindi = isHindi
                 )
             }
         } else {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)) {
                 Box(modifier = Modifier.weight(1f)) {
-                    GlassTextField(
+                    FormField(
                         value = startValue,
                         onValueChange = onStartChange,
                         readOnly = readOnly,
                         label = startLabel,
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth().let { m -> if (startTag != null) m.testTag(startTag) else m }
+                        fieldTestTag = startTag,
+                        isHindi = isHindi
                     )
                 }
                 Box(modifier = Modifier.weight(1f)) {
-                    GlassTextField(
+                    FormField(
                         value = endValue,
                         onValueChange = onEndChange,
                         readOnly = readOnly,
                         label = endLabel,
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth().let { m -> if (endTag != null) m.testTag(endTag) else m }
+                        fieldTestTag = endTag,
+                        isHindi = isHindi
                     )
                 }
             }
@@ -611,18 +940,16 @@ private fun ResponsiveDatePair(
 
 @Composable
 private fun CalcStatPill(label: String, value: String, highlight: Boolean = false) {
-    val colors = AppTheme.colors
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = colors.textSecondary
+            color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = if (highlight) colors.primaryAccent else colors.onSecondaryContainer
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSecondaryContainer
         )
     }
 }
@@ -631,31 +958,47 @@ private fun CalcStatPill(label: String, value: String, highlight: Boolean = fals
 @Composable
 private fun AddHolidayDialog(
     defaultDate: String,
+    isHindi: Boolean,
     onAdd: (CalendarHoliday) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = AppTheme.colors
-    val spacing = AppTheme.spacing
     var name by remember { mutableStateOf("") }
     var startDate by remember { mutableStateOf(defaultDate) }
     var endDate by remember { mutableStateOf(defaultDate) }
     var kind by remember { mutableStateOf(HolidayKind.HOLIDAY) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var nameError by remember { mutableStateOf<String?>(null) }
+    var dateError by remember { mutableStateOf<String?>(null) }
 
-    GlassDialog(
+    val nameFocus = remember { FocusRequester() }
+    val startFocus = remember { FocusRequester() }
+
+    AppDialog(
         onDismissRequest = onDismiss,
-        title = "Add Holiday / Declared Off",
-        icon = Icons.Filled.EventBusy,
-        confirmLabel = "Add",
+        title = p10Label(isHindi, "अवकाश / घोषित छुट्टी जोड़ें", "Add Holiday / Declared Off"),
+        confirmLabel = p10Label(isHindi, "जोड़ें", "Add"),
+        dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
+        isHindi = isHindi,
         onConfirm = {
             val s = startDate.trim()
             val e = endDate.trim().ifBlank { s }
-            when {
-                name.trim().isEmpty() -> error = "Enter a holiday name."
+            val errName = if (name.trim().isEmpty()) p10Label(isHindi, "अवकाश का नाम दर्ज करें।", "Enter a holiday name.") else null
+            val errDate = when {
                 !LeaveSubDateUtils.isValidIsoDate(s) || !LeaveSubDateUtils.isValidIsoDate(e) ->
-                    error = "Use valid YYYY-MM-DD dates."
-                e < s -> error = "End date cannot be before start date."
-                else -> onAdd(
+                    p10Label(isHindi, "मान्य YYYY-MM-DD तिथियाँ दर्ज करें।", "Use valid YYYY-MM-DD dates.")
+                e < s -> p10Label(isHindi, "समाप्ति तिथि प्रारंभ तिथि से पहले नहीं हो सकती।", "End date cannot be before start date.")
+                else -> null
+            }
+            nameError = errName
+            dateError = errDate
+            if (errName != null || errDate != null) {
+                focusFirstInvalidField(
+                    listOf(
+                        (errName != null) to nameFocus,
+                        (errDate != null) to startFocus
+                    )
+                )
+            } else {
+                onAdd(
                     CalendarHoliday(
                         id = "hol_${s.replace("-", "_")}_${System.currentTimeMillis() % 10000}",
                         name = name.trim(),
@@ -665,75 +1008,75 @@ private fun AddHolidayDialog(
                     )
                 )
             }
-        },
-        dismissLabel = "Cancel"
+        }
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-            GlassTextField(
-                value = name,
-                onValueChange = { name = it; error = null },
-                label = "Name (e.g. Winter Break)",
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                verticalArrangement = Arrangement.spacedBy(spacing.xs)
-            ) {
-                HolidayKind.entries.forEach { k ->
-                    GlassChip(
-                        label = k.label,
-                        selected = kind == k,
-                        onClick = { kind = k }
-                    )
-                }
-            }
-            GlassTextField(
-                value = startDate,
-                onValueChange = {
-                    startDate = it
-                    if (endDate.isBlank() || endDate < it) endDate = it
-                    error = null
-                },
-                label = "Start Date (YYYY-MM-DD)",
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            GlassTextField(
-                value = endDate,
-                onValueChange = { endDate = it; error = null },
-                label = "End Date (same for single day)",
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            if (error != null) {
-                Text(error!!, style = MaterialTheme.typography.bodySmall, color = colors.negativeAmount)
+        FormField(
+            value = name,
+            onValueChange = { name = it; nameError = null },
+            label = p10Label(isHindi, "नाम (जैसे शीतकालीन अवकाश)", "Name (e.g. Winter Break)"),
+            errorText = nameError,
+            focusRequester = nameFocus,
+            singleLine = true,
+            isHindi = isHindi
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
+        ) {
+            HolidayKind.entries.forEach { k ->
+                GlassChip(
+                    label = k.label,
+                    selected = kind == k,
+                    onClick = { kind = k }
+                )
             }
         }
+        FormField(
+            value = startDate,
+            onValueChange = {
+                startDate = it
+                if (endDate.isBlank() || endDate < it) endDate = it
+                dateError = null
+            },
+            label = p10Label(isHindi, "प्रारंभ तिथि (YYYY-MM-DD)", "Start Date (YYYY-MM-DD)"),
+            errorText = dateError,
+            focusRequester = startFocus,
+            singleLine = true,
+            isHindi = isHindi
+        )
+        FormField(
+            value = endDate,
+            onValueChange = { endDate = it; dateError = null },
+            label = p10Label(isHindi, "समाप्ति तिथि (एकल दिन के लिए समान)", "End Date (same for single day)"),
+            singleLine = true,
+            isHindi = isHindi
+        )
     }
 }
 
 @Composable
 private fun AddHalfWorkingDayDialog(
     defaultDate: String,
+    isHindi: Boolean,
     onAdd: (HalfWorkingDayEntry) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = AppTheme.colors
-    val spacing = AppTheme.spacing
     var name by remember { mutableStateOf("Half Working Day") }
     var date by remember { mutableStateOf(defaultDate) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var dateError by remember { mutableStateOf<String?>(null) }
+    val dateFocus = remember { FocusRequester() }
 
-    GlassDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
-        title = "Add Half Working Day",
-        icon = Icons.Filled.Schedule,
-        confirmLabel = "Add",
+        title = p10Label(isHindi, "आधा कार्य दिवस जोड़ें", "Add Half Working Day"),
+        confirmLabel = p10Label(isHindi, "जोड़ें", "Add"),
+        dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
+        isHindi = isHindi,
         onConfirm = {
             val d = date.trim()
             if (!LeaveSubDateUtils.isValidIsoDate(d)) {
-                error = "Use a valid YYYY-MM-DD date."
+                dateError = p10Label(isHindi, "मान्य YYYY-MM-DD तिथि दर्ज करें।", "Use a valid YYYY-MM-DD date.")
+                focusFirstInvalidField(listOf(true to dateFocus))
             } else {
                 onAdd(
                     HalfWorkingDayEntry(
@@ -743,734 +1086,23 @@ private fun AddHalfWorkingDayDialog(
                     )
                 )
             }
-        },
-        dismissLabel = "Cancel"
+        }
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-            GlassTextField(
-                value = date,
-                onValueChange = { date = it; error = null },
-                label = "Date (YYYY-MM-DD)",
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            GlassTextField(
-                value = name,
-                onValueChange = { name = it; error = null },
-                label = "Label (e.g. PTM Half Day)",
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            if (error != null) {
-                Text(error!!, style = MaterialTheme.typography.bodySmall, color = colors.negativeAmount)
-            }
-        }
-    }
-}
-
-// =============================================================================
-// TAB 3: TERM SUMMARY & REPORT CARD AUTO-FILL / RECALCULATE
-// =============================================================================
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun TermAttendanceSummaryTab(
-    uiState: SchoolUiState,
-    viewModel: SchoolViewModel,
-    selectedSchoolDocId: String,
-    selectedClassName: String,
-    selectedSection: String
-) {
-    val colors = AppTheme.colors
-    val spacing = AppTheme.spacing
-    val radii = AppTheme.radii
-    var selectedTerm by remember { mutableIntStateOf(1) }
-    var confirmSectionRecalc by remember { mutableStateOf(false) }
-    var confirmStudentRecalc by remember { mutableStateOf<StudentEntity?>(null) }
-
-    LaunchedEffect(uiState.filter.session) {
-        viewModel.ensureFullSessionStudentAttendanceLoaded(uiState.filter.session)
-    }
-
-    val schoolRec = uiState.schoolRecordsByDocId[selectedSchoolDocId]
-    val schLongId = schoolRec?.stableId ?: uiState.activeSchool.id
-    val autoFillOn = schoolRec?.autoFillReportAttendance ?: false
-    val normSec = selectedSection.trim().uppercase().ifBlank { "A" }
-    val canRecalc = uiState.canEditSectionAttendance(selectedSchoolDocId, selectedClassName, normSec) ||
-        uiState.canEditCoScholasticForSection(selectedClassName, normSec)
-
-    val cal = uiState.calendarForSchool(selectedSchoolDocId, uiState.filter.session)
-    val (termStart, termEnd) = SchoolCalendarEngine.termDateRange(cal, selectedTerm)
-    val termWorkingDays = SchoolCalendarEngine.countWorkingDaysInRange(cal, termStart, termEnd).workingDays
-
-    val students = remember(uiState.allStudents, schLongId, uiState.filter.session, selectedClassName, normSec) {
-        uiState.allStudents
-            .filter {
-                it.schoolId == schLongId &&
-                    it.session == uiState.filter.session &&
-                    !com.example.domain.StudentLifecycle.isArchived(it) &&
-                    it.className.equals(selectedClassName, ignoreCase = true) &&
-                    it.section.equals(normSec, ignoreCase = true)
-            }
-            .sortedWith(compareBy({ it.rollNo }, { it.name.lowercase() }))
-    }
-
-    val manualCountInSection = remember(students, selectedTerm, uiState.allTermInfos, uiState.termInfoManualOverrideByStudentTerm, autoFillOn) {
-        students.count { st ->
-            uiState.effectiveTermAttendanceForStudent(st.id, selectedTerm).isManual
-        }
-    }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            start = spacing.lg,
-            end = spacing.lg,
-            top = spacing.md,
-            bottom = spacing.xl
-        ),
-        verticalArrangement = Arrangement.spacedBy(spacing.md)
-    ) {
-        item {
-            GlassCard(intensity = GlassIntensity.Regular) {
-                AdaptiveTitleText(
-                    text = "Term Attendance — Class $selectedClassName-$normSec",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.primaryAccent
-                )
-
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                    verticalArrangement = Arrangement.spacedBy(spacing.xs)
-                ) {
-                    listOf(1 to "Term-I", 2 to "Term-II").forEach { (termNo, label) ->
-                        GlassChip(
-                            label = label,
-                            selected = selectedTerm == termNo,
-                            onClick = { selectedTerm = termNo },
-                            modifier = Modifier.testTag("term_summary_chip_$termNo")
-                        )
-                    }
-                }
-
-                Text(
-                    text = "Range: $termStart to $termEnd  •  Calendar Working Days: $termWorkingDays",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary
-                )
-
-                StatusMessageBox(
-                    tone = if (autoFillOn) StatusMessageTone.SUCCESS else StatusMessageTone.WARNING,
-                    message = if (autoFillOn) {
-                        "Report Card Auto-Fill is ON for ${schoolRec?.name ?: uiState.activeSchool.name}. Daily totals (P=1, Lt=1, H=0.5, A/L=0) fill report cards automatically while manually typed values stay protected."
-                    } else {
-                        "Report Card Auto-Fill is OFF (default). Report cards use manually typed attendance until you enable the switch in Settings or tap Recalculate below."
-                    },
-                    cornerRadius = radii.sm,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("term_attendance_autofill_status_box")
-                )
-
-                if (canRecalc && students.isNotEmpty()) {
-                    GlassButton(
-                        text = "Recalculate Section Term-$selectedTerm",
-                        onClick = { confirmSectionRecalc = true },
-                        leadingIcon = Icons.Filled.Refresh,
-                        variant = GlassButtonVariant.Primary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("recalc_section_term_button")
-                    )
-                }
-            }
-        }
-
-        if (students.isEmpty()) {
-            item {
-                EmptyState(
-                    icon = AppIcons.Attendance,
-                    title = "No Students Found",
-                    message = "No students in Class $selectedClassName-$normSec for session ${uiState.filter.session}."
-                )
-            }
-        } else {
-            items(students, key = { "ts_${it.id}_$selectedTerm" }) { st ->
-                val comp = uiState.computeStudentTermAttendance(st.id, selectedTerm)
-                val eff = uiState.effectiveTermAttendanceForStudent(st.id, selectedTerm)
-                val pctStr = String.format(Locale.US, "%.1f%%", comp.attendancePercent)
-
-                GlassCard(intensity = GlassIntensity.Regular) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(spacing.sm)
-                    ) {
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = "Roll ${st.rollNo} • ${st.name}",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.textPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "Daily: ${comp.formattedRawDaysPresent()}/${comp.totalWorkingDays} ($pctStr)  •  P:${comp.presentCount} Lt:${comp.lateCount} H:${comp.halfDayCount} L:${comp.leaveCount} A:${comp.absentCount}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.textSecondary
-                            )
-                        }
-                        StatusChip(
-                            text = when {
-                                eff.isManual -> "Manual"
-                                eff.isAutoFilled -> "Auto"
-                                else -> "Saved"
-                            },
-                            tone = when {
-                                eff.isManual -> StatusMessageTone.WARNING
-                                eff.isAutoFilled -> StatusMessageTone.SUCCESS
-                                else -> StatusMessageTone.NEUTRAL
-                            },
-                            cornerRadius = radii.sm
-                        )
-                    }
-
-                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                        val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
-                        if (tight) {
-                            Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                                Text(
-                                    text = "Report Card Value: ${eff.daysPresent} / ${eff.workingDays}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = colors.primaryAccent,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                if (canRecalc) {
-                                    GlassButton(
-                                        text = "Recalculate",
-                                        onClick = {
-                                            if (eff.isManual) {
-                                                confirmStudentRecalc = st
-                                            } else {
-                                                viewModel.recalculateStudentTermAttendance(st.id, selectedTerm)
-                                            }
-                                        },
-                                        leadingIcon = Icons.Filled.Refresh,
-                                        variant = GlassButtonVariant.Secondary,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .testTag("recalc_student_${st.id}")
-                                    )
-                                }
-                            }
-                        } else {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = "Report Card Value: ${eff.daysPresent} / ${eff.workingDays}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = colors.primaryAccent,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                if (canRecalc) {
-                                    GlassButton(
-                                        text = "Recalculate",
-                                        onClick = {
-                                            if (eff.isManual) {
-                                                confirmStudentRecalc = st
-                                            } else {
-                                                viewModel.recalculateStudentTermAttendance(st.id, selectedTerm)
-                                            }
-                                        },
-                                        leadingIcon = Icons.Filled.Refresh,
-                                        variant = GlassButtonVariant.Text,
-                                        modifier = Modifier.testTag("recalc_student_${st.id}")
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    if (confirmSectionRecalc) {
-        val manualWarning = if (manualCountInSection > 0) {
-            " This will overwrite manually typed attendance values for $manualCountInSection student(s) in Class $selectedClassName-$normSec."
-        } else ""
-        GlassDialog(
-            onDismissRequest = { confirmSectionRecalc = false },
-            title = "Recalculate Term-$selectedTerm Attendance?",
-            icon = Icons.Filled.Refresh,
-            confirmLabel = "Recalculate All",
-            onConfirm = {
-                confirmSectionRecalc = false
-                viewModel.recalculateSectionTermAttendance(
-                    schoolDocId = selectedSchoolDocId,
-                    className = selectedClassName,
-                    section = normSec,
-                    termNo = selectedTerm
-                )
-            },
-            dismissLabel = "Cancel",
-            isDestructiveConfirm = manualCountInSection > 0
-        ) {
-            Text(
-                "Update Term-$selectedTerm report card attendance for all ${students.size} student(s) from daily attendance sheets?$manualWarning",
-                color = colors.textPrimary
-            )
-        }
-    }
-
-    confirmStudentRecalc?.let { st ->
-        GlassDialog(
-            onDismissRequest = { confirmStudentRecalc = null },
-            title = "Overwrite Manual Attendance?",
-            icon = Icons.Filled.Refresh,
-            confirmLabel = "Overwrite",
-            onConfirm = {
-                confirmStudentRecalc = null
-                viewModel.recalculateStudentTermAttendance(st.id, selectedTerm)
-            },
-            dismissLabel = "Cancel",
-            isDestructiveConfirm = true
-        ) {
-            Text(
-                "${st.name} has a manually entered Term-$selectedTerm attendance value. Replace it with the calculated daily attendance total?",
-                color = colors.textPrimary
-            )
-        }
-    }
-}
-
-// =============================================================================
-// TAB 4: REPORTS, OFFLINE A4 PDFS & LOW ATTENDANCE CSV
-// =============================================================================
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun AttendanceReportsTab(
-    uiState: SchoolUiState,
-    viewModel: SchoolViewModel,
-    selectedSchoolDocId: String,
-    selectedClassName: String,
-    selectedSection: String,
-    selectedDateIso: String
-) {
-    val colors = AppTheme.colors
-    val spacing = AppTheme.spacing
-    val normSec = selectedSection.trim().uppercase().ifBlank { "A" }
-    val cal = uiState.calendarForSchool(selectedSchoolDocId, uiState.filter.session)
-    val todayParts = selectedDateIso.split("-")
-
-    LaunchedEffect(uiState.filter.session) {
-        viewModel.ensureFullSessionStudentAttendanceLoaded(uiState.filter.session)
-    }
-    var selectedYear by remember(selectedDateIso) { mutableIntStateOf(todayParts.getOrNull(0)?.toIntOrNull() ?: 2026) }
-    var selectedMonth by remember(selectedDateIso) { mutableIntStateOf(todayParts.getOrNull(1)?.toIntOrNull()?.coerceIn(1, 12) ?: 4) }
-
-    var summaryStart by remember(selectedSchoolDocId, uiState.filter.session) { mutableStateOf(cal.term1StartDate) }
-    var summaryEnd by remember(selectedSchoolDocId, uiState.filter.session) { mutableStateOf(cal.term1EndDate) }
-
-    var lowScopeWholeSchool by remember { mutableStateOf(false) }
-    var lowThresholdText by remember { mutableStateOf("75") }
-    val lowThreshold = (lowThresholdText.toIntOrNull() ?: 75).coerceIn(1, 100)
-
-    val lowRows = remember(
-        uiState.studentAttendanceSheets, uiState.allStudents, selectedSchoolDocId,
-        selectedClassName, normSec, lowScopeWholeSchool, summaryStart, summaryEnd, lowThreshold
-    ) {
-        uiState.computeLowAttendanceRows(
-            schoolDocIdFilter = selectedSchoolDocId,
-            classNameFilter = if (lowScopeWholeSchool) null else selectedClassName,
-            sectionFilter = if (lowScopeWholeSchool) null else normSec,
-            startDate = summaryStart.trim(),
-            endDate = summaryEnd.trim(),
-            thresholdPercent = lowThreshold
+        FormField(
+            value = date,
+            onValueChange = { date = it; dateError = null },
+            label = p10Label(isHindi, "तिथि (YYYY-MM-DD)", "Date (YYYY-MM-DD)"),
+            errorText = dateError,
+            focusRequester = dateFocus,
+            singleLine = true,
+            isHindi = isHindi
         )
-    }
-
-    val exportCsvLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("text/csv")
-    ) { uri ->
-        if (uri != null) {
-            viewModel.exportLowAttendanceCsvToUri(
-                destinationUri = uri,
-                schoolDocId = selectedSchoolDocId,
-                classNameFilter = if (lowScopeWholeSchool) null else selectedClassName,
-                sectionFilter = if (lowScopeWholeSchool) null else normSec,
-                startDate = summaryStart.trim(),
-                endDate = summaryEnd.trim(),
-                thresholdPercent = lowThreshold
-            )
-        }
-    }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            start = spacing.lg,
-            end = spacing.lg,
-            top = spacing.md,
-            bottom = spacing.xl
-        ),
-        verticalArrangement = Arrangement.spacedBy(spacing.md)
-    ) {
-        // 1. Daily Attendance Sheet PDF
-        item {
-            GlassCard(intensity = GlassIntensity.Regular) {
-                AdaptiveTitleText(
-                    text = "1. Daily Attendance Sheet (A4 Portrait PDF)",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.primaryAccent
-                )
-                Text(
-                    text = "Section: Class $selectedClassName-$normSec  •  Date: $selectedDateIso",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary
-                )
-                GlassButton(
-                    text = "Preview & Print Daily Sheet PDF",
-                    onClick = {
-                        viewModel.generateDailyAttendancePdf(
-                            schoolDocId = selectedSchoolDocId,
-                            className = selectedClassName,
-                            section = normSec,
-                            dateIso = selectedDateIso
-                        )
-                    },
-                    leadingIcon = Icons.Filled.PictureAsPdf,
-                    variant = GlassButtonVariant.Primary,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("report_daily_pdf_button")
-                )
-            }
-        }
-
-        // 2. Monthly Attendance Register PDF
-        item {
-            GlassCard(intensity = GlassIntensity.Regular) {
-                AdaptiveTitleText(
-                    text = "2. Monthly Attendance Register (A4 Landscape PDF)",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.primaryAccent
-                )
-                Text(
-                    text = "Class $selectedClassName-$normSec • Up to 31 days across, shaded holidays, P/A/L/Lt/H codes, per-student and per-day totals, paginated for 50+ students.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary
-                )
-                val (sy, ey) = SchoolCalendarEngine.parseSessionYears(uiState.filter.session)
-                val years = listOf(sy, ey).distinct().map { it.toString() }
-                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                    val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
-                    if (tight) {
-                        Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                            CompactDropdownSelector(
-                                label = "Month",
-                                selectedValue = MONTH_LABELS[(selectedMonth - 1).coerceIn(0, 11)],
-                                options = MONTH_LABELS,
-                                onSelect = { chosen ->
-                                    val idx = MONTH_LABELS.indexOf(chosen)
-                                    if (idx >= 0) selectedMonth = idx + 1
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                testTag = "report_month_picker"
-                            )
-                            CompactDropdownSelector(
-                                label = "Year",
-                                selectedValue = selectedYear.toString(),
-                                options = years,
-                                onSelect = { chosen -> chosen.toIntOrNull()?.let { selectedYear = it } },
-                                modifier = Modifier.fillMaxWidth(),
-                                testTag = "report_year_picker"
-                            )
-                        }
-                    } else {
-                        Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                            CompactDropdownSelector(
-                                label = "Month",
-                                selectedValue = MONTH_LABELS[(selectedMonth - 1).coerceIn(0, 11)],
-                                options = MONTH_LABELS,
-                                onSelect = { chosen ->
-                                    val idx = MONTH_LABELS.indexOf(chosen)
-                                    if (idx >= 0) selectedMonth = idx + 1
-                                },
-                                modifier = Modifier.weight(1.3f),
-                                testTag = "report_month_picker"
-                            )
-                            CompactDropdownSelector(
-                                label = "Year",
-                                selectedValue = selectedYear.toString(),
-                                options = years,
-                                onSelect = { chosen -> chosen.toIntOrNull()?.let { selectedYear = it } },
-                                modifier = Modifier.weight(0.7f),
-                                testTag = "report_year_picker"
-                            )
-                        }
-                    }
-                }
-                GlassButton(
-                    text = "Preview & Print Monthly Register PDF",
-                    onClick = {
-                        val label = "${MONTH_LABELS[(selectedMonth - 1).coerceIn(0, 11)]} $selectedYear"
-                        viewModel.generateMonthlyRegisterPdf(
-                            schoolDocId = selectedSchoolDocId,
-                            className = selectedClassName,
-                            section = normSec,
-                            year = selectedYear,
-                            month1Based = selectedMonth,
-                            monthLabel = label
-                        )
-                    },
-                    leadingIcon = Icons.Filled.CalendarMonth,
-                    variant = GlassButtonVariant.Primary,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("report_monthly_pdf_button")
-                )
-            }
-        }
-
-        // 3. Date Range Selector + Student-wise Summary PDF
-        item {
-            CollapsibleGlassSection(
-                title = "3. Student-Wise Summary (Date Range)",
-                leadingIcon = Icons.Filled.PictureAsPdf,
-                initiallyExpanded = true
-            ) {
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                    verticalArrangement = Arrangement.spacedBy(spacing.xs)
-                ) {
-                    GlassChip(
-                        label = "Term-I",
-                        selected = summaryStart == cal.term1StartDate && summaryEnd == cal.term1EndDate,
-                        onClick = { summaryStart = cal.term1StartDate; summaryEnd = cal.term1EndDate }
-                    )
-                    GlassChip(
-                        label = "Term-II",
-                        selected = summaryStart == cal.term2StartDate && summaryEnd == cal.term2EndDate,
-                        onClick = { summaryStart = cal.term2StartDate; summaryEnd = cal.term2EndDate }
-                    )
-                    GlassChip(
-                        label = "Full Session",
-                        selected = summaryStart == cal.term1StartDate && summaryEnd == cal.term2EndDate,
-                        onClick = { summaryStart = cal.term1StartDate; summaryEnd = cal.term2EndDate }
-                    )
-                }
-                ResponsiveDatePair(
-                    startValue = summaryStart,
-                    onStartChange = { summaryStart = it },
-                    startLabel = "From",
-                    startTag = null,
-                    endValue = summaryEnd,
-                    onEndChange = { summaryEnd = it },
-                    endLabel = "To",
-                    endTag = null,
-                    readOnly = false
-                )
-                GlassButton(
-                    text = "Preview & Print Student Summary PDF",
-                    onClick = {
-                        viewModel.generateStudentAttendanceSummaryPdf(
-                            schoolDocId = selectedSchoolDocId,
-                            className = selectedClassName,
-                            section = normSec,
-                            startDate = summaryStart.trim(),
-                            endDate = summaryEnd.trim()
-                        )
-                    },
-                    leadingIcon = Icons.Filled.PictureAsPdf,
-                    variant = GlassButtonVariant.Primary,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("report_summary_pdf_button")
-                )
-            }
-        }
-
-        // 4. Low Attendance List
-        item {
-            GlassCard(
-                intensity = GlassIntensity.Regular,
-                modifier = Modifier.testTag("report_low_attendance_card")
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.xs)
-                ) {
-                    Icon(Icons.Filled.WarningAmber, contentDescription = null, tint = colors.negativeAmount)
-                    AdaptiveTitleText(
-                        text = "4. Low Attendance List (< $lowThreshold%)",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.primaryAccent
-                    )
-                }
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                    verticalArrangement = Arrangement.spacedBy(spacing.xs)
-                ) {
-                    GlassChip(
-                        label = "Class $selectedClassName-$normSec",
-                        selected = !lowScopeWholeSchool,
-                        onClick = { lowScopeWholeSchool = false },
-                        modifier = Modifier.testTag("low_scope_section")
-                    )
-                    GlassChip(
-                        label = "Whole School",
-                        selected = lowScopeWholeSchool,
-                        onClick = { lowScopeWholeSchool = true },
-                        modifier = Modifier.testTag("low_scope_school")
-                    )
-                    Box(modifier = Modifier.width(104.dp)) {
-                        GlassTextField(
-                            value = lowThresholdText,
-                            onValueChange = { lowThresholdText = it.filter(Char::isDigit).take(3) },
-                            label = "Min %",
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("low_threshold_input")
-                        )
-                    }
-                }
-
-                Text(
-                    text = "${lowRows.size} student(s) below $lowThreshold% between $summaryStart and $summaryEnd.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (lowRows.isNotEmpty()) colors.negativeAmount else colors.positiveAmount,
-                    fontWeight = FontWeight.SemiBold
-                )
-
-                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                    val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
-                    if (tight) {
-                        Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                            GlassButton(
-                                text = "A4 PDF",
-                                onClick = {
-                                    viewModel.generateLowAttendancePdf(
-                                        schoolDocId = selectedSchoolDocId,
-                                        classNameFilter = if (lowScopeWholeSchool) null else selectedClassName,
-                                        sectionFilter = if (lowScopeWholeSchool) null else normSec,
-                                        startDate = summaryStart.trim(),
-                                        endDate = summaryEnd.trim(),
-                                        thresholdPercent = lowThreshold
-                                    )
-                                },
-                                leadingIcon = Icons.Filled.PictureAsPdf,
-                                variant = GlassButtonVariant.Primary,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("report_low_pdf_button")
-                            )
-                            GlassButton(
-                                text = "Export CSV",
-                                onClick = {
-                                    val scopeSlug = if (lowScopeWholeSchool) "WholeSchool" else "${selectedClassName}_$normSec"
-                                    exportCsvLauncher.launch("LowAttendance_${scopeSlug}_below${lowThreshold}pct.csv")
-                                },
-                                leadingIcon = Icons.Filled.Download,
-                                variant = GlassButtonVariant.Secondary,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("report_low_csv_button")
-                            )
-                        }
-                    } else {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(spacing.sm)
-                        ) {
-                            GlassButton(
-                                text = "A4 PDF",
-                                onClick = {
-                                    viewModel.generateLowAttendancePdf(
-                                        schoolDocId = selectedSchoolDocId,
-                                        classNameFilter = if (lowScopeWholeSchool) null else selectedClassName,
-                                        sectionFilter = if (lowScopeWholeSchool) null else normSec,
-                                        startDate = summaryStart.trim(),
-                                        endDate = summaryEnd.trim(),
-                                        thresholdPercent = lowThreshold
-                                    )
-                                },
-                                leadingIcon = Icons.Filled.PictureAsPdf,
-                                variant = GlassButtonVariant.Primary,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("report_low_pdf_button")
-                            )
-                            GlassButton(
-                                text = "Export CSV",
-                                onClick = {
-                                    val scopeSlug = if (lowScopeWholeSchool) "WholeSchool" else "${selectedClassName}_$normSec"
-                                    exportCsvLauncher.launch("LowAttendance_${scopeSlug}_below${lowThreshold}pct.csv")
-                                },
-                                leadingIcon = Icons.Filled.Download,
-                                variant = GlassButtonVariant.Secondary,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("report_low_csv_button")
-                            )
-                        }
-                    }
-                }
-
-                if (lowRows.isNotEmpty()) {
-                    HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.5f))
-                    lowRows.take(25).forEach { row ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 3.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "${row.student.className}-${row.student.section} • Roll ${row.student.rollNo} • ${row.student.name}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Medium,
-                                    color = colors.textPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = "Present: ${String.format(Locale.US, "%.1f", row.weightedDaysPresent)}/${row.totalWorkingDays}  •  Absent: ${row.absentCount}  •  Leave: ${row.leaveCount}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = colors.textSecondary
-                                )
-                            }
-                            Text(
-                                text = String.format(Locale.US, "%.1f%%", row.attendancePercent),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.negativeAmount
-                            )
-                        }
-                    }
-                    if (lowRows.size > 25) {
-                        Text(
-                            text = "Showing first 25 of ${lowRows.size}. Export PDF or CSV for the full list.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.textSecondary
-                        )
-                    }
-                }
-            }
-        }
+        FormField(
+            value = name,
+            onValueChange = { name = it },
+            label = p10Label(isHindi, "लेबल (जैसे PTM आधा दिन)", "Label (e.g. PTM Half Day)"),
+            singleLine = true,
+            isHindi = isHindi
+        )
     }
 }

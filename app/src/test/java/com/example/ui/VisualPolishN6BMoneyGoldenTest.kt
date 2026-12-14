@@ -63,6 +63,7 @@ import com.example.domain.TransportEngine
 import com.example.domain.TransportRouteRecord
 import com.example.domain.TransportStop
 import com.example.domain.TransportTripType
+import com.example.ui.design.formatIndianRupees
 import com.example.ui.theme.SchoolAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -288,9 +289,9 @@ class VisualPolishN6BMoneyGoldenTest {
         composeRule.waitForIdle()
 
         // 1. Key numbers on summary card match engine output
-        composeRule.onNodeWithText("Rs. ${expectedAccount.totalRemainingDue}").assertIsDisplayed()
-        composeRule.onNodeWithText("Rs. ${expectedAccount.totalPaidOnGrid}").assertIsDisplayed()
-        composeRule.onNodeWithText("Rs. ${expectedAccount.totalScheduledFee}").assertIsDisplayed()
+        composeRule.onNodeWithText(formatIndianRupees(expectedAccount.totalRemainingDue)).assertIsDisplayed()
+        composeRule.onNodeWithText(formatIndianRupees(expectedAccount.totalPaidOnGrid)).assertIsDisplayed()
+        composeRule.onNodeWithText(formatIndianRupees(expectedAccount.totalScheduledFee)).assertIsDisplayed()
 
         // 2. Tick MAY|TUITION cell -> sticky action bar reflects exact draft calculation
         composeRule.onNode(scrollToIndexMatcher)
@@ -301,9 +302,9 @@ class VisualPolishN6BMoneyGoldenTest {
 
         composeRule.onNodeWithTag("fee_issue_receipt_button")
             .assertIsDisplayed()
-            .assert(hasText("Save & Issue Receipt (Rs. ${expectedDraft.amountPaid})", substring = true))
+            .assert(hasText("Save & Issue Receipt (${formatIndianRupees(expectedDraft.amountPaid)})", substring = true))
         composeRule.onNodeWithTag("sticky_glass_action_bar")
-            .assert(hasAnyDescendant(hasText("Rs. ${expectedDraft.netPayableAmount}")))
+            .assert(hasAnyDescendant(hasText(formatIndianRupees(expectedDraft.netPayableAmount))))
 
         // 3. Scroll to receipt history -> issued receipt amount matches engine record
         composeRule.onNode(scrollToIndexMatcher)
@@ -311,7 +312,7 @@ class VisualPolishN6BMoneyGoldenTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("fee_receipt_card_${issuedReceipt.receiptNumber}")
             .assertIsDisplayed()
-            .assert(hasAnyDescendant(hasText("Rs. ${issuedReceipt.amountPaid} (${issuedReceipt.paymentMode.label})")))
+            .assert(hasAnyDescendant(hasText("${formatIndianRupees(issuedReceipt.amountPaid)} (${issuedReceipt.paymentMode.label})")))
     }
 
     @Test
@@ -447,22 +448,22 @@ class VisualPolishN6BMoneyGoldenTest {
         composeRule.waitForIdle()
 
         // 1. Today Tab
-        composeRule.onNodeWithTag("cashbook_closing_balance_value").assertTextEquals("₹${expectedDay.closingBalance}")
-        composeRule.onNodeWithTag("cashbook_money_in_value").assert(hasAnyDescendant(hasText("₹${expectedDay.totalMoneyIn}")))
-        composeRule.onNodeWithTag("cashbook_money_out_value").assert(hasAnyDescendant(hasText("₹${expectedDay.totalMoneyOut}")))
+        composeRule.onNodeWithTag("cashbook_closing_balance_value").assertTextEquals(formatIndianRupees(expectedDay.closingBalance))
+        composeRule.onNodeWithTag("cashbook_money_in_value").assert(hasAnyDescendant(hasText(formatIndianRupees(expectedDay.totalMoneyIn))))
+        composeRule.onNodeWithTag("cashbook_money_out_value").assert(hasAnyDescendant(hasText(formatIndianRupees(expectedDay.totalMoneyOut))))
         composeRule.onNodeWithText(
-            "Opening: ₹${expectedDay.openingBalance} • Expected Cash: ₹${expectedDay.expectedClosingCash}"
+            "Opening: ${formatIndianRupees(expectedDay.openingBalance)} • Expected Cash: ${formatIndianRupees(expectedDay.expectedClosingCash)}"
         ).assertIsDisplayed()
 
         // 2. Month Tab
         tabIdx = 1
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("cashbook_month_net_balance_value").assertTextEquals("₹${expectedMonth.netMonthBalance}")
+        composeRule.onNodeWithTag("cashbook_month_net_balance_value").assertTextEquals(formatIndianRupees(expectedMonth.netMonthBalance))
 
         // 3. Day Closing Tab
         tabIdx = 2
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("cashbook_expected_closing_value").assertTextEquals("₹${expectedDay.expectedClosingCash}")
+        composeRule.onNodeWithTag("cashbook_expected_closing_value").assertTextEquals(formatIndianRupees(expectedDay.expectedClosingCash))
     }
 
     @Test

@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DeleteForever
@@ -28,10 +26,8 @@ import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.ReportProblem
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,7 +36,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -298,170 +293,6 @@ internal fun DataPrincipalRequestsHubTab(
             }
         )
     }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun DataRequestEditorDialog(
-    initial: DataPrincipalRequestRecord,
-    students: List<StudentEntity>,
-    studentDocIdByLongId: Map<Long, String>,
-    isHi: Boolean,
-    onDismiss: () -> Unit,
-    onSave: (DataPrincipalRequestRecord) -> Unit
-) {
-    var reqType by remember { mutableStateOf(initial.type) }
-    var status by remember { mutableStateOf(initial.status) }
-    var studentId by remember { mutableStateOf(initial.studentId) }
-    var studentName by remember { mutableStateOf(initial.studentDisplayName) }
-    var studentSearch by remember { mutableStateOf("") }
-    var requestedByName by remember { mutableStateOf(initial.requestedByName) }
-    var requestedByRelation by remember { mutableStateOf(initial.requestedByRelation.ifBlank { "Parent" }) }
-    var receivedDateIso by remember { mutableStateOf(initial.receivedDateIso) }
-    var dueDateIso by remember { mutableStateOf(initial.dueDateIso) }
-    var details by remember { mutableStateOf(initial.details) }
-    var resolutionNote by remember { mutableStateOf(initial.resolutionNote) }
-    var validationError by remember { mutableStateOf<String?>(null) }
-
-    val matchingStudents = remember(studentSearch, students) {
-        val q = studentSearch.trim().lowercase()
-        if (q.isEmpty()) students.take(5)
-        else students.filter { it.name.lowercase().contains(q) || it.admNo.lowercase().contains(q) }.take(6)
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                if (initial.id.isBlank()) (if (isHi) "नया डेटा अनुरोध दर्ज करें" else "Log Data-Principal Request")
-                else (if (isHi) "डेटा अनुरोध अपडेट करें" else "Update Data-Principal Request")
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (validationError != null) {
-                    StatusMessageBox(tone = StatusMessageTone.DANGER, message = validationError!!)
-                }
-                Text(if (isHi) "अनुरोध प्रकार:" else "Request Type:", style = MaterialTheme.typography.labelMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    DataPrincipalRequestType.entries.forEach { t ->
-                        FilterChip(
-                            selected = reqType == t,
-                            onClick = { reqType = t },
-                            label = { Text(if (isHi) t.labelHi else t.labelEn) }
-                        )
-                    }
-                }
-                if (initial.id.isBlank()) {
-                    OutlinedTextField(
-                        value = studentSearch,
-                        onValueChange = { studentSearch = it },
-                        label = { Text(if (isHi) "छात्र खोजें (वैकल्पिक)" else "Find Student (optional)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        matchingStudents.forEach { st ->
-                            val docId = studentDocIdByLongId[st.id] ?: st.id.toString()
-                            FilterChip(
-                                selected = studentId == docId,
-                                onClick = {
-                                    studentId = docId
-                                    studentName = "${st.name} (${st.className})"
-                                },
-                                label = { Text("${st.name} (${st.className})") }
-                            )
-                        }
-                    }
-                }
-                OutlinedTextField(
-                    value = requestedByName,
-                    onValueChange = { requestedByName = it.take(120) },
-                    label = { Text(if (isHi) "अनुरोधकर्ता का नाम *" else "Requested By (Name) *") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = requestedByRelation,
-                    onValueChange = { requestedByRelation = it.take(40) },
-                    label = { Text(if (isHi) "संबंध (पिता/माता/अभिभावक)" else "Relation (Father / Mother / Guardian)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = receivedDateIso,
-                        onValueChange = { receivedDateIso = it.take(20) },
-                        label = { Text(if (isHi) "प्राप्ति तिथि" else "Received ISO") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = dueDateIso,
-                        onValueChange = { dueDateIso = it.take(20) },
-                        label = { Text(if (isHi) "नियत तिथि" else "Due Date ISO") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                OutlinedTextField(
-                    value = details,
-                    onValueChange = { details = it.take(PrivacyDpdpNotices.MAX_FREE_TEXT_LEN) },
-                    label = { Text(if (isHi) "विवरण (कोई आईडी नंबर न लिखें)" else "Details (do not enter Aadhaar/PAN)") },
-                    minLines = 2,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text(if (isHi) "स्थिति:" else "Status:", style = MaterialTheme.typography.labelMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    DataPrincipalRequestStatus.entries.forEach { s ->
-                        FilterChip(
-                            selected = status == s,
-                            onClick = { status = s },
-                            label = { Text(if (isHi) s.labelHi else s.labelEn) }
-                        )
-                    }
-                }
-                OutlinedTextField(
-                    value = resolutionNote,
-                    onValueChange = { resolutionNote = it.take(PrivacyDpdpNotices.MAX_FREE_TEXT_LEN) },
-                    label = { Text(if (isHi) "समाधान टिप्पणी" else "Resolution Note") },
-                    minLines = 2,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            Button(onClick = {
-                val candidate = initial.copy(
-                    type = reqType,
-                    status = status,
-                    studentId = studentId,
-                    studentDisplayName = studentName,
-                    requestedByName = requestedByName.trim(),
-                    requestedByRelation = requestedByRelation.trim(),
-                    receivedDateIso = receivedDateIso.trim(),
-                    dueDateIso = dueDateIso.trim(),
-                    details = details.trim(),
-                    resolutionNote = resolutionNote.trim()
-                )
-                val check = DataRequestEngine.validate(candidate)
-                if (!check.isValid) {
-                    validationError = if (isHi) check.errorHi else check.errorEn
-                } else {
-                    validationError = null
-                    onSave(candidate)
-                }
-            }) {
-                Text(if (isHi) "सहेजें" else "Save")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(if (isHi) "रद्द करें" else "Cancel") }
-        }
-    )
 }
 
 // =============================================================================
@@ -848,28 +679,13 @@ internal fun IncidentLogHubTab(
     }
 
     if (showGuidanceEditDialog) {
-        var draftGuidance by remember(profile) { mutableStateOf(profile.effectiveIncidentGuidance(isHi)) }
-        AlertDialog(
-            onDismissRequest = { showGuidanceEditDialog = false },
-            title = { Text(if (isHi) "घटना मार्गदर्शन संपादित करें" else "Edit Incident Guidance") },
-            text = {
-                OutlinedTextField(
-                    value = draftGuidance,
-                    onValueChange = { draftGuidance = it.take(PrivacyDpdpNotices.MAX_NOTICE_SECTION_LEN) },
-                    minLines = 5,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            confirmButton = {
-                Button(onClick = {
-                    viewModel?.saveSchoolPrivacyProfile(profile.copy(incidentGuidanceText = draftGuidance.trim()))
-                    showGuidanceEditDialog = false
-                }) {
-                    Text(if (isHi) "सहेजें" else "Save")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showGuidanceEditDialog = false }) { Text(if (isHi) "रद्द करें" else "Cancel") }
+        EditIncidentGuidanceDialog(
+            initialGuidance = profile.effectiveIncidentGuidance(isHi),
+            isHi = isHi,
+            onDismiss = { showGuidanceEditDialog = false },
+            onSave = { updatedGuidance ->
+                viewModel?.saveSchoolPrivacyProfile(profile.copy(incidentGuidanceText = updatedGuidance))
+                showGuidanceEditDialog = false
             }
         )
     }
@@ -895,153 +711,4 @@ internal fun IncidentLogHubTab(
             }
         )
     }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun IncidentLogEditorDialog(
-    initial: IncidentLogRecord,
-    isHi: Boolean,
-    onDismiss: () -> Unit,
-    onSave: (IncidentLogRecord) -> Unit
-) {
-    var discoveredDateIso by remember { mutableStateOf(initial.discoveredDateIso) }
-    var whatHappened by remember { mutableStateOf(initial.whatHappened) }
-    var approxCountText by remember { mutableStateOf(initial.approxStudentCount.toString()) }
-    var containmentSteps by remember { mutableStateOf(initial.containmentSteps) }
-    var reportedAuthority by remember { mutableStateOf(initial.reportedToAuthority) }
-    var authorityDate by remember { mutableStateOf(initial.authorityReportedDateIso) }
-    var reportedParents by remember { mutableStateOf(initial.reportedToParents) }
-    var parentsDate by remember { mutableStateOf(initial.parentsReportedDateIso) }
-    var status by remember { mutableStateOf(initial.status) }
-    var selectedCats by remember { mutableStateOf(initial.affectedCategories.toSet()) }
-    var errorMsg by remember { mutableStateOf<String?>(null) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                if (initial.id.isBlank()) (if (isHi) "नई डेटा घटना दर्ज करें" else "Log Privacy / Data Incident")
-                else (if (isHi) "घटना अपडेट करें" else "Update Incident")
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (errorMsg != null) {
-                    StatusMessageBox(tone = StatusMessageTone.DANGER, message = errorMsg!!)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = discoveredDateIso,
-                        onValueChange = { discoveredDateIso = it.take(20) },
-                        label = { Text(if (isHi) "तिथि (YYYY-MM-DD)" else "Discovered ISO") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = approxCountText,
-                        onValueChange = { approxCountText = it.filter(Char::isDigit).take(6) },
-                        label = { Text(if (isHi) "लगभग छात्र संख्या" else "Approx Students") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                OutlinedTextField(
-                    value = whatHappened,
-                    onValueChange = { whatHappened = it.take(PrivacyDpdpNotices.MAX_FREE_TEXT_LEN) },
-                    label = { Text(if (isHi) "क्या हुआ? *" else "What happened? *") },
-                    minLines = 2,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text(if (isHi) "प्रभावित डेटा श्रेणियाँ:" else "Affected Data Categories:", style = MaterialTheme.typography.labelMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    RetentionCategory.entries.take(8).forEach { cat ->
-                        val label = if (isHi) cat.labelHi else cat.labelEn
-                        val selected = cat.labelEn in selectedCats
-                        FilterChip(
-                            selected = selected,
-                            onClick = {
-                                selectedCats = if (selected) selectedCats - cat.labelEn else selectedCats + cat.labelEn
-                            },
-                            label = { Text(label) }
-                        )
-                    }
-                }
-                OutlinedTextField(
-                    value = containmentSteps,
-                    onValueChange = { containmentSteps = it.take(PrivacyDpdpNotices.MAX_FREE_TEXT_LEN) },
-                    label = { Text(if (isHi) "रोकथाम के कदम" else "Containment Steps Taken") },
-                    minLines = 2,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = reportedAuthority, onCheckedChange = { reportedAuthority = it })
-                    Text(if (isHi) "प्राधिकरण को सूचित किया" else "Reported to authority (manual)")
-                }
-                if (reportedAuthority) {
-                    OutlinedTextField(
-                        value = authorityDate,
-                        onValueChange = { authorityDate = it.take(20) },
-                        label = { Text(if (isHi) "प्राधिकरण सूचना तिथि" else "Authority Report Date ISO") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = reportedParents, onCheckedChange = { reportedParents = it })
-                    Text(if (isHi) "अभिभावकों को सूचित किया" else "Reported to parents (manual)")
-                }
-                if (reportedParents) {
-                    OutlinedTextField(
-                        value = parentsDate,
-                        onValueChange = { parentsDate = it.take(20) },
-                        label = { Text(if (isHi) "अभिभावक सूचना तिथि" else "Parents Notification Date ISO") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                Text(if (isHi) "स्थिति:" else "Status:", style = MaterialTheme.typography.labelMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    IncidentStatus.entries.forEach { st ->
-                        FilterChip(
-                            selected = status == st,
-                            onClick = { status = st },
-                            label = { Text(if (isHi) st.labelHi else st.labelEn) }
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(onClick = {
-                val candidate = initial.copy(
-                    discoveredDateIso = discoveredDateIso.trim(),
-                    whatHappened = whatHappened.trim(),
-                    affectedCategories = selectedCats.toList(),
-                    approxStudentCount = approxCountText.toIntOrNull() ?: 0,
-                    containmentSteps = containmentSteps.trim(),
-                    reportedToAuthority = reportedAuthority,
-                    authorityReportedDateIso = if (reportedAuthority) authorityDate.trim() else "",
-                    reportedToParents = reportedParents,
-                    parentsReportedDateIso = if (reportedParents) parentsDate.trim() else "",
-                    status = status
-                )
-                val check = IncidentLogValidator.validate(candidate)
-                if (!check.isValid) {
-                    errorMsg = if (isHi) check.errorHi else check.errorEn
-                } else {
-                    errorMsg = null
-                    onSave(candidate)
-                }
-            }) {
-                Text(if (isHi) "सहेजें" else "Save")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(if (isHi) "रद्द करें" else "Cancel") }
-        }
-    )
 }

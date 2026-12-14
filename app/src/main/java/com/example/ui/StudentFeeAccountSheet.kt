@@ -27,7 +27,9 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Sms
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
@@ -77,6 +79,12 @@ import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
 import com.example.domain.SchoolCertificateRecord
 import com.example.domain.StudentLifecycle
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.ProgressRing
+import com.example.ui.design.StatusChip
+import com.example.ui.design.StatusTone
+import com.example.ui.design.formatIndianRupees
+import com.example.ui.design.formatIstDateDdMmmYyyy
 import com.example.ui.designsystem.KeyNumberSummaryCard
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
@@ -84,6 +92,7 @@ import com.example.ui.designsystem.StudentStatusChip
 import com.example.ui.designsystem.SummaryDetailMetric
 import com.example.ui.designsystem.resolveStudentStatusBadge
 import com.example.ui.theme.AppTheme
+import kotlin.math.roundToInt
 
 @Composable
 internal fun StudentFeeAccountSummaryCard(
@@ -115,16 +124,16 @@ internal fun StudentFeeAccountSummaryCard(
     val spacing = AppTheme.spacing
     val radii = AppTheme.radii
 
-    val transportHeaderLine = remember(currentStudent, transportRoutes) {
+    val transportHeaderLine = remember(currentStudent, transportRoutes, isHindi) {
         if (!currentStudent.usesTransport) {
-            "No Transport"
+            p10Label(isHindi, "कोई परिवहन नहीं", "No Transport")
         } else {
             val disp = TransportEngine.resolveDisplay(currentStudent, transportRoutes)
             val stopTxt = if (disp.stopName.isNotBlank()) " / ${disp.stopName}" else ""
             val startTxt = if (disp.effectiveStartMonth.isNotBlank()) " • From ${disp.effectiveStartMonth}" else ""
             val endTxt = if (disp.effectiveEndMonth.isNotBlank()) "–${disp.effectiveEndMonth}" else ""
             val ovTxt = if (currentStudent.transportFeeOverridden) " [Overridden]" else ""
-            "Transport: ${disp.routeName}$stopTxt • ${disp.tripType.labelEn}$startTxt$endTxt • Rs. ${currentStudent.transportMonthlyAmount}/mo$ovTxt"
+            "Transport: ${disp.routeName}$stopTxt • ${disp.tripType.labelEn}$startTxt$endTxt • ${formatIndianRupees(currentStudent.transportMonthlyAmount)}/mo$ovTxt"
         }
     }
 
@@ -140,54 +149,93 @@ internal fun StudentFeeAccountSummaryCard(
         )
     }
 
+    val paidFraction = remember(account.totalPaidOnGrid, account.totalScheduledFee) {
+        if (account.totalScheduledFee <= 0) 1f
+        else (account.totalPaidOnGrid.toFloat() / account.totalScheduledFee.toFloat()).coerceIn(0f, 1f)
+    }
+    val paidPercent = (paidFraction * 100f).roundToInt()
+
     KeyNumberSummaryCard(
-        title = "${currentStudent.name} • Class ${currentStudent.className}-${currentStudent.section}",
-        subtitle = "Adm ${currentStudent.admNo} • Father: ${currentStudent.fatherName.ifBlank { "—" }} • Mob: ${currentStudent.mobile.ifBlank { "—" }}",
+        title = "${currentStudent.name} • ${p10Label(isHindi, "कक्षा", "Class")} ${currentStudent.className}-${currentStudent.section}",
+        subtitle = "Adm ${currentStudent.admNo} • ${p10Label(isHindi, "पिता", "Father")}: ${currentStudent.fatherName.ifBlank { "—" }} • Mob: ${currentStudent.mobile.ifBlank { "—" }}",
         leadingIcon = Icons.Default.AccountBalanceWallet,
-        keyLabel = "Total Remaining Due",
-        keyValue = "Rs. ${account.totalRemainingDue}",
-        badgeText = if (account.totalRemainingDue > 0) "Due" else "Settled",
+        keyLabel = p10Label(isHindi, "कुल शेष बकाया", "Total Remaining Due"),
+        keyValue = formatIndianRupees(account.totalRemainingDue),
+        badgeText = if (account.totalRemainingDue > 0) p10Label(isHindi, "बकाया", "Due") else p10Label(isHindi, "पूर्ण", "Settled"),
         isWarning = account.totalRemainingDue > 0,
         keyColor = if (account.totalRemainingDue > 0) colors.negativeAmount else colors.positiveAmount,
         details = buildList {
             add(
                 SummaryDetailMetric(
-                    label = "Paid on Grid",
-                    value = "Rs. ${account.totalPaidOnGrid}",
+                    label = p10Label(isHindi, "जमा राशि", "Paid on Grid"),
+                    value = formatIndianRupees(account.totalPaidOnGrid),
                     accentColor = colors.positiveAmount
                 )
             )
             add(
                 SummaryDetailMetric(
-                    label = "Scheduled Fee",
-                    value = "Rs. ${account.totalScheduledFee}"
+                    label = p10Label(isHindi, "निर्धारित शुल्क", "Scheduled Fee"),
+                    value = formatIndianRupees(account.totalScheduledFee)
                 )
             )
             if (overdueLateFineRupees > 0) {
                 add(
                     SummaryDetailMetric(
-                        label = if (isHindi) "अतिदेय विलंब शुल्क" else "Overdue Late Fine",
-                        value = "Rs. $overdueLateFineRupees",
+                        label = p10Label(isHindi, "अतिदेय विलंब शुल्क", "Overdue Late Fine"),
+                        value = formatIndianRupees(overdueLateFineRupees),
                         accentColor = colors.warningMoneyDue
                     )
                 )
             }
         },
         extraContent = {
-            val statusBadge = remember(currentStudent, studentDocId, certificates, tcIndex, schoolDocId) {
-                resolveStudentStatusBadge(
-                    student = currentStudent,
-                    studentDocId = studentDocId,
-                    certificates = certificates,
-                    tcIndex = tcIndex,
-                    schoolDocId = schoolDocId
-                )
-            }
-            if (statusBadge != null) {
-                StudentStatusChip(
-                    badge = statusBadge,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
+            ) {
+                ProgressRing(
+                    progress = paidFraction,
+                    label = "$paidPercent%",
+                    subLabel = p10Label(isHindi, "जमा", "Paid"),
+                    size = 68.dp,
+                    strokeWidth = 6.dp,
+                    tone = when {
+                        account.totalRemainingDue <= 0 -> StatusTone.SUCCESS
+                        paidPercent > 0 -> StatusTone.INFO
+                        else -> StatusTone.WARNING
+                    },
                     isHindi = isHindi
                 )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    val statusBadge = remember(currentStudent, studentDocId, certificates, tcIndex, schoolDocId) {
+                        resolveStudentStatusBadge(
+                            student = currentStudent,
+                            studentDocId = studentDocId,
+                            certificates = certificates,
+                            tcIndex = tcIndex,
+                            schoolDocId = schoolDocId
+                        )
+                    }
+                    if (statusBadge != null) {
+                        StudentStatusChip(
+                            badge = statusBadge,
+                            isHindi = isHindi
+                        )
+                    }
+                    Text(
+                        text = p10Label(
+                            isHindi,
+                            "सत्र संग्रह प्रगति: ${formatIndianRupees(account.totalPaidOnGrid)} / ${formatIndianRupees(account.totalScheduledFee)}",
+                            "Session collection progress: ${formatIndianRupees(account.totalPaidOnGrid)} / ${formatIndianRupees(account.totalScheduledFee)}"
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textSecondary
+                    )
+                }
             }
             if (isStudentReadOnlyLeft) {
                 StatusMessageBox(
@@ -413,9 +461,9 @@ internal fun MonthlyFeeGridCard(
                                 )
                                 Text(
                                     text = if (prevCell.remainingDue > 0) {
-                                        "Carried forward unpaid balance • Scheduled ₹${prevCell.scheduledAmount} • Paid ₹${prevCell.paidAmount + prevCell.concessionAllocated}"
+                                        "Carried forward unpaid balance • Scheduled ${formatIndianRupees(prevCell.scheduledAmount)} • Paid ${formatIndianRupees(prevCell.paidAmount + prevCell.concessionAllocated)}"
                                     } else {
-                                        "Previous session dues fully cleared (₹${prevCell.scheduledAmount})"
+                                        "Previous session dues fully cleared (${formatIndianRupees(prevCell.scheduledAmount)})"
                                     },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.textSecondary
@@ -445,9 +493,9 @@ internal fun MonthlyFeeGridCard(
                                     )
                                     Text(
                                         text = if (prevCell.remainingDue > 0) {
-                                            "Carried forward unpaid balance • Scheduled ₹${prevCell.scheduledAmount} • Paid ₹${prevCell.paidAmount + prevCell.concessionAllocated}"
+                                            "Carried forward unpaid balance • Scheduled ${formatIndianRupees(prevCell.scheduledAmount)} • Paid ${formatIndianRupees(prevCell.paidAmount + prevCell.concessionAllocated)}"
                                         } else {
-                                            "Previous session dues fully cleared (₹${prevCell.scheduledAmount})"
+                                            "Previous session dues fully cleared (${formatIndianRupees(prevCell.scheduledAmount)})"
                                         },
                                         style = MaterialTheme.typography.labelSmall,
                                         color = colors.textSecondary
@@ -496,9 +544,9 @@ internal fun MonthlyFeeGridCard(
                                 )
                                 Text(
                                     text = if (stockCell.remainingDue > 0) {
-                                        "${stockCell.overrideRemark} • Scheduled ₹${stockCell.scheduledAmount} • Paid ₹${stockCell.paidAmount + stockCell.concessionAllocated}"
+                                        "${stockCell.overrideRemark} • Scheduled ${formatIndianRupees(stockCell.scheduledAmount)} • Paid ${formatIndianRupees(stockCell.paidAmount + stockCell.concessionAllocated)}"
                                     } else {
-                                        "Stock charge cleared (₹${stockCell.scheduledAmount})"
+                                        "Stock charge cleared (${formatIndianRupees(stockCell.scheduledAmount)})"
                                     },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.textSecondary
@@ -715,7 +763,9 @@ internal fun StudentReceiptsHistoryCard(
     onEmitMessage: (String) -> Unit,
     onQueueWhatsAppPrompt: (Triple<String, FeeMessageType, String>) -> Unit,
     onCancelReceiptClick: (FeeReceiptRecord) -> Unit,
-    onShareWhatsApp: ((WhatsAppShareRequest) -> Unit)? = null
+    onShareWhatsApp: ((WhatsAppShareRequest) -> Unit)? = null,
+    isHindi: Boolean = false,
+    onPreviewReceipt: ((FeeReceiptRecord) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val colors = AppTheme.colors
@@ -773,53 +823,47 @@ internal fun StudentReceiptsHistoryCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "${rcp.receiptNumber} • ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(rcp.receiptDateIso)}",
+                                text = "${rcp.receiptNumber} • ${formatIstDateDdMmmYyyy(rcp.receiptDateIso)}",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 textDecoration = if (isCancelled) TextDecoration.LineThrough else null,
                                 modifier = Modifier.weight(1f)
                             )
-                            Surface(
-                                shape = RoundedCornerShape(radii.pill),
-                                color = if (isCancelled) colors.negativeAmount else colors.positiveAmount
-                            ) {
-                                Text(
-                                    text = if (isCancelled) {
-                                        "CANCELLED"
-                                    } else {
-                                        "Rs. ${rcp.amountPaid} (${rcp.paymentMode.label})"
-                                    },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = spacing.sm, vertical = 3.dp)
-                                )
-                            }
+                            StatusChip(
+                                label = if (isCancelled) {
+                                    p10Label(isHindi, "रद्द", "CANCELLED")
+                                } else {
+                                    "${formatIndianRupees(rcp.amountPaid)} (${rcp.paymentMode.label})"
+                                },
+                                tone = if (isCancelled) StatusTone.ERROR else StatusTone.SUCCESS,
+                                leadingIcon = if (isCancelled) Icons.Default.Cancel else Icons.Default.CheckCircle,
+                                isHindi = isHindi
+                            )
                         }
 
                         Text(
                             text = rcp.lineItems.joinToString(", ") {
-                                "${it.title}: Rs.${it.paidAllocated}"
+                                "${it.title}: ${formatIndianRupees(it.paidAllocated)}"
                             },
                             style = MaterialTheme.typography.bodySmall
                         )
                         if (rcp.concessionAmount > 0) {
                             Text(
-                                text = "Concession: Rs. ${rcp.concessionAmount} (${rcp.concessionRemark}) by ${rcp.concessionGivenByName}",
+                                text = "${p10Label(isHindi, "छूट", "Concession")}: ${formatIndianRupees(rcp.concessionAmount)} (${rcp.concessionRemark}) by ${rcp.concessionGivenByName}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.positiveAmount
                             )
                         }
                         rcp.policySnapshot?.takeIf { it.hasAnyPolicyEffect }?.let { snap ->
                             val parts = buildList {
-                                if (snap.siblingDiscountPaise > 0L) add("Sibling Disc: Rs.${snap.siblingDiscountPaise / 100L}")
+                                if (snap.siblingDiscountPaise > 0L) add("Sibling Disc: ${formatIndianRupees(snap.siblingDiscountPaise / 100L)}")
                                 if (snap.concessionPaise > 0L) {
                                     val cName = snap.concessionTypeName.ifBlank { "Scholarship" }
-                                    add("$cName: Rs.${snap.concessionPaise / 100L}")
+                                    add("$cName: ${formatIndianRupees(snap.concessionPaise / 100L)}")
                                 }
-                                if (snap.lateFineChargedPaise > 0L) add("Late Fine: Rs.${snap.lateFineChargedPaise / 100L}")
-                                if (snap.lateFineWaivedPaise > 0L) add("Fine Waived: Rs.${snap.lateFineWaivedPaise / 100L}")
-                                if (snap.refundableCautionPaise > 0L) add("Refundable Caution: Rs.${snap.refundableCautionPaise / 100L}")
+                                if (snap.lateFineChargedPaise > 0L) add("Late Fine: ${formatIndianRupees(snap.lateFineChargedPaise / 100L)}")
+                                if (snap.lateFineWaivedPaise > 0L) add("Fine Waived: ${formatIndianRupees(snap.lateFineWaivedPaise / 100L)}")
+                                if (snap.refundableCautionPaise > 0L) add("Refundable Caution: ${formatIndianRupees(snap.refundableCautionPaise / 100L)}")
                             }
                             if (parts.isNotEmpty()) {
                                 Text(
@@ -830,9 +874,9 @@ internal fun StudentReceiptsHistoryCard(
                             }
                         }
                         Text(
-                            text = "Received by: ${rcp.receivedByName}" +
+                            text = "${p10Label(isHindi, "प्राप्तकर्ता", "Received by")}: ${rcp.receivedByName}" +
                                 if (rcp.balanceDueOnReceipt > 0) {
-                                    " • Balance remaining on items: Rs. ${rcp.balanceDueOnReceipt}"
+                                    " • ${p10Label(isHindi, "शेष बकाया", "Balance remaining on items")}: ${formatIndianRupees(rcp.balanceDueOnReceipt)}"
                                 } else "",
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.textSecondary
@@ -850,8 +894,17 @@ internal fun StudentReceiptsHistoryCard(
                             horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                             verticalArrangement = Arrangement.spacedBy(spacing.xs)
                         ) {
+                            if (onPreviewReceipt != null) {
+                                GlassButton(
+                                    text = p10Label(isHindi, "रसीद देखें", "Preview"),
+                                    onClick = { onPreviewReceipt(rcp) },
+                                    variant = GlassButtonVariant.Secondary,
+                                    leadingIcon = Icons.Default.Visibility,
+                                    modifier = Modifier.testTag("fee_receipt_preview_${rcp.receiptNumber}")
+                                )
+                            }
                             GlassButton(
-                                text = "A5 Receipt PDF",
+                                text = p10Label(isHindi, "A5 रसीद PDF", "A5 Receipt PDF"),
                                 onClick = { onGenerateFeeReceiptPdf(rcp) },
                                 variant = GlassButtonVariant.Secondary,
                                 leadingIcon = Icons.Default.PictureAsPdf,
@@ -1004,9 +1057,9 @@ internal fun FeeGridTickableCell(
                 }
                 Text(
                     text = if (isPaid) {
-                        "Rs. ${cell.scheduledAmount}"
+                        formatIndianRupees(cell.scheduledAmount)
                     } else {
-                        "Rs. ${cell.remainingDue}"
+                        formatIndianRupees(cell.remainingDue)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Bold,
@@ -1016,22 +1069,35 @@ internal fun FeeGridTickableCell(
                         else -> colors.textPrimary
                     }
                 )
-                Text(
-                    text = when (cell.state) {
-                        FeeCellState.PAID -> "Paid"
-                        FeeCellState.PARTLY_PAID -> "Partly (Paid ${cell.paidAmount})"
-                        FeeCellState.DUE -> if (cell.overrideRemark.isNotBlank()) "Due*" else "Due"
-                        FeeCellState.NOT_APPLICABLE -> "N/A"
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = when (cell.state) {
-                        FeeCellState.PAID -> colors.positiveAmount
-                        FeeCellState.PARTLY_PAID -> colors.warningMoneyDue
-                        else -> colors.textSecondary
-                    },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    if (isPartlyPaid) {
+                        Icon(
+                            Icons.Default.Schedule,
+                            contentDescription = null,
+                            tint = colors.warningMoneyDue,
+                            modifier = Modifier.size(12.dp)
+                        )
+                    }
+                    Text(
+                        text = when (cell.state) {
+                            FeeCellState.PAID -> "Paid"
+                            FeeCellState.PARTLY_PAID -> "Partly (${formatIndianRupees(cell.paidAmount)})"
+                            FeeCellState.DUE -> if (cell.overrideRemark.isNotBlank()) "Due*" else "Due"
+                            FeeCellState.NOT_APPLICABLE -> "N/A"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = when (cell.state) {
+                            FeeCellState.PAID -> colors.positiveAmount
+                            FeeCellState.PARTLY_PAID -> colors.warningMoneyDue
+                            else -> colors.textSecondary
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
             if (isPaid) {

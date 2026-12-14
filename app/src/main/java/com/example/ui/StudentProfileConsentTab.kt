@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CheckCircle
@@ -24,16 +22,12 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,10 +36,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.ui.design.AppDialog
+import com.example.ui.design.FeedbackKind
+import com.example.ui.design.FormField
+import com.example.ui.design.LocalAppFeedbackHost
+import com.example.ui.design.focusFirstInvalidField
 import com.example.data.StudentEntity
 import com.example.domain.ConsentChannel
 import com.example.domain.ConsentEntry
@@ -394,79 +394,88 @@ private fun MarkConsentReceivedDialog(
     onDismiss: () -> Unit,
     onSave: (ConsentEntry) -> Unit
 ) {
+    val feedback = LocalAppFeedbackHost.current
     var guardianName by remember { mutableStateOf(student.fatherName.ifBlank { student.motherName }) }
     var relation by remember { mutableStateOf(if (student.fatherName.isNotBlank()) "Father" else if (student.motherName.isNotBlank()) "Mother" else "Guardian") }
     var channel by remember { mutableStateOf(ConsentChannel.PAPER_FORM) }
     var dateIso by remember { mutableStateOf(todayIso) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+    val guardianFocus = remember { FocusRequester() }
 
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (isHi) "सहमति प्राप्त दर्ज करें" else "Mark Consent Received") },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(purpose.displayName(isHi), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                if (errorMsg != null) StatusMessageBox(tone = StatusMessageTone.DANGER, message = errorMsg!!)
-                OutlinedTextField(
-                    value = guardianName,
-                    onValueChange = { guardianName = it.take(120) },
-                    label = { Text(if (isHi) "अभिभावक का नाम *" else "Guardian Name *") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = relation,
-                    onValueChange = { relation = it.take(40) },
-                    label = { Text(if (isHi) "संबंध" else "Relation") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = dateIso,
-                    onValueChange = { dateIso = it.take(20) },
-                    label = { Text(if (isHi) "तिथि (YYYY-MM-DD)" else "Date (YYYY-MM-DD)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ConsentChannel.entries.forEach { ch ->
-                        FilterChip(
-                            selected = channel == ch,
-                            onClick = { channel = ch },
-                            label = { Text(if (isHi) ch.labelHi else ch.labelEn) }
-                        )
-                    }
+        title = if (isHi) "सहमति प्राप्त दर्ज करें" else "Mark Consent Received",
+        confirmLabel = if (isHi) "सहेजें" else "Save",
+        onConfirm = {
+            val entry = ConsentEntry(
+                purposeKey = purpose.key,
+                status = ConsentStatus.GIVEN,
+                givenByName = guardianName.trim(),
+                givenByRelation = relation.trim(),
+                consentDateIso = dateIso.trim(),
+                channel = channel,
+                noticeVersionAccepted = noticeVersion
+            )
+            val check = ConsentRegisterEngine.validateConsentEntry(entry)
+            if (!check.isValid) {
+                errorMsg = if (isHi) check.errorHi else check.errorEn
+                if (guardianName.isBlank()) {
+                    focusFirstInvalidField(listOf(true to guardianFocus))
                 }
+            } else {
+                feedback?.showSuccess(
+                    if (isHi) "सहमति सहेजी गई।" else "Consent recorded."
+                )
+                onSave(entry)
             }
         },
-        confirmButton = {
-            Button(onClick = {
-                val entry = ConsentEntry(
-                    purposeKey = purpose.key,
-                    status = ConsentStatus.GIVEN,
-                    givenByName = guardianName.trim(),
-                    givenByRelation = relation.trim(),
-                    consentDateIso = dateIso.trim(),
-                    channel = channel,
-                    noticeVersionAccepted = noticeVersion
-                )
-                val check = ConsentRegisterEngine.validateConsentEntry(entry)
-                if (!check.isValid) {
-                    errorMsg = if (isHi) check.errorHi else check.errorEn
-                } else {
-                    onSave(entry)
-                }
-            }) {
-                Text(if (isHi) "सहेजें" else "Save")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(if (isHi) "रद्द करें" else "Cancel") }
+        dismissLabel = if (isHi) "रद्द करें" else "Cancel",
+        isHindi = isHi
+    ) {
+        Text(
+            text = purpose.displayName(isHi),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold
+        )
+        if (errorMsg != null && guardianName.isNotBlank()) {
+            StatusMessageBox(tone = StatusMessageTone.DANGER, message = errorMsg!!)
         }
-    )
+        FormField(
+            value = guardianName,
+            onValueChange = {
+                guardianName = it.take(120)
+                if (guardianName.isNotBlank()) errorMsg = null
+            },
+            label = if (isHi) "अभिभावक का नाम *" else "Guardian Name *",
+            errorText = if (guardianName.isBlank()) errorMsg else null,
+            focusRequester = guardianFocus,
+            isHindi = isHi
+        )
+        FormField(
+            value = relation,
+            onValueChange = { relation = it.take(40) },
+            label = if (isHi) "संबंध" else "Relation",
+            isHindi = isHi
+        )
+        FormField(
+            value = dateIso,
+            onValueChange = { dateIso = it.take(20) },
+            label = if (isHi) "तिथि (YYYY-MM-DD)" else "Date (YYYY-MM-DD)",
+            isHindi = isHi
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            ConsentChannel.entries.forEach { ch ->
+                FilterChip(
+                    selected = channel == ch,
+                    onClick = { channel = ch },
+                    label = { Text(if (isHi) ch.labelHi else ch.labelEn) }
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -478,61 +487,74 @@ private fun WithdrawConsentDialog(
     onDismiss: () -> Unit,
     onConfirmWithdraw: (ConsentEntry) -> Unit
 ) {
-    val colors = AppTheme.colors
+    val feedback = LocalAppFeedbackHost.current
     val effect = remember(purpose) { ConsentRegisterEngine.planWithdrawalEffect(listOf(purpose), purpose.key) }
     var reason by remember { mutableStateOf("") }
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
     val effectPreview = when {
-        effect.revokeParentAppAccess -> if (isHi) "प्रभाव: इस छात्र के सभी सक्रिय अभिभावक ऐप लिंक कोड रद्द होंगे और लिंक किए गए अभिभावक हटाए जाएँगे।"
-            else "Effect: Revokes all active Parent app link codes and unlinks guardians for this student."
-        effect.hideStudentPhoto -> if (isHi) "प्रभाव: प्रोफ़ाइल, आईडी कार्ड, निर्यात और अभिभावक सारांश से छात्र की फ़ोटो छिपा दी जाएगी।"
-            else "Effect: Hides student photo in profile, ID cards, exports, and Parent app summary."
-        effect.disableWhatsAppShare -> if (isHi) "प्रभाव: इस छात्र के लिए व्हाट्सऐप संदेश बटन अक्षम हो जाएँगे।"
-            else "Effect: Disables WhatsApp sharing buttons for this student with an explanatory chip."
-        else -> if (isHi) "प्रभाव: छात्र प्रोफ़ाइल में चेतावनी चिप दिखाई देगी।"
-            else "Effect: Shows a visible withdrawal warning chip on this student's consent profile."
+        effect.revokeParentAppAccess -> if (isHi) {
+            "प्रभाव: इस छात्र के सभी सक्रिय अभिभावक ऐप लिंक कोड रद्द होंगे और लिंक किए गए अभिभावक हटाए जाएँगे।"
+        } else {
+            "Effect: Revokes all active Parent app link codes and unlinks guardians for this student."
+        }
+        effect.hideStudentPhoto -> if (isHi) {
+            "प्रभाव: प्रोफ़ाइल, आईडी कार्ड, निर्यात और अभिभावक सारांश से छात्र की फ़ोटो छिपा दी जाएगी।"
+        } else {
+            "Effect: Hides student photo in profile, ID cards, exports, and Parent app summary."
+        }
+        effect.disableWhatsAppShare -> if (isHi) {
+            "प्रभाव: इस छात्र के लिए व्हाट्सऐप संदेश बटन अक्षम हो जाएँगे।"
+        } else {
+            "Effect: Disables WhatsApp sharing buttons for this student with an explanatory chip."
+        }
+        else -> if (isHi) {
+            "प्रभाव: छात्र प्रोफ़ाइल में चेतावनी चिप दिखाई देगी।"
+        } else {
+            "Effect: Shows a visible withdrawal warning chip on this student's consent profile."
+        }
     }
 
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (isHi) "सहमति वापस लें" else "Withdraw Consent") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(purpose.displayName(isHi), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                StatusMessageBox(tone = StatusMessageTone.WARNING, message = effectPreview)
-                if (errorMsg != null) StatusMessageBox(tone = StatusMessageTone.DANGER, message = errorMsg!!)
-                OutlinedTextField(
-                    value = reason,
-                    onValueChange = { reason = it.take(PrivacyDpdpNotices.MAX_FREE_TEXT_LEN) },
-                    label = { Text(if (isHi) "कारण (वैकल्पिक)" else "Withdrawal reason (optional)") },
-                    minLines = 2,
-                    modifier = Modifier.fillMaxWidth()
+        title = if (isHi) "सहमति वापस लें" else "Withdraw Consent",
+        confirmLabel = if (isHi) "वापसी की पुष्टि करें" else "Confirm Withdrawal",
+        onConfirm = {
+            val entry = (existingEntry ?: ConsentEntry(purposeKey = purpose.key)).copy(
+                status = ConsentStatus.WITHDRAWN,
+                withdrawalDateIso = todayIso,
+                withdrawalReason = reason.trim()
+            )
+            val check = ConsentRegisterEngine.validateConsentEntry(entry)
+            if (!check.isValid) {
+                errorMsg = if (isHi) check.errorHi else check.errorEn
+            } else {
+                feedback?.showInfo(
+                    if (isHi) "सहमति वापस दर्ज हुई।" else "Consent withdrawal saved."
                 )
+                onConfirmWithdraw(entry)
             }
         },
-        confirmButton = {
-            Button(
-                colors = ButtonDefaults.buttonColors(containerColor = colors.negativeAmount, contentColor = colors.onNegativeAmount),
-                onClick = {
-                    val entry = (existingEntry ?: ConsentEntry(purposeKey = purpose.key)).copy(
-                        status = ConsentStatus.WITHDRAWN,
-                        withdrawalDateIso = todayIso,
-                        withdrawalReason = reason.trim()
-                    )
-                    val check = ConsentRegisterEngine.validateConsentEntry(entry)
-                    if (!check.isValid) {
-                        errorMsg = if (isHi) check.errorHi else check.errorEn
-                    } else {
-                        onConfirmWithdraw(entry)
-                    }
-                }
-            ) {
-                Text(if (isHi) "वापसी की पुष्टि करें" else "Confirm Withdrawal")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(if (isHi) "रद्द करें" else "Cancel") }
+        dismissLabel = if (isHi) "रद्द करें" else "Cancel",
+        destructive = true,
+        isHindi = isHi
+    ) {
+        Text(
+            text = purpose.displayName(isHi),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold
+        )
+        StatusMessageBox(tone = StatusMessageTone.WARNING, message = effectPreview)
+        if (errorMsg != null) {
+            StatusMessageBox(tone = StatusMessageTone.DANGER, message = errorMsg!!)
         }
-    )
+        FormField(
+            value = reason,
+            onValueChange = { reason = it.take(PrivacyDpdpNotices.MAX_FREE_TEXT_LEN) },
+            label = if (isHi) "कारण (वैकल्पिक)" else "Withdrawal reason (optional)",
+            singleLine = false,
+            maxLines = 3,
+            isHindi = isHi
+        )
+    }
 }

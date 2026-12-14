@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -21,6 +20,7 @@ import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,17 +37,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.StudentEntity
 import com.example.domain.FeeAccessEvaluator
 import com.example.domain.FeeMessageType
-import com.example.ui.designsystem.AdaptiveActionItem
-import com.example.ui.designsystem.AdaptiveLabel
-import com.example.ui.designsystem.GlassBackdropCanvas
-import com.example.ui.designsystem.GlassButton
-import com.example.ui.designsystem.GlassButtonVariant
+import com.example.ui.design.AppTopBar
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.OfflineBanner
+import com.example.ui.design.ScreenScaffold
+import com.example.ui.design.StatusTone
+import com.example.ui.design.semanticColorsFor
 import com.example.ui.designsystem.GlassChip
-import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassScrollableTabStrip
-import com.example.ui.designsystem.GlassSurface
-import com.example.ui.designsystem.GlassTopBar
-import com.example.ui.theme.AppTheme
 
 @Composable
 fun FeeManagementScreen(
@@ -69,9 +66,7 @@ fun FeeManagementScreen(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val pdfState by viewModel.timetablePdfState.collectAsStateWithLifecycle()
-    val colors = AppTheme.colors
-    val spacing = AppTheme.spacing
-    val radii = AppTheme.radii
+    val isHindi = uiState.phase10HindiLabels
 
     val activeSchool = uiState.activeSchool
     val activeSchoolDocId = uiState.activeSchoolDocId
@@ -88,31 +83,49 @@ fun FeeManagementScreen(
         )
     }
 
-    GlassBackdropCanvas(
+    ScreenScaffold(
         modifier = Modifier
             .fillMaxSize()
-            .testTag("phase9_fee_management_screen")
-    ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            GlassTopBar(
-                title = "Fee Management",
-                subtitle = "${activeSchool.name} • Session ${uiState.filter.session} • Node ${uiState.deviceNodeCode}",
-                onNavigationClick = onBack,
+            .testTag("phase9_fee_management_screen"),
+        topBar = {
+            AppTopBar(
+                title = p10Label(isHindi, "शुल्क प्रबंधन", "Fee Management"),
+                subtitle = "${activeSchool.name} • ${p10Label(isHindi, "सत्र", "Session")} ${uiState.filter.session}",
+                onBack = onBack,
                 backTestTag = "fees_back_button",
-                titleTestTag = "fees_header_title",
-                applyStatusBarInsets = false,
-                adaptiveActions = if (uiState.canViewStudentRegister) {
-                    listOf(
-                        AdaptiveActionItem(
-                            id = "student_register",
-                            label = "Student Register",
-                            icon = Icons.Default.Badge,
+                planStatus = if (uiState.isInitialized) uiState.orgPlanStatus else null,
+                isPlanLoaded = uiState.isInitialized,
+                isHindi = isHindi,
+                actions = {
+                    if (uiState.canViewStudentRegister) {
+                        androidx.compose.material3.IconButton(
                             onClick = onOpenStudentRegister,
-                            variant = GlassButtonVariant.Secondary,
-                            testTag = "fees_open_student_register_button"
-                        )
-                    )
-                } else emptyList()
+                            modifier = Modifier
+                                .size(DesignTokens.Spacing.minTouchTarget)
+                                .testTag("fees_open_student_register_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Badge,
+                                contentDescription = p10Label(isHindi, "छात्र रजिस्टर खोलें", "Open Student Register")
+                            )
+                        }
+                    }
+                }
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            OfflineBanner(
+                isOffline = !uiState.isOnline,
+                isHindi = isHindi,
+                modifier = Modifier.padding(
+                    horizontal = DesignTokens.Spacing.lg,
+                    vertical = DesignTokens.Spacing.xs
+                )
             )
 
             // Multi-School Switcher Strip
@@ -120,9 +133,9 @@ fun FeeManagementScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = spacing.md, vertical = spacing.xs)
+                        .padding(horizontal = DesignTokens.Spacing.lg, vertical = DesignTokens.Spacing.xs)
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.sm)
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
                 ) {
                     uiState.schools.forEach { sch ->
                         GlassChip(
@@ -136,31 +149,40 @@ fun FeeManagementScreen(
 
             // View-Only Safety Banner
             if (!canEditFees) {
-                GlassSurface(
-                    shape = RoundedCornerShape(radii.md),
-                    intensity = GlassIntensity.Regular,
-                    tintOverride = colors.warningMoneyDueContainer,
-                    borderOverride = BorderStroke(1.dp, colors.warningMoneyDue.copy(alpha = 0.45f)),
+                val warnPalette = semanticColorsFor(StatusTone.WARNING)
+                Surface(
+                    shape = RoundedCornerShape(DesignTokens.Radius.card),
+                    color = warnPalette.container,
+                    border = BorderStroke(1.dp, warnPalette.border),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = spacing.md, vertical = spacing.xs)
+                        .padding(horizontal = DesignTokens.Spacing.lg, vertical = DesignTokens.Spacing.xs)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
+                        modifier = Modifier.padding(
+                            horizontal = DesignTokens.Spacing.md,
+                            vertical = DesignTokens.Spacing.sm
+                        ),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(spacing.sm)
+                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
                     ) {
                         Icon(
                             Icons.Default.Lock,
-                            contentDescription = "View only access",
-                            tint = colors.warningMoneyDue,
+                            contentDescription = p10Label(isHindi, "केवल देखने की अनुमति", "View only access"),
+                            tint = warnPalette.content,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "View-Only Access: You can view student fee accounts, dues, and reports, but cannot issue or cancel fee receipts.",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.warningMoneyDue,
+                            text = p10Label(
+                                isHindi,
+                                "केवल देखने की अनुमति: आप छात्र शुल्क खाते, बकाया व रिपोर्ट देख सकते हैं, पर रसीद जारी या रद्द नहीं कर सकते।",
+                                "View-Only Access: You can view student fee accounts, dues, and reports, but cannot issue or cancel fee receipts."
+                            ),
+                            style = DesignTokens.Type.scaledTextStyle(
+                                MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                isHindi = isHindi
+                            ),
+                            color = warnPalette.content,
                             maxLines = 3,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -172,12 +194,15 @@ fun FeeManagementScreen(
             GlassScrollableTabStrip(
                 selectedTabIndex = selectedTab,
                 tabs = listOf(
-                    "Collect & Account" to "fees_tab_collect",
-                    "Fee Structure" to "fees_tab_structure",
-                    "Reports & Dues" to "fees_tab_reports",
-                    "Send Queue & Notices" to "fees_tab_send_queue"
+                    p10Label(isHindi, "संग्रह व खाता", "Collect & Account") to "fees_tab_collect",
+                    p10Label(isHindi, "शुल्क संरचना", "Fee Structure") to "fees_tab_structure",
+                    p10Label(isHindi, "रिपोर्ट व बकाया", "Reports & Dues") to "fees_tab_reports",
+                    p10Label(isHindi, "सूचना कतार", "Send Queue & Notices") to "fees_tab_send_queue"
                 ),
-                onSelectTab = { selectedTab = it }
+                onSelectTab = { selectedTab = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = DesignTokens.Spacing.lg, vertical = DesignTokens.Spacing.xs)
             )
 
             Spacer(modifier = Modifier.height(2.dp))

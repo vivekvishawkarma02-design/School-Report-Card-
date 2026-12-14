@@ -18,12 +18,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.LocalOffer
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -51,6 +60,18 @@ import com.example.domain.FeeStructureConfig
 import com.example.domain.PaymentMode
 import com.example.domain.SelectedOptionalSaleDraft
 import com.example.domain.StockBelowZeroWarning
+import com.example.ui.design.AppBottomSheet
+import com.example.ui.design.AppDialog
+import com.example.ui.design.ConfirmDialog
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.FormField
+import com.example.ui.design.InfoCard
+import com.example.ui.design.PrimaryButton
+import com.example.ui.design.StatusChip
+import com.example.ui.design.StatusTone
+import com.example.ui.design.focusFirstInvalidField
+import com.example.ui.design.formatIndianRupees
+import com.example.ui.design.formatIstDateDdMmmYyyy
 import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.CollapsibleGlassSection
@@ -58,10 +79,8 @@ import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
-import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
-import com.example.ui.designsystem.GlassTextField
 import com.example.ui.theme.AppTheme
 import java.util.UUID
 
@@ -108,7 +127,7 @@ internal fun OptionalItemsAndCustomChargesSection(
                 visibleCatalogue.forEach { catItem ->
                     val selectedEntry = selectedOptionalItems.firstOrNull { it.catalogueItem.id == catItem.id }
                     GlassChip(
-                        label = "${catItem.name} (Rs. ${catItem.price})",
+                        label = "${catItem.name} (${formatIndianRupees(catItem.price)})",
                         selected = selectedEntry != null,
                         onClick = {
                             if (selectedEntry != null) {
@@ -168,7 +187,7 @@ internal fun OptionalItemsAndCustomChargesSection(
                             }
                         }
                         if (tight) {
-                            GlassTextField(
+                            FormField(
                                 value = sel.quantity.toString(),
                                 onValueChange = { txt ->
                                     val q = txt.filter { it.isDigit() }.toIntOrNull()?.coerceAtLeast(1) ?: 1
@@ -177,19 +196,19 @@ internal fun OptionalItemsAndCustomChargesSection(
                                 label = "Qty",
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                             )
-                            GlassTextField(
+                            FormField(
                                 value = sel.unitPrice.toString(),
                                 onValueChange = { txt ->
                                     val p = txt.filter { it.isDigit() }.toIntOrNull() ?: 0
                                     selectedOptionalItems[idx] = sel.copy(unitPrice = p)
                                 },
-                                label = "Price (Rs.)",
+                                label = "Price (₹)",
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                             )
                         } else {
                             Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
                                 Box(modifier = Modifier.weight(1f)) {
-                                    GlassTextField(
+                                    FormField(
                                         value = sel.quantity.toString(),
                                         onValueChange = { txt ->
                                             val q = txt.filter { it.isDigit() }.toIntOrNull()?.coerceAtLeast(1) ?: 1
@@ -200,13 +219,13 @@ internal fun OptionalItemsAndCustomChargesSection(
                                     )
                                 }
                                 Box(modifier = Modifier.weight(1.3f)) {
-                                    GlassTextField(
+                                    FormField(
                                         value = sel.unitPrice.toString(),
                                         onValueChange = { txt ->
                                             val p = txt.filter { it.isDigit() }.toIntOrNull() ?: 0
                                             selectedOptionalItems[idx] = sel.copy(unitPrice = p)
                                         },
-                                        label = "Price (Rs.)",
+                                        label = "Price (₹)",
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                                     )
                                 }
@@ -229,24 +248,24 @@ internal fun OptionalItemsAndCustomChargesSection(
             val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
             if (tight) {
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                    GlassTextField(
+                    FormField(
                         value = customChargeName,
                         onValueChange = onCustomChargeNameChange,
                         label = "Charge Name",
                         placeholder = "e.g., Sports Kit, ID Badge",
-                        modifier = Modifier.testTag("fee_custom_charge_name_input")
+                        fieldTestTag = "fee_custom_charge_name_input"
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(spacing.sm)
                     ) {
                         Box(modifier = Modifier.weight(1f)) {
-                            GlassTextField(
+                            FormField(
                                 value = customChargeAmountText,
                                 onValueChange = { onCustomChargeAmountTextChange(it.filter { ch -> ch.isDigit() }) },
-                                label = "Rs.",
+                                label = "Amount (₹)",
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                modifier = Modifier.testTag("fee_custom_charge_amount_input")
+                                fieldTestTag = "fee_custom_charge_amount_input"
                             )
                         }
                         GlassChip(
@@ -266,21 +285,21 @@ internal fun OptionalItemsAndCustomChargesSection(
                     horizontalArrangement = Arrangement.spacedBy(spacing.sm)
                 ) {
                     Box(modifier = Modifier.weight(1.3f)) {
-                        GlassTextField(
+                        FormField(
                             value = customChargeName,
                             onValueChange = onCustomChargeNameChange,
                             label = "Charge Name",
                             placeholder = "e.g., Sports Kit, ID Badge",
-                            modifier = Modifier.testTag("fee_custom_charge_name_input")
+                            fieldTestTag = "fee_custom_charge_name_input"
                         )
                     }
                     Box(modifier = Modifier.weight(0.9f)) {
-                        GlassTextField(
+                        FormField(
                             value = customChargeAmountText,
                             onValueChange = { onCustomChargeAmountTextChange(it.filter { ch -> ch.isDigit() }) },
-                            label = "Rs.",
+                            label = "Amount (₹)",
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.testTag("fee_custom_charge_amount_input")
+                            fieldTestTag = "fee_custom_charge_amount_input"
                         )
                     }
                     GlassChip(
@@ -346,7 +365,7 @@ internal fun OptionalItemsAndCustomChargesSection(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "${cc.name} (${cc.monthCode}) • Rs. ${cc.amount}" +
+                    text = "${cc.name} (${cc.monthCode}) • ${formatIndianRupees(cc.amount)}" +
                         if (cc.addToCatalogue) " [+Catalogue]" else "",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
@@ -452,39 +471,43 @@ internal fun ConcessionAndCheckoutCard(
                 val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
                 if (tight) {
                     Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                        GlassTextField(
+                        FormField(
                             value = concessionInputText,
                             onValueChange = { onConcessionInputTextChange(it.filter { ch -> ch.isDigit() || ch == '.' }) },
-                            label = if (concessionMode == ConcessionMode.PERCENTAGE) "Concession %" else "Concession Rs.",
+                            label = if (concessionMode == ConcessionMode.PERCENTAGE) "Concession %" else "Concession ₹",
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            modifier = Modifier.testTag("fee_concession_value_input")
+                            fieldTestTag = "fee_concession_value_input",
+                            isHindi = isHindi
                         )
-                        GlassTextField(
+                        FormField(
                             value = concessionRemark,
                             onValueChange = onConcessionRemarkChange,
                             label = "Mandatory Remark *",
                             placeholder = "sibling / teacher's child",
-                            modifier = Modifier.testTag("fee_concession_remark_input")
+                            fieldTestTag = "fee_concession_remark_input",
+                            isHindi = isHindi
                         )
                     }
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
                         Box(modifier = Modifier.weight(1f)) {
-                            GlassTextField(
+                            FormField(
                                 value = concessionInputText,
                                 onValueChange = { onConcessionInputTextChange(it.filter { ch -> ch.isDigit() || ch == '.' }) },
-                                label = if (concessionMode == ConcessionMode.PERCENTAGE) "Concession %" else "Concession Rs.",
+                                label = if (concessionMode == ConcessionMode.PERCENTAGE) "Concession %" else "Concession ₹",
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                modifier = Modifier.testTag("fee_concession_value_input")
+                                fieldTestTag = "fee_concession_value_input",
+                                isHindi = isHindi
                             )
                         }
                         Box(modifier = Modifier.weight(1.4f)) {
-                            GlassTextField(
+                            FormField(
                                 value = concessionRemark,
                                 onValueChange = onConcessionRemarkChange,
                                 label = "Mandatory Remark *",
                                 placeholder = "sibling / teacher's child",
-                                modifier = Modifier.testTag("fee_concession_remark_input")
+                                fieldTestTag = "fee_concession_remark_input",
+                                isHindi = isHindi
                             )
                         }
                     }
@@ -585,8 +608,11 @@ internal fun ConcessionAndCheckoutCard(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Total Before Concession:", style = MaterialTheme.typography.bodyMedium)
-                    Text("Rs. $subtotal", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        p10Label(isHindi, "छूट से पहले कुल:", "Total Before Concession:"),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(formatIndianRupees(subtotal), fontWeight = FontWeight.SemiBold)
                 }
                 if (concAmt > 0) {
                     val autoRemarkFallback = listOfNotNull(
@@ -603,7 +629,7 @@ internal fun ConcessionAndCheckoutCard(
                             color = colors.positiveAmount
                         )
                         Text(
-                            "- Rs. $concAmt",
+                            "- ${formatIndianRupees(concAmt)}",
                             fontWeight = FontWeight.SemiBold,
                             color = colors.positiveAmount
                         )
@@ -614,12 +640,12 @@ internal fun ConcessionAndCheckoutCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        "Net Payable Amount:",
+                        p10Label(isHindi, "शुद्ध देय राशि:", "Net Payable Amount:"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        "Rs. $netPayable",
+                        formatIndianRupees(netPayable),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = colors.primaryAccent
@@ -638,7 +664,7 @@ internal fun ConcessionAndCheckoutCard(
                             modifier = Modifier.weight(1f)
                         )
                         Text(
-                            "Rs. $balAfter",
+                            formatIndianRupees(balAfter),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.negativeAmount,
                             fontWeight = FontWeight.Bold
@@ -671,12 +697,13 @@ internal fun ConcessionAndCheckoutCard(
             )
         }
         if (partialPaymentCustomEnabled) {
-            GlassTextField(
+            FormField(
                 value = customAmountPaidText,
                 onValueChange = { onCustomAmountPaidTextChange(it.filter { ch -> ch.isDigit() }) },
-                label = "Actual Amount Paid Now (Rs.) *",
+                label = "Actual Amount Paid Now (₹) *",
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.testTag("fee_partial_payment_amount_input")
+                fieldTestTag = "fee_partial_payment_amount_input",
+                isHindi = isHindi
             )
         }
 
@@ -688,9 +715,16 @@ internal fun ConcessionAndCheckoutCard(
             horizontalArrangement = Arrangement.spacedBy(spacing.sm)
         ) {
             PaymentMode.entries.forEach { mode ->
+                val modeIcon = when (mode) {
+                    PaymentMode.CASH -> Icons.Default.Payments
+                    PaymentMode.UPI -> Icons.Default.QrCode2
+                    PaymentMode.CHEQUE -> Icons.Default.ReceiptLong
+                    PaymentMode.OTHER -> Icons.Default.AccountBalance
+                }
                 GlassChip(
                     label = mode.label,
                     selected = paymentMode == mode,
+                    leadingIcon = modeIcon,
                     onClick = { onPaymentModeChange(mode) },
                     modifier = Modifier.testTag("fee_payment_mode_${mode.wireValue.lowercase()}")
                 )
@@ -702,34 +736,38 @@ internal fun ConcessionAndCheckoutCard(
             if (tight) {
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                     if (paymentMode != PaymentMode.CASH) {
-                        GlassTextField(
+                        FormField(
                             value = paymentModeRef,
                             onValueChange = onPaymentModeRefChange,
-                            label = "${paymentMode.label} Ref / Cheque No."
+                            label = "${paymentMode.label} Ref / Cheque No.",
+                            isHindi = isHindi
                         )
                     }
-                    GlassTextField(
+                    FormField(
                         value = receiptNote,
                         onValueChange = onReceiptNoteChange,
-                        label = "Receipt Note (optional)"
+                        label = "Receipt Note (optional)",
+                        isHindi = isHindi
                     )
                 }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
                     if (paymentMode != PaymentMode.CASH) {
                         Box(modifier = Modifier.weight(1f)) {
-                            GlassTextField(
+                            FormField(
                                 value = paymentModeRef,
                                 onValueChange = onPaymentModeRefChange,
-                                label = "${paymentMode.label} Ref / Cheque No."
+                                label = "${paymentMode.label} Ref / Cheque No.",
+                                isHindi = isHindi
                             )
                         }
                     }
                     Box(modifier = Modifier.weight(1.2f)) {
-                        GlassTextField(
+                        FormField(
                             value = receiptNote,
                             onValueChange = onReceiptNoteChange,
-                            label = "Receipt Note (optional)"
+                            label = "Receipt Note (optional)",
+                            isHindi = isHindi
                         )
                     }
                 }
@@ -811,42 +849,197 @@ internal fun ConcessionAndCheckoutCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun FeeReceiptPreviewBottomSheet(
+    receipt: FeeReceiptRecord,
+    schoolName: String,
+    isHindi: Boolean = false,
+    onPrintPdf: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AppBottomSheet(
+        onDismissRequest = onDismiss,
+        title = p10Label(
+            isHindi,
+            "शुल्क रसीद ${receipt.receiptNumber}",
+            "Fee Receipt ${receipt.receiptNumber}"
+        ),
+        isHindi = isHindi,
+        modifier = Modifier.testTag("fee_receipt_preview_sheet")
+    ) {
+        Text(
+            text = "$schoolName • ${formatIstDateDdMmmYyyy(receipt.receiptDateIso)}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        StatusChip(
+            label = if (receipt.isCancelled) {
+                p10Label(isHindi, "रद्द की गई रसीद", "Cancelled Receipt")
+            } else {
+                "${formatIndianRupees(receipt.amountPaid)} • ${receipt.paymentMode.label}"
+            },
+            tone = if (receipt.isCancelled) StatusTone.ERROR else StatusTone.SUCCESS,
+            leadingIcon = if (receipt.isCancelled) Icons.Default.Cancel else Icons.Default.CheckCircle,
+            isHindi = isHindi
+        )
+        InfoCard {
+            Text(
+                text = "${receipt.studentName} (${receipt.className}-${receipt.section})",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+            if (receipt.studentAdmNo.isNotBlank() || receipt.fatherName.isNotBlank()) {
+                Text(
+                    text = listOfNotNull(
+                        receipt.studentAdmNo.takeIf { it.isNotBlank() }?.let { "Adm: $it" },
+                        receipt.fatherName.takeIf { it.isNotBlank() }?.let { "Father: $it" }
+                    ).joinToString(" • "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            HorizontalDivider()
+            receipt.lineItems.forEach { item ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = item.title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = formatIndianRupees(item.paidAllocated),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+            if (receipt.concessionAmount > 0) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = p10Label(isHindi, "छूट", "Concession"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "- ${formatIndianRupees(receipt.concessionAmount)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+            HorizontalDivider()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = p10Label(isHindi, "कुल भुगतान", "Total Paid"),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = formatIndianRupees(receipt.amountPaid),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            Text(
+                text = "${p10Label(isHindi, "प्राप्तकर्ता", "Received by")}: ${receipt.receivedByName}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        PrimaryButton(
+            text = p10Label(isHindi, "A5 रसीद PDF प्रिंट / शेयर करें", "Print / Share A5 Receipt PDF"),
+            onClick = {
+                onDismiss()
+                onPrintPdf()
+            },
+            leadingIcon = Icons.Default.PictureAsPdf,
+            isHindi = isHindi,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("fee_receipt_preview_pdf_btn")
+        )
+    }
+}
+
 @Composable
 internal fun CancelFeeReceiptDialog(
     target: FeeReceiptRecord,
     onDismiss: () -> Unit,
-    onConfirmCancel: (FeeReceiptRecord, String, (Boolean, String?) -> Unit) -> Unit
+    onConfirmCancel: (FeeReceiptRecord, String, (Boolean, String?) -> Unit) -> Unit,
+    isHindi: Boolean = false
 ) {
-    val colors = AppTheme.colors
     var reason by remember { mutableStateOf("") }
     var err by remember { mutableStateOf<String?>(null) }
+    val reasonFocus = remember { FocusRequester() }
+    val errorColors = com.example.ui.design.semanticColorsFor(StatusTone.ERROR)
 
-    GlassDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
-        title = "Cancel Receipt ${target.receiptNumber}",
-        confirmLabel = "Confirm Cancel",
-        dismissLabel = "Keep Receipt",
-        isDestructiveConfirm = true,
+        title = p10Label(isHindi, "रसीद रद्द करें ${target.receiptNumber}", "Cancel Receipt ${target.receiptNumber}"),
+        confirmLabel = p10Label(isHindi, "रद्द करने की पुष्टि करें", "Confirm Cancel"),
+        dismissLabel = p10Label(isHindi, "रसीद रखें", "Keep Receipt"),
+        destructive = true,
+        isHindi = isHindi,
         confirmTestTag = "fee_cancel_confirm_button",
         onConfirm = {
-            onConfirmCancel(target, reason) { ok, e ->
-                if (ok) onDismiss() else err = e
+            if (reason.trim().length < 3) {
+                err = p10Label(isHindi, "कम से कम 3 अक्षरों का कारण दर्ज करें।", "Please enter a cancellation reason (at least 3 characters).")
+                focusFirstInvalidField(listOf(true to reasonFocus))
+            } else {
+                onConfirmCancel(target, reason) { ok, e ->
+                    if (ok) {
+                        onDismiss()
+                    } else {
+                        err = e
+                        focusFirstInvalidField(listOf(true to reasonFocus))
+                    }
+                }
             }
         }
     ) {
-        if (!err.isNullOrBlank()) {
-            Text(err!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+        androidx.compose.material3.Surface(
+            shape = RoundedCornerShape(DesignTokens.Radius.button),
+            color = errorColors.container,
+            border = BorderStroke(1.dp, errorColors.border),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = p10Label(
+                    isHindi,
+                    "रसीद ${target.receiptNumber} (${formatIndianRupees(target.amountPaid)}) रजिस्टर व ऑडिट लॉग में रद्द दिखेगी, और इसके शुल्क मद फिर से बकाया हो जाएँगे।",
+                    "Receipt ${target.receiptNumber} (${formatIndianRupees(target.amountPaid)}) will stay visible as CANCELLED in the register and audit log, and its fee cells will become DUE again so you can issue a corrected receipt."
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = errorColors.content,
+                modifier = Modifier.padding(DesignTokens.Spacing.md)
+            )
         }
-        Text(
-            text = "Receipt ${target.receiptNumber} (Rs. ${target.amountPaid}) will stay visible as CANCELLED in the register and audit log, and its fee cells will become DUE again so you can issue a corrected receipt.",
-            style = MaterialTheme.typography.bodySmall
-        )
-        GlassTextField(
+        FormField(
             value = reason,
-            onValueChange = { reason = it },
-            label = "Mandatory Reason for Cancellation *",
-            placeholder = "e.g., Wrong month ticked / Cheque bounced",
-            modifier = Modifier.testTag("fee_cancel_reason_input")
+            onValueChange = {
+                reason = it
+                err = null
+            },
+            label = p10Label(isHindi, "रद्द करने का अनिवार्य कारण *", "Mandatory Reason for Cancellation *"),
+            placeholder = p10Label(isHindi, "उदा. गलत महीना चुना / चेक बाउंस", "e.g., Wrong month ticked / Cheque bounced"),
+            errorText = err,
+            singleLine = false,
+            maxLines = 3,
+            focusRequester = reasonFocus,
+            fieldTestTag = "fee_cancel_reason_input",
+            isHindi = isHindi
         )
     }
 }
@@ -857,18 +1050,20 @@ internal fun FeeWhatsAppSentDialog(
     e164: String,
     msgTypeLabel: String,
     onDismiss: () -> Unit,
-    onConfirmSent: () -> Unit
+    onConfirmSent: () -> Unit,
+    isHindi: Boolean = false
 ) {
-    GlassDialog(
-        onDismissRequest = onDismiss,
-        title = "Sent on WhatsApp?",
-        confirmLabel = "Yes, Mark Sent",
-        dismissLabel = "Not Sent",
-        onConfirm = onConfirmSent
-    ) {
-        Text(
-            "Did you send the $msgTypeLabel message to $studentName's guardian ($e164)? Tap 'Yes, Mark Sent' to record the date and time.",
-            style = MaterialTheme.typography.bodySmall
-        )
-    }
+    ConfirmDialog(
+        title = p10Label(isHindi, "WhatsApp पर भेजा गया?", "Sent on WhatsApp?"),
+        message = p10Label(
+            isHindi,
+            "क्या आपने $studentName के अभिभावक ($e164) को $msgTypeLabel संदेश भेज दिया? तिथि व समय दर्ज करने के लिए 'हाँ, भेजा' दबाएँ।",
+            "Did you send the $msgTypeLabel message to $studentName's guardian ($e164)? Tap 'Yes, Mark Sent' to record the date and time."
+        ),
+        confirmLabel = p10Label(isHindi, "हाँ, भेजा", "Yes, Mark Sent"),
+        dismissLabel = p10Label(isHindi, "नहीं भेजा", "Not Sent"),
+        isHindi = isHindi,
+        onConfirm = onConfirmSent,
+        onDismiss = onDismiss
+    )
 }

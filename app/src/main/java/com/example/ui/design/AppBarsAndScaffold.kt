@@ -62,6 +62,7 @@ fun AppTopBar(
     onNotificationsClick: (() -> Unit)? = null,
     notificationCount: Int = 0,
     isHindi: Boolean = false,
+    backTestTag: String = "app_top_bar_back",
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     Surface(
@@ -91,7 +92,7 @@ fun AppTopBar(
                     onClick = onBack,
                     modifier = Modifier
                         .size(DesignTokens.Spacing.minTouchTarget)
-                        .testTag("app_top_bar_back")
+                        .testTag(backTestTag)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,

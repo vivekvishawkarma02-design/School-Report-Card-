@@ -26,6 +26,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -50,6 +52,10 @@ import com.example.domain.SelectedOptionalSaleDraft
 import com.example.domain.StockEngine
 import com.example.domain.StudentLifecycle
 import com.example.domain.StudentRegisterEngine
+import com.example.ui.design.FormField
+import com.example.ui.design.LocalHapticsEnabled
+import com.example.ui.design.SkeletonList
+import com.example.ui.design.formatIndianRupees
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.EmptyState
 import com.example.ui.designsystem.GlassButton
@@ -57,7 +63,6 @@ import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassIntensity
-import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.StickyGlassActionBar
 import com.example.ui.theme.AppTheme
 
@@ -206,6 +211,8 @@ internal fun FeeCollectAndAccountContent(
 ) {
     val spacing = AppTheme.spacing
     val appFeedback = com.example.ui.design.LocalAppFeedbackHost.current
+    val hapticsEnabled = LocalHapticsEnabled.current
+    val haptics = LocalHapticFeedback.current
 
     val schoolDocId = uiState.activeSchoolDocId
     val session = uiState.filter.session
@@ -383,6 +390,7 @@ internal fun FeeCollectAndAccountContent(
     var receiptNote by remember(currentStudent?.id) { mutableStateOf("") }
 
     var cancelingReceiptTarget by remember { mutableStateOf<FeeReceiptRecord?>(null) }
+    var previewReceiptTarget by remember { mutableStateOf<FeeReceiptRecord?>(null) }
     var pendingWhatsAppSentPrompt by remember { mutableStateOf<Triple<String, FeeMessageType, String>?>(null) }
 
     val oneTimeStatuses = remember(currentStudent, currentStudentDocId, feePolicy, uiState.feeReceipts, policyEffective) {
@@ -549,12 +557,16 @@ internal fun FeeCollectAndAccountContent(
                         fontWeight = FontWeight.Bold,
                         maxLines = 2
                     )
-                    GlassTextField(
+                    FormField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        label = "Search Student",
-                        placeholder = "Name, admission no., or mobile…",
-                        leadingIcon = Icons.Default.Search,
+                        label = p10Label(uiState.phase10HindiLabels, "छात्र खोजें", "Search Student"),
+                        placeholder = p10Label(
+                            uiState.phase10HindiLabels,
+                            "नाम, प्रवेश संख्या या मोबाइल…",
+                            "Name, admission no., or mobile…"
+                        ),
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                         trailingIcon = if (searchQuery.isNotBlank()) {
                             {
                                 IconButton(onClick = { searchQuery = "" }) {
@@ -562,7 +574,8 @@ internal fun FeeCollectAndAccountContent(
                                 }
                             }
                         } else null,
-                        modifier = Modifier.testTag("fee_collect_student_search")
+                        fieldTestTag = "fee_collect_student_search",
+                        isHindi = uiState.phase10HindiLabels
                     )
 
                     Row(
@@ -626,11 +639,19 @@ internal fun FeeCollectAndAccountContent(
                 }
             }
 
-            if (currentStudent == null || account == null) {
+            if (!uiState.isInitialized && schoolStudents.isEmpty()) {
+                item {
+                    SkeletonList(count = 4)
+                }
+            } else if (currentStudent == null || account == null) {
                 item {
                     EmptyState(
-                        title = "No Student Selected",
-                        message = "Add or pick a student above to view dues and collect fees.",
+                        title = p10Label(uiState.phase10HindiLabels, "कोई छात्र चयनित नहीं", "No Student Selected"),
+                        message = p10Label(
+                            uiState.phase10HindiLabels,
+                            "बकाया देखने व शुल्क संग्रह के लिए ऊपर से छात्र चुनें या जोड़ें।",
+                            "Add or pick a student above to view dues and collect fees."
+                        ),
                         icon = Icons.Default.Person
                     )
                 }
@@ -861,7 +882,9 @@ internal fun FeeCollectAndAccountContent(
                         onEmitMessage = onEmitMessage,
                         onQueueWhatsAppPrompt = { pendingWhatsAppSentPrompt = it },
                         onCancelReceiptClick = { cancelingReceiptTarget = it },
-                        onShareWhatsApp = onShareWhatsApp
+                        onShareWhatsApp = onShareWhatsApp,
+                        isHindi = uiState.phase10HindiLabels,
+                        onPreviewReceipt = { previewReceiptTarget = it }
                     )
                 }
             }
@@ -877,14 +900,18 @@ internal fun FeeCollectAndAccountContent(
 
             StickyGlassActionBar(
                 summaryText = if (isDraftValid) {
-                    if (concAmt > 0) "Net Payable (Conc. Rs. $concAmt)" else "Net Payable (${draftResult!!.draftLines.size} items)"
+                    if (concAmt > 0) {
+                        "Net Payable (Conc. ${formatIndianRupees(concAmt)})"
+                    } else {
+                        "Net Payable (${draftResult!!.draftLines.size} items)"
+                    }
                 } else {
                     "Tick fee items above to collect"
                 },
-                summaryValue = "Rs. $netPayable"
+                summaryValue = formatIndianRupees(netPayable)
             ) {
                 GlassButton(
-                    text = "Save & Issue Receipt (Rs. $paidAmt)",
+                    text = "Save & Issue Receipt (${formatIndianRupees(paidAmt)})",
                     leadingIcon = Icons.Default.ReceiptLong,
                     enabled = isDraftValid && stockGatePassed && approvalOk,
                     onClick = {
@@ -949,6 +976,9 @@ internal fun FeeCollectAndAccountContent(
                                 customAmountPaidText = ""
                                 paymentModeRef = ""
                                 receiptNote = ""
+                                if (hapticsEnabled) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                }
                                 appFeedback?.showSuccess(
                                     if (isHi) {
                                         "रसीद ${issuedReceipt.receiptNumber} सफलतापूर्वक जारी हुई।"
@@ -1027,12 +1057,23 @@ internal fun FeeCollectAndAccountContent(
         )
     }
 
+    if (previewReceiptTarget != null) {
+        FeeReceiptPreviewBottomSheet(
+            receipt = previewReceiptTarget!!,
+            schoolName = uiState.activeSchool.name,
+            isHindi = uiState.phase10HindiLabels,
+            onPrintPdf = { onGenerateFeeReceiptPdf(previewReceiptTarget!!) },
+            onDismiss = { previewReceiptTarget = null }
+        )
+    }
+
     // Cancel Receipt Mandatory Reason Dialog
     if (cancelingReceiptTarget != null) {
         CancelFeeReceiptDialog(
             target = cancelingReceiptTarget!!,
             onDismiss = { cancelingReceiptTarget = null },
-            onConfirmCancel = onCancelFeeReceipt
+            onConfirmCancel = onCancelFeeReceipt,
+            isHindi = uiState.phase10HindiLabels
         )
     }
 
@@ -1046,6 +1087,7 @@ internal fun FeeCollectAndAccountContent(
             e164 = e164,
             msgTypeLabel = msgType.label,
             onDismiss = { pendingWhatsAppSentPrompt = null },
+            isHindi = uiState.phase10HindiLabels,
             onConfirmSent = {
                 if (stuDocId.isNotBlank()) {
                     onMarkFeeQueueMessageSent(

@@ -1,6 +1,7 @@
 package com.example.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,10 +18,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,9 +33,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -46,14 +50,21 @@ import com.example.domain.LeaveSubDateUtils
 import com.example.domain.MemberStatus
 import com.example.domain.OfficeOpsAccessEvaluator
 import com.example.domain.OrgRole
+import com.example.ui.design.AppDialog
+import com.example.ui.design.AppTopBar
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.FormField
+import com.example.ui.design.LocalAppFeedbackHost
+import com.example.ui.design.LocalHapticsEnabled
+import com.example.ui.design.OfflineBanner
+import com.example.ui.design.ScreenScaffold
+import com.example.ui.design.SecondaryButton
+import com.example.ui.design.StatusTone
+import com.example.ui.design.focusFirstInvalidField
+import com.example.ui.design.formatIndianRupees
+import com.example.ui.design.semanticColorsFor
 import com.example.ui.designsystem.EmptyState
-import com.example.ui.designsystem.GlassBackdropCanvas
-import com.example.ui.designsystem.GlassButton
-import com.example.ui.designsystem.GlassButtonVariant
-import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassScrollableTabStrip
-import com.example.ui.designsystem.GlassTextField
-import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.theme.AppTheme
 import com.example.util.ImageUtils
 import kotlinx.coroutines.Dispatchers
@@ -79,6 +90,9 @@ fun CashBookScreen(
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
     val radii = AppTheme.radii
+    val feedbackHost = LocalAppFeedbackHost.current
+    val hapticsEnabled = LocalHapticsEnabled.current
+    val haptics = LocalHapticFeedback.current
 
     val isHindi = uiState.phase10HindiLabels
     val activeSchool = uiState.activeSchool
@@ -184,22 +198,33 @@ fun CashBookScreen(
         )
     }
 
-    GlassBackdropCanvas(
+    ScreenScaffold(
         modifier = Modifier
             .fillMaxSize()
-            .testTag("phase10_cashbook_screen")
-    ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            GlassTopBar(
-                title = p10Label(isHindi, "रोकड़ बही (Cash Book)", "Cash Book"),
+            .testTag("phase10_cashbook_screen"),
+        topBar = {
+            AppTopBar(
+                title = p10Label(isHindi, "रोकड़ बही", "Cash Book"),
                 subtitle = activeSchool.name,
-                onNavigationClick = onBack,
+                onBack = onBack,
                 backTestTag = "cashbook_back_button",
-                titleTestTag = "cashbook_header_title",
-                applyStatusBarInsets = false
+                planStatus = if (uiState.isInitialized) uiState.orgPlanStatus else null,
+                isPlanLoaded = uiState.isInitialized,
+                isHindi = isHindi
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            OfflineBanner(
+                isOffline = !uiState.isOnline,
+                isHindi = isHindi
             )
 
-            // Quick utility bar: Audit Log + Hindi/English switch (wraps safely at 320dp + 1.5x)
+            // Quick utility bar: Audit Log (wraps safely at 320dp + 1.5x)
             FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -207,11 +232,11 @@ fun CashBookScreen(
                 horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(spacing.xs)
             ) {
-                GlassButton(
+                SecondaryButton(
                     text = p10Label(isHindi, "ऑडिट लॉग", "Audit Log"),
                     onClick = { showAuditLogDialog = true },
-                    variant = GlassButtonVariant.Secondary,
                     leadingIcon = Icons.Default.History,
+                    isHindi = isHindi,
                     modifier = Modifier.testTag("cashbook_audit_log_button")
                 )
             }
@@ -315,7 +340,7 @@ fun CashBookScreen(
         }
     }
 
-    // Dialog: Add or Edit Cash Book Entry
+    // Bottom Sheet: Add or Edit Cash Book Entry
     if (showEntryDialog) {
         CashBookAddEditEntryDialog(
             isHindi = isHindi,
@@ -362,66 +387,95 @@ fun CashBookScreen(
     // Dialog: Cancel Entry with mandatory reason
     if (cancelTargetEntry != null) {
         val target = cancelTargetEntry!!
-        GlassDialog(
+        val cancelReasonFocusRequester = remember { FocusRequester() }
+        val errorPalette = semanticColorsFor(StatusTone.ERROR)
+        AppDialog(
             onDismissRequest = { cancelTargetEntry = null },
             title = p10Label(isHindi, "एंट्री रद्द करें?", "Cancel Cash Book Entry?"),
-            subtitle = "${target.category} • ₹${target.amount} (${target.paymentMode.label})",
-            icon = Icons.Default.Cancel,
             confirmLabel = p10Label(isHindi, "रद्द करें", "Cancel Entry"),
             onConfirm = {
+                if (cancelReasonInput.trim().isBlank()) {
+                    cancelError = p10Label(isHindi, "रद्द करने का कारण लिखना अनिवार्य है।", "Cancellation reason is required.")
+                    focusFirstInvalidField(listOf(true to cancelReasonFocusRequester))
+                    return@AppDialog
+                }
                 viewModel.cancelCashBookEntry(target, cancelReasonInput) { ok, err ->
-                    if (ok) cancelTargetEntry = null else cancelError = err
+                    if (ok) {
+                        if (hapticsEnabled) {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        }
+                        feedbackHost?.showSuccess(
+                            p10Label(isHindi, "एंट्री रद्द कर दी गई।", "Entry marked as cancelled.")
+                        )
+                        cancelTargetEntry = null
+                    } else {
+                        cancelError = err
+                        if (!err.isNullOrBlank()) {
+                            feedbackHost?.showError(err)
+                        }
+                    }
                 }
             },
             dismissLabel = p10Label(isHindi, "वापस", "Close"),
-            isDestructiveConfirm = true,
+            destructive = true,
+            isHindi = isHindi,
             confirmTestTag = "cashbook_confirm_cancel_button"
         ) {
             Text(
-                text = p10Label(
-                    isHindi,
-                    "एंट्री हटाई नहीं जाएगी — यह रद्द दिखेगी और ऑडिट लॉग में दर्ज होगी।",
-                    "Nothing is silently deleted — this entry will be marked Cancelled and recorded in the audit log."
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary
+                text = "${target.category} • ${formatIndianRupees(target.amount)} (${target.paymentMode.label})",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.textPrimary
             )
-            GlassTextField(
+            Surface(
+                shape = RoundedCornerShape(DesignTokens.Radius.button),
+                color = errorPalette.container,
+                border = BorderStroke(1.dp, errorPalette.border),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = p10Label(
+                        isHindi,
+                        "एंट्री हटाई नहीं जाएगी — यह रद्द दिखेगी, बैलेंस से घटेगी, और ऑडिट लॉग में दर्ज होगी।",
+                        "Nothing is silently deleted — this entry will be marked Cancelled, excluded from totals, and recorded in the audit log."
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = errorPalette.content,
+                    modifier = Modifier.padding(DesignTokens.Spacing.md)
+                )
+            }
+            FormField(
                 value = cancelReasonInput,
                 onValueChange = {
                     cancelReasonInput = it
                     cancelError = null
                 },
                 label = p10Label(isHindi, "रद्द करने का कारण (अनिवार्य)", "Cancellation reason (required)"),
+                errorText = cancelError,
                 singleLine = false,
                 maxLines = 3,
-                modifier = Modifier.testTag("cashbook_cancel_reason_input")
+                focusRequester = cancelReasonFocusRequester,
+                fieldTestTag = "cashbook_cancel_reason_input",
+                isHindi = isHindi
             )
-            if (cancelError != null) {
-                Text(
-                    text = cancelError!!,
-                    color = colors.negativeAmount,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
         }
     }
 
     // Dialog: Bill Photo Preview
     if (!previewPhotoBase64.isNullOrBlank()) {
         val bmp = remember(previewPhotoBase64) { ImageUtils.decodeBase64ToBitmap(previewPhotoBase64) }
-        GlassDialog(
+        AppDialog(
             onDismissRequest = { previewPhotoBase64 = null },
             title = p10Label(isHindi, "बिल की फोटो", "Bill Photo"),
             confirmLabel = p10Label(isHindi, "बंद करें", "Close"),
             onConfirm = { previewPhotoBase64 = null },
-            dismissLabel = null
+            dismissLabel = null,
+            isHindi = isHindi
         ) {
             if (bmp != null) {
                 Image(
                     bitmap = bmp.asImageBitmap(),
-                    contentDescription = "Bill photo",
+                    contentDescription = p10Label(isHindi, "बिल की फोटो", "Bill photo"),
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -430,7 +484,7 @@ fun CashBookScreen(
                 )
             } else {
                 Text(
-                    text = "Unable to load photo.",
+                    text = p10Label(isHindi, "फोटो लोड नहीं हो सकी।", "Unable to load photo."),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.textSecondary
                 )
@@ -440,13 +494,13 @@ fun CashBookScreen(
 
     // Dialog: Audit Log
     if (showAuditLogDialog) {
-        GlassDialog(
+        AppDialog(
             onDismissRequest = { showAuditLogDialog = false },
             title = p10Label(isHindi, "रोकड़ बही ऑडिट लॉग", "Cash Book Audit Log"),
-            icon = Icons.Default.History,
             confirmLabel = p10Label(isHindi, "बंद करें", "Close"),
             onConfirm = { showAuditLogDialog = false },
-            dismissLabel = null
+            dismissLabel = null,
+            isHindi = isHindi
         ) {
             if (schoolAuditLogs.isEmpty()) {
                 EmptyState(

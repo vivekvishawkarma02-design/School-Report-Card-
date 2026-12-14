@@ -555,13 +555,15 @@ internal fun LateFineWaiveReasonDialog(
 ) {
     var reason by remember(initialReason) { mutableStateOf(initialReason) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+    val reasonFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val formattedFine = com.example.ui.design.formatIndianRupees(fineRupees)
 
-    GlassDialog(
+    com.example.ui.design.AppDialog(
         onDismissRequest = onDismiss,
-        icon = Icons.Default.Discount,
-        title = p10Label(isHindi, "विलंब शुल्क माफ़ करें (Rs. $fineRupees)", "Waive Late Fine (Rs. $fineRupees)"),
+        title = p10Label(isHindi, "विलंब शुल्क माफ़ करें ($formattedFine)", "Waive Late Fine ($formattedFine)"),
         confirmLabel = p10Label(isHindi, "माफ़ करें", "Confirm Waive"),
         dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
+        isHindi = isHindi,
         confirmTestTag = "fee_late_fine_waive_confirm_button",
         onConfirm = {
             val trimmed = reason.trim()
@@ -571,6 +573,7 @@ internal fun LateFineWaiveReasonDialog(
                     "माफ़ी का कारण कम से कम 3 अक्षरों का होना आवश्यक है।",
                     "Please enter a waiver reason (at least 3 characters)."
                 )
+                com.example.ui.design.focusFirstInvalidField(listOf(true to reasonFocus))
             } else {
                 onConfirmWaive(trimmed)
             }
@@ -582,24 +585,23 @@ internal fun LateFineWaiveReasonDialog(
                 "रसीद के ऑडिट रिकॉर्ड में माफ़ी का कारण सुरक्षित रहेगा।",
                 "Waiver reason is permanently recorded on the receipt audit snapshot."
             ),
-            style = MaterialTheme.typography.bodySmall
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        GlassTextField(
+        com.example.ui.design.FormField(
             value = reason,
             onValueChange = {
                 reason = it
                 errorMsg = null
             },
             label = p10Label(isHindi, "माफ़ी का अनिवार्य कारण *", "Mandatory Waiver Reason *"),
-            modifier = Modifier.testTag("fee_late_fine_waive_reason_input")
+            errorText = errorMsg,
+            singleLine = false,
+            maxLines = 3,
+            focusRequester = reasonFocus,
+            fieldTestTag = "fee_late_fine_waive_reason_input",
+            isHindi = isHindi
         )
-        if (errorMsg != null) {
-            Text(
-                text = errorMsg!!,
-                color = AppTheme.colors.negativeAmount,
-                style = MaterialTheme.typography.bodySmall
-            )
-        }
     }
 }
 

@@ -2,9 +2,6 @@ package com.example.ui
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,14 +23,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FactCheck
@@ -54,10 +50,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -69,17 +62,22 @@ import com.example.domain.AppModule
 import com.example.domain.EntityLookup
 import com.example.domain.LeaveSubDateUtils
 import com.example.domain.RemarksGateAccessEvaluator
-import com.example.domain.PhoneValidationResult
 import com.example.domain.ReportCalculations
 import com.example.domain.SchoolCalendarConfig
 import com.example.domain.StudentAttendanceEngine
 import com.example.domain.StudentFeeAccountSummary
+import com.example.domain.StudentLifecycle
 import com.example.domain.TransportEngine
 import com.example.domain.TransportResolvedDisplay
 import com.example.domain.WhatsAppMessageType
 import com.example.domain.WhatsAppTemplateRenderer
 import com.example.domain.WhatsAppTemplateValues
-import com.example.ui.designsystem.AdaptiveTitleText
+import com.example.ui.design.Avatar
+import com.example.ui.design.ConfirmDialog
+import com.example.ui.design.FloatingActionBar
+import com.example.ui.design.LocalAppFeedbackHost
+import com.example.ui.design.OfflineBanner
+import com.example.ui.design.formatIndianRupees
 import com.example.ui.designsystem.EmptyState
 import com.example.ui.designsystem.GlassBackdropCanvas
 import com.example.ui.designsystem.GlassCard
@@ -89,7 +87,6 @@ import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.LoadingState
 import com.example.ui.theme.AppTheme
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 enum class StudentProfileTab(
     val id: String,
@@ -251,6 +248,8 @@ fun UnifiedStudentProfileScreen(
 
     var showEditStudentDialog by rememberSaveable { mutableStateOf(false) }
     var focusTransportInEditDialog by rememberSaveable { mutableStateOf(false) }
+    var showDeleteConfirmForStudent by remember { mutableStateOf<StudentEntity?>(null) }
+    val appFeedback = LocalAppFeedbackHost.current
 
     fun triggerEditStudent(target: StudentEntity, focusTransport: Boolean) {
         if (onEditStudentClick != null) {
@@ -304,13 +303,41 @@ fun UnifiedStudentProfileScreen(
                         }
                     }
                 )
+            },
+            bottomBar = {
+                val canShowDelete = student != null &&
+                    uiState.canEditStudentRegister &&
+                    uiState.isAdmin &&
+                    !StudentLifecycle.isArchived(student) &&
+                    viewModel != null
+                if (student != null && uiState.canViewStudentProfile(student) && uiState.canEditStudentRegister) {
+                    FloatingActionBar(
+                        primaryLabel = p10Label(isHindi, "छात्र संपादित करें", "Edit Student"),
+                        onPrimaryClick = { triggerEditStudent(student, false) },
+                        primaryIcon = Icons.Default.Edit,
+                        primaryTestTag = "profile_fab_edit_student_btn",
+                        secondaryLabel = if (canShowDelete) {
+                            p10Label(isHindi, "आर्काइव / हटाएँ", "Delete / Archive")
+                        } else null,
+                        onSecondaryClick = if (canShowDelete) {
+                            { showDeleteConfirmForStudent = student }
+                        } else null,
+                        secondaryIcon = if (canShowDelete) Icons.Default.DeleteOutline else null,
+                        secondaryTestTag = if (canShowDelete) "profile_fab_delete_student_btn" else null,
+                        isHindi = isHindi
+                    )
+                }
             }
         ) { innerPadding ->
+            val hasFloatingActionBar = student != null && uiState.canViewStudentProfile(student) && uiState.canEditStudentRegister
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+                    .then(
+                        if (hasFloatingActionBar) Modifier
+                        else Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+                    )
             ) {
                 if (student == null) {
                     Box(
@@ -454,6 +481,11 @@ fun UnifiedStudentProfileScreen(
             Column(
                 modifier = Modifier.fillMaxSize()
             ) {
+                OfflineBanner(
+                    isOffline = !uiState.isOnline,
+                    isHindi = isHindi,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                )
                 // ==================== 1. HEADER (ALWAYS VISIBLE) ====================
                 StudentProfileAlwaysVisibleHeader(
                     student = student,
@@ -732,6 +764,80 @@ fun UnifiedStudentProfileScreen(
             }
         )
     }
+
+    showDeleteConfirmForStudent?.let { target ->
+        if (viewModel != null) {
+            val summary = remember(
+                target.id,
+                uiState.allMarks,
+                uiState.feeReceipts,
+                uiState.studentAttendanceSheets,
+                uiState.schoolCertificates,
+                uiState.promotionRecords
+            ) {
+                viewModel.previewStudentDeletion(target)
+            }
+            val linkedBreakdown = remember(summary) {
+                summary.nonZeroModules.joinToString(", ") { "${it.moduleLabel}: ${it.count}" }
+            }
+            if (summary.canHardDelete) {
+                ConfirmDialog(
+                    title = p10Label(isHindi, "छात्र को स्थायी रूप से हटाएँ?", "Delete Student Permanently?"),
+                    message = p10Label(
+                        isHindi,
+                        "छात्र ${target.name} (प्रवेश संख्या: ${target.admNo.ifBlank { "—" }}, कक्षा ${target.className}-${target.section}) का पूरा प्रोफ़ाइल और रजिस्टर प्रविष्टि स्थायी रूप से हटा दी जाएगी।",
+                        "Student ${target.name} (Adm No: ${target.admNo.ifBlank { "—" }}, Class ${target.className}-${target.section}) will be permanently removed from the register."
+                    ),
+                    consequenceNote = p10Label(
+                        isHindi,
+                        "इस छात्र के 0 लिंक किए गए शुल्क, उपस्थिति या अंक रिकॉर्ड हैं। यह क्रिया वापस नहीं ली जा सकती।",
+                        "0 linked fee, attendance, marks, or certificate records found. This action cannot be undone."
+                    ),
+                    confirmLabel = p10Label(isHindi, "स्थायी रूप से हटाएँ", "Delete Permanently"),
+                    dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
+                    destructive = true,
+                    isHindi = isHindi,
+                    confirmTestTag = "profile_delete_confirm_btn",
+                    dismissTestTag = "profile_delete_cancel_btn",
+                    onConfirm = {
+                        viewModel.confirmHardDeleteStudent(target)
+                        showDeleteConfirmForStudent = null
+                        appFeedback?.showSuccess(p10Label(isHindi, "छात्र हटाया गया।", "Student deleted."))
+                        onBack()
+                    },
+                    onDismiss = { showDeleteConfirmForStudent = null },
+                    modifier = Modifier.testTag("profile_delete_confirm_dialog")
+                )
+            } else {
+                ConfirmDialog(
+                    title = p10Label(isHindi, "छात्र को आर्काइव करें?", "Archive Student Instead of Deleting?"),
+                    message = p10Label(
+                        isHindi,
+                        "${target.name} (प्रवेश संख्या: ${target.admNo.ifBlank { "—" }}) से जुड़े रिकॉर्ड हैं: $linkedBreakdown। ऑडिट इतिहास सुरक्षित रखने के लिए छात्र को आर्काइव किया जाएगा।",
+                        "${target.name} (Adm No: ${target.admNo.ifBlank { "—" }}) has linked records: $linkedBreakdown. To preserve financial and academic history, the student will be archived instead of hard-deleted."
+                    ),
+                    consequenceNote = p10Label(
+                        isHindi,
+                        "छात्र सक्रिय कक्षा सूची से हट जाएगा, लेकिन शुल्क रसीदें, अंक, उपस्थिति और प्रमाणपत्र सुरक्षित रहेंगे।",
+                        "Removes the student from active class lists while keeping all receipts, marks, attendance, and certificates intact."
+                    ),
+                    confirmLabel = p10Label(isHindi, "छात्र आर्काइव करें", "Archive Student"),
+                    dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
+                    destructive = true,
+                    isHindi = isHindi,
+                    confirmTestTag = "profile_archive_confirm_btn",
+                    dismissTestTag = "profile_delete_cancel_btn",
+                    onConfirm = {
+                        viewModel.archiveStudent(target)
+                        showDeleteConfirmForStudent = null
+                        appFeedback?.showSuccess(p10Label(isHindi, "छात्र आर्काइव किया गया।", "Student archived."))
+                    },
+                    onDismiss = { showDeleteConfirmForStudent = null },
+                    modifier = Modifier.testTag("profile_delete_confirm_dialog")
+                )
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -758,21 +864,13 @@ private fun StudentProfileAlwaysVisibleHeader(
     onWhatsAppMobile: (String) -> Unit,
     onSelectTab: (StudentProfileTab) -> Unit
 ) {
-    val avatarBitmap = remember(student.photoBase64, photoConsentWithdrawn) {
-        if (photoConsentWithdrawn) null else decodeBase64Thumbnail(student.photoBase64)
-    }
-    val primaryGuardianName = remember(student.fatherName, student.motherName) {
-        when {
-            student.fatherName.isNotBlank() && student.motherName.isNotBlank() ->
-                "${student.fatherName} / ${student.motherName}"
-            student.fatherName.isNotBlank() -> student.fatherName
-            student.motherName.isNotBlank() -> student.motherName
-            else -> ""
-        }
-    }
-    val primaryMobile = student.mobile.ifBlank { student.secondMobile }
     val appColors = AppTheme.colors
-
+    val primaryGuardianName = remember(student.fatherName, student.motherName) {
+        student.fatherName.ifBlank { student.motherName }.trim()
+    }
+    val primaryMobile = remember(student.mobile, student.secondMobile) {
+        student.mobile.ifBlank { student.secondMobile }.trim()
+    }
     GlassCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -785,30 +883,12 @@ private fun StudentProfileAlwaysVisibleHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer)
-                    .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                if (avatarBitmap != null) {
-                    Image(
-                        bitmap = avatarBitmap.asImageBitmap(),
-                        contentDescription = student.name,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Text(
-                        text = student.name.trim().take(1).uppercase(Locale.US).ifBlank { "S" },
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-            }
+            Avatar(
+                name = student.name,
+                photoBase64 = if (photoConsentWithdrawn) "" else student.photoBase64,
+                size = 56.dp,
+                contentDescription = student.name
+            )
 
             Column(modifier = Modifier.weight(1f)) {
                 com.example.ui.designsystem.StudentNameWithStatus(
@@ -945,8 +1025,8 @@ private fun StudentProfileAlwaysVisibleHeader(
             val duesLabel = when {
                 !canViewFees -> if (isHindi) "बकाया: —" else "Dues: —"
                 feeAccountSummary != null -> {
-                    val due = feeAccountSummary.totalRemainingDue
-                    if (isHindi) "बकाया: ₹$due" else "Dues: ₹$due"
+                    val formattedDue = formatIndianRupees(feeAccountSummary.totalRemainingDue)
+                    if (isHindi) "बकाया: $formattedDue" else "Dues: $formattedDue"
                 }
                 else -> if (isHindi) "बकाया: ₹0" else "Dues: ₹0"
             }

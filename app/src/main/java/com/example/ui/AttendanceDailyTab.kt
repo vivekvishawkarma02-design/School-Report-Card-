@@ -4,22 +4,19 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -31,7 +28,6 @@ import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Search
@@ -51,14 +47,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.StudentEntity
+import com.example.domain.AppModule
 import com.example.domain.AuthorDisplayHelper
 import com.example.domain.DayCalendarStatus
 import com.example.domain.LeaveSubDateUtils
@@ -68,32 +64,32 @@ import com.example.domain.StudentAttendanceEngine
 import com.example.domain.StudentAttendanceEntry
 import com.example.domain.StudentAttendanceSheet
 import com.example.domain.StudentAttendanceStatus
+import com.example.domain.StudentLifecycle
 import com.example.domain.WhatsAppBulkQueueEngine
 import com.example.domain.WhatsAppBulkQueueItem
 import com.example.domain.WhatsAppBulkQueueState
 import com.example.domain.WhatsAppMessageType
 import com.example.domain.WhatsAppTemplateRenderer
 import com.example.domain.WhatsAppTemplateValues
-import com.example.ui.designsystem.AdaptiveLayoutRules
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.EmptyState
+import com.example.ui.design.FloatingActionBar
+import com.example.ui.design.FormField
+import com.example.ui.design.InfoCard
+import com.example.ui.design.LocalAppFeedbackHost
+import com.example.ui.design.LocalHapticsEnabled
+import com.example.ui.design.PrimaryButton
+import com.example.ui.design.SecondaryButton
+import com.example.ui.design.SkeletonList
+import com.example.ui.design.StatusChip
+import com.example.ui.design.StatusTone
+import com.example.ui.design.TextActionButton
+import com.example.ui.design.formatIstDateDdMmmYyyy
+import com.example.ui.design.semanticColorsFor
+import com.example.ui.design.staggerEnterOnce
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.AppIcons
-import com.example.ui.designsystem.EmptyState
-import com.example.ui.designsystem.GlassButton
-import com.example.ui.designsystem.GlassButtonVariant
-import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
-import com.example.ui.designsystem.GlassDialog
-import com.example.ui.designsystem.GlassIntensity
-import com.example.ui.designsystem.GlassSurface
-import com.example.ui.designsystem.GlassTextField
-import com.example.domain.SchoolCertificateRecord
-import com.example.domain.StudentLifecycle
-import com.example.ui.designsystem.StickyGlassActionBar
-import com.example.ui.designsystem.StudentNameWithStatus
-import com.example.ui.theme.AppTheme
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -110,11 +106,10 @@ fun DailyAttendanceTab(
     onSelectDateIso: (String) -> Unit,
     onOpenStudentProfile: (StudentEntity) -> Unit = {}
 ) {
-    val context = LocalContext.current
+    val isHindi = uiState.phase10HindiLabels
     val waController = rememberWhatsAppShareController(uiState, viewModel)
-    val colors = AppTheme.colors
-    val spacing = AppTheme.spacing
-    val radii = AppTheme.radii
+    val haptic = LocalHapticFeedback.current
+    val hapticsEnabled = LocalHapticsEnabled.current
     val todayIso = remember { LeaveSubDateUtils.todayIso() }
     val selectedSchoolRecord = uiState.schoolRecordsByDocId[selectedSchoolDocId]
     val selectedSchoolLongId = selectedSchoolRecord?.stableId ?: uiState.activeSchool.id
@@ -136,7 +131,7 @@ fun DailyAttendanceTab(
         uiState.allStudents.filter {
             it.schoolId == selectedSchoolLongId &&
                 it.session == uiState.filter.session &&
-                !com.example.domain.StudentLifecycle.isArchived(it)
+                !StudentLifecycle.isArchived(it)
         }
     }
 
@@ -278,7 +273,6 @@ fun DailyAttendanceTab(
     var showEditHistoryDialog by remember { mutableStateOf(false) }
     var showAdminTodayStatusDialog by remember { mutableStateOf(false) }
     var showExceptionDialog by remember { mutableStateOf(false) }
-    var exceptionNoteInput by remember { mutableStateOf("Extra working day / Make-up class") }
     var activeStudentChooser by remember { mutableStateOf<Pair<String, StudentEntity>?>(null) }
 
     LaunchedEffect(sheetDocId, savedSheet?.clientEditedAtMs, allSectionStudents.map { it.first }) {
@@ -338,9 +332,13 @@ fun DailyAttendanceTab(
                 date = selectedDateIso,
                 school = selectedSchoolName
             ),
-            isHindi = uiState.phase10HindiLabels
+            isHindi = isHindi
         )
     }
+
+    val warningPalette = semanticColorsFor(StatusTone.WARNING)
+    val errorPalette = semanticColorsFor(StatusTone.ERROR)
+    val infoPalette = semanticColorsFor(StatusTone.INFO)
 
     Column(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
@@ -349,43 +347,50 @@ fun DailyAttendanceTab(
                 .fillMaxWidth()
                 .testTag("phase8_daily_attendance_list"),
             contentPadding = PaddingValues(
-                start = spacing.lg,
-                end = spacing.lg,
-                top = spacing.md,
-                bottom = spacing.lg
+                start = DesignTokens.Spacing.lg,
+                end = DesignTokens.Spacing.lg,
+                top = DesignTokens.Spacing.md,
+                bottom = DesignTokens.Spacing.lg
             ),
-            verticalArrangement = Arrangement.spacedBy(spacing.md)
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
         ) {
             // Conflict notice banner
             if (uiState.attendanceConflictNotices.isNotEmpty()) {
                 item {
-                    GlassCard(
-                        intensity = GlassIntensity.Prominent,
-                        tintOverride = colors.warningMoneyDueContainer
+                    Surface(
+                        shape = RoundedCornerShape(DesignTokens.Radius.card),
+                        color = warningPalette.container,
+                        border = BorderStroke(1.dp, warningPalette.border),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(DesignTokens.Spacing.md),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(spacing.sm)
+                            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Latest-Edit-Wins Sync Notice",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.onWarningContainer
+                                    text = p10Label(isHindi, "नवीनतम संपादन सिंक सूचना", "Latest-Edit-Wins Sync Notice"),
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = warningPalette.content
                                 )
                                 val n = uiState.attendanceConflictNotices.last()
                                 Text(
-                                    text = "${n.sectionLabel} (${n.date}) was updated by ${n.winningEditorName}. Showing latest saved attendance.",
+                                    text = p10Label(
+                                        isHindi,
+                                        "${n.sectionLabel} (${formatIstDateDdMmmYyyy(n.date)}) ${n.winningEditorName} द्वारा अपडेट किया गया।",
+                                        "${n.sectionLabel} (${formatIstDateDdMmmYyyy(n.date)}) was updated by ${n.winningEditorName}. Showing latest saved attendance."
+                                    ),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = colors.onWarningContainer
+                                    color = warningPalette.content
                                 )
                             }
-                            GlassButton(
-                                text = "Dismiss",
+                            TextActionButton(
+                                text = p10Label(isHindi, "हटाएँ", "Dismiss"),
                                 onClick = { viewModel?.dismissAttendanceConflictNotices() },
-                                variant = GlassButtonVariant.Text
+                                isHindi = isHindi
                             )
                         }
                     }
@@ -394,13 +399,13 @@ fun DailyAttendanceTab(
 
             // School + Class + Section + Date Picker Card
             item {
-                GlassCard(intensity = GlassIntensity.Regular) {
+                InfoCard {
                     if (visibleSchools.size > 1) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(spacing.xs)
+                            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
                         ) {
                             visibleSchools.forEach { sch ->
                                 val docId = uiState.schoolDocIdByLongId[sch.id].orEmpty()
@@ -418,15 +423,15 @@ fun DailyAttendanceTab(
 
                     if (visibleClassNames.isNotEmpty()) {
                         Text(
-                            text = "Class & Section",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.textSecondary
+                            text = p10Label(isHindi, "कक्षा व अनुभाग", "Class & Section"),
+                            style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.labelMedium, isHindi),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(spacing.xs)
+                            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
                         ) {
                             visibleClassNames.forEach { cls ->
                                 GlassChip(
@@ -441,11 +446,11 @@ fun DailyAttendanceTab(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(spacing.xs)
+                                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
                             ) {
                                 sectionsForClass.forEach { sec ->
                                     GlassChip(
-                                        label = "Sec $sec",
+                                        label = "${p10Label(isHindi, "अनुभाग", "Sec")} $sec",
                                         selected = sec.equals(effectiveSection, ignoreCase = true),
                                         onClick = { onSelectSection(sec) }
                                     )
@@ -468,8 +473,8 @@ fun DailyAttendanceTab(
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                contentDescription = "Previous day",
-                                tint = colors.primaryAccent
+                                contentDescription = p10Label(isHindi, "पिछला दिन", "Previous day"),
+                                tint = MaterialTheme.colorScheme.primary
                             )
                         }
 
@@ -478,31 +483,31 @@ fun DailyAttendanceTab(
                             modifier = Modifier.weight(1f)
                         ) {
                             val dow = LeaveSubDateUtils.dayOfWeekForDate(selectedDateIso)?.fullLabel.orEmpty()
+                            val formattedDate = formatIstDateDdMmmYyyy(selectedDateIso)
                             AdaptiveTitleText(
-                                text = "${SchoolCalendarEngine.formatShortHumanDate(selectedDateIso)} • $dow",
+                                text = "$formattedDate • $dow",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = colors.textPrimary,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1
                             )
                             FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterHorizontally),
+                                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs, Alignment.CenterHorizontally),
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Text(
                                     text = selectedDateIso,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = colors.textSecondary,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     softWrap = false
                                 )
                                 if (selectedDateIso != todayIso) {
                                     Text(
-                                        text = "Jump to Today",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = colors.primaryAccent,
+                                        text = p10Label(isHindi, "आज पर जाएँ", "Jump to Today"),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.primary,
                                         maxLines = 1,
                                         softWrap = false,
                                         modifier = Modifier.clickable { onSelectDateIso(todayIso) }
@@ -523,73 +528,66 @@ fun DailyAttendanceTab(
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = "Next day",
-                                tint = if (selectedDateIso < todayIso) colors.primaryAccent else colors.textSecondary.copy(alpha = 0.4f)
+                                contentDescription = p10Label(isHindi, "अगला दिन", "Next day"),
+                                tint = if (selectedDateIso < todayIso) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                                }
                             )
                         }
                     }
 
-                    // Status indicator + Quick utility actions
+                    // Status badge + Quick utility actions
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                        verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
                     ) {
-                        GlassSurface(
-                            shape = RoundedCornerShape(999.dp),
-                            intensity = GlassIntensity.Subtle,
-                            tintOverride = if (savedSheet != null) colors.positiveAmountContainer else null
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = spacing.sm, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (savedSheet != null) Icons.Filled.CheckCircle else Icons.Filled.EditNote,
-                                    contentDescription = null,
-                                    tint = if (savedSheet != null) colors.positiveAmount else colors.textSecondary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = if (savedSheet != null) {
-                                        val savedBy = AuthorDisplayHelper.resolveAuthorName(
-                                            authorUid = savedSheet.updatedByUid,
-                                            storedName = savedSheet.updatedByName,
-                                            deletedUserUids = uiState.deletedUserUids
-                                        )
-                                        if (hasLocalChanges) "Unsaved changes" else "Saved by $savedBy"
-                                    } else {
-                                        "Not saved yet"
-                                    },
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = if (savedSheet != null) colors.positiveAmount else colors.textSecondary,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                        val savedText = if (savedSheet != null) {
+                            val savedBy = AuthorDisplayHelper.resolveAuthorName(
+                                authorUid = savedSheet.updatedByUid,
+                                storedName = savedSheet.updatedByName,
+                                deletedUserUids = uiState.deletedUserUids
+                            )
+                            if (hasLocalChanges) {
+                                p10Label(isHindi, "बिना सहेजे बदलाव", "Unsaved changes")
+                            } else {
+                                p10Label(isHindi, "$savedBy द्वारा सहेजा गया", "Saved by $savedBy")
                             }
+                        } else {
+                            p10Label(isHindi, "अभी तक सहेजा नहीं", "Not saved yet")
                         }
+                        StatusChip(
+                            label = savedText,
+                            tone = when {
+                                savedSheet != null && !hasLocalChanges -> StatusTone.SUCCESS
+                                hasLocalChanges -> StatusTone.WARNING
+                                else -> StatusTone.NEUTRAL
+                            },
+                            leadingIcon = if (savedSheet != null && !hasLocalChanges) Icons.Filled.CheckCircle else Icons.Filled.EditNote,
+                            isHindi = isHindi
+                        )
 
-                        if (uiState.isAdmin || uiState.canView(com.example.domain.AppModule.ATTENDANCE)) {
-                            GlassButton(
-                                text = "All Sections Status",
+                        if (uiState.isAdmin || uiState.canView(AppModule.ATTENDANCE)) {
+                            SecondaryButton(
+                                text = p10Label(isHindi, "सभी अनुभाग स्थिति", "All Sections Status"),
                                 onClick = { showAdminTodayStatusDialog = true },
-                                variant = GlassButtonVariant.Secondary
+                                isHindi = isHindi
                             )
                         }
 
                         if (sectionEditLogs.isNotEmpty()) {
-                            GlassButton(
-                                text = "Log (${sectionEditLogs.size})",
+                            SecondaryButton(
+                                text = p10Label(isHindi, "लॉग (${sectionEditLogs.size})", "Log (${sectionEditLogs.size})"),
                                 onClick = { showEditHistoryDialog = true },
                                 leadingIcon = Icons.Filled.History,
-                                variant = GlassButtonVariant.Secondary
+                                isHindi = isHindi
                             )
                         }
 
-                        GlassButton(
-                            text = "Daily PDF",
+                        SecondaryButton(
+                            text = p10Label(isHindi, "दैनिक PDF", "Daily PDF"),
                             onClick = {
                                 if (effectiveClass.isNotBlank()) {
                                     viewModel?.generateDailyAttendancePdf(
@@ -601,7 +599,7 @@ fun DailyAttendanceTab(
                                 }
                             },
                             leadingIcon = Icons.Filled.PictureAsPdf,
-                            variant = GlassButtonVariant.Secondary
+                            isHindi = isHindi
                         )
                     }
                 }
@@ -610,25 +608,27 @@ fun DailyAttendanceTab(
             // Half Working Day Info Banner
             if (dayStatus is DayCalendarStatus.Working && (dayStatus.isHalfWorkingDay || dayStatus.isExceptionOverride)) {
                 item {
-                    GlassCard(
-                        intensity = GlassIntensity.Subtle,
-                        tintOverride = colors.secondaryContainer
+                    Surface(
+                        shape = RoundedCornerShape(DesignTokens.Radius.card),
+                        color = infoPalette.container,
+                        border = BorderStroke(1.dp, infoPalette.border),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = buildString {
                                 if (dayStatus.isHalfWorkingDay) {
-                                    append("Half Working Day")
+                                    append(p10Label(isHindi, "आधा कार्य दिवस", "Half Working Day"))
                                     if (dayStatus.halfDayName.isNotBlank()) append(": ${dayStatus.halfDayName}")
                                 }
                                 if (dayStatus.isExceptionOverride) {
                                     if (isNotEmpty()) append(" • ")
-                                    append("Owner Working-Day Exception")
+                                    append(p10Label(isHindi, "स्वामी कार्य-दिवस अपवाद", "Owner Working-Day Exception"))
                                     if (dayStatus.exceptionNote.isNotBlank()) append(": ${dayStatus.exceptionNote}")
                                 }
                             },
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
-                            color = colors.onSecondaryContainer
+                            style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), isHindi),
+                            color = infoPalette.content,
+                            modifier = Modifier.padding(DesignTokens.Spacing.md)
                         )
                     }
                 }
@@ -638,44 +638,54 @@ fun DailyAttendanceTab(
             if (isNonWorkingDay) {
                 val reason = (dayStatus as DayCalendarStatus.NonWorking).reasonTitle
                 item {
-                    GlassCard(
-                        intensity = GlassIntensity.Prominent,
-                        tintOverride = colors.negativeAmountContainer,
-                        borderOverride = BorderStroke(1.dp, colors.negativeAmount.copy(alpha = 0.45f)),
+                    Surface(
+                        shape = RoundedCornerShape(DesignTokens.Radius.card),
+                        color = errorPalette.container,
+                        border = BorderStroke(1.dp, errorPalette.border),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("holiday_blocker_card")
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(spacing.xs)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(DesignTokens.Spacing.lg),
+                            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.EventBusy,
-                                contentDescription = null,
-                                tint = colors.negativeAmount
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.EventBusy,
+                                    contentDescription = null,
+                                    tint = errorPalette.content
+                                )
+                                Text(
+                                    text = "${p10Label(isHindi, "उपस्थिति बंद", "Attendance Blocked")} — $reason",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = errorPalette.content
+                                )
+                            }
                             Text(
-                                text = "Attendance Blocked — $reason",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.negativeAmount
+                                text = p10Label(
+                                    isHindi,
+                                    "यह तिथि स्कूल कैलेंडर में अवकाश के रूप में चिह्नित है। अवकाश के दिन दैनिक छात्र उपस्थिति दर्ज नहीं की जा सकती।",
+                                    "This date is marked as a non-working day on the school calendar. Daily student attendance cannot be entered on holidays or off days."
+                                ),
+                                style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi),
+                                color = errorPalette.content
                             )
-                        }
-                        Text(
-                            text = "This date is marked as a non-working day on the school calendar. Daily student attendance cannot be entered on holidays or off days.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textPrimary
-                        )
-                        if (uiState.canEditSchoolCalendar(selectedSchoolDocId)) {
-                            GlassButton(
-                                text = "It is a working day — add exception",
-                                onClick = { showExceptionDialog = true },
-                                variant = GlassButtonVariant.Primary,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("add_working_day_exception_btn")
-                            )
+                            if (uiState.canEditSchoolCalendar(selectedSchoolDocId)) {
+                                PrimaryButton(
+                                    text = p10Label(isHindi, "यह कार्य दिवस है — अपवाद जोड़ें", "It is a working day — add exception"),
+                                    onClick = { showExceptionDialog = true },
+                                    isHindi = isHindi,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("add_working_day_exception_btn")
+                                )
+                            }
                         }
                     }
                 }
@@ -684,64 +694,45 @@ fun DailyAttendanceTab(
             // Days-Back Limit or Read-Only Notice
             if (!isNonWorkingDay && editDateError != null) {
                 item {
-                    GlassCard(intensity = GlassIntensity.Subtle) {
+                    InfoCard {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(spacing.sm)
+                            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
                         ) {
-                            Icon(Icons.Filled.Lock, contentDescription = null, tint = colors.textSecondary)
+                            Icon(Icons.Filled.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(
                                 text = editDateError,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.textSecondary
+                                style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
                 }
             }
 
-            // Live Counts Strip (responsive 2x2 on tight widths, 4-up on wide)
+            // Live Counts Strip with Animated Count-up + Color + Icons
             item {
-                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                    val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
-                    if (tight) {
-                        Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(spacing.xs)
-                            ) {
-                                CountMiniPill("Present", presentCount + lateCount, colors.positiveAmount, Modifier.weight(1f))
-                                CountMiniPill("Absent", absentCount, colors.negativeAmount, Modifier.weight(1f))
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(spacing.xs)
-                            ) {
-                                CountMiniPill("Leave", leaveCount, colors.primaryAccent, Modifier.weight(1f))
-                                CountMiniPill("Half", halfDayCount, colors.secondaryAccent, Modifier.weight(1f))
-                            }
-                        }
-                    } else {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(spacing.xs)
-                        ) {
-                            CountMiniPill("Present", presentCount + lateCount, colors.positiveAmount, Modifier.weight(1f))
-                            CountMiniPill("Absent", absentCount, colors.negativeAmount, Modifier.weight(1f))
-                            CountMiniPill("Leave", leaveCount, colors.primaryAccent, Modifier.weight(1f))
-                            CountMiniPill("Half", halfDayCount, colors.secondaryAccent, Modifier.weight(1f))
-                        }
-                    }
-                }
+                AttendanceCountSummaryStrip(
+                    presentCount = presentCount,
+                    lateCount = lateCount,
+                    halfDayCount = halfDayCount,
+                    leaveCount = leaveCount,
+                    absentCount = absentCount,
+                    isHindi = isHindi
+                )
             }
 
             // Batch Share All Absent Students + Guided Queue
             if (absentStudents.isNotEmpty()) {
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                        GlassButton(
-                            text = "Guided WhatsApp Queue (${absentStudents.size} Absent)",
+                    Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
+                        PrimaryButton(
+                            text = p10Label(
+                                isHindi,
+                                "गाइडेड व्हाट्सएप कतार (${absentStudents.size} अनुपस्थित)",
+                                "Guided WhatsApp Queue (${absentStudents.size} Absent)"
+                            ),
                             onClick = {
                                 val items = absentStudents.map { st ->
                                     val stuDocId = uiState.studentDocIdFor(st.id).ifBlank { "att_${st.id}" }
@@ -765,14 +756,17 @@ fun DailyAttendanceTab(
                                 )
                             },
                             leadingIcon = Icons.Filled.Share,
-                            variant = GlassButtonVariant.Primary,
+                            isHindi = isHindi,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 48.dp)
                                 .testTag("attendance_guided_absent_queue_btn")
                         )
-                        GlassButton(
-                            text = "Share All Absent (${absentStudents.size}) via WhatsApp / SMS",
+                        SecondaryButton(
+                            text = p10Label(
+                                isHindi,
+                                "सभी अनुपस्थित (${absentStudents.size}) साझा करें",
+                                "Share All Absent (${absentStudents.size}) via WhatsApp / SMS"
+                            ),
                             onClick = {
                                 val msg = StudentAttendanceEngine.buildBatchAbsentMessage(
                                     schoolName = selectedSchoolName,
@@ -796,10 +790,9 @@ fun DailyAttendanceTab(
                                 )
                             },
                             leadingIcon = Icons.Filled.Share,
-                            variant = GlassButtonVariant.Secondary,
+                            isHindi = isHindi,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 48.dp)
                                 .testTag("share_all_absent_btn")
                         )
                     }
@@ -808,20 +801,19 @@ fun DailyAttendanceTab(
 
             // Search box + optional Left / TC issued toggle
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                    GlassTextField(
+                Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
+                    FormField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        label = "Search student by name or roll number",
-                        leadingIcon = Icons.Filled.Search,
+                        label = p10Label(isHindi, "नाम या रोल नंबर से छात्र खोजें", "Search student by name or roll number"),
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                         singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("attendance_student_search")
+                        fieldTestTag = "attendance_student_search",
+                        isHindi = isHindi
                     )
                     if (leftSectionStudents.isNotEmpty()) {
                         GlassChip(
-                            label = if (uiState.phase10HindiLabels) {
+                            label = if (isHindi) {
                                 "छोड़े / TC जारी (${leftSectionStudents.size})"
                             } else {
                                 "Left / TC issued (${leftSectionStudents.size})"
@@ -834,21 +826,38 @@ fun DailyAttendanceTab(
                 }
             }
 
-            // Empty state or student list
-            if (filteredStudents.isEmpty()) {
+            // Skeleton, Empty state, or Student list with stagger-in
+            if (!uiState.isInitialized && schoolStudents.isEmpty()) {
+                item {
+                    SkeletonList(count = 4)
+                }
+            } else if (filteredStudents.isEmpty()) {
                 item {
                     EmptyState(
                         icon = AppIcons.Attendance,
-                        title = if (sectionStudents.isEmpty()) "No Active Students in Section" else "No Matches Found",
-                        message = if (sectionStudents.isEmpty()) {
-                            "No active students found in Class $effectiveClass-$effectiveSection for session ${uiState.filter.session}."
+                        title = if (sectionStudents.isEmpty()) {
+                            p10Label(isHindi, "अनुभाग में कोई सक्रिय छात्र नहीं", "No Active Students in Section")
                         } else {
-                            "No students match \"$searchQuery\"."
-                        }
+                            p10Label(isHindi, "कोई परिणाम नहीं मिला", "No Matches Found")
+                        },
+                        message = if (sectionStudents.isEmpty()) {
+                            p10Label(
+                                isHindi,
+                                "सत्र ${uiState.filter.session} के लिए कक्षा $effectiveClass-$effectiveSection में कोई सक्रिय छात्र नहीं मिला।",
+                                "No active students found in Class $effectiveClass-$effectiveSection for session ${uiState.filter.session}."
+                            )
+                        } else {
+                            p10Label(
+                                isHindi,
+                                "\"$searchQuery\" से कोई छात्र मेल नहीं खाता।",
+                                "No students match \"$searchQuery\"."
+                            )
+                        },
+                        isHindi = isHindi
                     )
                 }
             } else {
-                items(filteredStudents, key = { it.first }) { (docId, student) ->
+                itemsIndexed(filteredStudents, key = { _, item -> item.first }) { idx, (docId, student) ->
                     val entry = draftEntries[docId] ?: StudentAttendanceEntry(StudentAttendanceStatus.PRESENT)
                     val isStudentActive = StudentLifecycle.isActive(
                         student = student,
@@ -856,7 +865,8 @@ fun DailyAttendanceTab(
                         tcIndex = tcIndex,
                         schoolDocId = selectedSchoolDocId
                     )
-                    val blockedLeftMsg = if (uiState.phase10HindiLabels) {
+                    val photoConsentWithdrawn = uiState.isStudentPhotoConsentWithdrawn(docId, selectedSchoolDocId)
+                    val blockedLeftMsg = if (isHindi) {
                         "${student.name} विद्यालय छोड़ चुके हैं / TC जारी हो चुकी है — उपस्थिति केवल देखने योग्य है।"
                     } else {
                         "${student.name} has left / TC issued — attendance is read-only."
@@ -867,10 +877,22 @@ fun DailyAttendanceTab(
                         certificates = uiState.schoolCertificates,
                         tcIndex = tcIndex,
                         schoolDocId = selectedSchoolDocId,
-                        isHindi = uiState.phase10HindiLabels,
+                        isHindi = isHindi,
                         isLeftOrInactive = !isStudentActive,
+                        photoConsentWithdrawn = photoConsentWithdrawn,
                         entry = entry,
                         canEdit = canEditThisSheet && isStudentActive,
+                        onSetStatus = { next ->
+                            if (!isStudentActive) {
+                                viewModel?.feedbackController?.showInfo(blockedLeftMsg)
+                                return@StudentAttendanceRowCard
+                            }
+                            draftEntries[docId] = entry.copy(
+                                status = next,
+                                reason = if (next == StudentAttendanceStatus.LEAVE || next == StudentAttendanceStatus.ABSENT) entry.reason else ""
+                            )
+                            hasLocalChanges = true
+                        },
                         onCycleStatus = {
                             if (!isStudentActive) {
                                 viewModel?.feedbackController?.showInfo(blockedLeftMsg)
@@ -908,19 +930,21 @@ fun DailyAttendanceTab(
                                 )
                             )
                         },
-                        onOpenProfile = { onOpenStudentProfile(student) }
+                        onOpenProfile = { onOpenStudentProfile(student) },
+                        modifier = Modifier.staggerEnterOnce(index = idx, key = docId)
                     )
                 }
             }
         }
 
-        // Sticky Glass Action Bar for "Mark All Present" + "Save"
+        // Raised FloatingActionBar for "Mark All Present" + "Save"
         if (canEditThisSheet) {
-            val appFeedback = com.example.ui.design.LocalAppFeedbackHost.current
-            val hi = uiState.phase10HindiLabels
+            val appFeedback = LocalAppFeedbackHost.current
             val saveAttendanceAction: () -> Unit = {
+                if (hapticsEnabled) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
                 val mapToSave = buildMap {
-                    // Preserve historical entries for already-left students untouched
                     savedSheet?.entries?.forEach { (k, v) -> put(k, v) }
                     activeSectionStudents.forEach { (docId, _) ->
                         put(docId, draftEntries[docId] ?: StudentAttendanceEntry(StudentAttendanceStatus.PRESENT))
@@ -935,7 +959,7 @@ fun DailyAttendanceTab(
                 ) {
                     hasLocalChanges = false
                     appFeedback?.showSuccess(
-                        if (hi) {
+                        if (isHindi) {
                             "कक्षा $effectiveClass-$effectiveSection की उपस्थिति सहेजी गई।"
                         } else {
                             "Attendance saved for Class $effectiveClass-$effectiveSection."
@@ -943,281 +967,94 @@ fun DailyAttendanceTab(
                     )
                 }
             }
-            StickyGlassActionBar(applyNavigationBarInsets = false) {
-                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                    val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
-                    if (tight) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(spacing.xs)
-                        ) {
-                            GlassButton(
-                                text = "Save",
-                                onClick = saveAttendanceAction,
-                                leadingIcon = Icons.Filled.Save,
-                                variant = GlassButtonVariant.Primary,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("save_daily_attendance_btn")
-                            )
-                            GlassButton(
-                                text = "Mark All Present",
-                                onClick = {
-                                    for ((docId, _) in activeSectionStudents) {
-                                        draftEntries[docId] = StudentAttendanceEntry(StudentAttendanceStatus.PRESENT)
-                                    }
-                                    hasLocalChanges = true
-                                },
-                                leadingIcon = Icons.Filled.DoneAll,
-                                variant = GlassButtonVariant.Secondary,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("mark_all_present_btn")
-                            )
-                        }
-                    } else {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(spacing.sm)
-                        ) {
-                            GlassButton(
-                                text = "Mark All Present",
-                                onClick = {
-                                    for ((docId, _) in activeSectionStudents) {
-                                        draftEntries[docId] = StudentAttendanceEntry(StudentAttendanceStatus.PRESENT)
-                                    }
-                                    hasLocalChanges = true
-                                },
-                                leadingIcon = Icons.Filled.DoneAll,
-                                variant = GlassButtonVariant.Secondary,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("mark_all_present_btn")
-                            )
-                            GlassButton(
-                                text = "Save",
-                                onClick = saveAttendanceAction,
-                                leadingIcon = Icons.Filled.Save,
-                                variant = GlassButtonVariant.Primary,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("save_daily_attendance_btn")
-                            )
-                        }
+            FloatingActionBar(
+                primaryLabel = p10Label(isHindi, "सहेजें", "Save"),
+                onPrimaryClick = saveAttendanceAction,
+                primaryIcon = Icons.Filled.Save,
+                primaryTestTag = "save_daily_attendance_btn",
+                secondaryLabel = p10Label(isHindi, "सभी उपस्थित", "Mark All Present"),
+                onSecondaryClick = {
+                    if (hapticsEnabled) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     }
-                }
-            }
+                    for ((docId, _) in activeSectionStudents) {
+                        draftEntries[docId] = StudentAttendanceEntry(StudentAttendanceStatus.PRESENT)
+                    }
+                    hasLocalChanges = true
+                },
+                secondaryIcon = Icons.Filled.DoneAll,
+                secondaryTestTag = "mark_all_present_btn",
+                isHindi = isHindi
+            )
         }
     }
 
-    // Quick Chooser & Reason Dialog
     activeStudentChooser?.let { (docId, student) ->
         val current = draftEntries[docId] ?: StudentAttendanceEntry(StudentAttendanceStatus.PRESENT)
-        var pickedStatus by remember(docId) { mutableStateOf(current.status) }
-        var reasonText by remember(docId) { mutableStateOf(current.reason) }
-
-        GlassDialog(
-            onDismissRequest = { activeStudentChooser = null },
-            title = "Roll ${student.rollNo} • ${student.name}",
-            icon = AppIcons.Attendance,
-            confirmLabel = "Apply",
-            onConfirm = {
-                draftEntries[docId] = StudentAttendanceEntry(pickedStatus, reasonText.trim())
+        AttendanceStudentChooserSheet(
+            student = student,
+            currentEntry = current,
+            isHindi = isHindi,
+            onApply = { pickedStatus, reasonText ->
+                draftEntries[docId] = StudentAttendanceEntry(pickedStatus, reasonText)
                 hasLocalChanges = true
                 activeStudentChooser = null
             },
-            dismissLabel = "Cancel"
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                Text("Select status:", style = MaterialTheme.typography.labelLarge, color = colors.textPrimary)
-                StudentAttendanceStatus.entries.forEach { st ->
-                    val selected = pickedStatus == st
-                    GlassSurface(
-                        shape = RoundedCornerShape(radii.md),
-                        intensity = if (selected) GlassIntensity.Prominent else GlassIntensity.Subtle,
-                        tintOverride = if (selected) colors.secondaryContainer else null,
-                        borderOverride = if (selected) BorderStroke(1.5.dp, colors.primaryAccent) else null,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .clickable { pickedStatus = st }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "${st.code} — ${st.label}",
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = colors.textPrimary
-                            )
-                            Text(
-                                text = "Weight ${st.weight}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.textSecondary
-                            )
-                        }
-                    }
-                }
-                GlassTextField(
-                    value = reasonText,
-                    onValueChange = { reasonText = it },
-                    label = "Optional reason / note (e.g. fever, family trip)",
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
+            onDismiss = { activeStudentChooser = null }
+        )
     }
 
-    // Admin Working Day Exception Dialog
     if (showExceptionDialog) {
-        GlassDialog(
-            onDismissRequest = { showExceptionDialog = false },
-            title = "Add Working Day Exception",
-            icon = Icons.Filled.EventBusy,
-            confirmLabel = "Add Exception",
-            onConfirm = {
-                viewModel?.addWorkingDayException(selectedSchoolDocId, selectedDateIso, exceptionNoteInput)
+        AttendanceExceptionDialog(
+            selectedDateIso = selectedDateIso,
+            schoolName = selectedSchoolName,
+            initialNote = "Extra working day / Make-up class",
+            isHindi = isHindi,
+            onAddException = { note ->
+                viewModel?.addWorkingDayException(selectedSchoolDocId, selectedDateIso, note)
                 showExceptionDialog = false
             },
-            dismissLabel = "Cancel"
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                Text(
-                    "Mark $selectedDateIso as a working day for $selectedSchoolName so teachers can take attendance.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.textSecondary
-                )
-                GlassTextField(
-                    value = exceptionNoteInput,
-                    onValueChange = { exceptionNoteInput = it },
-                    label = "Reason / Note",
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
+            onDismiss = { showExceptionDialog = false }
+        )
     }
 
-    // Post-Day / Edit History Dialog
     if (showEditHistoryDialog) {
-        val df = remember { SimpleDateFormat("dd MMM, hh:mm a", Locale.US) }
-        GlassDialog(
-            onDismissRequest = { showEditHistoryDialog = false },
-            title = "Edit Log • $effectiveClass-$effectiveSection ($selectedDateIso)",
-            icon = Icons.Filled.History,
-            confirmLabel = "Close",
-            onConfirm = { showEditHistoryDialog = false }
-        ) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 360.dp),
-                verticalArrangement = Arrangement.spacedBy(spacing.xs)
-            ) {
-                items(sectionEditLogs, key = { it.id }) { log ->
-                    GlassCard(intensity = GlassIntensity.Subtle) {
-                        val editorLabel = AuthorDisplayHelper.resolveAuthorName(
-                            authorUid = log.editorUid,
-                            storedName = log.editorName,
-                            deletedUserUids = uiState.deletedUserUids
-                        )
-                        Text(
-                            text = "$editorLabel • ${df.format(Date(log.clientEditedAtMs))}",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.textPrimary
-                        )
-                        Text(
-                            text = log.summary,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary
-                        )
-                    }
-                }
-                if (uiState.hasMoreStudentAttendanceEditLogs) {
-                    item(key = "attendance_edit_logs_load_more") {
-                        GlassButton(
-                            text = if (uiState.isLoadingMoreStudentAttendanceEditLogs) "Loading..." else "Load more",
-                            onClick = { viewModel?.loadMoreStudentAttendanceEditLogs() },
-                            enabled = !uiState.isLoadingMoreStudentAttendanceEditLogs,
-                            variant = GlassButtonVariant.Secondary,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-            }
-        }
+        AttendanceEditHistoryDialog(
+            className = effectiveClass,
+            section = effectiveSection,
+            selectedDateIso = selectedDateIso,
+            logs = sectionEditLogs,
+            deletedUserUids = uiState.deletedUserUids,
+            hasMore = uiState.hasMoreStudentAttendanceEditLogs,
+            isLoadingMore = uiState.isLoadingMoreStudentAttendanceEditLogs,
+            isHindi = isHindi,
+            onLoadMore = { viewModel?.loadMoreStudentAttendanceEditLogs() },
+            onDismiss = { showEditHistoryDialog = false }
+        )
     }
 
-    // Admin All-Sections Status Dialog for selectedDateIso
     if (showAdminTodayStatusDialog) {
         val summaries = uiState.computeTodayAttendanceSummaries(selectedDateIso)
         val currentSummary = summaries.firstOrNull { it.schoolDocId == selectedSchoolDocId }
-        GlassDialog(
-            onDismissRequest = { showAdminTodayStatusDialog = false },
-            title = "Section Status • ${SchoolCalendarEngine.formatShortHumanDate(selectedDateIso)}",
-            icon = AppIcons.Attendance,
-            confirmLabel = "Close",
-            onConfirm = { showAdminTodayStatusDialog = false }
-        ) {
-            if (currentSummary == null || currentSummary.sectionStatuses.isEmpty()) {
-                Text("No sections found in $selectedSchoolName.", color = colors.textSecondary)
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 380.dp),
-                    verticalArrangement = Arrangement.spacedBy(spacing.xs)
-                ) {
-                    items(currentSummary.sectionStatuses) { sec ->
-                        GlassSurface(
-                            shape = RoundedCornerShape(radii.md),
-                            intensity = GlassIntensity.Subtle,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    onSelectClassName(sec.className)
-                                    onSelectSection(sec.section)
-                                    showAdminTodayStatusDialog = false
-                                }
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(spacing.sm),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text("Class ${sec.className}-${sec.section}", fontWeight = FontWeight.Bold, color = colors.textPrimary)
-                                    Text(
-                                        text = if (sec.taken) "Present ${sec.presentEquivalent}/${sec.totalStudents} (${sec.presentPercent}%)" else "Not taken yet",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = if (sec.taken) colors.positiveAmount else colors.negativeAmount
-                                    )
-                                }
-                                Text(
-                                    text = if (sec.taken) "TAKEN" else "PENDING",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (sec.taken) colors.positiveAmount else colors.negativeAmount
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        AttendanceAdminSectionsDialog(
+            selectedDateIso = selectedDateIso,
+            schoolName = selectedSchoolName,
+            sectionStatuses = currentSummary?.sectionStatuses.orEmpty(),
+            isHindi = isHindi,
+            onSelectSection = { cls, sec ->
+                onSelectClassName(cls)
+                onSelectSection(sec)
+                showAdminTodayStatusDialog = false
+            },
+            onDismiss = { showAdminTodayStatusDialog = false }
+        )
     }
 
     absentQueueState?.takeIf { it.isActive }?.let { activeQueue ->
         WhatsAppBulkQueueDialog(
             queueState = activeQueue,
             sentLogs = uiState.feeMessageSentLogs,
-            isHindi = uiState.phase10HindiLabels,
+            isHindi = isHindi,
             onUpdateState = { absentQueueState = it },
             onMarkItemSent = { item, finalText ->
                 val classParts = item.classSection.split("-")
@@ -1236,280 +1073,5 @@ fun DailyAttendanceTab(
             },
             onDismiss = { absentQueueState = null }
         )
-    }
-}
-
-@Composable
-private fun CountMiniPill(label: String, count: Int, accent: Color, modifier: Modifier = Modifier) {
-    val colors = AppTheme.colors
-    val radii = AppTheme.radii
-    GlassSurface(
-        shape = RoundedCornerShape(radii.md),
-        intensity = GlassIntensity.Subtle,
-        tintOverride = accent.copy(alpha = 0.12f),
-        borderOverride = BorderStroke(1.dp, accent.copy(alpha = 0.30f)),
-        modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp, horizontal = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = count.toString(),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = accent,
-                maxLines = 1
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.textPrimary,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun StudentAttendanceRowCard(
-    student: StudentEntity,
-    studentDocId: String,
-    certificates: List<SchoolCertificateRecord>,
-    tcIndex: StudentLifecycle.TcIssuedIndex?,
-    schoolDocId: String,
-    isHindi: Boolean,
-    isLeftOrInactive: Boolean,
-    entry: StudentAttendanceEntry,
-    canEdit: Boolean,
-    onCycleStatus: () -> Unit,
-    onOpenChooser: () -> Unit,
-    onShareAbsentMsg: () -> Unit,
-    onOpenProfile: () -> Unit = {}
-) {
-    val colors = AppTheme.colors
-    val spacing = AppTheme.spacing
-    val radii = AppTheme.radii
-
-    val (bgColor, fgColor) = when {
-        isLeftOrInactive -> colors.solidSubtleSurface to colors.textSecondary
-        entry.status == StudentAttendanceStatus.PRESENT -> colors.positiveAmountContainer to colors.positiveAmount
-        entry.status == StudentAttendanceStatus.ABSENT -> colors.negativeAmountContainer to colors.negativeAmount
-        entry.status == StudentAttendanceStatus.LEAVE -> colors.secondaryContainer to colors.primaryAccent
-        entry.status == StudentAttendanceStatus.LATE -> colors.warningMoneyDueContainer to colors.warningMoneyDue
-        else -> colors.secondaryContainer to colors.secondaryAccent
-    }
-
-    GlassCard(
-        onClick = onOpenChooser,
-        enabled = canEdit || isLeftOrInactive,
-        intensity = GlassIntensity.Regular,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
-            if (tight) {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(spacing.sm)
-                    ) {
-                        GlassSurface(
-                            shape = RoundedCornerShape(radii.sm),
-                            intensity = GlassIntensity.Subtle,
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                                Text(
-                                    text = student.rollNo.toString(),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.textPrimary
-                                )
-                            }
-                        }
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            StudentNameWithStatus(
-                                student = student,
-                                studentDocId = studentDocId,
-                                certificates = certificates,
-                                tcIndex = tcIndex,
-                                schoolDocId = schoolDocId,
-                                isHindi = isHindi,
-                                nameStyle = MaterialTheme.typography.bodyLarge,
-                                nameMaxLines = 2
-                            )
-                            val subText = buildString {
-                                append("Adm ${student.admNo}")
-                                if (entry.reason.isNotBlank()) append(" • ${entry.reason}")
-                            }
-                            Text(
-                                text = subText,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.textSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        IconButton(
-                            onClick = onOpenProfile,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .testTag("attendance_open_profile_${student.id}")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Person,
-                                contentDescription = "Open profile for ${student.name}",
-                                tint = colors.primaryAccent
-                            )
-                        }
-                        if (!isLeftOrInactive && entry.status == StudentAttendanceStatus.ABSENT) {
-                            IconButton(
-                                onClick = onShareAbsentMsg,
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .testTag("share_guardian_absent_${student.rollNo}")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Share,
-                                    contentDescription = "Share absent message for ${student.name}",
-                                    tint = colors.negativeAmount
-                                )
-                            }
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(radii.md),
-                            color = bgColor,
-                            border = BorderStroke(1.dp, fgColor.copy(alpha = 0.45f)),
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .clickable(enabled = canEdit || isLeftOrInactive) { onCycleStatus() }
-                                .testTag("status_pill_roll_${student.rollNo}")
-                        ) {
-                            Box(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = if (isLeftOrInactive) "Read-only" else "${entry.status.code} • ${entry.status.label}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = fgColor,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                    }
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.sm)
-                ) {
-                    GlassSurface(
-                        shape = RoundedCornerShape(radii.sm),
-                        intensity = GlassIntensity.Subtle,
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            Text(
-                                text = student.rollNo.toString(),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.textPrimary
-                            )
-                        }
-                    }
-
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        StudentNameWithStatus(
-                            student = student,
-                            studentDocId = studentDocId,
-                            certificates = certificates,
-                            tcIndex = tcIndex,
-                            schoolDocId = schoolDocId,
-                            isHindi = isHindi,
-                            nameStyle = MaterialTheme.typography.bodyLarge,
-                            nameMaxLines = 1
-                        )
-                        val subText = buildString {
-                            append("Adm ${student.admNo}")
-                            if (entry.reason.isNotBlank()) append(" • ${entry.reason}")
-                        }
-                        Text(
-                            text = subText,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    IconButton(
-                        onClick = onOpenProfile,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("attendance_open_profile_${student.id}")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Person,
-                            contentDescription = "Open profile for ${student.name}",
-                            tint = colors.primaryAccent
-                        )
-                    }
-
-                    if (!isLeftOrInactive && entry.status == StudentAttendanceStatus.ABSENT) {
-                        IconButton(
-                            onClick = onShareAbsentMsg,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .testTag("share_guardian_absent_${student.rollNo}")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Share,
-                                contentDescription = "Share absent message for ${student.name}",
-                                tint = colors.negativeAmount
-                            )
-                        }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(radii.md),
-                        color = bgColor,
-                        border = BorderStroke(1.dp, fgColor.copy(alpha = 0.45f)),
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .clickable(enabled = canEdit || isLeftOrInactive) { onCycleStatus() }
-                            .testTag("status_pill_roll_${student.rollNo}")
-                    ) {
-                        Box(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = if (isLeftOrInactive) "Read-only" else "${entry.status.code} • ${entry.status.label}",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = fgColor,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-            }
-        }
     }
 }

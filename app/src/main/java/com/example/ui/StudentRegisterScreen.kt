@@ -2,11 +2,9 @@ package com.example.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,16 +15,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Badge
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DirectionsBus
-import androidx.compose.material.icons.filled.FamilyRestroom
 import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -52,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.StudentEntity
 import com.example.data.cloud.OfflinePrefsStore
-import com.example.domain.AdScreenSurface
 import com.example.domain.AppModule
 import com.example.domain.FeeAccessEvaluator
 import com.example.domain.IdCardSubjectData
@@ -63,19 +55,19 @@ import com.example.domain.StudentInfoValidator
 import com.example.domain.StudentRegisterEngine
 import com.example.domain.StudentRegisterStatus
 import com.example.domain.StudentRegisterStatusFilter
-import com.example.util.PdfExportHelper
 import com.example.domain.StudentRemarkRecord
 import com.example.domain.StudentTransportFilter
+import com.example.ui.design.OfflineBanner
+import com.example.ui.design.SkeletonList
+import com.example.ui.design.staggerEnterOnce
 import com.example.ui.designsystem.GlassBackdropCanvas
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
-import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
-import com.example.ui.designsystem.GlassTextField
 import com.example.ui.theme.AppTheme
-import com.example.ui.theme.calmEnterOnce
+import com.example.util.PdfExportHelper
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -365,261 +357,120 @@ fun StudentRegisterScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
+        OfflineBanner(
+            isOffline = !uiState.isOnline,
+            isHindi = uiState.phase10HindiLabels,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
 
-        // Summary KPI strip + School Switcher if multi-school
-        if (uiState.schools.size > 1) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                uiState.schools.forEach { sch ->
-                    GlassChip(
-                        label = sch.name,
-                        selected = sch.id == activeSchool.id,
-                        onClick = { viewModel.selectSchool(sch.id) }
-                    )
-                }
+        val availableSectionsForClass = remember(schoolStudents, selectedClassFilter) {
+            if (selectedClassFilter == null) {
+                emptyList()
+            } else {
+                schoolStudents
+                    .filter { it.className.equals(selectedClassFilter, ignoreCase = true) }
+                    .map { it.section.trim().uppercase().ifBlank { "A" } }
+                    .distinct()
+                    .sorted()
             }
-            Spacer(modifier = Modifier.height(6.dp))
         }
 
-        // Search box
-        GlassTextField(
-            value = searchQuery,
-            onValueChange = { searchQuery = it },
-            label = "Search students",
-            placeholder = "Search name, admission no., mobile, route",
-            leadingIcon = Icons.Filled.Search,
-            trailingIcon = {
-                if (searchQuery.isNotBlank()) {
-                    IconButton(
-                        onClick = { searchQuery = "" },
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .size(48.dp)
-                            .testTag("register_search_clear_button")
-                    ) {
-                        Icon(Icons.Filled.Close, contentDescription = "Clear search")
+        StudentRegisterFilterBar(
+            schools = uiState.schools,
+            activeSchoolId = activeSchool.id,
+            onSelectSchool = viewModel::selectSchool,
+            searchQuery = searchQuery,
+            onSearchQueryChange = { searchQuery = it },
+            statusFilter = statusFilter,
+            onStatusFilterChange = { statusFilter = it },
+            activeCount = activeCount,
+            leftCount = leftCount,
+            archivedCount = archivedCount,
+            nonArchivedCount = nonArchivedCount,
+            transportCount = transportCount,
+            isAdmin = uiState.isAdmin,
+            isOwner = uiState.isOwner,
+            canEditRegister = canEditRegister,
+            transportFilter = transportFilter,
+            onToggleTransportFilter = { transportFilter = if (transportFilter == true) null else true },
+            incompleteUdiseOnly = incompleteUdiseOnly,
+            schoolInfoLoaded = schoolInfoLoaded,
+            incompleteUdiseCount = incompleteUdiseCount,
+            onToggleUdiseFilter = {
+                val next = !incompleteUdiseOnly
+                incompleteUdiseOnly = next
+                if (next && activeSchoolDocId !in uiState.studentInfoLoadedSchools) {
+                    viewModel.ensureAllStudentInfoLoadedForSchool(activeSchoolDocId)
+                }
+            },
+            documentsPendingOnly = documentsPendingOnly,
+            docsLoadedForSchool = docsLoadedForSchool,
+            pendingDocumentsCount = pendingDocumentsCount,
+            onToggleDocumentsPendingFilter = {
+                val next = !documentsPendingOnly
+                documentsPendingOnly = next
+                if (next) {
+                    viewModel.loadAllStudentDocumentsForActiveSchool()
+                }
+            },
+            consentPendingOnly = consentPendingOnly,
+            onToggleConsentPendingFilter = {
+                val next = !consentPendingOnly
+                consentPendingOnly = next
+                if (next) {
+                    viewModel.loadAllConsentRecordsForActiveSchool()
+                }
+            },
+            idCardSelectionMode = idCardSelectionMode,
+            onToggleIdCardSelectionMode = {
+                idCardSelectionMode = !idCardSelectionMode
+                if (!idCardSelectionMode) selectedIdsForIdCards.clear()
+            },
+            siblingGroupFilter = siblingGroupFilter,
+            onClearSiblingGroupFilter = { siblingGroupFilter = null },
+            classNames = uiState.activeSchoolClassNames,
+            selectedClassFilter = selectedClassFilter,
+            onSelectClassFilter = { cls ->
+                selectedClassFilter = cls
+                selectedSectionFilter = null
+            },
+            availableSectionsForClass = availableSectionsForClass,
+            selectedSectionFilter = selectedSectionFilter,
+            onSelectSectionFilter = { selectedSectionFilter = it },
+            onOpenDocTypesManager = {
+                viewModel.loadDocumentTypesForSchool(activeSchoolDocId)
+                showDocTypesManager = true
+            },
+            onOpenDocBulkUpdate = {
+                viewModel.loadAllStudentDocumentsForActiveSchool()
+                showDocBulkUpdate = true
+            },
+            onExportPendingDocsPdf = {
+                viewModel.generatePendingDocumentsPdf(classFilter = selectedClassFilter.orEmpty()) { file ->
+                    if (file != null) {
+                        PdfExportHelper.shareFile(
+                            context,
+                            file,
+                            "application/pdf",
+                            p10Label(uiState.phase10HindiLabels, "लंबित दस्तावेज़ PDF साझा करें", "Share Pending Documents PDF")
+                        )
                     }
                 }
             },
-            singleLine = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("register_search_input")
+            onExportPendingDocsCsv = {
+                viewModel.exportPendingDocumentsCsv(classFilter = selectedClassFilter.orEmpty()) { file ->
+                    if (file != null) {
+                        PdfExportHelper.shareFile(
+                            context,
+                            file,
+                            "text/csv",
+                            p10Label(uiState.phase10HindiLabels, "लंबित दस्तावेज़ CSV साझा करें", "Share Pending Documents CSV")
+                        )
+                    }
+                }
+            },
+            isHindi = uiState.phase10HindiLabels
         )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Status, Transport, ID Selection & Family filters in ONE clean horizontally scrollable row
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .testTag("register_filter_chips_flow"),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            GlassChip(
-                label = "Active ($activeCount)",
-                selected = statusFilter == StudentRegisterStatus.ACTIVE,
-                onClick = { statusFilter = StudentRegisterStatus.ACTIVE },
-                modifier = Modifier.testTag("register_filter_active")
-            )
-            GlassChip(
-                label = if (uiState.phase10HindiLabels) "छोड़ा / TC जारी ($leftCount)" else "Left / TC issued ($leftCount)",
-                selected = statusFilter == StudentRegisterStatus.LEFT,
-                onClick = { statusFilter = StudentRegisterStatus.LEFT },
-                modifier = Modifier.testTag("register_filter_left")
-            )
-            if (uiState.isAdmin || archivedCount > 0) {
-                GlassChip(
-                    label = "Archived ($archivedCount)",
-                    selected = statusFilter == StudentRegisterStatus.ARCHIVED,
-                    onClick = { statusFilter = StudentRegisterStatus.ARCHIVED },
-                    modifier = Modifier.testTag("register_filter_archived")
-                )
-            }
-            GlassChip(
-                label = "All ($nonArchivedCount)",
-                selected = statusFilter == null,
-                onClick = { statusFilter = null },
-                modifier = Modifier.testTag("register_filter_all")
-            )
-            GlassChip(
-                label = "Transport ($transportCount)",
-                selected = transportFilter == true,
-                leadingIcon = Icons.Filled.DirectionsBus,
-                onClick = { transportFilter = if (transportFilter == true) null else true },
-                modifier = Modifier.testTag("register_filter_transport")
-            )
-            GlassChip(
-                label = if (schoolInfoLoaded) {
-                    if (uiState.phase10HindiLabels) "UDISE+ अधूरा ($incompleteUdiseCount)" else "UDISE+ incomplete ($incompleteUdiseCount)"
-                } else {
-                    if (uiState.phase10HindiLabels) "UDISE+ अधूरा" else "UDISE+ incomplete"
-                },
-                selected = incompleteUdiseOnly,
-                isWarning = incompleteUdiseOnly,
-                onClick = {
-                    val next = !incompleteUdiseOnly
-                    incompleteUdiseOnly = next
-                    if (next && activeSchoolDocId !in uiState.studentInfoLoadedSchools) {
-                        viewModel.ensureAllStudentInfoLoadedForSchool(activeSchoolDocId)
-                    }
-                },
-                modifier = Modifier.testTag("register_filter_udise_incomplete")
-            )
-            GlassChip(
-                label = if (docsLoadedForSchool) {
-                    if (uiState.phase10HindiLabels) "लंबित दस्तावेज़ ($pendingDocumentsCount)" else "Documents pending ($pendingDocumentsCount)"
-                } else {
-                    if (uiState.phase10HindiLabels) "लंबित दस्तावेज़" else "Documents pending"
-                },
-                selected = documentsPendingOnly,
-                isWarning = documentsPendingOnly,
-                onClick = {
-                    val next = !documentsPendingOnly
-                    documentsPendingOnly = next
-                    if (next) {
-                        viewModel.loadAllStudentDocumentsForActiveSchool()
-                    }
-                },
-                modifier = Modifier.testTag("register_filter_documents_pending")
-            )
-            GlassChip(
-                label = if (uiState.phase10HindiLabels) "सहमति लंबित" else "Consent pending",
-                selected = consentPendingOnly,
-                isWarning = consentPendingOnly,
-                onClick = {
-                    val next = !consentPendingOnly
-                    consentPendingOnly = next
-                    if (next) {
-                        viewModel.loadAllConsentRecordsForActiveSchool()
-                    }
-                },
-                modifier = Modifier.testTag("register_filter_consent_pending")
-            )
-            if (uiState.isOwner) {
-                GlassChip(
-                    label = if (idCardSelectionMode) "Cancel ID Select" else "Select for ID Cards",
-                    selected = idCardSelectionMode,
-                    onClick = {
-                        idCardSelectionMode = !idCardSelectionMode
-                        if (!idCardSelectionMode) selectedIdsForIdCards.clear()
-                    },
-                    modifier = Modifier.testTag("register_filter_select_id_cards")
-                )
-            }
-            if (siblingGroupFilter != null) {
-                GlassChip(
-                    label = "Family: $siblingGroupFilter ✕",
-                    selected = true,
-                    leadingIcon = Icons.Filled.FamilyRestroom,
-                    onClick = { siblingGroupFilter = null },
-                    modifier = Modifier.testTag("register_filter_family")
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        // Class filter row (separate single horizontal scrolling row)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .testTag("register_class_filter_row"),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            GlassChip(
-                label = "All Classes",
-                selected = selectedClassFilter == null,
-                onClick = {
-                    selectedClassFilter = null
-                    selectedSectionFilter = null
-                }
-            )
-            uiState.activeSchoolClassNames.forEach { cls ->
-                GlassChip(
-                    label = cls,
-                    selected = selectedClassFilter.equals(cls, ignoreCase = true),
-                    onClick = {
-                        selectedClassFilter = if (selectedClassFilter.equals(cls, ignoreCase = true)) null else cls
-                        selectedSectionFilter = null
-                    }
-                )
-            }
-        }
-
-        if (documentsPendingOnly) {
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .testTag("register_documents_actions_row"),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (canEditRegister) {
-                    GlassChip(
-                        label = p10Label(uiState.phase10HindiLabels, "दस्तावेज़ प्रकार", "Manage Types"),
-                        selected = false,
-                        onClick = {
-                            viewModel.loadDocumentTypesForSchool(activeSchoolDocId)
-                            showDocTypesManager = true
-                        },
-                        modifier = Modifier.testTag("register_docs_manage_types_chip")
-                    )
-                    GlassChip(
-                        label = p10Label(uiState.phase10HindiLabels, "सामूहिक चिह्नित करें", "Bulk Mark"),
-                        selected = false,
-                        onClick = {
-                            viewModel.loadAllStudentDocumentsForActiveSchool()
-                            showDocBulkUpdate = true
-                        },
-                        modifier = Modifier.testTag("register_docs_bulk_mark_chip")
-                    )
-                }
-                GlassChip(
-                    label = p10Label(uiState.phase10HindiLabels, "लंबित PDF", "Pending PDF"),
-                    selected = false,
-                    onClick = {
-                        viewModel.generatePendingDocumentsPdf(classFilter = selectedClassFilter.orEmpty()) { file ->
-                            if (file != null) {
-                                PdfExportHelper.shareFile(
-                                    context,
-                                    file,
-                                    "application/pdf",
-                                    p10Label(uiState.phase10HindiLabels, "लंबित दस्तावेज़ PDF साझा करें", "Share Pending Documents PDF")
-                                )
-                            }
-                        }
-                    },
-                    modifier = Modifier.testTag("register_docs_pending_pdf_chip")
-                )
-                GlassChip(
-                    label = p10Label(uiState.phase10HindiLabels, "लंबित CSV", "Pending CSV"),
-                    selected = false,
-                    onClick = {
-                        viewModel.exportPendingDocumentsCsv(classFilter = selectedClassFilter.orEmpty()) { file ->
-                            if (file != null) {
-                                PdfExportHelper.shareFile(
-                                    context,
-                                    file,
-                                    "text/csv",
-                                    p10Label(uiState.phase10HindiLabels, "लंबित दस्तावेज़ CSV साझा करें", "Share Pending Documents CSV")
-                                )
-                            }
-                        }
-                    },
-                    modifier = Modifier.testTag("register_docs_pending_csv_chip")
-                )
-            }
-        }
 
         if (uiState.isOwner && selectedClassFilter != null) {
             val activeInClass = remember(filteredStudents) { filteredStudents.filter { com.example.domain.StudentLifecycle.isActive(it) } }
@@ -664,14 +515,17 @@ fun StudentRegisterScreen(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        if (filteredStudents.isEmpty()) {
+        if (!uiState.isInitialized && schoolStudents.isEmpty()) {
+            SkeletonList(count = 4)
+        } else if (filteredStudents.isEmpty()) {
             StudentRegisterEmptyState(
                 hasAnyStudentsInSession = schoolStudents.isNotEmpty(),
                 canEditRegister = canEditRegister,
                 onAddFirstStudent = {
                     editingStudent = null
                     showAddEditDialog = true
-                }
+                },
+                isHindi = uiState.phase10HindiLabels
             )
         } else {
             val studentListBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
@@ -793,6 +647,24 @@ fun StudentRegisterScreen(
                                 it.isActive
                         }
                     }
+                    val feeRemainingDue = remember(
+                        uiState.canViewFees,
+                        student.id,
+                        uiState.feeStructures,
+                        uiState.studentFeeOverrides,
+                        uiState.feeReceipts,
+                        uiState.transportRoutes
+                    ) {
+                        if (uiState.canViewFees) {
+                            uiState.computeStudentFeeAccount(student).totalRemainingDue
+                        } else {
+                            null
+                        }
+                    }
+                    val photoConsentWithdrawn = remember(targetDocKey, activeSchoolDocId, uiState.consentRecordsByStudentId) {
+                        targetDocKey.isNotBlank() &&
+                            uiState.isStudentPhotoConsentWithdrawn(targetDocKey, activeSchoolDocId)
+                    }
                     StudentRegisterCard(
                         student = student,
                         transportRoutes = uiState.transportRoutes.filter { it.schoolId == activeSchoolDocId },
@@ -839,8 +711,10 @@ fun StudentRegisterScreen(
                         tcIndex = tcIndex,
                         schoolDocId = activeSchoolDocId,
                         cachedStudentInfo = uiState.studentInfoByDocId[targetDocKey],
+                        feeRemainingDue = feeRemainingDue,
+                        photoConsentWithdrawn = photoConsentWithdrawn,
                         isHindi = uiState.phase10HindiLabels,
-                        modifier = Modifier.calmEnterOnce(index = idx)
+                        modifier = Modifier.staggerEnterOnce(index = idx, key = "stu_${student.id}")
                     )
                         }
                     }

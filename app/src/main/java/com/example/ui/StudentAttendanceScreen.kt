@@ -15,16 +15,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.domain.LeaveSubDateUtils
-import com.example.ui.designsystem.GlassBackdropCanvas
+import com.example.ui.design.AppTopBar
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.OfflineBanner
+import com.example.ui.design.ScreenScaffold
 import com.example.ui.designsystem.GlassScrollableTabStrip
-import com.example.ui.designsystem.GlassTopBar
-import com.example.ui.theme.AppTheme
 
-private enum class StudentAttendanceTab(val label: String, val tag: String) {
-    DAILY("Daily", "satt_tab_daily"),
-    CALENDAR("Calendar", "satt_tab_calendar"),
-    TERM_SUMMARY("Term Summary", "satt_tab_term_summary"),
-    REPORTS("Reports & PDF", "satt_tab_reports")
+private enum class StudentAttendanceTab(
+    val labelEn: String,
+    val labelHi: String,
+    val tag: String
+) {
+    DAILY("Daily", "दैनिक", "satt_tab_daily"),
+    CALENDAR("Calendar", "कैलेंडर", "satt_tab_calendar"),
+    TERM_SUMMARY("Term Summary", "सत्र सारांश", "satt_tab_term_summary"),
+    REPORTS("Reports & PDF", "रिपोर्ट व PDF", "satt_tab_reports")
 }
 
 @Composable
@@ -44,7 +49,7 @@ fun StudentAttendanceScreen(
     BackHandler(onBack = onBack)
 
     val pdfState by viewModel.timetablePdfState.collectAsStateWithLifecycle()
-    val spacing = AppTheme.spacing
+    val isHindi = uiState.phase10HindiLabels
 
     val defaultCtSection = remember(uiState.effectiveOwnTeacherScope) {
         uiState.effectiveOwnTeacherScope?.classTeacherSections?.firstOrNull()?.split("|")
@@ -110,23 +115,43 @@ fun StudentAttendanceScreen(
 
     val schName = uiState.schoolRecordsByDocId[selectedSchoolDocId]?.name ?: uiState.activeSchool.name
 
-    GlassBackdropCanvas(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            GlassTopBar(
-                title = "Student Attendance",
-                subtitle = "$schName • Session ${uiState.filter.session}",
-                onNavigationClick = onBack,
+    ScreenScaffold(
+        modifier = modifier,
+        topBar = {
+            AppTopBar(
+                title = p10Label(isHindi, "छात्र उपस्थिति", "Student Attendance"),
+                subtitle = "$schName • ${p10Label(isHindi, "सत्र", "Session")} ${uiState.filter.session}",
+                onBack = onBack,
                 backTestTag = "student_attendance_back_button",
-                applyStatusBarInsets = false
+                planStatus = if (uiState.isInitialized) uiState.orgPlanStatus else null,
+                isPlanLoaded = uiState.isInitialized,
+                isHindi = isHindi
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            OfflineBanner(
+                isOffline = !uiState.isOnline,
+                isHindi = isHindi,
+                modifier = Modifier.padding(
+                    horizontal = DesignTokens.Spacing.lg,
+                    vertical = DesignTokens.Spacing.xs
+                )
             )
 
             GlassScrollableTabStrip(
                 selectedTabIndex = selectedTabIndex,
-                tabs = StudentAttendanceTab.entries.map { it.label to it.tag },
+                tabs = StudentAttendanceTab.entries.map {
+                    p10Label(isHindi, it.labelHi, it.labelEn) to it.tag
+                },
                 onSelectTab = { selectedTabIndex = it },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = spacing.lg, vertical = spacing.xs)
+                    .padding(horizontal = DesignTokens.Spacing.lg, vertical = DesignTokens.Spacing.xs)
             )
 
             Column(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -149,7 +174,11 @@ fun StudentAttendanceScreen(
                         uiState = uiState,
                         viewModel = viewModel,
                         selectedSchoolDocId = selectedSchoolDocId,
-                        onSelectSchoolDocId = { selectedSchoolDocId = it }
+                        onSelectSchoolDocId = { selectedSchoolDocId = it },
+                        onOpenDailyForDate = { dateIso ->
+                            selectedDateIso = dateIso
+                            selectedTabIndex = 0
+                        }
                     )
 
                     StudentAttendanceTab.TERM_SUMMARY -> TermAttendanceSummaryTab(

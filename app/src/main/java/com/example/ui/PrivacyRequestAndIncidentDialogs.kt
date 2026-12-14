@@ -1,0 +1,408 @@
+package com.example.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.unit.dp
+import com.example.data.StudentEntity
+import com.example.domain.DataPrincipalRequestRecord
+import com.example.domain.DataPrincipalRequestStatus
+import com.example.domain.DataPrincipalRequestType
+import com.example.domain.DataRequestEngine
+import com.example.domain.IncidentLogRecord
+import com.example.domain.IncidentLogValidator
+import com.example.domain.IncidentStatus
+import com.example.domain.PrivacyDpdpNotices
+import com.example.domain.RetentionCategory
+import com.example.ui.design.AppDialog
+import com.example.ui.design.FormField
+import com.example.ui.design.focusFirstInvalidField
+import com.example.ui.designsystem.StatusMessageBox
+import com.example.ui.designsystem.StatusMessageTone
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun DataRequestEditorDialog(
+    initial: DataPrincipalRequestRecord,
+    students: List<StudentEntity>,
+    studentDocIdByLongId: Map<Long, String>,
+    isHi: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (DataPrincipalRequestRecord) -> Unit
+) {
+    var reqType by remember { mutableStateOf(initial.type) }
+    var status by remember { mutableStateOf(initial.status) }
+    var studentId by remember { mutableStateOf(initial.studentId) }
+    var studentName by remember { mutableStateOf(initial.studentDisplayName) }
+    var studentSearch by remember { mutableStateOf("") }
+    var requestedByName by remember { mutableStateOf(initial.requestedByName) }
+    var requestedByRelation by remember { mutableStateOf(initial.requestedByRelation.ifBlank { "Parent" }) }
+    var receivedDateIso by remember { mutableStateOf(initial.receivedDateIso) }
+    var dueDateIso by remember { mutableStateOf(initial.dueDateIso) }
+    var details by remember { mutableStateOf(initial.details) }
+    var resolutionNote by remember { mutableStateOf(initial.resolutionNote) }
+    var validationError by remember { mutableStateOf<String?>(null) }
+    val requestedByFocus = remember { FocusRequester() }
+
+    val matchingStudents = remember(studentSearch, students) {
+        val q = studentSearch.trim().lowercase()
+        if (q.isEmpty()) students.take(5)
+        else students.filter { it.name.lowercase().contains(q) || it.admNo.lowercase().contains(q) }.take(6)
+    }
+
+    AppDialog(
+        onDismissRequest = onDismiss,
+        title = if (initial.id.isBlank()) {
+            if (isHi) "नया डेटा अनुरोध दर्ज करें" else "Log Data-Principal Request"
+        } else {
+            if (isHi) "डेटा अनुरोध अपडेट करें" else "Update Data-Principal Request"
+        },
+        confirmLabel = if (isHi) "सहेजें" else "Save",
+        onConfirm = {
+            val candidate = initial.copy(
+                type = reqType,
+                status = status,
+                studentId = studentId,
+                studentDisplayName = studentName,
+                requestedByName = requestedByName.trim(),
+                requestedByRelation = requestedByRelation.trim(),
+                receivedDateIso = receivedDateIso.trim(),
+                dueDateIso = dueDateIso.trim(),
+                details = details.trim(),
+                resolutionNote = resolutionNote.trim()
+            )
+            val check = DataRequestEngine.validate(candidate)
+            if (!check.isValid) {
+                validationError = if (isHi) check.errorHi else check.errorEn
+                if (requestedByName.isBlank()) {
+                    focusFirstInvalidField(listOf(true to requestedByFocus))
+                }
+            } else {
+                validationError = null
+                onSave(candidate)
+            }
+        },
+        dismissLabel = if (isHi) "रद्द करें" else "Cancel",
+        isHindi = isHi
+    ) {
+        if (validationError != null) {
+            StatusMessageBox(tone = StatusMessageTone.DANGER, message = validationError!!)
+        }
+        Text(
+            text = if (isHi) "अनुरोध प्रकार:" else "Request Type:",
+            style = MaterialTheme.typography.labelMedium
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            DataPrincipalRequestType.entries.forEach { t ->
+                FilterChip(
+                    selected = reqType == t,
+                    onClick = { reqType = t },
+                    label = { Text(if (isHi) t.labelHi else t.labelEn) }
+                )
+            }
+        }
+        if (initial.id.isBlank()) {
+            FormField(
+                value = studentSearch,
+                onValueChange = { studentSearch = it },
+                label = if (isHi) "छात्र खोजें (वैकल्पिक)" else "Find Student (optional)",
+                isHindi = isHi
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                matchingStudents.forEach { st ->
+                    val docId = studentDocIdByLongId[st.id] ?: st.id.toString()
+                    FilterChip(
+                        selected = studentId == docId,
+                        onClick = {
+                            studentId = docId
+                            studentName = "${st.name} (${st.className})"
+                        },
+                        label = { Text("${st.name} (${st.className})") }
+                    )
+                }
+            }
+        }
+        FormField(
+            value = requestedByName,
+            onValueChange = {
+                requestedByName = it.take(120)
+                if (requestedByName.isNotBlank()) validationError = null
+            },
+            label = if (isHi) "अनुरोधकर्ता का नाम *" else "Requested By (Name) *",
+            errorText = if (requestedByName.isBlank() && validationError != null) validationError else null,
+            focusRequester = requestedByFocus,
+            isHindi = isHi
+        )
+        FormField(
+            value = requestedByRelation,
+            onValueChange = { requestedByRelation = it.take(40) },
+            label = if (isHi) "संबंध (पिता/माता/अभिभावक)" else "Relation (Father / Mother / Guardian)",
+            isHindi = isHi
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FormField(
+                value = receivedDateIso,
+                onValueChange = { receivedDateIso = it.take(20) },
+                label = if (isHi) "प्राप्ति तिथि" else "Received ISO",
+                isHindi = isHi,
+                modifier = Modifier.weight(1f)
+            )
+            FormField(
+                value = dueDateIso,
+                onValueChange = { dueDateIso = it.take(20) },
+                label = if (isHi) "नियत तिथि" else "Due Date ISO",
+                isHindi = isHi,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        FormField(
+            value = details,
+            onValueChange = { details = it.take(PrivacyDpdpNotices.MAX_FREE_TEXT_LEN) },
+            label = if (isHi) "विवरण (कोई आईडी नंबर न लिखें)" else "Details (do not enter Aadhaar/PAN)",
+            singleLine = false,
+            maxLines = 3,
+            isHindi = isHi
+        )
+        Text(
+            text = if (isHi) "स्थिति:" else "Status:",
+            style = MaterialTheme.typography.labelMedium
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            DataPrincipalRequestStatus.entries.forEach { s ->
+                FilterChip(
+                    selected = status == s,
+                    onClick = { status = s },
+                    label = { Text(if (isHi) s.labelHi else s.labelEn) }
+                )
+            }
+        }
+        FormField(
+            value = resolutionNote,
+            onValueChange = { resolutionNote = it.take(PrivacyDpdpNotices.MAX_FREE_TEXT_LEN) },
+            label = if (isHi) "समाधान टिप्पणी" else "Resolution Note",
+            singleLine = false,
+            maxLines = 3,
+            isHindi = isHi
+        )
+    }
+}
+
+@Composable
+internal fun EditIncidentGuidanceDialog(
+    initialGuidance: String,
+    isHi: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit
+) {
+    var draftGuidance by remember(initialGuidance) { mutableStateOf(initialGuidance) }
+
+    AppDialog(
+        onDismissRequest = onDismiss,
+        title = if (isHi) "घटना मार्गदर्शन संपादित करें" else "Edit Incident Guidance",
+        confirmLabel = if (isHi) "सहेजें" else "Save",
+        onConfirm = { onSave(draftGuidance.trim()) },
+        dismissLabel = if (isHi) "रद्द करें" else "Cancel",
+        isHindi = isHi
+    ) {
+        FormField(
+            value = draftGuidance,
+            onValueChange = { draftGuidance = it.take(PrivacyDpdpNotices.MAX_NOTICE_SECTION_LEN) },
+            label = if (isHi) "मार्गदर्शन पाठ" else "Incident Guidance Text",
+            singleLine = false,
+            maxLines = 6,
+            isHindi = isHi
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun IncidentLogEditorDialog(
+    initial: IncidentLogRecord,
+    isHi: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (IncidentLogRecord) -> Unit
+) {
+    var discoveredDateIso by remember { mutableStateOf(initial.discoveredDateIso) }
+    var whatHappened by remember { mutableStateOf(initial.whatHappened) }
+    var approxCountText by remember { mutableStateOf(initial.approxStudentCount.toString()) }
+    var containmentSteps by remember { mutableStateOf(initial.containmentSteps) }
+    var reportedAuthority by remember { mutableStateOf(initial.reportedToAuthority) }
+    var authorityDate by remember { mutableStateOf(initial.authorityReportedDateIso) }
+    var reportedParents by remember { mutableStateOf(initial.reportedToParents) }
+    var parentsDate by remember { mutableStateOf(initial.parentsReportedDateIso) }
+    var status by remember { mutableStateOf(initial.status) }
+    var selectedCats by remember { mutableStateOf(initial.affectedCategories.toSet()) }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+    val whatHappenedFocus = remember { FocusRequester() }
+
+    AppDialog(
+        onDismissRequest = onDismiss,
+        title = if (initial.id.isBlank()) {
+            if (isHi) "नई डेटा घटना दर्ज करें" else "Log Privacy / Data Incident"
+        } else {
+            if (isHi) "घटना अपडेट करें" else "Update Incident"
+        },
+        confirmLabel = if (isHi) "सहेजें" else "Save",
+        onConfirm = {
+            val candidate = initial.copy(
+                discoveredDateIso = discoveredDateIso.trim(),
+                whatHappened = whatHappened.trim(),
+                affectedCategories = selectedCats.toList(),
+                approxStudentCount = approxCountText.toIntOrNull() ?: 0,
+                containmentSteps = containmentSteps.trim(),
+                reportedToAuthority = reportedAuthority,
+                authorityReportedDateIso = if (reportedAuthority) authorityDate.trim() else "",
+                reportedToParents = reportedParents,
+                parentsReportedDateIso = if (reportedParents) parentsDate.trim() else "",
+                status = status
+            )
+            val check = IncidentLogValidator.validate(candidate)
+            if (!check.isValid) {
+                errorMsg = if (isHi) check.errorHi else check.errorEn
+                if (whatHappened.isBlank()) {
+                    focusFirstInvalidField(listOf(true to whatHappenedFocus))
+                }
+            } else {
+                errorMsg = null
+                onSave(candidate)
+            }
+        },
+        dismissLabel = if (isHi) "रद्द करें" else "Cancel",
+        isHindi = isHi
+    ) {
+        if (errorMsg != null) {
+            StatusMessageBox(tone = StatusMessageTone.DANGER, message = errorMsg!!)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FormField(
+                value = discoveredDateIso,
+                onValueChange = { discoveredDateIso = it.take(20) },
+                label = if (isHi) "तिथि (YYYY-MM-DD)" else "Discovered ISO",
+                isHindi = isHi,
+                modifier = Modifier.weight(1f)
+            )
+            FormField(
+                value = approxCountText,
+                onValueChange = { approxCountText = it.filter(Char::isDigit).take(6) },
+                label = if (isHi) "लगभग छात्र संख्या" else "Approx Students",
+                isHindi = isHi,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        FormField(
+            value = whatHappened,
+            onValueChange = {
+                whatHappened = it.take(PrivacyDpdpNotices.MAX_FREE_TEXT_LEN)
+                if (whatHappened.isNotBlank()) errorMsg = null
+            },
+            label = if (isHi) "क्या हुआ? *" else "What happened? *",
+            singleLine = false,
+            maxLines = 3,
+            errorText = if (whatHappened.isBlank() && errorMsg != null) errorMsg else null,
+            focusRequester = whatHappenedFocus,
+            isHindi = isHi
+        )
+        Text(
+            text = if (isHi) "प्रभावित डेटा श्रेणियाँ:" else "Affected Data Categories:",
+            style = MaterialTheme.typography.labelMedium
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            RetentionCategory.entries.take(8).forEach { cat ->
+                val label = if (isHi) cat.labelHi else cat.labelEn
+                val selected = cat.labelEn in selectedCats
+                FilterChip(
+                    selected = selected,
+                    onClick = {
+                        selectedCats = if (selected) selectedCats - cat.labelEn else selectedCats + cat.labelEn
+                    },
+                    label = { Text(label) }
+                )
+            }
+        }
+        FormField(
+            value = containmentSteps,
+            onValueChange = { containmentSteps = it.take(PrivacyDpdpNotices.MAX_FREE_TEXT_LEN) },
+            label = if (isHi) "रोकथाम के कदम" else "Containment Steps Taken",
+            singleLine = false,
+            maxLines = 3,
+            isHindi = isHi
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(checked = reportedAuthority, onCheckedChange = { reportedAuthority = it })
+            Text(if (isHi) "प्राधिकरण को सूचित किया" else "Reported to authority (manual)")
+        }
+        if (reportedAuthority) {
+            FormField(
+                value = authorityDate,
+                onValueChange = { authorityDate = it.take(20) },
+                label = if (isHi) "प्राधिकरण सूचना तिथि" else "Authority Report Date ISO",
+                isHindi = isHi
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(checked = reportedParents, onCheckedChange = { reportedParents = it })
+            Text(if (isHi) "अभिभावकों को सूचित किया" else "Reported to parents (manual)")
+        }
+        if (reportedParents) {
+            FormField(
+                value = parentsDate,
+                onValueChange = { parentsDate = it.take(20) },
+                label = if (isHi) "अभिभावक सूचना तिथि" else "Parents Notification Date ISO",
+                isHindi = isHi
+            )
+        }
+        Text(
+            text = if (isHi) "स्थिति:" else "Status:",
+            style = MaterialTheme.typography.labelMedium
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            IncidentStatus.entries.forEach { st ->
+                FilterChip(
+                    selected = status == st,
+                    onClick = { status = st },
+                    label = { Text(if (isHi) st.labelHi else st.labelEn) }
+                )
+            }
+        }
+    }
+}

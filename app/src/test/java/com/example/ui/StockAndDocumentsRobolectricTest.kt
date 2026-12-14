@@ -278,6 +278,6 @@ class StockAndDocumentsRobolectricTest {
                 onViewPhoto = {}
             )
         }
-        composeRule.onNodeWithText("2026-04-15", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("15 Apr 2026", substring = true).assertIsDisplayed()
     }
 }

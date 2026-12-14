@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -61,6 +62,7 @@ fun FormField(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     focusRequester: FocusRequester? = null,
+    fieldTestTag: String? = null,
     isHindi: Boolean = false
 ) {
     val isError = !errorText.isNullOrBlank()
@@ -85,6 +87,7 @@ fun FormField(
     val fieldModifier = Modifier
         .fillMaxWidth()
         .heightIn(min = DesignTokens.Spacing.minTouchTarget)
+        .then(if (!fieldTestTag.isNullOrBlank()) Modifier.testTag(fieldTestTag) else Modifier)
         .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
         .graphicsLayer { translationX = shakeOffset.value }
         .then(

@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -36,10 +34,8 @@ import androidx.compose.material.icons.filled.ReportProblem
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -89,6 +85,7 @@ import com.example.domain.RetentionRuleEntry
 import com.example.domain.RetentionRuleMode
 import com.example.domain.SchoolPrivacyProfile
 import com.example.domain.SchoolRetentionSettings
+import com.example.ui.design.OfflineBanner
 import com.example.ui.theme.AppTheme
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassScrollableTabStrip
@@ -222,6 +219,13 @@ fun PrivacyAndDataHubScreen(
                     (if (isHi) "घटना लॉग" else "Incident Log") to "privacy_tab_incidents"
                 ),
                 onSelectTab = { selectedTab = it }
+            )
+
+            // Offline reassurance banner when connectivity drops
+            OfflineBanner(
+                isOffline = !uiState.isOnline,
+                isHindi = isHi,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
             )
 
             // Summary strip with Open/Overdue request chips + Lawyer/CA reminder
@@ -755,40 +759,16 @@ private fun PrivacyProfileAndNoticeTab(
     }
 
     if (editingCategoryId != null) {
-        AlertDialog(
-            onDismissRequest = { editingCategoryId = null },
-            title = { Text(if (isHi) "डेटा श्रेणी का उद्देश्य संपादित करें" else "Edit Category Purpose") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = editingCategoryDraft,
-                        onValueChange = { editingCategoryDraft = it.take(300) },
-                        label = { Text(if (isHi) "स्कूल का उद्देश्य" else "School Purpose Description") },
-                        minLines = 3,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Text(
-                        text = if (isHi) "परिवर्तन सहेजने के लिए ऊपर 'प्रोफ़ाइल सहेजें' दबाएँ।" else "Tap 'Save Profile' after editing to save changes.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary
-                    )
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    val id = editingCategoryId!!
-                    val next = purposeOverrides.toMutableMap()
-                    if (editingCategoryDraft.isBlank()) next.remove(id) else next[id] = editingCategoryDraft.trim()
-                    purposeOverrides = next
-                    editingCategoryId = null
-                }) {
-                    Text(if (isHi) "लागू करें" else "Apply")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { editingCategoryId = null }) {
-                    Text(if (isHi) "रद्द करें" else "Cancel")
-                }
+        EditCategoryPurposeDialog(
+            initialDraft = editingCategoryDraft,
+            isHi = isHi,
+            onDismiss = { editingCategoryId = null },
+            onApply = { updatedDraft ->
+                val id = editingCategoryId!!
+                val next = purposeOverrides.toMutableMap()
+                if (updatedDraft.isBlank()) next.remove(id) else next[id] = updatedDraft.trim()
+                purposeOverrides = next
+                editingCategoryId = null
             }
         )
     }
@@ -1108,166 +1088,5 @@ private fun ConsentRegisterHubTab(
             }
         )
     }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun AddConsentPurposeDialog(
-    isHi: Boolean,
-    existingCount: Int,
-    onDismiss: () -> Unit,
-    onAdd: (ConsentPurposeDefinition) -> Unit
-) {
-    var nameEn by remember { mutableStateOf("") }
-    var nameHi by remember { mutableStateOf("") }
-    var descEn by remember { mutableStateOf("") }
-    var required by remember { mutableStateOf(false) }
-    var effectKind by remember { mutableStateOf(ConsentPurposeEffectKind.GENERAL) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (isHi) "नया सहमति उद्देश्य जोड़ें" else "Add Consent Purpose") },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedTextField(
-                    value = nameEn,
-                    onValueChange = { nameEn = it.take(100) },
-                    label = { Text(if (isHi) "नाम (English)" else "Purpose Name (English)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = nameHi,
-                    onValueChange = { nameHi = it.take(100) },
-                    label = { Text(if (isHi) "नाम (हिंदी, वैकल्पिक)" else "Name (Hindi, optional)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = descEn,
-                    onValueChange = { descEn = it.take(300) },
-                    label = { Text(if (isHi) "विवरण" else "Description") },
-                    minLines = 2,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text(
-                    text = if (isHi) "वापसी (Withdrawal) प्रभाव:" else "Withdrawal Effect:",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ConsentPurposeEffectKind.entries.forEach { kind ->
-                        FilterChip(
-                            selected = effectKind == kind,
-                            onClick = { effectKind = kind },
-                            label = { Text(if (isHi) kind.labelHi else kind.labelEn) }
-                        )
-                    }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = required, onCheckedChange = { required = it })
-                    Text(if (isHi) "प्रवेश के लिए आवश्यक चिह्नित करें" else "Mark as required for admission")
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                enabled = nameEn.isNotBlank() || nameHi.isNotBlank(),
-                onClick = {
-                    val key = ConsentPurposeDefinition.makeKey(nameEn.ifBlank { nameHi })
-                    onAdd(
-                        ConsentPurposeDefinition(
-                            key = key,
-                            nameEn = nameEn.ifBlank { nameHi }.trim(),
-                            nameHi = nameHi.trim(),
-                            descriptionEn = descEn.trim(),
-                            requiredForAdmission = required,
-                            effectKind = effectKind,
-                            active = true,
-                            sortOrder = existingCount
-                        )
-                    )
-                }
-            ) {
-                Text(if (isHi) "जोड़ें" else "Add")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(if (isHi) "रद्द करें" else "Cancel") }
-        }
-    )
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun BulkMarkConsentDialog(
-    isHi: Boolean,
-    purposes: List<ConsentPurposeDefinition>,
-    targetStudents: List<StudentEntity>,
-    classLabel: String,
-    onDismiss: () -> Unit,
-    onConfirm: (ConsentPurposeDefinition, ConsentChannel) -> Unit
-) {
-    var selectedPurpose by remember { mutableStateOf(purposes.first()) }
-    var selectedChannel by remember { mutableStateOf(ConsentChannel.PAPER_FORM) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (isHi) "बल्क सहमति दर्ज करें" else "Bulk Mark Consent Received") },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                StatusMessageBox(
-                    tone = StatusMessageTone.INFO,
-                    message = if (isHi) "पूर्वावलोकन: $classLabel के ${targetStudents.size} सक्रिय छात्रों के लिए सहमति 'प्राप्त' चिह्नित होगी (बाद में Undo उपलब्ध है)।"
-                    else "Preview: ${targetStudents.size} active student(s) in $classLabel will be marked GIVEN (Undo is available right after)."
-                )
-                Text(
-                    text = if (isHi) "उद्देश्य चुनें:" else "Select Purpose:",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    purposes.forEach { p ->
-                        FilterChip(
-                            selected = selectedPurpose.key == p.key,
-                            onClick = { selectedPurpose = p },
-                            label = { Text(p.displayName(isHi)) }
-                        )
-                    }
-                }
-                Text(
-                    text = if (isHi) "माध्यम (Channel):" else "Channel:",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ConsentChannel.entries.forEach { ch ->
-                        FilterChip(
-                            selected = selectedChannel == ch,
-                            onClick = { selectedChannel = ch },
-                            label = { Text(if (isHi) ch.labelHi else ch.labelEn) }
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                enabled = targetStudents.isNotEmpty(),
-                onClick = { onConfirm(selectedPurpose, selectedChannel) }
-            ) {
-                Text(if (isHi) "पुष्टि करें (${targetStudents.size})" else "Confirm (${targetStudents.size})")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(if (isHi) "रद्द करें" else "Cancel") }
-        }
-    )
 }
 

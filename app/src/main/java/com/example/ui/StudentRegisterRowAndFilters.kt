@@ -3,24 +3,19 @@ package com.example.ui
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -42,6 +37,7 @@ import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.RestoreFromTrash
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -59,11 +55,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.StudentEntity
@@ -74,13 +69,19 @@ import com.example.domain.StudentInfoValidator
 import com.example.domain.StudentLifecycle
 import com.example.domain.TransportEngine
 import com.example.domain.TransportRouteRecord
+import com.example.ui.design.AppBottomSheet
+import com.example.ui.design.Avatar
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.InfoCard
+import com.example.ui.design.PrimaryButton
+import com.example.ui.design.StatusChip
+import com.example.ui.design.StatusTone
+import com.example.ui.design.formatIndianRupees
+import com.example.ui.design.formatIstDateDdMmmYyyy
 import com.example.ui.designsystem.AdaptiveTitleText
-import com.example.ui.designsystem.AppDateFormatter
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
-import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassIntensity
-import com.example.ui.designsystem.GlassSheet
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.LocalEnforceStatusBarTopInsetsInGlassTopBar
 import com.example.ui.designsystem.LocalStatusBarTopInsetConsumed
@@ -211,57 +212,78 @@ fun StudentRegisterEmptyState(
     hasAnyStudentsInSession: Boolean,
     canEditRegister: Boolean,
     onAddFirstStudent: () -> Unit,
+    isHindi: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val colors = AppTheme.colors
-    GlassCard(
+    InfoCard(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 16.dp)
-            .testTag("register_empty_state_card"),
-        contentPadding = PaddingValues(20.dp)
+            .padding(vertical = DesignTokens.Spacing.lg)
+            .testTag("register_empty_state_card")
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = DesignTokens.Spacing.sm),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
         ) {
             Icon(
                 imageVector = Icons.Filled.PersonAdd,
                 contentDescription = null,
-                tint = colors.primaryAccent,
-                modifier = Modifier.size(34.dp)
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(38.dp)
             )
             AdaptiveTitleText(
                 text = if (!hasAnyStudentsInSession) {
-                    "Add First Student"
+                    p10Label(isHindi, "पहला छात्र जोड़ें", "Add First Student")
                 } else {
-                    "No students match the current filter."
+                    p10Label(
+                        isHindi,
+                        "वर्तमान फ़िल्टर से कोई छात्र नहीं मिला।",
+                        "No students match the current filter."
+                    )
                 },
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = colors.textPrimary,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.testTag("register_empty_state_title")
             )
             Text(
                 text = if (!hasAnyStudentsInSession) {
                     if (canEditRegister) {
-                        "Add your first student to the register, or use Bulk Import for CSV and Excel files."
+                        p10Label(
+                            isHindi,
+                            "रजिस्टर में अपना पहला छात्र जोड़ें, या CSV / Excel से बल्क इम्पोर्ट करें।",
+                            "Add your first student to the register, or use Bulk Import for CSV and Excel files."
+                        )
                     } else {
-                        "No students have been added to this school yet (view-only access)."
+                        p10Label(
+                            isHindi,
+                            "इस स्कूल में अभी तक कोई छात्र नहीं जोड़ा गया है (केवल देखने की अनुमति)।",
+                            "No students have been added to this school yet (view-only access)."
+                        )
                     }
                 } else {
-                    "Adjust search/filter chips or add a new student to the register."
+                    p10Label(
+                        isHindi,
+                        "खोज या फ़िल्टर बदलें या रजिस्टर में नया छात्र जोड़ें।",
+                        "Adjust search/filter chips or add a new student to the register."
+                    )
                 },
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary
+                style = DesignTokens.Type.scaledTextStyle(
+                    MaterialTheme.typography.bodySmall,
+                    isHindi = isHindi
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
             if (canEditRegister) {
-                GlassButton(
-                    text = "Add First Student",
+                PrimaryButton(
+                    text = p10Label(isHindi, "पहला छात्र जोड़ें", "Add First Student"),
                     onClick = onAddFirstStudent,
-                    variant = GlassButtonVariant.Primary,
                     leadingIcon = Icons.Filled.PersonAdd,
+                    isHindi = isHindi,
                     modifier = Modifier.testTag("register_add_first_student_button")
                 )
             }
@@ -269,7 +291,7 @@ fun StudentRegisterEmptyState(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun StudentRegisterCard(
     student: StudentEntity,
@@ -308,6 +330,8 @@ internal fun StudentRegisterCard(
     tcIndex: StudentLifecycle.TcIssuedIndex? = null,
     schoolDocId: String = "",
     cachedStudentInfo: StudentInfoRecord? = null,
+    feeRemainingDue: Int? = null,
+    photoConsentWithdrawn: Boolean = false,
     isHindi: Boolean = false,
     modifier: Modifier = Modifier
 ) {
@@ -320,9 +344,6 @@ internal fun StudentRegisterCard(
         schoolDocId = schoolDocId
     )
     val isArchived = StudentLifecycle.isArchived(student)
-    val photoBitmap = remember(student.photoBase64) {
-        decodeBase64Thumbnail(student.photoBase64)
-    }
     var detailsExpanded by remember(student.id) { mutableStateOf(false) }
     var showMoreSheet by remember(student.id) { mutableStateOf(false) }
 
@@ -346,12 +367,12 @@ internal fun StudentRegisterCard(
 
     val showEditInPrimaryRow = !canViewFees && canEditRegister
 
-    GlassCard(
+    InfoCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("register_student_card_${student.admNo}")
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -365,32 +386,14 @@ internal fun StudentRegisterCard(
                         modifier = Modifier.size(48.dp)
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer)
-                        .border(1.dp, colors.glassSubtleBorder, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (photoBitmap != null) {
-                        Image(
-                            bitmap = photoBitmap.asImageBitmap(),
-                            contentDescription = student.name,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        Icon(
-                            Icons.Default.Person,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(26.dp)
-                        )
-                    }
-                }
+                Avatar(
+                    name = student.name,
+                    photoBase64 = if (photoConsentWithdrawn) "" else student.photoBase64,
+                    size = 48.dp,
+                    contentDescription = student.name
+                )
 
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(DesignTokens.Spacing.md))
 
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     StudentNameWithStatus(
@@ -444,71 +447,74 @@ internal fun StudentRegisterCard(
                 )
             }
 
-            if (cachedStudentInfo != null) {
-                val udiseComp = remember(student, cachedStudentInfo) {
-                    StudentInfoValidator.computeCompleteness(student, cachedStudentInfo)
-                }
-                val isUdiseComplete = udiseComp.isCompleteForUdise
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (isUdiseComplete) colors.glassTintSubtle else colors.warningMoneyDueContainer,
-                    border = BorderStroke(
-                        1.dp,
-                        if (isUdiseComplete) colors.glassSubtleBorder else colors.warningMoneyDue.copy(alpha = 0.45f)
-                    ),
-                    modifier = Modifier.testTag("register_udise_badge_${student.admNo}")
+            if ((canViewFees && feeRemainingDue != null) || cachedStudentInfo != null || (student.usesTransport && trDisplay != null && resolvedRouteStop != null)) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(
-                        text = if (isUdiseComplete) {
-                            if (isHindi) "UDISE+ पूर्ण (${udiseComp.filledCount}/${udiseComp.totalRequiredCount})"
-                            else "UDISE+ Complete (${udiseComp.filledCount}/${udiseComp.totalRequiredCount})"
-                        } else {
-                            if (isHindi) "UDISE+ अधूरा (${udiseComp.filledCount}/${udiseComp.totalRequiredCount})"
-                            else "UDISE+ Incomplete (${udiseComp.filledCount}/${udiseComp.totalRequiredCount})"
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isUdiseComplete) colors.primaryAccent else colors.warningMoneyDue,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-            }
-
-            if (student.usesTransport && trDisplay != null && resolvedRouteStop != null) {
-                val displayRouteLabel = if (resolvedRouteStop.isRouteRemoved) {
-                    resolvedRouteStop.routeNameWithStatus
-                } else {
-                    trDisplay.routeName
-                }
-                val tripLabel = if (isHindi) trDisplay.tripType.labelHi else trDisplay.tripType.labelEn
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = colors.glassTintSubtle,
-                    border = BorderStroke(1.dp, colors.glassSubtleBorder),
-                    modifier = Modifier.testTag("register_transport_chip_${student.admNo}")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.DirectionsBus,
-                            contentDescription = null,
-                            tint = colors.primaryAccent,
-                            modifier = Modifier.size(15.dp)
+                    if (canViewFees && feeRemainingDue != null) {
+                        val isPaid = feeRemainingDue <= 0
+                        StatusChip(
+                            label = if (isPaid) {
+                                p10Label(isHindi, "फीस पूर्ण", "Fees Paid")
+                            } else {
+                                p10Label(
+                                    isHindi,
+                                    "बकाया ${formatIndianRupees(feeRemainingDue)}",
+                                    "Due ${formatIndianRupees(feeRemainingDue)}"
+                                )
+                            },
+                            tone = if (isPaid) StatusTone.SUCCESS else StatusTone.WARNING,
+                            leadingIcon = if (isPaid) Icons.Filled.CheckCircle else Icons.Filled.AccountBalanceWallet,
+                            isHindi = isHindi,
+                            modifier = Modifier.testTag("register_fee_status_${student.admNo}")
                         )
-                        Text(
-                            text = "$displayRouteLabel • $tripLabel • Rs. ${student.transportMonthlyAmount}/mo",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                    }
+
+                    if (cachedStudentInfo != null) {
+                        val udiseComp = remember(student, cachedStudentInfo) {
+                            StudentInfoValidator.computeCompleteness(student, cachedStudentInfo)
+                        }
+                        val isUdiseComplete = udiseComp.isCompleteForUdise
+                        StatusChip(
+                            label = if (isUdiseComplete) {
+                                p10Label(
+                                    isHindi,
+                                    "UDISE+ पूर्ण (${udiseComp.filledCount}/${udiseComp.totalRequiredCount})",
+                                    "UDISE+ Complete (${udiseComp.filledCount}/${udiseComp.totalRequiredCount})"
+                                )
+                            } else {
+                                p10Label(
+                                    isHindi,
+                                    "UDISE+ अधूरा (${udiseComp.filledCount}/${udiseComp.totalRequiredCount})",
+                                    "UDISE+ Incomplete (${udiseComp.filledCount}/${udiseComp.totalRequiredCount})"
+                                )
+                            },
+                            tone = if (isUdiseComplete) StatusTone.INFO else StatusTone.WARNING,
+                            leadingIcon = if (isUdiseComplete) Icons.Filled.CheckCircle else Icons.Filled.WarningAmber,
+                            isHindi = isHindi,
+                            modifier = Modifier.testTag("register_udise_badge_${student.admNo}")
+                        )
+                    }
+
+                    if (student.usesTransport && trDisplay != null && resolvedRouteStop != null) {
+                        val displayRouteLabel = if (resolvedRouteStop.isRouteRemoved) {
+                            resolvedRouteStop.routeNameWithStatus
+                        } else {
+                            trDisplay.routeName
+                        }
+                        val tripLabel = if (isHindi) trDisplay.tripType.labelHi else trDisplay.tripType.labelEn
+                        StatusChip(
+                            label = "$displayRouteLabel • $tripLabel • ${formatIndianRupees(student.transportMonthlyAmount)}/mo",
+                            tone = StatusTone.INFO,
+                            leadingIcon = Icons.Filled.DirectionsBus,
+                            isHindi = isHindi,
+                            modifier = Modifier.testTag("register_transport_chip_${student.admNo}")
                         )
                     }
                 }
-                if (trDisplay.attentionFlags.isNotEmpty()) {
+                if (student.usesTransport && trDisplay != null && trDisplay.attentionFlags.isNotEmpty()) {
                     Text(
                         text = "⚠ ${trDisplay.attentionFlags.joinToString(" • ") { if (isHindi) it.labelHi else it.labelEn }}",
                         style = MaterialTheme.typography.labelSmall,
@@ -524,7 +530,7 @@ internal fun StudentRegisterCard(
                 val formattedLeftDate = if (student.leftDate.isBlank()) {
                     "—"
                 } else {
-                    AppDateFormatter.formatDisplayDate(student.leftDate, isHindi)
+                    formatIstDateDdMmmYyyy(student.leftDate)
                 }
                 Text(
                     text = if (isArchived) {
@@ -596,11 +602,11 @@ internal fun StudentRegisterCard(
                             if (student.dob.isNotBlank() || student.admissionDate.isNotBlank()) {
                                 val dobPart = student.dob.takeIf { it.isNotBlank() }?.let {
                                     val label = if (isHindi) "जन्म तिथि" else "DOB"
-                                    "$label: ${AppDateFormatter.formatDisplayDate(it, isHindi)}"
+                                    "$label: ${formatIstDateDdMmmYyyy(it)}"
                                 }
                                 val admPart = student.admissionDate.takeIf { it.isNotBlank() }?.let {
                                     val label = if (isHindi) "प्रवेश तिथि" else "Adm Date"
-                                    "$label: ${AppDateFormatter.formatDisplayDate(it, isHindi)}"
+                                    "$label: ${formatIstDateDdMmmYyyy(it)}"
                                 }
                                 Text(
                                     text = listOfNotNull(dobPart, admPart).joinToString(" • "),
@@ -732,16 +738,25 @@ internal fun StudentRegisterCard(
     }
 
     if (showMoreSheet) {
-        GlassSheet(
+        AppBottomSheet(
             onDismissRequest = { showMoreSheet = false },
             title = student.name,
-            subtitle = "Class ${student.className}-${student.section} • Roll ${student.rollNo} • Adm ${student.admNo}"
+            isHindi = isHindi
         ) {
+            Text(
+                text = p10Label(
+                    isHindi,
+                    "कक्षा ${student.className}-${student.section} • रोल ${student.rollNo} • प्रवेश ${student.admNo}",
+                    "Class ${student.className}-${student.section} • Roll ${student.rollNo} • Adm ${student.admNo}"
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("register_more_sheet_${student.admNo}"),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
             ) {
             if (canEditRegister) {
                 StudentActionSheetGroupHeader(if (isHindi) "छात्र प्रबंधन" else "Student")

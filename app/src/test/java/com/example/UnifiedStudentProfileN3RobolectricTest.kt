@@ -492,7 +492,7 @@ class UnifiedStudentProfileN3RobolectricTest {
             "%.2f",
             expectedAttRow.attendancePercent
         ).trimEnd('0').trimEnd('.') + "%"
-        composeRule.onNodeWithTag("profile_chip_dues").assertTextContains("₹2800", substring = true)
+        composeRule.onNodeWithTag("profile_chip_dues").assertTextContains("₹2,800", substring = true)
         composeRule.onNodeWithTag("profile_chip_attendance").assertTextContains(expectedAttLabel, substring = true)
         composeRule.onNodeWithTag("profile_chip_transport").assertTextContains("North Bus Route", substring = true)
 
