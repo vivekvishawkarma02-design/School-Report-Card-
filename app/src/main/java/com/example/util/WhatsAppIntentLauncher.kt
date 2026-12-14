@@ -199,18 +199,58 @@ object WhatsAppIntentLauncher {
         cm.setPrimaryClip(ClipData.newPlainText(label, sanitized))
     }
 
-    fun ensureFileInProviderCache(context: Context, source: File): File {
+    fun ensureFileInProviderCache(
+        context: Context,
+        source: File,
+        nowMs: Long = System.currentTimeMillis()
+    ): File {
         val reportsDir = File(context.cacheDir, "reports").apply { mkdirs() }
         val backupsDir = File(context.cacheDir, "backups").apply { mkdirs() }
+        cleanupStaleShareCache(context, nowMs = nowMs)
         val canonSrc = source.canonicalFile
-        val inReports = canonSrc.path.startsWith(reportsDir.canonicalFile.path)
-        val inBackups = canonSrc.path.startsWith(backupsDir.canonicalFile.path)
+        val canonReportsPath = reportsDir.canonicalFile.path
+        val canonBackupsPath = backupsDir.canonicalFile.path
+        val inReports = canonSrc.path == canonReportsPath || canonSrc.path.startsWith(canonReportsPath + File.separator)
+        val inBackups = canonSrc.path == canonBackupsPath || canonSrc.path.startsWith(canonBackupsPath + File.separator)
         if (inReports || inBackups) return source
-        val copy = File(reportsDir, source.name)
-        if (source.exists()) {
+        val safeName = sanitizeShareFileName(source.name)
+        val copy = File(reportsDir, safeName)
+        if (source.exists() && source.isFile) {
             source.copyTo(copy, overwrite = true)
         }
         return copy
+    }
+
+    internal fun sanitizeShareFileName(rawName: String): String {
+        val base = rawName
+            .substringAfterLast('/')
+            .substringAfterLast('\\')
+            .replace("..", "_")
+            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+            .trim('.', '_', ' ')
+            .take(96)
+        return if (base.isEmpty()) "shared_report" else base
+    }
+
+    internal fun cleanupStaleShareCache(
+        context: Context,
+        maxAgeMs: Long = 24L * 60L * 60L * 1000L,
+        nowMs: Long = System.currentTimeMillis()
+    ): Int {
+        var deleted = 0
+        val cutoff = nowMs - maxAgeMs.coerceAtLeast(60_000L)
+        listOf("reports", "backups", "timetables").forEach { sub ->
+            val dir = File(context.cacheDir, sub)
+            if (dir.exists() && dir.isDirectory) {
+                dir.listFiles()?.forEach { child ->
+                    if (child.lastModified() in 1L until cutoff) {
+                        val removed = if (child.isDirectory) child.deleteRecursively() else child.delete()
+                        if (removed) deleted++
+                    }
+                }
+            }
+        }
+        return deleted
     }
 
     private fun tryStartActivity(context: Context, intent: Intent): Boolean {

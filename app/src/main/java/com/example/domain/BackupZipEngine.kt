@@ -498,7 +498,5 @@ object BackupExportZipEngine {
     }
 }
 
-private fun csvEscape(raw: String): String {
-    val needsQuotes = raw.contains(',') || raw.contains('"') || raw.contains('\n') || raw.contains('\r')
-    return if (needsQuotes) "\"${raw.replace("\"", "\"\"")}\"" else raw
-}
+private fun csvEscape(raw: String): String =
+    CsvFormulaSanitizer.escapeCell(raw, stripNewlines = false, quoteSpaces = false)

@@ -1308,7 +1308,8 @@ object ResultAnalysisEngine {
         bundle: ResultAnalysisBundle
     ): String {
         val sb = StringBuilder()
-        fun q(v: String): String = "\"${v.replace("\"", "\"\"")}\""
+        fun q(v: String): String =
+            "\"${CsvFormulaSanitizer.neutralizeFormulaPrefix(v).replace("\"", "\"\"")}\""
 
         sb.appendLine("School,Session,Scope,Exam,ExpectedEntries,EnteredEntries,MissingEntries")
         sb.appendLine(

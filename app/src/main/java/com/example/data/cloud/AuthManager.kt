@@ -9,6 +9,7 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import com.example.BuildConfig
 import com.example.R
 import com.example.domain.AuthAccountPolicy
 import com.example.domain.AuthMethod
@@ -64,7 +65,7 @@ object FirestoreProvider {
                         db.firestoreSettings = settings
                     } catch (e: IllegalStateException) {
                         // Firestore already started with persistence enabled
-                        Log.d("FirestoreProvider", "Firestore already initialized: ${e.message}")
+                        if (BuildConfig.DEBUG) Log.d("FirestoreProvider", "Firestore already initialized: ${e.message}")
                     }
                     configuredDbId = databaseId
                 }
@@ -81,7 +82,7 @@ object FirestoreProvider {
             db.clearPersistence().await()
             configuredDbId = null
         } catch (e: Exception) {
-            Log.w("FirestoreProvider", "Could not clear Firestore offline cache: ${e.message}")
+            if (BuildConfig.DEBUG) Log.w("FirestoreProvider", "Could not clear Firestore offline cache: ${e.message}")
         }
     }
 
@@ -242,10 +243,10 @@ object GoogleAuthHelper {
                 recordSignInMethod(context, AuthMethod.GOOGLE)
                 onAuthSuccess()
             } catch (e: GetCredentialCancellationException) {
-                Log.w(TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
+                if (BuildConfig.DEBUG) Log.w(TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
                 onAuthCancelled()
             } catch (e: FirebaseAuthUserCollisionException) {
-                Log.w(TAG, "Google Sign-In collision with existing e-mail/password account", e)
+                if (BuildConfig.DEBUG) Log.w(TAG, "Google Sign-In collision with existing e-mail/password account", e)
                 val msg = AuthAccountPolicy.friendlyAuthErrorMessage(
                     e.errorCode,
                     "An account with this e-mail already exists. Enter your password below to link Google to the same account."
@@ -257,10 +258,10 @@ object GoogleAuthHelper {
                     onAuthError(msg)
                 }
             } catch (e: FirebaseAuthException) {
-                Log.e(TAG, "Google Sign-In FirebaseAuthException (${e.errorCode})", e)
+                if (BuildConfig.DEBUG) Log.e(TAG, "Google Sign-In FirebaseAuthException (${e.errorCode})", e)
                 onAuthError(AuthAccountPolicy.friendlyAuthErrorMessage(e.errorCode, e.localizedMessage))
             } catch (e: Exception) {
-                Log.e(TAG, "Google Sign-In failed", e)
+                if (BuildConfig.DEBUG) Log.e(TAG, "Google Sign-In failed", e)
                 onAuthError(e.localizedMessage ?: "Sign in failed. Please check internet connection and try again.")
             }
         }
@@ -296,16 +297,16 @@ object GoogleAuthHelper {
                         signedInUser.linkWithCredential(pendingGoogleCredentialToLink).await()
                         linked = true
                     } catch (linkErr: Exception) {
-                        Log.w(TAG, "Could not link pending Google credential: ${linkErr.message}")
+                        if (BuildConfig.DEBUG) Log.w(TAG, "Could not link pending Google credential: ${linkErr.message}")
                     }
                 }
                 recordSignInMethod(context, AuthMethod.EMAIL_PASSWORD)
                 onSuccess(linked)
             } catch (e: FirebaseAuthException) {
-                Log.w(TAG, "Email sign-in failed (${e.errorCode}): ${e.message}")
+                if (BuildConfig.DEBUG) Log.w(TAG, "Email sign-in failed (${e.errorCode}): ${e.message}")
                 onError(AuthAccountPolicy.friendlyAuthErrorMessage(e.errorCode, e.localizedMessage))
             } catch (e: Exception) {
-                Log.e(TAG, "Email sign-in failed", e)
+                if (BuildConfig.DEBUG) Log.e(TAG, "Email sign-in failed", e)
                 onError(e.localizedMessage ?: "Could not sign in. Please check your internet connection.")
             }
         }
@@ -343,12 +344,12 @@ object GoogleAuthHelper {
                             .build()
                         newUser.updateProfile(profileUpdate).await()
                     } catch (profileErr: Exception) {
-                        Log.w(TAG, "Display name update skipped: ${profileErr.message}")
+                        if (BuildConfig.DEBUG) Log.w(TAG, "Display name update skipped: ${profileErr.message}")
                     }
                     try {
                         newUser.sendEmailVerification().await()
                     } catch (verifyErr: Exception) {
-                        Log.w(TAG, "Initial verification email warning: ${verifyErr.message}")
+                        if (BuildConfig.DEBUG) Log.w(TAG, "Initial verification email warning: ${verifyErr.message}")
                     }
                     recordSignInMethod(context, AuthMethod.EMAIL_PASSWORD)
                 }
@@ -361,7 +362,7 @@ object GoogleAuthHelper {
                     )
                 )
             } catch (e: FirebaseAuthException) {
-                Log.w(TAG, "Email sign-up failed (${e.errorCode}): ${e.message}")
+                if (BuildConfig.DEBUG) Log.w(TAG, "Email sign-up failed (${e.errorCode}): ${e.message}")
                 if (e.errorCode == "ERROR_EMAIL_ALREADY_IN_USE") {
                     onResult(
                         EmailSignUpOutcome.EmailAlreadyExists(
@@ -373,7 +374,7 @@ object GoogleAuthHelper {
                     onResult(EmailSignUpOutcome.Error(AuthAccountPolicy.friendlyAuthErrorMessage(e.errorCode, e.localizedMessage)))
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "Email sign-up failed", e)
+                if (BuildConfig.DEBUG) Log.e(TAG, "Email sign-up failed", e)
                 onResult(EmailSignUpOutcome.Error(e.localizedMessage ?: "Could not create account."))
             }
         }
@@ -417,13 +418,13 @@ object GoogleAuthHelper {
                 recordSignInMethod(context, AuthMethod.GOOGLE)
                 onSuccess()
             } catch (e: GetCredentialCancellationException) {
-                Log.w(TAG, "Google sign-in cancelled during password link", e)
+                if (BuildConfig.DEBUG) Log.w(TAG, "Google sign-in cancelled during password link", e)
                 onCancelled()
             } catch (e: FirebaseAuthException) {
-                Log.e(TAG, "Google + password link failed (${e.errorCode})", e)
+                if (BuildConfig.DEBUG) Log.e(TAG, "Google + password link failed (${e.errorCode})", e)
                 onError(AuthAccountPolicy.friendlyAuthErrorMessage(e.errorCode, e.localizedMessage))
             } catch (e: Exception) {
-                Log.e(TAG, "Google + password link failed", e)
+                if (BuildConfig.DEBUG) Log.e(TAG, "Google + password link failed", e)
                 onError(e.localizedMessage ?: "Could not link Google and password accounts.")
             }
         }
@@ -446,10 +447,10 @@ object GoogleAuthHelper {
                 Firebase.auth.sendPasswordResetEmail(normalizedEmail).await()
                 onSuccess("Password reset link sent to $normalizedEmail. Check your inbox (and spam folder).")
             } catch (e: FirebaseAuthException) {
-                Log.w(TAG, "Password reset failed (${e.errorCode}): ${e.message}")
+                if (BuildConfig.DEBUG) Log.w(TAG, "Password reset failed (${e.errorCode}): ${e.message}")
                 onError(AuthAccountPolicy.friendlyAuthErrorMessage(e.errorCode, e.localizedMessage))
             } catch (e: Exception) {
-                Log.e(TAG, "Password reset failed", e)
+                if (BuildConfig.DEBUG) Log.e(TAG, "Password reset failed", e)
                 onError(e.localizedMessage ?: "Could not send password reset e-mail.")
             }
         }
@@ -514,7 +515,7 @@ object GoogleAuthHelper {
             user.reauthenticate(googleCred).await()
             Result.success(Unit)
         } catch (e: GetCredentialCancellationException) {
-            Log.w(TAG, "Google re-authentication cancelled", e)
+            if (BuildConfig.DEBUG) Log.w(TAG, "Google re-authentication cancelled", e)
             Result.failure(IllegalStateException("Google verification was cancelled."))
         } catch (e: FirebaseAuthException) {
             Result.failure(IllegalStateException(AuthAccountPolicy.friendlyAuthErrorMessage(e.errorCode, e.localizedMessage)))
@@ -559,12 +560,12 @@ object GoogleAuthHelper {
                 try {
                     onBeforeSignOut()
                 } catch (e: Exception) {
-                    Log.w(TAG, "Listener cleanup warning: ${e.message}")
+                    if (BuildConfig.DEBUG) Log.w(TAG, "Listener cleanup warning: ${e.message}")
                 }
                 try {
                     credentialManager.clearCredentialState(ClearCredentialStateRequest())
                 } catch (e: Exception) {
-                    Log.w(TAG, "Failed to clear credential state: ${e.message}")
+                    if (BuildConfig.DEBUG) Log.w(TAG, "Failed to clear credential state: ${e.message}")
                 }
                 Firebase.auth.signOut()
                 SharedCollectionListeners.clearAll()

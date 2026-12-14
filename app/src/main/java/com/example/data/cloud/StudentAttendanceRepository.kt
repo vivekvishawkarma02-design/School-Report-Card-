@@ -28,6 +28,7 @@ import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -170,6 +171,11 @@ class StudentAttendanceRepository(
                     isFromCache = snap.metadata.isFromCache()
                 )
             }
+            .catch { e ->
+                if (e is CancellationException) throw e
+                handleFirestoreError(e, OperationType.LIST, "organisations/$orgId/schoolCalendars")
+                emit(StudentAttendanceSlice(emptyList(), 0, false))
+            }
 
         val hasBroadRead = OrgAccessEvaluator.canViewModule(member, AppModule.ATTENDANCE) || canReadForReportsOrCo
         val ownSections: List<Triple<String, String, String>> = teacherScope?.classTeacherSections
@@ -209,6 +215,10 @@ class StudentAttendanceRepository(
                     pendingCount = if (hasPending) pCount.coerceAtLeast(1) else 0,
                     isFromCache = snap.metadata.isFromCache()
                 )
+            }.catch { e ->
+                if (e is CancellationException) throw e
+                handleFirestoreError(e, OperationType.LIST, "organisations/$orgId/studentAttendance")
+                emit(StudentAttendanceSlice(emptyList(), 0, false))
             }
         } else if (ownSections.isNotEmpty()) {
             val sectionFlows = ownSections.map { (schId, clsName, sec) ->
@@ -239,6 +249,10 @@ class StudentAttendanceRepository(
                         pendingCount = if (hasPending) pCount.coerceAtLeast(1) else 0,
                         isFromCache = snap.metadata.isFromCache()
                     )
+                }.catch { e ->
+                    if (e is CancellationException) throw e
+                    handleFirestoreError(e, OperationType.LIST, "organisations/$orgId/studentAttendance")
+                    emit(StudentAttendanceSlice(emptyList(), 0, false))
                 }
             }
             combine(sectionFlows) { slices ->
@@ -285,6 +299,10 @@ class StudentAttendanceRepository(
                         pendingCount = if (hasPending) pCount.coerceAtLeast(1) else 0,
                         isFromCache = snap.metadata.isFromCache()
                     )
+                }.catch { e ->
+                    if (e is CancellationException) throw e
+                    handleFirestoreError(e, OperationType.LIST, "organisations/$orgId/studentAttendanceEditLogs")
+                    emit(StudentAttendanceSlice(emptyList(), 0, false))
                 }
             } else if (ownSections.isNotEmpty()) {
                 val logFlows = ownSections.map { (schId, clsName, sec) ->
@@ -309,6 +327,10 @@ class StudentAttendanceRepository(
                             pendingCount = if (hasPending) pCount.coerceAtLeast(1) else 0,
                             isFromCache = snap.metadata.isFromCache()
                         )
+                    }.catch { e ->
+                        if (e is CancellationException) throw e
+                        handleFirestoreError(e, OperationType.LIST, "organisations/$orgId/studentAttendanceEditLogs")
+                        emit(StudentAttendanceSlice(emptyList(), 0, false))
                     }
                 }
                 combine(logFlows) { slices ->

@@ -15,6 +15,7 @@ import com.example.data.StudentEntity
 import com.example.data.SubjectEntity
 import com.example.data.TermInfoEntity
 import com.example.domain.BulkStudentImportEngine
+import com.example.domain.CsvFormulaSanitizer
 import com.example.domain.DefaultSchoolTemplate
 import com.example.domain.MarkComponent
 import com.example.domain.MarkValidationResult
@@ -977,8 +978,6 @@ object BackupAndCsvManager {
             .lowercase()
             .replace(Regex("[^a-z0-9]"), "")
 
-    private fun escapeCsvCell(value: String): String {
-        val needsQuotes = value.contains(',') || value.contains('"') || value.contains('\n') || value.contains('\r')
-        return if (needsQuotes) "\"${value.replace("\"", "\"\"")}\"" else value
-    }
+    private fun escapeCsvCell(value: String): String =
+        CsvFormulaSanitizer.escapeCell(value, stripNewlines = false, quoteSpaces = false)
 }

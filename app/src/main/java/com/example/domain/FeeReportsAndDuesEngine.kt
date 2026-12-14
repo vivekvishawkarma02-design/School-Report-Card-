@@ -187,10 +187,7 @@ object FeeReportsAndQueueEngine {
         session: String,
         includeLateFineColumn: Boolean = rows.any { it.lateFineAmount > 0 }
     ): String {
-        fun esc(v: String): String {
-            val clean = v.replace("\"", "\"\"")
-            return if (clean.contains(',') || clean.contains('"') || clean.contains('\n')) "\"$clean\"" else clean
-        }
+        fun esc(v: String): String = CsvFormulaSanitizer.escapeCell(v)
         val sb = StringBuilder()
         if (includeLateFineColumn) {
             sb.appendLine("School,Session,Class,Section,Roll No,Admission No,Student Name,Guardian Name,Mobile,Due Months,Previous Session Due,Tuition Due,Transport Due,Exam Due,Total Due (Rs),Late Fine (Rs),Total With Late Fine (Rs)")

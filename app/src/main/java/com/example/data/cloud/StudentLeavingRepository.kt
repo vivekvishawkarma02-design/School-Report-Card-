@@ -1,6 +1,7 @@
 package com.example.data.cloud
 
 import android.util.Log
+import com.example.BuildConfig
 import com.example.domain.AuthorizedPickupPerson
 import com.example.domain.GatePassRecord
 import com.example.domain.HookExecutionResult
@@ -97,7 +98,7 @@ class StudentLeavingRepository(
                 .mapNotNull { doc -> AuthorizedPickupPerson.fromMap(doc.id, doc.data) }
                 .filter { it.schoolId == schoolDocId }
         }.getOrElse { err ->
-            Log.w(TAG, "Unable to query student pickups before leaving: ${err.message}")
+            if (BuildConfig.DEBUG) Log.w(TAG, "Unable to query student pickups before leaving: ${err.message}")
             emptyList()
         }
         val gatePasses = runCatching {
@@ -109,7 +110,7 @@ class StudentLeavingRepository(
                 .mapNotNull { doc -> GatePassRecord.fromMap(doc.id, doc.data) }
                 .filter { it.schoolId == schoolDocId }
         }.getOrElse { err ->
-            Log.w(TAG, "Unable to query student gate passes before leaving: ${err.message}")
+            if (BuildConfig.DEBUG) Log.w(TAG, "Unable to query student gate passes before leaving: ${err.message}")
             emptyList()
         }
         return pickups to gatePasses
@@ -130,10 +131,12 @@ class StudentLeavingRepository(
             }
             val hookResults = sideEffects.executeAll(plan.hookContext)
             hookResults.filter { !it.succeeded }.forEach { failed ->
-                Log.w(
-                    TAG,
-                    "Post-leave hook '${failed.hookName}' failed (leave already committed): ${failed.errorMessage}"
-                )
+                if (BuildConfig.DEBUG) {
+                    Log.w(
+                        TAG,
+                        "Post-leave hook '${failed.hookName}' failed (leave already committed): ${failed.errorMessage}"
+                    )
+                }
             }
             Result.success(
                 LeaveSchoolExecutionResult(

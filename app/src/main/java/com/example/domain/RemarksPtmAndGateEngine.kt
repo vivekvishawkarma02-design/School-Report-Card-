@@ -1340,14 +1340,7 @@ object RemarksPtmAndGateEngine {
         passes: List<GatePassRecord>,
         schoolName: String
     ): String {
-        fun esc(v: String): String {
-            val clean = v.replace("\"", "\"\"")
-            return if (clean.contains(',') || clean.contains('"') || clean.contains('\n') || clean.contains('\r')) {
-                "\"$clean\""
-            } else {
-                clean
-            }
-        }
+        fun esc(v: String): String = CsvFormulaSanitizer.escapeCell(v)
         val sb = StringBuilder()
         sb.appendLine(
             "School,Pass Number,Date,Leave Time,Admission No,Student Name,Class,Section,Reason,Pickup Person,Relation,Mobile,Pickup Verification,Guardian Phone Confirmed,Approved By,Half-Day Attendance Marked"

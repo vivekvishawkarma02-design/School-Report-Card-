@@ -949,6 +949,22 @@ object SettingsCatalog {
             action = SettingsJumpAction.OPEN_GROUP_PAGE,
             canAccess = { true },
             canEdit = { true }
+        ),
+        SettingsEntryMeta(
+            id = "screenshot_protection_flag_secure",
+            group = SettingsGroupId.DATA_BACKUP_ACCOUNT,
+            titleEn = "Block Screenshots & Screen Recording",
+            titleHi = "स्क्रीनशॉट और स्क्रीन रिकॉर्डिंग रोकें",
+            helperEn = "Optional extra privacy (default OFF): blanks screenshots and recent-apps preview while using the app.",
+            helperHi = "वैकल्पिक अतिरिक्त सुरक्षा (डिफ़ॉल्ट बंद): ऐप खोलते समय स्क्रीनशॉट और रीसेंट प्रीव्यू रोकता है।",
+            keywordsEn = "screenshot screen recording privacy flag secure recents block capture",
+            keywordsHi = "स्क्रीनशॉट स्क्रीन रिकॉर्डिंग सुरक्षा गोपनीयता रोकें",
+            controllingModule = null,
+            testTag = "settings_entry_screenshot_protection",
+            icon = Icons.Default.Settings,
+            action = SettingsJumpAction.OPEN_GROUP_PAGE,
+            canAccess = { true },
+            canEdit = { true }
         )
     )
 

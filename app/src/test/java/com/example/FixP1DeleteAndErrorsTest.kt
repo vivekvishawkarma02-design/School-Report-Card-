@@ -218,12 +218,13 @@ class FixP1DeleteAndErrorsTest {
 
         assertEquals("ORG_DELETE_SUBCOLLECTIONS must have no duplicate names", orgCols.size, orgCols.toSet().size)
         assertEquals("SCHOOL_DELETE_SUBCOLLECTIONS must have no duplicate names", schoolCols.size, schoolCols.toSet().size)
-        assertEquals(93, orgCols.size)
+        assertEquals(96, orgCols.size)
         assertEquals(5, schoolCols.size)
 
         // Verify newly added / critical collections are included
         val requiredOrgCols = listOf(
             "joinRequests", "inviteCodes", "savedRoles", "auditLog", "deletedUsers",
+            "feePolicy", "childSummaries", "parentLinkCodes",
             "schoolSignatures", "schoolSignaturePrintConfigs",
             "marksheetRegisters", "marksheetCounters", "subscription",
             "busSummaries", "driverLinkCodes", "busViewers", "busLive", "childBusStatus", "busTrips",

@@ -186,8 +186,10 @@ object PdfReportGenerator {
 
     internal fun buildBatchZipEntryName(student: StudentEntity, reportType: ReportType): String {
         val safeName = student.name.replace(Regex("[^A-Za-z0-9]+"), "_").trim('_').take(24).ifEmpty { "Student" }
+        val safeClass = student.className.replace(Regex("[^A-Za-z0-9_-]+"), "_").trim('_').take(20).ifEmpty { "Class" }
+        val safeSection = student.section.replace(Regex("[^A-Za-z0-9_-]+"), "_").trim('_').take(10).ifEmpty { "A" }
         val rollPadded = student.rollNo.toString().padStart(2, '0')
-        return "${rollPadded}_${safeName}_${student.className}_${student.section}_${reportType.name}.pdf"
+        return "${rollPadded}_${safeName}_${safeClass}_${safeSection}_${reportType.name}.pdf"
     }
 
     internal fun calculateExpectedPageCount(

@@ -101,9 +101,19 @@ internal class OrgLifecycleAndTeardownRepository(
                     )
                 }
                 val subPath = "organisations/${org.id}/$sub"
-                deleteCollectionInChunks(orgRef.collection(sub), subPath) { p, op ->
-                    currentPath = p
-                    currentOp = op
+                if (sub == "subscription") {
+                    currentPath = "$subPath/current"
+                    currentOp = OperationType.GET
+                    val subDocRef = orgRef.collection("subscription").document("current")
+                    if (subDocRef.get().await().exists()) {
+                        currentOp = OperationType.DELETE
+                        subDocRef.delete().await()
+                    }
+                } else {
+                    deleteCollectionInChunks(orgRef.collection(sub), subPath) { p, op ->
+                        currentPath = p
+                        currentOp = op
+                    }
                 }
             }
 

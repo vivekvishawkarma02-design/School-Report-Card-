@@ -37,12 +37,16 @@ val LocalAppLockController = staticCompositionLocalOf<AppLockController?> { null
 
 /**
  * Applies or clears [WindowManager.LayoutParams.FLAG_SECURE] on [window].
- * `FLAG_SECURE` is enabled ONLY while the app is locked so Recents / screenshots
- * are blanked strictly when locked and work normally when unlocked.
+ * `FLAG_SECURE` is active when the app is locked OR when the user explicitly
+ * enables Screenshot & Recents protection (default OFF).
  */
-fun applyWindowSecureFlag(window: Window?, isLocked: Boolean) {
+fun applyWindowSecureFlag(
+    window: Window?,
+    isLocked: Boolean,
+    screenshotProtectionEnabled: Boolean = false
+) {
     if (window == null) return
-    if (isLocked) {
+    if (isLocked || screenshotProtectionEnabled) {
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
     } else {
         window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -96,7 +100,12 @@ class MainActivity : FragmentActivity() {
             prefsStore = initialOfflinePrefs,
             authenticator = BiometricLockAuthenticator(applicationContext)
         )
-        applyWindowSecureFlag(window, initialAppLockController.uiState.value.isLocked)
+        val initialScreenshotProtected = initialOfflinePrefs.isScreenshotProtectionEnabled()
+        applyWindowSecureFlag(
+            window = window,
+            isLocked = initialAppLockController.uiState.value.isLocked,
+            screenshotProtectionEnabled = initialScreenshotProtected
+        )
 
         val initialDark = initialAppearanceStore.settings.value.darkMode
         applyOpaqueWindowBackground(window, isDarkTheme = initialDark)
@@ -110,6 +119,7 @@ class MainActivity : FragmentActivity() {
             val appLockController = remember { initialAppLockController }
             val appearanceSettings by appearanceStore.settings.collectAsStateWithLifecycle()
             val appLockState by appLockController.uiState.collectAsStateWithLifecycle()
+            val screenshotProtected by OfflinePrefsStore.screenshotProtectionState.collectAsStateWithLifecycle()
             val lifecycleOwner = LocalLifecycleOwner.current
 
             DisposableEffect(lifecycleOwner, appLockController) {
@@ -146,11 +156,15 @@ class MainActivity : FragmentActivity() {
                 previouslyLocked.value = appLockState.isLocked
             }
 
-            DisposableEffect(appLockState.isLocked) {
-                applyWindowSecureFlag(this@MainActivity.window, appLockState.isLocked)
+            DisposableEffect(appLockState.isLocked, screenshotProtected) {
+                applyWindowSecureFlag(
+                    window = this@MainActivity.window,
+                    isLocked = appLockState.isLocked,
+                    screenshotProtectionEnabled = screenshotProtected
+                )
                 onDispose {
-                    if (!appLockState.isLocked) {
-                        applyWindowSecureFlag(this@MainActivity.window, false)
+                    if (!appLockState.isLocked && !screenshotProtected) {
+                        applyWindowSecureFlag(this@MainActivity.window, false, false)
                     }
                 }
             }

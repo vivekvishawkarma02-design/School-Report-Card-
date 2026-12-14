@@ -530,12 +530,21 @@ object BulkStudentImportEngine {
         return parseCsvText(decoded.text, fileName = fileName, detectedEncoding = decoded.encodingLabel)
     }
 
+    private const val MAX_CSV_CHARS = 5_000_000
+    private const val MAX_CSV_ROWS = 25_000
+    private const val MAX_ZIP_ENTRIES = 256
+    private const val MAX_XLSX_ENTRY_BYTES = 5 * 1024 * 1024
+    private const val MAX_XLSX_TOTAL_BYTES = 10 * 1024 * 1024
+
     /** Full RFC-4180 CSV/TSV parser supporting BOM, delimiter auto-detect, quoted delimiters/newlines, and blank row skipping. */
     fun parseCsvText(
         csvText: String,
         fileName: String = "students.csv",
         detectedEncoding: String = "UTF-8"
     ): Result<ParsedTabularFile> {
+        if (csvText.length > MAX_CSV_CHARS) {
+            return Result.failure(IllegalArgumentException("The CSV file exceeds the maximum allowed size (${MAX_CSV_CHARS / 1_000_000} MB characters)."))
+        }
         val clean = csvText.removePrefix("\uFEFF")
         if (clean.isBlank()) {
             return Result.failure(IllegalArgumentException("The CSV file is empty."))
@@ -570,13 +579,23 @@ object BulkStudentImportEngine {
                         if (i + 1 < clean.length && clean[i + 1] == '\n') i++
                         currentRow.add(cell.toString().trim())
                         cell.setLength(0)
-                        if (currentRow.any { it.isNotEmpty() }) records.add(currentRow.toList())
+                        if (currentRow.any { it.isNotEmpty() }) {
+                            if (records.size >= MAX_CSV_ROWS) {
+                                return Result.failure(IllegalArgumentException("The CSV file exceeds the maximum allowed $MAX_CSV_ROWS rows."))
+                            }
+                            records.add(currentRow.toList())
+                        }
                         currentRow.clear()
                     }
                     '\n' -> {
                         currentRow.add(cell.toString().trim())
                         cell.setLength(0)
-                        if (currentRow.any { it.isNotEmpty() }) records.add(currentRow.toList())
+                        if (currentRow.any { it.isNotEmpty() }) {
+                            if (records.size >= MAX_CSV_ROWS) {
+                                return Result.failure(IllegalArgumentException("The CSV file exceeds the maximum allowed $MAX_CSV_ROWS rows."))
+                            }
+                            records.add(currentRow.toList())
+                        }
                         currentRow.clear()
                     }
                     else -> cell.append(ch)
@@ -586,7 +605,12 @@ object BulkStudentImportEngine {
         }
         if (cell.isNotEmpty() || currentRow.isNotEmpty()) {
             currentRow.add(cell.toString().trim())
-            if (currentRow.any { it.isNotEmpty() }) records.add(currentRow.toList())
+            if (currentRow.any { it.isNotEmpty() }) {
+                if (records.size >= MAX_CSV_ROWS) {
+                    return Result.failure(IllegalArgumentException("The CSV file exceeds the maximum allowed $MAX_CSV_ROWS rows."))
+                }
+                records.add(currentRow.toList())
+            }
         }
         if (records.isEmpty()) {
             return Result.failure(IllegalArgumentException("No rows found in CSV file."))
@@ -605,6 +629,28 @@ object BulkStudentImportEngine {
         )
     }
 
+    private fun readBoundedZipEntryBytes(
+        zis: ZipInputStream,
+        entryName: String,
+        maxEntryBytes: Int,
+        remainingTotalBytes: Int
+    ): ByteArray {
+        val cap = minOf(maxEntryBytes, remainingTotalBytes)
+        val buffer = ByteArray(8192)
+        val out = java.io.ByteArrayOutputStream()
+        var total = 0
+        while (true) {
+            val read = zis.read(buffer)
+            if (read <= 0) break
+            total += read
+            if (total > cap) {
+                throw IllegalArgumentException("Excel entry '$entryName' exceeds the safe uncompressed size limit.")
+            }
+            out.write(buffer, 0, read)
+        }
+        return out.toByteArray()
+    }
+
     /**
      * Lightweight pure-Kotlin Excel `.xlsx` reader using only JDK/Android built-in
      * `ZipInputStream` + XXE-hardened `DocumentBuilderFactory` (zero third-party POI bloat!).
@@ -615,22 +661,37 @@ object BulkStudentImportEngine {
             var sharedStringsBytes: ByteArray? = null
             var sheetBytes: ByteArray? = null
             var firstWorksheetName: String? = null
+            var entryCount = 0
+            var remainingTotalBytes = MAX_XLSX_TOTAL_BYTES
 
             ZipInputStream(inputStream).use { zis ->
                 var entry = zis.nextEntry
                 while (entry != null) {
+                    entryCount++
+                    if (entryCount > MAX_ZIP_ENTRIES) {
+                        return Result.failure(IllegalArgumentException("This Excel (.xlsx) archive contains too many entries."))
+                    }
                     val name = entry.name.replace('\\', '/')
+                    if (name.startsWith("/") || name.split('/').any { it == ".." }) {
+                        return Result.failure(IllegalArgumentException("Unsafe archive path detected in Excel (.xlsx) file."))
+                    }
                     if (!entry.isDirectory) {
                         when {
                             name.equals("xl/sharedStrings.xml", ignoreCase = true) -> {
-                                sharedStringsBytes = zis.readBytes()
+                                val bytes = readBoundedZipEntryBytes(zis, name, MAX_XLSX_ENTRY_BYTES, remainingTotalBytes)
+                                remainingTotalBytes -= bytes.size
+                                sharedStringsBytes = bytes
                             }
                             name.equals("xl/worksheets/sheet1.xml", ignoreCase = true) -> {
-                                sheetBytes = zis.readBytes()
+                                val bytes = readBoundedZipEntryBytes(zis, name, MAX_XLSX_ENTRY_BYTES, remainingTotalBytes)
+                                remainingTotalBytes -= bytes.size
+                                sheetBytes = bytes
                                 firstWorksheetName = name
                             }
                             sheetBytes == null && name.startsWith("xl/worksheets/sheet", ignoreCase = true) && name.endsWith(".xml", ignoreCase = true) -> {
-                                sheetBytes = zis.readBytes()
+                                val bytes = readBoundedZipEntryBytes(zis, name, MAX_XLSX_ENTRY_BYTES, remainingTotalBytes)
+                                remainingTotalBytes -= bytes.size
+                                sheetBytes = bytes
                                 firstWorksheetName = name
                             }
                         }

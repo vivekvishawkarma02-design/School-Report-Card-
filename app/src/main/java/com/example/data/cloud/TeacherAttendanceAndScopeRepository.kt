@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -135,6 +136,11 @@ class TeacherAttendanceAndScopeRepository(
                     isFromCache = doc.metadata.isFromCache()
                 )
             }
+            .catch { e ->
+                if (e is CancellationException) throw e
+                handleFirestoreError(e, OperationType.GET, "organisations/$orgId/teacherScopes/$currentUid")
+                emit(TeacherAttendanceSlice(null, 0, false))
+            }
 
         val canListAllScopes = OrgAccessEvaluator.isOwner(member) ||
             OrgAccessEvaluator.canViewModule(member, AppModule.TEACHERS) ||
@@ -156,6 +162,11 @@ class TeacherAttendanceAndScopeRepository(
                         pendingCount = if (hasPending) pCount.coerceAtLeast(1) else 0,
                         isFromCache = snap.metadata.isFromCache()
                     )
+                }
+                .catch { e ->
+                    if (e is CancellationException) throw e
+                    handleFirestoreError(e, OperationType.LIST, "organisations/$orgId/teacherScopes")
+                    emit(TeacherAttendanceSlice(emptyMap(), 0, false))
                 }
         } else {
             flowOf(TeacherAttendanceSlice(emptyMap(), 0, false))
@@ -184,6 +195,11 @@ class TeacherAttendanceAndScopeRepository(
                         isFromCache = snap.metadata.isFromCache()
                     )
                 }
+                .catch { e ->
+                    if (e is CancellationException) throw e
+                    handleFirestoreError(e, OperationType.LIST, "organisations/$orgId/teachers")
+                    emit(TeacherAttendanceSlice(null, 0, false))
+                }
         } else if (canReadOwnTeacher) {
             SharedCollectionListeners.observeQuery(
                 orgId = orgId,
@@ -198,6 +214,10 @@ class TeacherAttendanceAndScopeRepository(
                     pendingCount = if (snap.metadata.hasPendingWrites()) 1 else 0,
                     isFromCache = snap.metadata.isFromCache()
                 )
+            }.catch { e ->
+                if (e is CancellationException) throw e
+                handleFirestoreError(e, OperationType.LIST, "organisations/$orgId/teachers")
+                emit(TeacherAttendanceSlice(null, 0, false))
             }
         } else {
             flowOf(TeacherAttendanceSlice(null, 0, false))
@@ -227,6 +247,10 @@ class TeacherAttendanceAndScopeRepository(
                         pendingCount = if (hasPending) pCount.coerceAtLeast(1) else 0,
                         isFromCache = snap.metadata.isFromCache()
                     )
+                }.catch { e ->
+                    if (e is CancellationException) throw e
+                    handleFirestoreError(e, OperationType.LIST, "organisations/$orgId/teacherAttendance")
+                    emit(TeacherAttendanceSlice(emptyList(), 0, false))
                 }
             } else {
                 flowOf(TeacherAttendanceSlice(emptyList(), 0, false))

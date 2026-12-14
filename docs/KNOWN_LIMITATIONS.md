@@ -1,0 +1,20 @@
+# Known Limitations & Deferred Owner Operational Items
+
+Explicit, non-blocking operational constraints and deferred items for **School Report Card** (`com.vivek.schoolreportcard`):
+
+1. **Hosted Legal & Account Deletion URLs (`LegalConfig.kt`):**
+   - `PRIVACY_POLICY_URL`, `DELETE_ACCOUNT_URL`, and `SUPPORT_URL` currently use `https://[YOUR_HOST_DOMAIN]/...` placeholders until `public/{privacy,delete-account,support}.html` are deployed to HTTPS hosting (GitHub Pages / Firebase Hosting) and approved by a qualified lawyer/CA (`LAWYER/CA MUST APPROVE`).
+2. **Firestore Enterprise Edition `fieldOverrides` Limit (`docs/FIRESTORE_INDEXES_AND_EDITION.md`):**
+   - The production named database runs on **Firestore Enterprise Edition**, where `firebase deploy --only firestore:indexes` fails HTTP 400 on `fieldOverrides`. CI intentionally detects Enterprise Edition, skips `firestore:indexes`, and releases `firestore.rules`; any new collection-group index must be created manually in Firebase Console if needed.
+3. **Firebase App Check Multi-App Coordination (`docs/APP_CHECK_ENFORCEMENT_PLAN.md`):**
+   - Main app App Check defaults OFF (`app_check_enabled = false`). Firestore/Auth App Check enforcement in Firebase Console must remain OFF until Main, Parent, and Driver apps are all shipped and verified (`> 99%`).
+4. **Firestore TTL Activation for `childBusStatus` & `busTrips`:**
+   - M13 writes the TTL-ready Timestamp `expireAt` (`+8 days`, capped `<= 10 days`), but automatic server-side deletion requires the Owner to enable Firestore TTL on field `expireAt` for those two collection groups once in Firebase Console (deletion carries up to 24h lag).
+5. **Transport Plan Paid Slot Activation:**
+   - `transportPlan/current` is Admin SDK / Console write-only (`firestore.rules`); school Owners submit `transportPlanRequests/current`, and app support manually activates paid vehicle slots until Play Billing SKU automation is wired for transport add-ons.
+6. **GitHub Actions Third-Party SHA Pinning:**
+   - `.github/workflows/*.yml` currently uses major tags (`@v4`) for standard GitHub/Gradle actions; pinning to 40-char commit SHAs is recommended for strict supply-chain hardening.
+7. **Play App Signing SHA-256 Registration:**
+   - Google Sign-In on Play Store `.aab` installs will fail until Google Play's **App signing SHA-1 & SHA-256** (available after first Play Console upload) are added to Firebase Console → Project Settings.
+8. **`androidx.credentials` Single-Device Offline Limitation:**
+   - First sign-in requires network connectivity; once authenticated, full day-to-day attendance, marks, fee receipts, and backups operate offline via local Room/Firestore cache.

@@ -1432,12 +1432,8 @@ object CurriculumCsvImportEngine {
         return sb.toString()
     }
 
-    private fun escapeCsvCell(raw: String): String {
-        val safe = raw.replace("\r\n", " ").replace('\n', ' ').replace('\r', ' ')
-        return if (safe.any { it == ',' || it == '"' }) {
-            "\"${safe.replace("\"", "\"\"")}\""
-        } else safe
-    }
+    private fun escapeCsvCell(raw: String): String =
+        CsvFormulaSanitizer.escapeCell(raw, stripNewlines = true, quoteSpaces = false)
 
     private fun normalizeHeader(raw: String): String =
         raw.trim().lowercase(Locale.US).replace(" ", "_").replace("-", "_")

@@ -1005,6 +1005,8 @@ internal fun SettingsSecurityAndCrashDiagnosticsCard(
 ) {
     val appLockState by appLockController.uiState.collectAsStateWithLifecycle()
     val crashReportingEnabled by CrashReporter.isCollectionEnabled.collectAsStateWithLifecycle()
+    remember(offlinePrefs) { offlinePrefs.isScreenshotProtectionEnabled() }
+    val effectiveScreenshotProtection by OfflinePrefsStore.screenshotProtectionState.collectAsStateWithLifecycle()
     val colors = AppTheme.colors
 
     GlassCard(
@@ -1242,6 +1244,85 @@ internal fun SettingsSecurityAndCrashDiagnosticsCard(
                 }
                 Switch(
                     checked = crashReportingEnabled,
+                    onCheckedChange = null
+                )
+            }
+
+            HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.65f))
+
+            // 3. Optional Screenshot & Recents Protection Toggle (Default OFF)
+            val screenshotTitle = if (isHindi) {
+                "स्क्रीनशॉट और स्क्रीन रिकॉर्डिंग रोकें"
+            } else {
+                "Block screenshots & screen recording"
+            }
+            val screenshotHelper = if (isHindi) {
+                "वैकल्पिक सुरक्षा (डिफ़ॉल्ट बंद): चालू रखने पर ऐप में स्क्रीनशॉट और रीसेंट ऐप्स प्रीव्यू छिपे रहते हैं।"
+            } else {
+                "Optional extra privacy (default OFF): prevents screenshots, screen recording, and recent-apps thumbnail preview."
+            }
+            val screenshotSemanticsDesc = if (isHindi) {
+                "स्क्रीनशॉट सुरक्षा स्विच, वर्तमान स्थिति: ${if (effectiveScreenshotProtection) "चालू" else "बंद"}"
+            } else {
+                "Screenshot protection switch, currently ${if (effectiveScreenshotProtection) "on" else "off"}"
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .semantics { contentDescription = screenshotSemanticsDesc }
+                    .toggleable(
+                        value = effectiveScreenshotProtection,
+                        role = Role.Switch,
+                        onValueChange = { enabled ->
+                            offlinePrefs.setScreenshotProtectionEnabled(enabled)
+                            val msgEn = if (enabled) {
+                                "Screenshot & recents protection turned on."
+                            } else {
+                                "Screenshot & recents protection turned off."
+                            }
+                            val msgHi = if (enabled) {
+                                "स्क्रीनशॉट और रीसेंट प्रीव्यू सुरक्षा चालू की गई।"
+                            } else {
+                                "स्क्रीनशॉट और रीसेंट प्रीव्यू सुरक्षा बंद की गई।"
+                            }
+                            feedbackController?.showSuccess(if (isHindi) msgHi else msgEn)
+                        }
+                    )
+                    .padding(vertical = 4.dp)
+                    .testTag("settings_screenshot_protection_switch"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.PrivacyTip,
+                    contentDescription = null,
+                    tint = colors.primaryAccent,
+                    modifier = Modifier.size(20.dp)
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = screenshotTitle,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.textPrimary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = screenshotHelper,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Switch(
+                    checked = effectiveScreenshotProtection,
                     onCheckedChange = null
                 )
             }

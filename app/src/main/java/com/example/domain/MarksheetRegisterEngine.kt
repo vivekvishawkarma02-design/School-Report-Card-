@@ -716,12 +716,6 @@ object MarksheetRegisterEngine {
         return sb.toString()
     }
 
-    private fun escapeCsv(raw: String): String {
-        val clean = raw.replace("\r", " ").replace("\n", " ")
-        return if (clean.contains(",") || clean.contains("\"") || clean.contains(" ")) {
-            "\"${clean.replace("\"", "\"\"")}\""
-        } else {
-            clean
-        }
-    }
+    private fun escapeCsv(raw: String): String =
+        CsvFormulaSanitizer.escapeCell(raw, stripNewlines = true, quoteSpaces = true)
 }

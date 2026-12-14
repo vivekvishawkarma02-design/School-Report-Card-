@@ -1,6 +1,7 @@
 package com.example.util
 
 import android.util.Log
+import com.example.BuildConfig
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
@@ -297,7 +298,6 @@ fun handleFirestoreError(
     }
 
     val jsonString = errorInfoJson.toString()
-    Log.e("FirestoreError", "Firestore Error: $jsonString")
     val cleanArea = buildString {
         append("firestore_")
         append(operationType.value)
@@ -309,6 +309,13 @@ fun handleFirestoreError(
         if (topCollection.isNotBlank()) {
             append('_')
             append(topCollection)
+        }
+    }
+    if (BuildConfig.DEBUG) {
+        try {
+            Log.e("FirestoreError", "Firestore Error: $jsonString")
+        } catch (_: Throwable) {
+            // Safe in pure JVM unit tests
         }
     }
     CrashReporter.recordNonFatal(rootError, cleanArea)
@@ -361,6 +368,12 @@ fun friendlyFirestoreErrorTextOnly(
                 "आपका लॉगिन सत्र समाप्त हो गया है। आगे क्या करें: दोबारा साइन-इन करें।"
             } else {
                 "Your sign-in session expired. Next step: sign in again to continue."
+            }
+        FirebaseFirestoreException.Code.FAILED_PRECONDITION ->
+            if (isHindi) {
+                "डेटाबेस इंडेक्स अभी तैयार नहीं है (कोड: IDX-01)। कृपया थोड़ी देर बाद फिर प्रयास करें या ऐप अपडेट जांचें।"
+            } else {
+                "A database index is still being prepared (Ref: IDX-01). Next step: check for an app update or try again in a few minutes."
             }
         else -> {
             val raw = fsErr?.localizedMessage

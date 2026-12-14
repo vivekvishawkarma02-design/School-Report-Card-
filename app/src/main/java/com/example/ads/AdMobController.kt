@@ -166,7 +166,7 @@ object AdMobController {
                         UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { formError ->
                             _isConsentFormShowing.value = false
                             if (formError != null) {
-                                Log.w(TAG, "UMP form error: ${formError.message}")
+                                if (BuildConfig.DEBUG) Log.w(TAG, "UMP form error: ${formError.message}")
                             }
                             _isPrivacyOptionsRequired.value =
                                 consentInfo.privacyOptionsRequirementStatus ==
@@ -178,11 +178,11 @@ object AdMobController {
                         }
                     } catch (t: Throwable) {
                         _isConsentFormShowing.value = false
-                        Log.w(TAG, "UMP show form skipped safely: ${t.message}")
+                        if (BuildConfig.DEBUG) Log.w(TAG, "UMP show form skipped safely: ${t.message}")
                     }
                 },
                 { requestError ->
-                    Log.w(TAG, "UMP consent update failed safely: ${requestError.message}")
+                    if (BuildConfig.DEBUG) Log.w(TAG, "UMP consent update failed safely: ${requestError.message}")
                     consentFlowStarted.set(false)
                     if (consentInfo.canRequestAds()) {
                         _canRequestAds.value = true
@@ -191,7 +191,7 @@ object AdMobController {
                 }
             )
         } catch (t: Throwable) {
-            Log.w(TAG, "Consent init skipped safely: ${t.message}")
+            if (BuildConfig.DEBUG) Log.w(TAG, "Consent init skipped safely: ${t.message}")
             consentFlowStarted.set(false)
         }
     }
@@ -208,7 +208,7 @@ object AdMobController {
                 // Ready
             }
         } catch (t: Throwable) {
-            Log.w(TAG, "MobileAds.initialize skipped safely: ${t.message}")
+            if (BuildConfig.DEBUG) Log.w(TAG, "MobileAds.initialize skipped safely: ${t.message}")
             sdkInitialized.set(false)
         }
     }
@@ -243,7 +243,7 @@ object AdMobController {
             }
         } catch (t: Throwable) {
             _isConsentFormShowing.value = false
-            Log.w(TAG, "Privacy options form unavailable: ${t.message}")
+            if (BuildConfig.DEBUG) Log.w(TAG, "Privacy options form unavailable: ${t.message}")
             onCompleted(false, null)
         }
     }
@@ -560,14 +560,14 @@ object AdMobController {
 
                     override fun onAdFailedToLoad(error: LoadAdError) {
                         _isRewardedLoading.value = false
-                        Log.d(TAG, "Rewarded ad failed to load: ${error.code}")
+                        if (BuildConfig.DEBUG) Log.d(TAG, "Rewarded ad failed to load: ${error.code}")
                         onUnavailable("No ad available right now")
                     }
                 }
             )
         } catch (t: Throwable) {
             _isRewardedLoading.value = false
-            Log.w(TAG, "Rewarded ad load exception: ${t.message}")
+            if (BuildConfig.DEBUG) Log.w(TAG, "Rewarded ad load exception: ${t.message}")
             onUnavailable("Ad service unavailable")
         }
     }
@@ -606,7 +606,7 @@ object AdMobController {
                 }
             }
         } catch (t: Throwable) {
-            Log.w(TAG, "Rewarded ad show exception: ${t.message}")
+            if (BuildConfig.DEBUG) Log.w(TAG, "Rewarded ad show exception: ${t.message}")
             onUnavailable("Could not display ad")
         }
     }

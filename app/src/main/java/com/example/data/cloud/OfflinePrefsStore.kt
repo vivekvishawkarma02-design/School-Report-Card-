@@ -18,6 +18,9 @@ import com.example.domain.LocalPendingTimetableEdit
 import com.example.domain.OrgPlanDocument
 import com.example.domain.SchoolPlanState
 import com.example.domain.SchoolPlanTier
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -676,6 +679,7 @@ class OfflinePrefsStore(context: Context) {
             editor.putBoolean(KEY_CRASH_REPORTING_ENABLED, preservedCrashChoice)
         }
         editor.apply()
+        _screenshotProtectionState.value = false
     }
 
     private fun loadAllPendingMarkEdits(uid: String): List<LocalPendingMarkEdit> {
@@ -897,6 +901,17 @@ class OfflinePrefsStore(context: Context) {
         prefs.edit().putString(keyIdCardPrintSettings(safeKey), obj.toString()).apply()
     }
 
+    fun isScreenshotProtectionEnabled(): Boolean {
+        val enabled = prefs.getBoolean(KEY_SCREENSHOT_PROTECTION_ENABLED, false)
+        _screenshotProtectionState.value = enabled
+        return enabled
+    }
+
+    fun setScreenshotProtectionEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_SCREENSHOT_PROTECTION_ENABLED, enabled).apply()
+        _screenshotProtectionState.value = enabled
+    }
+
     private fun keyLastOrg(uid: String) = "last_org_$uid"
     private fun keyIdCardPrintSettings(schoolKey: String) = "q1c_id_card_settings_$schoolKey"
     private fun keyLastSchoolDocId(uid: String, orgId: String) = "q1b_last_school_${uid}_$orgId"
@@ -944,6 +959,10 @@ class OfflinePrefsStore(context: Context) {
         private const val KEY_APP_LOCK_ENABLED = "q1b_app_lock_enabled"
         private const val KEY_APP_LOCK_GRACE_SECONDS = "q1b_app_lock_grace_seconds"
         private const val KEY_CRASH_REPORTING_ENABLED = "q1b_crash_reporting_enabled"
+        private const val KEY_SCREENSHOT_PROTECTION_ENABLED = "m16_screenshot_protection_enabled"
         const val DEFAULT_APP_LOCK_GRACE_SECONDS = 30
+
+        private val _screenshotProtectionState = MutableStateFlow(false)
+        val screenshotProtectionState: StateFlow<Boolean> = _screenshotProtectionState.asStateFlow()
     }
 }

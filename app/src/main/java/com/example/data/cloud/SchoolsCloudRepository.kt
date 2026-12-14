@@ -16,6 +16,7 @@ import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -60,6 +61,11 @@ internal class SchoolsCloudRepository(
                                 doc.metadata.isFromCache()
                             )
                         }
+                        .catch { e ->
+                            if (e is CancellationException) throw e
+                            handleFirestoreError(e, OperationType.GET, "organisations/$orgId/schools/$schoolId")
+                            emit(Triple(null, false, false))
+                        }
                 }
                 combine(docFlows) { triples ->
                     val pendingCount = triples.count { it.second }
@@ -102,6 +108,10 @@ internal class SchoolsCloudRepository(
                 collectionName = "students"
             ).map { snap ->
                 snap.documents.map { studentsAndMarks.parseStudent(it, school.docId, stableSchoolId).entity }
+            }.catch { e ->
+                if (e is CancellationException) throw e
+                handleFirestoreError(e, OperationType.LIST, "organisations/$orgId/schools/${school.docId}/students")
+                emit(emptyList())
             }
             val mkFlow = SharedCollectionListeners.observeSchoolCollection(
                 db = sync.db,
@@ -110,6 +120,10 @@ internal class SchoolsCloudRepository(
                 collectionName = "marks"
             ).map { snap ->
                 snap.documents.map { studentsAndMarks.parseMark(it, school.docId).entity }
+            }.catch { e ->
+                if (e is CancellationException) throw e
+                handleFirestoreError(e, OperationType.LIST, "organisations/$orgId/schools/${school.docId}/marks")
+                emit(emptyList())
             }
             combine(stFlow, mkFlow) { students, marks ->
                 SchoolAcademicBundleForPending(

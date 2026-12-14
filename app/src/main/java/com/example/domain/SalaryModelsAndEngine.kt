@@ -1221,12 +1221,6 @@ object StaffSalaryEngine {
         return sb.toString()
     }
 
-    private fun escapeCsv(value: String): String {
-        val cleaned = value.replace("\"", "\"\"")
-        return if (cleaned.contains(",") || cleaned.contains("\"") || cleaned.contains("\n")) {
-            "\"$cleaned\""
-        } else {
-            cleaned
-        }
-    }
+    private fun escapeCsv(value: String): String =
+        CsvFormulaSanitizer.escapeCell(value, stripNewlines = false, quoteSpaces = false)
 }
