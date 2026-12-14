@@ -383,6 +383,14 @@ class SchoolViewModel(
         )
     val busViewerDiagnostics: StateFlow<Map<String, com.example.data.cloud.BusViewerPublishDiagnostics>>
         get() = busViewerPublisher.viewerDiagnostics
+    internal val busRoutePublisher: com.example.data.cloud.BusRoutePublisher =
+        com.example.data.cloud.BusRoutePublisher(
+            writer = com.example.data.cloud.FirestoreBusRouteBatchWriter { orgRepo.db },
+            scope = viewModelScope,
+            onQuietFailure = { msg -> feedbackController.showInfo(msg) }
+        )
+    val busRouteDiagnostics: StateFlow<Map<String, com.example.data.cloud.BusRoutePublishDiagnostics>>
+        get() = busRoutePublisher.routeDiagnostics
     internal val _busLinkStates = MutableStateFlow<Map<String, com.example.domain.BusDriverLinkState>>(emptyMap())
     val busLinkStates: StateFlow<Map<String, com.example.domain.BusDriverLinkState>> = _busLinkStates.asStateFlow()
     internal val _busLinkLoadingKeys = MutableStateFlow<Set<String>>(emptySet())
@@ -1413,6 +1421,7 @@ class SchoolViewModel(
         com.example.data.cloud.ChildSummaryPublisher.clearSessionCaches()
         busSummaryPublisher.clearCache()
         busViewerPublisher.clearCache()
+        busRoutePublisher.clearSessionCaches()
         _busLinkStates.value = emptyMap()
         _busLinkLoadingKeys.value = emptySet()
         _busLiveSnapshots.value = emptyMap()

@@ -45,11 +45,13 @@
 | `fees` | `Map` | Yes | Due summary + last 5 receipts + up to 18 pending month labels |
 | `results` | `List<Map>` | Yes | Up to 3 published exam summaries |
 | `notices` | `List<Map>` | Yes | Up to 10 active notices (truncated body) |
-| `diary` | `List<Map>` | Yes | Up to 10 recent class/section diary entries |
+| `diary` | `List<Map>` | Yes | Up to **60** recent class/section diary entries (raised from 20 in M17; trimmed > 20 first under byte pressure) |
 | `nextEvent` | `Map` | No | Optional nearest upcoming holiday / exam / event |
-| `transport` | `Map` | No | Optional assigned route (`busName`, `busNumber`, `stopName`, and optional M11 `busKey` only) |
+| `transport` | `Map` | No | Optional assigned route (`busName`, `busNumber`, `stopName`, M11 `busKey`, and M17 `stopId`, `pickupOrder`, `dropOrder`, `shift`, `pickupTime`, `dropTime`) |
 | `curriculum` | `List<Map>` | No | Optional (M9) class-level syllabus progress for current session (`<= 12` subjects); omitted when no plans or `LEFT` |
 | `library` | `Map` | No | Optional (M9) student's open library loans (`<= 5`) & pending fine in PAISE; omitted when none or `LEFT` |
+| `timetable` | `Map` | No | Optional (M17) weekly class+section timetable (`updatedAtMs`, `days` <= 7, `periods` <= 10; zero teacher PII, zero substitutions); omitted when empty or `LEFT` |
+| `calendar` | `List<Map>` | No | Optional (M17) next `<= 20` upcoming school holidays, events, exam start dates, and PTM dates from today (IST); omitted when empty or `LEFT` |
 | `lastLinkCode` | `String` | No | Optional `6..8`-char code written solely during atomic parent self-link redemption |
 
 ### Nested Compact Blocks
@@ -72,14 +74,16 @@
 
 ### Hard Size Cap & Truncation
 
-- Target hard cap: **`90,000` UTF-8 bytes** (strictly under the `100 KB` contract limit and `1 MiB` Firestore document limit).
-- If a summary exceeds `90,000` bytes, `ChildSummaryEngine` progressively trims oldest items first:
-  1. Notice bodies (`300 -> 140`) & diary text (`200 -> 120`)
-  2. Oldest notices & diary entries (`10 -> 5 -> 2 -> 0`)
-  3. Oldest `attendance.recentDays` (`31 -> 14 -> 7 -> 0`)
-  4. Per-exam `results[].subjects` (oldest exams trimmed first)
-  5. Oldest `fees.pendingMonths`, `fees.lastReceipts`, and `fees.installments` if still oversized
-  and sets `truncated = true`.
+- Target hard cap: **`90,000` UTF-8 bytes** (strictly under the `100 KB` contract limit and `1 MiB` Firestore document limit; measured worst-case full M17 summary ≈ `24.4 KB`).
+- If a summary exceeds `90,000` bytes, `ChildSummaryEngine` progressively trims in deterministic M17 order and sets `truncated = true`:
+  1. **Oldest `diary` entries beyond 20** (`60 -> 40 -> 20`)
+  2. **`calendar` items down to 10** (`20 -> 10`) — **`timetable` is kept intact**
+  3. Notice bodies (`300 -> 140`) & diary text (`200 -> 120`)
+  4. Oldest notices & diary entries (`10/20 -> 5 -> 2 -> 0`)
+  5. Oldest `attendance.recentDays` (`31 -> 14 -> 7 -> 0`)
+  6. Per-exam `results[].subjects` (oldest exams trimmed first)
+  7. `curriculum` & `library.openLoans`
+  8. Oldest `fees.pendingMonths`, `fees.lastReceipts`, and `fees.installments` (emergency floor only)
 
 ---
 
@@ -149,6 +153,23 @@ All M9 enhancements are **strictly additive** under `schemaVersion = 1`. Both to
 - **Purpose:** Lets the companion Parent App read `organisations/{orgId}/busLive/{busKey}` directly (point `get` / listener only while authorized via `organisations/{orgId}/busViewers/{busKey}`) and fetch stop coordinates from `transport`.
 - **Never included:** Driver name, driver phone, driver licence number, or live GPS history.
 - **Canonical M11 fixture:** `tests/fixtures/parent-link/v1-rich-m11.json` (all pre-M11 fixtures remain untouched and valid).
+
+---
+
+## 2D. Additive fields (M17 — Transport Stop Details, Timetable, Calendar & 60-Entry Diary)
+
+All M17 enhancements are **strictly additive** under `schemaVersion = 1`. Every new block/field is optional so older Parent App builds ignore them gracefully and all pre-M17 fixtures remain valid.
+
+| Location | Field / Cap | Type | Constraint / Behaviour |
+|---|---|---|---|
+| `transport` | `stopId`, `pickupOrder`, `dropOrder`, `shift`, `pickupTime`, `dropTime` | `String?`, `Int?`, `Int?`, `String?`, `String?`, `String?` | All optional. `stopId` (`<= 64`, matches `busRoutes.shifts[].stops[].stopId`), `pickupOrder`/`dropOrder` (`0..99`), `shift` (`"MORNING"` \| `"EVENING"` \| `"BOTH"`), `pickupTime`/`dropTime` (`"HH:mm"` or omitted). Preserves existing `busName`/`busNumber`/`stopName`/`busKey`. |
+| Top-level | `timetable` | `Map` (optional) | `{ updatedAtMs: Long, days: List<{ day: 1..7 (Mon=1), periods: List<{ n: 1..12, subject: <=40, time: <=11 ("08:00-08:40" or ""), breakAfter?: Boolean }> (<= 10) }> (<= 7) }`. Current-session permanent class+section schedule only; **ZERO teacher names/IDs/phones**; **ZERO substitutions**; omitted when empty or `LEFT`; typical size `<= 3,500 B`. |
+| Top-level | `calendar` | `List<Map>` (optional) | Max **20** upcoming items from today (`Asia/Kolkata` IST) onward: `{ dateIso: "yyyy-MM-dd", endDateIso?: "yyyy-MM-dd" (> dateIso), title: 1..60, kind: "HOLIDAY"\|"EVENT"\|"EXAM"\|"PTM"\|"OTHER" }`. Merges school holidays, half-working/special events, exam start dates (**no rooms/seating/invigilators**), and PTM dates scoped to whole school or the child's class/section (**no attendee/call PII**). Omitted when empty or `LEFT`. |
+| Top-level | `diary` cap | `List<Map>` | Cap raised to **60** entries for homework history; oldest entries beyond 20 are trimmed first if the document nears `90,000` UTF-8 bytes. |
+
+- **Public bus route sibling doc:** `organisations/{orgId}/busRoutes/{busKey}` — see `docs/BUS_ROUTES_CONTRACT.md`.
+- **Merge deletion:** When `timetable` or `calendar` becomes empty (or student transitions to `LEFT`), `ChildSummaryPublisher` and `ParentLinkRepository.minimalLeftUpdate` explicitly emit `FieldValue.delete()` for `"timetable"` and `"calendar"`.
+- **Canonical M17 fixture:** `tests/fixtures/parent-link/v1-rich-m17.json` (all pre-M17 fixtures untouched).
 
 ---
 
@@ -301,7 +322,7 @@ db.collectionGroup("childSummaries")
 
 Wired directly into M7's `StudentLeavingHooks`:
 1. **`FirestoreParentLinkAccessUpdater`**: revokes all unused `parentLinkCodes` for the leaving student (`revoked = true, usesLeft = 0`).
-2. **`FirestoreChildSummaryDeactivator`**: if a `childSummaries/{childKey}` doc exists, sets `status = "LEFT"`, `readOnlyUntilMs = leavingDate + 30 days`, clears heavy blocks (`attendance`, `results`, `notices`, `diary`, deletes `nextEvent`, `transport`, `curriculum`, & `library`), and keeps `fees` (dues + receipts) and `guardianUids` intact for 30 days.
+2. **`FirestoreChildSummaryDeactivator`**: if a `childSummaries/{childKey}` doc exists, sets `status = "LEFT"`, `readOnlyUntilMs = leavingDate + 30 days`, clears heavy blocks (`attendance`, `results`, `notices`, `diary`, deletes `nextEvent`, `transport`, `curriculum`, `library`, `timetable`, & `calendar`), and keeps `fees` (dues + receipts) and `guardianUids` intact for 30 days.
 3. After `readOnlyUntilMs` passes:
    - `ChildSummaryEngine.shouldPublishSummary` returns `false` (0 further writes).
    - Firestore `get` rule denies guardian reads once `request.time.toMillis() > readOnlyUntilMs`.

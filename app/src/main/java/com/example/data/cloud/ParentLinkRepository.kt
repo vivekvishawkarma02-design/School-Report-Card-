@@ -455,7 +455,9 @@ class ParentLinkRepository(
                     "nextEvent" to FieldValue.delete(),
                     "transport" to FieldValue.delete(),
                     "curriculum" to FieldValue.delete(),
-                    "library" to FieldValue.delete()
+                    "library" to FieldValue.delete(),
+                    "timetable" to FieldValue.delete(),
+                    "calendar" to FieldValue.delete()
                 )
                 docRef.update(minimalLeftUpdate).await()
             }

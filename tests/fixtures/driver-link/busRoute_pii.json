@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_1",
+  "busKey": "bus_north_pii",
+  "vehicleClass": "BUS",
+  "driverName": "Ramesh Kumar",
+  "driverPhone": "9876543210",
+  "shifts": [
+    {
+      "shift": "MORNING",
+      "stops": [
+        {
+          "order": 1,
+          "name": "Main Gate",
+          "timeLabel": "07:15"
+        }
+      ]
+    }
+  ],
+  "updatedAtMs": 1796800000000
+}

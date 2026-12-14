@@ -178,7 +178,15 @@ class FirestoreChildSummaryBatchWriter(
     }
 
     companion object {
-        private val DELETABLE_OPTIONAL_TOP_LEVEL_KEYS = listOf("photoUrl", "nextEvent", "transport", "curriculum", "library")
+        private val DELETABLE_OPTIONAL_TOP_LEVEL_KEYS = listOf(
+            "photoUrl",
+            "nextEvent",
+            "transport",
+            "curriculum",
+            "library",
+            "timetable",
+            "calendar"
+        )
         private val EXTRA_OPTIONAL_MERGED_KEYS = listOf("publishedAtMs")
 
         /**
@@ -245,6 +253,8 @@ data class ChildSummaryChildDiagnostics(
     val lastTruncated: Boolean = false,
     val hasCurriculumBlock: Boolean = false,
     val hasLibraryBlock: Boolean = false,
+    val hasTimetableBlock: Boolean = false,
+    val hasCalendarBlock: Boolean = false,
     val recentTriggers: List<ChildSummaryTriggerEvent> = emptyList()
 )
 
@@ -278,6 +288,8 @@ class ChildSummaryPublisher(
     private var debounceJob: Job? = null
     private var retryJob: Job? = null
     private var manualSyncJob: Job? = null
+    private val calendarDebounceJobs = ConcurrentHashMap<String, Job>()
+    private val lastDailyCalendarRefreshBySchool = ConcurrentHashMap<String, String>()
 
     private val _syncProgress = MutableStateFlow(ParentSyncProgress())
     val syncProgress: StateFlow<ParentSyncProgress> = _syncProgress.asStateFlow()
@@ -351,12 +363,16 @@ class ChildSummaryPublisher(
         }
         val hasCurriculum = (summary.payload["curriculum"] as? List<*>)?.isNotEmpty() == true
         val hasLibrary = summary.payload["library"] is Map<*, *>
+        val hasTimetable = summary.payload["timetable"] is Map<*, *>
+        val hasCalendar = (summary.payload["calendar"] as? List<*>)?.isNotEmpty() == true
         val next = prev.copy(
             lastPublishedAtMs = if (outcome == "WRITTEN") publishedMs else prev.lastPublishedAtMs,
             lastDocumentBytes = summary.estimatedBytes,
             lastTruncated = summary.truncated,
             hasCurriculumBlock = hasCurriculum,
             hasLibraryBlock = hasLibrary,
+            hasTimetableBlock = hasTimetable,
+            hasCalendarBlock = hasCalendar,
             recentTriggers = nextTriggers
         )
         diagnosticsByChildKey[childKey] = next
@@ -424,6 +440,51 @@ class ChildSummaryPublisher(
                 }
             }
         }
+    }
+
+    /**
+     * M17: Coalesces rapid school-wide calendar / holiday / exam / PTM edits behind a 60-second
+     * debounce per `(orgId, schoolDocId)` before building and publishing linked children in
+     * hash-deduplicated batches of at most [MAX_BATCH_OPS] (400).
+     *
+     * Returns `true` if permitted and scheduled, `false` if blocked by role policy or blank IDs.
+     */
+    fun enqueueSchoolCalendarRepublish(
+        orgId: String,
+        schoolDocId: String,
+        trigger: ChildSummaryTrigger = ChildSummaryTrigger.CALENDAR_EXAM,
+        actorProfile: MemberAccessProfile?,
+        debounceMs: Long = DEFAULT_CALENDAR_DEBOUNCE_MS,
+        summariesProvider: () -> List<BuiltChildSummary>
+    ): Boolean {
+        if (orgId.isBlank() || schoolDocId.isBlank()) return false
+        val allowed = ParentBridgeAccessPolicy.canTriggerPublish(
+            trigger = trigger,
+            profile = actorProfile,
+            schoolDocId = schoolDocId
+        )
+        if (!allowed) return false
+        val schoolKey = "$orgId::$schoolDocId"
+        calendarDebounceJobs[schoolKey]?.cancel()
+        calendarDebounceJobs[schoolKey] = scope.launch {
+            if (debounceMs > 0L) delay(debounceMs)
+            val summaries = runCatching { summariesProvider() }.getOrDefault(emptyList())
+            if (summaries.isNotEmpty()) {
+                enqueue(orgId = orgId, summaries = summaries, forceWrite = false, trigger = trigger)
+            }
+        }
+        return true
+    }
+
+    /**
+     * M17: Daily IST app-open refresh guard (max 1x per IST calendar day per `(orgId, schoolDocId)`).
+     * Atomically marks today's date when eligible and returns `true` only once per day per school.
+     */
+    fun tryAcquireDailyCalendarRefresh(orgId: String, schoolDocId: String, todayIstIso: String): Boolean {
+        if (orgId.isBlank() || schoolDocId.isBlank() || todayIstIso.length != 10) return false
+        val key = "$orgId::$schoolDocId"
+        val prev = lastDailyCalendarRefreshBySchool.put(key, todayIstIso)
+        return prev != todayIstIso
     }
 
     /**
@@ -625,6 +686,9 @@ class ChildSummaryPublisher(
     }
 
     fun clearSessionCaches() {
+        calendarDebounceJobs.values.forEach { it.cancel() }
+        calendarDebounceJobs.clear()
+        lastDailyCalendarRefreshBySchool.clear()
         lastPublishedHash.clear()
         knownDocExists.clear()
         diagnosticsByChildKey.clear()
@@ -783,6 +847,7 @@ class ChildSummaryPublisher(
         const val MAX_BATCH_OPS = 400
         const val MANUAL_SYNC_CHUNK_SIZE = 25
         const val DEFAULT_DEBOUNCE_MS = 600L
+        const val DEFAULT_CALENDAR_DEBOUNCE_MS = 60_000L
         const val DEFAULT_RETRY_DELAY_MS = 15_000L
         const val MAX_RETRY_QUEUE_SIZE = 500
         const val MAX_RECENT_TRIGGERS_PER_CHILD = 10

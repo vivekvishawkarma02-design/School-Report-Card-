@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_1",
+  "busKey": "bus_north_1",
+  "vehicleClass": "BUS",
+  "shifts": [
+    {
+      "shift": "MORNING",
+      "stops": [
+        {
+          "order": 1,
+          "stopId": "st_gate_1",
+          "name": "Main Gate Chowk",
+          "timeLabel": "07:10",
+          "lat": 26.8467,
+          "lng": 80.9462
+        },
+        {
+          "order": 2,
+          "stopId": "st_station_chowk",
+          "name": "Station Chowk",
+          "timeLabel": "07:20",
+          "lat": 26.8511,
+          "lng": 80.9518
+        },
+        {
+          "order": 3,
+          "stopId": "st_civil_lines",
+          "name": "Civil Lines",
+          "timeLabel": "07:32"
+        },
+        {
+          "order": 4,
+          "stopId": "st_school_gate",
+          "name": "School Gate",
+          "timeLabel": "07:45",
+          "lat": 26.8602,
+          "lng": 80.961
+        }
+      ]
+    },
+    {
+      "shift": "EVENING",
+      "stops": [
+        {
+          "order": 1,
+          "stopId": "st_school_gate",
+          "name": "School Gate",
+          "timeLabel": "",
+          "lat": 26.8602,
+          "lng": 80.961
+        },
+        {
+          "order": 2,
+          "stopId": "st_civil_lines",
+          "name": "Civil Lines",
+          "timeLabel": ""
+        },
+        {
+          "order": 3,
+          "stopId": "st_station_chowk",
+          "name": "Station Chowk",
+          "timeLabel": "",
+          "lat": 26.8511,
+          "lng": 80.9518
+        },
+        {
+          "order": 4,
+          "stopId": "st_gate_1",
+          "name": "Main Gate Chowk",
+          "timeLabel": "",
+          "lat": 26.8467,
+          "lng": 80.9462
+        }
+      ]
+    }
+  ],
+  "updatedAtMs": 1796800000000
+}

@@ -13,9 +13,9 @@
 | `StudentAttendanceRepository` | `organisations/{orgId}/studentAttendance` | Single equality filters (`schoolId`, `session`) with bounded limits | **None** (in-memory sort by date) | No (Attendance tab only) |
 | `FeeAndSalaryRepository` | `feeReceipts`, `feeStructures`, `studentFeeOverrides`, `staffSalaryProfiles`, `salaryMonthlyRecords` | Equality filter (`schoolId`) or point doc `get()` | **None** (in-memory sort avoids composite indexes) | No (Finance module) |
 | `ChildSummaryPublisher` | `organisations/{orgId}/childSummaries/{childKey}` | Direct doc `.get()` / `.set()` by deterministic `{childKey}` + `.whereIn(FieldPath.documentId(), chunk10)` | **None** | No (only on student/marks/fee/attendance writes) |
-| `BusSummaryPublisher` & `BusViewerPublisher` | `busSummaries/{busKey}`, `busViewers/{busKey}`, `busLive/{busKey}`, `childBusStatus`, `busTrips` | Direct doc `.get()` / `.set()` and single-field `whereEqualTo("busKey", ...)` bounded `.limit(...)` | **None** | No (Transport / Diagnostics only) |
+| `BusSummaryPublisher`, `BusViewerPublisher` & `BusRoutePublisher` | `busSummaries/{busKey}`, `busViewers/{busKey}`, `busRoutes/{busKey}`, `busLive/{busKey}`, `childBusStatus`, `busTrips` | Direct doc `.get()` / `.set()` and single-field `whereEqualTo("busKey", ...)` bounded `.limit(...)` | **None** | No (Transport / Diagnostics only) |
 | `TransportPlanRepository` | `transportPlan/current`, `transportPlanRequests/current` | Single point doc `.get()` / listener | **None** | Only when Transport / Owner plan screens open |
-| `OrgLifecycleAndTeardownRepository` | All `96` org subcollections + `5` school subcollections | `.limit(200).get()` chunked delete (**except** `subscription/current`, which uses direct `.document("current").get()` + `.delete()`) | **None** | No (explicit Owner Delete Organisation action) |
+| `OrgLifecycleAndTeardownRepository` | All `97` org subcollections + `5` school subcollections | `.limit(200).get()` chunked delete (**except** `subscription/current`, which uses direct `.document("current").get()` + `.delete()`) | **None** | No (explicit Owner Delete Organisation action) |
 
 ---
 
@@ -25,8 +25,9 @@
 |---|---|---|---|
 | **Parent App** | `collectionGroup("childSummaries")` | `.whereArrayContains("guardianUids", uid)` | **Collection Group:** `childSummaries` — `guardianUids` (`ARRAY_CONTAINS`) |
 | **Driver App** | `collectionGroup("busSummaries")` | `.whereArrayContains("driverUids", uid).whereEqualTo("status", "ACTIVE")` | **Collection Group Composite:** `busSummaries` — `driverUids` (`ARRAY_CONTAINS`) + `status` (`ASCENDING`) |
-| **Driver / Parent Live** | `busLive/{busKey}`, `busViewers/{busKey}`, `childBusStatus/{childKey}_{yyyyMMdd}` | Direct point `.get()` by known doc ID | **None** |
-| **Driver Boarding List** | `organisations/{orgId}/childBusStatus` | `.whereEqualTo("busKey", busKey).whereEqualTo("dateIso", dateIso)` | Optional composite if >1 equality + orderBy added in future; current equality-only queries auto-merge or use 2-field composite (`childBusStatus`: `busKey` ASC + `dateIso` ASC) |
+| **Driver / Parent Live & Route** | `busLive/{busKey}`, `busViewers/{busKey}`, `busRoutes/{busKey}`, `childBusStatus/{childKey}_{yyyyMMdd}` | Direct point `.get()` by known doc ID (`list` denied to guardians on `busRoutes` & `busLive`) | **None** |
+| **Driver Boarding List** | `organisations/{orgId}/childBusStatus` | `.whereEqualTo("busKey", busKey).whereEqualTo("date", dateIso)` *(field name is `date`, NOT `dateIso`)* | Optional 2-field composite (`childBusStatus`: `busKey` ASC + `date` ASC); equality-only queries auto-merge unless an `orderBy` is added |
+| **Driver / Staff Trip History** | `organisations/{orgId}/busTrips` | `.whereEqualTo("busKey", busKey).whereGreaterThanOrEqualTo("date", fromDate).orderBy("date", DESCENDING)` | **Required Composite Index on Firestore Standard Edition:** `busTrips` — `busKey` (`ASCENDING`) + `date` (`DESCENDING`). *(Enterprise Edition caveat: named Enterprise databases manage indexes in Console / Terraform because CLI `firestore:indexes` returns HTTP 400 on `fieldOverrides`; see `docs/FIRESTORE_INDEXES_AND_EDITION.md`.)* |
 
 ---
 

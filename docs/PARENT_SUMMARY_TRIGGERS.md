@@ -55,18 +55,25 @@ Every school-side mutation that affects `organisations/{orgId}/childSummaries/{c
 | **Library: Issue / Renew / Return book (M9)** | `issueLibraryBook`, `renewLibraryBook`, `returnLibraryBook` | `ui/LibraryViewModelExtensions.kt` | **MISSING (pre-M9)** | **Wired + stateOverride** | `LIBRARY` — single student only (`0` writes for staff loans) |
 | **Library: Fine collect / waive (M9)** | `collectLibraryFine`, `waiveLibraryFine` | `ui/LibraryViewModelExtensions.kt` | **MISSING (pre-M9)** | **Wired + stateOverride** | `LIBRARY` — single student only (`0` writes for staff loans) |
 | **Library: Book catalog title edit (M9)** | `saveLibraryBook` | `ui/LibraryViewModelExtensions.kt` | **MISSING (pre-M9)** | **Wired (batched) + stateOverride** | `LIBRARY` — only students with an open `ISSUED` loan for that book (`0` writes when book not held by students) |
-| **Manual bulk sync** | `startManualParentDataSync` | `ui/ParentBridgeViewModelExtensions.kt` | Wired | **Wired + diagnostics** | `MANUAL_SYNC` — active school students (now includes `curriculum` & `library`) |
+| **Timetable: Cell save / clear / copy / auto-generate / undo (M17)** | `saveTimetableCell`, `clearTimetableCell`, `copyTimetableCellToDays`, `applyAutoGenerateResult`, `undoAutoGenerate` *(substitutions explicitly excluded)* | `ui/SchoolViewModelTimetableAndLeaves.kt` | **NEW (M17)** | **Wired (batched) + stateOverride** | `TIMETABLE` — active students in affected class+section(s) |
+| **Timetable: Period structure save (M17)** | `savePeriodStructure` | `ui/SchoolViewModelMembersAndOrg.kt` | **NEW (M17)** | **Wired (batched) + stateOverride** | `TIMETABLE` — active students in school |
+| **Calendar / Exams / PTM (M17 60s debounce)** | `saveSchoolCalendar`, `createOrUpdateExamSchedule`, `addOrUpdateExamPaperEntry`, `removeExamPaperEntry`, `deleteExamScheduleRecord`, `saveParentMeeting` | `ui/SchoolViewModelAttendanceAndWorkload.kt`, `ui/ExamsStockTransportViewModelExtensions.kt`, `ui/RemarksPtmGateViewModelExtensions.kt` | Immediate (M8) / Missing PTM | **60s-debounced (`enqueueSchoolCalendarRepublish`)** | `CALENDAR_EXAM` — active school students in `<= 400`-op batches (hash-deduped) |
+| **Daily IST Calendar Rollover (M17)** | `maybeRunDailyCalendarRefreshOnAppOpen` (on `schoolCalendars` snapshot load) | `ui/SchoolViewModelObservers.kt`, `ui/ParentBridgeViewModelExtensions.kt` | **NEW (M17)** | **Wired (max 1x / IST day / school)** | `CALENDAR_EXAM` — rolls off yesterday's expired calendar items (`tryAcquireDailyCalendarRefresh`); hash-dedup skips children whose calendar didn't change |
+| **Manual bulk sync** | `startManualParentDataSync` | `ui/ParentBridgeViewModelExtensions.kt` | Wired | **Wired + diagnostics** | `MANUAL_SYNC` — active school students (now includes `curriculum`, `library`, `timetable`, `calendar`, additive `transport`, 60-entry `diary`) |
 
 ---
 
-## Expected Extra Writes / Day (1,000-Student School — M9 Cost Budget)
+## Expected Extra Writes / Day (1,000-Student School — M9 + M17 Cost Budget)
 
 Assuming a typical 1,000-student Indian school (~25 classes × ~40 active students per class, no Cloud Functions):
 
-| M9 Trigger Group | Typical Daily Volume | Students Touched per Action | Expected Extra `childSummaries` Writes / Day | Safeguards |
+| Trigger Group | Typical Daily Volume | Students Touched per Action | Expected Extra `childSummaries` Writes / Day | Safeguards |
 |---|---|---|---:|---|
 | **Curriculum chapter updates** (`updateChapterStatus`) | ~2–5 chapter status changes/day across school | ~40 active students in that class | **~80–200** | `1,500 ms` debounce coalesces rapid multi-chapter taps in one class into 1 write per child; `summaryHash` skips unchanged saves; `WriteBatch` chunks `<= 400` |
 | **Curriculum plan setup / CSV import** (`save`/`copy`/`apply`/`import`/`delete`) | Rare (start of session/term; `~0/day` steady state) | Affected class(es) only | **~0** (steady state) | Batched per distinct affected class |
 | **Library student loan ops** (`issue`, `renew`, `return`, `collectFine`, `waiveFine`) | ~30–80 student circulation events/day | **1 student** per op (`0` for staff loans) | **~30–80** | Single-student targeted publish; staff loans never touch `childSummaries`; hash-deduped |
 | **Library catalog title edit** (`saveLibraryBook`) | Occasional (`~0–2/day`) | Only students currently holding an `ISSUED` copy (`0–5` students) | **~0–5** | Skips if no active student holds the book or title unchanged |
-| **Total M9 Overhead** | — | — | **~110–285 writes/day** | **0 extra reads** on Parent App (lives inside existing 1-doc `childSummaries/{childKey}`), **0 Cloud Functions** |
+| **Timetable edits (M17)** | Rare after term setup (~0–1 edit/week); **substitutions never trigger** | Affected class+section (~40 students) | **~0–10** (steady state) | `1,500 ms` debounce + hash dedup; zero substitution noise |
+| **Calendar / Exam / PTM edits (M17)** | Occasional (~1–2/month) | Active school students | **~0–50** (amortized) | **60-second debounce** (`DEFAULT_CALENDAR_DEBOUNCE_MS = 60_000L`) coalesces multi-holiday edits into 1 chunked (`<= 400`) republish; hash dedup skips unchanged |
+| **Daily IST calendar refresh (M17)** | Max 1x/IST day/school on app open | Only children whose upcoming 20-item `calendar` actually rolled over | **~0** on normal days (only writes the morning after a calendar item passes) | `tryAcquireDailyCalendarRefresh` + SHA-256 `summaryHash` skips unchanged summaries |
+| **Total M9 + M17 Overhead** | — | — | **~110–345 writes/day** | **0 extra reads** on Parent App (lives inside existing 1-doc `childSummaries/{childKey}`), **0 Cloud Functions** |

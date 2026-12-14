@@ -218,7 +218,7 @@ class FixP1DeleteAndErrorsTest {
 
         assertEquals("ORG_DELETE_SUBCOLLECTIONS must have no duplicate names", orgCols.size, orgCols.toSet().size)
         assertEquals("SCHOOL_DELETE_SUBCOLLECTIONS must have no duplicate names", schoolCols.size, schoolCols.toSet().size)
-        assertEquals(96, orgCols.size)
+        assertEquals(97, orgCols.size)
         assertEquals(5, schoolCols.size)
 
         // Verify newly added / critical collections are included
@@ -227,7 +227,7 @@ class FixP1DeleteAndErrorsTest {
             "feePolicy", "childSummaries", "parentLinkCodes",
             "schoolSignatures", "schoolSignaturePrintConfigs",
             "marksheetRegisters", "marksheetCounters", "subscription",
-            "busSummaries", "driverLinkCodes", "busViewers", "busLive", "childBusStatus", "busTrips",
+            "busSummaries", "driverLinkCodes", "busViewers", "busLive", "busRoutes", "childBusStatus", "busTrips",
             "transportPlan", "transportPlanRequests",
             "privacyProfile", "consentRecords", "dataRequests", "retentionSettings", "incidentLog",
             "curriculumPlans", "curriculumTemplates", "curriculumSettings",

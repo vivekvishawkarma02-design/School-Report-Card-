@@ -101,7 +101,7 @@ fun SchoolViewModel.createOrUpdateExamSchedule(
                 val patchedState = uiState.value.copy(
                     examSchedules = uiState.value.examSchedules.filterNot { it.id == saved.id } + saved
                 )
-                scheduleChildSummarySyncForSchool(
+                scheduleDebouncedSchoolCalendarRepublish(
                     schoolDocId = schoolDocId,
                     trigger = com.example.domain.ChildSummaryTrigger.CALENDAR_EXAM,
                     stateOverride = patchedState
@@ -158,7 +158,7 @@ fun SchoolViewModel.addOrUpdateExamPaperEntry(
                 val patchedState = uiState.value.copy(
                     examSchedules = uiState.value.examSchedules.filterNot { it.id == updatedExam.id } + updatedExam
                 )
-                scheduleChildSummarySyncForSchool(
+                scheduleDebouncedSchoolCalendarRepublish(
                     schoolDocId = exam.schoolId,
                     trigger = com.example.domain.ChildSummaryTrigger.CALENDAR_EXAM,
                     stateOverride = patchedState
@@ -186,7 +186,7 @@ fun SchoolViewModel.removeExamPaperEntry(exam: ExamScheduleRecord, entryId: Stri
                 val patchedState = uiState.value.copy(
                     examSchedules = uiState.value.examSchedules.filterNot { it.id == updated.id } + updated
                 )
-                scheduleChildSummarySyncForSchool(
+                scheduleDebouncedSchoolCalendarRepublish(
                     schoolDocId = exam.schoolId,
                     trigger = com.example.domain.ChildSummaryTrigger.CALENDAR_EXAM,
                     stateOverride = patchedState
@@ -209,7 +209,7 @@ fun SchoolViewModel.deleteExamScheduleRecord(exam: ExamScheduleRecord) {
                 val patchedState = uiState.value.copy(
                     examSchedules = uiState.value.examSchedules.filterNot { it.id == exam.id }
                 )
-                scheduleChildSummarySyncForSchool(
+                scheduleDebouncedSchoolCalendarRepublish(
                     schoolDocId = exam.schoolId,
                     trigger = com.example.domain.ChildSummaryTrigger.CALENDAR_EXAM,
                     stateOverride = patchedState

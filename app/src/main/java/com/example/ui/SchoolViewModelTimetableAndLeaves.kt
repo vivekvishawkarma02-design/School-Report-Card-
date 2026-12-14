@@ -143,6 +143,15 @@ fun SchoolViewModel.saveTimetableCell(
         if (struct != null && schoolDocId !in state.timetableLayoutsBySchool) {
             timetableRepo.mirrorSchoolLayoutNonBlocking(orgId, struct, existsInLayoutCollection = false)
         }
+        val patchedCells = state.timetableCells.filterNot { it.id == candidate.id } + candidate
+        scheduleChildSummarySyncForClass(
+            schoolDocId = schoolDocId,
+            session = session,
+            className = candidate.className,
+            section = cleanSection,
+            trigger = com.example.domain.ChildSummaryTrigger.TIMETABLE,
+            stateOverride = state.copy(timetableCells = patchedCells)
+        )
         val warnSuffix = if (validation.softWarnings.isNotEmpty()) {
             " (${validation.softWarnings.size} soft warning(s))"
         } else ""
@@ -219,6 +228,15 @@ fun SchoolViewModel.clearTimetableCell(cell: TimetableCell, onCleared: () -> Uni
     )
     timetableRepo.clearCell(orgId, cell)
         .onSuccess {
+            val patchedCells = state.timetableCells.filterNot { it.id == cell.id }
+            scheduleChildSummarySyncForClass(
+                schoolDocId = cell.schoolId,
+                session = cell.session,
+                className = cell.className,
+                section = cell.section,
+                trigger = com.example.domain.ChildSummaryTrigger.TIMETABLE,
+                stateOverride = state.copy(timetableCells = patchedCells)
+            )
             emitMessage("Cleared ${cell.classSectionLabel} ${cell.day.shortLabel}")
             onCleared()
         }
@@ -327,6 +345,18 @@ fun SchoolViewModel.copyTimetableCellToDays(
         } else {
             blockedReasons.add("${day.shortLabel}: could not save.")
         }
+    }
+
+    if (copiedCount > 0) {
+        val patchedCells = state.timetableCells.filterNot { c -> workingCells.any { it.id == c.id } } + workingCells
+        scheduleChildSummarySyncForClass(
+            schoolDocId = sourceSchoolDocId,
+            session = session,
+            className = className,
+            section = cleanSection,
+            trigger = com.example.domain.ChildSummaryTrigger.TIMETABLE,
+            stateOverride = state.copy(timetableCells = patchedCells)
+        )
     }
 
     val summary = buildString {
@@ -778,6 +808,20 @@ fun SchoolViewModel.applyAutoGenerateResult(result: AutoGenerateResult) {
         editorName = editorName
     ).onSuccess {
         _autoGenerateResult.value = null
+        val deletedIds = result.cellsToDeleteIds.toSet()
+        val genIds = result.generatedCells.map { it.id }.toSet()
+        val patchedCells = state.timetableCells.filterNot { it.id in deletedIds || it.id in genIds } + result.generatedCells
+        val patchedState = state.copy(timetableCells = patchedCells)
+        val affectedSchoolIds = (result.generatedCells.map { it.schoolId } + listOf(result.undoSnapshot.schoolId))
+            .filter { it.isNotBlank() }
+            .distinct()
+        for (sid in affectedSchoolIds) {
+            scheduleChildSummarySyncForSchool(
+                schoolDocId = sid,
+                trigger = com.example.domain.ChildSummaryTrigger.TIMETABLE,
+                stateOverride = patchedState
+            )
+        }
         val unplacedNote = if (result.unplacedItems.isNotEmpty()) {
             " (${result.unplacedItems.sumOf { it.missingPeriods }} unplaced)"
         } else ""
@@ -806,6 +850,14 @@ fun SchoolViewModel.undoAutoGenerate(schoolDocId: String) {
         currentCellIdsInCloud = currentIds,
         editorName = editorName
     ).onSuccess {
+        val patchedCells = state.timetableCells.filterNot {
+            it.schoolId == schoolDocId && it.session.equals(snapshot.session, ignoreCase = true)
+        } + snapshot.previousCells
+        scheduleChildSummarySyncForSchool(
+            schoolDocId = schoolDocId,
+            trigger = com.example.domain.ChildSummaryTrigger.TIMETABLE,
+            stateOverride = state.copy(timetableCells = patchedCells)
+        )
         emitMessage("Restored previous timetable (${snapshot.previousCells.size} cells restored).")
     }.onFailure { err ->
         emitMessage(friendlyFirestoreErrorMessage(err, "Failed to undo auto-generate."))

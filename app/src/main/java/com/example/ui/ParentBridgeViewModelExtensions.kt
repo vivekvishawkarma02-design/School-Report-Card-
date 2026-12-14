@@ -42,7 +42,7 @@ fun SchoolViewModel.buildChildSummarySnapshot(
 ): BuiltChildSummary {
     val school = state.schoolById(student.schoolId) ?: state.activeSchool
     val session = student.session.ifBlank { state.filter.session }
-    val todayIso = LeaveSubDateUtils.todayIso()
+    val todayIso = com.example.domain.ChildSummaryM17Builder.todayIstIso(nowMs)
 
     val feeAccount = runCatching { state.computeStudentFeeAccount(student) }.getOrNull()
     val feeStructure = state.feeStructureForSchool(schoolDocId, session)
@@ -88,7 +88,10 @@ fun SchoolViewModel.buildChildSummarySnapshot(
             curriculumPlans = state.curriculumPlansForSchool(schoolDocId),
             libraryBooks = state.libraryBooksForSchool(schoolDocId),
             libraryLoans = state.libraryLoansForSchool(schoolDocId),
-            aliasSet = state.aliasSetForSchool(schoolDocId)
+            aliasSet = state.aliasSetForSchool(schoolDocId),
+            timetableCells = state.timetableCells,
+            periodStructure = state.periodStructureForSchool(schoolDocId),
+            parentMeetings = state.parentMeetings
         )
     )
 }
@@ -366,6 +369,70 @@ fun SchoolViewModel.scheduleChildSummarySyncForSchool(
         actorProfile = state.accessProfile,
         schoolDocId = schoolDocId,
         teacherScope = state.effectiveOwnTeacherScope
+    )
+}
+
+/**
+ * M17: 60-second debounced school-wide calendar republish for holidays, events, exams, and PTMs.
+ * Coalesces rapid edits and publishes active children in hash-deduplicated batches (`<= 400`).
+ */
+fun SchoolViewModel.scheduleDebouncedSchoolCalendarRepublish(
+    schoolDocId: String,
+    trigger: ChildSummaryTrigger = ChildSummaryTrigger.CALENDAR_EXAM,
+    stateOverride: SchoolUiState? = null,
+    debounceMs: Long = com.example.data.cloud.ChildSummaryPublisher.DEFAULT_CALENDAR_DEBOUNCE_MS
+) {
+    if (orgId.isBlank() || schoolDocId.isBlank()) return
+    val initialState = stateOverride ?: uiState.value
+    childSummaryPublisher.enqueueSchoolCalendarRepublish(
+        orgId = orgId,
+        schoolDocId = schoolDocId,
+        trigger = trigger,
+        actorProfile = initialState.accessProfile,
+        debounceMs = debounceMs
+    ) {
+        val freshState = stateOverride ?: uiState.value
+        val nowMs = System.currentTimeMillis()
+        val session = freshState.filter.session
+        val tcIndex = StudentLifecycle.buildTcIssuedIndex(freshState.schoolCertificates)
+        freshState.allStudents.mapNotNull { st ->
+            val stSchoolDocId = freshState.schoolDocIdByLongId[st.schoolId] ?: return@mapNotNull null
+            if (stSchoolDocId != schoolDocId) return@mapNotNull null
+            if (session.isNotBlank() && !st.session.equals(session, ignoreCase = true)) return@mapNotNull null
+            val sid = freshState.studentDocIdFor(st.id)
+            if (sid.isBlank()) return@mapNotNull null
+            if (!StudentLifecycle.isActive(st, studentDocId = sid, tcIndex = tcIndex, schoolDocId = schoolDocId)) {
+                return@mapNotNull null
+            }
+            buildChildSummarySnapshot(st, sid, schoolDocId, freshState, nowMs)
+        }
+    }
+}
+
+/**
+ * M17: Daily IST app-open refresh (at most 1x per IST day per school) so past calendar items drop off
+ * automatically without requiring an explicit edit. Hash-dedupe ensures zero writes when unchanged.
+ */
+fun SchoolViewModel.maybeRunDailyCalendarRefreshOnAppOpen(
+    schoolDocId: String = uiState.value.activeSchoolDocId
+) {
+    if (orgId.isBlank() || schoolDocId.isBlank()) return
+    val state = uiState.value
+    if (state.allStudents.isEmpty()) return
+    if (!ParentBridgeAccessPolicy.canTriggerPublish(
+            trigger = ChildSummaryTrigger.CALENDAR_EXAM,
+            profile = state.accessProfile,
+            schoolDocId = schoolDocId
+        )
+    ) {
+        return
+    }
+    val todayIst = com.example.domain.ChildSummaryM17Builder.todayIstIso()
+    if (!childSummaryPublisher.tryAcquireDailyCalendarRefresh(orgId, schoolDocId, todayIst)) return
+    scheduleDebouncedSchoolCalendarRepublish(
+        schoolDocId = schoolDocId,
+        trigger = ChildSummaryTrigger.CALENDAR_EXAM,
+        debounceMs = 5_000L
     )
 }
 

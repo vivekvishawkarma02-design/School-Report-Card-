@@ -464,6 +464,14 @@ fun SchoolViewModel.saveParentMeeting(
         actorName = actorName,
         teacherScope = state.effectiveOwnTeacherScope
     ).onSuccess { saved ->
+        val patchedState = uiState.value.copy(
+            parentMeetings = uiState.value.parentMeetings.filterNot { it.id == saved.id } + saved
+        )
+        scheduleDebouncedSchoolCalendarRepublish(
+            schoolDocId = saved.schoolId,
+            trigger = com.example.domain.ChildSummaryTrigger.CALENDAR_EXAM,
+            stateOverride = patchedState
+        )
         val msg = "Saved PTM '${saved.title}' (${saved.entries.size} student(s) called)."
         emitMessage(msg)
         onResult(true, msg)

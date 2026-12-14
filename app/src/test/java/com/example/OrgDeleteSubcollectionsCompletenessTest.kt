@@ -132,7 +132,7 @@ class OrgDeleteSubcollectionsCompletenessTest {
             "Extra entries in ORG_DELETE_SUBCOLLECTIONS not found in firestore.rules: $extraOrg",
             extraOrg.isEmpty()
         )
-        assertEquals(96, rulesOrgSubcollections.size)
+        assertEquals(97, rulesOrgSubcollections.size)
 
         val missingSchool = rulesSchoolSubcollections - codeSchoolList.toSet()
         val extraSchool = codeSchoolList.toSet() - rulesSchoolSubcollections

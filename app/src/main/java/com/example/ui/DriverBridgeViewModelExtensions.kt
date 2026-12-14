@@ -2,8 +2,11 @@ package com.example.ui
 
 import androidx.lifecycle.viewModelScope
 import com.example.data.StudentEntity
+import com.example.domain.BuiltBusRoute
 import com.example.domain.BuiltBusSummary
 import com.example.domain.BuiltBusViewers
+import com.example.domain.BusRouteEngine
+import com.example.domain.BusRouteTrigger
 import com.example.domain.BusSummaryBuildInput
 import com.example.domain.BusSummaryEngine
 import com.example.domain.BusSummaryTrigger
@@ -125,6 +128,43 @@ fun SchoolViewModel.scheduleBusSummarySyncForBus(
         stateOverride = state,
         forceWrite = forceWrite
     )
+    scheduleBusRouteSyncForBus(
+        route = route,
+        schoolDocId = schoolDocId,
+        trigger = BusRouteTrigger.ROUTE_SAVED,
+        stateOverride = state,
+        forceWrite = forceWrite
+    )
+}
+
+fun SchoolViewModel.buildBusRouteSnapshot(
+    route: TransportRouteRecord,
+    nowMs: Long = System.currentTimeMillis()
+): BuiltBusRoute? = BusRouteEngine.buildRoute(
+    orgId = orgId,
+    route = route,
+    nowMs = nowMs
+)
+
+fun SchoolViewModel.scheduleBusRouteSyncForBus(
+    route: TransportRouteRecord,
+    schoolDocId: String = route.schoolId.ifBlank { uiState.value.activeSchoolDocId },
+    trigger: BusRouteTrigger = BusRouteTrigger.ROUTE_SAVED,
+    stateOverride: SchoolUiState? = null,
+    forceWrite: Boolean = false
+) {
+    if (orgId.isBlank() || schoolDocId.isBlank() || route.id.isBlank()) return
+    val state = stateOverride ?: uiState.value
+    if (!DriverBridgeAccessPolicy.canWriteBusSummary(state.accessProfile, schoolDocId)) return
+    val built = buildBusRouteSnapshot(route = route) ?: return
+    busRoutePublisher.enqueueIfPermitted(
+        orgId = orgId,
+        schoolDocId = schoolDocId,
+        accessProfile = state.accessProfile,
+        route = built,
+        trigger = trigger,
+        forceWrite = forceWrite
+    )
 }
 
 /**
@@ -180,7 +220,8 @@ fun SchoolViewModel.scheduleBusSummarySyncForSchool(
         BusSummaryTrigger.STUDENT_TRANSPORT_CHANGE -> BusViewerTrigger.STUDENT_TRANSPORT_CHANGE
         BusSummaryTrigger.STUDENT_LEFT_OR_ARCHIVE -> BusViewerTrigger.STUDENT_LEFT_OR_ARCHIVE
         BusSummaryTrigger.ROUTE_OR_STOP_EDIT,
-        BusSummaryTrigger.BUS_OR_DRIVER_EDIT -> BusViewerTrigger.ROUTE_OR_BUS_EDIT
+        BusSummaryTrigger.BUS_OR_DRIVER_EDIT,
+        BusSummaryTrigger.TRANSPORT_PLAN_CHANGE -> BusViewerTrigger.ROUTE_OR_BUS_EDIT
         else -> null
     }
     if (viewerTrigger != null) {
@@ -190,6 +231,23 @@ fun SchoolViewModel.scheduleBusSummarySyncForSchool(
             trigger = viewerTrigger,
             state = state
         )
+    }
+
+    val routeTrigger = when (trigger) {
+        BusSummaryTrigger.ROUTE_OR_STOP_EDIT,
+        BusSummaryTrigger.BUS_OR_DRIVER_EDIT -> BusRouteTrigger.ROUTE_SAVED
+        BusSummaryTrigger.TRANSPORT_PLAN_CHANGE -> BusRouteTrigger.ROUTE_TOGGLED
+        else -> null
+    }
+    if (routeTrigger != null) {
+        for (route in targetRoutes) {
+            scheduleBusRouteSyncForBus(
+                route = route,
+                schoolDocId = schoolDocId,
+                trigger = routeTrigger,
+                stateOverride = state
+            )
+        }
     }
 }
 
@@ -205,6 +263,22 @@ fun SchoolViewModel.onTransportRouteDeletedForBusSummary(route: TransportRouteRe
     viewModelScope.launch {
         runCatching { driverLinkRepo.revokeAllCodesForBus(orgId, route.id) }
         runCatching { driverLinkRepo.deleteBusViewersDoc(orgId, route.id) }
+        runCatching {
+            val emptyRoute = BusRouteEngine.buildEmptyRoute(
+                orgId = orgId,
+                busKey = route.id,
+                vehicleType = route.vehicleType,
+                nowMs = System.currentTimeMillis()
+            )
+            if (emptyRoute != null) {
+                busRoutePublisher.publishImmediate(
+                    orgId = orgId,
+                    route = emptyRoute,
+                    trigger = BusRouteTrigger.ROUTE_DELETED,
+                    forceWrite = true
+                )
+            }
+        }
         val res = driverLinkRepo.markBusSummaryInactive(orgId, route.id)
         if (res.getOrDefault(false)) {
             busSummaryPublisher.recordExternalTrigger(
@@ -333,6 +407,17 @@ fun SchoolViewModel.syncBusSummaryNow(
                 trigger = BusViewerTrigger.MANUAL_SYNC,
                 forceWrite = true
             )
+        }
+        runCatching {
+            val builtRoute = buildBusRouteSnapshot(route = route)
+            if (builtRoute != null) {
+                busRoutePublisher.publishImmediate(
+                    orgId = orgId,
+                    route = builtRoute,
+                    trigger = BusRouteTrigger.MANUAL_SYNC,
+                    forceWrite = true
+                )
+            }
         }
         res.onSuccess {
             loadBusDriverLinkState(route)

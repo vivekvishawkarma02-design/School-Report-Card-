@@ -342,7 +342,7 @@ fun SchoolViewModel.saveSchoolCalendar(calendar: SchoolCalendarConfig, onSaved: 
                     it.schoolId == calendar.schoolId && it.session.equals(calendar.session, ignoreCase = true)
                 } + calendar
             )
-            scheduleChildSummarySyncForSchool(
+            scheduleDebouncedSchoolCalendarRepublish(
                 schoolDocId = calendar.schoolId,
                 trigger = com.example.domain.ChildSummaryTrigger.CALENDAR_EXAM,
                 stateOverride = patchedState

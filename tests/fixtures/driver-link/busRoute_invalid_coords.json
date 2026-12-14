@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_1",
+  "busKey": "bus_north_bad_coords",
+  "vehicleClass": "BUS",
+  "shifts": [
+    {
+      "shift": "MORNING",
+      "stops": [
+        {
+          "order": 1,
+          "stopId": "st_1",
+          "name": "Half Coords Stop",
+          "timeLabel": "07:15",
+          "lat": 26.8467
+        }
+      ]
+    }
+  ],
+  "updatedAtMs": 1796800000000
+}

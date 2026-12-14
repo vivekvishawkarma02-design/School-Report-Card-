@@ -743,6 +743,9 @@ internal fun SchoolViewModel.startObservers() {
                     snap
                 }
                 if (includeEditLogs) markModulesLoaded(ModuleKey.STUDENT_ATTENDANCE_LOGS)
+                if (isActiveProfile && snap.schoolCalendars.isNotEmpty()) {
+                    maybeRunDailyCalendarRefreshOnAppOpen()
+                }
             }
     }
 

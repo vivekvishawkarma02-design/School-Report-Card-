@@ -35,7 +35,7 @@ object ChildSummaryContract {
     const val MAX_RESULTS: Int = 5
     const val MAX_RESULT_SUBJECTS: Int = 12
     const val MAX_NOTICES: Int = 10
-    const val MAX_DIARY_ENTRIES: Int = 10
+    const val MAX_DIARY_ENTRIES: Int = 60
     const val MAX_CURRICULUM_SUBJECTS: Int = 12
     const val MAX_CURRICULUM_SUBJECT_CHARS: Int = 40
     const val MAX_CURRICULUM_CHAPTER_TITLE_CHARS: Int = 80
@@ -81,6 +81,8 @@ object ChildSummaryContract {
         "transport",
         "curriculum",
         "library",
+        "timetable",
+        "calendar",
         "lastLinkCode"
     )
 
@@ -104,7 +106,18 @@ object ChildSummaryContract {
     val ALLOWED_NOTICE_KEYS: Set<String> = setOf("id", "title", "shortBody", "date", "pinned")
     val ALLOWED_DIARY_KEYS: Set<String> = setOf("id", "date", "subject", "shortText", "kind", "dueDate")
     val ALLOWED_NEXT_EVENT_KEYS: Set<String> = setOf("title", "date", "kind")
-    val ALLOWED_TRANSPORT_KEYS: Set<String> = setOf("busName", "busNumber", "stopName", "busKey")
+    val ALLOWED_TRANSPORT_KEYS: Set<String> = setOf(
+        "busName",
+        "busNumber",
+        "stopName",
+        "busKey",
+        "stopId",
+        "pickupOrder",
+        "dropOrder",
+        "shift",
+        "pickupTime",
+        "dropTime"
+    )
     val ALLOWED_CURRICULUM_ITEM_KEYS: Set<String> = setOf(
         "subject",
         "completedChapters",
@@ -310,7 +323,13 @@ data class ChildSummaryTransportBlock(
     val busName: String,
     val busNumber: String,
     val stopName: String,
-    val busKey: String = ""
+    val busKey: String = "",
+    val stopId: String? = null,
+    val pickupOrder: Int? = null,
+    val dropOrder: Int? = null,
+    val shift: String? = null,
+    val pickupTime: String? = null,
+    val dropTime: String? = null
 ) {
     fun toMap(): Map<String, Any> = linkedMapOf<String, Any>(
         "busName" to ChildSummarySanitizer.safeTruncate(busName, 80, addEllipsis = false),
@@ -320,6 +339,28 @@ data class ChildSummaryTransportBlock(
         val cleanBusKey = busKey.trim().take(64)
         if (cleanBusKey.isNotEmpty()) {
             put("busKey", cleanBusKey)
+        }
+        val cleanStopId = stopId?.trim()?.take(64).orEmpty()
+        if (cleanStopId.isNotEmpty()) {
+            put("stopId", cleanStopId)
+        }
+        if (pickupOrder != null && pickupOrder in 0..99) {
+            put("pickupOrder", pickupOrder)
+        }
+        if (dropOrder != null && dropOrder in 0..99) {
+            put("dropOrder", dropOrder)
+        }
+        val cleanShift = shift?.trim()?.uppercase(Locale.US)
+        if (cleanShift != null && cleanShift in ChildSummaryM17Contract.VALID_TRANSPORT_SHIFTS) {
+            put("shift", cleanShift)
+        }
+        val cleanPickupTime = pickupTime?.trim()?.take(5)
+        if (!cleanPickupTime.isNullOrEmpty() && ChildSummaryM17Contract.TIME_HHMM_REGEX.matches(cleanPickupTime)) {
+            put("pickupTime", cleanPickupTime)
+        }
+        val cleanDropTime = dropTime?.trim()?.take(5)
+        if (!cleanDropTime.isNullOrEmpty() && ChildSummaryM17Contract.TIME_HHMM_REGEX.matches(cleanDropTime)) {
+            put("dropTime", cleanDropTime)
         }
     }
 }
@@ -418,7 +459,10 @@ data class ChildSummaryBuildInput(
     val curriculumPlans: List<CurriculumPlanRecord> = emptyList(),
     val libraryBooks: List<LibraryBookRecord> = emptyList(),
     val libraryLoans: List<LibraryLoanRecord> = emptyList(),
-    val aliasSet: NameAliasSet = NameAliasSet.EMPTY
+    val aliasSet: NameAliasSet = NameAliasSet.EMPTY,
+    val timetableCells: List<TimetableCell> = emptyList(),
+    val periodStructure: SchoolPeriodStructure? = null,
+    val parentMeetings: List<ParentMeetingRecord> = emptyList()
 )
 
 data class BuiltChildSummary(
@@ -586,6 +630,16 @@ object ChildSummarySanitizer {
                 "library" -> {
                     val m = v as? Map<*, *> ?: continue
                     val filtered = filterLibraryMap(m)
+                    if (filtered.isNotEmpty()) out[k] = filtered
+                }
+                "timetable" -> {
+                    val m = v as? Map<*, *> ?: continue
+                    val filtered = ChildSummaryM17Builder.filterTimetableMap(m)
+                    if (filtered.isNotEmpty()) out[k] = filtered
+                }
+                "calendar" -> {
+                    val list = v as? List<*> ?: continue
+                    val filtered = ChildSummaryM17Builder.filterCalendarList(list)
                     if (filtered.isNotEmpty()) out[k] = filtered
                 }
                 else -> out[k] = v
@@ -856,7 +910,7 @@ object ChildSummaryEngine {
         }
 
         val transportBlock = if (isActive) {
-            buildTransportBlock(
+            ChildSummaryM17Builder.buildTransportBlock(
                 student = input.student,
                 schoolDocId = input.schoolDocId,
                 routes = input.transportRoutes
@@ -891,18 +945,51 @@ object ChildSummaryEngine {
             null to false
         }
 
+        val timetableBlock = if (isActive) {
+            ChildSummaryM17Builder.buildTimetableBlock(
+                schoolDocId = input.schoolDocId,
+                session = input.session,
+                className = input.student.className,
+                section = input.student.section,
+                timetableCells = input.timetableCells,
+                periodStructure = input.periodStructure,
+                nowMs = input.nowMs,
+                aliasSet = input.aliasSet
+            )
+        } else {
+            null
+        }
+
+        val (calendarList, calendarTruncated) = if (isActive) {
+            ChildSummaryM17Builder.buildCalendarBlock(
+                schoolDocId = input.schoolDocId,
+                session = input.session,
+                className = input.student.className,
+                section = input.student.section,
+                schoolCalendar = input.schoolCalendar,
+                examSchedules = input.examSchedules,
+                parentMeetings = input.parentMeetings,
+                todayIso = input.todayIso,
+                aliasSet = input.aliasSet
+            )
+        } else {
+            null to false
+        }
+
         val cleanPhotoUrl = if (input.suppressPhoto) {
             null
         } else {
             ChildSummarySanitizer.sanitizePhotoUrl(input.existingPhotoUrl)
         }
 
-        var truncated = curriculumTruncated || libraryTruncated
+        var truncated = curriculumTruncated || libraryTruncated || calendarTruncated
         var workingFees = feesBlock
         var workingNextEvent = nextEvent
         var workingTransport = transportBlock
         var workingCurriculum = curriculumList
         var workingLibrary = libraryBlock
+        var workingTimetable = timetableBlock
+        var workingCalendar = calendarList
 
         fun assemble(isTruncated: Boolean, hashValue: String): Map<String, Any> {
             val raw = LinkedHashMap<String, Any>()
@@ -942,16 +1029,34 @@ object ChildSummaryEngine {
             workingLibrary?.let { lib ->
                 raw["library"] = lib.toMap()
             }
+            workingTimetable?.let { tt ->
+                raw["timetable"] = tt.toMap()
+            }
+            workingCalendar?.takeIf { it.isNotEmpty() }?.let { cal ->
+                raw["calendar"] = cal.map { it.toMap() }
+            }
             return ChildSummarySanitizer.enforceAllowList(raw)
         }
 
-        // Enforce hard byte cap (progressively drop oldest items first if ever over cap)
+        // Enforce hard byte cap (M17 trimming order: oldest diary > 20 -> calendar > 10 -> timetable kept -> notices/diary/attendance/results -> curriculum/library -> emergency floor)
         val cap = input.maxDocumentBytes.coerceAtLeast(1_024)
         var candidate = assemble(isTruncated = truncated, hashValue = "0".repeat(64))
         var estimatedBytes = estimateUtf8DocumentBytes(candidate)
 
         if (estimatedBytes > cap) {
             truncated = true
+            // Step 0a: Drop oldest diary entries beyond 20 first (diary is sorted newest-first)
+            while (estimatedBytes > cap && diaryList.size > ChildSummaryM17Contract.DIARY_TRIM_STEP1_LIMIT) {
+                diaryList = diaryList.dropLast(1)
+                candidate = assemble(isTruncated = true, hashValue = "0".repeat(64))
+                estimatedBytes = estimateUtf8DocumentBytes(candidate)
+            }
+            // Step 0b: Trim calendar from 20 down to 10 farthest items (keep timetable intact)
+            while (estimatedBytes > cap && (workingCalendar?.size ?: 0) > ChildSummaryM17Contract.MIN_CALENDAR_ITEMS_ON_TRIM) {
+                workingCalendar = workingCalendar?.dropLast(1)
+                candidate = assemble(isTruncated = true, hashValue = "0".repeat(64))
+                estimatedBytes = estimateUtf8DocumentBytes(candidate)
+            }
             // Step 1: Drop oldest diary & notice items (lists are sorted newest-first)
             while (estimatedBytes > cap && (diaryList.size > 2 || noticesList.size > 2)) {
                 if (diaryList.size > 2) diaryList = diaryList.dropLast(1)
@@ -986,7 +1091,7 @@ object ChildSummaryEngine {
                 candidate = assemble(isTruncated = true, hashValue = "0".repeat(64))
                 estimatedBytes = estimateUtf8DocumentBytes(candidate)
             }
-            // Step 4: Drop remaining notices/diary, trim recentDays -> 7, receipts -> 2, results -> 1, compact curriculum/library
+            // Step 4: Drop remaining notices/diary, trim recentDays -> 7, receipts -> 2, results -> 1, compact curriculum/library (timetable still kept)
             if (estimatedBytes > cap) {
                 noticesList = emptyList()
                 diaryList = emptyList()
@@ -1018,6 +1123,8 @@ object ChildSummaryEngine {
                 resultsList = emptyList()
                 workingTransport = null
                 workingCurriculum = null
+                workingCalendar = null
+                workingTimetable = null
                 workingLibrary = workingLibrary?.let { lib ->
                     if (lib.openCount == 0 && lib.pendingFinePaise <= 0L) null
                     else lib.copy(openLoans = emptyList())
@@ -1573,36 +1680,6 @@ object ChildSummaryEngine {
                 }
             }
         return candidates.minWithOrNull(compareBy<ChildSummaryNextEvent> { it.date }.thenBy { it.title })
-    }
-
-    private fun buildTransportBlock(
-        student: StudentEntity,
-        schoolDocId: String,
-        routes: List<TransportRouteRecord>
-    ): ChildSummaryTransportBlock? {
-        if (!student.usesTransport) return null
-        val schoolRoutes = routes.filter { it.schoolId == schoolDocId }
-        val resolved = TransportEngine.resolveDisplay(student, schoolRoutes)
-        val matchedRoute = schoolRoutes.firstOrNull {
-            it.id == student.transportRouteId || it.routeName.equals(student.transportRouteName, ignoreCase = true)
-        }
-        val busName = ChildSummarySanitizer.sanitizeFreeText(
-            matchedRoute?.routeName?.ifBlank { resolved.routeName } ?: resolved.routeName,
-            80
-        )
-        val busNumber = ChildSummarySanitizer.sanitizeFreeText(
-            matchedRoute?.vehicleNumber.orEmpty(),
-            32
-        )
-        val stopName = ChildSummarySanitizer.sanitizeFreeText(resolved.stopName, 80)
-        val busKey = matchedRoute?.id?.trim()?.take(64).orEmpty()
-        if (busName.isBlank() && busNumber.isBlank() && stopName.isBlank() && busKey.isBlank()) return null
-        return ChildSummaryTransportBlock(
-            busName = busName,
-            busNumber = busNumber,
-            stopName = stopName,
-            busKey = busKey
-        )
     }
 
     /**

@@ -3168,6 +3168,242 @@ test("Differential matrix across all collections and roles", async () => {
     van_slot_price_rs: 10, updatedAt: ts,
   }));
 
+  // =========================================================================
+  // SECTION K (TASK M17): busRoutes + childSummaries M17 additive blocks (112 probes)
+  // =========================================================================
+  const m17Now = Date.now() - 1000;
+  const ORG_OTHER = "org_m17_other";
+  const m17BusKey = "bus_m17_route_1";
+  const m17BusKey2 = "bus_m17_route_2";
+  const m17RoutePath = `${orgP}/busRoutes/${m17BusKey}`;
+  const m17RoutePath2 = `${orgP}/busRoutes/${m17BusKey2}`;
+  const m17OtherOrgRoutePath = `organisations/${ORG_OTHER}/busRoutes/${m17BusKey}`;
+
+  const makeM17Route = (busKey = m17BusKey, ov = {}) => ({
+    schemaVersion: 1,
+    orgId: ORG_ID,
+    busKey,
+    vehicleClass: "BUS",
+    shifts: [
+      {
+        shift: "MORNING",
+        stops: [
+          { order: 1, stopId: "st_1", name: "Main Gate", timeLabel: "07:10", lat: 26.8467, lng: 80.9462 },
+          { order: 2, stopId: "st_2", name: "Station Chowk", timeLabel: "07:25" },
+        ],
+      },
+      {
+        shift: "EVENING",
+        stops: [
+          { order: 1, stopId: "st_2", name: "Station Chowk", timeLabel: "" },
+          { order: 2, stopId: "st_1", name: "Main Gate", timeLabel: "", lat: 26.8467, lng: 80.9462 },
+        ],
+      },
+    ],
+    updatedAtMs: m17Now,
+    ...ov,
+  });
+
+  await testEnv.withSecurityRulesDisabled(async (adminCtx) => {
+    const adb = adminCtx.firestore();
+    await adb.doc(`${orgP}/busViewers/${m17BusKey}`).set({
+      schemaVersion: 1,
+      orgId: ORG_ID,
+      busKey: m17BusKey,
+      guardianUids: [UID_GUARDIAN],
+      truncated: false,
+      updatedAtMs: m17Now,
+    });
+    await adb.doc(m17RoutePath).set(makeM17Route(m17BusKey));
+    await adb.doc(m17OtherOrgRoutePath).set(makeM17Route(m17BusKey, { orgId: ORG_OTHER }));
+  });
+
+  // K.1 busRoutes get/list across all roles + cross-org (28 probes)
+  for (const r of ["OWNER", "ADMIN", "S1_EDIT", "S1_VIEW", "S2_EDIT", "NONE", "TCHR_S", "FEE_CLERK", "LIBRARIAN", "ACADEMIC_MGR", "GUARDIAN", "GUARDIAN_NEW", "OUTSIDER", "ANON"]) {
+    await probe(`ext.m17.busRoutes.get.${r}`, () => c[r].doc(m17RoutePath).get());
+  }
+  await probe("ext.m17.busRoutes.get.M13_DRV", () => m13c.DRV.doc(m17RoutePath).get());
+  await probe("ext.m17.busRoutes.get.M13_HLP", () => m13c.HLP.doc(m17RoutePath).get());
+  await probe("ext.m17.busRoutes.get_other_org.GUARDIAN", () => c.GUARDIAN.doc(m17OtherOrgRoutePath).get());
+  await probe("ext.m17.busRoutes.get_other_org.OWNER", () => c.OWNER.doc(m17OtherOrgRoutePath).get());
+  for (const r of ["OWNER", "ADMIN", "S1_EDIT", "S1_VIEW", "NONE", "TCHR_S", "GUARDIAN", "OUTSIDER", "ANON"]) {
+    await probe(`ext.m17.busRoutes.list.${r}`, () => c[r].collection(`${orgP}/busRoutes`).get());
+  }
+  await probe("ext.m17.busRoutes.list.M13_DRV", () => m13c.DRV.collection(`${orgP}/busRoutes`).get());
+
+  // K.2 busRoutes create/update/delete role matrix (18 probes)
+  for (const [tag, db] of [
+    ["OWNER", c.OWNER],
+    ["ADMIN", c.ADMIN],
+    ["S1_EDIT", c.S1_EDIT],
+    ["S1_VIEW", c.S1_VIEW],
+    ["NONE", c.NONE],
+    ["TCHR_S", c.TCHR_S],
+    ["FEE_CLERK", c.FEE_CLERK],
+    ["GUARDIAN", c.GUARDIAN],
+    ["OUTSIDER", c.OUTSIDER],
+    ["M13_DRV", m13c.DRV],
+    ["M13_HLP", m13c.HLP],
+  ]) {
+    await probe(`ext.m17.busRoutes.create.${tag}`, () => db.doc(`${orgP}/busRoutes/rt_cr_${tag}`).set(
+      makeM17Route(`rt_cr_${tag}`, { vehicleClass: "VAN", truncated: false })
+    ));
+  }
+  await probe("ext.m17.busRoutes.update_ok.S1_EDIT", () => c.S1_EDIT.doc(m17RoutePath).set(
+    makeM17Route(m17BusKey, { shifts: [], updatedAtMs: m17Now + 100 })
+  ));
+  await probe("ext.m17.busRoutes.update_restore.OWNER", () => c.OWNER.doc(m17RoutePath).set(
+    makeM17Route(m17BusKey, { updatedAtMs: m17Now + 200 })
+  ));
+  await probe("ext.m17.busRoutes.update.GUARDIAN", () => c.GUARDIAN.doc(m17RoutePath).update({ updatedAtMs: m17Now + 300 }));
+  await probe("ext.m17.busRoutes.update.M13_DRV", () => m13c.DRV.doc(m17RoutePath).update({ updatedAtMs: m17Now + 300 }));
+  await probe("ext.m17.busRoutes.delete_non_teardown.OWNER", () => c.OWNER.doc(m17RoutePath).delete());
+  await probe("ext.m17.busRoutes.delete_non_teardown.S1_EDIT", () => c.S1_EDIT.doc(m17RoutePath).delete());
+  await probe("ext.m17.busRoutes.delete_non_teardown.GUARDIAN", () => c.GUARDIAN.doc(m17RoutePath).delete());
+
+  // K.3 busRoutes schema validation negative probes (16 probes)
+  for (const [label, ov] of [
+    ["bad_schemaVer", { schemaVersion: 2 }],
+    ["wrong_orgId", { orgId: ORG_OTHER }],
+    ["wrong_busKey", { busKey: "mismatch_bus" }],
+    ["bad_vehicleClass", { vehicleClass: "TRUCK" }],
+    ["extra_pii_key", { driverPhone: "9876543210" }],
+    ["shifts_3", { shifts: [{ shift: "MORNING", stops: [] }, { shift: "EVENING", stops: [] }, { shift: "MORNING", stops: [] }] }],
+    ["bad_shift_name", { shifts: [{ shift: "NOON", stops: [] }] }],
+    ["stops_41", { shifts: [{ shift: "MORNING", stops: Array.from({ length: 41 }, (_, i) => ({ order: i + 1, name: `S${i}`, timeLabel: "07:00" })) }] }],
+    ["partial_lat_only", { shifts: [{ shift: "MORNING", stops: [{ order: 1, name: "S1", timeLabel: "07:00", lat: 26.8 }] }] }],
+    ["partial_lng_only", { shifts: [{ shift: "MORNING", stops: [{ order: 1, name: "S1", timeLabel: "07:00", lng: 80.9 }] }] }],
+    ["lat_out_of_range", { shifts: [{ shift: "MORNING", stops: [{ order: 1, name: "S1", timeLabel: "07:00", lat: 91.0, lng: 80.9 }] }] }],
+    ["lng_out_of_range", { shifts: [{ shift: "MORNING", stops: [{ order: 1, name: "S1", timeLabel: "07:00", lat: 26.8, lng: 181.0 }] }] }],
+    ["bad_timeLabel", { shifts: [{ shift: "MORNING", stops: [{ order: 1, name: "S1", timeLabel: "99:99" }] }] }],
+    ["empty_stop_name", { shifts: [{ shift: "MORNING", stops: [{ order: 1, name: "", timeLabel: "07:00" }] }] }],
+    ["stop_extra_pii", { shifts: [{ shift: "MORNING", stops: [{ order: 1, name: "S1", timeLabel: "07:00", driverName: "Ram" }] }] }],
+    ["bad_order_100", { shifts: [{ shift: "MORNING", stops: [{ order: 100, name: "S1", timeLabel: "07:00" }] }] }],
+  ]) {
+    await probe(`ext.m17.busRoutes.invalid_${label}.OWNER`, () => c.OWNER.doc(`${orgP}/busRoutes/rt_inv_${label}`).set(
+      makeM17Route(`rt_inv_${label}`, ov)
+    ));
+  }
+
+  // K.4 childSummaries M17 positive CREATE/UPDATE across roles + guardian read/deny (18 probes)
+  const makeM17Child = (childKey, ov = {}) => ({
+    schemaVersion: 1,
+    orgId: ORG_ID,
+    schoolId: SCHOOL_1,
+    schoolDisplayName: "Main Campus",
+    childKey,
+    childName: "Aarav Sharma",
+    className: "5",
+    section: "A",
+    rollNo: 7,
+    status: "ACTIVE",
+    readOnlyUntilMs: 0,
+    guardianUids: [UID_GUARDIAN],
+    updatedAtMs: m17Now,
+    publishedAtMs: m17Now,
+    summaryHash: "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+    truncated: false,
+    attendance: { monthIso: "2026-12", present: 10, absent: 1, leave: 0, recentDays: [{ date: "2026-12-10", status: "P" }] },
+    fees: { totalDue: 1200, nextDueDate: "2027-01-15", lastReceipts: [], pendingMonths: ["Jan"] },
+    results: [{ examTitle: "UT1", totalObtained: 85, totalMax: 100, percent: 85, grade: "A", status: "PASS" }],
+    notices: [{ id: "n1", date: "2026-12-10", title: "Sports Day", shortBody: "Wear white uniform.", pinned: true }],
+    diary: Array.from({ length: 60 }, (_, i) => ({
+      id: `d_${i}`, date: "2026-12-10", subject: "Maths", shortText: `HW ${i}`, kind: "HOMEWORK", dueDate: "2026-12-12",
+    })),
+    transport: {
+      busName: "North Bus",
+      busNumber: "UP32 AB 1234",
+      stopName: "Station Chowk",
+      busKey: m17BusKey,
+      stopId: "st_2",
+      pickupOrder: 2,
+      dropOrder: 1,
+      shift: "BOTH",
+      pickupTime: "07:25",
+      dropTime: "14:40",
+    },
+    timetable: {
+      updatedAtMs: m17Now,
+      days: [
+        { day: 1, periods: [{ n: 1, subject: "Maths", time: "08:00-08:40" }, { n: 2, subject: "Hindi", time: "08:40-09:20", breakAfter: true }] },
+        { day: 2, periods: [{ n: 1, subject: "Science", time: "08:00-08:40" }] },
+      ],
+    },
+    calendar: [
+      { dateIso: "2026-12-25", title: "Christmas", kind: "HOLIDAY" },
+      { dateIso: "2027-01-01", endDateIso: "2027-01-05", title: "Winter Break", kind: "HOLIDAY" },
+      { dateIso: "2027-01-15", title: "Term 2 PTM", kind: "PTM" },
+      { dateIso: "2027-01-20", endDateIso: "2027-01-25", title: "Unit Test 3", kind: "EXAM" },
+      { dateIso: "2027-02-10", title: "Science Fair", kind: "EVENT" },
+    ],
+    ...ov,
+  });
+
+  for (const [tag, db] of [
+    ["OWNER", c.OWNER],
+    ["S1_EDIT", c.S1_EDIT],
+    ["LIBRARIAN", c.LIBRARIAN],
+    ["ACADEMIC_MGR", c.ACADEMIC_MGR],
+    ["TCHR_S", c.TCHR_S],
+  ]) {
+    const ck = `ch_m17_${tag}`;
+    await probe(`ext.m17.childSummaries.create_rich.${tag}`, () => db.doc(`${orgP}/childSummaries/${ck}`).set(makeM17Child(ck)));
+    await probe(`ext.m17.childSummaries.update_rich.${tag}`, () => db.doc(`${orgP}/childSummaries/${ck}`).set(
+      makeM17Child(ck, { summaryHash: "f0e1d2c3b4a59687", updatedAtMs: m17Now + 100 })
+    ));
+  }
+  await probe("ext.m17.childSummaries.get_rich.GUARDIAN", () => c.GUARDIAN.doc(`${orgP}/childSummaries/ch_m17_OWNER`).get());
+  await probe("ext.m17.childSummaries.get_rich.GUARDIAN_NEW", () => c.GUARDIAN_NEW.doc(`${orgP}/childSummaries/ch_m17_OWNER`).get());
+  await probe("ext.m17.childSummaries.get_rich.M13_DRV", () => m13c.DRV.doc(`${orgP}/childSummaries/ch_m17_OWNER`).get());
+  await probe("ext.m17.childSummaries.get_rich.OUTSIDER", () => c.OUTSIDER.doc(`${orgP}/childSummaries/ch_m17_OWNER`).get());
+  await probe("ext.m17.childSummaries.update_calendar.GUARDIAN", () => c.GUARDIAN.doc(`${orgP}/childSummaries/ch_m17_OWNER`).update({ calendar: [] }));
+  await probe("ext.m17.childSummaries.update_timetable.GUARDIAN", () => c.GUARDIAN.doc(`${orgP}/childSummaries/ch_m17_OWNER`).update({
+    timetable: { updatedAtMs: m17Now + 200, days: [] },
+  }));
+  await probe("ext.m17.childSummaries.create_rich.M13_DRV", () => m13c.DRV.doc(`${orgP}/childSummaries/ch_m17_drv`).set(makeM17Child("ch_m17_drv")));
+  await probe("ext.m17.childSummaries.create_rich.S1_VIEW", () => c.S1_VIEW.doc(`${orgP}/childSummaries/ch_m17_v`).set(makeM17Child("ch_m17_v")));
+
+  // K.5 childSummaries M17 negative validation probes (32 probes)
+  const m17ChildInvalids = [
+    ["diary_61", { diary: Array.from({ length: 61 }, (_, i) => ({ id: `d_${i}`, date: "2026-12-10", subject: "Maths", shortText: `H${i}` })) }],
+    ["tr_bad_shift", { transport: { busName: "B", busNumber: "U", stopName: "S", shift: "MIDDAY" } }],
+    ["tr_pickupOrder_neg", { transport: { busName: "B", busNumber: "U", stopName: "S", pickupOrder: -1 } }],
+    ["tr_pickupOrder_100", { transport: { busName: "B", busNumber: "U", stopName: "S", pickupOrder: 100 } }],
+    ["tr_dropOrder_100", { transport: { busName: "B", busNumber: "U", stopName: "S", dropOrder: 100 } }],
+    ["tr_bad_pickupTime", { transport: { busName: "B", busNumber: "U", stopName: "S", pickupTime: "24:00" } }],
+    ["tr_bad_dropTime", { transport: { busName: "B", busNumber: "U", stopName: "S", dropTime: "7:30" } }],
+    ["tr_stopId_65", { transport: { busName: "B", busNumber: "U", stopName: "S", stopId: "s".repeat(65) } }],
+    ["tr_extra_driverPhone", { transport: { busName: "B", busNumber: "U", stopName: "S", driverPhone: "9999999999" } }],
+    ["tt_not_map", { timetable: [] }],
+    ["tt_extra_key", { timetable: { updatedAtMs: m17Now, days: [], teacherName: "Mr X" } }],
+    ["tt_bad_updatedAt", { timetable: { updatedAtMs: 100, days: [] } }],
+    ["tt_8_days", { timetable: { updatedAtMs: m17Now, days: Array.from({ length: 8 }, (_, i) => ({ day: (i % 7) + 1, periods: [] })) } }],
+    ["tt_day_0", { timetable: { updatedAtMs: m17Now, days: [{ day: 0, periods: [] }] } }],
+    ["tt_day_8", { timetable: { updatedAtMs: m17Now, days: [{ day: 8, periods: [] }] } }],
+    ["tt_day_extra_key", { timetable: { updatedAtMs: m17Now, days: [{ day: 1, periods: [], label: "Mon" }] } }],
+    ["tt_11_periods", { timetable: { updatedAtMs: m17Now, days: [{ day: 1, periods: Array.from({ length: 11 }, (_, i) => ({ n: i + 1, subject: "M", time: "" })) }] } }],
+    ["tt_period_n_0", { timetable: { updatedAtMs: m17Now, days: [{ day: 1, periods: [{ n: 0, subject: "M", time: "" }] }] } }],
+    ["tt_period_n_13", { timetable: { updatedAtMs: m17Now, days: [{ day: 1, periods: [{ n: 13, subject: "M", time: "" }] }] } }],
+    ["tt_period_subj_41", { timetable: { updatedAtMs: m17Now, days: [{ day: 1, periods: [{ n: 1, subject: "A".repeat(41), time: "" }] }] } }],
+    ["tt_period_time_12", { timetable: { updatedAtMs: m17Now, days: [{ day: 1, periods: [{ n: 1, subject: "M", time: "08:00-08:400" }] }] } }],
+    ["tt_period_teacher_pii", { timetable: { updatedAtMs: m17Now, days: [{ day: 1, periods: [{ n: 1, subject: "M", time: "", teacherName: "Ms Rao" }] }] } }],
+    ["tt_period_bad_break", { timetable: { updatedAtMs: m17Now, days: [{ day: 1, periods: [{ n: 1, subject: "M", time: "", breakAfter: "yes" }] }] } }],
+    ["cal_not_list", { calendar: { items: [] } }],
+    ["cal_21_items", { calendar: Array.from({ length: 21 }, (_, i) => ({ dateIso: `2027-01-${String((i % 28) + 1).padStart(2, "0")}`, title: `E${i}`, kind: "EVENT" })) }],
+    ["cal_bad_kind", { calendar: [{ dateIso: "2027-01-10", title: "X", kind: "VACATION" }] }],
+    ["cal_bad_dateIso", { calendar: [{ dateIso: "2027/01/10", title: "X", kind: "HOLIDAY" }] }],
+    ["cal_bad_endDateIso", { calendar: [{ dateIso: "2027-01-10", endDateIso: "invalid", title: "X", kind: "HOLIDAY" }] }],
+    ["cal_end_lt_start", { calendar: [{ dateIso: "2027-01-15", endDateIso: "2027-01-10", title: "X", kind: "HOLIDAY" }] }],
+    ["cal_empty_title", { calendar: [{ dateIso: "2027-01-10", title: "", kind: "HOLIDAY" }] }],
+    ["cal_title_61", { calendar: [{ dateIso: "2027-01-10", title: "T".repeat(61), kind: "HOLIDAY" }] }],
+    ["cal_extra_room", { calendar: [{ dateIso: "2027-01-10", title: "Exam", kind: "EXAM", roomNo: "R1" }] }],
+  ];
+  for (const [label, ov] of m17ChildInvalids) {
+    await probe(`ext.m17.childSummaries.invalid_${label}.OWNER`, () => c.OWNER.doc(`${orgP}/childSummaries/ch_m17_bad_${label}`).set(
+      makeM17Child(`ch_m17_bad_${label}`, ov)
+    ));
+  }
+
   if (WRITE_SNAPSHOT) {
     fs.mkdirSync(path.dirname(SNAPSHOT_PATH), { recursive: true });
     fs.writeFileSync(SNAPSHOT_PATH, JSON.stringify(recorded, null, 2) + "\n", "utf8");

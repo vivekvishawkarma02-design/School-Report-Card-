@@ -292,6 +292,7 @@ enum class ChildSummaryTrigger(
     DIARY("Diary / homework updated", "डायरी / गृहकार्य अपडेट"),
     STUDENT_PROFILE("Student profile updated", "छात्र प्रोफ़ाइल अपडेट"),
     TRANSPORT("Transport updated", "परिवहन अपडेट"),
+    TIMETABLE("Timetable updated", "समय-सारणी अपडेट"),
     CALENDAR_EXAM("Calendar / exam updated", "कैलेंडर / परीक्षा अपडेट"),
     CURRICULUM("Curriculum / syllabus updated", "पाठ्यक्रम अपडेट"),
     LIBRARY("Library loan / fine updated", "पुस्तकालय ऋण / जुर्माना अपडेट"),
@@ -407,6 +408,8 @@ object ParentBridgeAccessPolicy {
                     profile.permissions.studentRegister == AccessLevel.EDIT ||
                     profile.permissions.settings == AccessLevel.EDIT
             ChildSummaryTrigger.TRANSPORT ->
+                canWriteChildSummary(profile, schoolDocId)
+            ChildSummaryTrigger.TIMETABLE ->
                 canWriteChildSummary(profile, schoolDocId)
             ChildSummaryTrigger.CALENDAR_EXAM ->
                 canWriteChildSummary(profile, schoolDocId)

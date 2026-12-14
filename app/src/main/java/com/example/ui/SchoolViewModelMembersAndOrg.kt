@@ -619,6 +619,12 @@ fun SchoolViewModel.savePeriodStructure(
     val existsInCloud = structure.schoolId in state.periodStructuresBySchool
     teachersSetupRepo.savePeriodStructure(orgId, structure, existsInCloud)
         .onSuccess {
+            val patchedStructures = state.periodStructuresBySchool + (structure.schoolId to structure)
+            scheduleChildSummarySyncForSchool(
+                schoolDocId = structure.schoolId,
+                trigger = com.example.domain.ChildSummaryTrigger.TIMETABLE,
+                stateOverride = state.copy(periodStructuresBySchool = patchedStructures)
+            )
             val schoolName = state.schoolNameByDocId(structure.schoolId)
             emitMessage("Saved period structure for $schoolName (${structure.totalTeachingPeriodsPerWeek()} periods/week)")
             onResult(true, null)

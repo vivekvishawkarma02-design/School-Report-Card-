@@ -717,6 +717,8 @@ object ChildSummaryLocalSchemaValidator {
         "transport",
         "curriculum",
         "library",
+        "timetable",
+        "calendar",
         "lastLinkCode",
         "publishedAtMs"
     )
@@ -1026,6 +1028,219 @@ object ChildSummaryLocalSchemaValidator {
                         valid = false,
                         failureReasonEn = "Invalid library.openLoans[$idx] values",
                         failureReasonHi = "library.openLoans[$idx] में अमान्य मान हैं"
+                    )
+                }
+            }
+        }
+        val diary = payload["diary"] as? List<*>
+        if (diary != null && diary.size > ChildSummaryContract.MAX_DIARY_ENTRIES) {
+            return ValidationResult(
+                valid = false,
+                failureReasonEn = "diary (${diary.size}) exceeds ${ChildSummaryContract.MAX_DIARY_ENTRIES}",
+                failureReasonHi = "diary (${diary.size}) सीमा ${ChildSummaryContract.MAX_DIARY_ENTRIES} से अधिक है"
+            )
+        }
+        if ("transport" in payload) {
+            val tr = payload["transport"] as? Map<*, *>
+                ?: return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "transport must be a map",
+                    failureReasonHi = "transport एक ऑब्जेक्ट होना चाहिए"
+                )
+            val extraTr = tr.keys.mapNotNull { it as? String }.toSet() - ChildSummaryContract.ALLOWED_TRANSPORT_KEYS
+            if (extraTr.isNotEmpty()) {
+                return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "Disallowed transport keys: ${extraTr.sorted().joinToString(", ")}",
+                    failureReasonHi = "transport में अमान्य फ़ील्ड: ${extraTr.sorted().joinToString(", ")}"
+                )
+            }
+            val stopId = tr["stopId"] as? String
+            if (stopId != null && stopId.length > 64) {
+                return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "transport.stopId exceeds 64 chars",
+                    failureReasonHi = "transport.stopId 64 अक्षरों से अधिक है"
+                )
+            }
+            val pickupOrder = (tr["pickupOrder"] as? Number)?.toInt()
+            if ("pickupOrder" in tr && (pickupOrder == null || pickupOrder !in 0..99)) {
+                return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "transport.pickupOrder must be 0..99",
+                    failureReasonHi = "transport.pickupOrder 0..99 होना चाहिए"
+                )
+            }
+            val dropOrder = (tr["dropOrder"] as? Number)?.toInt()
+            if ("dropOrder" in tr && (dropOrder == null || dropOrder !in 0..99)) {
+                return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "transport.dropOrder must be 0..99",
+                    failureReasonHi = "transport.dropOrder 0..99 होना चाहिए"
+                )
+            }
+            val shift = tr["shift"] as? String
+            if ("shift" in tr && (shift == null || shift !in ChildSummaryM17Contract.VALID_TRANSPORT_SHIFTS)) {
+                return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "transport.shift must be MORNING, EVENING, or BOTH",
+                    failureReasonHi = "transport.shift अमान्य है"
+                )
+            }
+            val pickupTime = tr["pickupTime"] as? String
+            if ("pickupTime" in tr && (pickupTime == null || !ChildSummaryM17Contract.TIME_HHMM_REGEX.matches(pickupTime))) {
+                return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "transport.pickupTime must be HH:mm or empty",
+                    failureReasonHi = "transport.pickupTime HH:mm होना चाहिए"
+                )
+            }
+            val dropTime = tr["dropTime"] as? String
+            if ("dropTime" in tr && (dropTime == null || !ChildSummaryM17Contract.TIME_HHMM_REGEX.matches(dropTime))) {
+                return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "transport.dropTime must be HH:mm or empty",
+                    failureReasonHi = "transport.dropTime HH:mm होना चाहिए"
+                )
+            }
+        }
+        if ("timetable" in payload) {
+            val tt = payload["timetable"] as? Map<*, *>
+                ?: return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "timetable must be a map",
+                    failureReasonHi = "timetable एक ऑब्जेक्ट होना चाहिए"
+                )
+            val ttKeys = tt.keys.mapNotNull { it as? String }.toSet()
+            val extraTt = ttKeys - ChildSummaryM17Contract.ALLOWED_TIMETABLE_KEYS
+            if (extraTt.isNotEmpty() || "updatedAtMs" !in ttKeys || "days" !in ttKeys) {
+                return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "timetable must contain only updatedAtMs and days",
+                    failureReasonHi = "timetable में केवल updatedAtMs और days होने चाहिए"
+                )
+            }
+            val ttUpdated = (tt["updatedAtMs"] as? Number)?.toLong() ?: 0L
+            if (ttUpdated < 1577836800000L) {
+                return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "timetable.updatedAtMs invalid",
+                    failureReasonHi = "timetable.updatedAtMs अमान्य है"
+                )
+            }
+            val days = tt["days"] as? List<*>
+                ?: return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "timetable.days must be a list",
+                    failureReasonHi = "timetable.days एक सूची होनी चाहिए"
+                )
+            if (days.size > ChildSummaryM17Contract.MAX_TIMETABLE_DAYS) {
+                return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "timetable.days (${days.size}) exceeds ${ChildSummaryM17Contract.MAX_TIMETABLE_DAYS}",
+                    failureReasonHi = "timetable.days सीमा से अधिक है"
+                )
+            }
+            for ((dIdx, dayItem) in days.withIndex()) {
+                val dm = dayItem as? Map<*, *>
+                    ?: return ValidationResult(
+                        valid = false,
+                        failureReasonEn = "timetable.days[$dIdx] must be a map",
+                        failureReasonHi = "timetable.days[$dIdx] अमान्य है"
+                    )
+                val dmKeys = dm.keys.mapNotNull { it as? String }.toSet()
+                if (dmKeys != ChildSummaryM17Contract.ALLOWED_TIMETABLE_DAY_KEYS) {
+                    return ValidationResult(
+                        valid = false,
+                        failureReasonEn = "timetable.days[$dIdx] has invalid keys",
+                        failureReasonHi = "timetable.days[$dIdx] में अमान्य फ़ील्ड"
+                    )
+                }
+                val dayNum = (dm["day"] as? Number)?.toInt() ?: -1
+                val periods = dm["periods"] as? List<*>
+                if (dayNum !in 1..7 || periods == null || periods.size > ChildSummaryM17Contract.MAX_TIMETABLE_PERIODS_PER_DAY) {
+                    return ValidationResult(
+                        valid = false,
+                        failureReasonEn = "timetable.days[$dIdx] has invalid day or periods count",
+                        failureReasonHi = "timetable.days[$dIdx] अमान्य है"
+                    )
+                }
+                for ((pIdx, pItem) in periods.withIndex()) {
+                    val pm = pItem as? Map<*, *>
+                        ?: return ValidationResult(
+                            valid = false,
+                            failureReasonEn = "timetable.days[$dIdx].periods[$pIdx] must be a map",
+                            failureReasonHi = "timetable पीरियड अमान्य है"
+                        )
+                    val pKeys = pm.keys.mapNotNull { it as? String }.toSet()
+                    val extraP = pKeys - ChildSummaryM17Contract.ALLOWED_TIMETABLE_PERIOD_KEYS
+                    if (extraP.isNotEmpty() || "n" !in pKeys || "subject" !in pKeys || "time" !in pKeys) {
+                        return ValidationResult(
+                            valid = false,
+                            failureReasonEn = "timetable period has disallowed/missing keys: ${extraP.sorted().joinToString(", ")}",
+                            failureReasonHi = "timetable पीरियड में अमान्य फ़ील्ड"
+                        )
+                    }
+                    val n = (pm["n"] as? Number)?.toInt() ?: -1
+                    val subj = pm["subject"] as? String
+                    val time = pm["time"] as? String
+                    if (n !in 1..ChildSummaryM17Contract.MAX_TIMETABLE_PERIOD_NUMBER ||
+                        subj == null || subj.length > ChildSummaryM17Contract.MAX_TIMETABLE_SUBJECT_CHARS ||
+                        time == null || time.length > ChildSummaryM17Contract.MAX_TIMETABLE_TIME_CHARS ||
+                        ("breakAfter" in pm && pm["breakAfter"] !is Boolean)
+                    ) {
+                        return ValidationResult(
+                            valid = false,
+                            failureReasonEn = "timetable.days[$dIdx].periods[$pIdx] values out of range",
+                            failureReasonHi = "timetable पीरियड मान अमान्य हैं"
+                        )
+                    }
+                }
+            }
+        }
+        if ("calendar" in payload) {
+            val cal = payload["calendar"] as? List<*>
+                ?: return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "calendar must be a list",
+                    failureReasonHi = "calendar एक सूची होनी चाहिए"
+                )
+            if (cal.size > ChildSummaryM17Contract.MAX_CALENDAR_ITEMS) {
+                return ValidationResult(
+                    valid = false,
+                    failureReasonEn = "calendar (${cal.size}) exceeds ${ChildSummaryM17Contract.MAX_CALENDAR_ITEMS}",
+                    failureReasonHi = "calendar (${cal.size}) सीमा ${ChildSummaryM17Contract.MAX_CALENDAR_ITEMS} से अधिक है"
+                )
+            }
+            for ((idx, item) in cal.withIndex()) {
+                val cm = item as? Map<*, *>
+                    ?: return ValidationResult(
+                        valid = false,
+                        failureReasonEn = "calendar[$idx] must be a map",
+                        failureReasonHi = "calendar[$idx] अमान्य प्रविष्टि है"
+                    )
+                val cKeys = cm.keys.mapNotNull { it as? String }.toSet()
+                val extraC = cKeys - ChildSummaryM17Contract.ALLOWED_CALENDAR_ITEM_KEYS
+                if (extraC.isNotEmpty() || "dateIso" !in cKeys || "title" !in cKeys || "kind" !in cKeys) {
+                    return ValidationResult(
+                        valid = false,
+                        failureReasonEn = "calendar[$idx] has invalid keys",
+                        failureReasonHi = "calendar[$idx] में अमान्य फ़ील्ड"
+                    )
+                }
+                val dateIso = cm["dateIso"] as? String
+                val endDateIso = cm["endDateIso"] as? String
+                val title = cm["title"] as? String
+                val kind = cm["kind"] as? String
+                if (dateIso == null || !ChildSummaryM17Contract.ISO_DATE_REGEX.matches(dateIso) ||
+                    ("endDateIso" in cm && (endDateIso == null || !ChildSummaryM17Contract.ISO_DATE_REGEX.matches(endDateIso) || endDateIso < dateIso)) ||
+                    title.isNullOrBlank() || title.length > ChildSummaryM17Contract.MAX_CALENDAR_TITLE_CHARS ||
+                    kind == null || kind !in ChildSummaryM17Contract.VALID_CALENDAR_KINDS
+                ) {
+                    return ValidationResult(
+                        valid = false,
+                        failureReasonEn = "Invalid calendar[$idx] values",
+                        failureReasonHi = "calendar[$idx] में अमान्य मान हैं"
                     )
                 }
             }

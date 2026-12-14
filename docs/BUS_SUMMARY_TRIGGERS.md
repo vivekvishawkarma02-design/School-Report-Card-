@@ -82,4 +82,22 @@ Every Main App school-side mutation that publishes or updates `organisations/{or
 - **Parent App reads (`childBusStatus`)**:
   - 1 point `get()` per open (`childBusStatus/{childKey}_{yyyyMMdd}`), returning either the doc or `exists == false` ("Waiting") without permission errors.
 
+---
+
+## 6. M17 Additive Triggers (`busRoutes`) & `busViewers` FREE-Plan Audit
+
+### 6.1 `BusRoutePublisher` Pipeline (`organisations/{orgId}/busRoutes/{busKey}`)
+- **Triggers (`BusRouteTrigger`):**
+  - `ROUTE_SAVED`: fired alongside `scheduleBusSummarySyncForBus` / `scheduleBusSummarySyncForSchool` whenever a route or its stops/timings/coordinates are saved (`saveTransportRouteRecord`, `ROUTE_OR_STOP_EDIT`, `BUS_OR_DRIVER_EDIT`).
+  - `ROUTE_TOGGLED`: fired on active/inactive route toggle or plan changes (`toggleTransportRouteActive`, `TRANSPORT_PLAN_CHANGE`). Inactive buses publish `shifts: []`.
+  - `ROUTE_DELETED`: fired immediately (`publishImmediate`, `forceWrite = true`) from `onTransportRouteDeletedForBusSummary` with `shifts: []` so parents never see stale stops after deletion.
+  - `MANUAL_SYNC`: fired from `syncBusSummaryNow`.
+- **Zero-stop skip & dedup:** Active buses with 0 stops are skipped (`buildRoute` returns `null`). All non-immediate writes debounce for `1,500 ms`, validate locally via `BusRouteLocalSchemaValidator`, and skip unchanged payloads via SHA-256 `routeHash`.
+- **Estimated extra writes/day (15-bus school):** **~0–3 writes/day** steady state (only when route stops, pickup times, coordinates, or active status change).
+
+### 6.2 `busViewers` FREE-Plan Audit Fix
+- Verified that `BusViewerEngine.buildViewers(...)` is plan-agnostic (lists guardians of all assigned `ACTIVE` students for both FREE-plan no-GPS buses and PAID GPS buses).
+- Fixed a trigger gap in `DriverBridgeViewModelExtensions.scheduleBusSummarySyncForSchool`: `BusSummaryTrigger.TRANSPORT_PLAN_CHANGE` now also maps to `BusViewerTrigger.ROUTE_OR_BUS_EDIT` so newly added or toggled FREE-plan buses always publish `busViewers/{busKey}` for `busRoutes/{busKey}` guardian reads.
+
+
 

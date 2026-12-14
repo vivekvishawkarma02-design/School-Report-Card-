@@ -1,19 +1,20 @@
-# Transport Backend Security Rules Reference (M10 + M11 + M12 + M13 + M14)
+# Transport Backend Security Rules Reference (M10 + M11 + M12 + M13 + M14 + M17)
 
-Complete access-control reference for all eight Transport / Driver / Parent-Live / Plan Firestore collections under `/organisations/{orgId}/`.
+Complete access-control reference for all nine Transport / Driver / Parent-Live / Route / Plan Firestore collections under `/organisations/{orgId}/`.
 
-> **Additive Guarantee:** Every M10–M14 rule was added inside its own leaf `match` block with **zero** new functions added to `/databases/{database}/documents` (`88/100`) or `/organisations/{O}` (`88/100`). M14 is strictly additive with **0** flips across all `2,422` pre-M14 differential emulator probes.
+> **Additive Guarantee:** Every M10–M17 rule was added inside its own leaf `match` block with **zero** new functions added to `/databases/{database}/documents` (`88/100`) or `/organisations/{O}` (`88/100`). M17 is strictly additive with **0** flips across all `2,525` pre-M17 differential emulator probes (`+112` `ext.m17.*` = `2,637` total).
 
 ---
 
-## 1. Access Matrix Across All 8 Transport Backend Collections
+## 1. Access Matrix Across All 9 Transport Backend Collections
 
 | Collection | Local Helpers | Linked Driver (`me() in busSummaries.driverUids` & `ACTIVE` & active `DRIVER`/`HELPER`) | Linked Parent / Guardian | School Staff (`transport` / `settings` / `students` in bus school) | Owner / Org Teardown | Unauthenticated / Outsider |
 |---|---|---|---|---|---|---|
-| `busSummaries/{busKey}` | `I0, I1, I2, I4, I5, I8, M0` (+ DB `I3`) | `get`, `list` (when `ACTIVE` & active `DRIVER`/`HELPER`); `update` self-unlink (`G1`) or atomic link redeem (`G0`) | **DENY** | `get`/`list` (`I5`); `create`/`update` (`I4`, preserves `driverUids`, publishes `childKeys <= 60` and optional all-or-none 8-key M14 plan block validated by `M0`); revoke driver (`I7`) | Full write + `delete` (`c4`) | **DENY** |
+| `busSummaries/{busKey}` | `I0, I1, I2, I4, I5, I8, M0, M2` (+ DB `I3`) | `get`, `list` (when `ACTIVE` & active `DRIVER`/`HELPER`); `update` self-unlink (`G1`) or atomic link redeem (`G0`) | **DENY** | `get`/`list` (`I5`); `create`/`update` (`I4`, preserves `driverUids`, publishes `childKeys <= 60` and optional all-or-none 8-key M14 plan block validated by `M0`); revoke driver (`I7`) | Full write + `delete` (`c4`) | **DENY** |
 | `driverLinkCodes/{CODE}` | `I9` *(+ org shared `F8, F9, H9, I6`)* | `get` (signed-in valid code); `update` atomic redeem (`H9` & `I9`) | **DENY** | `list` (`transport`/`settings` edit); `create` (`F8`); `update` revoke (`I6`) | Full + `delete` (`c4`) | **DENY** |
 | `busViewers/{busKey}` | `J0, J1, J2` | **DENY** (never sees guardian UIDs) | **DENY** | `get`/`list` (`J1`); `create`/`update`/`delete` (`J2`) | Full + `delete` (`c4`) | **DENY** |
 | `busLive/{busKey}` | `J3..J9` | `get` (`J7`); `create`/`update` START/PING/END (`J6`, strips coords on `ENDED`) | `get` ONLY (`J3`: `me() in busViewers.guardianUids` — 1 `get()`); `list` **DENY** | `get`/`list` (`J8`); `delete` ("End stuck trip", `J9`) | Full + `delete` (`c4`) | **DENY** |
+| `busRoutes/{busKey}` *(M17)* | `N0..N5` | **DENY** (all ops — driver reads `busSummaries` instead) | `get` ONLY (`N3`: `me() in busViewers.guardianUids` — 1 `get()`, works on FREE & PAID buses); `list` / `write` **DENY** | `get`/`list` (`N4`: Owner / `transport` view / `settings` view / `students` edit / `studentRegister` edit in bus school); `create`/`update` (`N5` + `N0`: Owner / `transport` edit / `settings` edit; zero PII, `stops <= 40`, paired `lat`/`lng`, `"HH:mm"` times) | Full read/write; standalone `delete` **DENY**; org teardown `delete` **ALLOW** (`u(O)`) | **DENY** |
 | `childBusStatus/{childKey}_{yyyyMMdd}` | `K0..K6` | `get`/`list` (`K2`, when `ACTIVE` & `me() in driverUids`); `create` (12 req + 4 opt + opt `expireAt` keys, `status in [BOARDED, ABSENT, NOT_BOARDED]`, IST `±1d`, `childKey in busSummaries.childKeys`, `expireAtMs <= +10d`); `update` (7 mutable keys only, `K4` transition matrix, same `driverUid`) | `get` ONLY (`K5`: linked guardian on `childSummaries/{childKey}` — works on **missing doc** so Parent app renders "Waiting" with 1 `get()`); `list` / `write` **DENY** | `get`/`list` (`K6`: Owner / `transport` view / `settings` view / `students` edit / `studentRegister` edit in bus school); `write` **DENY** | `get`/`list`; standalone `delete` **DENY**; org teardown `delete` **ALLOW** (`u(O)`) | **DENY** |
 | `busTrips/{busKey}_{tripId}` | `L0..L3` | `get`/`list` (`L2`); `create` (exact 18 keys + opt `expireAt`, `endedBy in [DRIVER, AUTO_MAX_TIME, RECOVERY]`, `stopsReached <= 40` timestamps only / zero coords, `expireAtMs <= +10d`); `update` (idempotent `serverTime`-only re-send by same `driverUid`) | **DENY** (all ops) | `get`/`list` (`L3`: Owner / `transport` view / `settings` view / `students` edit / `studentRegister` edit in bus school); `write` **DENY** | `get`/`list`; standalone `delete` **DENY**; org teardown `delete` **ALLOW** (`u(O)`) | **DENY** |
 | `transportPlan/{docId}` *(M14)* | *(inline)* | **DENY** (all ops) | **DENY** (all ops) | `get` ONLY when `docId == 'current'` AND `h3(O, 'transport', 'settings')` (non-`DRIVER`/`HELPER`); `list`/`create`/`update`/`delete` **DENY** | `get` on `'current'`; `create`/`update` **DENY** (Admin SDK / Console only); `list`/`delete` **ALLOW** ONLY on org teardown (`u(O)`) | **DENY** |
@@ -53,6 +54,11 @@ Complete access-control reference for all eight Transport / Driver / Parent-Live
    - `busSummaries/{busKey}` enforces all-or-none consistency via local helper `M0`: `PAID` strictly requires `gpsAllowed == true && adsRequired == false && planValidUntilMs > 0 && planGraceUntilMs >= planValidUntilMs`; `FREE` and `OVER_LIMIT` strictly require `gpsAllowed == false && adsRequired == true && planValidUntilMs == 0 && planGraceUntilMs == 0`.
    - `transportRoutes` (`E9` wildcard) allows optional `planPinned` (`bool`) and `createdAtMs` (`int >= 0`), restricting toggling `planPinned` (create `true` or update changing value) strictly to Owner (`Q(O)`).
    - `appConfig/adsConfig` (`z4`) allows optional `bus_slot_price_rs` and `van_slot_price_rs` integers in `1..9999`.
+
+6. **Parent Public Bus Route (`busRoutes/{busKey}` — M17, `N0..N5`):**
+   - Strictly zero PII: only `schemaVersion: 1`, `orgId`, `schoolId`, `busKey`, `stops` (`<= 40` entries with `stopId`, `order`, `name`, optional `pickupTime`/`dropTime` `"HH:mm"`, optional paired `lat`/`lng` within `[-90, 90]` / `[-180, 180]`), `updatedAtMs`, and optional `truncated` (`bool`). No driver name/phone, no vehicle registration number, no student/guardian names or UIDs.
+   - Reuses `busViewers/{busKey}.guardianUids` (`N3`, 1 `get()`) so parents on **FREE**, **PAID**, and **OVER_LIMIT** buses can read the stop list; `BusViewerPublisher` runs for all active buses regardless of GPS entitlement (including on `TRANSPORT_PLAN_CHANGE`).
+   - Drivers and Helpers have zero access to `busRoutes` (they already receive stop data in `busSummaries`). Standalone `delete` is denied; inactive/deleted routes publish `stops = []` to clear cached stops and org teardown deletes the document via `u(O)`.
 
 ---
 
