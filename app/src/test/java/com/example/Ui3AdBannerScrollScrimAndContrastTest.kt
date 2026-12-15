@@ -118,8 +118,8 @@ class Ui3AdBannerScrollScrimAndContrastTest {
             ADAPTIVE_BANNER_TOP_MARGIN >= 12.dp
         )
         assertEquals(
-            "Gap between ad creative and floating bottom bar must be 4.dp (close, visually attached)",
-            4.dp,
+            "Gap between ad creative and floating bottom bar must be 8.dp (clean transparent breathing room)",
+            8.dp,
             ADAPTIVE_BANNER_BAR_GAP
         )
 
@@ -149,7 +149,7 @@ class Ui3AdBannerScrollScrimAndContrastTest {
         assertEquals(14f, semantics.getOrNull(AdBannerCornerRadiusDpKey) ?: 0f, 0.1f)
         assertEquals(true, semantics.getOrNull(AdBannerFramelessKey))
         assertEquals(0f, semantics.getOrNull(AdBannerInnerTopMarginDpKey) ?: -1f, 0.1f)
-        assertEquals(4f, semantics.getOrNull(AdBannerBarGapDpKey) ?: 0f, 0.1f)
+        assertEquals(8f, semantics.getOrNull(AdBannerBarGapDpKey) ?: 0f, 0.1f)
 
         // Verify creative is inset by 12dp on both sides at compact 320dp width (matching floating bottom bar)
         assertEquals("Left edge must be inset by 12.dp at 320.dp width", 12f, slotBounds.left.value, 0.5f)
@@ -223,13 +223,13 @@ class Ui3AdBannerScrollScrimAndContrastTest {
         // Paid / ineligible slot is completely collapsed
         composeRule.onNodeWithTag("paid_hub_banner_slot").assertDoesNotExist()
 
-        // Active slot sits 4.dp above the floating pill and shares its left/right edges
+        // Active slot sits 8.dp above the floating pill and shares its left/right edges
         val slotBounds = composeRule.onNodeWithTag("active_hub_banner_slot").assertIsDisplayed().getUnclippedBoundsInRoot()
         val pillBounds = composeRule.onNodeWithTag("ui3_floating_pill").assertIsDisplayed().getUnclippedBoundsInRoot()
         val gapBetweenAdAndPill = pillBounds.top - slotBounds.bottom
         assertEquals(
-            "Visible gap between ad card bottom and floating pill top must be 4.dp",
-            4f,
+            "Visible gap between ad card bottom and floating pill top must be 8.dp",
+            8f,
             gapBetweenAdAndPill.value,
             0.5f
         )
@@ -257,7 +257,7 @@ class Ui3AdBannerScrollScrimAndContrastTest {
             inEdgeToEdgeShell = true
         )
         assertEquals(
-            "When host ad slot already sits below viewport, scroll bottom padding must be just breathing gap (12.dp)",
+            "When host ad slot consumes overlay, scroll bottom padding must be just breathing gap (16.dp)",
             ScrollClearanceDefaults.BreathingGap,
             hubWithAd
         )
@@ -319,8 +319,8 @@ class Ui3AdBannerScrollScrimAndContrastTest {
         }
         composeRule.waitForIdle()
 
-        assertEquals(12.dp, observedWithAd)
-        assertEquals(96.dp, observedWithoutAd)
+        assertEquals(16.dp, observedWithAd)
+        assertEquals(100.dp, observedWithoutAd)
     }
 
     @Test

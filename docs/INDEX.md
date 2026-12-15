@@ -14,7 +14,7 @@ Central index of architecture, security, rules, product contracts, Play Store re
 - `docs/RELEASE_CHECKLIST_MAIN.md` — Pre-release checks, versioning, Play App Signing SHA-256 & staged rollout
 - `docs/KNOWN_LIMITATIONS.md` — Deferred operational steps & constraints
 - `docs/LOGIC_AUDIT_L1A.md` & `docs/LOGIC_AUDIT_L1B.md` — Earlier core logic & ad-safety audits
-- `CHANGELOG.md` — Milestone history (M4–M17, UI-M1–UI-M2)
+- `CHANGELOG.md` — Milestone history (M4–M17, UI-M1–UI-M3)
 
 ## Play Store, Privacy & Legal
 
@@ -28,7 +28,7 @@ Central index of architecture, security, rules, product contracts, Play Store re
 
 ## Firestore Rules & Architecture
 
-- `docs/UI_DESIGN_SYSTEM.md` — Shared Material 3 UI tokens, component catalog, feedback/motion specs, and screen migration checklist (UI-M1, UI-M2)
+- `docs/UI_DESIGN_SYSTEM.md` — Shared Material 3 UI tokens, component catalog, feedback/motion specs, and screen migration checklist (UI-M1–UI-M3)
 - `docs/ARCHITECTURE_MAP.md` & `docs/AUDIT_STRUCTURE.md` — Module layout and file size/naming guardrails
 - `docs/FIRESTORE_RULES_MAP.md` — Collection path to rules helper map
 - `docs/RULES_FUNCTION_INVENTORY.md` & `docs/RULES_SLIM_4.md` & `docs/RULES_SLIM_3.md` — Scope limits (`<= 100` functions per scope) & AST size guard

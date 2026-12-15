@@ -12,13 +12,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,6 +47,7 @@ import com.example.domain.RemarksPtmAndGateEngine
 import com.example.domain.PtmCallStatus
 import com.example.domain.PtmStudentCallEntry
 import com.example.domain.WhatsAppMessageType
+import com.example.ui.design.DesignTokens
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.AdaptiveLayoutRules
@@ -62,6 +60,7 @@ import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.KeyNumberSummaryCard
 import com.example.ui.designsystem.SummaryDetailMetric
+import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import com.example.util.WhatsAppIntentLauncher
 import java.util.Locale
@@ -155,10 +154,16 @@ internal fun ParentMeetingsPtmTab(
 
     var entryBeingEdited by remember { mutableStateOf<Pair<ParentMeetingRecord, PtmStudentCallEntry>?>(null) }
 
+    val scrollBottomPadding = rememberScrollBottomPadding()
     LazyColumn(
-        modifier = modifier.windowInsetsPadding(WindowInsets.navigationBars),
-        contentPadding = PaddingValues(horizontal = spacing.lg, vertical = spacing.md),
-        verticalArrangement = Arrangement.spacedBy(spacing.md)
+        modifier = modifier,
+        contentPadding = PaddingValues(
+            start = DesignTokens.Spacing.screenHorizontal,
+            end = DesignTokens.Spacing.screenHorizontal,
+            top = DesignTokens.Spacing.md,
+            bottom = scrollBottomPadding
+        ),
+        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
     ) {
         item {
             GlassCard(modifier = Modifier.fillMaxWidth()) {

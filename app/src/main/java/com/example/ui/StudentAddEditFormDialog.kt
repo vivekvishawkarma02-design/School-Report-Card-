@@ -59,6 +59,7 @@ import com.example.domain.LeaveSubDateUtils
 import com.example.domain.TransportEngine
 import com.example.domain.TransportTripType
 import com.example.ui.design.Avatar
+import com.example.ui.design.ConfigureModalDialogWindow
 import com.example.ui.design.DesignTokens
 import com.example.ui.design.FloatingActionBar
 import com.example.ui.design.FormField
@@ -444,13 +445,15 @@ internal fun StudentRegisterAddEditDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Box(
+        ConfigureModalDialogWindow()
+
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .imePadding()
-                .padding(horizontal = DesignTokens.Spacing.sm, vertical = DesignTokens.Spacing.sm),
+                .padding(DesignTokens.Spacing.lg),
             contentAlignment = Alignment.Center
         ) {
             Surface(
@@ -460,11 +463,12 @@ internal fun StudentRegisterAddEditDialog(
                 shadowElevation = DesignTokens.Elevation.dialog,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
                     .widthIn(max = 600.dp)
+                    .heightIn(max = maxHeight)
                     .testTag("student_add_edit_dialog_surface")
             ) {
-                Column(modifier = Modifier.fillMaxSize()) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     // Header row
                     Row(
                         modifier = Modifier
@@ -519,7 +523,12 @@ internal fun StudentRegisterAddEditDialog(
                         }
                     }
 
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                    if (scrollState.value > 0) {
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                            modifier = Modifier.testTag("register_dialog_scroll_divider")
+                        )
+                    }
 
                     // Scrollable grouped form sections
                     Column(
@@ -1132,7 +1141,7 @@ internal fun StudentRegisterAddEditDialog(
                         }
                     }
 
-                    // Floating action bar at bottom of form
+                    // Floating action bar at bottom of form (fixed outside scroll, 16dp safe spacing)
                     FloatingActionBar(
                         primaryLabel = p10Label(isHindi, "छात्र सहेजें", "Save Student"),
                         onPrimaryClick = { onSubmitForm() },
@@ -1142,7 +1151,9 @@ internal fun StudentRegisterAddEditDialog(
                         secondaryLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
                         onSecondaryClick = onDismiss,
                         secondaryTestTag = "register_dialog_cancel_button",
-                        isHindi = isHindi
+                        isHindi = isHindi,
+                        applyWindowInsets = false,
+                        outerPadding = DesignTokens.Spacing.lg
                     )
                 }
             }

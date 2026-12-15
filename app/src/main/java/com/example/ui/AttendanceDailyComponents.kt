@@ -508,6 +508,11 @@ internal fun AttendanceStudentChooserSheet(
         onDismissRequest = onDismiss,
         title = "Roll ${student.rollNo} • ${student.name}",
         isHindi = isHindi,
+        primaryLabel = p10Label(isHindi, "लागू करें", "Apply"),
+        onPrimaryClick = { onApply(pickedStatus, reasonText.trim()) },
+        primaryTestTag = "attendance_chooser_apply_button",
+        secondaryLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
+        onSecondaryClick = onDismiss,
         modifier = Modifier.testTag("attendance_student_chooser_sheet")
     ) {
         Text(
@@ -576,24 +581,6 @@ internal fun AttendanceStudentChooserSheet(
             fieldTestTag = "attendance_chooser_reason_input",
             isHindi = isHindi
         )
-
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm, Alignment.End),
-            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
-        ) {
-            TextActionButton(
-                text = p10Label(isHindi, "रद्द करें", "Cancel"),
-                onClick = onDismiss,
-                isHindi = isHindi
-            )
-            PrimaryButton(
-                text = p10Label(isHindi, "लागू करें", "Apply"),
-                onClick = { onApply(pickedStatus, reasonText.trim()) },
-                isHindi = isHindi,
-                modifier = Modifier.testTag("attendance_chooser_apply_button")
-            )
-        }
     }
 }
 

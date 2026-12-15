@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.domain.OrgPlanStatusSnapshot
 import com.example.domain.SchoolPlanState
 import com.example.domain.SchoolPlanTier
@@ -62,11 +63,11 @@ fun planBadgeTone(planStatus: OrgPlanStatusSnapshot): StatusTone = when {
 }
 
 /**
- * Compact read-only top-bar badge displaying the organisation's current subscription plan.
+ * Compact read-only top-right plan badge displaying the organisation's current subscription plan.
  *
- * Renders nothing when [isLoaded] is false or [planStatus] is null so there is zero
- * flicker or placeholder text during initial startup. Tapping opens the subscription screen
- * when [onClick] is supplied.
+ * Visual pill is ~28 dp high (12 sp text + small icon) anchored top-right inside a >= 48 dp touch
+ * target. Renders nothing when [isLoaded] is false or [planStatus] is null so there is zero
+ * flicker or placeholder text during initial startup.
  */
 @Composable
 fun PlanStatusBadge(
@@ -115,30 +116,34 @@ fun PlanStatusBadge(
                     Modifier
                 }
             ),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.TopEnd
     ) {
         Surface(
-            shape = RoundedCornerShape(DesignTokens.Radius.chip),
+            shape = RoundedCornerShape(14.dp),
             color = palette.container,
-            border = BorderStroke(1.dp, palette.border)
+            border = BorderStroke(1.dp, palette.border),
+            modifier = Modifier.heightIn(min = 28.dp)
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 if (leadingIcon != null) {
                     Icon(
                         imageVector = leadingIcon,
                         contentDescription = null,
                         tint = palette.content,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(13.dp)
                     )
                 }
                 Text(
                     text = label,
                     style = DesignTokens.Type.scaledTextStyle(
-                        MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        MaterialTheme.typography.labelMedium.copy(
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
                         isHindi = isHindi
                     ),
                     color = palette.content,
@@ -150,7 +155,7 @@ fun PlanStatusBadge(
                     Surface(
                         shape = CircleShape,
                         color = palette.solid,
-                        modifier = Modifier.size(7.dp)
+                        modifier = Modifier.size(6.dp)
                     ) {}
                 }
             }

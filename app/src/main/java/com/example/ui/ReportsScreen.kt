@@ -73,13 +73,19 @@ import com.example.domain.SlipLayoutMode
 import com.example.domain.WhatsAppMessageType
 import com.example.domain.WhatsAppTemplateRenderer
 import com.example.domain.WhatsAppTemplateValues
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.InfoCard
+import com.example.ui.design.PrimaryButton
+import com.example.ui.design.SecondaryButton
+import com.example.ui.design.SectionHeader
+import com.example.ui.design.StatusChip
+import com.example.ui.design.StatusTone
+import com.example.ui.design.semanticColorsFor
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.CollapsibleGlassSection
 import com.example.ui.designsystem.GlassBackdropCanvas
-import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
-import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassIntensity
@@ -188,8 +194,8 @@ fun ReportsScreen(
     GlassBackdropCanvas(modifier = modifier) {
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
-                title = "A4 Report Cards & Export",
-                subtitle = "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, isHindi)} • Class ${activeClassName.ifBlank { "—" }}-${uiState.filter.section}",
+                title = p10Label(isHindi, "A4 रिपोर्ट कार्ड और एक्सपोर्ट", "A4 Report Cards & Export"),
+                subtitle = "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, isHindi)} • ${p10Label(isHindi, "कक्षा", "Class")} ${activeClassName.ifBlank { "—" }}-${uiState.filter.section}",
                 onNavigationClick = onBack,
                 backTestTag = "reports_back_button",
                 applyStatusBarInsets = false,
@@ -219,11 +225,14 @@ fun ReportsScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                contentPadding = PaddingValues(spacing.md),
-                verticalArrangement = Arrangement.spacedBy(spacing.md)
+                contentPadding = PaddingValues(
+                    horizontal = DesignTokens.Spacing.screenHorizontal,
+                    vertical = DesignTokens.Spacing.md
+                ),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
             ) {
                 item {
-                    GlassCard(intensity = GlassIntensity.Regular) {
+                    InfoCard {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -233,26 +242,35 @@ fun ReportsScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, isHindi),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
+                                    style = DesignTokens.Type.scaledTextStyle(
+                                        MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        isHindi = isHindi
+                                    ),
                                     color = colors.textPrimary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "Session ${uiState.filter.session} • Class ${activeClassName.ifBlank { "—" }}-${uiState.filter.section} (${students.size} students)",
-                                    style = MaterialTheme.typography.bodySmall,
+                                    text = p10Label(
+                                        isHindi,
+                                        "सत्र ${uiState.filter.session} • कक्षा ${activeClassName.ifBlank { "—" }}-${uiState.filter.section} (${students.size} छात्र)",
+                                        "Session ${uiState.filter.session} • Class ${activeClassName.ifBlank { "—" }}-${uiState.filter.section} (${students.size} students)"
+                                    ),
+                                    style = DesignTokens.Type.scaledTextStyle(
+                                        MaterialTheme.typography.bodySmall,
+                                        isHindi = isHindi
+                                    ),
                                     color = colors.textSecondary
                                 )
                             }
                         }
                         if (onOpenUdiseExport != null && (uiState.isOwner || uiState.canEditStudentRegister || uiState.canEdit(AppModule.STUDENTS))) {
-                            Spacer(modifier = Modifier.height(10.dp))
-                            GlassButton(
-                                text = if (isHindi) "UDISE+ छात्र CSV निर्यात" else "UDISE+ Student CSV Export",
+                            Spacer(modifier = Modifier.height(6.dp))
+                            SecondaryButton(
+                                text = p10Label(isHindi, "UDISE+ छात्र CSV निर्यात", "UDISE+ Student CSV Export"),
                                 onClick = onOpenUdiseExport,
-                                variant = GlassButtonVariant.Secondary,
                                 leadingIcon = Icons.Default.TableView,
+                                isHindi = isHindi,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("reports_open_udise_export_btn")
@@ -263,8 +281,12 @@ fun ReportsScreen(
 
                 item {
                     CollapsibleGlassSection(
-                        title = "Scope & Student",
-                        subtitle = if (batchWholeClass) "Whole Class (${students.size})" else (selectedStudent?.name ?: "One Student"),
+                        title = p10Label(isHindi, "दायरा और छात्र", "Scope & Student"),
+                        subtitle = if (batchWholeClass) {
+                            p10Label(isHindi, "पूरी कक्षा (${students.size})", "Whole Class (${students.size})")
+                        } else {
+                            selectedStudent?.name ?: p10Label(isHindi, "एक छात्र", "One Student")
+                        },
                         initiallyExpanded = true
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -280,13 +302,13 @@ fun ReportsScreen(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 GlassChip(
-                                    label = "One Student",
+                                    label = p10Label(isHindi, "एक छात्र", "One Student"),
                                     selected = !batchWholeClass,
                                     onClick = { batchWholeClass = false },
                                     modifier = Modifier.testTag("scope_single")
                                 )
                                 GlassChip(
-                                    label = "Whole Class (${students.size})",
+                                    label = p10Label(isHindi, "पूरी कक्षा (${students.size})", "Whole Class (${students.size})"),
                                     selected = batchWholeClass,
                                     onClick = { batchWholeClass = true },
                                     modifier = Modifier.testTag("scope_batch")
@@ -294,13 +316,13 @@ fun ReportsScreen(
                             }
 
                             if (!batchWholeClass) {
-                                val options = students.map { "Roll ${it.rollNo} • ${it.name}" }
-                                val currentLabel = selectedStudent?.let { "Roll ${it.rollNo} • ${it.name}" }
-                                    ?: "No students in section"
+                                val options = students.map { "${p10Label(isHindi, "रोल", "Roll")} ${it.rollNo} • ${it.name}" }
+                                val currentLabel = selectedStudent?.let { "${p10Label(isHindi, "रोल", "Roll")} ${it.rollNo} • ${it.name}" }
+                                    ?: p10Label(isHindi, "सेक्शन में कोई छात्र नहीं", "No students in section")
                                 CompactDropdownSelector(
-                                    label = "Student",
+                                    label = p10Label(isHindi, "छात्र", "Student"),
                                     selectedValue = currentLabel,
-                                    options = options.ifEmpty { listOf("No students in section") },
+                                    options = options.ifEmpty { listOf(p10Label(isHindi, "सेक्शन में कोई छात्र नहीं", "No students in section")) },
                                     onSelect = { chosen ->
                                         val idx = options.indexOf(chosen)
                                         if (idx in students.indices) viewModel.selectStudent(students[idx].id)
@@ -308,8 +330,12 @@ fun ReportsScreen(
                                 )
                             } else {
                                 Text(
-                                    text = "Export all ${students.size} student(s) in Roll No. order as one combined A4 PDF or a Class ZIP (1 PDF per student).",
-                                    style = MaterialTheme.typography.bodySmall,
+                                    text = p10Label(
+                                        isHindi,
+                                        "रोल नंबर के अनुसार सभी ${students.size} छात्रों को एक संयुक्त A4 PDF या क्लास ZIP (प्रति छात्र 1 PDF) में निर्यात करें।",
+                                        "Export all ${students.size} student(s) in Roll No. order as one combined A4 PDF or a Class ZIP (1 PDF per student)."
+                                    ),
+                                    style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = isHindi),
                                     color = colors.secondaryAccent,
                                     fontWeight = FontWeight.Medium
                                 )
@@ -319,12 +345,11 @@ fun ReportsScreen(
                 }
 
                 item {
-                    GlassCard(intensity = GlassIntensity.Regular) {
+                    InfoCard {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "Select Report Type",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.primaryAccent
+                            SectionHeader(
+                                title = p10Label(isHindi, "रिपोर्ट प्रकार चुनें", "Select Report Type"),
+                                isHindi = isHindi
                             )
 
                             ReportType.entries.forEach { type ->
@@ -579,21 +604,19 @@ fun ReportsScreen(
                         }
                         val isLatestDrifted = latestIssued != null && latestIssued.isIssued && latestIssued.id in driftedIds
 
-                        GlassCard(
-                            intensity = GlassIntensity.Regular,
+                        InfoCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("reports_marksheet_issue_card")
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
-                                    text = p10Label(
+                                SectionHeader(
+                                    title = p10Label(
                                         isHindi,
                                         "आधिकारिक मार्कशीट जारी व रजिस्टर",
                                         "Official Marksheet Issue & Register"
                                     ),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = colors.primaryAccent
+                                    isHindi = isHindi
                                 )
                                 Text(
                                     text = p10Label(
@@ -601,29 +624,28 @@ fun ReportsScreen(
                                         "PDF पूर्वावलोकन से मार्कशीट जारी नहीं होती। सीरियल नंबर व स्थायी स्नैपशॉट दर्ज करने के लिए 'मार्कशीट जारी करें' दबाएँ।",
                                         "Previewing a PDF does not issue a marksheet. Tap 'Issue marksheet' to allocate an MS-... serial and freeze a snapshot."
                                     ),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = isHindi),
                                     color = colors.textSecondary
                                 )
 
                                 if (latestIssued != null) {
-                                    Text(
-                                        text = p10Label(
+                                    StatusChip(
+                                        label = p10Label(
                                             isHindi,
                                             "नवीनतम: ${latestIssued.serial} (${if (latestIssued.isCancelled) "रद्द" else "जारी"}) • ${ReportCalculations.formatPercent(latestIssued.percentage)}%",
                                             "Latest: ${latestIssued.serial} (${latestIssued.status.labelEn}) • ${ReportCalculations.formatPercent(latestIssued.percentage)}%"
                                         ),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (latestIssued.isCancelled) colors.negativeAmount else colors.positiveAmount
+                                        tone = if (latestIssued.isCancelled) StatusTone.ERROR else StatusTone.SUCCESS,
+                                        isHindi = isHindi
                                     )
                                 }
 
                                 if (isLatestDrifted) {
-                                    GlassSurface(
-                                        shape = RoundedCornerShape(radii.sm),
-                                        intensity = GlassIntensity.Subtle,
-                                        tintOverride = colors.warningMoneyDue.copy(alpha = 0.14f),
-                                        borderOverride = BorderStroke(1.dp, colors.warningMoneyDue.copy(alpha = 0.5f)),
+                                    val warningPalette = semanticColorsFor(StatusTone.WARNING)
+                                    Surface(
+                                        shape = RoundedCornerShape(DesignTokens.Radius.button),
+                                        color = warningPalette.container,
+                                        border = BorderStroke(1.dp, warningPalette.border),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .testTag("reports_marksheet_drift_warning")
@@ -634,19 +656,21 @@ fun ReportsScreen(
                                                 stringResource(R.string.marksheet_marks_changed_badge),
                                                 stringResource(R.string.marksheet_marks_changed_badge_en)
                                             ),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = colors.warningMoneyDue,
+                                            style = DesignTokens.Type.scaledTextStyle(
+                                                MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                isHindi = isHindi
+                                            ),
+                                            color = warningPalette.content,
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                         )
                                     }
                                 }
 
                                 FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.adjacentButtonGap),
+                                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.adjacentButtonGap)
                                 ) {
-                                    GlassButton(
+                                    PrimaryButton(
                                         text = p10Label(
                                             isHindi,
                                             stringResource(R.string.marksheet_issue_action),
@@ -654,11 +678,11 @@ fun ReportsScreen(
                                         ),
                                         onClick = { showIssueMarksheetConfirm = true },
                                         leadingIcon = Icons.Default.Verified,
-                                        variant = GlassButtonVariant.Primary,
+                                        isHindi = isHindi,
                                         modifier = Modifier.testTag("reports_issue_marksheet_btn")
                                     )
                                     if (onOpenMarksheetRegister != null) {
-                                        GlassButton(
+                                        SecondaryButton(
                                             text = p10Label(
                                                 isHindi,
                                                 stringResource(R.string.marksheet_register_title),
@@ -669,7 +693,7 @@ fun ReportsScreen(
                                                 onOpenMarksheetRegister(docKey, "${selectedStudent.name} (${selectedStudent.className})")
                                             },
                                             leadingIcon = Icons.Default.Description,
-                                            variant = GlassButtonVariant.Secondary,
+                                            isHindi = isHindi,
                                             modifier = Modifier.testTag("reports_open_marksheet_register_btn")
                                         )
                                     }
@@ -683,7 +707,7 @@ fun ReportsScreen(
                 if (generatedFile != null && pdfState.previewPages.isNotEmpty()) {
                     item {
                         val isLandscapePreview = pdfState.reportType.isLandscape
-                        GlassCard(intensity = GlassIntensity.Regular) {
+                        InfoCard {
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -692,8 +716,12 @@ fun ReportsScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = if (isLandscapePreview) "A4 Landscape Print Preview" else "A4 Portrait Print Preview",
-                                            style = MaterialTheme.typography.titleMedium,
+                                            text = if (isLandscapePreview) {
+                                                p10Label(isHindi, "A4 लैंडस्केप प्रिंट पूर्वावलोकन", "A4 Landscape Print Preview")
+                                            } else {
+                                                p10Label(isHindi, "A4 पोर्ट्रेट प्रिंट पूर्वावलोकन", "A4 Portrait Print Preview")
+                                            },
+                                            style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.titleMedium, isHindi = isHindi),
                                             color = colors.primaryAccent
                                         )
                                         Text(
@@ -849,24 +877,28 @@ fun ReportsScreen(
 
             StickyGlassActionBar(
                 summaryText = selectedReportType.label,
-                summaryValue = if (batchWholeClass) "${students.size} students" else (selectedStudent?.name ?: "—"),
+                summaryValue = if (batchWholeClass) {
+                    p10Label(isHindi, "${students.size} छात्र", "${students.size} students")
+                } else {
+                    selectedStudent?.name ?: "—"
+                },
                 applyNavigationBarInsets = false
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GlassButton(
+                Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.adjacentButtonGap)) {
+                    PrimaryButton(
                         text = if (pdfState.isGenerating) {
-                            pdfState.statusLabel.ifEmpty { "Generating A4 PDF…" }
+                            pdfState.statusLabel.ifEmpty { p10Label(isHindi, "A4 PDF बन रहा है…", "Generating A4 PDF…") }
                         } else if (batchWholeClass) {
-                            "Generate Combined Class PDF"
+                            p10Label(isHindi, "संयुक्त कक्षा PDF बनाएँ", "Generate Combined Class PDF")
                         } else {
-                            "Generate & Preview A4 PDF"
+                            p10Label(isHindi, "A4 PDF बनाएँ व देखें", "Generate & Preview A4 PDF")
                         },
                         onClick = {
                             if (batchWholeClass && uiState.activeSchoolCheckReportReady) {
                                 val check = uiState.checkCurrentClassReportReadiness(selectedReportType)
                                 if (!check.isReady) {
                                     readinessWarningDialog = check to PendingBatchAction.COMBINED_PDF
-                                    return@GlassButton
+                                    return@PrimaryButton
                                 }
                             }
                             viewModel.generatePdfReport(
@@ -876,22 +908,23 @@ fun ReportsScreen(
                             )
                         },
                         enabled = !pdfState.isGenerating && students.isNotEmpty(),
-                        variant = GlassButtonVariant.Primary,
+                        loading = pdfState.isGenerating,
                         leadingIcon = Icons.Default.PictureAsPdf,
+                        isHindi = isHindi,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("generate_pdf_button")
                     )
 
                     if (batchWholeClass) {
-                        GlassButton(
-                            text = "Generate Class ZIP (1 PDF per Student)",
+                        SecondaryButton(
+                            text = p10Label(isHindi, "क्लास ZIP बनाएँ (प्रति छात्र 1 PDF)", "Generate Class ZIP (1 PDF per Student)"),
                             onClick = {
                                 if (uiState.activeSchoolCheckReportReady) {
                                     val check = uiState.checkCurrentClassReportReadiness(selectedReportType)
                                     if (!check.isReady) {
                                         readinessWarningDialog = check to PendingBatchAction.CLASS_ZIP
-                                        return@GlassButton
+                                        return@SecondaryButton
                                     }
                                 }
                                 viewModel.generateBatchClassZip(
@@ -901,8 +934,8 @@ fun ReportsScreen(
                                 )
                             },
                             enabled = !pdfState.isGenerating && students.isNotEmpty(),
-                            variant = GlassButtonVariant.Secondary,
                             leadingIcon = Icons.Default.FolderZip,
+                            isHindi = isHindi,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("generate_class_zip_button")
@@ -916,9 +949,13 @@ fun ReportsScreen(
     readinessWarningDialog?.let { (result, action) ->
         GlassDialog(
             onDismissRequest = { readinessWarningDialog = null },
-            title = "Report Cards Not Ready (${result.issues.size} of ${result.totalStudents})",
+            title = p10Label(
+                isHindi,
+                "रिपोर्ट कार्ड तैयार नहीं (${result.totalStudents} में से ${result.issues.size})",
+                "Report Cards Not Ready (${result.issues.size} of ${result.totalStudents})"
+            ),
             icon = Icons.Default.WarningAmber,
-            confirmLabel = "Export Anyway",
+            confirmLabel = p10Label(isHindi, "फिर भी एक्सपोर्ट करें", "Export Anyway"),
             onConfirm = {
                 readinessWarningDialog = null
                 when (action) {
@@ -934,14 +971,18 @@ fun ReportsScreen(
                     )
                 }
             },
-            dismissLabel = "Cancel",
+            dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
             onDismiss = { readinessWarningDialog = null },
             confirmTestTag = "readiness_export_anyway_button",
             dismissTestTag = "readiness_cancel_button"
         ) {
             Text(
-                text = "${result.readyStudents} student(s) ready, ${result.issues.size} student(s) in Class ${result.className}-${result.section} are missing data for ${result.reportType.label}:",
-                style = MaterialTheme.typography.bodySmall,
+                text = p10Label(
+                    isHindi,
+                    "कक्षा ${result.className}-${result.section} में ${result.readyStudents} छात्र तैयार हैं, ${result.issues.size} छात्रों का डेटा ${result.reportType.label} के लिए अधूरा है:",
+                    "${result.readyStudents} student(s) ready, ${result.issues.size} student(s) in Class ${result.className}-${result.section} are missing data for ${result.reportType.label}:"
+                ),
+                style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = isHindi),
                 color = colors.textSecondary
             )
             HorizontalDivider(color = colors.solidBorder)

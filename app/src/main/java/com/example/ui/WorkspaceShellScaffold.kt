@@ -52,7 +52,9 @@ import com.example.domain.FeeMessageType
 import com.example.domain.FeeRegisterDatePreset
 import com.example.ui.designsystem.FloatingBottomBarOverlayBox
 import com.example.ui.designsystem.GlassBackdropCanvas
+import com.example.ui.designsystem.GlassBottomBarDefaults
 import com.example.ui.designsystem.LoadingState
+import com.example.ui.designsystem.LocalBottomAdClearance
 import com.example.ui.designsystem.LocalEnforceStatusBarTopInsetsInGlassTopBar
 import com.example.ui.designsystem.LocalInEdgeToEdgeShell
 import com.example.ui.designsystem.LocalStatusBarTopInsetConsumed
@@ -557,6 +559,7 @@ internal fun OrganisationWorkspace(
                         val imeVisible = com.example.ui.designsystem.LocalImeVisibleOverride.current
                             ?: (WindowInsets.ime.getBottom(density) > 0)
                         var bannerOccupyingSpace by remember(currentRoute) { mutableStateOf(false) }
+                        var bannerCreativeHeightDp by remember(currentRoute) { mutableStateOf(0.dp) }
 
                         val quickRewardDecision = workspaceAdsUiState.quickRewardPanelDecision(
                             interstitialClosedNormally = pendingQuickRewardForCount > 0,
@@ -658,10 +661,16 @@ internal fun OrganisationWorkspace(
                                             bannerUnitId = workspaceAdsUiState.unitIds.bannerId,
                                             imeVisible = imeVisible
                                         )
+                                    val activeAdClearance = if (bannerSlotAllowed && bannerOccupyingSpace && bannerCreativeHeightDp > 0.dp) {
+                                        bannerCreativeHeightDp + ADAPTIVE_BANNER_BAR_GAP
+                                    } else {
+                                        0.dp
+                                    }
 
                                     CompositionLocalProvider(
                                         LocalStatusBarTopInsetConsumed provides showSchoolSwitcher,
-                                        com.example.ui.designsystem.LocalBottomOverlayConsumedByHost provides (bannerSlotAllowed && bannerOccupyingSpace)
+                                        com.example.ui.designsystem.LocalBottomOverlayConsumedByHost provides false,
+                                        LocalBottomAdClearance provides activeAdClearance
                                     ) {
                                         Box(
                                             modifier = Modifier
@@ -684,36 +693,47 @@ internal fun OrganisationWorkspace(
                                                 onOpenLegalDoc = onOpenLegalDoc,
                                                 onDeleteAccountClick = onDeleteAccountClick
                                             )
-                                        }
-                                    }
 
-                                    if (bannerSurface != null && bannerEligibility != null) {
-                                        AdaptiveAdBannerSlot(
-                                            eligibility = bannerEligibility,
-                                            canRequestAds = workspaceAdsUiState.canRequestAdsFromConsent,
-                                            bannerUnitId = workspaceAdsUiState.unitIds.bannerId,
-                                            isOnline = uiState.isOnline,
-                                            refreshIntervalSeconds = workspaceAdsUiState.remoteConfig.adsBannerRefreshSeconds,
-                                            routeLabel = currentRoute.orEmpty(),
-                                            testTagPrefix = "hub_${currentRoute.orEmpty()}",
-                                            onSlotVisibilityChanged = { visible ->
-                                                bannerOccupyingSpace = visible
+                                            if (bannerSurface != null && bannerEligibility != null) {
+                                                AdaptiveAdBannerSlot(
+                                                    eligibility = bannerEligibility,
+                                                    canRequestAds = workspaceAdsUiState.canRequestAdsFromConsent,
+                                                    bannerUnitId = workspaceAdsUiState.unitIds.bannerId,
+                                                    isOnline = uiState.isOnline,
+                                                    refreshIntervalSeconds = workspaceAdsUiState.remoteConfig.adsBannerRefreshSeconds,
+                                                    routeLabel = currentRoute.orEmpty(),
+                                                    testTagPrefix = "hub_${currentRoute.orEmpty()}",
+                                                    onSlotVisibilityChanged = { visible ->
+                                                        bannerOccupyingSpace = visible
+                                                        if (!visible) bannerCreativeHeightDp = 0.dp
+                                                    },
+                                                    onVisibleCreativeHeightChanged = { heightDp ->
+                                                        bannerCreativeHeightDp = heightDp
+                                                    },
+                                                    modifier = Modifier.align(Alignment.BottomCenter)
+                                                )
+                                            } else {
+                                                bannerOccupyingSpace = false
+                                                bannerCreativeHeightDp = 0.dp
                                             }
-                                        )
-                                    } else {
-                                        bannerOccupyingSpace = false
+                                        }
                                     }
                                 }
                             }
                         }
 
                         if (quickRewardDecision.visible) {
-                            val panelBottomClearance = when {
-                                bannerOccupyingSpace && !useRail && !isSubScreen -> 148.dp
-                                !useRail && !isSubScreen -> 92.dp
-                                bannerOccupyingSpace -> 72.dp
-                                else -> 20.dp
+                            val adHeightWithGap = if (bannerOccupyingSpace && bannerCreativeHeightDp > 0.dp) {
+                                bannerCreativeHeightDp + ADAPTIVE_BANNER_BAR_GAP
+                            } else {
+                                0.dp
                             }
+                            val barHeight = if (!useRail && !isSubScreen) {
+                                GlassBottomBarDefaults.FloatingTotalReservedSpace
+                            } else {
+                                0.dp
+                            }
+                            val panelBottomClearance = (adHeightWithGap + barHeight + 16.dp).coerceAtLeast(20.dp)
                             QuickRewardOptInPanel(
                                 quickMinutes = workspaceAdsUiState.quickRewardOfferMinutes,
                                 isHindi = uiState.phase10HindiLabels,

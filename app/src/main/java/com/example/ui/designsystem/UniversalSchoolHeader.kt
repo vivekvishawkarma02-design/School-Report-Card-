@@ -68,6 +68,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.SchoolEntity
 import com.example.domain.OrgPlanStatusSnapshot
 import com.example.domain.SchoolPlanState
@@ -297,19 +298,19 @@ fun UniversalSchoolHeader(
                     .fillMaxWidth()
                     .then(
                         if (!asCard) {
-                            Modifier.padding(horizontal = spacing.md, vertical = 10.dp)
+                            Modifier.padding(horizontal = spacing.md, vertical = 8.dp)
                         } else {
                             Modifier
                         }
                     ),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // Left + Centre: Logo + School Name + Subtitle (clickable only when switcher applies)
+                    // Left + Centre: 56dp Logo + School Name + Subtitle (clickable only when switcher applies)
                     Box(modifier = Modifier.weight(1f)) {
                         Row(
                             modifier = Modifier
@@ -327,27 +328,29 @@ fun UniversalSchoolHeader(
                                             .heightIn(min = 48.dp)
                                             .testTag(staticTitleTestTag)
                                     }
-                                )
-                                .padding(vertical = 2.dp),
+                                ),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             SchoolLogoBadge(
                                 logoBase64 = schoolLogoBase64,
                                 schoolName = displaySchoolName,
-                                size = if (asCard) 42.dp else 38.dp,
+                                size = if (asCard) 56.dp else 44.dp,
                                 isLoading = isLoadingLogo,
                                 modifier = Modifier.testTag("universal_header_school_logo")
                             )
 
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
                                         text = displaySchoolName,
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = colors.textPrimary,
-                                        maxLines = if (isVeryTight) 2 else 1,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f, fill = false)
                                     )
@@ -491,71 +494,53 @@ fun UniversalSchoolHeader(
                         }
                     }
 
-                    // Right actions: compact Plan Badge in top-bar slot (language toggle is exclusively in Settings)
-                    if (!isVeryTight && showPlanChip) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            OwnerHeaderPlanChip(
-                                planStatus = planStatus!!,
-                                isHindi = isHindi,
-                                onClick = onOpenSubscriptionScreen!!,
-                                testTag = planChipTestTag
-                            )
-                        }
+                    // TOP-RIGHT corner: subtle compact Plan Badge (language toggle is exclusively in Settings)
+                    if (showPlanChip) {
+                        OwnerHeaderPlanChip(
+                            planStatus = planStatus!!,
+                            isHindi = isHindi,
+                            onClick = onOpenSubscriptionScreen!!,
+                            testTag = planChipTestTag
+                        )
                     }
                 }
 
-                // Secondary compact action strip ONLY when tight (320dp / 1.3x) or when Setup guide is shown
-                val showSecondaryStrip = (isVeryTight && showPlanChip) ||
-                    (showReopenGuideButton && onReopenSetupGuide != null)
-                if (showSecondaryStrip) {
+                if (showReopenGuideButton && onReopenSetupGuide != null) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (isVeryTight && showPlanChip) {
-                            OwnerHeaderPlanChip(
-                                planStatus = planStatus!!,
-                                isHindi = isHindi,
-                                onClick = onOpenSubscriptionScreen!!,
-                                testTag = planChipTestTag
-                            )
-                        }
-                        if (showReopenGuideButton && onReopenSetupGuide != null) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                border = BorderStroke(1.dp, colors.solidBorder),
-                                modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable(onClick = onReopenSetupGuide)
-                                    .testTag("reopen_setup_guide_button")
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            border = BorderStroke(1.dp, colors.solidBorder),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable(onClick = onReopenSetupGuide)
+                                .testTag("reopen_setup_guide_button")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.CheckCircle,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Text(
-                                        text = if (isHindi) "सेटअप गाइड" else "Setup guide",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
+                                Icon(
+                                    imageVector = Icons.Default.CheckCircle,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = if (isHindi) "सेटअप गाइड" else "Setup guide",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }
@@ -570,7 +555,7 @@ fun UniversalSchoolHeader(
                 .fillMaxWidth()
                 .testTag(headerTestTag),
             intensity = GlassIntensity.Prominent,
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
         ) {
             innerContent()
         }
@@ -604,8 +589,8 @@ fun formatOwnerHeaderPlanChipLabel(
 }
 
 /**
- * Compact Owner-only plan pill (~32dp visual height centered inside a >= 48dp accessible tap target):
- * - Free tier: neutral surface + crisp border
+ * Subtle compact Owner-only plan pill (~28dp visual height pinned top-right inside a >= 48dp accessible tap target):
+ * - Free tier: neutral subtle surface + crisp low-alpha border
  * - Paid / Trial tier: primaryContainer + onPrimaryContainer
  * - Grace / Expired: adds a small warning indicator dot
  */
@@ -637,7 +622,7 @@ private fun OwnerHeaderPlanChip(
         colors.textPrimary
     }
     val borderColor = if (isPaidOrTrial) {
-        colors.primaryAccent.copy(alpha = 0.35f)
+        colors.primaryAccent.copy(alpha = 0.28f)
     } else {
         colors.solidBorder
     }
@@ -646,21 +631,21 @@ private fun OwnerHeaderPlanChip(
     Box(
         modifier = Modifier
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(14.dp))
             .minimumInteractiveComponentSize()
             .clickable(onClick = onClick)
             .semantics { contentDescription = a11yLabel }
             .testTag(testTag),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.TopEnd
     ) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(14.dp),
             color = containerColor,
             border = BorderStroke(1.dp, borderColor),
-            modifier = Modifier.heightIn(min = 32.dp)
+            modifier = Modifier.heightIn(min = 28.dp)
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -668,12 +653,14 @@ private fun OwnerHeaderPlanChip(
                     imageVector = Icons.Default.WorkspacePremium,
                     contentDescription = null,
                     tint = contentColor,
-                    modifier = Modifier.size(14.dp)
+                    modifier = Modifier.size(13.dp)
                 )
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    ),
                     color = contentColor,
                     maxLines = 1,
                     softWrap = false,

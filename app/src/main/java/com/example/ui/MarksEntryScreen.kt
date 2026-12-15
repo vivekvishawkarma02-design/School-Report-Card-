@@ -67,24 +67,27 @@ import com.example.domain.ExamType
 import com.example.domain.MarkComponent
 import com.example.domain.MarkValidationResult
 import com.example.domain.ReportCalculations
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.EmptyState
+import com.example.ui.design.InfoCard
+import com.example.ui.design.StatusChip
+import com.example.ui.design.StatusTone
+import com.example.ui.design.semanticColorsFor
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.CollapsibleGlassSection
-import com.example.ui.designsystem.EmptyState
 import com.example.ui.designsystem.GlassBackdropCanvas
 import com.example.ui.designsystem.GlassButtonVariant
-import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
-import com.example.ui.designsystem.GlassIntensity
-import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.StudentNameWithStatus
+import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 
-private enum class MarksEntryMode(val label: String) {
-    CLASS_GRID("Class Grid"),
-    SINGLE_STUDENT("One Student")
+private enum class MarksEntryMode(val labelEn: String, val labelHi: String) {
+    CLASS_GRID("Class Grid", "कक्षा ग्रिड"),
+    SINGLE_STUDENT("One Student", "एक छात्र")
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -108,6 +111,7 @@ fun MarksEntryScreen(
     val spacing = AppTheme.spacing
     val radii = AppTheme.radii
     val fontScale = LocalDensity.current.fontScale
+    val isHindi = uiState.phase10HindiLabels
 
     var selectedExam by remember { mutableStateOf(initialJumpExam ?: ExamType.HALF_YEARLY) }
     var entryMode by remember { mutableStateOf(MarksEntryMode.CLASS_GRID) }
@@ -210,12 +214,12 @@ fun MarksEntryScreen(
         invalidDrafts.clear()
     }
 
-    val topActions = remember(uiState.isAdmin, canEditMarksModule, uiState.lastMarkUndo) {
+    val topActions = remember(uiState.isAdmin, canEditMarksModule, uiState.lastMarkUndo, isHindi) {
         buildList {
             add(
                 AdaptiveActionItem(
                     id = "pending",
-                    label = "Pending",
+                    label = p10Label(isHindi, "बाकी अंक", "Pending"),
                     icon = Icons.Default.AssignmentLate,
                     variant = GlassButtonVariant.Secondary,
                     onClick = onNavigateToPendingMarks,
@@ -226,7 +230,7 @@ fun MarksEntryScreen(
                 add(
                     AdaptiveActionItem(
                         id = "history",
-                        label = "History",
+                        label = p10Label(isHindi, "इतिहास", "History"),
                         icon = Icons.Default.History,
                         variant = GlassButtonVariant.Secondary,
                         onClick = { showMarksHistoryDialog = true },
@@ -238,7 +242,7 @@ fun MarksEntryScreen(
                 add(
                     AdaptiveActionItem(
                         id = "undo",
-                        label = "Undo",
+                        label = p10Label(isHindi, "पूर्ववत", "Undo"),
                         icon = Icons.AutoMirrored.Filled.Undo,
                         variant = GlassButtonVariant.Secondary,
                         onClick = { viewModel?.undoLastMarkEdit() },
@@ -261,10 +265,12 @@ fun MarksEntryScreen(
         }
     }
 
+    val scrollBottomPadding = rememberScrollBottomPadding()
+
     GlassBackdropCanvas(modifier = modifier) {
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
-                title = if (canEditMarksModule) "Enter Marks" else "Marks (View Only)",
+                title = if (canEditMarksModule) p10Label(isHindi, "अंक दर्ज करें", "Enter Marks") else p10Label(isHindi, "अंक (केवल देखें)", "Marks (View Only)"),
                 subtitle = "${uiState.activeSchool.name} • IA (10) + UT (30) + Exam (60)",
                 onNavigationClick = onBack,
                 backTestTag = "marks_back_button",
@@ -273,8 +279,13 @@ fun MarksEntryScreen(
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(spacing.md),
-                verticalArrangement = Arrangement.spacedBy(spacing.md)
+                contentPadding = PaddingValues(
+                    start = DesignTokens.Spacing.lg,
+                    end = DesignTokens.Spacing.lg,
+                    top = DesignTokens.Spacing.md,
+                    bottom = scrollBottomPadding
+                ),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
             ) {
                 item {
                     AdaptiveActionRow(
@@ -286,8 +297,8 @@ fun MarksEntryScreen(
 
                 item {
                     CollapsibleGlassSection(
-                        title = "Class, Exam & Entry Mode",
-                        subtitle = "${selectedExam.label} • ${entryMode.label}",
+                        title = p10Label(isHindi, "कक्षा, परीक्षा व प्रविष्टि मोड", "Class, Exam & Entry Mode"),
+                        subtitle = "${selectedExam.label} • ${p10Label(isHindi, entryMode.labelHi, entryMode.labelEn)}",
                         initiallyExpanded = true
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
@@ -350,20 +361,27 @@ fun MarksEntryScreen(
                             }
 
                             if (isTeacherRestricted && !isSelectedExamOpen) {
-                                GlassSurface(
-                                    shape = RoundedCornerShape(radii.md),
-                                    intensity = GlassIntensity.Subtle,
-                                    tintOverride = colors.warningMoneyDueContainer,
-                                    borderOverride = BorderStroke(1.dp, colors.warningMoneyDue.copy(alpha = 0.45f)),
+                                val warningColors = semanticColorsFor(StatusTone.WARNING)
+                                Surface(
+                                    shape = RoundedCornerShape(DesignTokens.Radius.card),
+                                    color = warningColors.container,
+                                    border = BorderStroke(1.dp, warningColors.border),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("marks_exam_closed_banner")
                                 ) {
                                     Text(
-                                        text = "${selectedExam.label} is currently closed for teacher marks entry by the school Owner (view-only).",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = colors.textPrimary,
-                                        modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs)
+                                        text = p10Label(
+                                            isHindi,
+                                            "${selectedExam.label} के लिए अंक प्रविष्टि अभी स्कूल स्वामी द्वारा बंद है (केवल देखें)।",
+                                            "${selectedExam.label} is currently closed for teacher marks entry by the school Owner (view-only)."
+                                        ),
+                                        style = DesignTokens.Type.scaledTextStyle(
+                                            MaterialTheme.typography.bodySmall,
+                                            isHindi = isHindi
+                                        ),
+                                        color = warningColors.content,
+                                        modifier = Modifier.padding(horizontal = DesignTokens.Spacing.md, vertical = DesignTokens.Spacing.sm)
                                     )
                                 }
                             }
@@ -381,7 +399,7 @@ fun MarksEntryScreen(
                                         ) {
                                             MarksEntryMode.entries.forEach { mode ->
                                                 GlassChip(
-                                                    label = mode.label,
+                                                    label = p10Label(isHindi, mode.labelHi, mode.labelEn),
                                                     selected = entryMode == mode,
                                                     onClick = { entryMode = mode },
                                                     modifier = Modifier.testTag("mode_${mode.name}")
@@ -408,7 +426,7 @@ fun MarksEntryScreen(
                                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                             MarksEntryMode.entries.forEach { mode ->
                                                 GlassChip(
-                                                    label = mode.label,
+                                                    label = p10Label(isHindi, mode.labelHi, mode.labelEn),
                                                     selected = entryMode == mode,
                                                     onClick = { entryMode = mode },
                                                     modifier = Modifier.testTag("mode_${mode.name}")
@@ -436,49 +454,60 @@ fun MarksEntryScreen(
                     item {
                         EmptyState(
                             icon = Icons.Default.Lock,
-                            title = "No assigned subjects in ${uiState.activeSchool.name}",
-                            message = "You can only enter marks for class-section-subject combinations assigned to you in Teachers & Assignments. Ask your school Owner to link your teacher profile and assign your subjects."
+                            title = p10Label(isHindi, "${uiState.activeSchool.name} में कोई विषय असाइन नहीं है", "No assigned subjects in ${uiState.activeSchool.name}"),
+                            message = p10Label(
+                                isHindi,
+                                "आप केवल उन्हीं कक्षा-सेक्शन-विषयों के अंक दर्ज कर सकते हैं जो आपको असाइन हैं।",
+                                "You can only enter marks for class-section-subject combinations assigned to you in Teachers & Assignments. Ask your school Owner to link your teacher profile and assign your subjects."
+                            ),
+                            isHindi = isHindi
                         )
                     }
                 } else if (students.isEmpty()) {
                     item {
                         EmptyState(
                             icon = Icons.Default.EditNote,
-                            title = "No students to enter marks for",
-                            message = "Add students in Class $activeClassName-${uiState.filter.section} first.",
-                            actionLabel = if (uiState.canView(AppModule.STUDENTS)) "Go to Students" else null,
-                            onAction = if (uiState.canView(AppModule.STUDENTS)) onNavigateToStudents else null
+                            title = p10Label(isHindi, "अंक दर्ज करने के लिए कोई छात्र नहीं", "No students to enter marks for"),
+                            message = p10Label(
+                                isHindi,
+                                "पहले कक्षा $activeClassName-${uiState.filter.section} में छात्र जोड़ें।",
+                                "Add students in Class $activeClassName-${uiState.filter.section} first."
+                            ),
+                            actionLabel = if (uiState.canView(AppModule.STUDENTS)) p10Label(isHindi, "छात्र सूची खोलें", "Go to Students") else null,
+                            onActionClick = if (uiState.canView(AppModule.STUDENTS)) onNavigateToStudents else null,
+                            isHindi = isHindi
                         )
                     }
                 } else if (entryMode == MarksEntryMode.CLASS_GRID) {
                     val maxSum = activeComponents.sumOf { it.maxMarks }
                     item {
-                        GlassSurface(
-                            shape = RoundedCornerShape(radii.md),
-                            intensity = GlassIntensity.Subtle,
-                            tintOverride = colors.primaryAccent.copy(alpha = 0.12f),
-                            borderOverride = BorderStroke(1.dp, colors.primaryAccent.copy(alpha = 0.30f)),
+                        val infoColors = semanticColorsFor(StatusTone.INFO)
+                        Surface(
+                            shape = RoundedCornerShape(DesignTokens.Radius.card),
+                            color = infoColors.container,
+                            border = BorderStroke(1.dp, infoColors.border),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    .padding(horizontal = DesignTokens.Spacing.md, vertical = DesignTokens.Spacing.sm),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
                                     text = "$selectedSubject • ${activeComponents.joinToString(" + ") { "${it.shortLabel} (${it.maxMarks})" }}",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.textPrimary,
+                                    style = DesignTokens.Type.scaledTextStyle(
+                                        MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        isHindi = isHindi
+                                    ),
+                                    color = infoColors.content,
                                     modifier = Modifier.weight(1f)
                                 )
-                                Text(
-                                    text = "Max $maxSum",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.primaryAccent
+                                StatusChip(
+                                    label = p10Label(isHindi, "अधिकतम $maxSum", "Max $maxSum"),
+                                    tone = StatusTone.INFO,
+                                    isHindi = isHindi
                                 )
                             }
                         }
@@ -521,21 +550,14 @@ fun MarksEntryScreen(
                     val grandPct = ReportCalculations.calculatePercentage(grandObt, grandMax.toDouble())
 
                     item {
-                        GlassSurface(
-                            shape = RoundedCornerShape(radii.md),
-                            intensity = GlassIntensity.Subtle,
-                            tintOverride = colors.primaryAccent.copy(alpha = 0.12f),
-                            borderOverride = BorderStroke(1.dp, colors.primaryAccent.copy(alpha = 0.30f)),
+                        InfoCard(
+                            onClick = { onOpenStudentProfile(selectedStudent) },
                             modifier = Modifier
-                                .fillMaxWidth()
                                 .minimumInteractiveComponentSize()
-                                .clickable { onOpenStudentProfile(selectedStudent) }
                                 .testTag("marks_single_student_open_profile_${selectedStudent.id}")
                         ) {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
@@ -554,11 +576,10 @@ fun MarksEntryScreen(
                                         color = colors.textSecondary
                                     )
                                 }
-                                Text(
-                                    text = "${ReportCalculations.formatNumber(grandObt)}/$grandMax (${ReportCalculations.formatPercent(grandPct)}%)",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.primaryAccent
+                                StatusChip(
+                                    label = "${ReportCalculations.formatNumber(grandObt)}/$grandMax (${ReportCalculations.formatPercent(grandPct)}%)",
+                                    tone = StatusTone.INFO,
+                                    isHindi = isHindi
                                 )
                             }
                         }
@@ -689,85 +710,73 @@ private fun ClassMarkStudentCard(
     val rowPct = ReportCalculations.calculatePercentage(rowTotal, maxSum.toDouble())
     val rowGrade = if (rowAny) ReportCalculations.calculateGrade(rowPct).grade else "-"
 
-    GlassCard(intensity = GlassIntensity.Regular) {
-        Column(
+    InfoCard {
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .minimumInteractiveComponentSize()
+                    .clickable(onClick = onOpenStudentProfile)
+                    .testTag("marks_open_profile_${student.id}")
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .minimumInteractiveComponentSize()
-                        .clickable(onClick = onOpenStudentProfile)
-                        .testTag("marks_open_profile_${student.id}")
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(radii.sm),
-                        color = colors.primaryAccent
-                    ) {
-                        Text(
-                            text = "#${student.rollNo}",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                        )
-                    }
-                    StudentNameWithStatus(
-                        student = student,
-                        studentDocId = uiState.studentDocIdFor(student.id),
-                        certificates = uiState.schoolCertificates,
-                        schoolDocId = uiState.activeSchoolDocId,
-                        isHindi = uiState.phase10HindiLabels,
-                        nameStyle = MaterialTheme.typography.titleSmall,
-                        nameMaxLines = 1,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
                 Surface(
-                    shape = RoundedCornerShape(radii.sm),
-                    color = colors.secondaryContainer
+                    shape = RoundedCornerShape(DesignTokens.Radius.button),
+                    color = MaterialTheme.colorScheme.primary
                 ) {
                     Text(
-                        text = if (rowAny) "${ReportCalculations.formatNumber(rowTotal)}/$maxSum ($rowGrade)" else "—/$maxSum",
+                        text = "#${student.rollNo}",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = colors.onSecondaryContainer,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
-            }
-
-            MarkCellsAdaptiveRow(
-                components = components,
-                cellKeyFor = { "${student.id}_${subjectName}_${it.key}" },
-                storedValueFor = { stMarks[subjectName to it.key].orEmpty() },
-                readOnlyFor = { !uiState.canEditMarkFor(student, subjectName, it.key) },
-                testTagFor = { "mark_cell_${student.id}_${it.key}" },
-                invalidDrafts = invalidDrafts,
-                cellErrors = cellErrors,
-                onCommit = onSaveCell
-            )
-
-            val rowErrors = components.mapNotNull { comp ->
-                val k = "${student.id}_${subjectName}_${comp.key}"
-                cellErrors[k]?.let { "${comp.shortLabel}: $it" }
-            }
-            if (rowErrors.isNotEmpty()) {
-                Text(
-                    text = rowErrors.joinToString(" • "),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.negativeAmount,
-                    fontWeight = FontWeight.SemiBold
+                StudentNameWithStatus(
+                    student = student,
+                    studentDocId = uiState.studentDocIdFor(student.id),
+                    certificates = uiState.schoolCertificates,
+                    schoolDocId = uiState.activeSchoolDocId,
+                    isHindi = uiState.phase10HindiLabels,
+                    nameStyle = MaterialTheme.typography.titleSmall,
+                    nameMaxLines = 1,
+                    modifier = Modifier.weight(1f)
                 )
             }
+            StatusChip(
+                label = if (rowAny) "${ReportCalculations.formatNumber(rowTotal)}/$maxSum ($rowGrade)" else "—/$maxSum",
+                tone = if (rowAny && rowGrade == "E") StatusTone.ERROR else StatusTone.NEUTRAL,
+                isHindi = uiState.phase10HindiLabels
+            )
+        }
+
+        MarkCellsAdaptiveRow(
+            components = components,
+            cellKeyFor = { "${student.id}_${subjectName}_${it.key}" },
+            storedValueFor = { stMarks[subjectName to it.key].orEmpty() },
+            readOnlyFor = { !uiState.canEditMarkFor(student, subjectName, it.key) },
+            testTagFor = { "mark_cell_${student.id}_${it.key}" },
+            invalidDrafts = invalidDrafts,
+            cellErrors = cellErrors,
+            onCommit = onSaveCell
+        )
+
+        val rowErrors = components.mapNotNull { comp ->
+            val k = "${student.id}_${subjectName}_${comp.key}"
+            cellErrors[k]?.let { "${comp.shortLabel}: $it" }
+        }
+        if (rowErrors.isNotEmpty()) {
+            Text(
+                text = rowErrors.joinToString(" • "),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.negativeAmount,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }
@@ -795,53 +804,47 @@ private fun SingleStudentSubjectCard(
         ).grade
     } else "-"
 
-    GlassCard(intensity = GlassIntensity.Regular) {
-        Column(
+    InfoCard {
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = subject,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = colors.primaryAccent,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = if (subAny) "${ReportCalculations.formatNumber(subTotal)}/$maxPerSub ($subGrade)" else "—/$maxPerSub",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.secondaryAccent
-                )
-            }
-
-            MarkCellsAdaptiveRow(
-                components = components,
-                cellKeyFor = { "${student.id}_${subject}_${it.key}" },
-                storedValueFor = { stMarks[subject to it.key].orEmpty() },
-                readOnlyFor = { !uiState.canEditMarkFor(student, subject, it.key) },
-                testTagFor = { "solo_cell_${subject}_${it.key}" },
-                invalidDrafts = invalidDrafts,
-                cellErrors = cellErrors,
-                onCommit = onSaveCell
+            Text(
+                text = subject,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f)
             )
+            StatusChip(
+                label = if (subAny) "${ReportCalculations.formatNumber(subTotal)}/$maxPerSub ($subGrade)" else "—/$maxPerSub",
+                tone = if (subAny && subGrade == "E") StatusTone.ERROR else StatusTone.INFO,
+                isHindi = uiState.phase10HindiLabels
+            )
+        }
 
-            val rowErrors = components.mapNotNull { comp ->
-                val k = "${student.id}_${subject}_${comp.key}"
-                cellErrors[k]?.let { "${comp.shortLabel}: $it" }
-            }
-            if (rowErrors.isNotEmpty()) {
-                Text(
-                    text = rowErrors.joinToString(" • "),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.negativeAmount,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
+        MarkCellsAdaptiveRow(
+            components = components,
+            cellKeyFor = { "${student.id}_${subject}_${it.key}" },
+            storedValueFor = { stMarks[subject to it.key].orEmpty() },
+            readOnlyFor = { !uiState.canEditMarkFor(student, subject, it.key) },
+            testTagFor = { "solo_cell_${subject}_${it.key}" },
+            invalidDrafts = invalidDrafts,
+            cellErrors = cellErrors,
+            onCommit = onSaveCell
+        )
+
+        val rowErrors = components.mapNotNull { comp ->
+            val k = "${student.id}_${subject}_${comp.key}"
+            cellErrors[k]?.let { "${comp.shortLabel}: $it" }
+        }
+        if (rowErrors.isNotEmpty()) {
+            Text(
+                text = rowErrors.joinToString(" • "),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.negativeAmount,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }

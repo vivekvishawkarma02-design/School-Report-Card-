@@ -141,10 +141,86 @@ internal fun CashBookAddEditEntryDialog(
         else -> p10Label(isHindi, "अन्य आय जोड़ें ($formattedDialogDate)", "Add Other Income ($formattedDialogDate)")
     }
 
+    val onSaveClick: () -> Unit = {
+        val amt = amountText.toIntOrNull() ?: 0
+        val amtInvalid = amt <= 0
+        val reasonInvalid = editingEntry != null && editReasonText.trim().isBlank()
+        if (amtInvalid || reasonInvalid) {
+            amountError = if (amtInvalid) {
+                p10Label(isHindi, "कृपया 0 से अधिक राशि दर्ज करें।", "Enter an amount greater than 0.")
+            } else {
+                null
+            }
+            editReasonError = if (reasonInvalid) {
+                p10Label(isHindi, "बदलाव का कारण आवश्यक है।", "Reason for editing is required.")
+            } else {
+                null
+            }
+            focusFirstInvalidField(
+                listOf(
+                    amtInvalid to amountFocusRequester,
+                    reasonInvalid to editReasonFocusRequester
+                )
+            )
+        } else {
+            isSubmitting = true
+            if (editingEntry == null) {
+                onSaveNew(
+                    selectedCategory, amt, selectedMode, noteText, billPhotoBase64,
+                    selectedAdminUid, selectedAdminName, approvalNote
+                ) { ok, err ->
+                    isSubmitting = false
+                    if (ok) {
+                        if (hapticsEnabled) {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        }
+                        feedbackHost?.showSuccess(
+                            p10Label(isHindi, "रोकड़ बही एंट्री सेव हो गई।", "Cash Book entry saved.")
+                        )
+                        onDismiss()
+                    } else {
+                        errorMsg = err
+                        if (!err.isNullOrBlank()) {
+                            feedbackHost?.showError(err)
+                        }
+                    }
+                }
+            } else {
+                onSaveEdit(
+                    editingEntry, selectedCategory, amt, selectedMode, noteText, billPhotoBase64,
+                    editReasonText, selectedAdminUid, selectedAdminName, approvalNote
+                ) { ok, err ->
+                    isSubmitting = false
+                    if (ok) {
+                        if (hapticsEnabled) {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        }
+                        feedbackHost?.showSuccess(
+                            p10Label(isHindi, "रोकड़ बही एंट्री अपडेट हो गई।", "Cash Book entry updated.")
+                        )
+                        onDismiss()
+                    } else {
+                        errorMsg = err
+                        if (!err.isNullOrBlank()) {
+                            feedbackHost?.showError(err)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     AppBottomSheet(
         onDismissRequest = onDismiss,
         title = dialogTitle,
         isHindi = isHindi,
+        primaryLabel = p10Label(isHindi, "सेव करें", "Save"),
+        onPrimaryClick = onSaveClick,
+        primaryLoading = isSubmitting,
+        primaryTestTag = "cashbook_entry_save_button",
+        secondaryLabel = p10Label(isHindi, "रद्द", "Cancel"),
+        onSecondaryClick = onDismiss,
+        secondaryEnabled = !isSubmitting,
         modifier = Modifier.testTag("cashbook_entry_bottom_sheet")
     ) {
         Text(
@@ -347,96 +423,6 @@ internal fun CashBookAddEditEntryDialog(
                     modifier = Modifier.padding(DesignTokens.Spacing.md)
                 )
             }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.adjacentButtonGap)
-        ) {
-            SecondaryButton(
-                text = p10Label(isHindi, "रद्द", "Cancel"),
-                onClick = onDismiss,
-                enabled = !isSubmitting,
-                isHindi = isHindi,
-                modifier = Modifier.weight(1f)
-            )
-            PrimaryButton(
-                text = p10Label(isHindi, "सेव करें", "Save"),
-                loading = isSubmitting,
-                isHindi = isHindi,
-                onClick = {
-                    val amt = amountText.toIntOrNull() ?: 0
-                    val amtInvalid = amt <= 0
-                    val reasonInvalid = editingEntry != null && editReasonText.trim().isBlank()
-                    if (amtInvalid || reasonInvalid) {
-                        amountError = if (amtInvalid) {
-                            p10Label(isHindi, "कृपया 0 से अधिक राशि दर्ज करें।", "Enter an amount greater than 0.")
-                        } else {
-                            null
-                        }
-                        editReasonError = if (reasonInvalid) {
-                            p10Label(isHindi, "बदलाव का कारण आवश्यक है।", "Reason for editing is required.")
-                        } else {
-                            null
-                        }
-                        focusFirstInvalidField(
-                            listOf(
-                                amtInvalid to amountFocusRequester,
-                                reasonInvalid to editReasonFocusRequester
-                            )
-                        )
-                        return@PrimaryButton
-                    }
-
-                    isSubmitting = true
-                    if (editingEntry == null) {
-                        onSaveNew(
-                            selectedCategory, amt, selectedMode, noteText, billPhotoBase64,
-                            selectedAdminUid, selectedAdminName, approvalNote
-                        ) { ok, err ->
-                            isSubmitting = false
-                            if (ok) {
-                                if (hapticsEnabled) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                }
-                                feedbackHost?.showSuccess(
-                                    p10Label(isHindi, "रोकड़ बही एंट्री सेव हो गई।", "Cash Book entry saved.")
-                                )
-                                onDismiss()
-                            } else {
-                                errorMsg = err
-                                if (!err.isNullOrBlank()) {
-                                    feedbackHost?.showError(err)
-                                }
-                            }
-                        }
-                    } else {
-                        onSaveEdit(
-                            editingEntry, selectedCategory, amt, selectedMode, noteText, billPhotoBase64,
-                            editReasonText, selectedAdminUid, selectedAdminName, approvalNote
-                        ) { ok, err ->
-                            isSubmitting = false
-                            if (ok) {
-                                if (hapticsEnabled) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                }
-                                feedbackHost?.showSuccess(
-                                    p10Label(isHindi, "रोकड़ बही एंट्री अपडेट हो गई।", "Cash Book entry updated.")
-                                )
-                                onDismiss()
-                            } else {
-                                errorMsg = err
-                                if (!err.isNullOrBlank()) {
-                                    feedbackHost?.showError(err)
-                                }
-                            }
-                        }
-                    }
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("cashbook_entry_save_button")
-            )
         }
     }
 }

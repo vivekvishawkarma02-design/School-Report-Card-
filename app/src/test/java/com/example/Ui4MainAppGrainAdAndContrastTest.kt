@@ -138,7 +138,7 @@ class Ui4MainAppGrainAdAndContrastTest {
         val ktFiles = uiDir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
         assertTrue("Expected UI Kotlin files to scan", ktFiles.size >= 30)
 
-        val allowListedVerticalScrimFiles = setOf("GlassBars.kt", "StatusBarProtection.kt")
+        val allowListedVerticalScrimFiles = setOf("StatusBarProtection.kt")
         val violations = mutableListOf<String>()
 
         ktFiles.forEach { file ->
@@ -290,8 +290,8 @@ class Ui4MainAppGrainAdAndContrastTest {
     }
 
     @Test
-    fun part5_2_adCardSits4dpAboveFloatingBarAndSharesLeftRightEdgesAt320dpAnd360dp() {
-        assertEquals(4.dp, ADAPTIVE_BANNER_BAR_GAP)
+    fun part5_2_adCardSits8dpAboveFloatingBarAndSharesLeftRightEdgesAt320dpAnd360dp() {
+        assertEquals(8.dp, ADAPTIVE_BANNER_BAR_GAP)
         var screenWidth by mutableStateOf(360.dp)
 
         composeRule.setContent {
@@ -320,22 +320,22 @@ class Ui4MainAppGrainAdAndContrastTest {
         }
         composeRule.waitForIdle()
 
-        // At 360.dp width: 16.dp side margins, 4.dp vertical gap
+        // At 360.dp width: 16.dp side margins, 8.dp vertical gap
         val ad360 = composeRule.onNodeWithTag("ui4_ad_banner_slot").assertIsDisplayed().getUnclippedBoundsInRoot()
         val pill360 = composeRule.onNodeWithTag("ui4_pill").assertIsDisplayed().getUnclippedBoundsInRoot()
         val gap360 = pill360.top - ad360.bottom
-        assertEquals("Gap between ad card bottom and floating bar top must be 4.dp", 4f, gap360.value, 0.5f)
+        assertEquals("Gap between ad card bottom and floating bar top must be 8.dp", 8f, gap360.value, 0.5f)
         assertEquals("Ad card left edge must match floating bar left edge at 360dp", pill360.left.value, ad360.left.value, 1.0f)
         assertEquals("Ad card right edge must match floating bar right edge at 360dp", pill360.right.value, ad360.right.value, 1.0f)
         assertEquals(16f, ad360.left.value, 0.5f)
 
-        // At 320.dp compact width: 12.dp side margins, 4.dp vertical gap, still sharing exact left/right edges
+        // At 320.dp compact width: 12.dp side margins, 8.dp vertical gap, still sharing exact left/right edges
         screenWidth = 320.dp
         composeRule.waitForIdle()
         val ad320 = composeRule.onNodeWithTag("ui4_ad_banner_slot").assertIsDisplayed().getUnclippedBoundsInRoot()
         val pill320 = composeRule.onNodeWithTag("ui4_pill").assertIsDisplayed().getUnclippedBoundsInRoot()
         val gap320 = pill320.top - ad320.bottom
-        assertEquals("Gap between ad card bottom and floating bar top must be 4.dp at 320dp", 4f, gap320.value, 0.5f)
+        assertEquals("Gap between ad card bottom and floating bar top must be 8.dp at 320dp", 8f, gap320.value, 0.5f)
         assertEquals("Ad card left edge must match floating bar left edge at 320dp", pill320.left.value, ad320.left.value, 1.0f)
         assertEquals("Ad card right edge must match floating bar right edge at 320dp", pill320.right.value, ad320.right.value, 1.0f)
         assertEquals(12f, ad320.left.value, 0.5f)
@@ -343,26 +343,26 @@ class Ui4MainAppGrainAdAndContrastTest {
 
     @Test
     fun part5_2_scrollPaddingMaths_withAdActiveAndWithAdHidden() {
-        // When ad is active, AdaptiveAdBannerSlot sits below Box(Modifier.weight(1f)) and already reserves
-        // floating bar + 4.dp gap + 64.dp ad card + 4.dp top margin, so bottomOverlayConsumedByHost = true
-        // and list content only needs BreathingGap (12.dp) above the ad slot.
+        // When ad overlays the transparent bottom region: floating bar clearance (84.dp) + visible ad
+        // overlay (50.dp + 8.dp gap = 58.dp) + 16.dp breathing gap = 158.dp.
         val paddingWithAd = computeScrollBottomPadding(
             floatingBarClearance = GlassBottomBarDefaults.FloatingTotalReservedSpace,
             navBarBottomInset = 24.dp,
-            bottomOverlayConsumedByHost = true,
-            inEdgeToEdgeShell = true
+            bottomOverlayConsumedByHost = false,
+            inEdgeToEdgeShell = true,
+            visibleAdOverlayHeight = 58.dp
         )
-        assertEquals(12.dp, paddingWithAd)
+        assertEquals(158.dp, paddingWithAd)
 
-        // When ad is hidden (paid/ad-free/offline), bottomOverlayConsumedByHost = false, so list content
-        // reserves floatingBarClearance (84.dp) + 12.dp breathing gap = 96.dp.
+        // When ad is hidden (paid/ad-free/offline): floating bar clearance (84.dp) + 16.dp = 100.dp.
         val paddingWithoutAd = computeScrollBottomPadding(
             floatingBarClearance = GlassBottomBarDefaults.FloatingTotalReservedSpace,
             navBarBottomInset = 24.dp,
             bottomOverlayConsumedByHost = false,
-            inEdgeToEdgeShell = true
+            inEdgeToEdgeShell = true,
+            visibleAdOverlayHeight = 0.dp
         )
-        assertEquals(96.dp, paddingWithoutAd)
+        assertEquals(100.dp, paddingWithoutAd)
     }
 
     // =========================================================================

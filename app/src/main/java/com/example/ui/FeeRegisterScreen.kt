@@ -1026,7 +1026,8 @@ private fun FeeRegisterFooterTotalsBar(
     val floatingClearance = if (com.example.ui.designsystem.LocalBottomOverlayConsumedByHost.current) {
         0.dp
     } else {
-        com.example.ui.designsystem.LocalFloatingBottomBarClearance.current
+        com.example.ui.designsystem.LocalFloatingBottomBarClearance.current +
+            com.example.ui.designsystem.LocalBottomAdClearance.current
     }
     val inEdgeToEdgeShell = com.example.ui.designsystem.LocalInEdgeToEdgeShell.current
     val navBottomInset = with(density) {

@@ -1,7 +1,5 @@
 package com.example.ui
 
-import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import com.example.R
 import androidx.compose.foundation.BorderStroke
@@ -29,12 +27,10 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,10 +42,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,13 +56,19 @@ import com.example.domain.WhatsAppBulkQueueItem
 import com.example.domain.WhatsAppBulkQueueState
 import com.example.domain.WhatsAppMessageType
 import com.example.util.WhatsAppIntentLauncher
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.EmptyState as DesignEmptyState
+import com.example.ui.design.InfoCard
+import com.example.ui.design.PrimaryButton
+import com.example.ui.design.SecondaryButton
+import com.example.ui.design.StatusChip
+import com.example.ui.design.StatusTone
+import com.example.ui.design.TextActionButton
+import com.example.ui.design.semanticColorsFor
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.AdaptiveTitleText
-import com.example.ui.designsystem.EmptyState
 import com.example.ui.designsystem.GlassBackdropCanvas
-import com.example.ui.designsystem.GlassButton
-import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassScrollableTabStrip
@@ -77,6 +77,7 @@ import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.KeyNumberSummaryCard
 import com.example.ui.designsystem.SummaryDetailMetric
+import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 
 // =============================================================================
@@ -100,7 +101,6 @@ fun BirthdaysScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val pdfState by viewModel.timetablePdfState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
     val hi = uiState.phase10HindiLabels
     val waController = rememberWhatsAppShareController(uiState, viewModel)
     var birthdayQueueState by remember { mutableStateOf<WhatsAppBulkQueueState?>(null) }
@@ -125,16 +125,16 @@ fun BirthdaysScreen(
                         .padding(spacing.xl),
                     contentAlignment = Alignment.Center
                 ) {
-                    GlassCard(modifier = Modifier.fillMaxWidth()) {
+                    InfoCard(modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(spacing.sm)
+                            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.WarningAmber,
                                 contentDescription = "No Access",
-                                tint = colors.negativeAmount,
+                                tint = semanticColorsFor(StatusTone.ERROR).content,
                                 modifier = Modifier.size(48.dp)
                             )
                             AdaptiveTitleText(
@@ -148,13 +148,13 @@ fun BirthdaysScreen(
                                     "जन्मदिन देखने के लिए छात्र रजिस्टर (Student Register/Students) या शिक्षक (Teachers) मॉड्यूल की अनुमति आवश्यक है।",
                                     "Birthdays are visible to anyone with access to the Student Register or Teachers module."
                                 ),
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodyMedium, isHindi = hi),
                                 color = colors.textSecondary
                             )
-                            GlassButton(
+                            PrimaryButton(
                                 text = p10Label(hi, "वापस जाएँ", "Go Back"),
                                 onClick = onBack,
-                                variant = GlassButtonVariant.Primary,
+                                isHindi = hi,
                                 modifier = Modifier.testTag("birthdays_no_access_back_btn")
                             )
                         }
@@ -221,13 +221,18 @@ fun BirthdaysScreen(
                 )
             }
 
+            val scrollBottomPadding = rememberScrollBottomPadding()
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.navigationBars),
-                contentPadding = PaddingValues(horizontal = spacing.lg, vertical = spacing.md),
-                verticalArrangement = Arrangement.spacedBy(spacing.md)
+                    .fillMaxWidth(),
+                contentPadding = PaddingValues(
+                    start = DesignTokens.Spacing.screenHorizontal,
+                    end = DesignTokens.Spacing.screenHorizontal,
+                    top = DesignTokens.Spacing.md,
+                    bottom = scrollBottomPadding
+                ),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
             ) {
                 if (uiState.activeSchools.size > 1) {
                     item {
@@ -249,9 +254,12 @@ fun BirthdaysScreen(
                     BirthdaysTab.UPCOMING -> {
                         if (!bdayConfig.birthdayWishesEnabled) {
                             item {
+                                val warnPalette = semanticColorsFor(StatusTone.WARNING)
                                 GlassCard(
                                     modifier = Modifier.fillMaxWidth(),
-                                    tintOverride = colors.warningMoneyDueContainer
+                                    shape = RoundedCornerShape(DesignTokens.Radius.card),
+                                    tintOverride = warnPalette.container,
+                                    borderOverride = BorderStroke(1.dp, warnPalette.border)
                                 ) {
                                     Text(
                                         text = p10Label(
@@ -259,9 +267,9 @@ fun BirthdaysScreen(
                                             "इस स्कूल के लिए जन्मदिन शुभकामनाएँ बंद हैं",
                                             "Birthday wishes are turned off for this school"
                                         ),
-                                        style = MaterialTheme.typography.titleSmall,
+                                        style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.titleSmall, isHindi = hi),
                                         fontWeight = FontWeight.Bold,
-                                        color = colors.warningMoneyDue
+                                        color = warnPalette.content
                                     )
                                     Text(
                                         text = p10Label(
@@ -269,17 +277,18 @@ fun BirthdaysScreen(
                                             "यदि जन्मतिथि (DOB) डेटा अधूरा है तो स्कूल इसे बंद रख सकता है।",
                                             "Schools where DOB data is incomplete can keep birthday wishes turned off."
                                         ),
-                                        style = MaterialTheme.typography.bodySmall,
+                                        style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),
                                         color = colors.textPrimary
                                     )
                                     if (uiState.canManageBirthdaySettings) {
-                                        GlassButton(
+                                        PrimaryButton(
                                             text = p10Label(hi, "जन्मदिन शुभकामनाएँ चालू करें", "Turn On Birthday Wishes"),
                                             onClick = {
                                                 viewModel.saveSchoolBirthdayConfig(
                                                     bdayConfig.copy(birthdayWishesEnabled = true)
                                                 )
                                             },
+                                            isHindi = hi,
                                             modifier = Modifier.testTag("birthdays_enable_school_btn")
                                         )
                                     }
@@ -305,7 +314,7 @@ fun BirthdaysScreen(
                                     ),
                                     extraContent = if (summary.todayItems.isNotEmpty()) {
                                         {
-                                            GlassButton(
+                                            PrimaryButton(
                                                 text = p10Label(
                                                     hi,
                                                     "आज के जन्मदिन कतार (${summary.todayItems.size})",
@@ -338,11 +347,10 @@ fun BirthdaysScreen(
                                                         skipAlreadySent = true
                                                     )
                                                 },
-                                                variant = GlassButtonVariant.Primary,
                                                 leadingIcon = Icons.AutoMirrored.Filled.Send,
+                                                isHindi = hi,
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .heightIn(min = 48.dp)
                                                     .testTag("birthdays_guided_queue_btn")
                                             )
                                         }
@@ -352,14 +360,15 @@ fun BirthdaysScreen(
 
                             if (summary.todayItems.isEmpty() && summary.upcoming7DaysItems.isEmpty()) {
                                 item {
-                                    EmptyState(
+                                    DesignEmptyState(
                                         title = p10Label(hi, "कोई जन्मदिन नहीं", "No upcoming birthdays"),
                                         message = p10Label(
                                             hi,
                                             "आज या अगले 7 दिनों में किसी सक्रिय छात्र या स्टाफ का जन्मदिन नहीं है।",
                                             "No birthdays today or in the next 7 days for active students or staff with recorded DOBs."
                                         ),
-                                        icon = Icons.Default.Cake
+                                        icon = Icons.Default.Cake,
+                                        isHindi = hi
                                     )
                                 }
                             } else {
@@ -489,7 +498,7 @@ fun BirthdaysScreen(
                                 .sortedByDescending { it.wishedAtMs }
                             if (schoolWishes.isNotEmpty()) {
                                 item(key = "sent_birthday_wishes_log") {
-                                    GlassCard(modifier = Modifier.fillMaxWidth()) {
+                                    InfoCard(modifier = Modifier.fillMaxWidth()) {
                                         AdaptiveTitleText(
                                             text = p10Label(
                                                 hi,
@@ -646,6 +655,7 @@ private fun BirthdayPersonCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("birthday_item_card_${item.personId}"),
+        shape = RoundedCornerShape(DesignTokens.Radius.card),
         borderOverride = if (isToday) BorderStroke(1.5.dp, colors.primaryAccent) else null
     ) {
         Row(
@@ -655,31 +665,24 @@ private fun BirthdayPersonCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                    verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
                 ) {
                     Text(
                         text = item.name,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.titleMedium, isHindi = hi),
                         fontWeight = FontWeight.Bold,
                         color = colors.textPrimary
                     )
-                    Surface(
-                        color = if (isToday) colors.infoContainer else colors.secondaryContainer,
-                        shape = RoundedCornerShape(6.dp)
-                    ) {
-                        Text(
-                            text = if (isToday) {
-                                p10Label(hi, "आज!", "TODAY!")
-                            } else {
-                                p10Label(hi, "${item.daysUntil} दिन बाद (${item.celebrationDateIso})", "In ${item.daysUntil}d (${item.celebrationDateIso})")
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isToday) colors.onInfoContainer else colors.onSecondaryContainer,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                        )
-                    }
+                    StatusChip(
+                        label = if (isToday) {
+                            p10Label(hi, "आज!", "TODAY!")
+                        } else {
+                            p10Label(hi, "${item.daysUntil} दिन बाद (${item.celebrationDateIso})", "In ${item.daysUntil}d (${item.celebrationDateIso})")
+                        },
+                        tone = if (isToday) StatusTone.INFO else StatusTone.NEUTRAL,
+                        isHindi = hi
+                    )
                 }
 
                 Text(
@@ -814,7 +817,7 @@ private fun BirthdaySettingsAndExclusionsSection(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(spacing.md)
     ) {
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
+        InfoCard(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -910,7 +913,7 @@ private fun BirthdaySettingsAndExclusionsSection(
                 )
             }
 
-            GlassButton(
+            PrimaryButton(
                 text = p10Label(hi, "टेम्पलेट व सेटिंग्स सेव करें", "Save Birthday Settings"),
                 onClick = {
                     viewModel.saveSchoolBirthdayConfig(
@@ -924,6 +927,7 @@ private fun BirthdaySettingsAndExclusionsSection(
                     }
                 },
                 leadingIcon = Icons.Default.Save,
+                isHindi = hi,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("birthday_save_settings_btn")
@@ -936,7 +940,7 @@ private fun BirthdaySettingsAndExclusionsSection(
             }
         }
         if (schoolTeachers.isNotEmpty()) {
-            GlassCard(modifier = Modifier.fillMaxWidth()) {
+            InfoCard(modifier = Modifier.fillMaxWidth()) {
                 AdaptiveTitleText(
                     text = p10Label(
                         hi,
@@ -951,16 +955,16 @@ private fun BirthdaySettingsAndExclusionsSection(
                     var dobDraft by remember(t.id, currentDob) { mutableStateOf(currentDob) }
                     val isExcluded = t.id in config.excludedTeacherIds
                     GlassSurface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
-                            modifier = Modifier.padding(spacing.sm),
-                            verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                            modifier = Modifier.padding(DesignTokens.Spacing.sm),
+                            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
                         ) {
                             Text(
                                 text = t.name,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodyMedium, isHindi = hi),
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.textPrimary
                             )
@@ -973,10 +977,10 @@ private fun BirthdaySettingsAndExclusionsSection(
                             )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                GlassButton(
+                                SecondaryButton(
                                     text = p10Label(hi, "सेव", "Save"),
                                     onClick = {
                                         viewModel.setTeacherBirthdayDob(t.id, dobDraft)
@@ -985,7 +989,7 @@ private fun BirthdaySettingsAndExclusionsSection(
                                             t.name
                                         )
                                     },
-                                    variant = GlassButtonVariant.Secondary
+                                    isHindi = hi
                                 )
                                 GlassChip(
                                     label = if (isExcluded) p10Label(hi, "छूट", "Excluded") else p10Label(hi, "शामिल", "Included"),
@@ -1009,7 +1013,7 @@ private fun BirthdaySettingsAndExclusionsSection(
                 resolved.student?.id?.toString() ?: resolved.studentId
             }
         }
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
+        InfoCard(modifier = Modifier.fillMaxWidth()) {
             AdaptiveTitleText(
                 text = p10Label(
                     hi,
@@ -1026,7 +1030,7 @@ private fun BirthdaySettingsAndExclusionsSection(
                         "कोई छात्र हटाया नहीं गया है। किसी छात्र की जन्मतिथि अनिश्चित होने पर जन्मदिन कार्ड पर 'सूची से हटाएँ' दबाएँ।",
                         "No students are excluded. You can exclude any student with missing or unsure DOB from the birthday card or below."
                     ),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),
                     color = colors.textSecondary
                 )
             } else {
@@ -1052,17 +1056,17 @@ private fun BirthdaySettingsAndExclusionsSection(
                                     append(")")
                                 }
                             },
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodyMedium, isHindi = hi),
                             color = colors.textPrimary,
                             modifier = Modifier.weight(1f)
                         )
                         if (st != null) {
-                            GlassButton(
+                            TextActionButton(
                                 text = p10Label(hi, "वापस शामिल करें", "Re-include"),
                                 onClick = {
                                     viewModel.toggleStudentBirthdayExclusion(st, exclude = false)
                                 },
-                                variant = GlassButtonVariant.Text
+                                isHindi = hi
                             )
                         }
                     }

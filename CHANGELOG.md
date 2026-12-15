@@ -2,6 +2,18 @@
 
 ---
 
+## UI-M3 — Chrome & Overlay Polish (Fixes A–D) + Screen Batch 2
+- **Fixes A–D (Shell, Ads, Bottom Bar, Header & Modals):**
+  - **Fix A:** Made banner ad region 100% transparent (removed surrounding fills/borders/scrims) and introduced `rememberScrollBottomPadding()` across scrolling screens so content scrolls cleanly under the transparent bar with `0.dp` wasted space when ads are hidden.
+  - **Fix B:** Upgraded floating bottom navigation pill (`24.dp` radius, `64..72.dp` height, `6.dp` elevation, subtle active capsule, light haptic tick on tab switch only) with zero dark bottom scrim.
+  - **Fix C:** Pinned compact top-right `PlanStatusBadge` (`>= 48.dp` touch target) beside `56.dp` school logo in `UniversalSchoolHeader` and `AppTopBar`.
+  - **Fix D:** Prevented `AppDialog`, `GlassDialog`, and `AppBottomSheet` action bars from sticking to the bottom edge (`16.dp` margins + raised `FloatingActionBar`) and hid scroll dividers until `scrollState.value > 0`.
+- **Screen Batch 2 Restyle & Splits (`< 1,200` lines each):**
+  - **Marks, Exams & Result Analysis:** Restyled `ExamsScreen`, `ExamsDialogsAndTabs`, `MarksEntryScreen`, `PendingMarksScreen`, `MarksheetRegisterScreen`, `ReportsScreen`, `ResultAnalysisScreen`, `ResultAnalysisClassAndSubjectTabs`, and `ResultAnalysisStudentDetailTab`.
+  - **Teacher Attendance, Workload & Calendar:** Restyled `WorkloadAndTeacherAttendanceScreens` and `AttendanceCalendarAndReportsTabs` with shared tokens and unified bottom clearance.
+  - **Communication & Certificates:** Split `ClassDiaryTabsAndCards.kt` and `CertificatesRegisterSection.kt`; restyled `ClassDiaryScreen`, `RemarksAndPtmScreen`, `StudentRemarksTab`, `ParentMeetingsTab`, `DiaryAndBirthdayDialogs`, `BirthdaysScreen`, and `CertificatesScreen`.
+  - **Fee Reports & Send Queue Split:** Split 1,850-line `FeeReportsAndQueueTab.kt` into `FeeReportsAndQueueTab.kt` (`951` lines) and `FeeSendQueueAndNoticesTab.kt` (`1,079` lines) with bilingual Hindi/English copy and design-system components while preserving all `NativeListAdCard` placements and test tags. Added UI-M3 verification suite in `UiBatch2AndChromeM3Test.kt`.
+
 ## UI-M2 — Screen Batch 1 (DPDP Dialogs, Students, Attendance, Fees & Cash Book)
 - **Foundation Additions (`AppProgressAndFormatters.kt`):** Added `ProgressRing` (flat progress ring respecting reduce-motion & low-RAM), `rememberAnimatedCountUp`, `formatIndianRupees` (2-2-3 Indian grouping), and `formatIstDateDdMmmYyyy` (`Asia/Kolkata` `DD MMM YYYY`), plus `AppTopBar.backTestTag` and `FormField.fieldTestTag`.
 - **Zero `AlertDialog(` Remaining (DPDP):** Migrated all 8 remaining raw `AlertDialog` usages across `PrivacyAndDataHubScreen`, `PrivacyAndDataHubSecondaryTabs`, `PrivacyErasureWizardDialog`, and `StudentProfileConsentTab` into `AppDialog` / `ConfirmDialog` with `FormField` validation; extracted dialogs into `PrivacyAndDataHubDialogs.kt` and `PrivacyRequestAndIncidentDialogs.kt`.

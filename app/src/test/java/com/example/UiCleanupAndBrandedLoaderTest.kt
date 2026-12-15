@@ -492,7 +492,7 @@ class UiCleanupAndBrandedLoaderTest {
     // =========================================================================
 
     @Test
-    fun part5_floatingBottomBar_rendersVerticalScrim_elevatedOpacity_andPreservesClearance() {
+    fun part5_floatingBottomBar_hasZeroScrim_elevatedOpacity_andPreservesClearance() {
         val navItems = listOf(
             GlassBottomBarItem("home", "Home", Icons.Default.Home, testTag = "tab_home"),
             GlassBottomBarItem("students", "Students", Icons.Default.Home, testTag = "tab_students")
@@ -525,7 +525,7 @@ class UiCleanupAndBrandedLoaderTest {
             }
         }
 
-        composeRule.onNodeWithTag("floating_bottom_bar_scrim").assertIsDisplayed()
+        composeRule.onNodeWithTag("floating_bottom_bar_scrim").assertDoesNotExist()
         composeRule.onNodeWithTag("test_floating_bar")
             .assertIsDisplayed()
             .assert(SemanticsMatcher.expectValue(GlassBottomBarOpacityKey, GlassBottomBarDefaults.TranslucentPillAlpha))

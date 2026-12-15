@@ -50,20 +50,20 @@ import com.example.domain.TopperScope
 import com.example.domain.WeakFilterMode
 import com.example.domain.WhatsAppMessageType
 import com.example.util.WhatsAppIntentLauncher
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.EmptyState as DesignEmptyState
+import com.example.ui.design.InfoCard
+import com.example.ui.design.PrimaryButton
+import com.example.ui.design.SecondaryButton
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.CollapsibleGlassSection
-import com.example.ui.designsystem.EmptyState
 import com.example.ui.designsystem.GlassBackdropCanvas
-import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
-import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassDialog
-import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassScrollableTabStrip
-import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
@@ -301,12 +301,12 @@ fun ResultAnalysisScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(spacing.lg),
+                        .padding(DesignTokens.Spacing.screenHorizontal),
                     contentAlignment = Alignment.Center
                 ) {
-                    GlassCard(intensity = GlassIntensity.Regular) {
+                    InfoCard {
                         Column(
-                            modifier = Modifier.padding(spacing.md),
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -322,7 +322,7 @@ fun ResultAnalysisScreen(
                                     "आपके पास 'रिज़ल्ट विश्लेषण' देखने की अनुमति नहीं है। संस्था के Owner से संपर्क करें।",
                                     "You do not have permission to view Result Analysis. Ask your Organisation Owner to enable this module."
                                 ),
-                                style = MaterialTheme.typography.bodyLarge,
+                                style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodyLarge, isHindi = hi),
                                 color = colors.textSecondary,
                                 modifier = Modifier.testTag("phase17_no_access_msg")
                             )
@@ -335,7 +335,7 @@ fun ResultAnalysisScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = spacing.md, vertical = spacing.xs)
+                    .padding(horizontal = DesignTokens.Spacing.screenHorizontal, vertical = DesignTokens.Spacing.xs)
             ) {
                 AdaptiveActionRow(
                     actions = headerActions,
@@ -361,8 +361,8 @@ fun ResultAnalysisScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = spacing.md, vertical = spacing.xs),
-                verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                    .padding(horizontal = DesignTokens.Spacing.screenHorizontal, vertical = DesignTokens.Spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
             ) {
                 CollapsibleGlassSection(
                     title = "${bundle.scopeLabel} • ${selectedExam.labelEn}",
@@ -515,10 +515,10 @@ fun ResultAnalysisScreen(
                                             color = palette.contentColor
                                         )
                                     }
-                                    GlassButton(
+                                    SecondaryButton(
                                         text = p10Label(hi, "देखें", "View Missing"),
                                         onClick = { selectedTab = ResultAnalysisTab.MISSING },
-                                        variant = GlassButtonVariant.Secondary,
+                                        isHindi = hi,
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .testTag("result_analysis_view_missing_button")
@@ -538,14 +538,14 @@ fun ResultAnalysisScreen(
                                     )
                                     Text(
                                         text = incompleteMessage,
-                                        style = MaterialTheme.typography.bodySmall,
+                                        style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),
                                         color = palette.contentColor,
                                         modifier = Modifier.weight(1f)
                                     )
-                                    GlassButton(
+                                    SecondaryButton(
                                         text = p10Label(hi, "देखें", "View Missing"),
                                         onClick = { selectedTab = ResultAnalysisTab.MISSING },
-                                        variant = GlassButtonVariant.Secondary,
+                                        isHindi = hi,
                                         modifier = Modifier.testTag("result_analysis_view_missing_button")
                                     )
                                 }
@@ -790,25 +790,25 @@ fun ResultAnalysisScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
                 )
-                GlassButton(
+                PrimaryButton(
                     text = p10Label(hi, "फ़ोन में सेव करें (.csv)", "Save CSV to Device"),
                     onClick = {
                         showCsvMenuDialog = false
                         val safeSes = selectedSession.replace(Regex("[^A-Za-z0-9_-]"), "_")
                         saveCsvLauncher.launch("Result_Analysis_${safeSes}_${bundle.examFilter.key}.csv")
                     },
-                    variant = GlassButtonVariant.Primary,
                     leadingIcon = Icons.Default.Download,
+                    isHindi = hi,
                     modifier = Modifier.fillMaxWidth()
                 )
-                GlassButton(
+                SecondaryButton(
                     text = p10Label(hi, "CSV शेयर करें", "Share CSV"),
                     onClick = {
                         showCsvMenuDialog = false
                         viewModel.shareResultAnalysisCsv(selectedSession, bundle)
                     },
-                    variant = GlassButtonVariant.Secondary,
                     leadingIcon = Icons.Default.Share,
+                    isHindi = hi,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -818,10 +818,9 @@ fun ResultAnalysisScreen(
 
 @Composable
 private fun PdfChoiceButton(title: String, onClick: () -> Unit) {
-    GlassButton(
+    SecondaryButton(
         text = title,
         onClick = onClick,
-        variant = GlassButtonVariant.Secondary,
         leadingIcon = Icons.Default.PictureAsPdf,
         modifier = Modifier.fillMaxWidth()
     )
@@ -846,10 +845,10 @@ internal fun SimpleDropdownField(
 }
 
 @Composable
-internal fun EmptyAnalysisCard(message: String) {
-    EmptyState(
+internal fun EmptyAnalysisCard(message: String, isHindi: Boolean = false) {
+    DesignEmptyState(
+        message = message,
         icon = Icons.Default.Analytics,
-        title = message,
-        message = ""
+        isHindi = isHindi
     )
 }

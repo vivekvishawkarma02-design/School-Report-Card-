@@ -57,21 +57,26 @@ import com.example.domain.TeacherDailyAttendanceRow
 import com.example.domain.TeacherMonthlyAttendanceSummaryRow
 import com.example.domain.TeacherWorkloadReportRow
 import com.example.domain.WorkloadReportPeriodMode
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.DestructiveButton
+import com.example.ui.design.EmptyState as DesignEmptyState
+import com.example.ui.design.InfoCard
+import com.example.ui.design.PrimaryButton
+import com.example.ui.design.SecondaryButton
+import com.example.ui.design.StatusChip
+import com.example.ui.design.StatusTone
+import com.example.ui.design.TextActionButton
+import com.example.ui.design.semanticColorsFor
 import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.AppIcons
 import com.example.ui.designsystem.CollapsibleGlassSection
-import com.example.ui.designsystem.EmptyState
 import com.example.ui.designsystem.GlassBackdropCanvas
-import com.example.ui.designsystem.GlassButton
-import com.example.ui.designsystem.GlassButtonVariant
-import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
-import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassScrollableTabStrip
-import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.StickyGlassActionBar
+import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -94,23 +99,23 @@ fun WorkloadReportScreen(
 
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
-    val radii = AppTheme.radii
+    val isHindi = uiState.phase10HindiLabels
     val pdfState by viewModel.timetablePdfState.collectAsStateWithLifecycle()
     var selectedSchoolDocId by remember { mutableStateOf("") } // "" = All Schools
     var selectedTeacherId by remember { mutableStateOf("") } // "" = All Teachers
     var periodMode by remember { mutableStateOf(WorkloadReportPeriodMode.WEEK) }
     var referenceDateIso by remember { mutableStateOf(LeaveSubDateUtils.todayIsoDate()) }
 
-    val schoolOptions = remember(uiState.activeSchools, uiState.schoolDocIdByLongId) {
-        listOf("" to "All Schools") + uiState.activeSchools.mapNotNull { sch ->
+    val schoolOptions = remember(uiState.activeSchools, uiState.schoolDocIdByLongId, isHindi) {
+        listOf("" to p10Label(isHindi, "सभी विद्यालय", "All Schools")) + uiState.activeSchools.mapNotNull { sch ->
             uiState.schoolDocIdByLongId[sch.id]?.let { it to sch.name }
         }
     }
     val allTeachers = remember(uiState.teachers, uiState.timetableCells) {
         uiState.availableTimetableTeachers()
     }
-    val teacherOptions = remember(allTeachers) {
-        listOf("" to "All Teachers") + allTeachers.map { it.id to it.name }
+    val teacherOptions = remember(allTeachers, isHindi) {
+        listOf("" to p10Label(isHindi, "सभी शिक्षक", "All Teachers")) + allTeachers.map { it.id to it.name }
     }
 
     val rows: List<TeacherWorkloadReportRow> = remember(
@@ -149,8 +154,12 @@ fun WorkloadReportScreen(
     GlassBackdropCanvas(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
-                title = "Teacher Workload Report",
-                subtitle = "Session ${uiState.filter.session} • ${rows.size} teacher(s) • Periods, Free & Subs",
+                title = p10Label(isHindi, "शिक्षक कार्यभार रिपोर्ट", "Teacher Workload Report"),
+                subtitle = p10Label(
+                    isHindi,
+                    "सत्र ${uiState.filter.session} • ${rows.size} शिक्षक • पीरियड, खाली व प्रतिस्थापन",
+                    "Session ${uiState.filter.session} • ${rows.size} teacher(s) • Periods, Free & Subs"
+                ),
                 onNavigationClick = onBack,
                 backTestTag = "workload_back_button",
                 applyStatusBarInsets = false
@@ -162,16 +171,16 @@ fun WorkloadReportScreen(
                     .fillMaxWidth()
                     .testTag("workload_report_list"),
                 contentPadding = PaddingValues(
-                    start = spacing.lg,
-                    end = spacing.lg,
-                    top = spacing.md,
-                    bottom = spacing.lg
+                    start = DesignTokens.Spacing.screenHorizontal,
+                    end = DesignTokens.Spacing.screenHorizontal,
+                    top = DesignTokens.Spacing.md,
+                    bottom = DesignTokens.Spacing.lg
                 ),
-                verticalArrangement = Arrangement.spacedBy(spacing.md)
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
             ) {
                 item {
                     CollapsibleGlassSection(
-                        title = "Filters & Period",
+                        title = p10Label(isHindi, "फ़िल्टर और अवधि", "Filters & Period"),
                         subtitle = "${periodMode.label} • $referenceDateIso",
                         leadingIcon = Icons.Filled.Tune,
                         initiallyExpanded = true
@@ -298,10 +307,15 @@ fun WorkloadReportScreen(
 
                 if (rows.isEmpty()) {
                     item {
-                        EmptyState(
+                        DesignEmptyState(
                             icon = AppIcons.Timetable,
-                            title = "No Matching Teachers",
-                            message = "No teachers match the selected filters yet. Add teachers or timetable periods to view workload."
+                            title = p10Label(isHindi, "कोई शिक्षक नहीं मिला", "No Matching Teachers"),
+                            message = p10Label(
+                                isHindi,
+                                "चयनित फ़िल्टर से कोई शिक्षक मेल नहीं खाता। कार्यभार देखने के लिए शिक्षक या टाइमटेबल पीरियड जोड़ें।",
+                                "No teachers match the selected filters yet. Add teachers or timetable periods to view workload."
+                            ),
+                            isHindi = isHindi
                         )
                     }
                 } else {
@@ -309,7 +323,8 @@ fun WorkloadReportScreen(
                         WorkloadTeacherCard(
                             row = row,
                             periodMode = periodMode,
-                            schoolNamesByDocId = uiState.schoolNamesByDocId
+                            schoolNamesByDocId = uiState.schoolNamesByDocId,
+                            isHindi = isHindi
                         )
                     }
                 }
@@ -319,9 +334,9 @@ fun WorkloadReportScreen(
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                     val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
                     if (tight) {
-                        Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                            GlassButton(
-                                text = "Export A4 PDF",
+                        Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.adjacentButtonGap)) {
+                            PrimaryButton(
+                                text = p10Label(isHindi, "A4 PDF एक्सपोर्ट करें", "Export A4 PDF"),
                                 onClick = {
                                     viewModel.generateWorkloadReportPdf(
                                         referenceDateIso = referenceDateIso,
@@ -332,17 +347,17 @@ fun WorkloadReportScreen(
                                 },
                                 enabled = rows.isNotEmpty(),
                                 leadingIcon = Icons.Filled.PictureAsPdf,
-                                variant = GlassButtonVariant.Primary,
+                                isHindi = isHindi,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("workload_export_pdf_button")
                             )
-                            GlassButton(
-                                text = "Export CSV",
+                            SecondaryButton(
+                                text = p10Label(isHindi, "CSV एक्सपोर्ट करें", "Export CSV"),
                                 onClick = { exportCsvLauncher.launch("Workload_Report_${referenceDateIso}.csv") },
                                 enabled = rows.isNotEmpty(),
                                 leadingIcon = Icons.Filled.Download,
-                                variant = GlassButtonVariant.Secondary,
+                                isHindi = isHindi,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("workload_export_csv_button")
@@ -351,10 +366,10 @@ fun WorkloadReportScreen(
                     } else {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(spacing.sm)
+                            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.adjacentButtonGap)
                         ) {
-                            GlassButton(
-                                text = "Export A4 PDF",
+                            PrimaryButton(
+                                text = p10Label(isHindi, "A4 PDF एक्सपोर्ट", "Export A4 PDF"),
                                 onClick = {
                                     viewModel.generateWorkloadReportPdf(
                                         referenceDateIso = referenceDateIso,
@@ -365,17 +380,17 @@ fun WorkloadReportScreen(
                                 },
                                 enabled = rows.isNotEmpty(),
                                 leadingIcon = Icons.Filled.PictureAsPdf,
-                                variant = GlassButtonVariant.Primary,
+                                isHindi = isHindi,
                                 modifier = Modifier
                                     .weight(1f)
                                     .testTag("workload_export_pdf_button")
                             )
-                            GlassButton(
-                                text = "Export CSV",
+                            SecondaryButton(
+                                text = p10Label(isHindi, "CSV एक्सपोर्ट", "Export CSV"),
                                 onClick = { exportCsvLauncher.launch("Workload_Report_${referenceDateIso}.csv") },
                                 enabled = rows.isNotEmpty(),
                                 leadingIcon = Icons.Filled.Download,
-                                variant = GlassButtonVariant.Secondary,
+                                isHindi = isHindi,
                                 modifier = Modifier
                                     .weight(1f)
                                     .testTag("workload_export_csv_button")
@@ -402,15 +417,15 @@ fun WorkloadReportScreen(
 private fun WorkloadTeacherCard(
     row: TeacherWorkloadReportRow,
     periodMode: WorkloadReportPeriodMode,
-    schoolNamesByDocId: Map<String, String>
+    schoolNamesByDocId: Map<String, String>,
+    isHindi: Boolean
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
-    val radii = AppTheme.radii
     val totalLoad = if (periodMode == WorkloadReportPeriodMode.WEEK) row.totalLoadThisWeek else row.totalLoadThisMonth
+    val infoPalette = semanticColorsFor(StatusTone.INFO)
 
-    GlassCard(
-        intensity = GlassIntensity.Regular,
+    InfoCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("workload_card_${row.teacherId}")
@@ -422,7 +437,7 @@ private fun WorkloadTeacherCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 AdaptiveTitleText(
-                    text = row.teacherName + if (!row.active) " (Inactive)" else "",
+                    text = row.teacherName + if (!row.active) p10Label(isHindi, " (निष्क्रिय)", " (Inactive)") else "",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = colors.primaryAccent
@@ -430,27 +445,18 @@ private fun WorkloadTeacherCard(
                 if (row.schoolNames.isNotEmpty()) {
                     Text(
                         text = row.schoolNames.joinToString(" • "),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = isHindi),
                         color = colors.textSecondary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
-            GlassSurface(
-                shape = RoundedCornerShape(radii.sm),
-                intensity = GlassIntensity.Subtle,
-                tintOverride = colors.secondaryContainer
-            ) {
-                Text(
-                    text = "Total: $totalLoad",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.onSecondaryContainer,
-                    maxLines = 1,
-                    modifier = Modifier.padding(horizontal = spacing.sm, vertical = 4.dp)
-                )
-            }
+            StatusChip(
+                label = p10Label(isHindi, "कुल: $totalLoad", "Total: $totalLoad"),
+                tone = StatusTone.INFO,
+                isHindi = isHindi
+            )
         }
 
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
@@ -458,12 +464,12 @@ private fun WorkloadTeacherCard(
             if (tight) {
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                        WorkloadStatChip("Periods/wk", "${row.scheduledPeriodsPerWeek}/${row.maxWeeklyCapacity}", Modifier.weight(1f))
-                        WorkloadStatChip("Free/wk", "${row.freePeriodsPerWeek}", Modifier.weight(1f))
+                        WorkloadStatChip(p10Label(isHindi, "पीरियड/सप्ताह", "Periods/wk"), "${row.scheduledPeriodsPerWeek}/${row.maxWeeklyCapacity}", Modifier.weight(1f))
+                        WorkloadStatChip(p10Label(isHindi, "खाली/सप्ताह", "Free/wk"), "${row.freePeriodsPerWeek}", Modifier.weight(1f))
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                        WorkloadStatChip("Subs Wk", "${row.substitutionsThisWeek}", Modifier.weight(1f))
-                        WorkloadStatChip("Subs Mo", "${row.substitutionsThisMonth}", Modifier.weight(1f))
+                        WorkloadStatChip(p10Label(isHindi, "प्रति. सप्ताह", "Subs Wk"), "${row.substitutionsThisWeek}", Modifier.weight(1f))
+                        WorkloadStatChip(p10Label(isHindi, "प्रति. माह", "Subs Mo"), "${row.substitutionsThisMonth}", Modifier.weight(1f))
                     }
                 }
             } else {
@@ -471,10 +477,10 @@ private fun WorkloadTeacherCard(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(spacing.xs)
                 ) {
-                    WorkloadStatChip("Periods/wk", "${row.scheduledPeriodsPerWeek}/${row.maxWeeklyCapacity}", Modifier.weight(1f))
-                    WorkloadStatChip("Free/wk", "${row.freePeriodsPerWeek}", Modifier.weight(1f))
-                    WorkloadStatChip("Subs Wk", "${row.substitutionsThisWeek}", Modifier.weight(1f))
-                    WorkloadStatChip("Subs Mo", "${row.substitutionsThisMonth}", Modifier.weight(1f))
+                    WorkloadStatChip(p10Label(isHindi, "पीरियड/सप्ताह", "Periods/wk"), "${row.scheduledPeriodsPerWeek}/${row.maxWeeklyCapacity}", Modifier.weight(1f))
+                    WorkloadStatChip(p10Label(isHindi, "खाली/सप्ताह", "Free/wk"), "${row.freePeriodsPerWeek}", Modifier.weight(1f))
+                    WorkloadStatChip(p10Label(isHindi, "प्रति. सप्ताह", "Subs Wk"), "${row.substitutionsThisWeek}", Modifier.weight(1f))
+                    WorkloadStatChip(p10Label(isHindi, "प्रति. माह", "Subs Mo"), "${row.substitutionsThisMonth}", Modifier.weight(1f))
                 }
             }
         }
@@ -490,16 +496,16 @@ private fun WorkloadTeacherCard(
                 }
                 "$sName: ${p}p + ${sub} sub"
             }
-            GlassSurface(
-                shape = RoundedCornerShape(radii.sm),
-                intensity = GlassIntensity.Subtle,
-                tintOverride = colors.secondaryContainer,
+            Surface(
+                shape = RoundedCornerShape(DesignTokens.Radius.button),
+                color = infoPalette.container,
+                border = BorderStroke(1.dp, infoPalette.border),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Multi-school: $perSchoolSummary",
+                    text = p10Label(isHindi, "बहु-विद्यालय: $perSchoolSummary", "Multi-school: $perSchoolSummary"),
                     style = MaterialTheme.typography.labelSmall,
-                    color = colors.onSecondaryContainer,
+                    color = infoPalette.content,
                     modifier = Modifier.padding(horizontal = spacing.sm, vertical = 6.dp)
                 )
             }
@@ -511,9 +517,10 @@ private fun WorkloadTeacherCard(
                 verticalArrangement = Arrangement.spacedBy(spacing.xs)
             ) {
                 row.classSubjectBreakdown.forEach { item ->
-                    GlassSurface(
-                        shape = RoundedCornerShape(radii.sm),
-                        intensity = GlassIntensity.Subtle
+                    Surface(
+                        shape = RoundedCornerShape(DesignTokens.Radius.button),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                     ) {
                         Text(
                             text = "${item.className}-${item.section} ${item.subjectName} (${item.periodsPerWeek})",
@@ -535,10 +542,10 @@ private fun WorkloadStatChip(
     modifier: Modifier = Modifier
 ) {
     val colors = AppTheme.colors
-    val radii = AppTheme.radii
-    GlassSurface(
-        shape = RoundedCornerShape(radii.sm),
-        intensity = GlassIntensity.Subtle,
+    Surface(
+        shape = RoundedCornerShape(DesignTokens.Radius.button),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
         modifier = modifier
     ) {
         Column(
@@ -582,8 +589,10 @@ fun TeacherAttendanceScreen(
 
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
+    val isHindi = uiState.phase10HindiLabels
     val canEdit = uiState.canEdit(AppModule.TIMETABLE)
     val pdfState by viewModel.timetablePdfState.collectAsStateWithLifecycle()
+    val dailyBottomPadding = rememberScrollBottomPadding()
 
     var selectedTab by remember { mutableIntStateOf(0) } // 0 = Daily Sheet, 1 = Monthly Summary
     var selectedSchoolDocId by remember(uiState.activeSchoolDocId) {
@@ -648,8 +657,11 @@ fun TeacherAttendanceScreen(
     GlassBackdropCanvas(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
-                title = "Teacher Attendance",
-                subtitle = "${uiState.schoolNameByDocId(selectedSchoolDocId)} • ${if (canEdit) "Timetable edit access" else "View only"}",
+                title = p10Label(isHindi, "शिक्षक उपस्थिति", "Teacher Attendance"),
+                subtitle = "${uiState.schoolNameByDocId(selectedSchoolDocId)} • ${
+                    if (canEdit) p10Label(isHindi, "संपादन अनुमति", "Timetable edit access")
+                    else p10Label(isHindi, "केवल देखने की अनुमति", "View only")
+                }",
                 onNavigationClick = onBack,
                 backTestTag = "teacher_att_back_button",
                 applyStatusBarInsets = false
@@ -659,10 +671,10 @@ fun TeacherAttendanceScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = spacing.lg, vertical = spacing.xs)
+                        .padding(horizontal = DesignTokens.Spacing.screenHorizontal, vertical = spacing.xs)
                 ) {
                     CompactDropdownSelector(
-                        label = "School",
+                        label = p10Label(isHindi, "विद्यालय", "School"),
                         selectedValue = uiState.schoolNameByDocId(selectedSchoolDocId),
                         options = uiState.activeSchools.map { it.name },
                         onSelect = { picked ->
@@ -678,13 +690,13 @@ fun TeacherAttendanceScreen(
             GlassScrollableTabStrip(
                 selectedTabIndex = selectedTab,
                 tabs = listOf(
-                    "Daily Sheet" to "teacher_att_tab_daily",
-                    "Monthly Summary" to "teacher_att_tab_monthly"
+                    p10Label(isHindi, "दैनिक शीट", "Daily Sheet") to "teacher_att_tab_daily",
+                    p10Label(isHindi, "मासिक सारांश", "Monthly Summary") to "teacher_att_tab_monthly"
                 ),
                 onSelectTab = { selectedTab = it },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = spacing.lg, vertical = spacing.xs)
+                    .padding(horizontal = DesignTokens.Spacing.screenHorizontal, vertical = spacing.xs)
             )
 
             if (selectedTab == 0) {
@@ -699,15 +711,15 @@ fun TeacherAttendanceScreen(
                         .fillMaxWidth()
                         .testTag("teacher_att_daily_list"),
                     contentPadding = PaddingValues(
-                        start = spacing.lg,
-                        end = spacing.lg,
-                        top = spacing.md,
-                        bottom = spacing.xl
+                        start = DesignTokens.Spacing.screenHorizontal,
+                        end = DesignTokens.Spacing.screenHorizontal,
+                        top = DesignTokens.Spacing.md,
+                        bottom = dailyBottomPadding
                     ),
-                    verticalArrangement = Arrangement.spacedBy(spacing.md)
+                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
                 ) {
                     item {
-                        GlassCard(intensity = GlassIntensity.Regular) {
+                        InfoCard {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -721,7 +733,7 @@ fun TeacherAttendanceScreen(
                                 ) {
                                     Icon(
                                         Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                        contentDescription = "Previous day",
+                                        contentDescription = p10Label(isHindi, "पिछला दिन", "Previous day"),
                                         tint = colors.primaryAccent
                                     )
                                 }
@@ -737,10 +749,10 @@ fun TeacherAttendanceScreen(
                                         color = colors.primaryAccent,
                                         maxLines = 1
                                     )
-                                    GlassButton(
-                                        text = "Jump to Today",
+                                    TextActionButton(
+                                        text = p10Label(isHindi, "आज पर जाएँ", "Jump to Today"),
                                         onClick = { selectedDateIso = LeaveSubDateUtils.todayIsoDate() },
-                                        variant = GlassButtonVariant.Text
+                                        isHindi = isHindi
                                     )
                                 }
                                 IconButton(
@@ -751,7 +763,7 @@ fun TeacherAttendanceScreen(
                                 ) {
                                     Icon(
                                         Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                        contentDescription = "Next day",
+                                        contentDescription = p10Label(isHindi, "अगला दिन", "Next day"),
                                         tint = colors.primaryAccent
                                     )
                                 }
@@ -759,15 +771,19 @@ fun TeacherAttendanceScreen(
 
                             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                                 val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
+                                val successPalette = semanticColorsFor(StatusTone.SUCCESS)
+                                val warningPalette = semanticColorsFor(StatusTone.WARNING)
+                                val infoPalette = semanticColorsFor(StatusTone.INFO)
+                                val errorPalette = semanticColorsFor(StatusTone.ERROR)
                                 if (tight) {
                                     Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                                            AttendanceBadgeChip("Present: $presentCount", colors.positiveAmountContainer, colors.onSuccessContainer, Modifier.weight(1f))
-                                            AttendanceBadgeChip("Half: $halfDayCount", colors.warningMoneyDueContainer, colors.onWarningContainer, Modifier.weight(1f))
+                                            AttendanceBadgeChip(p10Label(isHindi, "उपस्थित: $presentCount", "Present: $presentCount"), successPalette.container, successPalette.content, Modifier.weight(1f))
+                                            AttendanceBadgeChip(p10Label(isHindi, "आधा दिन: $halfDayCount", "Half: $halfDayCount"), warningPalette.container, warningPalette.content, Modifier.weight(1f))
                                         }
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                                            AttendanceBadgeChip("Leave: $leaveCount", colors.secondaryContainer, colors.onSecondaryContainer, Modifier.weight(1f))
-                                            AttendanceBadgeChip("Absent: $absentCount", colors.negativeAmountContainer, colors.onDangerContainer, Modifier.weight(1f))
+                                            AttendanceBadgeChip(p10Label(isHindi, "अवकाश: $leaveCount", "Leave: $leaveCount"), infoPalette.container, infoPalette.content, Modifier.weight(1f))
+                                            AttendanceBadgeChip(p10Label(isHindi, "अनुपस्थित: $absentCount", "Absent: $absentCount"), errorPalette.container, errorPalette.content, Modifier.weight(1f))
                                         }
                                     }
                                 } else {
@@ -775,10 +791,10 @@ fun TeacherAttendanceScreen(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(spacing.xs)
                                     ) {
-                                        AttendanceBadgeChip("Present: $presentCount", colors.positiveAmountContainer, colors.onSuccessContainer, Modifier.weight(1f))
-                                        AttendanceBadgeChip("Half: $halfDayCount", colors.warningMoneyDueContainer, colors.onWarningContainer, Modifier.weight(1f))
-                                        AttendanceBadgeChip("Leave: $leaveCount", colors.secondaryContainer, colors.onSecondaryContainer, Modifier.weight(1f))
-                                        AttendanceBadgeChip("Absent: $absentCount", colors.negativeAmountContainer, colors.onDangerContainer, Modifier.weight(1f))
+                                        AttendanceBadgeChip(p10Label(isHindi, "उपस्थित: $presentCount", "Present: $presentCount"), successPalette.container, successPalette.content, Modifier.weight(1f))
+                                        AttendanceBadgeChip(p10Label(isHindi, "आधा: $halfDayCount", "Half: $halfDayCount"), warningPalette.container, warningPalette.content, Modifier.weight(1f))
+                                        AttendanceBadgeChip(p10Label(isHindi, "अवकाश: $leaveCount", "Leave: $leaveCount"), infoPalette.container, infoPalette.content, Modifier.weight(1f))
+                                        AttendanceBadgeChip(p10Label(isHindi, "अनुपस्थित: $absentCount", "Absent: $absentCount"), errorPalette.container, errorPalette.content, Modifier.weight(1f))
                                     }
                                 }
                             }
@@ -787,10 +803,11 @@ fun TeacherAttendanceScreen(
 
                     if (dailyRows.isEmpty()) {
                         item {
-                            EmptyState(
+                            DesignEmptyState(
                                 icon = AppIcons.Teacher,
-                                title = "No Active Teachers",
-                                message = "No active teachers assigned to this school yet."
+                                title = p10Label(isHindi, "कोई सक्रिय शिक्षक नहीं", "No Active Teachers"),
+                                message = p10Label(isHindi, "इस विद्यालय में अभी तक कोई सक्रिय शिक्षक असाइन नहीं है।", "No active teachers assigned to this school yet."),
+                                isHindi = isHindi
                             )
                         }
                     } else {
@@ -798,6 +815,7 @@ fun TeacherAttendanceScreen(
                             DailyTeacherAttendanceCard(
                                 row = row,
                                 canEdit = canEdit,
+                                isHindi = isHindi,
                                 onSelectStatus = { newStatus ->
                                     viewModel.saveTeacherAttendance(
                                         schoolDocId = selectedSchoolDocId,
@@ -832,15 +850,15 @@ fun TeacherAttendanceScreen(
                             .fillMaxWidth()
                             .testTag("teacher_att_monthly_list"),
                         contentPadding = PaddingValues(
-                            start = spacing.lg,
-                            end = spacing.lg,
-                            top = spacing.md,
-                            bottom = spacing.lg
+                            start = DesignTokens.Spacing.screenHorizontal,
+                            end = DesignTokens.Spacing.screenHorizontal,
+                            top = DesignTokens.Spacing.md,
+                            bottom = DesignTokens.Spacing.lg
                         ),
-                        verticalArrangement = Arrangement.spacedBy(spacing.md)
+                        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
                     ) {
                         item {
-                            GlassCard(intensity = GlassIntensity.Regular) {
+                            InfoCard {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -861,7 +879,7 @@ fun TeacherAttendanceScreen(
                                     ) {
                                         Icon(
                                             Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                            contentDescription = "Previous month",
+                                            contentDescription = p10Label(isHindi, "पिछला माह", "Previous month"),
                                             tint = colors.primaryAccent
                                         )
                                     }
@@ -886,7 +904,7 @@ fun TeacherAttendanceScreen(
                                     ) {
                                         Icon(
                                             Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                            contentDescription = "Next month",
+                                            contentDescription = p10Label(isHindi, "अगला माह", "Next month"),
                                             tint = colors.primaryAccent
                                         )
                                     }
@@ -896,15 +914,16 @@ fun TeacherAttendanceScreen(
 
                         if (monthlyRows.isEmpty()) {
                             item {
-                                EmptyState(
+                                DesignEmptyState(
                                     icon = AppIcons.Teacher,
-                                    title = "No Monthly Summary",
-                                    message = "No active teachers found for $monthLabel."
+                                    title = p10Label(isHindi, "कोई मासिक सारांश नहीं", "No Monthly Summary"),
+                                    message = p10Label(isHindi, "$monthLabel के लिए कोई सक्रिय शिक्षक नहीं मिला।", "No active teachers found for $monthLabel."),
+                                    isHindi = isHindi
                                 )
                             }
                         } else {
                             items(monthlyRows, key = { it.teacherId }) { row ->
-                                GlassCard(intensity = GlassIntensity.Regular) {
+                                InfoCard {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         verticalAlignment = Alignment.CenterVertically,
@@ -918,31 +937,28 @@ fun TeacherAttendanceScreen(
                                             modifier = Modifier.weight(1f)
                                         )
                                         val pctText = String.format(Locale.US, "%.1f%%", row.attendancePercent)
-                                        GlassSurface(
-                                            shape = RoundedCornerShape(AppTheme.radii.sm),
-                                            intensity = GlassIntensity.Subtle,
-                                            tintOverride = colors.secondaryContainer
-                                        ) {
-                                            Text(
-                                                text = pctText,
-                                                style = MaterialTheme.typography.labelLarge,
-                                                fontWeight = FontWeight.Bold,
-                                                color = colors.onSecondaryContainer,
-                                                modifier = Modifier.padding(horizontal = spacing.sm, vertical = 4.dp)
-                                            )
+                                        val pctTone = when {
+                                            row.attendancePercent >= 75.0 -> StatusTone.SUCCESS
+                                            row.attendancePercent >= 50.0 -> StatusTone.WARNING
+                                            else -> StatusTone.ERROR
                                         }
+                                        StatusChip(
+                                            label = pctText,
+                                            tone = pctTone,
+                                            isHindi = isHindi
+                                        )
                                     }
                                     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                                         val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
                                         if (tight) {
                                             Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                                                    WorkloadStatChip("Present", "${row.presentDays}", Modifier.weight(1f))
-                                                    WorkloadStatChip("Half-Day", "${row.halfDays}", Modifier.weight(1f))
+                                                    WorkloadStatChip(p10Label(isHindi, "उपस्थित", "Present"), "${row.presentDays}", Modifier.weight(1f))
+                                                    WorkloadStatChip(p10Label(isHindi, "आधा दिन", "Half-Day"), "${row.halfDays}", Modifier.weight(1f))
                                                 }
                                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-                                                    WorkloadStatChip("Leave", "${row.onLeaveDays}", Modifier.weight(1f))
-                                                    WorkloadStatChip("Absent", "${row.absentDays}", Modifier.weight(1f))
+                                                    WorkloadStatChip(p10Label(isHindi, "अवकाश", "Leave"), "${row.onLeaveDays}", Modifier.weight(1f))
+                                                    WorkloadStatChip(p10Label(isHindi, "अनुपस्थित", "Absent"), "${row.absentDays}", Modifier.weight(1f))
                                                 }
                                             }
                                         } else {
@@ -950,10 +966,10 @@ fun TeacherAttendanceScreen(
                                                 modifier = Modifier.fillMaxWidth(),
                                                 horizontalArrangement = Arrangement.spacedBy(spacing.xs)
                                             ) {
-                                                WorkloadStatChip("Present", "${row.presentDays}", Modifier.weight(1f))
-                                                WorkloadStatChip("Half-Day", "${row.halfDays}", Modifier.weight(1f))
-                                                WorkloadStatChip("Leave", "${row.onLeaveDays}", Modifier.weight(1f))
-                                                WorkloadStatChip("Absent", "${row.absentDays}", Modifier.weight(1f))
+                                                WorkloadStatChip(p10Label(isHindi, "उपस्थित", "Present"), "${row.presentDays}", Modifier.weight(1f))
+                                                WorkloadStatChip(p10Label(isHindi, "आधा दिन", "Half-Day"), "${row.halfDays}", Modifier.weight(1f))
+                                                WorkloadStatChip(p10Label(isHindi, "अवकाश", "Leave"), "${row.onLeaveDays}", Modifier.weight(1f))
+                                                WorkloadStatChip(p10Label(isHindi, "अनुपस्थित", "Absent"), "${row.absentDays}", Modifier.weight(1f))
                                             }
                                         }
                                     }
@@ -963,8 +979,8 @@ fun TeacherAttendanceScreen(
                     }
 
                     StickyGlassActionBar(applyNavigationBarInsets = false) {
-                        GlassButton(
-                            text = "Export Monthly Attendance A4 PDF",
+                        PrimaryButton(
+                            text = p10Label(isHindi, "मासिक उपस्थिति A4 PDF एक्सपोर्ट", "Export Monthly Attendance A4 PDF"),
                             onClick = {
                                 viewModel.generateMonthlyTeacherAttendancePdf(
                                     schoolDocId = selectedSchoolDocId,
@@ -975,7 +991,7 @@ fun TeacherAttendanceScreen(
                             },
                             enabled = monthlyRows.isNotEmpty(),
                             leadingIcon = Icons.Filled.PictureAsPdf,
-                            variant = GlassButtonVariant.Primary,
+                            isHindi = isHindi,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("teacher_att_export_pdf_button")
@@ -1003,22 +1019,26 @@ internal fun DailyTeacherAttendanceCard(
     canEdit: Boolean,
     onSelectStatus: (TeacherAttendanceStatus) -> Unit,
     onCreateLeaveAndOpenSubs: () -> Unit,
-    onOpenExistingSubs: () -> Unit
+    onOpenExistingSubs: () -> Unit,
+    isHindi: Boolean = false
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
-    val radii = AppTheme.radii
     val statuses = listOf(
         TeacherAttendanceStatus.PRESENT,
         TeacherAttendanceStatus.HALF_DAY,
         TeacherAttendanceStatus.ON_LEAVE,
         TeacherAttendanceStatus.ABSENT
     )
-    GlassCard(
-        intensity = GlassIntensity.Regular,
-        borderOverride = if (row.effectiveStatus == TeacherAttendanceStatus.ABSENT) {
-            BorderStroke(1.5.dp, colors.negativeAmount.copy(alpha = 0.6f))
-        } else null,
+    val statusTone = when (row.effectiveStatus) {
+        TeacherAttendanceStatus.PRESENT -> StatusTone.SUCCESS
+        TeacherAttendanceStatus.HALF_DAY -> StatusTone.WARNING
+        TeacherAttendanceStatus.ON_LEAVE -> StatusTone.INFO
+        TeacherAttendanceStatus.ABSENT -> StatusTone.ERROR
+        TeacherAttendanceStatus.UNMARKED -> StatusTone.NEUTRAL
+    }
+
+    InfoCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("att_row_${row.teacher.id}")
@@ -1031,43 +1051,30 @@ internal fun DailyTeacherAttendanceCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = row.teacher.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
+                    style = DesignTokens.Type.scaledTextStyle(
+                        MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        isHindi = isHindi
+                    ),
                     color = colors.textPrimary
                 )
                 if (row.isAutoFromApprovedLeave && row.approvedLeave != null) {
                     Text(
-                        text = "Auto from approved leave (${row.approvedLeave.reasonType.label})",
+                        text = p10Label(
+                            isHindi,
+                            "स्वीकृत अवकाश से स्वतः (${row.approvedLeave.reasonType.label})",
+                            "Auto from approved leave (${row.approvedLeave.reasonType.label})"
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.secondaryAccent,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
             }
-            Surface(
-                shape = RoundedCornerShape(radii.sm),
-                color = when (row.effectiveStatus) {
-                    TeacherAttendanceStatus.PRESENT -> colors.positiveAmountContainer
-                    TeacherAttendanceStatus.HALF_DAY -> colors.warningMoneyDueContainer
-                    TeacherAttendanceStatus.ON_LEAVE -> colors.secondaryContainer
-                    TeacherAttendanceStatus.ABSENT -> colors.negativeAmountContainer
-                    TeacherAttendanceStatus.UNMARKED -> colors.solidSubtleSurface
-                }
-            ) {
-                Text(
-                    text = row.effectiveStatus.label,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = when (row.effectiveStatus) {
-                        TeacherAttendanceStatus.PRESENT -> colors.onSuccessContainer
-                        TeacherAttendanceStatus.HALF_DAY -> colors.onWarningContainer
-                        TeacherAttendanceStatus.ON_LEAVE -> colors.onSecondaryContainer
-                        TeacherAttendanceStatus.ABSENT -> colors.onDangerContainer
-                        TeacherAttendanceStatus.UNMARKED -> colors.textSecondary
-                    },
-                    modifier = Modifier.padding(horizontal = spacing.sm, vertical = 4.dp)
-                )
-            }
+            StatusChip(
+                label = row.effectiveStatus.label,
+                tone = statusTone,
+                isHindi = isHindi
+            )
         }
 
         FlowRow(
@@ -1090,22 +1097,21 @@ internal fun DailyTeacherAttendanceCard(
         if (row.effectiveStatus == TeacherAttendanceStatus.ABSENT && canEdit) {
             HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.5f))
             if (row.approvedLeave == null) {
-                GlassButton(
-                    text = "Create Approved Leave & Open Subs",
+                DestructiveButton(
+                    text = p10Label(isHindi, "अवकाश बनाएँ व प्रतिस्थापन खोलें", "Create Approved Leave & Open Subs"),
                     onClick = onCreateLeaveAndOpenSubs,
                     leadingIcon = Icons.Filled.EventBusy,
-                    variant = GlassButtonVariant.Primary,
-                    isDestructive = true,
+                    isHindi = isHindi,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("att_create_leave_subs_${row.teacher.id}")
                 )
             } else {
-                GlassButton(
-                    text = "Open Substitutions for ${row.date}",
+                SecondaryButton(
+                    text = p10Label(isHindi, "${row.date} के प्रतिस्थापन खोलें", "Open Substitutions for ${row.date}"),
                     onClick = onOpenExistingSubs,
                     leadingIcon = Icons.Filled.SwapHoriz,
-                    variant = GlassButtonVariant.Secondary,
+                    isHindi = isHindi,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("att_open_subs_${row.teacher.id}")
@@ -1122,10 +1128,9 @@ private fun AttendanceBadgeChip(
     content: Color,
     modifier: Modifier = Modifier
 ) {
-    GlassSurface(
-        shape = RoundedCornerShape(AppTheme.radii.sm),
-        intensity = GlassIntensity.Subtle,
-        tintOverride = container,
+    Surface(
+        shape = RoundedCornerShape(DesignTokens.Radius.button),
+        color = container,
         modifier = modifier
     ) {
         Text(
@@ -1136,7 +1141,7 @@ private fun AttendanceBadgeChip(
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp)
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
         )
     }
 }

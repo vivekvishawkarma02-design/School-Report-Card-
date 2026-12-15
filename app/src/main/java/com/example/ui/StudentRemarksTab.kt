@@ -10,12 +10,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,10 +45,11 @@ import com.example.domain.RemarksPtmAndGateEngine
 import com.example.domain.SchoolRemarkCategoryConfig
 import com.example.domain.StudentRemarkRecord
 import com.example.domain.StudentRemarkStatus
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.EmptyState as DesignEmptyState
 import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.CollapsibleGlassSection
-import com.example.ui.designsystem.EmptyState
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
@@ -59,6 +57,7 @@ import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.KeyNumberSummaryCard
+import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -192,10 +191,16 @@ internal fun StudentRemarksMainTab(
         RemarksPtmAndGateEngine.computeCategoryCounts(filteredRemarks, allCategories)
     }
 
+    val scrollBottomPadding = rememberScrollBottomPadding()
     LazyColumn(
-        modifier = modifier.windowInsetsPadding(WindowInsets.navigationBars),
-        contentPadding = PaddingValues(horizontal = spacing.lg, vertical = spacing.md),
-        verticalArrangement = Arrangement.spacedBy(spacing.md)
+        modifier = modifier,
+        contentPadding = PaddingValues(
+            start = DesignTokens.Spacing.screenHorizontal,
+            end = DesignTokens.Spacing.screenHorizontal,
+            top = DesignTokens.Spacing.md,
+            bottom = scrollBottomPadding
+        ),
+        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
     ) {
         // 1. Sensitive Remarks Access Banner
         item {
@@ -623,14 +628,15 @@ internal fun StudentRemarksMainTab(
         // 4. Remark List Cards
         if (filteredRemarks.isEmpty()) {
             item {
-                EmptyState(
+                DesignEmptyState(
                     title = p10Label(hi, "कोई टिप्पणी नहीं", "No remarks found"),
                     message = p10Label(
                         hi,
                         "चयनित फ़िल्टर के लिए कोई छात्र टिप्पणी नहीं मिली।",
                         "No student remarks found for the selected filters."
                     ),
-                    icon = Icons.Default.RateReview
+                    icon = Icons.Default.RateReview,
+                    isHindi = hi
                 )
             }
         } else {
@@ -876,10 +882,16 @@ internal fun FollowUpsDueTab(
         }
     }
 
+    val followUpsBottomPadding = rememberScrollBottomPadding()
     LazyColumn(
-        modifier = modifier.windowInsetsPadding(WindowInsets.navigationBars),
-        contentPadding = PaddingValues(horizontal = spacing.lg, vertical = spacing.md),
-        verticalArrangement = Arrangement.spacedBy(spacing.md)
+        modifier = modifier,
+        contentPadding = PaddingValues(
+            start = DesignTokens.Spacing.screenHorizontal,
+            end = DesignTokens.Spacing.screenHorizontal,
+            top = DesignTokens.Spacing.md,
+            bottom = followUpsBottomPadding
+        ),
+        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
     ) {
         item {
             KeyNumberSummaryCard(
@@ -898,14 +910,15 @@ internal fun FollowUpsDueTab(
 
         if (shownList.isEmpty()) {
             item {
-                EmptyState(
+                DesignEmptyState(
                     title = p10Label(hi, "कोई बकाया फॉलो-अप नहीं", "No pending follow-ups"),
                     message = p10Label(
                         hi,
                         "कोई बकाया फॉलो-अप नहीं है।",
                         "No pending follow-ups due."
                     ),
-                    icon = Icons.Default.RateReview
+                    icon = Icons.Default.RateReview,
+                    isHindi = hi
                 )
             }
         } else {

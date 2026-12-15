@@ -866,6 +866,13 @@ internal fun FeeReceiptPreviewBottomSheet(
             "Fee Receipt ${receipt.receiptNumber}"
         ),
         isHindi = isHindi,
+        primaryLabel = p10Label(isHindi, "A5 रसीद PDF प्रिंट / शेयर करें", "Print / Share A5 Receipt PDF"),
+        onPrimaryClick = {
+            onDismiss()
+            onPrintPdf()
+        },
+        primaryIcon = Icons.Default.PictureAsPdf,
+        primaryTestTag = "fee_receipt_preview_pdf_btn",
         modifier = Modifier.testTag("fee_receipt_preview_sheet")
     ) {
         Text(
@@ -958,18 +965,6 @@ internal fun FeeReceiptPreviewBottomSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        PrimaryButton(
-            text = p10Label(isHindi, "A5 रसीद PDF प्रिंट / शेयर करें", "Print / Share A5 Receipt PDF"),
-            onClick = {
-                onDismiss()
-                onPrintPdf()
-            },
-            leadingIcon = Icons.Default.PictureAsPdf,
-            isHindi = isHindi,
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("fee_receipt_preview_pdf_btn")
-        )
     }
 }
 

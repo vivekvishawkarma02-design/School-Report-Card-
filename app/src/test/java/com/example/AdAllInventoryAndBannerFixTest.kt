@@ -142,7 +142,7 @@ class AdAllInventoryAndBannerFixTest {
         assertEquals(50f, bounds320.height.value, 0.5f)
         assertEquals(bounds320.width.value, host320.width.value, 0.5f)
         assertEquals(bounds320.top.value, host320.top.value, 0.5f)
-        assertEquals(4f, (pill320.top - bounds320.bottom).value, 0.5f)
+        assertEquals(8f, (pill320.top - bounds320.bottom).value, 0.5f)
         assertEquals(pill320.left.value, bounds320.left.value, 0.5f)
         assertEquals(pill320.right.value, bounds320.right.value, 0.5f)
 
@@ -154,7 +154,7 @@ class AdAllInventoryAndBannerFixTest {
         val pill360 = composeRule.onNodeWithTag("test_pill").assertIsDisplayed().getUnclippedBoundsInRoot()
         assertEquals(60f, bounds360.height.value, 0.5f)
         assertEquals(328f, bounds360.width.value, 0.5f) // 360 - 16*2
-        assertEquals(4f, (pill360.top - bounds360.bottom).value, 0.5f)
+        assertEquals(8f, (pill360.top - bounds360.bottom).value, 0.5f)
         assertEquals(pill360.left.value, bounds360.left.value, 0.5f)
 
         // 411dp with 64dp adaptive creative height
@@ -165,7 +165,7 @@ class AdAllInventoryAndBannerFixTest {
         val pill411 = composeRule.onNodeWithTag("test_pill").assertIsDisplayed().getUnclippedBoundsInRoot()
         assertEquals(64f, bounds411.height.value, 0.5f)
         assertEquals(379f, bounds411.width.value, 0.5f) // 411 - 16*2
-        assertEquals(4f, (pill411.top - bounds411.bottom).value, 0.5f)
+        assertEquals(8f, (pill411.top - bounds411.bottom).value, 0.5f)
         assertEquals(pill411.right.value, bounds411.right.value, 0.5f)
     }
 

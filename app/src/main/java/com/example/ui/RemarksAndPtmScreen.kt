@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,12 +32,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.domain.LeaveSubDateUtils
 import com.example.domain.RemarksPtmAndGateEngine
 import com.example.domain.StudentRemarkRecord
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.InfoCard
+import com.example.ui.design.PrimaryButton
+import com.example.ui.design.StatusTone
+import com.example.ui.design.semanticColorsFor
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.GlassBackdropCanvas
-import com.example.ui.designsystem.GlassButton
-import com.example.ui.designsystem.GlassButtonVariant
-import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassScrollableTabStrip
 import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.theme.AppTheme
@@ -89,16 +90,16 @@ fun RemarksAndPtmScreen(
                         .padding(spacing.xl),
                     contentAlignment = Alignment.Center
                 ) {
-                    GlassCard(modifier = Modifier.fillMaxWidth()) {
+                    InfoCard(modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(spacing.sm)
+                            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.WarningAmber,
-                                contentDescription = null,
-                                tint = colors.negativeAmount,
+                                contentDescription = "No Access",
+                                tint = semanticColorsFor(StatusTone.ERROR).content,
                                 modifier = Modifier.size(48.dp)
                             )
                             AdaptiveTitleText(
@@ -116,13 +117,13 @@ fun RemarksAndPtmScreen(
                                     "टिप्पणियाँ संवेदनशील होती हैं। केवल कक्षा शिक्षक (Class Teacher), स्कूल स्वामी (Owner) या जिन्हें अनुमति दी गई है वे ही इन्हें देख सकते हैं।",
                                     "Remarks are sensitive: by default only the student's Class Teacher and the Owner can read remarks unless explicitly granted."
                                 ),
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodyMedium, isHindi = hi),
                                 color = colors.textSecondary
                             )
-                            GlassButton(
+                            PrimaryButton(
                                 text = p10Label(hi, "वापस जाएँ", "Go Back"),
                                 onClick = onBack,
-                                variant = GlassButtonVariant.Primary
+                                isHindi = hi
                             )
                         }
                     }

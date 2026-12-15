@@ -47,17 +47,20 @@ import com.example.domain.ResultAnalysisBundle
 import com.example.domain.ResultStatus
 import com.example.domain.TieBreakRule
 import com.example.domain.TopperScope
-import com.example.ui.designsystem.GlassButton
-import com.example.ui.designsystem.GlassButtonVariant
-import com.example.ui.designsystem.GlassCard
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.InfoCard
+import com.example.ui.design.ProgressRing
+import com.example.ui.design.SecondaryButton
+import com.example.ui.design.SectionHeader
+import com.example.ui.design.StatCard
+import com.example.ui.design.StatusChip
+import com.example.ui.design.StatusTone
+import com.example.ui.design.semanticColorsFor
 import com.example.ui.designsystem.GlassChip
-import com.example.ui.designsystem.GlassIntensity
-import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
-import com.example.ui.designsystem.KeyNumberSummaryCard
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
-import com.example.ui.designsystem.SummaryDetailMetric
+import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import java.util.Locale
 
@@ -68,14 +71,24 @@ internal fun OverviewTabContent(
     onExportPdf: () -> Unit
 ) {
     val colors = AppTheme.colors
-    val spacing = AppTheme.spacing
     val ov = bundle.overview
     val fontScale = LocalDensity.current.fontScale
+    val bottomPadding = rememberScrollBottomPadding()
+    val passTone = when {
+        ov.passPercent >= 75.0 -> StatusTone.SUCCESS
+        ov.passPercent >= 40.0 -> StatusTone.WARNING
+        else -> StatusTone.ERROR
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(spacing.md),
-        verticalArrangement = Arrangement.spacedBy(spacing.md)
+        contentPadding = PaddingValues(
+            start = DesignTokens.Spacing.screenHorizontal,
+            end = DesignTokens.Spacing.screenHorizontal,
+            top = DesignTokens.Spacing.md,
+            bottom = bottomPadding
+        ),
+        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
     ) {
         item {
             Row(
@@ -83,86 +96,79 @@ internal fun OverviewTabContent(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = p10Label(hi, "कक्षा परिणाम सारांश", "Class Overview"),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.textPrimary,
+                SectionHeader(
+                    title = p10Label(hi, "कक्षा परिणाम सारांश", "Class Overview"),
+                    subtitle = bundle.scopeLabel,
+                    isHindi = hi,
                     modifier = Modifier.weight(1f)
                 )
-                GlassButton(
+                SecondaryButton(
                     text = p10Label(hi, "सारांश PDF", "Summary PDF"),
                     onClick = onExportPdf,
-                    variant = GlassButtonVariant.Secondary,
-                    leadingIcon = Icons.Default.PictureAsPdf
+                    leadingIcon = Icons.Default.PictureAsPdf,
+                    isHindi = hi
                 )
             }
         }
 
         if (ov.totalStudents == 0) {
-            item { EmptyAnalysisCard(p10Label(hi, "चयनित फ़िल्टर में कोई छात्र नहीं मिला।", "No students match the selected filters.")) }
+            item {
+                EmptyAnalysisCard(
+                    message = p10Label(hi, "चयनित फ़िल्टर में कोई छात्र नहीं मिला।", "No students match the selected filters."),
+                    isHindi = hi
+                )
+            }
             return@LazyColumn
         }
 
         item {
-            KeyNumberSummaryCard(
-                title = p10Label(hi, "पास प्रतिशत", "Pass Rate"),
-                keyValue = "${ReportCalculations.formatPercent(ov.passPercent)}%",
-                keyLabel = p10Label(hi, "पास ${ov.passCount} • फेल ${ov.failCount}", "Pass ${ov.passCount} • Fail ${ov.failCount}"),
-                subtitle = bundle.scopeLabel,
-                leadingIcon = Icons.Default.Analytics,
-                keyColor = colors.positiveAmount,
-                details = listOf(
-                    SummaryDetailMetric(p10Label(hi, "उपस्थित / कुल", "Appeared"), "${ov.appearedCount} / ${ov.totalStudents}"),
-                    SummaryDetailMetric(p10Label(hi, "बाकी", "Pending"), "${ov.pendingCount}"),
-                    SummaryDetailMetric(p10Label(hi, "कक्षा औसत", "Avg %"), "${ReportCalculations.formatPercent(ov.averagePercent)}%")
-                )
-            )
-        }
-
-        item {
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val stackCards = maxWidth < 340.dp || fontScale > 1.35f
-                if (stackCards) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OverviewKpiCard(
-                            title = p10Label(hi, "सर्वोच्च अंक", "Highest Marks"),
-                            value = if (ov.appearedCount > 0) "${ReportCalculations.formatPercent(ov.highestPercent)}%" else "—",
-                            subtitle = if (ov.highestStudentName.isNotBlank()) {
-                                "${ov.highestStudentName} (${ReportCalculations.formatNumber(ov.highestObtained)}/${ov.highestMax})"
-                            } else p10Label(hi, "कोई अंक नहीं", "No marks yet"),
-                            accent = colors.positiveAmount,
-                            modifier = Modifier.fillMaxWidth()
+            InfoCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.lg)
+                ) {
+                    ProgressRing(
+                        progress = (ov.passPercent.toFloat() / 100f).coerceIn(0f, 1f),
+                        label = "${ReportCalculations.formatPercent(ov.passPercent)}%",
+                        subLabel = p10Label(hi, "पास", "Pass"),
+                        tone = passTone,
+                        size = 84.dp,
+                        strokeWidth = 8.dp,
+                        isHindi = hi
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = p10Label(hi, "पास प्रतिशत", "Pass Rate"),
+                            style = DesignTokens.Type.scaledTextStyle(
+                                MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                isHindi = hi
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface
                         )
-                        OverviewKpiCard(
-                            title = p10Label(hi, "न्यूनतम अंक", "Lowest Marks"),
-                            value = if (ov.appearedCount > 0) "${ReportCalculations.formatPercent(ov.lowestPercent)}%" else "—",
-                            subtitle = if (ov.lowestStudentName.isNotBlank()) {
-                                "${ov.lowestStudentName} (${ReportCalculations.formatNumber(ov.lowestObtained)}/${ov.lowestMax})"
-                            } else p10Label(hi, "कोई अंक नहीं", "No marks yet"),
-                            accent = if (ov.lowestPercent < 33.0 && ov.appearedCount > 0) colors.negativeAmount else colors.secondaryAccent,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                } else {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OverviewKpiCard(
-                            title = p10Label(hi, "सर्वोच्च अंक", "Highest Marks"),
-                            value = if (ov.appearedCount > 0) "${ReportCalculations.formatPercent(ov.highestPercent)}%" else "—",
-                            subtitle = if (ov.highestStudentName.isNotBlank()) {
-                                "${ov.highestStudentName} (${ReportCalculations.formatNumber(ov.highestObtained)}/${ov.highestMax})"
-                            } else p10Label(hi, "कोई अंक नहीं", "No marks yet"),
-                            accent = colors.positiveAmount,
-                            modifier = Modifier.weight(1f)
-                        )
-                        OverviewKpiCard(
-                            title = p10Label(hi, "न्यूनतम अंक", "Lowest Marks"),
-                            value = if (ov.appearedCount > 0) "${ReportCalculations.formatPercent(ov.lowestPercent)}%" else "—",
-                            subtitle = if (ov.lowestStudentName.isNotBlank()) {
-                                "${ov.lowestStudentName} (${ReportCalculations.formatNumber(ov.lowestObtained)}/${ov.lowestMax})"
-                            } else p10Label(hi, "कोई अंक नहीं", "No marks yet"),
-                            accent = if (ov.lowestPercent < 33.0 && ov.appearedCount > 0) colors.negativeAmount else colors.secondaryAccent,
-                            modifier = Modifier.weight(1f)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            StatusChip(
+                                label = p10Label(hi, "पास ${ov.passCount}", "Pass ${ov.passCount}"),
+                                tone = StatusTone.SUCCESS,
+                                isHindi = hi
+                            )
+                            StatusChip(
+                                label = p10Label(hi, "फेल ${ov.failCount}", "Fail ${ov.failCount}"),
+                                tone = if (ov.failCount > 0) StatusTone.ERROR else StatusTone.NEUTRAL,
+                                isHindi = hi
+                            )
+                        }
+                        Text(
+                            text = p10Label(
+                                hi,
+                                "उपस्थित: ${ov.appearedCount}/${ov.totalStudents} • बाकी: ${ov.pendingCount}",
+                                "Appeared: ${ov.appearedCount}/${ov.totalStudents} • Pending: ${ov.pendingCount}"
+                            ),
+                            style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),
+                            color = colors.textSecondary
                         )
                     }
                 }
@@ -170,22 +176,101 @@ internal fun OverviewTabContent(
         }
 
         item {
-            GlassCard(intensity = GlassIntensity.Regular) {
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val stackCards = maxWidth < 340.dp || fontScale > 1.35f
+                if (stackCards) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        StatCard(
+                            value = if (ov.appearedCount > 0) "${ReportCalculations.formatPercent(ov.averagePercent)}%" else "—",
+                            label = p10Label(hi, "कक्षा औसत %", "Class Average %"),
+                            trendText = p10Label(hi, "${ov.appearedCount} छात्र", "${ov.appearedCount} appeared"),
+                            trendTone = StatusTone.INFO,
+                            isHindi = hi,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        StatCard(
+                            value = if (ov.appearedCount > 0) "${ReportCalculations.formatPercent(ov.highestPercent)}%" else "—",
+                            label = p10Label(hi, "सर्वोच्च अंक", "Highest Marks"),
+                            trendText = if (ov.highestStudentName.isNotBlank()) {
+                                "${ov.highestStudentName} (${ReportCalculations.formatNumber(ov.highestObtained)}/${ov.highestMax})"
+                            } else p10Label(hi, "कोई अंक नहीं", "No marks yet"),
+                            trendTone = StatusTone.SUCCESS,
+                            isHindi = hi,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        StatCard(
+                            value = if (ov.appearedCount > 0) "${ReportCalculations.formatPercent(ov.lowestPercent)}%" else "—",
+                            label = p10Label(hi, "न्यूनतम अंक", "Lowest Marks"),
+                            trendText = if (ov.lowestStudentName.isNotBlank()) {
+                                "${ov.lowestStudentName} (${ReportCalculations.formatNumber(ov.lowestObtained)}/${ov.lowestMax})"
+                            } else p10Label(hi, "कोई अंक नहीं", "No marks yet"),
+                            trendTone = if (ov.lowestPercent < 33.0 && ov.appearedCount > 0) StatusTone.ERROR else StatusTone.NEUTRAL,
+                            isHindi = hi,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            StatCard(
+                                value = if (ov.appearedCount > 0) "${ReportCalculations.formatPercent(ov.averagePercent)}%" else "—",
+                                label = p10Label(hi, "कक्षा औसत %", "Class Avg %"),
+                                trendText = p10Label(hi, "उपस्थित ${ov.appearedCount}/${ov.totalStudents}", "Appeared ${ov.appearedCount}/${ov.totalStudents}"),
+                                trendTone = StatusTone.INFO,
+                                isHindi = hi,
+                                modifier = Modifier.weight(1f)
+                            )
+                            StatCard(
+                                value = "${ov.pendingCount}",
+                                label = p10Label(hi, "अंक बाकी", "Pending"),
+                                trendText = if (ov.pendingCount > 0) p10Label(hi, "एंट्री बाकी", "Incomplete") else p10Label(hi, "पूर्ण", "Complete"),
+                                trendTone = if (ov.pendingCount > 0) StatusTone.WARNING else StatusTone.SUCCESS,
+                                isHindi = hi,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            StatCard(
+                                value = if (ov.appearedCount > 0) "${ReportCalculations.formatPercent(ov.highestPercent)}%" else "—",
+                                label = p10Label(hi, "सर्वोच्च अंक", "Highest Marks"),
+                                trendText = if (ov.highestStudentName.isNotBlank()) {
+                                    "${ov.highestStudentName} (${ReportCalculations.formatNumber(ov.highestObtained)}/${ov.highestMax})"
+                                } else p10Label(hi, "कोई अंक नहीं", "No marks yet"),
+                                trendTone = StatusTone.SUCCESS,
+                                isHindi = hi,
+                                modifier = Modifier.weight(1f)
+                            )
+                            StatCard(
+                                value = if (ov.appearedCount > 0) "${ReportCalculations.formatPercent(ov.lowestPercent)}%" else "—",
+                                label = p10Label(hi, "न्यूनतम अंक", "Lowest Marks"),
+                                trendText = if (ov.lowestStudentName.isNotBlank()) {
+                                    "${ov.lowestStudentName} (${ReportCalculations.formatNumber(ov.lowestObtained)}/${ov.lowestMax})"
+                                } else p10Label(hi, "कोई अंक नहीं", "No marks yet"),
+                                trendTone = if (ov.lowestPercent < 33.0 && ov.appearedCount > 0) StatusTone.ERROR else StatusTone.NEUTRAL,
+                                isHindi = hi,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            InfoCard {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = p10Label(hi, "ग्रेड वितरण (A1 से E)", "Grade Distribution (A1 to E)"),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.primaryAccent
+                    SectionHeader(
+                        title = p10Label(hi, "ग्रेड वितरण (A1 से E)", "Grade Distribution (A1 to E)"),
+                        isHindi = hi
                     )
                     ov.gradeDistribution.forEach { bucket ->
                         val fraction = (bucket.percentOfAppeared.toFloat() / 100f).coerceIn(0f, 1f)
                         val barColor = when (bucket.grade) {
-                            "A1", "A2" -> colors.positiveAmount
-                            "B1", "B2" -> colors.primaryAccent
+                            "A1", "A2" -> semanticColorsFor(StatusTone.SUCCESS).solid
+                            "B1", "B2" -> semanticColorsFor(StatusTone.INFO).solid
                             "C1", "C2" -> colors.secondaryAccent
-                            "D" -> colors.warningMoneyDue
-                            else -> colors.negativeAmount
+                            "D" -> semanticColorsFor(StatusTone.WARNING).solid
+                            else -> semanticColorsFor(StatusTone.ERROR).solid
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -203,15 +288,15 @@ internal fun OverviewTabContent(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(14.dp)
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(colors.solidSubtleSurface)
+                                    .clip(RoundedCornerShape(DesignTokens.Radius.chip))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
                             ) {
                                 if (fraction > 0f) {
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth(fraction)
                                             .height(14.dp)
-                                            .clip(RoundedCornerShape(7.dp))
+                                            .clip(RoundedCornerShape(DesignTokens.Radius.chip))
                                             .background(barColor)
                                     )
                                 }
@@ -226,43 +311,6 @@ internal fun OverviewTabContent(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun OverviewKpiCard(
-    title: String,
-    value: String,
-    subtitle: String,
-    accent: Color,
-    modifier: Modifier = Modifier
-) {
-    val colors = AppTheme.colors
-    GlassCard(intensity = GlassIntensity.Regular, modifier = modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = accent,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
         }
     }
 }
@@ -282,34 +330,39 @@ internal fun ToppersTabContent(
     onExportPdf: () -> Unit
 ) {
     val colors = AppTheme.colors
-    val spacing = AppTheme.spacing
-    val radii = AppTheme.radii
+    val bottomPadding = rememberScrollBottomPadding()
+    val goldPalette = semanticColorsFor(StatusTone.WARNING)
+    val silverPalette = semanticColorsFor(StatusTone.INFO)
+    val neutralPalette = semanticColorsFor(StatusTone.NEUTRAL)
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(spacing.md),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(
+            start = DesignTokens.Spacing.screenHorizontal,
+            end = DesignTokens.Spacing.screenHorizontal,
+            top = DesignTokens.Spacing.md,
+            bottom = bottomPadding
+        ),
+        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
     ) {
         item {
-            GlassCard(intensity = GlassIntensity.Regular) {
+            InfoCard {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = p10Label(hi, "टॉपर्स सेटिंग्स", "Toppers Settings"),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.textPrimary,
+                        SectionHeader(
+                            title = p10Label(hi, "टॉपर्स सेटिंग्स", "Toppers Settings"),
+                            isHindi = hi,
                             modifier = Modifier.weight(1f)
                         )
-                        GlassButton(
+                        SecondaryButton(
                             text = p10Label(hi, "टॉपर्स PDF", "Toppers PDF"),
                             onClick = onExportPdf,
-                            variant = GlassButtonVariant.Secondary,
-                            leadingIcon = Icons.Default.PictureAsPdf
+                            leadingIcon = Icons.Default.PictureAsPdf,
+                            isHindi = hi
                         )
                     }
 
@@ -365,7 +418,7 @@ internal fun ToppersTabContent(
                     }
                     Text(
                         text = if (hi) tieRule.descriptionHi else tieRule.descriptionEn,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),
                         color = colors.textSecondary
                     )
                     if (isTeacherRestricted) {
@@ -375,7 +428,7 @@ internal fun ToppersTabContent(
                                 "नोट: टीचर के लिए रैंक केवल उनकी असाइन कक्षा/विषय पर आधारित है।",
                                 "Note: For teachers, rankings include only your assigned classes and subjects."
                             ),
-                            style = MaterialTheme.typography.labelSmall,
+                            style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.labelSmall, isHindi = hi),
                             color = colors.primaryAccent
                         )
                     }
@@ -384,23 +437,35 @@ internal fun ToppersTabContent(
         }
 
         if (bundle.toppers.isEmpty()) {
-            item { EmptyAnalysisCard(p10Label(hi, "अभी कोई टॉपर डेटा उपलब्ध नहीं है।", "No topper marks found for this filter.")) }
+            item {
+                EmptyAnalysisCard(
+                    message = p10Label(hi, "अभी कोई टॉपर डेटा उपलब्ध नहीं है।", "No topper marks found for this filter."),
+                    isHindi = hi
+                )
+            }
         } else {
             items(bundle.toppers, key = { "${it.rank}_${it.student.id}" }) { entry ->
-                GlassCard(intensity = GlassIntensity.Regular) {
+                val rankBg = when (entry.rank) {
+                    1 -> goldPalette.container
+                    2 -> silverPalette.container
+                    3 -> MaterialTheme.colorScheme.tertiaryContainer
+                    else -> neutralPalette.container
+                }
+                val rankFg = when (entry.rank) {
+                    1 -> goldPalette.content
+                    2 -> silverPalette.content
+                    3 -> MaterialTheme.colorScheme.onTertiaryContainer
+                    else -> neutralPalette.content
+                }
+                InfoCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(radii.md),
-                            color = when (entry.rank) {
-                                1 -> Color(0xFFFEF3C7)
-                                2 -> Color(0xFFE2E8F0)
-                                3 -> Color(0xFFFED7AA)
-                                else -> colors.primaryAccent.copy(alpha = 0.14f)
-                            },
+                            shape = RoundedCornerShape(DesignTokens.Radius.button),
+                            color = rankBg,
                             modifier = Modifier.size(48.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -408,7 +473,7 @@ internal fun ToppersTabContent(
                                     text = "#${entry.rank}",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (entry.rank <= 3) Color(0xFF1F2937) else colors.primaryAccent
+                                    color = rankFg
                                 )
                             }
                         }
@@ -419,37 +484,40 @@ internal fun ToppersTabContent(
                             ) {
                                 Text(
                                     text = entry.student.name,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
+                                    style = DesignTokens.Type.scaledTextStyle(
+                                        MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        isHindi = hi
+                                    ),
                                     color = colors.textPrimary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false)
                                 )
                                 if (entry.isTied) {
-                                    Surface(
-                                        shape = RoundedCornerShape(radii.sm),
-                                        color = colors.secondaryContainer
-                                    ) {
-                                        Text(
-                                            text = p10Label(hi, "बराबर", "TIED"),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            color = colors.onSecondaryContainer,
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                        )
-                                    }
+                                    StatusChip(
+                                        label = p10Label(hi, "बराबर", "TIED"),
+                                        tone = StatusTone.INFO,
+                                        isHindi = hi
+                                    )
                                 }
                             }
                             Text(
-                                text = "Class ${entry.student.className}-${entry.student.section} • Roll ${entry.student.rollNo}",
-                                style = MaterialTheme.typography.bodySmall,
+                                text = p10Label(
+                                    hi,
+                                    "कक्षा ${entry.student.className}-${entry.student.section} • रोल ${entry.student.rollNo}",
+                                    "Class ${entry.student.className}-${entry.student.section} • Roll ${entry.student.rollNo}"
+                                ),
+                                style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),
                                 color = colors.textSecondary
                             )
                             Text(
                                 text = "${ReportCalculations.formatNumber(entry.obtained)} / ${entry.maxMarks} • Grade ${entry.grade} • ${entry.resultStatus.label}",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (entry.resultStatus == ResultStatus.PASS) colors.positiveAmount else colors.negativeAmount
+                                color = if (entry.resultStatus == ResultStatus.PASS) {
+                                    semanticColorsFor(StatusTone.SUCCESS).content
+                                } else {
+                                    semanticColorsFor(StatusTone.ERROR).content
+                                }
                             )
                         }
                         Column(horizontalAlignment = Alignment.End) {
@@ -462,7 +530,7 @@ internal fun ToppersTabContent(
                             Icon(
                                 imageVector = Icons.Default.EmojiEvents,
                                 contentDescription = null,
-                                tint = if (entry.rank <= 3) colors.warningMoneyDue else colors.textSecondary,
+                                tint = if (entry.rank <= 3) goldPalette.content else colors.textSecondary,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -481,14 +549,18 @@ internal fun SubjectsTabContent(
     onExportPdf: () -> Unit
 ) {
     val colors = AppTheme.colors
-    val spacing = AppTheme.spacing
-    val radii = AppTheme.radii
     val fontScale = LocalDensity.current.fontScale
+    val bottomPadding = rememberScrollBottomPadding()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(spacing.md),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(
+            start = DesignTokens.Spacing.screenHorizontal,
+            end = DesignTokens.Spacing.screenHorizontal,
+            top = DesignTokens.Spacing.md,
+            bottom = bottomPadding
+        ),
+        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
     ) {
         item {
             Row(
@@ -496,37 +568,32 @@ internal fun SubjectsTabContent(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = p10Label(hi, "विषयवार विश्लेषण", "Subject-Wise Analysis"),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.textPrimary
-                    )
-                    Text(
-                        text = p10Label(hi, "कमज़ोर विषय सबसे ऊपर दिखेंगे", "Sorted weakest subject first"),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary
-                    )
-                }
-                GlassButton(
+                SectionHeader(
+                    title = p10Label(hi, "विषयवार विश्लेषण", "Subject-Wise Analysis"),
+                    subtitle = p10Label(hi, "कमज़ोर विषय सबसे ऊपर दिखेंगे", "Sorted weakest subject first"),
+                    isHindi = hi,
+                    modifier = Modifier.weight(1f)
+                )
+                SecondaryButton(
                     text = p10Label(hi, "विषय PDF", "Subject PDF"),
                     onClick = onExportPdf,
-                    variant = GlassButtonVariant.Secondary,
-                    leadingIcon = Icons.Default.PictureAsPdf
+                    leadingIcon = Icons.Default.PictureAsPdf,
+                    isHindi = hi
                 )
             }
         }
 
         if (bundle.subjectRows.isEmpty()) {
-            item { EmptyAnalysisCard(p10Label(hi, "कोई विषय डेटा नहीं मिला।", "No subjects found for this filter.")) }
+            item {
+                EmptyAnalysisCard(
+                    message = p10Label(hi, "कोई विषय डेटा नहीं मिला।", "No subjects found for this filter."),
+                    isHindi = hi
+                )
+            }
         } else {
             items(bundle.subjectRows, key = { it.subjectName }) { row ->
                 val isWeak = row.appearedCount > 0 && (row.failCount > 0 || row.passPercent < 75.0)
-                GlassCard(
-                    intensity = GlassIntensity.Regular,
-                    borderOverride = if (row.failCount > 0) BorderStroke(1.dp, colors.negativeAmount.copy(alpha = 0.45f)) else null
-                ) {
+                InfoCard {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -536,8 +603,10 @@ internal fun SubjectsTabContent(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = row.subjectName,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
+                                    style = DesignTokens.Type.scaledTextStyle(
+                                        MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        isHindi = hi
+                                    ),
                                     color = colors.textPrimary
                                 )
                                 Text(
@@ -546,28 +615,31 @@ internal fun SubjectsTabContent(
                                     } else {
                                         p10Label(hi, "शिक्षक असाइन नहीं", "Teacher not assigned")
                                     },
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),
                                     color = colors.textSecondary
                                 )
                             }
                             if (isWeak) {
-                                Surface(
-                                    shape = RoundedCornerShape(radii.sm),
-                                    color = colors.negativeAmountContainer
-                                ) {
-                                    Text(
-                                        text = p10Label(hi, "ध्यान दें", "Needs Focus"),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = colors.negativeAmount,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
+                                StatusChip(
+                                    label = p10Label(hi, "ध्यान दें", "Needs Focus"),
+                                    tone = if (row.failCount > 0) StatusTone.ERROR else StatusTone.WARNING,
+                                    isHindi = hi
+                                )
                             }
                         }
 
                         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                             val tight = maxWidth < 330.dp || fontScale > 1.3f
+                            val passColor = if (row.failCount > 0) {
+                                semanticColorsFor(StatusTone.WARNING).content
+                            } else {
+                                semanticColorsFor(StatusTone.SUCCESS).content
+                            }
+                            val failColor = if (row.failCount > 0) {
+                                semanticColorsFor(StatusTone.ERROR).content
+                            } else {
+                                semanticColorsFor(StatusTone.SUCCESS).content
+                            }
                             if (tight) {
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -576,7 +648,7 @@ internal fun SubjectsTabContent(
                                     MiniStatPill(
                                         label = p10Label(hi, "पास %", "Pass %"),
                                         value = "${ReportCalculations.formatPercent(row.passPercent)}%",
-                                        color = if (row.failCount > 0) colors.warningMoneyDue else colors.positiveAmount
+                                        color = passColor
                                     )
                                     MiniStatPill(
                                         label = p10Label(hi, "औसत", "Average"),
@@ -586,7 +658,7 @@ internal fun SubjectsTabContent(
                                     MiniStatPill(
                                         label = p10Label(hi, "फेल", "Failing"),
                                         value = "${row.failCount} / ${row.appearedCount}",
-                                        color = if (row.failCount > 0) colors.negativeAmount else colors.positiveAmount
+                                        color = failColor
                                     )
                                 }
                             } else {
@@ -594,7 +666,7 @@ internal fun SubjectsTabContent(
                                     MiniStatPill(
                                         label = p10Label(hi, "पास %", "Pass %"),
                                         value = "${ReportCalculations.formatPercent(row.passPercent)}%",
-                                        color = if (row.failCount > 0) colors.warningMoneyDue else colors.positiveAmount,
+                                        color = passColor,
                                         modifier = Modifier.weight(1f)
                                     )
                                     MiniStatPill(
@@ -606,7 +678,7 @@ internal fun SubjectsTabContent(
                                     MiniStatPill(
                                         label = p10Label(hi, "फेल", "Failing"),
                                         value = "${row.failCount} / ${row.appearedCount}",
-                                        color = if (row.failCount > 0) colors.negativeAmount else colors.positiveAmount,
+                                        color = failColor,
                                         modifier = Modifier.weight(1f)
                                     )
                                 }
@@ -618,7 +690,7 @@ internal fun SubjectsTabContent(
                                 "${p10Label(hi, "अधिकतम", "High")}: ${ReportCalculations.formatNumber(row.highestMarks)} • " +
                                 "${p10Label(hi, "न्यूनतम", "Low")}: ${ReportCalculations.formatNumber(row.lowestMarks)} • " +
                                 "${p10Label(hi, "बाकी", "Pending")}: ${row.pendingCount}",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),
                             color = colors.textSecondary
                         )
                     }
@@ -636,13 +708,13 @@ private fun MiniStatPill(
     modifier: Modifier = Modifier
 ) {
     val appColors = AppTheme.colors
-    val radii = AppTheme.radii
-    GlassSurface(
-        shape = RoundedCornerShape(radii.sm),
-        intensity = GlassIntensity.Subtle,
+    Surface(
+        shape = RoundedCornerShape(DesignTokens.Radius.button),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
         modifier = modifier
     ) {
-        Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
@@ -670,12 +742,17 @@ internal fun ComparisonTabContent(
     onExportPdf: () -> Unit
 ) {
     val colors = AppTheme.colors
-    val spacing = AppTheme.spacing
+    val bottomPadding = rememberScrollBottomPadding()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(spacing.md),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(
+            start = DesignTokens.Spacing.screenHorizontal,
+            end = DesignTokens.Spacing.screenHorizontal,
+            top = DesignTokens.Spacing.md,
+            bottom = bottomPadding
+        ),
+        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
     ) {
         item {
             Row(
@@ -696,20 +773,25 @@ internal fun ComparisonTabContent(
                         )
                     }
                 }
-                GlassButton(
+                SecondaryButton(
                     text = "PDF",
                     onClick = onExportPdf,
-                    variant = GlassButtonVariant.Secondary,
-                    leadingIcon = Icons.Default.PictureAsPdf
+                    leadingIcon = Icons.Default.PictureAsPdf,
+                    isHindi = hi
                 )
             }
         }
 
         if (bundle.comparisonRows.isEmpty()) {
-            item { EmptyAnalysisCard(p10Label(hi, "तुलना के लिए कोई डेटा नहीं है।", "No groups available to compare.")) }
+            item {
+                EmptyAnalysisCard(
+                    message = p10Label(hi, "तुलना के लिए कोई डेटा नहीं है।", "No groups available to compare."),
+                    isHindi = hi
+                )
+            }
         } else {
             items(bundle.comparisonRows, key = { it.groupKey }) { row ->
-                GlassCard(intensity = GlassIntensity.Regular) {
+                InfoCard {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -724,8 +806,12 @@ internal fun ComparisonTabContent(
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
-                                text = "${row.appearedCount}/${row.totalStudents} • Pass ${row.passCount}, Fail ${row.failCount}",
-                                style = MaterialTheme.typography.bodySmall,
+                                text = p10Label(
+                                    hi,
+                                    "${row.appearedCount}/${row.totalStudents} • पास ${row.passCount}, फेल ${row.failCount}",
+                                    "${row.appearedCount}/${row.totalStudents} • Pass ${row.passCount}, Fail ${row.failCount}"
+                                ),
+                                style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),
                                 color = colors.textSecondary
                             )
                         }
@@ -733,18 +819,18 @@ internal fun ComparisonTabContent(
                         ComparisonBarRow(
                             label = p10Label(hi, "पास %", "Pass %"),
                             percent = row.passPercent,
-                            barColor = colors.positiveAmount
+                            barColor = semanticColorsFor(StatusTone.SUCCESS).solid
                         )
                         ComparisonBarRow(
                             label = p10Label(hi, "औसत %", "Avg %"),
                             percent = row.averagePercent,
-                            barColor = colors.primaryAccent
+                            barColor = semanticColorsFor(StatusTone.INFO).solid
                         )
 
                         Text(
                             text = "${p10Label(hi, "सर्वोच्च", "High")}: ${ReportCalculations.formatPercent(row.highestPercent)}% • " +
                                 "${p10Label(hi, "न्यूनतम", "Low")}: ${ReportCalculations.formatPercent(row.lowestPercent)}%",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),
                             color = colors.textSecondary
                         )
                     }
@@ -773,15 +859,15 @@ private fun ComparisonBarRow(label: String, percent: Double, barColor: Color) {
             modifier = Modifier
                 .weight(1f)
                 .height(12.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(colors.solidSubtleSurface)
+                .clip(RoundedCornerShape(DesignTokens.Radius.chip))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
         ) {
             if (fraction > 0f) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(fraction)
                         .height(12.dp)
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(RoundedCornerShape(DesignTokens.Radius.chip))
                         .background(barColor)
                 )
             }
@@ -803,13 +889,18 @@ internal fun MissingMarksTabContent(
     hi: Boolean
 ) {
     val colors = AppTheme.colors
-    val spacing = AppTheme.spacing
-    val radii = AppTheme.radii
+    val bottomPadding = rememberScrollBottomPadding()
+    val errorPalette = semanticColorsFor(StatusTone.ERROR)
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(spacing.md),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(
+            start = DesignTokens.Spacing.screenHorizontal,
+            end = DesignTokens.Spacing.screenHorizontal,
+            top = DesignTokens.Spacing.md,
+            bottom = bottomPadding
+        ),
+        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
     ) {
         item {
             StatusMessageBox(
@@ -836,7 +927,7 @@ internal fun MissingMarksTabContent(
             bundle.missingRows.take(200),
             key = { "${it.student.id}_${it.subjectName}" }
         ) { row ->
-            GlassCard(intensity = GlassIntensity.Regular) {
+            InfoCard {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -846,8 +937,10 @@ internal fun MissingMarksTabContent(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "${row.student.name} (${row.student.className}-${row.student.section} #${row.student.rollNo})",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
+                                style = DesignTokens.Type.scaledTextStyle(
+                                    MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    isHindi = hi
+                                ),
                                 color = colors.textPrimary
                             )
                             Text(
@@ -858,9 +951,9 @@ internal fun MissingMarksTabContent(
                             )
                         }
                         Text(
-                            text = "${row.missingCount}/${row.expectedCount} missing",
+                            text = p10Label(hi, "${row.missingCount}/${row.expectedCount} बाकी", "${row.missingCount}/${row.expectedCount} missing"),
                             style = MaterialTheme.typography.labelSmall,
-                            color = colors.negativeAmount,
+                            color = errorPalette.content,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -869,17 +962,11 @@ internal fun MissingMarksTabContent(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         row.missingComponentLabels.forEach { label ->
-                            Surface(
-                                shape = RoundedCornerShape(radii.sm),
-                                color = colors.negativeAmountContainer
-                            ) {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = colors.negativeAmount,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                )
-                            }
+                            StatusChip(
+                                label = label,
+                                tone = StatusTone.ERROR,
+                                isHindi = hi
+                            )
                         }
                     }
                 }

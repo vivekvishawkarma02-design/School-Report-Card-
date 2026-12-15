@@ -182,6 +182,12 @@ fun SchoolCalendarTab(
         }
     }
 
+    val scrollBottomPadding = if (canEditCal) {
+        DesignTokens.Spacing.lg
+    } else {
+        com.example.ui.designsystem.rememberScrollBottomPadding()
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier
@@ -191,7 +197,7 @@ fun SchoolCalendarTab(
                 start = DesignTokens.Spacing.lg,
                 end = DesignTokens.Spacing.lg,
                 top = DesignTokens.Spacing.md,
-                bottom = DesignTokens.Spacing.lg
+                bottom = scrollBottomPadding
             ),
             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
         ) {
@@ -599,6 +605,22 @@ fun SchoolCalendarTab(
             onDismissRequest = { selectedGridDateIso = null },
             title = formatIstDateDdMmmYyyy(tappedIso),
             isHindi = isHindi,
+            primaryLabel = p10Label(isHindi, "दैनिक टैब खोलें", "Open Daily Tab"),
+            onPrimaryClick = {
+                selectedGridDateIso = null
+                onOpenDailyForDate(tappedIso)
+            },
+            secondaryLabel = if (canEditCal) p10Label(isHindi, "अवकाश जोड़ें", "Mark Holiday") else null,
+            onSecondaryClick = if (canEditCal) {
+                {
+                    quickDialogDefaultDate = tappedIso
+                    selectedGridDateIso = null
+                    showAddHolidayDialog = true
+                }
+            } else {
+                null
+            },
+            secondaryIcon = if (canEditCal) Icons.Filled.EventBusy else null,
             modifier = Modifier.testTag("calendar_day_detail_sheet")
         ) {
             StatusChip(
@@ -637,33 +659,6 @@ fun SchoolCalendarTab(
                     style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            }
-
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
-                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
-            ) {
-                SecondaryButton(
-                    text = p10Label(isHindi, "दैनिक टैब खोलें", "Open Daily Tab"),
-                    onClick = {
-                        selectedGridDateIso = null
-                        onOpenDailyForDate(tappedIso)
-                    },
-                    isHindi = isHindi
-                )
-                if (canEditCal) {
-                    SecondaryButton(
-                        text = p10Label(isHindi, "अवकाश जोड़ें", "Mark Holiday"),
-                        onClick = {
-                            quickDialogDefaultDate = tappedIso
-                            selectedGridDateIso = null
-                            showAddHolidayDialog = true
-                        },
-                        leadingIcon = Icons.Filled.EventBusy,
-                        isHindi = isHindi
-                    )
-                }
             }
         }
     }

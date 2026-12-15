@@ -20,6 +20,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -502,8 +503,8 @@ class FixP2RemoveAdminAndTransferTest {
 
         composeRule.onNodeWithTag("role_preset_TEACHER").assertIsDisplayed()
         composeRule.onNodeWithTag("role_preset_OFFICE_STAFF").assertIsDisplayed()
-        composeRule.onNodeWithTag("role_preset_FEE_CLERK").assertIsDisplayed()
-        composeRule.onNodeWithTag("role_preset_OTHER").assertIsDisplayed()
+        composeRule.onNodeWithTag("role_preset_FEE_CLERK").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("role_preset_OTHER").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("saved_role_chip_sr_accountant").assertExists()
         assertTrue(
             "role_preset_ADMIN must not exist in approve dialog",

@@ -1,7 +1,9 @@
 package com.example.ui.designsystem
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -61,13 +63,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -84,12 +87,11 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.ui.design.LocalHapticsEnabled
 import com.example.ui.feedback.LocalFeedbackController
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.LocalMotionConfig
@@ -147,14 +149,15 @@ val LocalInEdgeToEdgeShell = compositionLocalOf { false }
 object GlassBottomBarDefaults {
     val BarMinHeight: Dp = 64.dp
     val BarMaxHeight: Dp = 72.dp
-    val FloatingCornerRadius: Dp = 28.dp
+    val FloatingCornerRadius: Dp = 24.dp
     val FloatingHorizontalMarginCompact: Dp = 12.dp
     val FloatingHorizontalMarginRegular: Dp = 16.dp
     val FloatingBottomMargin: Dp = 10.dp
     val FloatingTopMargin: Dp = 4.dp
+    val FloatingShadowElevation: Dp = 6.dp
     val FloatingTotalReservedSpace: Dp = 84.dp
     const val TranslucentPillAlpha: Float = 0.84f
-    const val SLIDING_PILL_DURATION_MS: Int = 280
+    const val SLIDING_PILL_DURATION_MS: Int = 250
 
     fun resolveHorizontalMargin(containerWidthDp: Dp): Dp =
         if (containerWidthDp < 360.dp) FloatingHorizontalMarginCompact else FloatingHorizontalMarginRegular
@@ -163,6 +166,7 @@ object GlassBottomBarDefaults {
 /**
  * Host layout that overlays a floating [GlassBottomBar] at the bottom of a [Box] while automatically
  * providing [LocalFloatingBottomBarClearance] to [content] so lists and bottom-pinned bars stay above the pill.
+ * The surrounding area around the floating bar stays 100% transparent with zero gradient scrims.
  */
 @Composable
 fun FloatingBottomBarOverlayBox(
@@ -199,7 +203,10 @@ fun FloatingBottomBarOverlayBox(
         GlassBottomBarDefaults.BarMaxHeight
     }
     val clearance = if (barVisible) {
-        GlassBottomBarDefaults.FloatingTotalReservedSpace + bottomInsetDp
+        maxOf(
+            GlassBottomBarDefaults.FloatingTotalReservedSpace,
+            measuredPillHeightDp + GlassBottomBarDefaults.FloatingBottomMargin + GlassBottomBarDefaults.FloatingTopMargin
+        ) + bottomInsetDp
     } else {
         0.dp
     }
@@ -216,43 +223,31 @@ fun FloatingBottomBarOverlayBox(
         Box(modifier = modifier.fillMaxSize()) {
             content()
             if (barVisible) {
-                val scrimBase = MaterialTheme.colorScheme.background
-                // Soft vertical fade scrim (non-touch-intercepting) behind the floating pill
-                // so scrolling text fades cleanly without overlapping the ad card above.
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .height(GlassBottomBarDefaults.FloatingTotalReservedSpace + bottomInsetDp)
-                        .background(
-                            Brush.verticalGradient(
-                                0.0f to Color.Transparent,
-                                0.42f to scrimBase.copy(alpha = 0.72f),
-                                1.0f to scrimBase.copy(alpha = 0.96f)
-                            )
-                        )
-                        .testTag("floating_bottom_bar_scrim")
-                )
-                GlassBottomBar(
-                    items = items,
-                    selectedId = selectedId,
-                    onSelect = onSelect,
-                    floating = floating,
-                    applyNavigationBarInsets = applyNavigationBarInsets,
-                    isImeVisibleOverride = imeVisible,
-                    interactionBlocked = interactionBlocked,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .onSizeChanged { size ->
-                            if (size.height != measuredPillHeightPx) {
-                                measuredPillHeightPx = size.height
+                ) {
+                    GlassBottomBar(
+                        items = items,
+                        selectedId = selectedId,
+                        onSelect = onSelect,
+                        floating = floating,
+                        applyNavigationBarInsets = applyNavigationBarInsets,
+                        isImeVisibleOverride = imeVisible,
+                        interactionBlocked = interactionBlocked,
+                        modifier = Modifier
+                            .onSizeChanged { size ->
+                                if (size.height != measuredPillHeightPx) {
+                                    measuredPillHeightPx = size.height
+                                }
                             }
-                        }
-                        .then(
-                            if (bottomBarTestTag != null) Modifier.testTag(bottomBarTestTag)
-                            else Modifier
-                        )
-                )
+                            .then(
+                                if (bottomBarTestTag != null) Modifier.testTag(bottomBarTestTag)
+                                else Modifier
+                            )
+                    )
+                }
             }
         }
     }
@@ -470,6 +465,8 @@ fun GlassBottomBar(
     val glassCapability = GlassCapability.current()
     val layoutDirection = LocalLayoutDirection.current
     val fontScale = density.fontScale
+    val haptics = LocalHapticFeedback.current
+    val hapticsEnabled = LocalHapticsEnabled.current
 
     val feedbackController = LocalFeedbackController.current
     val activeLoading by feedbackController.loadingState.collectAsStateWithLifecycle()
@@ -495,9 +492,7 @@ fun GlassBottomBar(
     }
 
     val useSolidFallback = !glassCapability.liquidGlassEnabled || glassCapability.isLowRamDevice
-    // No hardware shadow on the translucent pill: Android's shadow caster dithers a noisy halo
-    // through translucent fills. Clean separation comes from the 1dp hairline border + fade scrim.
-    val pillElevation = 0.dp
+    val pillElevation = if (floating) GlassBottomBarDefaults.FloatingShadowElevation else 0.dp
 
     var measuredContainerWidthPx by remember { mutableIntStateOf(0) }
     val containerWidthDp = if (measuredContainerWidthPx > 0) {
@@ -517,15 +512,12 @@ fun GlassBottomBar(
     } else {
         colors.solidSurface.copy(alpha = resolvedPillOpacity)
     }
+    val pillBorderColor = MaterialTheme.colorScheme.outline.copy(
+        alpha = if (useSolidFallback) 0.28f else 0.22f
+    )
+    val transitionMs = if (motion.reduceMotion) 0 else GlassBottomBarDefaults.SLIDING_PILL_DURATION_MS
 
-    GlassSurface(
-        shape = barShape,
-        intensity = GlassIntensity.Prominent,
-        tintOverride = resolvedPillTint,
-        borderOverride = BorderStroke(
-            width = 1.dp,
-            color = if (useSolidFallback) colors.solidBorder else colors.glassBorder
-        ),
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .onSizeChanged { size ->
@@ -543,225 +535,282 @@ fun GlassBottomBar(
                 top = topMargin,
                 bottom = bottomMargin
             )
-            .then(
-                if (pillElevation > 0.dp) {
-                    Modifier.shadow(elevation = pillElevation, shape = barShape, clip = false)
-                } else {
-                    Modifier
-                }
-            )
-            .then(modifier)
-            .semantics {
-                this[GlassBottomBarFloatingKey] = floating
-                this[GlassBottomBarOpacityKey] = resolvedPillOpacity
-            }
     ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val isCompactTabs = items.size >= 5
-            val isTightMultiTab = isCompactTabs && (maxWidth < 340.dp || fontScale >= 1.25f)
-            val rowHorizontalPad = if (isCompactTabs) 4.dp else spacing.sm
-            val itemGap = if (isCompactTabs) 2.dp else spacing.xs
-            val itemHorizontalPad = when {
-                isTightMultiTab -> 1.dp
-                isCompactTabs -> 2.dp
-                else -> spacing.xs
-            }
-
-            val innerWidth = (maxWidth - rowHorizontalPad * 2).coerceAtLeast(0.dp)
-            val totalGapWidth = itemGap * (items.size - 1).coerceAtLeast(0)
-            val slotWidth = ((innerWidth - totalGapWidth) / items.size.coerceAtLeast(1)).coerceAtLeast(0.dp)
-            val indicatorWidth = (slotWidth - if (isCompactTabs) 4.dp else 8.dp).coerceIn(32.dp, 68.dp)
-
-            val textMeasurer = rememberTextMeasurer()
-            val baseLabelStyle = MaterialTheme.typography.labelSmall
-            val availableLabelWidthPx = with(density) {
-                (slotWidth - itemHorizontalPad * 2).coerceAtLeast(0.dp).toPx()
-            }.toInt() - 2
-            val uniformLabelFontSizeSp = remember(items, availableLabelWidthPx, fontScale, baseLabelStyle) {
-                if (availableLabelWidthPx <= 0) {
-                    10.5f
-                } else {
-                    val candidates = listOf(11.0f, 10.5f, 10.0f, 9.5f, 9.0f, 8.5f, 8.0f, 7.5f, 7.0f, 6.5f, 6.0f, 5.5f)
-                    candidates.firstOrNull { spCandidate ->
-                        items.all { item ->
-                            val measured = textMeasurer.measure(
-                                text = item.label,
-                                style = baseLabelStyle.copy(
-                                    fontSize = spCandidate.sp,
-                                    lineHeight = (spCandidate + 2f).sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    letterSpacing = 0.sp
-                                ),
-                                softWrap = false,
-                                maxLines = 1,
-                                constraints = Constraints(
-                                    minWidth = availableLabelWidthPx,
-                                    maxWidth = availableLabelWidthPx
-                                )
-                            )
-                            !measured.didOverflowWidth &&
-                                !measured.isLineEllipsized(0) &&
-                                measured.getLineRight(0) <= availableLabelWidthPx.toFloat()
-                        }
-                    } ?: 5.5f
+        GlassSurface(
+            shape = barShape,
+            intensity = GlassIntensity.Prominent,
+            tintOverride = resolvedPillTint,
+            borderOverride = BorderStroke(width = 1.dp, color = pillBorderColor),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (pillElevation > 0.dp) {
+                        Modifier.shadow(elevation = pillElevation, shape = barShape, clip = false)
+                    } else {
+                        Modifier
+                    }
+                )
+                .then(modifier)
+                .semantics {
+                    this[GlassBottomBarFloatingKey] = floating
+                    this[GlassBottomBarOpacityKey] = resolvedPillOpacity
                 }
-            }
+        ) {
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val isCompactTabs = items.size >= 5
+                val allowTwoLineLabels = fontScale >= 1.6f || maxWidth < 250.dp
+                val rowHorizontalPad = if (isCompactTabs) 2.dp else spacing.sm
+                val itemGap = if (isCompactTabs) 1.dp else spacing.xs
+                val itemHorizontalPad = when {
+                    isCompactTabs -> 0.dp
+                    else -> spacing.xs
+                }
 
-            val visualSlotIndex = if (layoutDirection == LayoutDirection.Rtl) {
-                (items.lastIndex - selectedIndex).coerceAtLeast(0)
-            } else {
-                selectedIndex
-            }
+                val innerWidth = (maxWidth - rowHorizontalPad * 2).coerceAtLeast(0.dp)
+                val totalGapWidth = itemGap * (items.size - 1).coerceAtLeast(0)
+                val slotWidth = ((innerWidth - totalGapWidth) / items.size.coerceAtLeast(1)).coerceAtLeast(0.dp)
+                val indicatorWidth = (slotWidth - if (isCompactTabs) 4.dp else 8.dp).coerceIn(36.dp, 68.dp)
+                val textMeasurer = rememberTextMeasurer()
+                val baseLabelStyle = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp)
+                val availableLabelWidthPx = with(density) {
+                    ((slotWidth - itemHorizontalPad * 2).toPx().toInt() - 2).coerceAtLeast(1)
+                }
 
-            val targetIndicatorX = rowHorizontalPad +
-                (slotWidth + itemGap) * visualSlotIndex +
-                ((slotWidth - indicatorWidth) / 2f).coerceAtLeast(0.dp)
+                val visualSlotIndex = if (layoutDirection == LayoutDirection.Rtl) {
+                    (items.lastIndex - selectedIndex).coerceAtLeast(0)
+                } else {
+                    selectedIndex
+                }
 
-            val animatedIndicatorXState = if (motion.reduceMotion) {
-                rememberUpdatedState(targetIndicatorX)
-            } else {
-                animateDpAsState(
-                    targetValue = targetIndicatorX,
-                    animationSpec = tween(
-                        durationMillis = GlassBottomBarDefaults.SLIDING_PILL_DURATION_MS,
-                        easing = FastOutSlowInEasing
-                    ),
-                    label = "glass_bottom_bar_indicator_x"
-                )
-            }
+                val targetIndicatorX = rowHorizontalPad +
+                    (slotWidth + itemGap) * visualSlotIndex +
+                    ((slotWidth - indicatorWidth) / 2f).coerceAtLeast(0.dp)
 
-            val indicatorColor = MaterialTheme.colorScheme.primaryContainer
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(
-                        min = GlassBottomBarDefaults.BarMinHeight,
-                        max = GlassBottomBarDefaults.BarMaxHeight
+                val animatedIndicatorXState = if (motion.reduceMotion) {
+                    rememberUpdatedState(targetIndicatorX)
+                } else {
+                    animateDpAsState(
+                        targetValue = targetIndicatorX,
+                        animationSpec = tween(
+                            durationMillis = transitionMs,
+                            easing = FastOutSlowInEasing
+                        ),
+                        label = "glass_bottom_bar_indicator_x"
                     )
-            ) {
-                Box(
-                    modifier = Modifier
-                        .align(AbsoluteAlignment.TopLeft)
-                        .absoluteOffset {
-                            IntOffset(
-                                x = animatedIndicatorXState.value.roundToPx(),
-                                y = 6.dp.roundToPx()
-                            )
-                        }
-                        .width(indicatorWidth)
-                        .height(32.dp)
-                        .clip(CircleShape)
-                        .background(indicatorColor)
-                        .testTag("glass_bottom_bar_indicator")
-                )
+                }
 
-                Row(
+                val indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                val maxBarHeight = if (allowTwoLineLabels) {
+                    Dp.Unspecified
+                } else {
+                    GlassBottomBarDefaults.BarMaxHeight
+                }
+
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(
                             min = GlassBottomBarDefaults.BarMinHeight,
-                            max = GlassBottomBarDefaults.BarMaxHeight
+                            max = maxBarHeight
                         )
-                        .padding(horizontal = rowHorizontalPad, vertical = 4.dp)
-                        .selectableGroup(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(itemGap)
                 ) {
-                    items.forEachIndexed { index, item ->
-                        val selected = item.id == selectedId
-                        val interactionSource = remember { MutableInteractionSource() }
-                        val positionText = if (resolvedIsHindi) {
-                            stringResource(R.string.bottom_nav_tab_position_hi, index + 1, items.size)
-                        } else {
-                            stringResource(R.string.bottom_nav_tab_position_en, index + 1, items.size)
-                        }
-                        val badgeText = if (item.badgeCount > 99) "99+" else item.badgeCount.toString()
-                        val badgeAnnouncement = if (item.badgeCount > 0) {
-                            val raw = if (resolvedIsHindi) {
-                                stringResource(R.string.bottom_nav_badge_unread_hi, badgeText)
-                            } else {
-                                stringResource(R.string.bottom_nav_badge_unread_en, badgeText)
-                            }
-                            ", $raw"
-                        } else {
-                            ""
-                        }
-                        val fullTitle = item.contentDescription.ifBlank { item.label }
-                        val fullA11yDescription = "$fullTitle, $positionText$badgeAnnouncement"
-
-                        val labelFontSizeSp = uniformLabelFontSizeSp
-
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 52.dp)
-                                .clip(RoundedCornerShape(radii.md))
-                                .calmPressFeedback(interactionSource = interactionSource)
-                                .selectable(
-                                    selected = selected,
-                                    enabled = true,
-                                    role = Role.Tab,
-                                    interactionSource = interactionSource,
-                                    indication = androidx.compose.material3.ripple(),
-                                    onClick = {
-                                        if (!isInteractionBlocked) {
-                                            onSelect(item)
-                                        }
-                                    }
+                    Box(
+                        modifier = Modifier
+                            .align(AbsoluteAlignment.TopLeft)
+                            .absoluteOffset {
+                                IntOffset(
+                                    x = animatedIndicatorXState.value.roundToPx(),
+                                    y = 6.dp.roundToPx()
                                 )
-                                .semantics {
-                                    stateDescription = positionText
-                                    contentDescription = fullA11yDescription
+                            }
+                            .width(indicatorWidth)
+                            .height(32.dp)
+                            .clip(CircleShape)
+                            .background(indicatorColor)
+                            .testTag("glass_bottom_bar_indicator")
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(
+                                min = GlassBottomBarDefaults.BarMinHeight,
+                                max = maxBarHeight
+                            )
+                            .padding(horizontal = rowHorizontalPad, vertical = 4.dp)
+                            .selectableGroup(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(itemGap)
+                    ) {
+                        items.forEachIndexed { index, item ->
+                            val selected = item.id == selectedId
+                            val interactionSource = remember { MutableInteractionSource() }
+                            val positionText = if (resolvedIsHindi) {
+                                stringResource(R.string.bottom_nav_tab_position_hi, index + 1, items.size)
+                            } else {
+                                stringResource(R.string.bottom_nav_tab_position_en, index + 1, items.size)
+                            }
+                            val badgeText = if (item.badgeCount > 99) "99+" else item.badgeCount.toString()
+                            val badgeAnnouncement = if (item.badgeCount > 0) {
+                                val raw = if (resolvedIsHindi) {
+                                    stringResource(R.string.bottom_nav_badge_unread_hi, badgeText)
+                                } else {
+                                    stringResource(R.string.bottom_nav_badge_unread_en, badgeText)
                                 }
-                                .then(if (item.testTag != null) Modifier.testTag(item.testTag) else Modifier)
-                                .padding(horizontal = itemHorizontalPad, vertical = 2.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Box(
+                                ", $raw"
+                            } else {
+                                ""
+                            }
+                            val fullTitle = item.contentDescription.ifBlank { item.label }
+                            val fullA11yDescription = "$fullTitle, $positionText$badgeAnnouncement"
+
+                            val animatedIconSize by animateDpAsState(
+                                targetValue = if (selected) 26.dp else 24.dp,
+                                animationSpec = tween(durationMillis = transitionMs, easing = FastOutSlowInEasing),
+                                label = "bottom_bar_icon_size_${item.id}"
+                            )
+                            val animatedIconTint by animateColorAsState(
+                                targetValue = if (selected) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                animationSpec = tween(durationMillis = transitionMs, easing = FastOutSlowInEasing),
+                                label = "bottom_bar_icon_tint_${item.id}"
+                            )
+                            val animatedLabelColor by animateColorAsState(
+                                targetValue = if (selected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                animationSpec = tween(durationMillis = transitionMs, easing = FastOutSlowInEasing),
+                                label = "bottom_bar_label_tint_${item.id}"
+                            )
+                            val animatedLabelAlpha by animateFloatAsState(
+                                targetValue = if (selected) 1f else 0.88f,
+                                animationSpec = tween(durationMillis = transitionMs, easing = FastOutSlowInEasing),
+                                label = "bottom_bar_label_alpha_${item.id}"
+                            )
+
+                            Column(
                                 modifier = Modifier
-                                    .height(32.dp)
-                                    .padding(horizontal = if (isCompactTabs) 2.dp else spacing.xs),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                BadgedBox(
-                                    badge = {
-                                        if (item.badgeCount > 0) {
-                                            Badge {
-                                                Text(
-                                                    text = badgeText,
-                                                    maxLines = 1,
-                                                    softWrap = false
-                                                )
+                                    .weight(1f)
+                                    .heightIn(min = 52.dp)
+                                    .clip(RoundedCornerShape(radii.md))
+                                    .calmPressFeedback(interactionSource = interactionSource)
+                                    .selectable(
+                                        selected = selected,
+                                        enabled = true,
+                                        role = Role.Tab,
+                                        interactionSource = interactionSource,
+                                        indication = androidx.compose.material3.ripple(),
+                                        onClick = {
+                                            if (!isInteractionBlocked) {
+                                                if (!selected && hapticsEnabled) {
+                                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                }
+                                                onSelect(item)
                                             }
                                         }
-                                    }
-                                ) {
-                                    Icon(
-                                        imageVector = if (selected) item.selectedIcon else item.icon,
-                                        contentDescription = null,
-                                        tint = if (selected) colors.primaryAccent else colors.textSecondary,
-                                        modifier = Modifier.size(if (selected) 24.dp else 20.dp)
                                     )
+                                    .semantics {
+                                        stateDescription = positionText
+                                        contentDescription = fullA11yDescription
+                                    }
+                                    .then(if (item.testTag != null) Modifier.testTag(item.testTag) else Modifier)
+                                    .padding(horizontal = itemHorizontalPad, vertical = 2.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .height(32.dp)
+                                        .padding(horizontal = if (isCompactTabs) 2.dp else spacing.xs),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    BadgedBox(
+                                        badge = {
+                                            if (item.badgeCount > 0) {
+                                                Badge {
+                                                    Text(
+                                                        text = badgeText,
+                                                        maxLines = 1,
+                                                        softWrap = false
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = if (selected) item.selectedIcon else item.icon,
+                                            contentDescription = null,
+                                            tint = animatedIconTint,
+                                            modifier = Modifier.size(animatedIconSize)
+                                        )
+                                    }
                                 }
+                                Spacer(modifier = Modifier.height(2.dp))
+                                val labelFontSizeSp = remember(
+                                    item.label,
+                                    availableLabelWidthPx,
+                                    fontScale,
+                                    density.density,
+                                    resolvedIsHindi,
+                                    allowTwoLineLabels,
+                                    baseLabelStyle
+                                ) {
+                                    if (allowTwoLineLabels) {
+                                        10f
+                                    } else {
+                                        val candidates = floatArrayOf(12f, 11f, 10f, 9.5f, 9f, 8.5f, 8f, 7.5f, 7f)
+                                        var picked = 7f
+                                        for (candidate in candidates) {
+                                            val candidateLineHeight = if (resolvedIsHindi) {
+                                                (candidate * 1.35f).sp
+                                            } else {
+                                                (candidate * 1.15f).sp
+                                            }
+                                            val measured = textMeasurer.measure(
+                                                text = item.label,
+                                                style = baseLabelStyle.copy(
+                                                    fontSize = candidate.sp,
+                                                    lineHeight = candidateLineHeight,
+                                                    fontWeight = FontWeight.SemiBold
+                                                ),
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                constraints = Constraints(maxWidth = availableLabelWidthPx)
+                                            )
+                                            if (!measured.hasVisualOverflow && !measured.didOverflowWidth) {
+                                                picked = candidate
+                                                break
+                                            }
+                                        }
+                                        picked
+                                    }
+                                }
+                                Text(
+                                    text = item.label,
+                                    style = baseLabelStyle.copy(
+                                        fontSize = labelFontSizeSp.sp,
+                                        lineHeight = if (resolvedIsHindi) {
+                                            (labelFontSizeSp * 1.35f).sp
+                                        } else {
+                                            (labelFontSizeSp * 1.15f).sp
+                                        }
+                                    ),
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = animatedLabelColor,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = if (allowTwoLineLabels) 2 else 1,
+                                    softWrap = allowTwoLineLabels,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .graphicsLayer { alpha = animatedLabelAlpha }
+                                )
                             }
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = item.label,
-                                style = baseLabelStyle.copy(
-                                    fontSize = TextUnit(labelFontSizeSp, TextUnitType.Sp),
-                                    lineHeight = TextUnit(labelFontSizeSp + 2f, TextUnitType.Sp),
-                                    letterSpacing = 0.sp
-                                ),
-                                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
-                                color = if (selected) colors.primaryAccent else colors.textSecondary,
-                                textAlign = TextAlign.Center,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.fillMaxWidth()
-                            )
                         }
                     }
                 }

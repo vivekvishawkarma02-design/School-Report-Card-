@@ -12,15 +12,9 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,7 +30,6 @@ import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.TableChart
-import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -55,7 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -73,22 +65,23 @@ import com.example.domain.MarksheetRegisterRecord
 import com.example.domain.MarksheetRegisterStatusFilter
 import com.example.domain.ReportCalculations
 import com.example.domain.ReportType
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.EmptyState as DesignEmptyState
+import com.example.ui.design.InfoCard
+import com.example.ui.design.SecondaryButton
+import com.example.ui.design.StatusChip
+import com.example.ui.design.StatusTone
+import com.example.ui.design.semanticColorsFor
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.AdaptiveTitleText
-import com.example.ui.designsystem.EmptyState
 import com.example.ui.designsystem.GlassBackdropCanvas
-import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
-import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassDialog
-import com.example.ui.designsystem.GlassIntensity
-import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.KeyNumberSummaryCard
-import com.example.ui.designsystem.LocalFloatingBottomBarClearance
 import com.example.ui.designsystem.SummaryDetailMetric
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.calmEnterOnce
@@ -121,7 +114,6 @@ fun MarksheetRegisterScreen(
     val activeSchool = uiState.activeSchool
     val activeSchoolDocId = uiState.activeSchoolDocId
     val session = uiState.filter.session
-    val floatingClearance = LocalFloatingBottomBarClearance.current
 
     val isOwnerAllowed = remember(uiState.activeOrg, uiState.currentMember) {
         if (uiState.activeOrg == null && uiState.currentMember == null) {
@@ -325,11 +317,11 @@ fun MarksheetRegisterScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(spacing.lg)
+                        .padding(DesignTokens.Spacing.screenHorizontal)
                         .testTag("marksheet_register_no_access_state"),
                     contentAlignment = Alignment.Center
                 ) {
-                    EmptyState(
+                    DesignEmptyState(
                         title = p10Label(
                             isHindi,
                             stringResource(R.string.marksheet_register_owner_only_title),
@@ -340,16 +332,13 @@ fun MarksheetRegisterScreen(
                             stringResource(R.string.marksheet_register_owner_only_msg),
                             stringResource(R.string.marksheet_register_owner_only_msg_en)
                         ),
-                        icon = Icons.Default.Lock
+                        icon = Icons.Default.Lock,
+                        isHindi = isHindi
                     )
                 }
                 return@Column
             }
 
-            val density = LocalDensity.current
-            val navBottomInset = with(density) {
-                WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).getBottom(this).toDp()
-            }
             val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
 
             LazyColumn(
@@ -358,12 +347,12 @@ fun MarksheetRegisterScreen(
                     .fillMaxWidth()
                     .testTag("marksheet_register_list"),
                 contentPadding = PaddingValues(
-                    start = spacing.lg,
-                    end = spacing.lg,
-                    top = spacing.sm,
+                    start = DesignTokens.Spacing.screenHorizontal,
+                    end = DesignTokens.Spacing.screenHorizontal,
+                    top = DesignTokens.Spacing.sm,
                     bottom = scrollBottomPadding
                 ),
-                verticalArrangement = Arrangement.spacedBy(spacing.sm)
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
             ) {
                 item(key = "summary_strip") {
                     KeyNumberSummaryCard(
@@ -421,11 +410,8 @@ fun MarksheetRegisterScreen(
                 }
 
                 item(key = "search_and_filters_card") {
-                    GlassCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        intensity = GlassIntensity.Regular
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                    InfoCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)) {
                             GlassTextField(
                                 value = searchQuery,
                                 onValueChange = { searchQuery = it },
@@ -638,7 +624,7 @@ fun MarksheetRegisterScreen(
                                 .fillMaxWidth()
                                 .testTag("marksheet_register_empty_state")
                         ) {
-                            EmptyState(
+                            DesignEmptyState(
                                 title = p10Label(
                                     isHindi,
                                     stringResource(R.string.marksheet_empty_title),
@@ -649,7 +635,8 @@ fun MarksheetRegisterScreen(
                                     stringResource(R.string.marksheet_empty_msg),
                                     stringResource(R.string.marksheet_empty_msg_en)
                                 ),
-                                icon = Icons.Default.Description
+                                icon = Icons.Default.Description,
+                                isHindi = isHindi
                             )
                         }
                     }
@@ -684,7 +671,7 @@ fun MarksheetRegisterScreen(
 
                     if (uiState.hasMoreMarksheetRegisters) {
                         item(key = "load_more_marksheet_register") {
-                            GlassButton(
+                            SecondaryButton(
                                 text = if (uiState.isLoadingMoreMarksheetRegisters) {
                                     p10Label(isHindi, "लोड हो रहा है…", "Loading…")
                                 } else {
@@ -695,7 +682,8 @@ fun MarksheetRegisterScreen(
                                     )
                                 },
                                 enabled = !uiState.isLoadingMoreMarksheetRegisters,
-                                variant = GlassButtonVariant.Secondary,
+                                loading = uiState.isLoadingMoreMarksheetRegisters,
+                                isHindi = isHindi,
                                 onClick = {
                                     if (onLoadMore != null) {
                                         onLoadMore()
@@ -908,16 +896,17 @@ private fun MarksheetRegisterCard(
         }
     }
 
-    GlassCard(
+    val warningPalette = semanticColorsFor(StatusTone.WARNING)
+    val errorPalette = semanticColorsFor(StatusTone.ERROR)
+
+    InfoCard(
         onClick = onReprintClick,
         modifier = Modifier
             .fillMaxWidth()
             .calmEnterOnce()
-            .testTag("marksheet_register_card_${record.serial}"),
-        intensity = GlassIntensity.Regular,
-        tintOverride = if (record.isCancelled) colors.negativeAmountContainer.copy(alpha = 0.25f) else null
+            .testTag("marksheet_register_card_${record.serial}")
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+        Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
             // Serial + Exam + Status row
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -934,7 +923,7 @@ private fun MarksheetRegisterCard(
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         textDecoration = if (record.isCancelled) TextDecoration.LineThrough else TextDecoration.None,
-                        color = if (record.isCancelled) colors.negativeAmount else colors.primaryAccent,
+                        color = if (record.isCancelled) errorPalette.content else colors.primaryAccent,
                         modifier = Modifier.testTag("marksheet_serial_${record.serial}")
                     )
                     Surface(
@@ -951,39 +940,31 @@ private fun MarksheetRegisterCard(
                     }
                 }
 
-                Surface(
-                    color = if (record.isCancelled) colors.negativeAmountContainer else colors.positiveAmountContainer,
-                    shape = RoundedCornerShape(radii.pill),
+                StatusChip(
+                    label = if (record.isCancelled) {
+                        p10Label(
+                            isHindi,
+                            stringResource(R.string.marksheet_status_cancelled),
+                            stringResource(R.string.marksheet_status_cancelled_en)
+                        )
+                    } else {
+                        p10Label(
+                            isHindi,
+                            stringResource(R.string.marksheet_status_issued),
+                            stringResource(R.string.marksheet_status_issued_en)
+                        )
+                    },
+                    tone = if (record.isCancelled) StatusTone.ERROR else StatusTone.SUCCESS,
+                    isHindi = isHindi,
                     modifier = Modifier.testTag("marksheet_status_badge_${record.serial}")
-                ) {
-                    Text(
-                        text = if (record.isCancelled) {
-                            p10Label(
-                                isHindi,
-                                stringResource(R.string.marksheet_status_cancelled),
-                                stringResource(R.string.marksheet_status_cancelled_en)
-                            )
-                        } else {
-                            p10Label(
-                                isHindi,
-                                stringResource(R.string.marksheet_status_issued),
-                                stringResource(R.string.marksheet_status_issued_en)
-                            )
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (record.isCancelled) colors.negativeAmount else colors.positiveAmount,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                    )
-                }
+                )
             }
 
             if (isDrifted) {
-                GlassSurface(
-                    shape = RoundedCornerShape(radii.sm),
-                    intensity = GlassIntensity.Subtle,
-                    tintOverride = colors.warningMoneyDue.copy(alpha = 0.14f),
-                    borderOverride = BorderStroke(1.dp, colors.warningMoneyDue.copy(alpha = 0.55f)),
+                Surface(
+                    shape = RoundedCornerShape(DesignTokens.Radius.button),
+                    color = warningPalette.container,
+                    border = BorderStroke(1.dp, warningPalette.border),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("marksheet_drift_badge_${record.serial}")
@@ -996,7 +977,7 @@ private fun MarksheetRegisterCard(
                         Icon(
                             imageVector = Icons.Default.WarningAmber,
                             contentDescription = null,
-                            tint = colors.warningMoneyDue,
+                            tint = warningPalette.content,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
@@ -1005,9 +986,11 @@ private fun MarksheetRegisterCard(
                                 stringResource(R.string.marksheet_marks_changed_badge),
                                 stringResource(R.string.marksheet_marks_changed_badge_en)
                             ),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = colors.warningMoneyDue
+                            style = DesignTokens.Type.scaledTextStyle(
+                                MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                isHindi = isHindi
+                            ),
+                            color = warningPalette.content
                         )
                     }
                 }
@@ -1087,10 +1070,10 @@ private fun MarksheetRegisterCard(
             }
 
             if (record.isCancelled && record.cancelReason.isNotBlank()) {
-                GlassSurface(
-                    shape = RoundedCornerShape(radii.sm),
-                    intensity = GlassIntensity.Subtle,
-                    tintOverride = colors.negativeAmountContainer,
+                Surface(
+                    shape = RoundedCornerShape(DesignTokens.Radius.button),
+                    color = errorPalette.container,
+                    border = BorderStroke(1.dp, errorPalette.border),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -1099,8 +1082,11 @@ private fun MarksheetRegisterCard(
                             "रद्द कारण: ${record.cancelReason}",
                             "Cancel Reason: ${record.cancelReason}"
                         ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.negativeAmount,
+                        style = DesignTokens.Type.scaledTextStyle(
+                            MaterialTheme.typography.labelSmall,
+                            isHindi = isHindi
+                        ),
+                        color = errorPalette.content,
                         modifier = Modifier.padding(spacing.sm)
                     )
                 }

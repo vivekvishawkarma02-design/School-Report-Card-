@@ -20,8 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.SchoolEntity
 import com.example.domain.BirthdayOccurrenceItem
 import com.example.domain.ClassDiaryEntryRecord
-import com.example.ui.designsystem.GlassButton
-import com.example.ui.designsystem.GlassButtonVariant
+import com.example.ui.design.SecondaryButton
 import com.example.ui.designsystem.GlassDialog
 import com.example.ui.theme.AppTheme
 import com.example.util.BirthdayCardRenderBundle
@@ -156,14 +155,14 @@ internal fun BirthdayCardPreviewDialog(
             style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary
         )
-        GlassButton(
+        SecondaryButton(
             text = "A4 PDF",
             onClick = {
                 onDismiss()
                 viewModel.previewBirthdayCardPdf(item, item.formattedWishMessage)
             },
-            variant = GlassButtonVariant.Secondary,
             leadingIcon = Icons.Default.PictureAsPdf,
+            isHindi = hi,
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("birthday_card_pdf_btn")

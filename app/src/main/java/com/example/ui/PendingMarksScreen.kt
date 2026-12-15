@@ -44,21 +44,22 @@ import com.example.domain.ExamType
 import com.example.domain.PendingMarksEngine
 import com.example.domain.PendingMarksItem
 import com.example.domain.WhatsAppMessageType
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.EmptyState
+import com.example.ui.design.InfoCard
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.CollapsibleGlassSection
-import com.example.ui.designsystem.EmptyState
 import com.example.ui.designsystem.GlassBackdropCanvas
 import com.example.ui.designsystem.GlassButtonVariant
-import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
-import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.KeyNumberSummaryCard
 import com.example.ui.designsystem.StatusChip
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.designsystem.SummaryDetailMetric
+import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 
 @Composable
@@ -74,6 +75,7 @@ fun PendingMarksScreen(
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
     val fontScale = LocalDensity.current.fontScale
+    val isHindi = uiState.phase10HindiLabels
     val isTeacherRestricted = uiState.isTeacherRestricted
     val canEditMarks = uiState.canEdit(AppModule.MARKS)
 
@@ -124,37 +126,50 @@ fun PendingMarksScreen(
     }
 
     val schoolOptions = remember(uiState.activeSchools, uiState.schoolDocIdByLongId) {
-        listOf("" to "All Schools") + uiState.activeSchools.mapNotNull { sch ->
+        listOf("" to p10Label(isHindi, "सभी स्कूल", "All Schools")) + uiState.activeSchools.mapNotNull { sch ->
             uiState.schoolDocIdByLongId[sch.id]?.let { docId -> docId to sch.name }
         }
     }
-    val classOptions = remember(allVisibleItems, selectedSchoolDocId) {
+    val classOptions = remember(allVisibleItems, selectedSchoolDocId, isHindi) {
         val classes = allVisibleItems
             .filter { selectedSchoolDocId.isBlank() || it.schoolDocId == selectedSchoolDocId }
             .map { it.className }
             .distinct()
             .sorted()
-        listOf("" to "All Classes") + classes.map { it to "Class $it" }
+        listOf("" to p10Label(isHindi, "सभी कक्षाएँ", "All Classes")) + classes.map { it to "Class $it" }
     }
-    val teacherOptions = remember(allVisibleItems, uiState.teachers) {
+    val teacherOptions = remember(allVisibleItems, uiState.teachers, isHindi) {
         val fromItems = allVisibleItems
             .filter { it.responsibleTeacherId.isNotBlank() }
             .map { it.responsibleTeacherId to it.responsibleTeacherName }
             .distinctBy { it.first }
             .sortedBy { it.second.lowercase() }
-        listOf("" to "All Teachers") + fromItems
+        listOf("" to p10Label(isHindi, "सभी शिक्षक", "All Teachers")) + fromItems
     }
 
     val totalMissingStudents = remember(filteredItems) { filteredItems.sumOf { it.missingStudents } }
+    val scrollBottomPadding = rememberScrollBottomPadding()
 
     GlassBackdropCanvas(modifier = modifier) {
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
-                title = if (isTeacherRestricted) "My Pending Marks" else "Marks Pending List",
-                subtitle = if (isTeacherRestricted) {
-                    "Session ${uiState.filter.session} • Your assigned class-subjects only"
+                title = if (isTeacherRestricted) {
+                    p10Label(isHindi, "मेरे बाकी अंक", "My Pending Marks")
                 } else {
-                    "Session ${uiState.filter.session} • ${filteredItems.size} pending item(s)"
+                    p10Label(isHindi, "बाकी अंक सूची", "Marks Pending List")
+                },
+                subtitle = if (isTeacherRestricted) {
+                    p10Label(
+                        isHindi,
+                        "सत्र ${uiState.filter.session} • केवल आपके असाइन विषय",
+                        "Session ${uiState.filter.session} • Your assigned class-subjects only"
+                    )
+                } else {
+                    p10Label(
+                        isHindi,
+                        "सत्र ${uiState.filter.session} • ${filteredItems.size} विषय बाकी",
+                        "Session ${uiState.filter.session} • ${filteredItems.size} pending item(s)"
+                    )
                 },
                 onNavigationClick = onBack,
                 backTestTag = "pending_marks_back_button",
@@ -165,29 +180,34 @@ fun PendingMarksScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .testTag("pending_marks_list"),
-                contentPadding = PaddingValues(spacing.md),
-                verticalArrangement = Arrangement.spacedBy(spacing.md)
+                contentPadding = PaddingValues(
+                    start = DesignTokens.Spacing.lg,
+                    end = DesignTokens.Spacing.lg,
+                    top = DesignTokens.Spacing.md,
+                    bottom = scrollBottomPadding
+                ),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
             ) {
                 item {
                     KeyNumberSummaryCard(
-                        title = "Pending Marks Queue",
+                        title = p10Label(isHindi, "बाकी अंक कतार", "Pending Marks Queue"),
                         keyValue = "${filteredItems.size}",
-                        keyLabel = "Subjects pending",
-                        subtitle = "Session ${uiState.filter.session}",
+                        keyLabel = p10Label(isHindi, "विषय बाकी", "Subjects pending"),
+                        subtitle = p10Label(isHindi, "सत्र ${uiState.filter.session}", "Session ${uiState.filter.session}"),
                         leadingIcon = Icons.Default.AssignmentLate,
                         isWarning = filteredItems.isNotEmpty(),
                         keyColor = if (filteredItems.isNotEmpty()) colors.warningMoneyDue else colors.positiveAmount,
                         details = listOf(
-                            SummaryDetailMetric("Missing entries", "$totalMissingStudents"),
-                            SummaryDetailMetric("Total tracked", "${allVisibleItems.size}")
+                            SummaryDetailMetric(p10Label(isHindi, "बाकी प्रविष्टियाँ", "Missing entries"), "$totalMissingStudents"),
+                            SummaryDetailMetric(p10Label(isHindi, "कुल विषय", "Total tracked"), "${allVisibleItems.size}")
                         )
                     )
                 }
 
                 item {
                     CollapsibleGlassSection(
-                        title = "Exam & Class Filters",
-                        subtitle = selectedExamFilter?.label ?: "All Exams",
+                        title = p10Label(isHindi, "परीक्षा व कक्षा फ़िल्टर", "Exam & Class Filters"),
+                        subtitle = selectedExamFilter?.label ?: p10Label(isHindi, "सभी परीक्षाएँ", "All Exams"),
                         initiallyExpanded = true
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
@@ -306,12 +326,21 @@ fun PendingMarksScreen(
                     item {
                         EmptyState(
                             icon = Icons.Default.CheckCircle,
-                            title = "No Pending Marks Found",
+                            title = p10Label(isHindi, "कोई बाकी अंक नहीं मिले", "No Pending Marks Found"),
                             message = if (isTeacherRestricted) {
-                                "All of your assigned subjects for the selected filter are complete."
+                                p10Label(
+                                    isHindi,
+                                    "चयनित फ़िल्टर के आपके सभी असाइन विषयों के अंक पूरे हो चुके हैं।",
+                                    "All of your assigned subjects for the selected filter are complete."
+                                )
                             } else {
-                                "All marks for the selected school, class, exam, and teacher filter are complete."
-                            }
+                                p10Label(
+                                    isHindi,
+                                    "चयनित स्कूल, कक्षा, परीक्षा और शिक्षक के सभी अंक पूरे हो चुके हैं।",
+                                    "All marks for the selected school, class, exam, and teacher filter are complete."
+                                )
+                            },
+                            isHindi = isHindi
                         )
                     }
                 } else {
@@ -399,80 +428,77 @@ internal fun PendingMarksItemCard(
         }
     }
 
-    GlassCard(
-        intensity = GlassIntensity.Regular,
+    InfoCard(
         modifier = Modifier.testTag("pending_item_${item.className}_${item.section}_${item.subjectName}_${item.exam.name}")
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Class ${item.className}-${item.section} • ${item.subjectName}",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.textPrimary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = buildString {
-                            append("Teacher: ${item.responsibleTeacherName}")
-                            if (showSchoolName) append(" • ${item.schoolName}")
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                StatusChip(
-                    text = item.exam.label,
-                    tone = StatusMessageTone.WARNING,
-                    cornerRadius = radii.sm,
-                    modifier = Modifier.testTag("pending_exam_chip_${item.className}_${item.section}_${item.subjectName}_${item.exam.name}")
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "${item.enteredStudents} of ${item.totalStudents} students entered",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.primaryAccent
-                )
-                Text(
-                    text = "${item.missingStudents} pending",
-                    style = MaterialTheme.typography.labelMedium,
+                    text = "Class ${item.className}-${item.section} • ${item.subjectName}",
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = colors.warningMoneyDue
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = buildString {
+                        append("Teacher: ${item.responsibleTeacherName}")
+                        if (showSchoolName) append(" • ${item.schoolName}")
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-
-            LinearProgressIndicator(
-                progress = { ratio },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp)),
-                color = colors.primaryAccent,
-                trackColor = colors.solidSubtleSurface
+            StatusChip(
+                text = item.exam.label,
+                tone = StatusMessageTone.WARNING,
+                cornerRadius = radii.sm,
+                modifier = Modifier.testTag("pending_exam_chip_${item.className}_${item.section}_${item.subjectName}_${item.exam.name}")
             )
+        }
 
-            if (actions.isNotEmpty()) {
-                AdaptiveActionRow(
-                    actions = actions,
-                    collapseToOverflowWhenTight = false,
-                    testTagPrefix = "pending_card_${item.className}_${item.section}"
-                )
-            }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "${item.enteredStudents} of ${item.totalStudents} students entered",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.primaryAccent
+            )
+            Text(
+                text = "${item.missingStudents} pending",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = colors.warningMoneyDue
+            )
+        }
+
+        LinearProgressIndicator(
+            progress = { ratio },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(RoundedCornerShape(3.dp)),
+            color = colors.primaryAccent,
+            trackColor = colors.solidSubtleSurface
+        )
+
+        if (actions.isNotEmpty()) {
+            AdaptiveActionRow(
+                actions = actions,
+                collapseToOverflowWhenTight = false,
+                testTagPrefix = "pending_card_${item.className}_${item.section}"
+            )
         }
     }
 }
