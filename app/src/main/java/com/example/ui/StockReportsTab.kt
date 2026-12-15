@@ -64,11 +64,12 @@ fun StockLedgerTabContent(
         }.sortedByDescending { it.createdAtMs }
     }
 
+    val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .testTag("stock_ledger_list"),
-        contentPadding = PaddingValues(horizontal = spacing.md, vertical = spacing.sm),
+        contentPadding = PaddingValues(start = spacing.md, top = spacing.sm, end = spacing.md, bottom = scrollBottomPadding),
         verticalArrangement = Arrangement.spacedBy(spacing.sm)
     ) {
         item(key = "ledger_filters") {
@@ -197,11 +198,12 @@ fun StockReportsTabContent(
     val totalCostVal = remember(summaries) { summaries.sumOf { it.valuationCostPaise } }
     val totalSaleVal = remember(summaries) { summaries.sumOf { it.valuationSalePaise } }
 
+    val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .testTag("stock_reports_tab"),
-        contentPadding = PaddingValues(horizontal = spacing.md, vertical = spacing.sm),
+        contentPadding = PaddingValues(start = spacing.md, top = spacing.sm, end = spacing.md, bottom = scrollBottomPadding),
         verticalArrangement = Arrangement.spacedBy(spacing.sm)
     ) {
         item(key = "export_actions") {

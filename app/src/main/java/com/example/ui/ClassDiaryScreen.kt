@@ -468,7 +468,7 @@ fun ClassDiaryScreen(
                                 modifier = Modifier.testTag("diary_prev_day_btn")
                             )
                             GlassSurface(
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.sm),
                                 modifier = Modifier
                                     .weight(1f)
                                     .heightIn(min = 48.dp)
@@ -578,7 +578,7 @@ fun ClassDiaryScreen(
 
                                 if (!canWriteCurrentSubject) {
                                     GlassSurface(
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                                         tintOverride = colors.warningMoneyDueContainer,
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
@@ -679,7 +679,7 @@ fun ClassDiaryScreen(
                                                     contentScale = ContentScale.Crop,
                                                     modifier = Modifier
                                                         .size(48.dp)
-                                                        .clip(RoundedCornerShape(8.dp))
+                                                        .clip(RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.sm))
                                                         .clickable { photoZoomBase64 = photoBase64 }
                                                 )
                                             }

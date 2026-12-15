@@ -124,7 +124,7 @@ fun SyncStatusChip(
         syncUiState.chipLabel
     }
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Radius.floatingActionBar),
         color = bg,
         border = BorderStroke(1.dp, fg.copy(alpha = 0.4f)),
         modifier = modifier
@@ -355,7 +355,7 @@ fun SyncStatusDetailDialog(
         }
 
         Surface(
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
             color = colors.solidSubtleSurface,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -458,7 +458,7 @@ fun StudentMarksHistoryDialog(
                 val newDisplay = entry.newValue.ifBlank { "(cleared)" }
 
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                     color = colors.solidSubtleSurface,
                     border = BorderStroke(1.dp, colors.solidBorder),
                     modifier = Modifier
@@ -486,7 +486,7 @@ fun StudentMarksHistoryDialog(
                             if (entry.hasPendingWrites) {
                                 val pendingPalette = statusMessagePalette(StatusMessageTone.WARNING, colors)
                                 Surface(
-                                    shape = RoundedCornerShape(6.dp),
+                                    shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.sm),
                                     color = pendingPalette.containerColor
                                 ) {
                                     Text(
@@ -689,7 +689,7 @@ fun DeleteOrganisationDialog(
                 deleteState.totalSteps.coerceAtLeast(1).toFloat()).coerceIn(0.05f, 1f)
             val dangerPalette = statusMessagePalette(StatusMessageTone.DANGER, colors)
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                 color = colors.solidSubtleSurface,
                 border = BorderStroke(1.dp, dangerPalette.borderColor),
                 modifier = Modifier
@@ -730,7 +730,7 @@ fun DeleteOrganisationDialog(
         } else {
             // 2-condition ticking checklist
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                 color = colors.solidSubtleSurface,
                 modifier = Modifier
                     .fillMaxWidth()

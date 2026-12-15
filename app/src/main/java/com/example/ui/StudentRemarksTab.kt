@@ -728,7 +728,7 @@ internal fun RemarkHistoryItemCard(
             Spacer(Modifier.width(spacing.sm))
             Surface(
                 color = badgeBg,
-                shape = RoundedCornerShape(6.dp)
+                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.sm)
             ) {
                 Text(
                     text = if (isCancelled) "${remark.category} • CANCELLED" else remark.category,
@@ -748,7 +748,7 @@ internal fun RemarkHistoryItemCard(
 
         if (remark.followUpDateIso.isNotBlank()) {
             GlassSurface(
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.sm),
                 tintOverride = if (remark.followUpCompleted) colors.positiveAmountContainer else colors.warningMoneyDueContainer,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -803,7 +803,7 @@ internal fun RemarkHistoryItemCard(
 
         if (isCancelled) {
             GlassSurface(
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.sm),
                 tintOverride = colors.negativeAmountContainer.copy(alpha = 0.7f),
                 modifier = Modifier.fillMaxWidth()
             ) {

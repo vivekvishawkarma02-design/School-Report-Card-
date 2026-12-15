@@ -16,9 +16,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
@@ -40,6 +42,7 @@ import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
+import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 
 // =============================================================================
@@ -68,7 +71,7 @@ fun PrivacyAndTermsScreen(
     GlassBackdropCanvas(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             GlassSurface(
-                shape = RoundedCornerShape(0.dp),
+                shape = RectangleShape,
                 intensity = GlassIntensity.Prominent,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -89,7 +92,11 @@ fun PrivacyAndTermsScreen(
                             .minimumInteractiveComponentSize()
                             .testTag("legal_doc_back")
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = if (isHindi) "वापस" else "Back",
+                            tint = colors.textPrimary
+                        )
                     }
                     AdaptiveTitleText(
                         text = docType.title,
@@ -286,6 +293,7 @@ fun PrivacyAndTermsScreen(
                         color = colors.textSecondary
                     )
                 }
+                Spacer(modifier = Modifier.height(rememberScrollBottomPadding()))
             }
         }
     }

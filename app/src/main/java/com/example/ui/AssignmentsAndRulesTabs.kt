@@ -192,11 +192,12 @@ fun ClassAssignmentsTab(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
+        val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = scrollBottomPadding),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
@@ -591,9 +592,10 @@ fun TeacherWorkloadTab(
     val totalWarnings = remember(workloads) { workloads.sumOf { it.warnings.size } }
     val overLimitCount = remember(workloads) { workloads.count { it.isOverLimit } }
 
+    val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = scrollBottomPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -722,7 +724,7 @@ private fun TeacherWorkloadCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(6.dp)
-                .clip(RoundedCornerShape(3.dp)),
+                .clip(androidx.compose.foundation.shape.CircleShape),
             color = if (summary.isOverLimit) colors.negativeAmount else colors.primaryAccent,
             trackColor = colors.solidSubtleSurface
         )
@@ -835,9 +837,10 @@ fun SubjectRulesTab(
             .sortedBy { it.lowercase() }
     }
 
+    val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = scrollBottomPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {

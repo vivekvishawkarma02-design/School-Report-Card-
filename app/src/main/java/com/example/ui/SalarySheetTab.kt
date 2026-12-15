@@ -93,13 +93,14 @@ internal fun MonthlySalarySheetTab(
     val totalPending = (totalNet - totalPaid).coerceAtLeast(0)
 
     Column(modifier = Modifier.fillMaxSize()) {
+        val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(
                 start = spacing.lg,
                 end = spacing.lg,
                 top = spacing.md,
-                bottom = spacing.lg
+                bottom = scrollBottomPadding
             ),
             verticalArrangement = Arrangement.spacedBy(spacing.md)
         ) {

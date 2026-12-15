@@ -84,13 +84,14 @@ internal fun StaffSalaryAdvancesTab(
     val activeCount = advances.count { it.status == SalaryAdvanceStatus.ACTIVE }
 
     Column(modifier = Modifier.fillMaxSize()) {
+        val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(
                 start = spacing.lg,
                 end = spacing.lg,
                 top = spacing.md,
-                bottom = spacing.lg
+                bottom = scrollBottomPadding
             ),
             verticalArrangement = Arrangement.spacedBy(spacing.md)
         ) {
@@ -98,7 +99,7 @@ internal fun StaffSalaryAdvancesTab(
                 KeyNumberSummaryCard(
                     title = p10Label(isHindi, "स्टाफ अग्रिम व लोन", "Staff Advances & Loans"),
                     keyLabel = p10Label(isHindi, "कुल बकाया अग्रिम / लोन", "Total Outstanding Advances"),
-                    keyValue = "₹$totalOutstanding",
+                    keyValue = com.example.ui.design.formatIndianRupees(totalOutstanding),
                     keyValueTestTag = "salary_advances_outstanding_value",
                     leadingIcon = AppIcons.Salary,
                     isWarning = totalOutstanding > 0,

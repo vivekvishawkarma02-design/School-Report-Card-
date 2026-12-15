@@ -375,7 +375,7 @@ fun BirthdaysScreen(
                                 summary.groupedByClass.forEach { (classGroup, itemsInClass) ->
                                     item(key = "header_$classGroup") {
                                         GlassSurface(
-                                            shape = RoundedCornerShape(10.dp),
+                                            shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                                             tintOverride = colors.secondaryContainer,
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
@@ -727,7 +727,7 @@ private fun BirthdayPersonCard(
         val wishRec = item.wishedRecord
         if (item.isWished && wishRec != null) {
             GlassSurface(
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.sm),
                 tintOverride = colors.positiveAmountContainer,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -902,7 +902,7 @@ private fun BirthdaySettingsAndExclusionsSection(
                 )
             }
             GlassSurface(
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.sm),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
@@ -955,7 +955,7 @@ private fun BirthdaySettingsAndExclusionsSection(
                     var dobDraft by remember(t.id, currentDob) { mutableStateOf(currentDob) }
                     val isExcluded = t.id in config.excludedTeacherIds
                     GlassSurface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.sm),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(

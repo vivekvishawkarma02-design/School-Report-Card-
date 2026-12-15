@@ -1044,13 +1044,13 @@ private fun BooleanSettingRow(
 ) {
     val colors = AppTheme.colors
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
         color = colors.glassTintSubtle,
         border = BorderStroke(1.dp, colors.glassSubtleBorder),
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md))
             .clickable(enabled = enabled) { onCheckedChange(!checked) }
     ) {
         Row(

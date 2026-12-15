@@ -559,7 +559,7 @@ internal fun StudentRegisterCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md))
                         .clickable { detailsExpanded = !detailsExpanded }
                         .padding(horizontal = 4.dp, vertical = 4.dp)
                         .testTag("register_more_details_${student.admNo}"),
@@ -586,7 +586,7 @@ internal fun StudentRegisterCard(
 
                 if (detailsExpanded) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                         color = colors.glassTintSubtle,
                         border = BorderStroke(1.dp, colors.glassSubtleBorder),
                         modifier = Modifier
@@ -938,13 +938,13 @@ private fun StudentActionSheetRow(
     val tint = if (isDestructive) colors.negativeAmount else colors.primaryAccent
     val textColor = if (isDestructive) colors.negativeAmount else colors.textPrimary
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
         color = colors.glassTintSubtle,
         border = BorderStroke(1.dp, colors.glassSubtleBorder),
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md))
             .clickable(onClick = onClick)
             .testTag(testTag)
     ) {

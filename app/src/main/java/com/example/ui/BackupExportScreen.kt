@@ -40,6 +40,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.domain.BackupExportScope
 import com.example.domain.BackupExportZipResult
+import com.example.ui.design.OfflineBanner
+import com.example.ui.design.StatusChip
+import com.example.ui.design.StatusTone
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.AdaptiveTitleText
@@ -52,6 +55,8 @@ import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassListItem
 import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.SectionHeader
+import com.example.ui.designsystem.rememberScrollBottomPadding
+import com.example.ui.feedback.LocalFeedbackController
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.calmEnterOnce
 import com.example.util.PdfExportHelper
@@ -59,6 +64,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -73,6 +79,7 @@ fun BackupExportScreen(
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
     val context = LocalContext.current
+    val feedback = LocalFeedbackController.current
     val reminder = uiState.backupReminderStatus
     val isOwner = uiState.canIncludeSalaryInBackup
 
@@ -90,9 +97,13 @@ fun BackupExportScreen(
             context.contentResolver.openOutputStream(uri)?.use { out ->
                 out.write(zipRes.zipBytes)
             }
-            viewModel.emitMessage(p10Label(hi, "बैकअप ZIP सुरक्षित सहेजा गया।", "Backup ZIP saved successfully."))
+            val okMsg = p10Label(hi, "बैकअप ZIP सुरक्षित सहेजा गया।", "Backup ZIP saved successfully.")
+            feedback.showSuccess(okMsg)
+            viewModel.emitMessage(okMsg)
         }.onFailure {
-            viewModel.emitMessage(it.message ?: "Could not save backup ZIP.")
+            val errMsg = it.message ?: p10Label(hi, "बैकअप ZIP सहेजा नहीं जा सका।", "Could not save backup ZIP.")
+            feedback.showError(errMsg)
+            viewModel.emitMessage(errMsg)
         }
     }
 
@@ -110,6 +121,12 @@ fun BackupExportScreen(
                 applyStatusBarInsets = false
             )
 
+            OfflineBanner(
+                isOffline = !uiState.isOnline,
+                isHindi = hi,
+                modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.xs)
+            )
+
             if (!uiState.canUseBackupExport) {
                 BoxNoAccessSessionPromotion(
                     message = p10Label(
@@ -121,11 +138,17 @@ fun BackupExportScreen(
                 return@GlassBackdropCanvas
             }
 
+            val scrollBottomPadding = rememberScrollBottomPadding()
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = spacing.lg, vertical = spacing.md),
+                contentPadding = PaddingValues(
+                    start = spacing.lg,
+                    end = spacing.lg,
+                    top = spacing.md,
+                    bottom = scrollBottomPadding
+                ),
                 verticalArrangement = Arrangement.spacedBy(spacing.md)
             ) {
                 item(key = "backup_reminder") {
@@ -154,6 +177,15 @@ fun BackupExportScreen(
                                 style = MaterialTheme.typography.titleSmall,
                                 color = colors.textPrimary,
                                 modifier = Modifier.weight(1f)
+                            )
+                            StatusChip(
+                                label = if (reminder.isOverdue30Days) {
+                                    p10Label(hi, "बैकअप लंबित", "Overdue")
+                                } else {
+                                    p10Label(hi, "सुरक्षित", "Up to date")
+                                },
+                                tone = if (reminder.isOverdue30Days) StatusTone.ERROR else StatusTone.SUCCESS,
+                                isHindi = hi
                             )
                         }
                         Text(
@@ -246,7 +278,9 @@ fun BackupExportScreen(
                                                 pendingSaveZip = zipRes
                                                 saveZipLauncher.launch(zipRes.fileName)
                                             }.onFailure { err ->
-                                                viewModel.emitMessage(err.message ?: "Backup failed.")
+                                                val msg = err.message ?: p10Label(hi, "बैकअप विफल रहा।", "Backup failed.")
+                                                feedback.showError(msg)
+                                                viewModel.emitMessage(msg)
                                             }
                                         }
                                     }
@@ -267,9 +301,14 @@ fun BackupExportScreen(
                                                 val dir = File(context.cacheDir, "reports").apply { mkdirs() }
                                                 val file = File(dir, zipRes.fileName)
                                                 file.writeBytes(zipRes.zipBytes)
+                                                feedback.showSuccess(
+                                                    p10Label(hi, "बैकअप ZIP साझा करने के लिए तैयार है।", "Backup ZIP ready to share.")
+                                                )
                                                 PdfExportHelper.shareFile(context, file, "application/zip", "Share Backup ZIP")
                                             }.onFailure { err ->
-                                                viewModel.emitMessage(err.message ?: "Backup failed.")
+                                                val msg = err.message ?: p10Label(hi, "बैकअप विफल रहा।", "Backup failed.")
+                                                feedback.showError(msg)
+                                                viewModel.emitMessage(msg)
                                             }
                                         }
                                     }
@@ -279,11 +318,22 @@ fun BackupExportScreen(
 
                         val generated = lastGeneratedZip
                         if (generated != null) {
-                            Text(
-                                text = "${generated.fileName} (${generated.includedFiles.size} files, ${generated.studentCount} students, ${generated.receiptCount} receipts)",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.primaryAccent
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(spacing.xs)
+                            ) {
+                                StatusChip(
+                                    label = p10Label(hi, "तैयार", "Ready"),
+                                    tone = StatusTone.SUCCESS,
+                                    isHindi = hi
+                                )
+                                Text(
+                                    text = "${generated.fileName} (${generated.includedFiles.size} files, ${generated.studentCount} students, ${generated.receiptCount} receipts)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.primaryAccent,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
                     }
                 }
@@ -296,7 +346,9 @@ fun BackupExportScreen(
                         )
                     }
                     itemsIndexed(uiState.backupExportLogs.take(8), key = { _, log -> log.id }) { index, log ->
-                        val dt = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.US).format(Date(log.exportedAtMs))
+                        val dt = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.US).apply {
+                            timeZone = TimeZone.getTimeZone("Asia/Kolkata")
+                        }.format(Date(log.exportedAtMs))
                         val actorLabel = com.example.domain.AuthorDisplayHelper.resolveAuthorName(
                             authorUid = log.actorUid,
                             storedName = log.actorName,

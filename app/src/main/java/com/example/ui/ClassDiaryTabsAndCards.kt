@@ -163,7 +163,7 @@ internal fun LazyListScope.classDiaryEntriesSection(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.sm))
                             .clickable { onZoomPhoto(entry.photoBase64) }
                             .padding(vertical = DesignTokens.Spacing.xs)
                     ) {
@@ -173,7 +173,7 @@ internal fun LazyListScope.classDiaryEntriesSection(
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .size(64.dp)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.sm))
                         )
                         Text(
                             text = p10Label(
@@ -318,7 +318,7 @@ internal fun LazyListScope.classDiaryWeeklySection(
             } else {
                 dayEntries.forEach { e ->
                     GlassSurface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.sm),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(

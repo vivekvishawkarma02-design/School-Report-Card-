@@ -294,7 +294,7 @@ internal fun StudentProfileFeesViewOnlyTab(
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 48.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.sm))
                             .clickable { onOpenReceiptPdf(receipt) }
                             .padding(vertical = 6.dp, horizontal = 4.dp)
                             .testTag("profile_fee_receipt_row_${receipt.receiptNumber}"),
@@ -703,7 +703,7 @@ internal fun StudentProfileRecordsTab(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .defaultMinSize(minHeight = 48.dp)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.sm))
                                 .clickable { onOpenCertificatePdf(cert) }
                                 .padding(vertical = 4.dp, horizontal = 4.dp)
                                 .testTag("profile_records_cert_row_${cert.certificateNumber}"),

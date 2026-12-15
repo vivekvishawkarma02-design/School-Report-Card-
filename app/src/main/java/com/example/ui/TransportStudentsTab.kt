@@ -58,6 +58,7 @@ import com.example.domain.TransportRouteRecord
 import com.example.domain.TransportSchoolSummary
 import com.example.domain.TransportStop
 import com.example.domain.TransportTripType
+import com.example.ui.design.DesignTokens
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.CollapsibleGlassSection
 import com.example.ui.designsystem.EmptyState
@@ -70,6 +71,7 @@ import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.StickyGlassActionBar
+import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 
 private enum class TransportStudentsFilterMode(val labelEn: String, val labelHi: String) {
@@ -186,6 +188,7 @@ internal fun TransportStudentsTab(
         schoolStudents.filter { it.id in set }
     }
 
+    val scrollBottomPad = rememberScrollBottomPadding()
     Column(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier
@@ -193,12 +196,12 @@ internal fun TransportStudentsTab(
                 .fillMaxWidth()
                 .testTag("transport_students_list"),
             contentPadding = PaddingValues(
-                start = spacing.md,
-                end = spacing.md,
-                top = spacing.sm,
-                bottom = spacing.xl
+                start = DesignTokens.Spacing.lg,
+                end = DesignTokens.Spacing.lg,
+                top = DesignTokens.Spacing.sm,
+                bottom = if (canAssignStudents && selectedStudents.isNotEmpty()) DesignTokens.Spacing.xl else scrollBottomPad
             ),
-            verticalArrangement = Arrangement.spacedBy(spacing.md)
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
@@ -211,7 +214,7 @@ internal fun TransportStudentsTab(
                         trailingIcon = if (searchQuery.isNotBlank()) {
                             {
                                 IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(Icons.Default.Close, contentDescription = "Clear search")
+                                    Icon(Icons.Default.Close, contentDescription = p10Label(isHindi, "खोज साफ़ करें", "Clear search"))
                                 }
                             }
                         } else null,

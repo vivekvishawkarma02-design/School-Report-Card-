@@ -47,6 +47,7 @@ import com.example.domain.StudentFeeOverride
 import com.example.domain.TransportEngine
 import com.example.domain.TransportRouteRecord
 import com.example.domain.TransportSchoolSummary
+import com.example.ui.design.DesignTokens
 import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.CollapsibleGlassSection
@@ -60,6 +61,7 @@ import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.KeyNumberSummaryCard
 import com.example.ui.designsystem.StickyGlassActionBar
 import com.example.ui.designsystem.SummaryDetailMetric
+import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -113,6 +115,7 @@ internal fun TransportDuesTab(
         )
     }
 
+    val scrollBottomPad = rememberScrollBottomPadding()
     Column(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier
@@ -120,12 +123,12 @@ internal fun TransportDuesTab(
                 .fillMaxWidth()
                 .testTag("transport_dues_list"),
             contentPadding = PaddingValues(
-                start = spacing.md,
-                end = spacing.md,
-                top = spacing.sm,
-                bottom = spacing.xl
+                start = DesignTokens.Spacing.lg,
+                end = DesignTokens.Spacing.lg,
+                top = DesignTokens.Spacing.sm,
+                bottom = scrollBottomPad
             ),
-            verticalArrangement = Arrangement.spacedBy(spacing.md)
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {

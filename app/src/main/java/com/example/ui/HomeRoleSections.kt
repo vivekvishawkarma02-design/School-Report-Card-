@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -119,7 +120,7 @@ fun TeacherDailyWorkSection(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(AppTheme.radii.md),
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
                     modifier = Modifier.size(42.dp)
                 ) {
@@ -358,15 +359,17 @@ private fun TeacherPeriodRow(
     testTag: String
 ) {
     val colors = AppTheme.colors
+    val radii = AppTheme.radii
     val accent = if (period.isSubstitution) colors.warningMoneyDue else MaterialTheme.colorScheme.primary
+    val rowShape = RoundedCornerShape(radii.md)
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = rowShape,
         color = colors.glassTintSubtle,
         border = BorderStroke(1.dp, colors.glassSubtleBorder),
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 50.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(rowShape)
             .clickable(onClick = onClick)
             .testTag(testTag)
     ) {
@@ -408,7 +411,7 @@ private fun TeacherPeriodRow(
                 }
             }
             Surface(
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(radii.sm),
                 color = accent.copy(alpha = 0.14f)
             ) {
                 Text(
@@ -585,7 +588,7 @@ fun FeeClerkDailyWorkSection(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(AppTheme.radii.md),
                     color = queueTone.copy(alpha = 0.14f),
                     modifier = Modifier.size(40.dp)
                 ) {
@@ -647,14 +650,16 @@ private fun RoleActionRow(
     testTag: String
 ) {
     val colors = AppTheme.colors
+    val radii = AppTheme.radii
+    val rowShape = RoundedCornerShape(radii.md)
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = rowShape,
         color = colors.glassTintSubtle,
         border = BorderStroke(1.dp, colors.glassSubtleBorder),
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 54.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(rowShape)
             .clickable(onClick = onClick)
             .testTag(testTag)
     ) {
@@ -666,7 +671,7 @@ private fun RoleActionRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(radii.sm),
                 color = accent.copy(alpha = 0.14f),
                 modifier = Modifier.size(34.dp)
             ) {
@@ -698,7 +703,7 @@ private fun RoleActionRow(
             }
             if (!badgeText.isNullOrBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(999.dp),
+                    shape = CircleShape,
                     color = accent.copy(alpha = 0.16f)
                 ) {
                     Text(

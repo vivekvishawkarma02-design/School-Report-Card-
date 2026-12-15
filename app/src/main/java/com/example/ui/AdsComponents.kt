@@ -649,7 +649,7 @@ fun RewardedAdFreeCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(6.dp)
-                .clip(RoundedCornerShape(4.dp))
+                .clip(RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.xs))
                 .testTag("${testTagPrefix}_progress")
         )
 
@@ -759,7 +759,7 @@ fun RewardedAdExplanationDialog(
             color = colors.textPrimary
         )
         GlassSurface(
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
             tintOverride = colors.secondaryContainer.copy(alpha = 0.65f),
             modifier = Modifier.fillMaxWidth()
         ) {

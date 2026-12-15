@@ -488,7 +488,7 @@ internal fun PendingMarksItemCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(6.dp)
-                .clip(RoundedCornerShape(3.dp)),
+                .clip(RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.xs)),
             color = colors.primaryAccent,
             trackColor = colors.solidSubtleSurface
         )

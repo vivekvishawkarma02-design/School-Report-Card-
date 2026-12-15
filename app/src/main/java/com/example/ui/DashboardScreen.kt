@@ -216,6 +216,39 @@ fun DashboardScreen(
         recentStudentIds = prefsStore.loadRecentStudentIds(userIdKey, schoolDocIdKey)
     }
 
+    // First-run school setup checklist derived purely from SchoolUiState; dismiss stored locally only
+    val orgIdKey = uiState.activeOrg?.id?.ifBlank { "local" } ?: "local"
+    val onboardingChecklist = remember(
+        uiState.activeSchool,
+        uiState.activeSchoolClasses,
+        uiState.allStudents,
+        uiState.feeStructures,
+        uiState.activeSchoolDocId,
+        uiState.filter.session,
+        uiState.orgMembers,
+        uiState.teachers
+    ) {
+        computeOnboardingChecklist(uiState)
+    }
+    var isOnboardingChecklistDismissed by remember(orgIdKey, schoolDocIdKey, prefsStore) {
+        mutableStateOf(prefsStore.isOnboardingChecklistDismissed(orgIdKey, schoolDocIdKey))
+    }
+    LaunchedEffect(orgIdKey, schoolDocIdKey, prefsStore) {
+        isOnboardingChecklistDismissed = prefsStore.isOnboardingChecklistDismissed(orgIdKey, schoolDocIdKey)
+    }
+    val handleOnboardingChecklistStepClick: (HomeOnboardingStepId) -> Unit = { stepId ->
+        when (stepId) {
+            HomeOnboardingStepId.ADD_LOGO -> onNavigateToSchools()
+            HomeOnboardingStepId.ADD_CLASSES -> onNavigateToSchools()
+            HomeOnboardingStepId.ADD_STUDENTS -> onOpenAddStudent()
+            HomeOnboardingStepId.SET_FEE_STRUCTURE -> onOpenFeeManagementTab(1, null)
+            HomeOnboardingStepId.INVITE_STAFF -> onNavigateToMembers()
+        }
+    }
+    val showOnboardingChecklist = snapshot.roleMode == HomeRoleMode.OWNER_ADMIN &&
+        !isOnboardingChecklistDismissed &&
+        !onboardingChecklist.isAllDone
+
     // Pull-to-refresh state with brief "Updated just now" / "अभी अपडेट हुआ" confirmation
     var isRefreshing by remember { mutableStateOf(false) }
     var showUpdatedJustNow by remember { mutableStateOf(false) }
@@ -542,6 +575,19 @@ fun DashboardScreen(
                                         onEditClick = { showEditShortcutsDialog = true }
                                     )
                                 }
+                                if (showOnboardingChecklist) {
+                                    item(key = "home_onboarding_checklist") {
+                                        HomeOnboardingChecklistCard(
+                                            state = onboardingChecklist,
+                                            isHindi = isHindi,
+                                            onStepClick = handleOnboardingChecklistStepClick,
+                                            onDismiss = {
+                                                isOnboardingChecklistDismissed = true
+                                                prefsStore.setOnboardingChecklistDismissed(orgIdKey, schoolDocIdKey, true)
+                                            }
+                                        )
+                                    }
+                                }
                             } else {
                                 if (showCompactGuide) {
                                     item(key = "home_compact_setup_guide") {
@@ -553,7 +599,6 @@ fun DashboardScreen(
                                         )
                                     }
                                 }
-
                                 // Today 4 KPI cards
                                 item(key = "home_owner_today_kpis") {
                                     OwnerTodayKpiGrid(
@@ -584,6 +629,20 @@ fun DashboardScreen(
                                         onShortcutClick = handleShortcutClick,
                                         onEditClick = { showEditShortcutsDialog = true }
                                     )
+                                }
+
+                                if (showOnboardingChecklist) {
+                                    item(key = "home_onboarding_checklist") {
+                                        HomeOnboardingChecklistCard(
+                                            state = onboardingChecklist,
+                                            isHindi = isHindi,
+                                            onStepClick = handleOnboardingChecklistStepClick,
+                                            onDismiss = {
+                                                isOnboardingChecklistDismissed = true
+                                                prefsStore.setOnboardingChecklistDismissed(orgIdKey, schoolDocIdKey, true)
+                                            }
+                                        )
+                                    }
                                 }
 
                                 // Needs Attention (hides section and shows calm "All caught up" when empty)

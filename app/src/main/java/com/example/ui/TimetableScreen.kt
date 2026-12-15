@@ -47,6 +47,8 @@ import com.example.domain.DayOfWeekCode
 import com.example.domain.PeriodSlot
 import com.example.domain.TimetableCell
 import com.example.domain.TimetableEngine
+import androidx.compose.ui.graphics.RectangleShape
+import com.example.ui.design.OfflineBanner
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.AdaptiveLayoutRules
@@ -256,9 +258,15 @@ fun TimetableScreen(
                     }
                 )
 
+                OfflineBanner(
+                    isOffline = !uiState.isOnline,
+                    isHindi = uiState.phase10HindiLabels,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                )
+
                 if (isTightHeader) {
                     GlassSurface(
-                        shape = RoundedCornerShape(0.dp),
+                        shape = RectangleShape,
                         intensity = GlassIntensity.Regular,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -270,7 +278,7 @@ fun TimetableScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "Conflict Check",
+                                text = if (uiState.phase10HindiLabels) "टकराव जांच" else "Conflict Check",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = colors.textSecondary
                             )
@@ -285,7 +293,7 @@ fun TimetableScreen(
 
                 if (uiState.timetableConflicts.isNotEmpty()) {
                     GlassSurface(
-                        shape = RoundedCornerShape(0.dp),
+                        shape = RectangleShape,
                         intensity = GlassIntensity.Regular,
                         tintOverride = colors.warningMoneyDueContainer,
                         modifier = Modifier
@@ -348,7 +356,7 @@ fun TimetableScreen(
                 if (canEdit && (activeTab == TimetableTab.CLASS || activeTab == TimetableTab.MASTER)) {
                     val undoSnap = uiState.latestUndoSnapshotForSchool(selectedSchoolDocId)
                     GlassSurface(
-                        shape = RoundedCornerShape(0.dp),
+                        shape = RectangleShape,
                         intensity = GlassIntensity.Subtle,
                         modifier = Modifier.fillMaxWidth()
                     ) {

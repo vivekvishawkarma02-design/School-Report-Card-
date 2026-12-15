@@ -119,7 +119,7 @@ fun GroupedModulePermissionsEditor(
             val isExpanded = expandedSections[section] == true
             val summary = OrgMemberRoleDisplay.sectionSummary(section, permissions)
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                 color = colors.solidSubtleSurface,
                 border = BorderStroke(1.dp, colors.solidBorder),
                 modifier = Modifier
@@ -361,7 +361,7 @@ fun MemberAccessAndApprovalDialog(
     ) {
         if (joinRequest != null) {
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                 color = colors.solidSubtleSurface,
                 border = BorderStroke(1.dp, colors.solidBorder),
                 modifier = Modifier.fillMaxWidth()
@@ -828,7 +828,7 @@ fun SavedRolesManagementSection(
                                 )
                             }
                             Surface(
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.sm),
                                 color = if (assignedCount > 0) MaterialTheme.colorScheme.secondaryContainer
                                 else colors.solidSubtleSurface
                             ) {

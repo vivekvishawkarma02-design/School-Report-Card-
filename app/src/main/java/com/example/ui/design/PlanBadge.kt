@@ -119,7 +119,7 @@ fun PlanStatusBadge(
         contentAlignment = Alignment.TopEnd
     ) {
         Surface(
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(DesignTokens.Radius.button),
             color = palette.container,
             border = BorderStroke(1.dp, palette.border),
             modifier = Modifier.heightIn(min = 28.dp)
@@ -140,8 +140,7 @@ fun PlanStatusBadge(
                 Text(
                     text = label,
                     style = DesignTokens.Type.scaledTextStyle(
-                        MaterialTheme.typography.labelMedium.copy(
-                            fontSize = 12.sp,
+                        MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.SemiBold
                         ),
                         isHindi = isHindi

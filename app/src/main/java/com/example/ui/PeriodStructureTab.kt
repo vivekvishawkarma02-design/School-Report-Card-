@@ -119,11 +119,12 @@ fun PeriodStructureTab(
     val daySlots = draft.slotsFor(selectedDay)
 
     Column(modifier = modifier.fillMaxSize()) {
+        val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = scrollBottomPadding),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {

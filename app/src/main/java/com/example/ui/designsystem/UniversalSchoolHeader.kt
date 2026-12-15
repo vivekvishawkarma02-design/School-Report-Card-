@@ -146,7 +146,7 @@ fun SchoolLogoBadge(
         ImageUtils.resolveSchoolLogoBitmap(logoBase64, maxDimPx = 256)
     }
     val initials = remember(schoolName) { computeSchoolInitials(schoolName) }
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(AppTheme.radii.md)
     val badgeDescription = if (decodedBitmap != null) {
         "$schoolName logo"
     } else {
@@ -265,7 +265,7 @@ fun UniversalSchoolHeader(
     switcherTestTag: String = "home_school_switcher_trigger",
     staticTitleTestTag: String = "home_school_title_static",
     subtitleTestTag: String = "home_today_date_label",
-    languageToggleTestTag: String = "phase13_language_toggle",
+    languageToggleTestTag: String = "",
     modifier: Modifier = Modifier
 ) {
     val colors = AppTheme.colors
@@ -318,7 +318,7 @@ fun UniversalSchoolHeader(
                                 .then(
                                     if (hasDropdownActions) {
                                         Modifier
-                                            .clip(RoundedCornerShape(12.dp))
+                                            .clip(RoundedCornerShape(AppTheme.radii.md))
                                             .heightIn(min = 48.dp)
                                             .minimumInteractiveComponentSize()
                                             .clickable { showMenu = true }
@@ -511,13 +511,14 @@ fun UniversalSchoolHeader(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val guideShape = RoundedCornerShape(AppTheme.radii.md)
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = guideShape,
                             color = MaterialTheme.colorScheme.primaryContainer,
                             border = BorderStroke(1.dp, colors.solidBorder),
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(guideShape)
                                 .clickable(onClick = onReopenSetupGuide)
                                 .testTag("reopen_setup_guide_button")
                         ) {
@@ -631,7 +632,7 @@ private fun OwnerHeaderPlanChip(
     Box(
         modifier = Modifier
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(com.example.ui.design.DesignTokens.Radius.button))
             .minimumInteractiveComponentSize()
             .clickable(onClick = onClick)
             .semantics { contentDescription = a11yLabel }
@@ -639,7 +640,7 @@ private fun OwnerHeaderPlanChip(
         contentAlignment = Alignment.TopEnd
     ) {
         Surface(
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Radius.button),
             color = containerColor,
             border = BorderStroke(1.dp, borderColor),
             modifier = Modifier.heightIn(min = 28.dp)
@@ -657,8 +658,7 @@ private fun OwnerHeaderPlanChip(
                 )
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontSize = 12.sp,
+                    style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.SemiBold
                     ),
                     color = contentColor,

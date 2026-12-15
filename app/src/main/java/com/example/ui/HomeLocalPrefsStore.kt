@@ -19,6 +19,9 @@ interface HomePrefsStore {
     fun loadRecentStudentIds(userId: String, schoolDocId: String): List<String>
     fun recordRecentStudentId(userId: String, schoolDocId: String, studentDocId: String)
     fun clearRecentStudentIds(userId: String, schoolDocId: String)
+
+    fun isOnboardingChecklistDismissed(orgId: String, schoolKey: String): Boolean = false
+    fun setOnboardingChecklistDismissed(orgId: String, schoolKey: String, dismissed: Boolean) {}
 }
 
 class SharedPrefsHomePrefsStore(context: Context) : HomePrefsStore {
@@ -69,11 +72,21 @@ class SharedPrefsHomePrefsStore(context: Context) : HomePrefsStore {
         prefs.edit().remove(recentKey(userId, schoolDocId)).apply()
     }
 
+    override fun isOnboardingChecklistDismissed(orgId: String, schoolKey: String): Boolean =
+        prefs.getBoolean(onboardingChecklistKey(orgId, schoolKey), false)
+
+    override fun setOnboardingChecklistDismissed(orgId: String, schoolKey: String, dismissed: Boolean) {
+        prefs.edit().putBoolean(onboardingChecklistKey(orgId, schoolKey), dismissed).apply()
+    }
+
     private fun shortcutKey(userId: String, roleKey: String): String =
         "n6h_shortcuts_${userId.ifBlank { "local" }}_${roleKey.ifBlank { "default" }}"
 
     private fun recentKey(userId: String, schoolDocId: String): String =
         "n6h_recent_students_${userId.ifBlank { "local" }}_${schoolDocId.ifBlank { "default" }}"
+
+    private fun onboardingChecklistKey(orgId: String, schoolKey: String): String =
+        "home_onboarding_checklist_dismissed_${orgId.ifBlank { "local" }}_${schoolKey.ifBlank { "default" }}"
 
     companion object {
         const val PREFS_NAME = "school_report_home_prefs"
@@ -84,6 +97,7 @@ class SharedPrefsHomePrefsStore(context: Context) : HomePrefsStore {
 class InMemoryHomePrefsStore : HomePrefsStore {
     private val shortcutsMap = mutableMapOf<String, List<HomeShortcutId>>()
     private val recentMap = mutableMapOf<String, List<String>>()
+    private val dismissedChecklistMap = mutableMapOf<String, Boolean>()
 
     override fun loadPinnedShortcuts(userId: String, roleKey: String): List<HomeShortcutId>? =
         shortcutsMap["$userId|$roleKey"]
@@ -109,6 +123,13 @@ class InMemoryHomePrefsStore : HomePrefsStore {
 
     override fun clearRecentStudentIds(userId: String, schoolDocId: String) {
         recentMap.remove("$userId|$schoolDocId")
+    }
+
+    override fun isOnboardingChecklistDismissed(orgId: String, schoolKey: String): Boolean =
+        dismissedChecklistMap["$orgId|$schoolKey"] == true
+
+    override fun setOnboardingChecklistDismissed(orgId: String, schoolKey: String, dismissed: Boolean) {
+        dismissedChecklistMap["$orgId|$schoolKey"] = dismissed
     }
 }
 

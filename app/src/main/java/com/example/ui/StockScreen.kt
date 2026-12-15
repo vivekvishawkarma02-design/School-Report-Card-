@@ -32,6 +32,7 @@ import com.example.domain.OrgAccessEvaluator
 import com.example.domain.StockItem
 import com.example.domain.StockTransactionType
 import com.example.domain.StockUnifiedItemSummary
+import com.example.ui.design.OfflineBanner
 import com.example.ui.designsystem.AppIcons
 import com.example.ui.designsystem.GlassBackdropCanvas
 import com.example.ui.designsystem.GlassScrollableTabStrip
@@ -168,6 +169,12 @@ fun StockScreen(
                         }
                     }
                 }
+            )
+
+            OfflineBanner(
+                isOffline = !uiState.isOnline,
+                isHindi = isHindi,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
             )
 
             GlassScrollableTabStrip(

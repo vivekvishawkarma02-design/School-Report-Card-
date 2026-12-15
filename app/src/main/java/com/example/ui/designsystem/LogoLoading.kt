@@ -56,6 +56,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
+import com.example.ui.design.DesignTokens
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.LocalMotionConfig
 
@@ -302,12 +303,12 @@ fun LogoLoadingCard(
                 liveRegion = LiveRegionMode.Polite
                 contentDescription = fullA11y
             },
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(DesignTokens.Radius.card),
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        tonalElevation = 8.dp,
-        shadowElevation = 10.dp
+        tonalElevation = DesignTokens.Elevation.dialog,
+        shadowElevation = DesignTokens.Elevation.dialog
     ) {
         Column(
             modifier = Modifier
@@ -352,7 +353,10 @@ fun LogoLoadingCard(
                 OutlinedButton(
                     onClick = onCancel,
                     modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .defaultMinSize(
+                            minWidth = DesignTokens.Spacing.minTouchTarget,
+                            minHeight = DesignTokens.Spacing.minTouchTarget
+                        )
                         .testTag("logo_loading_cancel_button")
                 ) {
                     Text(

@@ -35,10 +35,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.domain.OrgRole
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.PrimaryButton
+import com.example.ui.design.SecondaryButton
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.GlassBackdropCanvas
-import com.example.ui.designsystem.GlassButton
-import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.theme.AppTheme
@@ -160,7 +161,7 @@ fun TransportOnlyAppGuardScreen(
                     )
 
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(DesignTokens.Radius.button),
                         color = colors.solidSubtleSurface,
                         border = BorderStroke(1.dp, colors.solidBorder),
                         modifier = Modifier
@@ -170,12 +171,12 @@ fun TransportOnlyAppGuardScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(spacing.md),
+                                .padding(DesignTokens.Spacing.md),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(spacing.md)
+                            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(DesignTokens.Radius.button),
                                 color = MaterialTheme.colorScheme.secondaryContainer,
                                 modifier = Modifier.size(44.dp)
                             ) {
@@ -197,32 +198,32 @@ fun TransportOnlyAppGuardScreen(
                                 )
                                 Text(
                                     text = appBadgeSubtitle,
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.labelSmall, isHindi),
                                     color = colors.textSecondary
                                 )
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(spacing.xs))
+                    Spacer(modifier = Modifier.height(DesignTokens.Spacing.xs))
 
                     if (canSwitchOrganisation) {
-                        GlassButton(
+                        SecondaryButton(
                             text = switchOrgLabel,
                             onClick = onSwitchOrganisation,
-                            variant = GlassButtonVariant.Secondary,
                             leadingIcon = Icons.Default.SwapHoriz,
+                            isHindi = isHindi,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("transport_guard_switch_org_button")
                         )
                     }
 
-                    GlassButton(
+                    PrimaryButton(
                         text = signOutLabel,
                         onClick = onSignOut,
-                        variant = GlassButtonVariant.Primary,
                         leadingIcon = Icons.AutoMirrored.Filled.Logout,
+                        isHindi = isHindi,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("transport_guard_sign_out_button")

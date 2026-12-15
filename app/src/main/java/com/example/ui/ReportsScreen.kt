@@ -490,7 +490,7 @@ fun ReportsScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(6.dp)
-                                            .clip(RoundedCornerShape(3.dp)),
+                                            .clip(RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.xs)),
                                         color = colors.primaryAccent,
                                         trackColor = colors.solidSubtleSurface
                                     )
@@ -760,9 +760,9 @@ fun ReportsScreen(
                                 val pageBitmap = pdfState.previewPages.getOrNull(currentPageIndex)
                                 if (pageBitmap != null && !pageBitmap.isRecycled) {
                                     Surface(
-                                        shape = RoundedCornerShape(8.dp),
+                                        shape = RoundedCornerShape(AppTheme.radii.sm),
                                         color = Color.White,
-                                        shadowElevation = 4.dp,
+                                        shadowElevation = com.example.ui.design.DesignTokens.Elevation.sheet,
                                         border = BorderStroke(1.dp, colors.solidBorder),
                                         modifier = Modifier
                                             .fillMaxWidth()

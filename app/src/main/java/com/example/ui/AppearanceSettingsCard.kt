@@ -116,7 +116,7 @@ private fun AppearanceToggleRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md))
             .toggleable(
                 value = checked,
                 role = Role.Switch,

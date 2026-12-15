@@ -6,13 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -37,16 +33,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.domain.LegalConfig
 import com.example.domain.LeaveSubDateUtils
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.OfflineBanner
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.EmptyState
 import com.example.ui.designsystem.GlassBackdropCanvas
@@ -136,6 +132,11 @@ fun SectionHomePage(
                 ),
                 verticalArrangement = Arrangement.spacedBy(spacing.md)
             ) {
+                if (!uiState.isOnline) {
+                    item(key = "section_offline_banner_${section.id}") {
+                        OfflineBanner(isOffline = true, isHindi = isHindi)
+                    }
+                }
                 if (cards.isEmpty() && section != NavSection.MANAGE) {
                     item {
                         EmptyState(
@@ -229,7 +230,7 @@ fun SectionHomePage(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .heightIn(min = 48.dp)
+                                        .heightIn(min = DesignTokens.Spacing.minTouchTarget)
                                         .clickable {
                                             runCatching {
                                                 uriHandler.openUri("mailto:${LegalConfig.CONTACT_EMAIL_PLACEHOLDER}")
@@ -376,6 +377,11 @@ fun MyExamDutiesScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(spacing.md)
             ) {
+                if (!uiState.isOnline) {
+                    item(key = "my_exam_duties_offline_banner") {
+                        OfflineBanner(isOffline = true, isHindi = isHindi)
+                    }
+                }
                 if (duties.isEmpty()) {
                     item {
                         EmptyState(

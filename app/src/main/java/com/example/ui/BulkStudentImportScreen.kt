@@ -57,6 +57,9 @@ import com.example.domain.ImportRowEditableValues
 import com.example.domain.ParsedTabularFile
 import com.example.domain.SchoolPlanEngine
 import com.example.domain.StudentImportField
+import com.example.ui.design.OfflineBanner
+import com.example.ui.design.StatusChip
+import com.example.ui.design.StatusTone
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.AdaptiveTitleText
@@ -264,6 +267,12 @@ fun BulkStudentImportScreen(
                 applyStatusBarInsets = false
             )
 
+            OfflineBanner(
+                isOffline = !uiState.isOnline,
+                isHindi = hi,
+                modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.xs)
+            )
+
             if (!uiState.canUseBulkStudentImport) {
                 BoxNoAccessSessionPromotion(
                     message = p10Label(
@@ -275,6 +284,13 @@ fun BulkStudentImportScreen(
                 return@GlassBackdropCanvas
             }
 
+            val currentStepIndex = when {
+                executionReport != null -> 3
+                isCommitting -> 3
+                parsedFile != null && previewSummary != null -> 2
+                parsedFile != null -> 1
+                else -> 0
+            }
             val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
             LazyColumn(
                 modifier = Modifier
@@ -288,6 +304,37 @@ fun BulkStudentImportScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(spacing.md)
             ) {
+                item(key = "import_stepper_header") {
+                    GlassCard(
+                        intensity = GlassIntensity.Subtle,
+                        modifier = Modifier.testTag("bulk_import_stepper_card")
+                    ) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                            verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                        ) {
+                            val steps = listOf(
+                                p10Label(hi, "1. फ़ाइल चुनें", "1. Choose File"),
+                                p10Label(hi, "2. कॉलम मैप", "2. Map Columns"),
+                                p10Label(hi, "3. पूर्वावलोकन", "3. Preview & Fix"),
+                                p10Label(hi, "4. इम्पोर्ट", "4. Import")
+                            )
+                            steps.forEachIndexed { idx, stepLabel ->
+                                val tone = when {
+                                    idx < currentStepIndex -> StatusTone.SUCCESS
+                                    idx == currentStepIndex -> StatusTone.INFO
+                                    else -> StatusTone.NEUTRAL
+                                }
+                                StatusChip(
+                                    label = stepLabel,
+                                    tone = tone,
+                                    isHindi = hi
+                                )
+                            }
+                        }
+                    }
+                }
+
                 item(key = "import_actions_card") {
                     GlassCard(intensity = GlassIntensity.Prominent) {
                         AdaptiveActionRow(
@@ -919,10 +966,12 @@ private fun BulkImportPreviewRowCard(
         isYellowWarningOnly -> BorderStroke(1.dp, colors.warningMoneyDue.copy(alpha = 0.55f))
         else -> null
     }
-    val badgeColor = when {
-        row.action == ImportRowAction.ERROR -> colors.negativeAmount
-        isYellowWarningOnly -> colors.warningMoneyDue
-        else -> colors.primaryAccent
+    val badgeTone = when {
+        row.action == ImportRowAction.ERROR -> StatusTone.ERROR
+        isYellowWarningOnly -> StatusTone.WARNING
+        row.action == ImportRowAction.SKIP -> StatusTone.NEUTRAL
+        row.action == ImportRowAction.UPDATE -> StatusTone.INFO
+        else -> StatusTone.SUCCESS
     }
     val badgeText = when {
         isYellowWarningOnly -> "${row.action.name} • ${p10Label(hi, "चेतावनी", "WARNING")}"
@@ -935,18 +984,21 @@ private fun BulkImportPreviewRowCard(
         tintOverride = tint,
         borderOverride = border
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.xs),
+            modifier = Modifier.fillMaxWidth()
+        ) {
             AdaptiveTitleText(
                 text = "#${row.rowNumber} ${row.values.name.ifBlank { "(No name)" }} • ${row.values.className}-${row.values.section}",
                 style = MaterialTheme.typography.titleSmall,
                 color = colors.textPrimary,
                 modifier = Modifier.weight(1f)
             )
-            Text(
-                text = badgeText,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = badgeColor
+            StatusChip(
+                label = badgeText,
+                tone = badgeTone,
+                isHindi = hi
             )
         }
         Text(

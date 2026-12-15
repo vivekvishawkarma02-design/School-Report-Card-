@@ -306,7 +306,7 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
             )
 
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
             ) {
                 Column(modifier = Modifier.padding(10.dp)) {

@@ -325,7 +325,7 @@ internal fun ParentMeetingsPtmTab(
                     }
 
                     GlassSurface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                         tintOverride = colors.warningMoneyDueContainer.copy(alpha = 0.72f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -616,7 +616,7 @@ internal fun ParentMeetingsPtmTab(
 
                     if (entry.discussionNote.isNotBlank() || entry.decision.isNotBlank()) {
                         GlassSurface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.sm),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(

@@ -1039,8 +1039,8 @@ private fun FeeRegisterFooterTotalsBar(
         0.dp
     }
     Surface(
-        tonalElevation = 6.dp,
-        shadowElevation = 8.dp,
+        tonalElevation = com.example.ui.design.DesignTokens.Elevation.floatingActionBar,
+        shadowElevation = com.example.ui.design.DesignTokens.Elevation.floatingActionBar,
         color = colors.solidSurface,
         modifier = Modifier
             .fillMaxWidth()

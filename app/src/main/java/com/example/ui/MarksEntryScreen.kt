@@ -986,8 +986,7 @@ private fun MarkInputCell(
                     readOnly = readOnly,
                     enabled = !readOnly,
                     singleLine = true,
-                    textStyle = TextStyle(
-                        fontSize = 15.sp,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         color = when {
@@ -1020,8 +1019,8 @@ private fun MarkInputCell(
                 if (text.isEmpty()) {
                     Text(
                         text = "—",
-                        color = colors.textSecondary.copy(alpha = 0.55f),
-                        fontSize = 14.sp
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textSecondary.copy(alpha = 0.55f)
                     )
                 }
             }

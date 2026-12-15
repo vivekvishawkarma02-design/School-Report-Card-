@@ -106,7 +106,7 @@ fun LeavingDuesWarningDialog(
         Surface(
             color = cs.errorContainer,
             contentColor = cs.onErrorContainer,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("leaving_dues_total_banner")
@@ -354,7 +354,7 @@ fun LeaveSchoolConfirmDialog(
     ) {
         Surface(
             color = cs.surfaceVariant.copy(alpha = 0.65f),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("leave_school_summary_card")
@@ -511,7 +511,7 @@ fun TcCancelChecklistDialog(
 
         Surface(
             color = cs.secondaryContainer.copy(alpha = 0.55f),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("tc_cancel_checklist_card")
@@ -660,7 +660,7 @@ fun ReadmitStudentDialog(
             Surface(
                 color = cs.errorContainer,
                 contentColor = cs.onErrorContainer,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("readmit_plan_limit_banner")
@@ -796,7 +796,7 @@ fun BonafideWarningConfirmDialog(
                 Surface(
                     color = cs.tertiaryContainer,
                     contentColor = cs.onTertiaryContainer,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
@@ -814,7 +814,7 @@ fun BonafideWarningConfirmDialog(
                 Surface(
                     color = cs.errorContainer,
                     contentColor = cs.onErrorContainer,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(

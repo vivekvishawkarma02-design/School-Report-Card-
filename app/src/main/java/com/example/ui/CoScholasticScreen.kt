@@ -44,6 +44,7 @@ import com.example.domain.CoScholasticArea
 import com.example.domain.DefaultSchoolTemplate
 import com.example.domain.TeacherWorkloadAccessEvaluator
 import com.example.domain.ReportCalculations
+import com.example.ui.design.OfflineBanner
 import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.CollapsibleGlassSection
 import com.example.ui.designsystem.EmptyState
@@ -60,6 +61,7 @@ import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.StatusChip
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.designsystem.StickyGlassActionBar
+import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -138,11 +140,23 @@ fun CoScholasticScreen(
                 applyStatusBarInsets = false
             )
 
+            OfflineBanner(
+                isOffline = !uiState.isOnline,
+                isHindi = uiState.phase10HindiLabels,
+                modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.xs)
+            )
+
+            val scrollBottomPadding = rememberScrollBottomPadding()
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                contentPadding = PaddingValues(spacing.md),
+                contentPadding = PaddingValues(
+                    start = spacing.md,
+                    top = spacing.md,
+                    end = spacing.md,
+                    bottom = if (student != null && canEditCoScholastic) spacing.md else scrollBottomPadding
+                ),
                 verticalArrangement = Arrangement.spacedBy(spacing.md)
             ) {
                 item {

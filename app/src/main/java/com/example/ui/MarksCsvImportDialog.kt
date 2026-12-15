@@ -85,7 +85,7 @@ fun MarksCsvImportController(
             )
 
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                 color = colors.solidSubtleSurface,
                 border = BorderStroke(1.dp, colors.solidBorder)
             ) {

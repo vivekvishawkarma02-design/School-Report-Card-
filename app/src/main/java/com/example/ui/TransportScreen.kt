@@ -51,6 +51,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.domain.LeaveSubDateUtils
 import com.example.domain.TransportEngine
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.OfflineBanner
+import com.example.ui.design.formatIndianRupees
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.EmptyState
 import com.example.ui.designsystem.GlassBackdropCanvas
@@ -313,6 +316,12 @@ fun TransportScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            OfflineBanner(
+                isOffline = !uiState.isOnline,
+                isHindi = isHindi,
+                modifier = Modifier.padding(horizontal = DesignTokens.Spacing.lg, vertical = DesignTokens.Spacing.xs)
+            )
+
             TransportSummaryBar(
                 totalTransportStudents = schoolSummary.totalTransportStudents,
                 seatsUsed = schoolSummary.totalSeatsUsed,
@@ -364,7 +373,7 @@ fun TransportScreen(
             }
 
             GlassSurface(
-                shape = RoundedCornerShape(0.dp),
+                shape = androidx.compose.ui.graphics.RectangleShape,
                 intensity = GlassIntensity.Regular,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -556,7 +565,7 @@ internal fun TransportTopHeader(
                 ) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = p10Label(isHindi, "वापस", "Back"),
                         tint = colors.textPrimary
                     )
                 }
@@ -625,13 +634,13 @@ internal fun TransportSummaryBar(
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
             SummaryKpiCell(
                 label = p10Label(isHindi, "अनुमानित मासिक आय", "Expected / Mo"),
-                value = "₹$expectedMonthlyIncomeRs",
+                value = formatIndianRupees(expectedMonthlyIncomeRs.toLong()),
                 valueColor = colors.positiveAmount,
                 modifier = Modifier.weight(1f)
             )
             SummaryKpiCell(
                 label = p10Label(isHindi, "इस माह बकाया ($monthCode)", "Dues ($monthCode)"),
-                value = "₹$duesThisMonthRs",
+                value = formatIndianRupees(duesThisMonthRs.toLong()),
                 valueColor = if (duesThisMonthRs > 0) colors.negativeAmount else colors.positiveAmount,
                 modifier = Modifier.weight(1f)
             )

@@ -550,7 +550,7 @@ fun StudentProfileParentAppCardContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("parent_active_code_row_${rec.code}"),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Radius.button),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {
@@ -829,7 +829,7 @@ fun SettingsParentDataSyncCardContent(
             } else {
                 if (syncProgress.isCompleted || syncProgress.isCancelled || syncProgress.written > 0 || syncProgress.skippedUnchanged > 0) {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {

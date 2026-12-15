@@ -305,9 +305,9 @@ fun StudentPhotoThumbnail(
     Box(
         modifier = modifier
             .size(size)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md))
             .background(MaterialTheme.colorScheme.primaryContainer)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp)),
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md)),
         contentAlignment = Alignment.Center
     ) {
         if (bitmap != null) {

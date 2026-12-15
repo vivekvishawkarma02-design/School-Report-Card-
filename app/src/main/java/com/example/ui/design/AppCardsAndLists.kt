@@ -240,7 +240,7 @@ fun ActionCard(
             horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
         ) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(DesignTokens.Spacing.md),
                 color = MaterialTheme.colorScheme.primaryContainer,
                 modifier = Modifier.size(40.dp)
             ) {

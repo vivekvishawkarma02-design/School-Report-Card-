@@ -84,6 +84,9 @@ import com.example.domain.AppModule
 import com.example.domain.NameAliasResolver
 import com.example.domain.RenameAliasRecord
 import com.example.domain.RenameTargetType
+import com.example.ui.design.OfflineBanner
+import com.example.ui.design.StatusChip as DesignStatusChip
+import com.example.ui.design.StatusTone
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.GlassBackdropCanvas
 import com.example.ui.designsystem.GlassButton
@@ -93,8 +96,6 @@ import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
-import com.example.ui.designsystem.StatusChip
-import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AbsentAmber
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.PassGreen
@@ -160,6 +161,12 @@ fun SchoolsScreen(
                         backTestTag = "schools_back_button"
                     )
 
+                    OfflineBanner(
+                        isOffline = !uiState.isOnline,
+                        isHindi = isHindi,
+                        modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.xs)
+                    )
+
                     if (uiState.schools.isEmpty()) {
                         Box(modifier = Modifier.padding(spacing.lg)) {
                             EmptyStatePanel(
@@ -199,6 +206,7 @@ fun SchoolsScreen(
                                     studentCount = studentCount,
                                     classCount = classCount,
                                     isCurrent = isCurrent,
+                                    isHindi = isHindi,
                                     canEdit = canEditSchools,
                                     onSelect = { viewModel.selectSchool(school.id) },
                                     onEdit = {
@@ -233,7 +241,10 @@ fun SchoolsScreen(
                             )
                             .testTag("add_school_fab")
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = "Add School")
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = p10Label(isHindi, "नया स्कूल जोड़ें", "Add School")
+                        )
                     }
                 }
             }
@@ -307,6 +318,7 @@ private fun SchoolListCard(
     studentCount: Int,
     classCount: Int,
     isCurrent: Boolean,
+    isHindi: Boolean,
     canEdit: Boolean,
     onSelect: () -> Unit,
     onEdit: () -> Unit,
@@ -334,23 +346,33 @@ private fun SchoolListCard(
             ) {
                 SchoolLogoAvatar(school = school, size = 56.dp)
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         AdaptiveTitleText(
                             text = school.name,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = colors.textPrimary,
-                            maxLines = 2,
-                            modifier = Modifier.weight(1f, fill = false)
+                            maxLines = 2
                         )
-                        StatusChip(
-                            text = if (school.active) "ACTIVE" else "INACTIVE",
-                            tone = if (school.active) StatusMessageTone.SUCCESS else StatusMessageTone.WARNING,
-                            cornerRadius = 6.dp
+                        DesignStatusChip(
+                            label = if (school.active) {
+                                p10Label(isHindi, "सक्रिय", "ACTIVE")
+                            } else {
+                                p10Label(isHindi, "निष्क्रिय", "INACTIVE")
+                            },
+                            tone = if (school.active) StatusTone.SUCCESS else StatusTone.WARNING,
+                            isHindi = isHindi
                         )
+                        if (isCurrent) {
+                            DesignStatusChip(
+                                label = p10Label(isHindi, "चयनित", "CURRENT"),
+                                tone = StatusTone.INFO,
+                                isHindi = isHindi
+                            )
+                        }
                     }
                     if (school.address.isNotBlank()) {
                         Text(

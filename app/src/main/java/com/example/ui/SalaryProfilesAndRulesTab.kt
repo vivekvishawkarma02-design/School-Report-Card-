@@ -78,13 +78,14 @@ internal fun StaffSalarySetupTab(
     val spacing = AppTheme.spacing
 
     Column(modifier = Modifier.fillMaxSize()) {
+        val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(
                 start = spacing.lg,
                 end = spacing.lg,
                 top = spacing.md,
-                bottom = spacing.lg
+                bottom = scrollBottomPadding
             ),
             verticalArrangement = Arrangement.spacedBy(spacing.md)
         ) {
@@ -261,13 +262,14 @@ internal fun SalaryRulesAndAuditTab(
     var allowTeacherSelfView by remember(ruleConfig) { mutableStateOf(ruleConfig.allowTeachersToViewOwnSlips) }
 
     Column(modifier = Modifier.fillMaxSize()) {
+        val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(
                 start = spacing.lg,
                 end = spacing.lg,
                 top = spacing.md,
-                bottom = spacing.lg
+                bottom = scrollBottomPadding
             ),
             verticalArrangement = Arrangement.spacedBy(spacing.md)
         ) {

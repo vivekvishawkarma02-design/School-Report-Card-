@@ -122,11 +122,12 @@ fun StockIssueAndSellTabContent(
         return
     }
 
+    val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .testTag("stock_issue_tab"),
-        contentPadding = PaddingValues(horizontal = spacing.md, vertical = spacing.sm),
+        contentPadding = PaddingValues(start = spacing.md, top = spacing.sm, end = spacing.md, bottom = scrollBottomPadding),
         verticalArrangement = Arrangement.spacedBy(spacing.sm)
     ) {
         item(key = "recipient_card") {

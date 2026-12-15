@@ -56,6 +56,7 @@ import com.example.domain.OrgAccessEvaluator
 import com.example.domain.UdiseExportColumn
 import com.example.domain.UdiseExportEngine
 import com.example.domain.UdiseStudentValidationIssue
+import com.example.ui.design.OfflineBanner
 import com.example.ui.designsystem.CollapsibleGlassSection
 import com.example.ui.designsystem.EmptyState
 import com.example.ui.designsystem.GlassBackdropCanvas
@@ -279,6 +280,12 @@ fun UdiseExportScreen(
                 subtitle = "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, hi)} • $session",
                 onNavigationClick = onBack,
                 backTestTag = "udise_export_back_btn"
+            )
+
+            OfflineBanner(
+                isOffline = !uiState.isOnline,
+                isHindi = hi,
+                modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.xs)
             )
 
             if (!isPermitted) {

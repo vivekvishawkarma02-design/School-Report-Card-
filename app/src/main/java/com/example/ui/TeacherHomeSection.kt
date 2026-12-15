@@ -594,7 +594,7 @@ private fun MyDayMetricPill(
     content: Color
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(AppTheme.radii.md),
         color = container
     ) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {

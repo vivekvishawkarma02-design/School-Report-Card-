@@ -79,6 +79,7 @@ import com.example.ui.designsystem.LogoLoadingCard
 import com.example.ui.designsystem.StatusChip
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
+import com.example.ui.design.OfflineBanner
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 
@@ -223,6 +224,12 @@ fun LibraryModuleScreen(
                         )
                     }
                 }
+            )
+
+            OfflineBanner(
+                isOffline = !uiState.isOnline,
+                isHindi = hi,
+                modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.xs)
             )
 
             GlassScrollableTabStrip(

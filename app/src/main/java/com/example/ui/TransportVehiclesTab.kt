@@ -54,6 +54,7 @@ import com.example.domain.TransportEngine
 import com.example.domain.TransportRouteRecord
 import com.example.domain.TransportVehicleDocumentRecord
 import com.example.domain.VehicleDocExpiryStatus
+import com.example.ui.design.DesignTokens
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.EmptyState
 import com.example.ui.designsystem.GlassButton
@@ -63,6 +64,7 @@ import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.KeyNumberSummaryCard
 import com.example.ui.designsystem.SummaryDetailMetric
+import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -189,12 +191,18 @@ internal fun TransportVehiclesTab(
         )
     }
 
+    val scrollBottomPad = rememberScrollBottomPadding()
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .testTag("transport_vehicles_list"),
-        contentPadding = PaddingValues(spacing.md),
-        verticalArrangement = Arrangement.spacedBy(spacing.md)
+        contentPadding = PaddingValues(
+            start = DesignTokens.Spacing.lg,
+            end = DesignTokens.Spacing.lg,
+            top = DesignTokens.Spacing.md,
+            bottom = scrollBottomPad
+        ),
+        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
     ) {
         item {
             FlowRow(

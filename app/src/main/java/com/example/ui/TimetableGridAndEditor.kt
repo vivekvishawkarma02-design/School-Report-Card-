@@ -349,11 +349,12 @@ internal fun ClassTimetableTab(
                         }
                     }
 
+                    val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
                     LazyColumn(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(start = 12.dp, top = 8.dp, end = 12.dp, bottom = scrollBottomPadding),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(gridRows, key = { "card_${selectedDayCard.wireValue}_${it.rowIndex}" }) { row ->

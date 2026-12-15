@@ -42,7 +42,7 @@ fun RemovedEntityBadge(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(4.dp),
+        shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.xs),
         color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f)
     ) {
         Text(

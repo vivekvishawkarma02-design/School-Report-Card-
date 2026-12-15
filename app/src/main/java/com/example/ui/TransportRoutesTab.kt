@@ -58,6 +58,10 @@ import com.example.domain.TransportRouteRecord
 import com.example.domain.TransportRouteSummary
 import com.example.domain.TransportSchoolSummary
 import com.example.domain.VehicleOwnershipType
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.StatusChip
+import com.example.ui.design.StatusTone
+import com.example.ui.design.formatIndianRupees
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.EmptyState
 import com.example.ui.designsystem.GlassButton
@@ -68,6 +72,7 @@ import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.StickyGlassActionBar
+import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -104,6 +109,7 @@ internal fun TransportRoutesTab(
         else schoolSummary.routeSummaries.filter { it.route.active }
     }
 
+    val scrollBottomPad = rememberScrollBottomPadding()
     Column(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier
@@ -111,12 +117,12 @@ internal fun TransportRoutesTab(
                 .fillMaxWidth()
                 .testTag("transport_routes_list"),
             contentPadding = PaddingValues(
-                start = spacing.md,
-                end = spacing.md,
-                top = spacing.sm,
-                bottom = spacing.xl
+                start = DesignTokens.Spacing.lg,
+                end = DesignTokens.Spacing.lg,
+                top = DesignTokens.Spacing.sm,
+                bottom = if (canEdit) DesignTokens.Spacing.xl else scrollBottomPad
             ),
-            verticalArrangement = Arrangement.spacedBy(spacing.md)
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
         ) {
             if (planEvaluation != null) {
                 item(key = "transport_plan_card") {
@@ -423,42 +429,26 @@ private fun TransportRouteCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Surface(
-                color = if (summary.isOverCapacity) colors.negativeAmountContainer else colors.positiveAmountContainer,
-                shape = RoundedCornerShape(radii.pill)
-            ) {
-                Text(
-                    text = "${summary.seatsUsed}/${route.seatCapacity}",
-                    color = if (summary.isOverCapacity) colors.negativeAmount else colors.positiveAmount,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.labelMedium,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs)
-                )
-            }
+            StatusChip(
+                label = "${summary.seatsUsed}/${route.seatCapacity}",
+                tone = if (summary.isOverCapacity) StatusTone.ERROR else StatusTone.SUCCESS,
+                isHindi = isHindi
+            )
         }
 
         if (route.active && entitlement != null) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
             ) {
                 VehiclePlanTierBadge(entitlement = entitlement, isHindi = isHindi)
                 if (entitlement.isPinned && entitlement.planTier == com.example.domain.TransportPlanTier.PAID) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = RoundedCornerShape(radii.pill)
-                    ) {
-                        Text(
-                            text = p10Label(isHindi, "पेड स्लॉट पिन", "Pinned slot"),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
+                    StatusChip(
+                        label = p10Label(isHindi, "पेड स्लॉट पिन", "Pinned slot"),
+                        tone = StatusTone.INFO,
+                        isHindi = isHindi
+                    )
                 }
             }
             VehicleOverLimitNotice(entitlement = entitlement, isHindi = isHindi)

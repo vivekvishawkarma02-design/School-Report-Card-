@@ -501,7 +501,7 @@ fun GlassScrollableTabStrip(
     val glass = AppTheme.glass
 
     GlassSurface(
-        shape = RoundedCornerShape(0.dp),
+        shape = androidx.compose.ui.graphics.RectangleShape,
         intensity = GlassIntensity.Regular,
         modifier = modifier.fillMaxWidth()
     ) {

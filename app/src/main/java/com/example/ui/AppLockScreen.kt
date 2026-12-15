@@ -130,12 +130,12 @@ fun AppLockScreen(
                         Box(
                             modifier = Modifier
                                 .size(72.dp)
-                                .clip(RoundedCornerShape(22.dp))
+                                .clip(RoundedCornerShape(com.example.ui.design.DesignTokens.Radius.floatingActionBar))
                                 .background(MaterialTheme.colorScheme.primaryContainer)
                                 .border(
                                     width = 1.5.dp,
                                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
-                                    shape = RoundedCornerShape(22.dp)
+                                    shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Radius.floatingActionBar)
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
@@ -202,7 +202,7 @@ fun AppLockScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("app_lock_error_banner"),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Radius.button),
                             color = colors.negativeAmountContainer,
                             border = BorderStroke(1.dp, colors.negativeAmount.copy(alpha = 0.4f))
                         ) {
@@ -234,7 +234,7 @@ fun AppLockScreen(
                                     "Unlock with biometric or phone screen lock"
                                 }
                             },
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Radius.button)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -274,7 +274,7 @@ fun AppLockScreen(
                                         "Unlock using phone PIN, pattern, or password"
                                     }
                                 },
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Radius.button)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,

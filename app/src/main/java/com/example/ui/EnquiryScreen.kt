@@ -65,6 +65,9 @@ import com.example.domain.OfficeOpsAccessEvaluator
 import com.example.domain.PhoneValidationResult
 import com.example.domain.WhatsAppMessageType
 import com.example.domain.WhatsAppPhoneNormalizer
+import com.example.ui.design.OfflineBanner
+import com.example.ui.design.StatusChip
+import com.example.ui.design.StatusTone
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.AdaptiveTitleText
@@ -84,6 +87,7 @@ import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.KeyNumberSummaryCard
 import com.example.ui.designsystem.StickyGlassActionBar
 import com.example.ui.designsystem.SummaryDetailMetric
+import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.calmEnterOnce
 
@@ -255,6 +259,14 @@ fun EnquiryScreen(
                 }
             )
 
+            OfflineBanner(
+                isOffline = !uiState.isOnline,
+                isHindi = isHindi,
+                modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.xs)
+            )
+
+            val scrollBottomPadding = rememberScrollBottomPadding()
+
             GlassScrollableTabStrip(
                 selectedTabIndex = selectedTab.coerceIn(0, 1),
                 tabs = listOf(
@@ -331,7 +343,7 @@ fun EnquiryScreen(
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             verticalArrangement = Arrangement.spacedBy(spacing.md),
-                            contentPadding = PaddingValues(bottom = 80.dp)
+                            contentPadding = PaddingValues(bottom = if (canEdit) spacing.xl else scrollBottomPadding)
                         ) {
                             items(followUpRows, key = { it.enquiry.id }) { row ->
                                 EnquiryCard(
@@ -390,7 +402,7 @@ fun EnquiryScreen(
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             verticalArrangement = Arrangement.spacedBy(spacing.md),
-                            contentPadding = PaddingValues(bottom = 80.dp)
+                            contentPadding = PaddingValues(bottom = if (canEdit) spacing.xl else scrollBottomPadding)
                         ) {
                             items(allSchoolEnquiries, key = { it.id }) { enq ->
                                 EnquiryCard(
@@ -686,15 +698,16 @@ private fun EnquiryCard(
                     color = colors.textSecondary
                 )
             }
-            Surface(color = badgeBg, shape = RoundedCornerShape(radii.pill)) {
-                Text(
-                    text = badgeLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = badgeFg,
-                    modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs)
-                )
+            val chipTone = when {
+                urgencyBadge?.urgency == FollowUpUrgency.OVERDUE || enquiry.status == EnquiryStatus.LOST -> StatusTone.ERROR
+                urgencyBadge?.urgency == FollowUpUrgency.DUE_TODAY || enquiry.status == EnquiryStatus.VISIT_PLANNED -> StatusTone.WARNING
+                enquiry.status == EnquiryStatus.ADMITTED -> StatusTone.SUCCESS
+                else -> StatusTone.INFO
             }
+            StatusChip(
+                label = badgeLabel,
+                tone = chipTone
+            )
         }
 
         Text(

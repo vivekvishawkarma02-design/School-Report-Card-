@@ -262,7 +262,7 @@ private fun StatusPillSurface(
     Surface(
         color = backgroundColor,
         contentColor = contentColor,
-        shape = RoundedCornerShape(999.dp),
+        shape = androidx.compose.foundation.shape.CircleShape,
         border = BorderStroke(1.dp, borderColor),
         modifier = modifier.semantics(mergeDescendants = true) { contentDescription = label }
     ) {

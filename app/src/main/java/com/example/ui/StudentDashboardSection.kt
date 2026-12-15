@@ -261,7 +261,7 @@ fun StudentSummaryDashboardCard(
         ) {
             // Class & Section Pill Badge
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(AppTheme.radii.sm),
                 color = MaterialTheme.colorScheme.primaryContainer
             ) {
                 Column(
@@ -316,7 +316,7 @@ fun StudentSummaryDashboardCard(
 
         // Overall Academic Status Pill
         Surface(
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(AppTheme.radii.sm),
             color = statusBg,
             border = BorderStroke(1.dp, statusFg.copy(alpha = 0.28f)),
             modifier = Modifier.fillMaxWidth()
@@ -403,7 +403,7 @@ private fun StudentQuickNavChip(
 ) {
     val colors = AppTheme.colors
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(AppTheme.radii.sm),
         color = colors.solidSubtleSurface,
         border = BorderStroke(1.dp, colors.solidBorder),
         modifier = modifier

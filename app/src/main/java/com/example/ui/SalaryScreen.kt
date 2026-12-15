@@ -43,6 +43,9 @@ import com.example.domain.SalarySlipPageSize
 import com.example.domain.SignatureDocumentType
 import com.example.domain.StaffSalaryAdvanceRecord
 import com.example.domain.StaffSalaryProfileRecord
+import androidx.compose.ui.graphics.RectangleShape
+import com.example.ui.design.OfflineBanner
+import com.example.ui.design.formatIndianRupees
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.AppIcons
 import com.example.ui.designsystem.EmptyState
@@ -139,9 +142,15 @@ fun SalaryScreen(
                     "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool, false)} • Sensitive Access"
                 ),
                 onNavigationClick = onBack,
-                navigationContentDescription = "Back",
+                navigationContentDescription = p10Label(isHindi, "वापस जाएँ", "Back"),
                 backTestTag = "salary_back_button",
                 applyStatusBarInsets = false
+            )
+
+            OfflineBanner(
+                isOffline = !uiState.isOnline,
+                isHindi = isHindi,
+                modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.xs)
             )
 
             if (!canView) {
@@ -163,7 +172,7 @@ fun SalaryScreen(
                 }
             } else {
                 GlassSurface(
-                    shape = RoundedCornerShape(0.dp),
+                    shape = RectangleShape,
                     intensity = GlassIntensity.Regular,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -603,7 +612,7 @@ fun TeacherOwnSalarySlipsCard(
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = "${slip.yearMonth}  •  Net ₹${slip.netPayableRs}",
+                            text = "${slip.yearMonth}  •  Net ${formatIndianRupees(slip.netPayableRs)}",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold,
                             color = colors.textPrimary,

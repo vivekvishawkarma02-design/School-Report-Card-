@@ -101,7 +101,7 @@ fun SafeRenameAliasDialog(
         modifier = Modifier.testTag("n5_rename_alias_dialog")
     ) {
         Surface(
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -126,7 +126,7 @@ fun SafeRenameAliasDialog(
 
         if (!isAdmin) {
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                 color = MaterialTheme.colorScheme.errorContainer,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -161,7 +161,7 @@ fun SafeRenameAliasDialog(
 
         if (!unchanged && !validation.isAllowed && validation.blockingReason != null) {
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                 color = MaterialTheme.colorScheme.errorContainer,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -187,7 +187,7 @@ fun SafeRenameAliasDialog(
             }
         } else if (!unchanged && validation.warningMessage != null) {
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                 color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.7f),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -263,7 +263,7 @@ fun SectionRenamePickerDialog(
     ) {
         if (!isAdmin) {
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                 color = MaterialTheme.colorScheme.errorContainer,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -451,7 +451,7 @@ fun PropagationOfferAndRunDialog(
 
             propagationState.errorMessage?.let { err ->
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                     color = MaterialTheme.colorScheme.errorContainer,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -479,7 +479,7 @@ fun PropagationOfferAndRunDialog(
 
             propagationState.completedSummary?.let { summary ->
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -504,7 +504,7 @@ fun PropagationOfferAndRunDialog(
             }
         } else if (!showPreviewStep) {
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -549,7 +549,7 @@ fun PropagationOfferAndRunDialog(
         } else {
             if (!isAdmin) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                     color = MaterialTheme.colorScheme.errorContainer,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -563,7 +563,7 @@ fun PropagationOfferAndRunDialog(
             }
 
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                 color = colors.solidSubtleSurface,
                 border = BorderStroke(1.dp, colors.solidBorder),
                 modifier = Modifier
@@ -633,7 +633,7 @@ fun PropagationOfferAndRunDialog(
             }
 
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                 color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -717,7 +717,7 @@ fun EntitySafeDeleteDialog(
 
         if (!isAdmin) {
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                 color = MaterialTheme.colorScheme.errorContainer,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -738,7 +738,7 @@ fun EntitySafeDeleteDialog(
 
         if (nonZero.isEmpty() && summary.activeStudentsCount == 0) {
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -751,7 +751,7 @@ fun EntitySafeDeleteDialog(
             }
         } else {
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                 color = colors.solidSubtleSurface,
                 border = BorderStroke(1.dp, colors.solidBorder),
                 modifier = Modifier
@@ -796,7 +796,7 @@ fun EntitySafeDeleteDialog(
 
             if (summary.recommendedAlternative.isNotBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                     color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f),
                     modifier = Modifier.fillMaxWidth()
                 ) {

@@ -2,6 +2,14 @@
 
 ---
 
+## UI-M4 — Screen Batch 3 (All Remaining Screens), First-Run Checklist & Consistency Sweep
+- **All Remaining Screens Migrated (52/52 — `docs/UI_SCREEN_STATUS.md`):**
+  - **Transport:** Migrated `TransportScreen`, vehicles/routes/students/dues tabs, `TransportPlanComponents`, `TransportOnlyAppGuardScreen`, and split `ChooseTransportPlanScreen.kt` + `DriverLinkHealthCard.kt`.
+  - **Staff, Timetable, Curriculum & Campus Ops:** Migrated `MembersScreen`, `TeachersAndAssignmentsScreen`, `TimetableScreen`, `CurriculumTrackerScreen`, `LeaveAndSubstitutionsScreen`, `SalaryScreen`, `LibraryHubAndCatalogScreen`, `LibraryCirculationAndReportsScreen`, `StockScreen` (+ issue/take/transfer/reports), `EnquiryScreen`, `GateAndVisitorScreen`, `CoScholasticScreen`, `SignaturesScreen`, and ID cards, splitting touched oversized files under `1,200` lines.
+  - **Admin, Auth, Onboarding, Subscription & Legal:** Migrated `SessionPromotionScreen`, `BulkStudentImportScreen`, `BackupExportScreen`, `SchoolsScreen`, `AuthSignInScreen`, `OrgOnboardingScreens`, `TeacherProfileOnboardingScreen`, `SchoolSubscriptionScreen`, `FeePolicySettingsScreen`, `UdiseExportScreen`, `PrivacyAndTermsScreen`, `ParentLinkSelfTestScreen`, and `SettingsSecurityAndCrashCard`.
+  - **First-Run Onboarding Checklist & Home Polish:** Added dismissible `HomeOnboardingChecklistCard` (`5` setup steps derived purely from `SchoolUiState`, auto-hides when complete, local `HomePrefsStore` dismiss persistence with zero Firestore writes) and split `HomeDailyWorkFeedCards.kt` + `TodayHomeRoleHeroSections.kt`.
+- **Repo-Wide Token Sweep & Guards (`UiBatch3SweepM4Test.kt`):** Eliminated all remaining hardcoded `Color(0x...)` (`44 -> 0`), `RoundedCornerShape(N.dp)` (`219 -> 0`), `fontSize = N.sp` (`7 -> 0`), and `elevation = N.dp` (`10 -> 0`) across `ui/` (excluding `ui/theme/` and `ui/design/DesignTokens.kt`), while keeping `AlertDialog(` = `0`, language toggle strictly in Settings, and `firestore.rules` untouched (`137,658` B).
+
 ## UI-M3 — Chrome & Overlay Polish (Fixes A–D) + Screen Batch 2
 - **Fixes A–D (Shell, Ads, Bottom Bar, Header & Modals):**
   - **Fix A:** Made banner ad region 100% transparent (removed surrounding fills/borders/scrims) and introduced `rememberScrollBottomPadding()` across scrolling screens so content scrolls cleanly under the transparent bar with `0.dp` wasted space when ads are hidden.

@@ -59,6 +59,8 @@ import com.example.domain.SessionTransitionEngine
 import com.example.domain.SessionTransitionRecord
 import com.example.domain.SessionTransitionStatus
 import com.example.domain.StudentPromotionDraft
+import com.example.ui.design.OfflineBanner
+import com.example.ui.design.formatIndianRupees
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.AdaptiveTitleText
@@ -69,13 +71,13 @@ import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
-import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassScrollableTabStrip
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.KeyNumberSummaryCard
 import com.example.ui.designsystem.SummaryDetailMetric
+import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.calmEnterOnce
 import com.example.util.PdfExportHelper
@@ -192,6 +194,12 @@ fun SessionPromotionScreen(
                 applyStatusBarInsets = false
             )
 
+            OfflineBanner(
+                isOffline = !uiState.isOnline,
+                isHindi = hi,
+                modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.xs)
+            )
+
             val sessions = uiState.settings.sessionsList()
             if (sessions.size > 1) {
                 FlowRow(
@@ -236,13 +244,20 @@ fun SessionPromotionScreen(
                 return@GlassBackdropCanvas
             }
 
+            val scrollBottomPadding = rememberScrollBottomPadding()
+
             when (selectedTab) {
                 SessionPromotionTab.WIZARD -> {
                     LazyColumn(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = spacing.lg, vertical = spacing.md),
+                        contentPadding = PaddingValues(
+                            start = spacing.lg,
+                            end = spacing.lg,
+                            top = spacing.md,
+                            bottom = scrollBottomPadding
+                        ),
                         verticalArrangement = Arrangement.spacedBy(spacing.md)
                     ) {
                         val inProgress = schoolTransitions.firstOrNull { it.status == SessionTransitionStatus.IN_PROGRESS }
@@ -306,8 +321,8 @@ fun SessionPromotionScreen(
                                     keyValue = "${summaryRec.promotedCount + summaryRec.gracePromotedCount} promoted",
                                     keyLabel = p10Label(
                                         hi,
-                                        "पिछले सत्र का बकाया आगे बढ़ाया गया: ₹${summaryRec.totalDuesCarriedForwardRs}",
-                                        "Previous session dues carried forward: Rs.${summaryRec.totalDuesCarriedForwardRs}"
+                                        "पिछले सत्र का बकाया आगे बढ़ाया गया: ${formatIndianRupees(summaryRec.totalDuesCarriedForwardRs)}",
+                                        "Previous session dues carried forward: ${formatIndianRupees(summaryRec.totalDuesCarriedForwardRs)}"
                                     ),
                                     leadingIcon = Icons.Default.CheckCircle,
                                     details = listOf(
@@ -709,7 +724,7 @@ fun SessionPromotionScreen(
                                         "नए सत्र में आगे बढ़ाया जाने वाला कुल बकाया शुल्क",
                                         "Total unpaid dues carried forward to $newSessionName"
                                     ),
-                                    keyValue = "₹$totalCarryDue",
+                                    keyValue = formatIndianRupees(totalCarryDue),
                                     leadingIcon = AppIcons.Promotion,
                                     isWarning = unresolved > 0,
                                     details = listOf(
@@ -774,7 +789,12 @@ fun SessionPromotionScreen(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = spacing.lg, vertical = spacing.md),
+                        contentPadding = PaddingValues(
+                            start = spacing.lg,
+                            end = spacing.lg,
+                            top = spacing.md,
+                            bottom = scrollBottomPadding
+                        ),
                         verticalArrangement = Arrangement.spacedBy(spacing.md)
                     ) {
                         if (groupedByClass.isEmpty()) {
@@ -861,7 +881,12 @@ fun SessionPromotionScreen(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = spacing.lg, vertical = spacing.md),
+                        contentPadding = PaddingValues(
+                            start = spacing.lg,
+                            end = spacing.lg,
+                            top = spacing.md,
+                            bottom = scrollBottomPadding
+                        ),
                         verticalArrangement = Arrangement.spacedBy(spacing.sm)
                     ) {
                         item(key = "class_order_intro") {
@@ -913,7 +938,12 @@ fun SessionPromotionScreen(
                                             modifier = Modifier
                                                 .minimumInteractiveComponentSize()
                                                 .size(48.dp)
-                                        ) { Icon(Icons.Default.ArrowUpward, contentDescription = "Move up") }
+                                        ) {
+                                            Icon(
+                                                Icons.Default.ArrowUpward,
+                                                contentDescription = p10Label(hi, "ऊपर ले जाएँ", "Move up")
+                                            )
+                                        }
                                         IconButton(
                                             enabled = idx < editableClassOrder.lastIndex,
                                             onClick = {
@@ -925,7 +955,12 @@ fun SessionPromotionScreen(
                                             modifier = Modifier
                                                 .minimumInteractiveComponentSize()
                                                 .size(48.dp)
-                                        ) { Icon(Icons.Default.ArrowDownward, contentDescription = "Move down") }
+                                        ) {
+                                            Icon(
+                                                Icons.Default.ArrowDownward,
+                                                contentDescription = p10Label(hi, "नीचे ले जाएँ", "Move down")
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -963,7 +998,12 @@ fun SessionPromotionScreen(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = spacing.lg, vertical = spacing.md),
+                        contentPadding = PaddingValues(
+                            start = spacing.lg,
+                            end = spacing.lg,
+                            top = spacing.md,
+                            bottom = scrollBottomPadding
+                        ),
                         verticalArrangement = Arrangement.spacedBy(spacing.sm)
                     ) {
                         item(key = "alumni_search") {
@@ -978,7 +1018,10 @@ fun SessionPromotionScreen(
                                             onClick = { alumniQuery = "" },
                                             modifier = Modifier.minimumInteractiveComponentSize()
                                         ) {
-                                            Icon(Icons.Default.Close, contentDescription = "Clear search")
+                                            Icon(
+                                                Icons.Default.Close,
+                                                contentDescription = p10Label(hi, "खोज साफ़ करें", "Clear search")
+                                            )
                                         }
                                     }
                                 },
@@ -1036,15 +1079,13 @@ fun SessionPromotionScreen(
 
     val graceTarget = graceDialogDraft
     if (graceTarget != null) {
-        var remarkText by remember(graceTarget.oldStudentDocId) { mutableStateOf(graceTarget.graceRemark) }
-        GlassDialog(
-            onDismissRequest = { graceDialogDraft = null },
-            title = p10Label(hi, "ग्रेस से प्रमोट करें", "Promote by Grace"),
-            confirmLabel = p10Label(hi, "स्वीकृत करें", "Approve"),
-            confirmEnabled = remarkText.trim().isNotEmpty(),
-            onConfirm = {
-                val approverName = uiState.currentMember?.name?.ifBlank { "Owner" } ?: "Owner"
-                val approverUid = uiState.currentMember?.uid?.ifBlank { "owner" } ?: "owner"
+        val approverName = uiState.currentMember?.name?.ifBlank { "Owner" } ?: "Owner"
+        val approverUid = uiState.currentMember?.uid?.ifBlank { "owner" } ?: "owner"
+        SessionPromotionGraceDialog(
+            graceTarget = graceTarget,
+            approverDisplayName = approverName,
+            hi = hi,
+            onApprove = { remarkText ->
                 drafts = PromotionEngine.assignSectionsAndRollNumbers(
                     drafts.map {
                         if (it.oldStudentDocId == graceTarget.oldStudentDocId) {
@@ -1062,71 +1103,33 @@ fun SessionPromotionScreen(
                 )
                 graceDialogDraft = null
             },
-            dismissLabel = p10Label(hi, "रद्द करें", "Cancel"),
             onDismiss = { graceDialogDraft = null }
-        ) {
-            Text(
-                text = "${graceTarget.student.name} (${graceTarget.student.className}-${graceTarget.student.section})",
-                color = colors.textPrimary,
-                style = MaterialTheme.typography.bodyMedium
-            )
-            GlassTextField(
-                value = remarkText,
-                onValueChange = { remarkText = it },
-                label = p10Label(hi, "अनिवार्य टिप्पणी / कारण", "Mandatory Remark / Reason"),
-                placeholder = "e.g. Approved by Principal on medical grounds",
-                singleLine = false
-            )
-            Text(
-                text = "${p10Label(hi, "स्वीकृतकर्ता", "Approved by")}: ${uiState.currentMember?.name ?: "Owner"}",
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary
-            )
-        }
+        )
     }
 
     val rollTarget = rollDialogDraft
     if (rollTarget != null) {
-        var secInput by remember(rollTarget.oldStudentDocId) { mutableStateOf(rollTarget.toSection.ifBlank { "A" }) }
-        var rollInput by remember(rollTarget.oldStudentDocId) { mutableStateOf(rollTarget.toRollNo.takeIf { it > 0 }?.toString() ?: "") }
-        GlassDialog(
-            onDismissRequest = { rollDialogDraft = null },
-            title = p10Label(hi, "नया सेक्शन व रोल नं.", "New Section & Roll No."),
-            confirmLabel = p10Label(hi, "सहेजें", "Save"),
-            onConfirm = {
-                val rollOverride = rollInput.toIntOrNull()?.takeIf { it > 0 }
+        SessionPromotionRollDialog(
+            rollTarget = rollTarget,
+            hi = hi,
+            onSave = { section, rollOverride ->
                 drafts = PromotionEngine.assignSectionsAndRollNumbers(
                     drafts = drafts,
                     mode = rollMode,
-                    sectionOverrideByStudentDocId = mapOf(rollTarget.oldStudentDocId to secInput.ifBlank { "A" }),
+                    sectionOverrideByStudentDocId = mapOf(rollTarget.oldStudentDocId to section),
                     manualRollByStudentDocId = if (rollOverride != null) mapOf(rollTarget.oldStudentDocId to rollOverride) else emptyMap()
                 )
                 rollDialogDraft = null
             },
-            dismissLabel = p10Label(hi, "रद्द करें", "Cancel"),
             onDismiss = { rollDialogDraft = null }
-        ) {
-            Text("${rollTarget.student.name} → ${rollTarget.toClassName}", color = colors.textPrimary)
-            GlassTextField(
-                value = secInput,
-                onValueChange = { secInput = it.uppercase(Locale.US).take(5) },
-                label = p10Label(hi, "सेक्शन", "Section"),
-                singleLine = true
-            )
-            GlassTextField(
-                value = rollInput,
-                onValueChange = { rollInput = it.filter { ch -> ch.isDigit() }.take(4) },
-                label = p10Label(hi, "रोल नं.", "Roll No."),
-                singleLine = true
-            )
-        }
+        )
     }
 
     if (confirmApplyDialogOpen) {
-        GlassDialog(
-            onDismissRequest = { confirmApplyDialogOpen = false },
-            title = p10Label(hi, "नया सत्र $newSessionName लागू करें?", "Start Session $newSessionName?"),
-            confirmLabel = p10Label(hi, "हाँ, शुरू करें", "Yes, Start Session"),
+        SessionPromotionConfirmDialog(
+            fromSession = fromSession,
+            newSessionName = newSessionName,
+            hi = hi,
             onConfirm = {
                 confirmApplyDialogOpen = false
                 viewModel.applyNewSessionAndPromotion(
@@ -1144,206 +1147,25 @@ fun SessionPromotionScreen(
                     }
                 }
             },
-            dismissLabel = p10Label(hi, "रद्द करें", "Cancel"),
             onDismiss = { confirmApplyDialogOpen = false }
-        ) {
-            Text(
-                text = p10Label(
-                    hi,
-                    "नए सत्र के छात्र, बकाया शुल्क और चयनित सेटअप सुरक्षित बैच में लागू होंगे। पिछले सत्र ($fromSession) का कोई रिकॉर्ड नहीं बदलेगा।",
-                    "New-session students, carried-forward dues, and selected setup copies will be applied in safe batches. No record in $fromSession will be altered."
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.textPrimary
-            )
-        }
+        )
     }
 
     val undoTarget = undoDialogTransition
     if (undoTarget != null) {
         val check = viewModel.evaluateUndoForTransition(undoTarget)
-        GlassDialog(
-            onDismissRequest = { undoDialogTransition = null },
-            title = p10Label(hi, "सत्र ${undoTarget.toSession} प्रारंभ वापस लें?", "Undo Session ${undoTarget.toSession} Start?"),
-            icon = Icons.Default.Warning,
-            confirmLabel = p10Label(hi, "हाँ, वापस लें", "Yes, Undo"),
-            isDestructiveConfirm = true,
+        SessionPromotionUndoDialog(
+            undoTarget = undoTarget,
+            reasonHi = check.reasonHi,
+            reasonEn = check.reasonEn,
+            requiresNewDataWarning = check.requiresNewDataWarning,
+            warningItemsLabel = check.guardSummary.warningItemsEn().joinToString(", "),
+            hi = hi,
             onConfirm = {
                 viewModel.undoSessionStartAsOwner(undoTarget)
                 undoDialogTransition = null
             },
-            dismissLabel = p10Label(hi, "रद्द करें", "Cancel"),
             onDismiss = { undoDialogTransition = null }
-        ) {
-            Text(p10Label(hi, check.reasonHi, check.reasonEn), color = colors.textPrimary)
-            if (check.requiresNewDataWarning) {
-                Text(
-                    text = p10Label(
-                        hi,
-                        "चेतावनी: इस नए सत्र में पहले से दर्ज नया डेटा (${check.guardSummary.warningItemsEn().joinToString(", ")}) सुरक्षित रहेगा और हटाया नहीं जाएगा। केवल विज़ार्ड द्वारा बनाए गए प्रमोटेड छात्र हटाए जाएंगे।",
-                        "Warning: New data already entered in ${undoTarget.toSession} (${check.guardSummary.warningItemsEn().joinToString(", ")}) will NOT be deleted silently — only wizard-created promotion docs are reverted."
-                    ),
-                    color = colors.negativeAmount,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun CopyCheckboxRow(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    label: String
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Checkbox(checked = checked, onCheckedChange = onCheckedChange)
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = AppTheme.colors.textPrimary,
-            modifier = Modifier.weight(1f)
-        )
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun PromotionStudentDraftCard(
-    draft: StudentPromotionDraft,
-    hi: Boolean,
-    canEdit: Boolean,
-    onSelectDecision: (PromotionDecision) -> Unit,
-    onEditSectionRoll: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val colors = AppTheme.colors
-    val radii = AppTheme.radii
-    val tint = when (draft.decision) {
-        PromotionDecision.NEEDS_REVIEW -> colors.negativeAmountContainer
-        PromotionDecision.DETAINED -> colors.warningMoneyDueContainer
-        else -> null
-    }
-    GlassCard(
-        modifier = modifier,
-        intensity = GlassIntensity.Subtle,
-        tintOverride = tint,
-        contentPadding = PaddingValues(12.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                AdaptiveTitleText(
-                    text = "${draft.student.name} (${draft.student.className}-${draft.student.section} #${draft.student.rollNo})",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = colors.textPrimary
-                )
-                Text(
-                    text = "Adm: ${draft.student.admNo} • ${p10Label(hi, "वार्षिक", "Annual")}: ${if (draft.hasAnyAnnualMarks) "${String.format(Locale.US, "%.1f", draft.annualPercent)}% (${draft.annualResultStatus.label})" else p10Label(hi, "अंक दर्ज नहीं", "No annual marks")}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary
-                )
-            }
-            if (draft.carriedForwardDueRs > 0) {
-                Surface(
-                    color = colors.warningMoneyDueContainer,
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(radii.xs)
-                ) {
-                    Text(
-                        text = "${p10Label(hi, "बकाया", "Due")} ₹${draft.carriedForwardDueRs}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.warningMoneyDue,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-        }
-
-        if (draft.decision.createsNewSessionStudent && draft.toClassName.isNotBlank()) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = "→ ${draft.toClassName}-${draft.toSection} (${p10Label(hi, "रोल", "Roll")} #${draft.toRollNo})",
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.primaryAccent,
-                    modifier = Modifier.align(Alignment.CenterVertically)
-                )
-                if (canEdit) {
-                    GlassButton(
-                        text = p10Label(hi, "सेक्शन/रोल बदलें", "Edit Sec/Roll"),
-                        onClick = onEditSectionRoll,
-                        variant = GlassButtonVariant.Text
-                    )
-                }
-            }
-        } else if (draft.decision == PromotionDecision.PASSED_OUT) {
-            Text(
-                text = "→ ${p10Label(hi, "उत्तीर्ण / पूर्व छात्र (Alumni)", "Passed Out / Alumni")}",
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.primaryAccent,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-
-        if (draft.decision == PromotionDecision.PROMOTED_BY_GRACE && draft.graceRemark.isNotBlank()) {
-            Text(
-                text = "${p10Label(hi, "ग्रेस टिप्पणी", "Grace")}: ${draft.graceRemark} (${draft.graceApprovedByName})",
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.secondaryAccent
-            )
-        }
-
-        if (canEdit) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                listOf(
-                    PromotionDecision.PROMOTED,
-                    PromotionDecision.PROMOTED_BY_GRACE,
-                    PromotionDecision.DETAINED,
-                    PromotionDecision.LEFT,
-                    PromotionDecision.PASSED_OUT
-                ).forEach { opt ->
-                    GlassChip(
-                        label = p10Label(hi, opt.labelHi, opt.labelEn),
-                        selected = draft.decision == opt,
-                        onClick = { onSelectDecision(opt) }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun BoxNoAccessSessionPromotion(message: String) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        EmptyState(
-            icon = Icons.Default.History,
-            title = "Restricted",
-            message = message
         )
     }
 }

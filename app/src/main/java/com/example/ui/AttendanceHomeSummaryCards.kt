@@ -40,6 +40,9 @@ import com.example.domain.LeaveSubDateUtils
 import com.example.domain.SchoolCalendarEngine
 import com.example.domain.SchoolTodayAttendanceSummary
 import com.example.domain.SectionDailyAttendanceStatus
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.StatusChip
+import com.example.ui.design.StatusTone
 import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.GlassButton
@@ -62,6 +65,7 @@ fun ClassTeacherAttendanceHomeCard(
     val todayIso = LeaveSubDateUtils.todayIso()
     val ctCards: List<SectionDailyAttendanceStatus> = uiState.computeClassTeacherTodayCards(todayIso)
     if (ctCards.isEmpty()) return
+    val isHindi = uiState.phase10HindiLabels
     val colors = AppTheme.colors
     val fontScale = LocalDensity.current.fontScale
 
@@ -80,7 +84,7 @@ fun ClassTeacherAttendanceHomeCard(
             )
             Column(modifier = Modifier.weight(1f)) {
                 AdaptiveTitleText(
-                    text = "My Class Attendance (Today)",
+                    text = p10Label(isHindi, "मेरी कक्षा उपस्थिति (आज)", "My Class Attendance (Today)"),
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.textPrimary
                 )
@@ -105,7 +109,7 @@ fun ClassTeacherAttendanceHomeCard(
                 fun SectionInfo(infoModifier: Modifier) {
                     Column(modifier = infoModifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         AdaptiveTitleText(
-                            text = "Class ${card.className}-${card.section}",
+                            text = p10Label(isHindi, "कक्षा ${card.className}-${card.section}", "Class ${card.className}-${card.section}"),
                             style = MaterialTheme.typography.titleSmall,
                             color = colors.textPrimary
                         )
@@ -134,12 +138,16 @@ fun ClassTeacherAttendanceHomeCard(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.CheckCircle,
-                                        contentDescription = "Taken",
+                                        contentDescription = p10Label(isHindi, "ली गई", "Taken"),
                                         tint = colors.positiveAmount,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
-                                        text = "Taken • ${card.presentEquivalent} P / ${card.absentCount} A (${card.presentPercent}%)",
+                                        text = p10Label(
+                                            isHindi,
+                                            "ली गई • ${card.presentEquivalent} उप. / ${card.absentCount} अनु. (${card.presentPercent}%)",
+                                            "Taken • ${card.presentEquivalent} P / ${card.absentCount} A (${card.presentPercent}%)"
+                                        ),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = colors.positiveAmount,
                                         fontWeight = FontWeight.SemiBold
@@ -153,12 +161,16 @@ fun ClassTeacherAttendanceHomeCard(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.Schedule,
-                                        contentDescription = "Pending",
+                                        contentDescription = p10Label(isHindi, "शेष", "Pending"),
                                         tint = colors.negativeAmount,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
-                                        text = "Not taken yet • ${card.totalStudents} student(s)",
+                                        text = p10Label(
+                                            isHindi,
+                                            "अभी नहीं ली गई • ${card.totalStudents} छात्र",
+                                            "Not taken yet • ${card.totalStudents} student(s)"
+                                        ),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = colors.negativeAmount,
                                         fontWeight = FontWeight.SemiBold
@@ -173,14 +185,18 @@ fun ClassTeacherAttendanceHomeCard(
                 fun ActionButton(buttonModifier: Modifier) {
                     if (card.taken) {
                         GlassButton(
-                            text = "View / Edit",
+                            text = p10Label(isHindi, "देखें / बदलें", "View / Edit"),
                             onClick = { onTakeAttendance(card.schoolDocId, card.className, card.section, todayIso) },
                             variant = GlassButtonVariant.Secondary,
                             modifier = buttonModifier.testTag("ct_view_attendance_${card.className}_${card.section}")
                         )
                     } else {
                         GlassButton(
-                            text = if (isHoliday) "Open" else "Take Attendance",
+                            text = if (isHoliday) {
+                                p10Label(isHindi, "खोलें", "Open")
+                            } else {
+                                p10Label(isHindi, "उपस्थिति लें", "Take Attendance")
+                            },
                             onClick = { onTakeAttendance(card.schoolDocId, card.className, card.section, todayIso) },
                             variant = GlassButtonVariant.Primary,
                             modifier = buttonModifier.testTag("ct_take_attendance_${card.className}_${card.section}")
@@ -225,6 +241,7 @@ fun AdminStudentAttendanceSummaryCard(
     val todayIso = LeaveSubDateUtils.todayIso()
     val summaries: List<SchoolTodayAttendanceSummary> = uiState.computeTodayAttendanceSummaries(todayIso)
     if (summaries.isEmpty()) return
+    val isHindi = uiState.phase10HindiLabels
     val colors = AppTheme.colors
     val radii = AppTheme.radii
     val fontScale = LocalDensity.current.fontScale
@@ -250,19 +267,19 @@ fun AdminStudentAttendanceSummaryCard(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             AdaptiveTitleText(
-                                text = "Today's Student Attendance",
+                                text = p10Label(isHindi, "आज की छात्र उपस्थिति", "Today's Student Attendance"),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = colors.textPrimary
                             )
                             Text(
-                                text = "${SchoolCalendarEngine.formatShortHumanDate(todayIso)} • Session ${uiState.filter.session}",
+                                text = "${SchoolCalendarEngine.formatShortHumanDate(todayIso)} • ${p10Label(isHindi, "सत्र", "Session")} ${uiState.filter.session}",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = colors.textSecondary
                             )
                         }
                     }
                     GlassButton(
-                        text = "Open",
+                        text = p10Label(isHindi, "खोलें", "Open"),
                         onClick = { onOpenStudentAttendance(uiState.activeSchoolDocId, todayIso) },
                         variant = GlassButtonVariant.Secondary,
                         modifier = Modifier
@@ -288,19 +305,19 @@ fun AdminStudentAttendanceSummaryCard(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             AdaptiveTitleText(
-                                text = "Today's Student Attendance",
+                                text = p10Label(isHindi, "आज की छात्र उपस्थिति", "Today's Student Attendance"),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = colors.textPrimary
                             )
                             Text(
-                                text = "${SchoolCalendarEngine.formatShortHumanDate(todayIso)} • Session ${uiState.filter.session}",
+                                text = "${SchoolCalendarEngine.formatShortHumanDate(todayIso)} • ${p10Label(isHindi, "सत्र", "Session")} ${uiState.filter.session}",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = colors.textSecondary
                             )
                         }
                     }
                     GlassButton(
-                        text = "Open",
+                        text = p10Label(isHindi, "खोलें", "Open"),
                         onClick = { onOpenStudentAttendance(uiState.activeSchoolDocId, todayIso) },
                         variant = GlassButtonVariant.Secondary,
                         modifier = Modifier.testTag("open_student_attendance_btn")
@@ -316,7 +333,7 @@ fun AdminStudentAttendanceSummaryCard(
                 intensity = GlassIntensity.Subtle,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = DesignTokens.Spacing.minTouchTarget)
                     .clickable { onOpenStudentAttendance(summary.schoolDocId, todayIso) }
             ) {
                 Row(
@@ -338,8 +355,12 @@ fun AdminStudentAttendanceSummaryCard(
                         val subLine = when (val ds = summary.dayStatus) {
                             is DayCalendarStatus.NonWorking -> ds.reasonTitle
                             is DayCalendarStatus.Working -> {
-                                val halfTag = if (ds.isHalfWorkingDay) " • Half Day" else ""
-                                "Sections taken: ${summary.sectionsTaken}/${summary.totalSections}$halfTag"
+                                val halfTag = if (ds.isHalfWorkingDay) p10Label(isHindi, " • हाफ डे", " • Half Day") else ""
+                                p10Label(
+                                    isHindi,
+                                    "ली गई कक्षाएँ: ${summary.sectionsTaken}/${summary.totalSections}$halfTag",
+                                    "Sections taken: ${summary.sectionsTaken}/${summary.totalSections}$halfTag"
+                                )
                             }
                         }
                         Text(
@@ -350,50 +371,20 @@ fun AdminStudentAttendanceSummaryCard(
                     }
 
                     if (!isHoliday && summary.sectionsTaken > 0) {
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = colors.positiveAmountContainer
-                        ) {
-                            Text(
-                                text = "${summary.presentPercent}% Present",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.onSuccessContainer,
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
-                        }
+                        StatusChip(
+                            label = p10Label(isHindi, "${summary.presentPercent}% उप.", "${summary.presentPercent}% Present"),
+                            tone = StatusTone.SUCCESS
+                        )
                     } else if (!isHoliday) {
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = colors.negativeAmountContainer
-                        ) {
-                            Text(
-                                text = "0/${summary.totalSections} Taken",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = colors.onDangerContainer,
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
-                        }
+                        StatusChip(
+                            label = p10Label(isHindi, "0/${summary.totalSections} ली गई", "0/${summary.totalSections} Taken"),
+                            tone = StatusTone.ERROR
+                        )
                     } else {
-                        Box(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                                .padding(horizontal = 10.dp, vertical = 5.dp)
-                        ) {
-                            Text(
-                                text = "Off",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = colors.textSecondary,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
+                        StatusChip(
+                            label = p10Label(isHindi, "अवकाश", "Off"),
+                            tone = StatusTone.NEUTRAL
+                        )
                     }
                 }
             }

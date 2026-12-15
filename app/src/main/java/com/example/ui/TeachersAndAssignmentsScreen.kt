@@ -75,6 +75,10 @@ import com.example.domain.OrgRole
 import com.example.domain.SignatureDocumentType
 import com.example.domain.TeacherProfile
 import com.example.domain.TeacherSetupValidator
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.OfflineBanner
+import com.example.ui.design.StatusChip
+import com.example.ui.design.StatusTone
 import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.AppIcons
@@ -89,8 +93,8 @@ import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassScrollableTabStrip
 import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.GlassTextField
+import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
-import com.example.util.ImageUtils
 
 @Composable
 fun TeachersAndAssignmentsScreen(
@@ -154,32 +158,20 @@ fun TeachersAndAssignmentsScreen(
                 applyStatusBarInsets = false,
                 actions = {
                     if (!canEdit) {
-                        Surface(
-                            shape = RoundedCornerShape(radii.pill),
-                            color = colors.secondaryContainer,
-                            modifier = Modifier.padding(end = 6.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Visibility,
-                                    contentDescription = "View only",
-                                    tint = colors.onSecondaryContainer,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Text(
-                                    text = "View only",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = colors.onSecondaryContainer,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        }
+                        StatusChip(
+                            label = if (uiState.phase10HindiLabels) "केवल देखें" else "View only",
+                            tone = StatusTone.NEUTRAL,
+                            leadingIcon = Icons.Default.Visibility,
+                            modifier = Modifier.padding(end = DesignTokens.Spacing.xs)
+                        )
                     }
                 }
+            )
+
+            OfflineBanner(
+                isOffline = !uiState.isOnline,
+                isHindi = uiState.phase10HindiLabels,
+                modifier = Modifier.padding(horizontal = DesignTokens.Spacing.lg, vertical = DesignTokens.Spacing.xs)
             )
 
             GlassScrollableTabStrip(
@@ -312,10 +304,16 @@ private fun TeachersDirectoryTab(
         }.sortedWith(compareByDescending<TeacherProfile> { it.active }.thenBy { it.name.lowercase() })
     }
 
+    val scrollBottomPadding = rememberScrollBottomPadding()
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(
+            start = DesignTokens.Spacing.lg,
+            top = DesignTokens.Spacing.lg,
+            end = DesignTokens.Spacing.lg,
+            bottom = scrollBottomPadding
+        ),
+        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
     ) {
         if (canEdit && unsyncedTeacherMembers.isNotEmpty()) {
             item {
@@ -871,472 +869,4 @@ private fun TeacherDirectoryCard(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun TeacherDetailEditDialog(
-    initialTeacher: TeacherProfile,
-    isNew: Boolean,
-    canEdit: Boolean,
-    isAdmin: Boolean = false,
-    isOwner: Boolean = isAdmin,
-    isHindi: Boolean = false,
-    schoolItems: List<Pair<String, String>>,
-    allKnownSubjects: List<String>,
-    orgMembers: List<CloudMember>,
-    alreadyLinkedUids: Set<String>,
-    onSave: (TeacherProfile) -> Unit,
-    onToggleActive: (Boolean) -> Unit,
-    onPrintStaffIdCard: () -> Unit = {},
-    onDelete: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val context = LocalContext.current
-    val colors = AppTheme.colors
-    val fontScale = LocalDensity.current.fontScale
-    var name by remember(initialTeacher) { mutableStateOf(initialTeacher.name) }
-    var mobile by remember(initialTeacher) { mutableStateOf(initialTeacher.mobile) }
-    var email by remember(initialTeacher) { mutableStateOf(initialTeacher.email) }
-    var photoBase64 by remember(initialTeacher) { mutableStateOf(initialTeacher.photoBase64) }
-    val selectedSchools = remember(initialTeacher) {
-        mutableStateListOf<String>().apply { addAll(initialTeacher.schoolIds) }
-    }
-    val selectedSubjects = remember(initialTeacher) {
-        mutableStateListOf<String>().apply { addAll(initialTeacher.subjects) }
-    }
-    var customSubjectInput by remember { mutableStateOf("") }
-    var maxPerDay by remember(initialTeacher) { mutableIntStateOf(initialTeacher.maxPeriodsPerDay) }
-    var maxConsecutive by remember(initialTeacher) { mutableIntStateOf(initialTeacher.maxConsecutivePeriods) }
-    val selectedOffDays = remember(initialTeacher) {
-        mutableStateListOf<DayOfWeekCode>().apply { addAll(initialTeacher.weeklyOffDays) }
-    }
-    var active by remember(initialTeacher) { mutableStateOf(initialTeacher.active) }
-    var linkedMemberUid by remember(initialTeacher) { mutableStateOf(initialTeacher.linkedMemberUid) }
-    var errorMsg by remember { mutableStateOf<String?>(null) }
 
-    val photoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) {
-            val encoded = ImageUtils.encodeUriToBase64Under150Kb(context, uri)
-            if (encoded != null) {
-                photoBase64 = encoded
-            } else {
-                errorMsg = "Could not load selected image."
-            }
-        }
-    }
-
-    val linkableMembers = remember(orgMembers, alreadyLinkedUids) {
-        orgMembers.filter {
-            it.memberStatus == MemberStatus.ACTIVE && it.uid !in alreadyLinkedUids
-        }.sortedBy { it.name.lowercase() }
-    }
-
-    val allSubjectChips = remember(allKnownSubjects, selectedSubjects.toList()) {
-        (allKnownSubjects + selectedSubjects).map { it.trim() }.filter { it.isNotEmpty() }.distinct().sortedBy { it.lowercase() }
-    }
-
-    GlassDialog(
-        onDismissRequest = onDismiss,
-        title = when {
-            !canEdit -> "Teacher Details"
-            isNew -> "Add Teacher (No Login)"
-            else -> "Edit Teacher"
-        },
-        confirmLabel = if (!canEdit) "Close" else if (isNew) "Add Teacher" else "Save Changes",
-        onConfirm = {
-            if (!canEdit) {
-                onDismiss()
-                return@GlassDialog
-            }
-            if (name.trim().isEmpty()) {
-                errorMsg = "Please enter the teacher's name."
-                return@GlassDialog
-            }
-            errorMsg = null
-            onSave(
-                initialTeacher.copy(
-                    name = name.trim(),
-                    mobile = mobile.trim(),
-                    email = email.trim(),
-                    photoBase64 = photoBase64,
-                    subjects = selectedSubjects.toList(),
-                    schoolIds = selectedSchools.toList(),
-                    maxPeriodsPerDay = maxPerDay,
-                    maxConsecutivePeriods = maxConsecutive,
-                    weeklyOffDays = selectedOffDays.sortedBy { it.sortOrder },
-                    active = active,
-                    linkedMemberUid = linkedMemberUid
-                )
-            )
-        },
-        dismissLabel = if (canEdit) "Cancel" else null,
-        onDismiss = if (canEdit) onDismiss else null,
-        confirmTestTag = "teacher_save_button"
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            StudentPhotoThumbnail(
-                photoBase64 = photoBase64,
-                studentName = name.ifBlank { "T" },
-                size = 56.dp
-            )
-            if (canEdit) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    GlassButton(
-                        text = if (photoBase64.isBlank()) "Add Photo" else "Change Photo",
-                        onClick = {
-                            photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                        },
-                        variant = GlassButtonVariant.Secondary,
-                        leadingIcon = Icons.Default.AddAPhoto,
-                        modifier = Modifier.testTag("teacher_pick_photo_button")
-                    )
-                    if (photoBase64.isNotBlank()) {
-                        GlassButton(
-                            text = "Remove photo",
-                            onClick = { photoBase64 = "" },
-                            variant = GlassButtonVariant.Text,
-                            isDestructive = true
-                        )
-                    }
-                }
-            }
-        }
-
-        GlassTextField(
-            value = name,
-            onValueChange = { if (canEdit) name = it },
-            readOnly = !canEdit,
-            label = "Full Name *",
-            singleLine = true,
-            modifier = Modifier.testTag("teacher_name_input")
-        )
-
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            if (AdaptiveLayoutRules.isTightLayout(maxWidth, fontScale)) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GlassTextField(
-                        value = mobile,
-                        onValueChange = { if (canEdit) mobile = it },
-                        readOnly = !canEdit,
-                        label = "Mobile",
-                        singleLine = true,
-                        modifier = Modifier.testTag("teacher_mobile_input")
-                    )
-                    GlassTextField(
-                        value = email,
-                        onValueChange = { if (canEdit) email = it },
-                        readOnly = !canEdit,
-                        label = "E-mail",
-                        singleLine = true,
-                        modifier = Modifier.testTag("teacher_email_input")
-                    )
-                }
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        GlassTextField(
-                            value = mobile,
-                            onValueChange = { if (canEdit) mobile = it },
-                            readOnly = !canEdit,
-                            label = "Mobile",
-                            singleLine = true,
-                            modifier = Modifier.testTag("teacher_mobile_input")
-                        )
-                    }
-                    Box(modifier = Modifier.weight(1f)) {
-                        GlassTextField(
-                            value = email,
-                            onValueChange = { if (canEdit) email = it },
-                            readOnly = !canEdit,
-                            label = "E-mail",
-                            singleLine = true,
-                            modifier = Modifier.testTag("teacher_email_input")
-                        )
-                    }
-                }
-            }
-        }
-
-        Text(
-            text = "Schools They Work In (one or many)",
-            style = MaterialTheme.typography.titleSmall,
-            color = colors.primaryAccent
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            schoolItems.forEach { (schDocId, schName) ->
-                val checked = schDocId in selectedSchools
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .clickable(enabled = canEdit) {
-                            if (checked) selectedSchools.remove(schDocId) else selectedSchools.add(schDocId)
-                        },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Checkbox(
-                        checked = checked,
-                        onCheckedChange = if (canEdit) {
-                            { isChecked ->
-                                if (isChecked) {
-                                    if (schDocId !in selectedSchools) selectedSchools.add(schDocId)
-                                } else {
-                                    selectedSchools.remove(schDocId)
-                                }
-                            }
-                        } else null
-                    )
-                    Text(text = schName, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
-                }
-            }
-        }
-
-        Text(
-            text = "Subjects They Can Teach",
-            style = MaterialTheme.typography.titleSmall,
-            color = colors.primaryAccent
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            allSubjectChips.forEach { sub ->
-                val chosen = selectedSubjects.any { it.equals(sub, ignoreCase = true) }
-                GlassChip(
-                    label = sub,
-                    selected = chosen,
-                    leadingIcon = if (chosen) Icons.Default.Check else null,
-                    onClick = {
-                        if (canEdit) {
-                            if (chosen) {
-                                selectedSubjects.removeAll { it.equals(sub, ignoreCase = true) }
-                            } else {
-                                selectedSubjects.add(sub)
-                            }
-                        }
-                    }
-                )
-            }
-        }
-        if (canEdit) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Box(modifier = Modifier.weight(1f)) {
-                    GlassTextField(
-                        value = customSubjectInput,
-                        onValueChange = { customSubjectInput = it },
-                        label = "Add custom subject",
-                        singleLine = true
-                    )
-                }
-                GlassButton(
-                    text = "Add",
-                    variant = GlassButtonVariant.Secondary,
-                    onClick = {
-                        val clean = customSubjectInput.trim()
-                        if (clean.isNotEmpty() && selectedSubjects.none { it.equals(clean, ignoreCase = true) }) {
-                            selectedSubjects.add(clean)
-                        }
-                        customSubjectInput = ""
-                    }
-                )
-            }
-        }
-
-        Text(
-            text = "Period Limits",
-            style = MaterialTheme.typography.titleSmall,
-            color = colors.primaryAccent
-        )
-        StepperRow(
-            label = "Max periods per day",
-            value = maxPerDay,
-            min = 1,
-            max = 16,
-            enabled = canEdit,
-            onValueChange = { maxPerDay = it },
-            testTagPrefix = "teacher_max_day"
-        )
-        StepperRow(
-            label = "Max consecutive periods",
-            value = maxConsecutive,
-            min = 1,
-            max = 10,
-            enabled = canEdit,
-            onValueChange = { maxConsecutive = it },
-            testTagPrefix = "teacher_max_consec"
-        )
-
-        Text(
-            text = "Weekly Off Day(s)",
-            style = MaterialTheme.typography.titleSmall,
-            color = colors.primaryAccent
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            DayOfWeekCode.entries.forEach { day ->
-                val isOff = day in selectedOffDays
-                GlassChip(
-                    label = day.shortLabel,
-                    selected = isOff,
-                    onClick = {
-                        if (canEdit) {
-                            if (isOff) selectedOffDays.remove(day) else selectedOffDays.add(day)
-                        }
-                    }
-                )
-            }
-        }
-
-        if (canEdit && linkableMembers.isNotEmpty()) {
-            val memberOptions = listOf("No linked login (timetable only)") +
-                linkableMembers.map { "${it.name.ifBlank { it.email }} (${it.orgRole.shortLabel})" }
-            val currentMemberLabel = if (linkedMemberUid.isBlank()) {
-                memberOptions.first()
-            } else {
-                val m = linkableMembers.firstOrNull { it.uid == linkedMemberUid }
-                if (m != null) "${m.name.ifBlank { m.email }} (${m.orgRole.shortLabel})" else "Linked UID: $linkedMemberUid"
-            }
-            CompactDropdownSelector(
-                label = "Linked Member Login",
-                selectedValue = currentMemberLabel,
-                options = memberOptions,
-                onSelect = { chosen ->
-                    val idx = memberOptions.indexOf(chosen)
-                    linkedMemberUid = if (idx <= 0) {
-                        ""
-                    } else {
-                        val m = linkableMembers[idx - 1]
-                        if (email.isBlank() && m.email.isNotBlank()) email = m.email
-                        if (mobile.isBlank() && m.mobile.isNotBlank()) mobile = m.mobile
-                        m.uid
-                    }
-                },
-                testTag = "teacher_link_member_picker"
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Active Teacher", style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
-                Text(
-                    text = if (active) "Available for class-subject assignments" else "Inactive (kept for historical records)",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary
-                )
-            }
-            Switch(
-                checked = active,
-                enabled = canEdit,
-                onCheckedChange = { newVal ->
-                    active = newVal
-                    if (!isNew) onToggleActive(newVal)
-                },
-                modifier = Modifier.testTag("teacher_active_switch")
-            )
-        }
-
-        if (!isNew && isOwner) {
-            HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.6f))
-            GlassButton(
-                text = if (isHindi) "स्टाफ़ आईडी कार्ड प्रिंट करें" else "Print Staff ID Card",
-                onClick = onPrintStaffIdCard,
-                variant = GlassButtonVariant.Secondary,
-                leadingIcon = Icons.Default.Badge,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("teacher_print_single_id_card_button")
-            )
-        }
-
-        if (canEdit && !isNew) {
-            HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.6f))
-            GlassButton(
-                text = if (isAdmin) "Delete / Deactivate" else "Owner Only",
-                onClick = onDelete,
-                enabled = isAdmin,
-                isDestructive = true,
-                variant = GlassButtonVariant.Secondary,
-                leadingIcon = Icons.Default.DeleteOutline,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("teacher_delete_button")
-            )
-        }
-
-        errorMsg?.let { err ->
-            Text(
-                text = err,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.negativeAmount
-            )
-        }
-    }
-}
-
-@Composable
-internal fun StepperRow(
-    label: String,
-    value: Int,
-    min: Int,
-    max: Int,
-    enabled: Boolean,
-    onValueChange: (Int) -> Unit,
-    testTagPrefix: String
-) {
-    val colors = AppTheme.colors
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.textPrimary,
-            modifier = Modifier.weight(1f)
-        )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            IconButton(
-                onClick = { if (value > min) onValueChange(value - 1) },
-                enabled = enabled && value > min,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("${testTagPrefix}_minus")
-            ) {
-                Icon(Icons.Default.Remove, contentDescription = "Decrease $label")
-            }
-            Text(
-                text = value.toString(),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = colors.textPrimary,
-                modifier = Modifier.padding(horizontal = 8.dp)
-            )
-            IconButton(
-                onClick = { if (value < max) onValueChange(value + 1) },
-                enabled = enabled && value < max,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("${testTagPrefix}_plus")
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Increase $label")
-            }
-        }
-    }
-}

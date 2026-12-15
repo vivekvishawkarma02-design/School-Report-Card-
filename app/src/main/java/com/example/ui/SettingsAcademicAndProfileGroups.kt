@@ -354,7 +354,7 @@ internal fun SettingsSchoolProfileGroupContent(
 
             uiState.schools.forEach { school ->
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                     modifier = Modifier.fillMaxWidth()
                 ) {

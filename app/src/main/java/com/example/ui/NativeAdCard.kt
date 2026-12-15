@@ -180,10 +180,10 @@ internal fun NativeAdCardTemplate(
                 contentDescription = "$adBadgeText: ${assets.headline}"
             }
             .testTag(testTag),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Radius.button),
         color = colorScheme.surfaceContainerHigh,
         border = BorderStroke(1.dp, colors.solidBorder),
-        tonalElevation = 0.dp
+        tonalElevation = com.example.ui.design.DesignTokens.Elevation.flat
     ) {
         Column(
             modifier = Modifier
@@ -222,7 +222,7 @@ internal fun NativeAdCardTemplate(
                         contentDescription = null,
                         modifier = Modifier
                             .size(44.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(AppTheme.radii.sm))
                     )
                 }
                 Column(
@@ -266,7 +266,7 @@ internal fun NativeAdCardTemplate(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(140.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(AppTheme.radii.sm))
                         .testTag("${testTag}_media")
                 )
             } else if (assets.hasMediaPlaceholder) {
@@ -274,7 +274,7 @@ internal fun NativeAdCardTemplate(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(120.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(AppTheme.radii.sm))
                         .background(colorScheme.surfaceContainerHighest)
                         .testTag("${testTag}_media"),
                     contentAlignment = Alignment.Center
@@ -291,7 +291,7 @@ internal fun NativeAdCardTemplate(
                 Button(
                     onClick = { /* NativeAdView handles SDK ad click dispatch */ },
                     enabled = true,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(AppTheme.radii.sm),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colorScheme.secondaryContainer,
                         contentColor = colorScheme.onSecondaryContainer

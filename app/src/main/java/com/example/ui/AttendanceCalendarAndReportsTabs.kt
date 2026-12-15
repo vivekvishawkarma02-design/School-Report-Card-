@@ -829,7 +829,7 @@ private fun MonthlyCalendarGridCard(
                                 is DayCalendarStatus.NonWorking -> if (st.isHoliday) Icons.Filled.EventBusy else Icons.Filled.Weekend
                             }
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md),
                                 color = palette.container,
                                 border = BorderStroke(1.dp, palette.border),
                                 modifier = Modifier

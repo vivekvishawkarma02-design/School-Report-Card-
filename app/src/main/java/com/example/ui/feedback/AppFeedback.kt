@@ -73,6 +73,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.StatusTone
+import com.example.ui.design.semanticColorsFor
 import com.example.ui.designsystem.LogoLoadingCard
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.LocalGlassStyle
@@ -811,53 +814,20 @@ private fun FeedbackTopBannerCard(
         stringResource(R.string.feedback_dismiss_label)
     }
 
-    val (containerColor, contentColor, borderColor, icon) = when (item.type) {
-        FeedbackType.SUCCESS -> if (isDark) {
-            BannerVisualPalette(
-                container = Color(0xFF0E3B28),
-                content = Color(0xFFE6FFF2),
-                border = Color(0xFF2EA86F),
-                icon = Icons.Default.CheckCircle
-            )
-        } else {
-            BannerVisualPalette(
-                container = Color(0xFFECFDF3),
-                content = Color(0xFF084C2E),
-                border = Color(0xFF16A34A),
-                icon = Icons.Default.CheckCircle
-            )
-        }
-        FeedbackType.ERROR -> if (isDark) {
-            BannerVisualPalette(
-                container = Color(0xFF451217),
-                content = Color(0xFFFFE5E8),
-                border = Color(0xFFF05252),
-                icon = Icons.Default.ErrorOutline
-            )
-        } else {
-            BannerVisualPalette(
-                container = Color(0xFFFEF2F2),
-                content = Color(0xFF7F1D1D),
-                border = Color(0xFFDC2626),
-                icon = Icons.Default.ErrorOutline
-            )
-        }
-        FeedbackType.INFO -> if (isDark) {
-            BannerVisualPalette(
-                container = Color(0xFF102A4C),
-                content = Color(0xFFE5F0FF),
-                border = Color(0xFF4B8BF5),
-                icon = Icons.Default.Info
-            )
-        } else {
-            BannerVisualPalette(
-                container = Color(0xFFEFF6FF),
-                content = Color(0xFF1E3A8A),
-                border = Color(0xFF2563EB),
-                icon = Icons.Default.Info
-            )
-        }
+    val tone = when (item.type) {
+        FeedbackType.SUCCESS -> StatusTone.SUCCESS
+        FeedbackType.ERROR -> StatusTone.ERROR
+        FeedbackType.INFO -> StatusTone.INFO
     }
+    val semantic = semanticColorsFor(tone = tone, isDark = isDark)
+    val icon = when (item.type) {
+        FeedbackType.SUCCESS -> Icons.Default.CheckCircle
+        FeedbackType.ERROR -> Icons.Default.ErrorOutline
+        FeedbackType.INFO -> Icons.Default.Info
+    }
+    val containerColor = semantic.container
+    val contentColor = semantic.content
+    val borderColor = semantic.border
 
     val liveMode = if (item.type == FeedbackType.ERROR) {
         LiveRegionMode.Assertive
@@ -885,12 +855,12 @@ private fun FeedbackTopBannerCard(
                     }
                 )
             },
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(DesignTokens.Radius.card),
         color = containerColor,
         contentColor = contentColor,
         border = BorderStroke(1.dp, borderColor),
-        tonalElevation = 6.dp,
-        shadowElevation = 6.dp
+        tonalElevation = DesignTokens.Elevation.floatingActionBar,
+        shadowElevation = DesignTokens.Elevation.floatingActionBar
     ) {
         Row(
             modifier = Modifier
@@ -1009,7 +979,7 @@ private fun FeedbackModalDialogOverlay(
                     indication = null,
                     onClick = {}
                 ),
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(DesignTokens.Radius.dialog),
             color = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
             border = BorderStroke(
@@ -1020,8 +990,8 @@ private fun FeedbackModalDialogOverlay(
                     MaterialTheme.colorScheme.outlineVariant
                 }
             ),
-            tonalElevation = 8.dp,
-            shadowElevation = 10.dp
+            tonalElevation = DesignTokens.Elevation.dialog,
+            shadowElevation = DesignTokens.Elevation.dialog
         ) {
             Column(
                 modifier = Modifier

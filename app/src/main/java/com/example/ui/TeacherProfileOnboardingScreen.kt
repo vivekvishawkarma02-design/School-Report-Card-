@@ -24,9 +24,11 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -57,6 +59,7 @@ import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
+import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.calmEnterOnce
 import com.example.util.ImageUtils
@@ -129,7 +132,7 @@ fun TeacherProfileOnboardingScreen(
     GlassBackdropCanvas(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             GlassSurface(
-                shape = RoundedCornerShape(0.dp),
+                shape = RectangleShape,
                 intensity = GlassIntensity.Prominent,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -333,6 +336,7 @@ fun TeacherProfileOnboardingScreen(
                         .heightIn(min = 54.dp)
                         .testTag("save_teacher_profile_button")
                 )
+                Spacer(modifier = Modifier.height(rememberScrollBottomPadding()))
             }
         }
     }

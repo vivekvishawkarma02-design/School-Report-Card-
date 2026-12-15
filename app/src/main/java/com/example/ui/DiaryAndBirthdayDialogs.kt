@@ -86,7 +86,7 @@ internal fun DiaryPhotoZoomDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 200.dp, max = 420.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.sm))
             )
         }
     }
@@ -144,7 +144,7 @@ internal fun BirthdayCardPreviewDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 180.dp, max = 300.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(com.example.ui.design.DesignTokens.Spacing.md))
         )
         Text(
             text = p10Label(
