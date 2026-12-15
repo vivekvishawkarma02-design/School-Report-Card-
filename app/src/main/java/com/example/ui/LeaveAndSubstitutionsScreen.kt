@@ -347,7 +347,7 @@ fun LeaveAndSubstitutionsTab(
         val isValid = LeaveSubDateUtils.isValidIsoDate(input)
         GlassDialog(
             onDismissRequest = { showDateInputDialog = false },
-            title = "Pick Date (YYYY-MM-DD)",
+            title = "Pick Date",
             confirmLabel = "Apply",
             onConfirm = {
                 if (isValid) {
@@ -362,10 +362,11 @@ fun LeaveAndSubstitutionsTab(
                 GlassTextField(
                     value = input,
                     onValueChange = { input = it.trim().take(10) },
-                    label = "Date (YYYY-MM-DD)",
+                    label = "Date",
+                    placeholder = LeaveSubDateUtils.todayIso(),
                     singleLine = true,
                     isError = !isValid,
-                    supportingText = if (!isValid) "Use YYYY-MM-DD format, e.g. 2026-11-23" else LeaveSubDateUtils.formatDisplayDate(input),
+                    supportingText = if (!isValid) "Enter a valid date, e.g. 2026-11-23" else LeaveSubDateUtils.formatDisplayDate(input),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("p6_date_input")

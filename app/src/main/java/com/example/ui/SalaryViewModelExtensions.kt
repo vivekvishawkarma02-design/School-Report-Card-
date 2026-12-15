@@ -350,7 +350,7 @@ fun SchoolViewModel.updateSingleStaffMonthlySalary(
         lockOverrideReason = lockOverrideReason,
         auditAction = auditAction
     )
-    emitMessage("Updated salary for ${computed.staffName} (Net ₹${computed.netPayableRs}).")
+    emitMessage("Updated salary for ${computed.staffName} (Net ${com.example.ui.design.formatIndianRupees(computed.netPayableRs)}).")
     onResult(true, "Saved")
 }
 
@@ -392,7 +392,7 @@ fun SchoolViewModel.markStaffSalaryPaid(
         isMonthLocked = isLocked,
         lockOverrideReason = lockOverrideReason
     )
-    emitMessage("Marked ${record.staffName}'s salary (₹${record.netPayableRs}) as Paid. Added automatically to Cash Book.")
+    emitMessage("Marked ${record.staffName}'s salary (${com.example.ui.design.formatIndianRupees(record.netPayableRs)}) as Paid. Added automatically to Cash Book.")
     onResult(true, "Paid")
 }
 
@@ -437,7 +437,7 @@ fun SchoolViewModel.issueStaffSalaryAdvance(
         note = note.trim()
     )
     salaryRepo.createSalaryAdvance(orgId, advance)
-    emitMessage("Issued advance of ₹$principalAmountRs to $staffName.")
+    emitMessage("Issued advance of ${com.example.ui.design.formatIndianRupees(principalAmountRs)} to $staffName.")
     onResult(true, "Advance issued")
 }
 
@@ -457,7 +457,7 @@ fun SchoolViewModel.recordStaffAdvanceManualRepayment(
         return
     }
     if (repaymentAmountRs <= 0 || repaymentAmountRs > advance.remainingBalanceRs) {
-        emitMessage("Repayment amount must be between ₹1 and ₹${advance.remainingBalanceRs}.")
+        emitMessage("Repayment amount must be between ${com.example.ui.design.formatIndianRupees(1)} and ${com.example.ui.design.formatIndianRupees(advance.remainingBalanceRs)}.")
         onResult(false, "Invalid amount")
         return
     }
@@ -469,7 +469,7 @@ fun SchoolViewModel.recordStaffAdvanceManualRepayment(
         paymentMode = paymentMode,
         note = note
     )
-    emitMessage("Recorded repayment of ₹$repaymentAmountRs for ${advance.staffName}.")
+    emitMessage("Recorded repayment of ${com.example.ui.design.formatIndianRupees(repaymentAmountRs)} for ${advance.staffName}.")
     onResult(true, "Repayment recorded")
 }
 

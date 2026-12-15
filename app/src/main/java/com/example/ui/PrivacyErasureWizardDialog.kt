@@ -135,7 +135,7 @@ fun PrivacyErasureWizardDialog(
             if (!uiState.isOwner) {
                 StatusMessageBox(
                     tone = StatusMessageTone.DANGER,
-                    message = if (isHi) "यह उपकरण केवल संगठन स्वामी (Owner) के लिए है।" else "Only the Organisation Owner can run student erasure."
+                    message = if (isHi) "यह उपकरण केवल संस्था स्वामी के लिए है।" else "Only the Organisation Owner can run student erasure."
                 )
                 return@Column
             }
@@ -164,7 +164,11 @@ fun PrivacyErasureWizardDialog(
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     matchingStudents.forEach { st ->
-                        val statusTag = if (com.example.domain.StudentLifecycle.isActive(st)) "Active" else "Left"
+                        val statusTag = if (com.example.domain.StudentLifecycle.isActive(st)) {
+                            if (isHi) "सक्रिय" else "Active"
+                        } else {
+                            if (isHi) "छोड़ा" else "Left"
+                        }
                         FilterChip(
                             selected = selectedStudent?.id == st.id,
                             onClick = {
@@ -288,8 +292,11 @@ fun PrivacyErasureWizardDialog(
             previewPlan?.let { plan ->
                 HorizontalDivider()
                 Text(
-                    text = (if (isHi) "3. पूर्वावलोकन योजना — " else "3. Exact Plan — ") +
-                        "${plan.actions.size} step(s), ${plan.totalPlannedDocOps} doc op(s)",
+                    text = if (isHi) {
+                        "3. पूर्वावलोकन योजना — ${plan.actions.size} चरण, ${plan.totalPlannedDocOps} दस्तावेज़ कार्य"
+                    } else {
+                        "3. Exact Plan — ${plan.actions.size} step(s), ${plan.totalPlannedDocOps} doc op(s)"
+                    },
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -365,7 +372,9 @@ fun PrivacyErasureWizardDialog(
                     } else {
                         if (isHi) "प्रक्रिया रोकी गई — आगे से जारी रखें" else "Paused — Ready to Resume"
                     },
-                    message = res.auditSummaryCountsOnly.ifBlank { "No document operations required." }
+                    message = res.auditSummaryCountsOnly.ifBlank {
+                        if (isHi) "किसी दस्तावेज़ कार्रवाई की आवश्यकता नहीं है।" else "No document operations required."
+                    }
                 )
                 val planToResume = previewPlan
                 if (res.cancelled && planToResume != null) {

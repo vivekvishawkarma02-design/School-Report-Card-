@@ -287,8 +287,8 @@ fun SchoolCalendarTab(
                     Text(
                         text = p10Label(
                             isHindi,
-                            "प्रारूप: YYYY-MM-DD। सत्र-I और सत्र-II ओवरलैप नहीं कर सकते और सत्र $session में रहने चाहिए।",
-                            "Format: YYYY-MM-DD. Term-I and Term-II cannot overlap and must stay inside session $session."
+                            "सत्र-I और सत्र-II की तिथियाँ ओवरलैप नहीं कर सकतीं और सत्र $session में रहनी चाहिए।",
+                            "Term-I and Term-II dates cannot overlap and must stay inside session $session."
                         ),
                         style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -527,11 +527,11 @@ fun SchoolCalendarTab(
                     ResponsiveDatePair(
                         startValue = calcStart,
                         onStartChange = { calcStart = it },
-                        startLabel = p10Label(isHindi, "से (YYYY-MM-DD)", "From (YYYY-MM-DD)"),
+                        startLabel = p10Label(isHindi, "से", "From Date"),
                         startTag = null,
                         endValue = calcEnd,
                         onEndChange = { calcEnd = it },
-                        endLabel = p10Label(isHindi, "तक (YYYY-MM-DD)", "To (YYYY-MM-DD)"),
+                        endLabel = p10Label(isHindi, "तक", "To Date"),
                         endTag = null,
                         readOnly = false,
                         isHindi = isHindi
@@ -979,7 +979,7 @@ private fun AddHolidayDialog(
             val errName = if (name.trim().isEmpty()) p10Label(isHindi, "अवकाश का नाम दर्ज करें।", "Enter a holiday name.") else null
             val errDate = when {
                 !LeaveSubDateUtils.isValidIsoDate(s) || !LeaveSubDateUtils.isValidIsoDate(e) ->
-                    p10Label(isHindi, "मान्य YYYY-MM-DD तिथियाँ दर्ज करें।", "Use valid YYYY-MM-DD dates.")
+                    p10Label(isHindi, "कृपया मान्य प्रारंभ व समाप्ति तिथियाँ चुनें या दर्ज करें।", "Please enter valid start and end dates.")
                 e < s -> p10Label(isHindi, "समाप्ति तिथि प्रारंभ तिथि से पहले नहीं हो सकती।", "End date cannot be before start date.")
                 else -> null
             }
@@ -1033,7 +1033,7 @@ private fun AddHolidayDialog(
                 if (endDate.isBlank() || endDate < it) endDate = it
                 dateError = null
             },
-            label = p10Label(isHindi, "प्रारंभ तिथि (YYYY-MM-DD)", "Start Date (YYYY-MM-DD)"),
+            label = p10Label(isHindi, "प्रारंभ तिथि", "Start Date"),
             errorText = dateError,
             focusRequester = startFocus,
             singleLine = true,
@@ -1070,7 +1070,7 @@ private fun AddHalfWorkingDayDialog(
         onConfirm = {
             val d = date.trim()
             if (!LeaveSubDateUtils.isValidIsoDate(d)) {
-                dateError = p10Label(isHindi, "मान्य YYYY-MM-DD तिथि दर्ज करें।", "Use a valid YYYY-MM-DD date.")
+                dateError = p10Label(isHindi, "कृपया मान्य तिथि दर्ज करें।", "Please enter a valid date.")
                 focusFirstInvalidField(listOf(true to dateFocus))
             } else {
                 onAdd(
@@ -1086,7 +1086,7 @@ private fun AddHalfWorkingDayDialog(
         FormField(
             value = date,
             onValueChange = { date = it; dateError = null },
-            label = p10Label(isHindi, "तिथि (YYYY-MM-DD)", "Date (YYYY-MM-DD)"),
+            label = p10Label(isHindi, "तिथि", "Date"),
             errorText = dateError,
             focusRequester = dateFocus,
             singleLine = true,

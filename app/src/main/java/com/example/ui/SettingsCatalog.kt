@@ -738,7 +738,7 @@ object SettingsCatalog {
             id = "student_remark_categories_config",
             group = SettingsGroupId.EXAMS_ATTENDANCE_REPORTS,
             titleEn = "Student Remark Categories & PTM Tags",
-            titleHi = "छात्र टिप्पणी श्रेणियाँ (Remark Categories)",
+            titleHi = "छात्र टिप्पणी श्रेणियाँ",
             helperEn = "Manage built-in and custom categories (Appreciation, Homework, Discipline, Health) for student remarks.",
             helperHi = "छात्र टिप्पणियों के लिए अंतर्निहित व कस्टम श्रेणियाँ (प्रशंसा, गृहकार्य, अनुशासन, स्वास्थ्य) प्रबंधित करें।",
             keywordsEn = "SchoolRemarkCategoryConfig student remark categories tags ptm appreciation discipline",

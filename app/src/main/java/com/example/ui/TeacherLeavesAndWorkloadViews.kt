@@ -442,7 +442,8 @@ internal fun TeacherLeaveEditorDialog(
                     GlassTextField(
                         value = startDate,
                         onValueChange = { startDate = it.trim().take(10) },
-                        label = "Start (YYYY-MM-DD)",
+                        label = "Start Date",
+                        placeholder = defaultDate,
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -453,7 +454,8 @@ internal fun TeacherLeaveEditorDialog(
                     GlassTextField(
                         value = endDate,
                         onValueChange = { endDate = it.trim().take(10) },
-                        label = "End (YYYY-MM-DD)",
+                        label = "End Date",
+                        placeholder = defaultDate,
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()

@@ -697,7 +697,7 @@ fun AppFeedbackHost(
     val activeBanner by controller.activeBanner.collectAsStateWithLifecycle()
     val activeDialog by controller.activeDialog.collectAsStateWithLifecycle()
     val visibleLoadingState by controller.visibleLoadingState.collectAsStateWithLifecycle()
-    val reduceMotion = LocalMotionConfig.current.reduceMotion
+    val reduceMotion = LocalMotionConfig.current.reduceMotion || com.example.ui.design.LocalIsLowRamDevice.current
     val lastLoadingForFade = remember { androidx.compose.runtime.mutableStateOf<FeedbackLoadingState?>(null) }
     if (visibleLoadingState != null) {
         lastLoadingForFade.value = visibleLoadingState
@@ -713,16 +713,22 @@ fun AppFeedbackHost(
             } else {
                 slideInVertically(
                     initialOffsetY = { -it },
-                    animationSpec = tween(durationMillis = 200)
-                ) + fadeIn(animationSpec = tween(durationMillis = 180))
+                    animationSpec = tween(
+                        durationMillis = com.example.ui.design.DesignTokens.Motion.STANDARD_MS,
+                        easing = com.example.ui.design.DesignTokens.Motion.enterEasing
+                    )
+                ) + fadeIn(animationSpec = tween(durationMillis = com.example.ui.design.DesignTokens.Motion.MICRO_MS))
             }
             val exitTransition = if (reduceMotion) {
                 ExitTransition.None
             } else {
                 slideOutVertically(
                     targetOffsetY = { -it },
-                    animationSpec = tween(durationMillis = 160)
-                ) + fadeOut(animationSpec = tween(durationMillis = 140))
+                    animationSpec = tween(
+                        durationMillis = com.example.ui.design.DesignTokens.Motion.MICRO_MS,
+                        easing = com.example.ui.design.DesignTokens.Motion.exitEasing
+                    )
+                ) + fadeOut(animationSpec = tween(durationMillis = com.example.ui.design.DesignTokens.Motion.MICRO_MS))
             }
 
             Box(
@@ -762,8 +768,16 @@ fun AppFeedbackHost(
             }
 
             // 3. Centered Branded Blocking Loading Card overlay (150-200ms fade, Back interception)
-            val loadingEnter = if (reduceMotion) EnterTransition.None else fadeIn(tween(durationMillis = 180))
-            val loadingExit = if (reduceMotion) ExitTransition.None else fadeOut(tween(durationMillis = 160))
+            val loadingEnter = if (reduceMotion) {
+                EnterTransition.None
+            } else {
+                fadeIn(tween(durationMillis = com.example.ui.design.DesignTokens.Motion.STANDARD_MS))
+            }
+            val loadingExit = if (reduceMotion) {
+                ExitTransition.None
+            } else {
+                fadeOut(tween(durationMillis = com.example.ui.design.DesignTokens.Motion.MICRO_MS))
+            }
             AnimatedVisibility(
                 visible = visibleLoadingState != null,
                 enter = loadingEnter,

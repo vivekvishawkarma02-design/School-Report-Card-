@@ -59,6 +59,7 @@ import com.example.ui.design.InfoCard
 import com.example.ui.design.PrimaryButton
 import com.example.ui.design.StatusTone
 import com.example.ui.design.TextActionButton
+import com.example.ui.design.formatIndianRupees
 import com.example.ui.design.semanticColorsFor
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
@@ -281,8 +282,8 @@ fun CertificatesScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
-                title = p10Label(isHindi, "प्रमाण पत्र (Certificates)", "Certificates"),
-                subtitle = "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, isHindi)} • $session",
+                title = p10Label(isHindi, "प्रमाण पत्र", "Certificates"),
+                subtitle = "${p10Label(isHindi, "सत्र", "Session")}: $session",
                 onNavigationClick = onBack,
                 backTestTag = "cert_back_button"
             )
@@ -349,7 +350,7 @@ fun CertificatesScreen(
                                     AdaptiveTitleText(
                                         text = p10Label(
                                             isHindi,
-                                            "पुनः जारी (Re-issue): ${activeReissueCert.certificateNumber}",
+                                            "पुनः जारी: ${activeReissueCert.certificateNumber}",
                                             "Re-issuing cancelled cert: ${activeReissueCert.certificateNumber}"
                                         ),
                                         style = MaterialTheme.typography.titleSmall,
@@ -412,7 +413,7 @@ fun CertificatesScreen(
                     )
 
                     SectionHeader(
-                        title = p10Label(isHindi, "2. छात्र चुनें (Student Register से)", "2. Select Student"),
+                        title = p10Label(isHindi, "2. छात्र चुनें (छात्र रजिस्टर से)", "2. Select Student"),
                         leadingIcon = AppIcons.Students
                     )
 
@@ -500,7 +501,7 @@ fun CertificatesScreen(
                         if (matchingStudents.isEmpty()) {
                             DesignEmptyState(
                                 title = p10Label(isHindi, "कोई छात्र नहीं मिला", "No matching students"),
-                                message = p10Label(isHindi, "पहले Student Register में छात्र जोड़ें।", "Add students in Student Register first."),
+                                message = p10Label(isHindi, "पहले छात्र रजिस्टर में छात्र जोड़ें।", "Add students in Student Register first."),
                                 icon = AppIcons.Students,
                                 isHindi = isHindi
                             )
@@ -545,7 +546,8 @@ fun CertificatesScreen(
                             GlassTextField(
                                 value = issueDateIso,
                                 onValueChange = { issueDateIso = it },
-                                label = p10Label(isHindi, "जारी तिथि (YYYY-MM-DD)", "Issue Date (YYYY-MM-DD)"),
+                                label = p10Label(isHindi, "जारी तिथि", "Issue Date"),
+                                placeholder = LeaveSubDateUtils.todayIso(),
                                 singleLine = true,
                                 modifier = Modifier.testTag("cert_issue_date_input")
                             )
@@ -573,13 +575,14 @@ fun CertificatesScreen(
                                 GlassTextField(
                                     value = lastAttendanceDateIso,
                                     onValueChange = { lastAttendanceDateIso = it },
-                                    label = p10Label(isHindi, "अंतिम उपस्थिति तिथि (YYYY-MM-DD)", "Last Attendance Date (YYYY-MM-DD)"),
+                                    label = p10Label(isHindi, "अंतिम उपस्थिति तिथि", "Last Attendance Date"),
+                                    placeholder = LeaveSubDateUtils.todayIso(),
                                     singleLine = true
                                 )
                                 GlassTextField(
                                     value = promotionStatus,
                                     onValueChange = { promotionStatus = it },
-                                    label = p10Label(isHindi, "पदोन्नति स्थिति (Promotion Status)", "Promotion Status"),
+                                    label = p10Label(isHindi, "पदोन्नति स्थिति", "Promotion Status"),
                                     singleLine = true
                                 )
                                 val computedDues = selectedStudentDues
@@ -603,8 +606,8 @@ fun CertificatesScreen(
                                                 } else {
                                                     p10Label(
                                                         isHindi,
-                                                        "शुल्क बकाया जाँच: ₹${computedDues.totalRemainingDueRs} बकाया है",
-                                                        "Fee Dues Check: ₹${computedDues.totalRemainingDueRs} pending"
+                                                        "शुल्क बकाया जाँच: ${formatIndianRupees(computedDues.totalRemainingDueRs)} बकाया है",
+                                                        "Fee Dues Check: ${formatIndianRupees(computedDues.totalRemainingDueRs)} pending"
                                                     )
                                                 },
                                                 style = MaterialTheme.typography.labelLarge,
@@ -626,12 +629,12 @@ fun CertificatesScreen(
                                             icon = Icons.Default.AccountBalanceWallet,
                                             title = p10Label(
                                                 isHindi,
-                                                "वापसी देय (Refund due): ₹${computedDues.refundableCautionDueRs}",
-                                                "Refund due: ₹${computedDues.refundableCautionDueRs}"
+                                                "वापसी देय: ${formatIndianRupees(computedDues.refundableCautionDueRs)}",
+                                                "Refund due: ${formatIndianRupees(computedDues.refundableCautionDueRs)}"
                                             ),
                                             message = p10Label(
                                                 isHindi,
-                                                "जमा की गई वापसी योग्य जमानत (Caution money) — विद्यालय छोड़ते समय अलग से लौटाएं।",
+                                                "जमा की गई वापसी योग्य जमानत — विद्यालय छोड़ते समय अलग से लौटाएं।",
                                                 "Refundable caution deposit paid — settle refund separately upon leaving."
                                             ),
                                             modifier = Modifier.testTag("cert_refundable_caution_banner")
@@ -648,7 +651,7 @@ fun CertificatesScreen(
                                         Text(
                                             text = p10Label(
                                                 isHindi,
-                                                "केवल संस्था के मालिक (Owner) ही TC जारी या रद्द कर सकते हैं। आप Bonafide या Character प्रमाण पत्र जारी कर सकते हैं।",
+                                                "केवल संस्था के मालिक ही TC जारी या रद्द कर सकते हैं। आप Bonafide या Character प्रमाण पत्र जारी कर सकते हैं।",
                                                 "Only the Organisation Owner can issue or cancel a Transfer Certificate (TC). You can still issue Bonafide or Character certificates."
                                             ),
                                             style = MaterialTheme.typography.bodySmall,
@@ -660,7 +663,7 @@ fun CertificatesScreen(
 
                             if (selectedCertType == CertificateType.TC || selectedCertType == CertificateType.CHARACTER) {
                                 Text(
-                                    text = p10Label(isHindi, "आचरण / चरित्र (Conduct)", "Conduct & Character"),
+                                    text = p10Label(isHindi, "आचरण और चरित्र", "Conduct & Character"),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = colors.textPrimary
@@ -710,7 +713,7 @@ fun CertificatesScreen(
                                 Text(
                                     text = p10Label(
                                         isHindi,
-                                        "नोट: जारी होने के बाद प्रमाण पत्र संपादित नहीं किया जा सकता। गलती होने पर कारण लिखकर रद्द (Cancel) और पुनः जारी (Re-issue) करें।",
+                                        "नोट: जारी होने के बाद प्रमाण पत्र संपादित नहीं किया जा सकता। गलती होने पर कारण लिखकर रद्द और पुनः जारी करें।",
                                         "Note: Certificates are locked after issue. If there is a mistake, cancel with a reason and re-issue."
                                     ),
                                     style = MaterialTheme.typography.labelSmall,
@@ -735,7 +738,7 @@ fun CertificatesScreen(
                             text = if (isIssuing) {
                                 p10Label(isHindi, "जारी हो रहा है...", "Issuing...")
                             } else if (selectedCertType == CertificateType.TC) {
-                                p10Label(isHindi, "TC जारी करें और Left करें (PDF)", "Issue TC & Mark Left (PDF)")
+                                p10Label(isHindi, "TC जारी करें और छात्र को छोड़ा चिह्नित करें", "Issue TC & Mark Left (PDF)")
                             } else {
                                 p10Label(isHindi, "जारी करें और A4 PDF बनाएँ", "Issue & Generate A4 PDF")
                             },
@@ -749,7 +752,7 @@ fun CertificatesScreen(
 
                                 if (selectedCertType == CertificateType.TC) {
                                     if (!isOwner) {
-                                        formError = p10Label(isHindi, "केवल Owner ही TC जारी कर सकते हैं।", "Only the Organisation Owner can issue a TC.")
+                                        formError = p10Label(isHindi, "केवल संस्था स्वामी ही TC जारी कर सकते हैं।", "Only the Organisation Owner can issue a TC.")
                                         return@PrimaryButton
                                     }
                                     if (reasonForLeaving.trim().length < 3) {
@@ -931,13 +934,13 @@ fun CertificatesScreen(
                 text = if (isTc) {
                     p10Label(
                         isHindi,
-                        "TC हटाया नहीं जाएगा (सीरियल नंबर सुरक्षित रहेगा)। यह 'रद्द (Cancelled)' चिह्नित होगा और छात्र पुनः ACTIVE हो जाएंगे। परिवहन और पिकअप स्वतः बहाल नहीं होंगे।",
+                        "TC हटाया नहीं जाएगा (सीरियल नंबर सुरक्षित रहेगा)। यह 'रद्द' चिह्नित होगा और छात्र पुनः सक्रिय हो जाएंगे। परिवहन और पिकअप स्वतः बहाल नहीं होंगे।",
                         "The TC will never be deleted (serial preserved). It will be marked Cancelled and the student restored to ACTIVE. Transport and pickup persons will NOT be silently restored."
                     )
                 } else {
                     p10Label(
                         isHindi,
-                        "प्रमाण पत्र हटाया नहीं जाएगा। यह रजिस्टर में 'रद्द (Cancelled)' दिखेगा और आप नया प्रमाण पत्र पुनः जारी कर सकेंगे।",
+                        "प्रमाण पत्र हटाया नहीं जाएगा। यह रजिस्टर में 'रद्द' दिखेगा और आप नया प्रमाण पत्र पुनः जारी कर सकेंगे।",
                         "The certificate will remain in the register marked Cancelled, and you can then Re-issue a new one."
                     )
                 },

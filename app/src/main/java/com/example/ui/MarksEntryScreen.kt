@@ -271,7 +271,7 @@ fun MarksEntryScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
                 title = if (canEditMarksModule) p10Label(isHindi, "अंक दर्ज करें", "Enter Marks") else p10Label(isHindi, "अंक (केवल देखें)", "Marks (View Only)"),
-                subtitle = "${uiState.activeSchool.name} • IA (10) + UT (30) + Exam (60)",
+                subtitle = "IA (10) + UT (30) + Exam (60)",
                 onNavigationClick = onBack,
                 backTestTag = "marks_back_button",
                 applyStatusBarInsets = false

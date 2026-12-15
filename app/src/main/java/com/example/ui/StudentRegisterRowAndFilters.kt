@@ -254,7 +254,7 @@ fun StudentRegisterEmptyState(
                     if (canEditRegister) {
                         p10Label(
                             isHindi,
-                            "रजिस्टर में अपना पहला छात्र जोड़ें, या CSV / Excel से बल्क इम्पोर्ट करें।",
+                            "रजिस्टर में अपना पहला छात्र जोड़ें, या CSV और Excel से बल्क इम्पोर्ट करें।",
                             "Add your first student to the register, or use Bulk Import for CSV and Excel files."
                         )
                     } else {
@@ -814,7 +814,7 @@ internal fun StudentRegisterCard(
             }
             if (canViewCertificates) {
                 StudentActionSheetRow(
-                    label = if (isHindi) "प्रमाणपत्र (TC / बोनाफाइड)" else "Certificates (TC / Bonafide)",
+                    label = if (isHindi) "प्रमाणपत्र (TC व बोनाफाइड)" else "Certificates (TC / Bonafide)",
                     icon = Icons.Filled.PictureAsPdf,
                     testTag = "register_open_certs_${student.admNo}",
                     onClick = {
@@ -845,7 +845,7 @@ internal fun StudentRegisterCard(
             )
             if (canViewCoScholastic) {
                 StudentActionSheetRow(
-                    label = if (isHindi) "सह-शैक्षणिक (Co-Scholastic)" else "Co-Scholastic",
+                    label = if (isHindi) "सह-शैक्षिक" else "Co-Scholastic",
                     icon = Icons.Filled.FactCheck,
                     testTag = "register_coscholastic_${student.admNo}",
                     onClick = {
@@ -874,9 +874,9 @@ internal fun StudentRegisterCard(
                 if (canEditRegister && isOwner && !isArchived) {
                     StudentActionSheetRow(
                         label = if (isActive) {
-                            if (isHindi) "विद्यालय छोड़ा (Mark Left)" else "Mark Left"
+                            if (isHindi) "विद्यालय छोड़ा चिह्नित करें" else "Mark Left"
                         } else {
-                            if (isHindi) "पुनः प्रवेश (Re-admit)" else "Re-admit"
+                            if (isHindi) "पुनः प्रवेश" else "Re-admit"
                         },
                         icon = if (isActive) Icons.Filled.ExitToApp else Icons.Filled.CheckCircle,
                         testTag = "register_status_${student.admNo}",

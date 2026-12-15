@@ -925,7 +925,7 @@ fun SchoolViewModel.startManualParentDataSync(
     val isHi = state.phase10HindiLabels
     if (!ParentBridgeAccessPolicy.canRunManualParentSync(state.accessProfile)) {
         feedbackController.showError(
-            if (isHi) "केवल Owner / Admin ही Parent App डेटा सिंक कर सकते हैं।"
+            if (isHi) "केवल संस्था स्वामी या एडमिन ही अभिभावक ऐप डेटा सिंक कर सकते हैं।"
             else "Only Owner / Admin can sync Parent App data."
         )
         return

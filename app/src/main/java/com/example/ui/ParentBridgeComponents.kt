@@ -72,8 +72,8 @@ import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.feedback.LocalFeedbackController
 import kotlinx.coroutines.flow.MutableStateFlow
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.time.Instant
+import java.time.ZoneId
 import java.util.Locale
 
 // =============================================================================
@@ -343,7 +343,7 @@ fun StudentProfileParentAppCardContent(
                     )
                     Column {
                         Text(
-                            text = if (isHindi) "अभिभावक ऐप (Parent app)" else "Parent app",
+                            text = if (isHindi) "अभिभावक ऐप" else "Parent app",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
@@ -768,7 +768,7 @@ fun SettingsParentDataSyncCardContent(
     SectionHeader(
         title = if (isHindi) "अभिभावक ऐप डेटा ब्रिज" else "Parent App Data Bridge",
         subtitle = if (isHindi) {
-            "केवल Owner/Admin के लिए: सभी सक्रिय छात्रों का अभिभावक सारांश सुरक्षित रूप से सिंक करें।"
+            "केवल स्वामी/प्रबंधक के लिए: सभी सक्रिय छात्रों का अभिभावक सारांश सुरक्षित रूप से सिंक करें।"
         } else {
             "Owner / Admin tool: safely publish parent summaries for all active students."
         }
@@ -822,7 +822,7 @@ fun SettingsParentDataSyncCardContent(
                     } else {
                         null
                     },
-                    cancelLabel = if (isHindi) "रोकें (Cancel)" else "Cancel",
+                    cancelLabel = if (isHindi) "रोकें" else "Cancel",
                     onCancel = onCancelSync,
                     modifier = Modifier.testTag("settings_parent_sync_progress_card")
                 )
@@ -925,7 +925,10 @@ private fun copyTextToClipboard(context: Context, label: String, text: String) {
 
 private fun formatEpochDateLabel(epochMs: Long, isHindi: Boolean): String {
     if (epochMs <= 0L) return "—"
-    val iso = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(epochMs))
+    val iso = Instant.ofEpochMilli(epochMs)
+        .atZone(ZoneId.of("Asia/Kolkata"))
+        .toLocalDate()
+        .toString()
     return AppDateFormatter.formatDisplayDate(iso, isHindi).ifBlank { iso }
 }
 

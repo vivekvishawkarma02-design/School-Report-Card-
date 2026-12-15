@@ -170,7 +170,7 @@ fun LibraryCirculationTab(
                 GlassCard(modifier = Modifier.fillMaxWidth().testTag("library_issue_card")) {
                     Column(modifier = Modifier.padding(spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                         Text(
-                            text = if (isHindi) "पुस्तक जारी करें (Issue Book)" else "Issue Book",
+                            text = if (isHindi) "पुस्तक जारी करें" else "Issue Book",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -249,11 +249,13 @@ fun LibraryCirculationTab(
                         val previewDueDate = remember(borrowerType, settings, todayIso) {
                             LibraryPolicyEngine.computeDueDateIso(todayIso, borrowerType, settings)
                         }
+                        val todayDisplay = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(todayIso, isHindi)
+                        val dueDisplay = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(previewDueDate, isHindi)
                         Text(
                             text = if (isHindi) {
-                                "जारी तिथि: $todayIso • देय वापसी तिथि: $previewDueDate (सीमा: ${LibraryPolicyEngine.maxBooksFor(borrowerType, settings)})"
+                                "जारी तिथि: $todayDisplay • देय वापसी तिथि: $dueDisplay (सीमा: ${LibraryPolicyEngine.maxBooksFor(borrowerType, settings)})"
                             } else {
-                                "Issue Date: $todayIso • Due Date: $previewDueDate (Limit: ${LibraryPolicyEngine.maxBooksFor(borrowerType, settings)} books)"
+                                "Issue Date: $todayDisplay • Due Date: $dueDisplay (Limit: ${LibraryPolicyEngine.maxBooksFor(borrowerType, settings)} books)"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary
@@ -357,20 +359,29 @@ fun LibraryCirculationTab(
                                 val issuedLabel = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(loan.issueDateIso, isHindi)
                                 val dueLabel = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(loan.dueDateIso, isHindi)
                                 Text(
-                                    text = "Issued: $issuedLabel • Due: $dueLabel • Renewals: ${loan.renewCount}",
+                                    text = if (isHindi) {
+                                        "जारी: $issuedLabel • देय: $dueLabel • नवीनीकरण: ${loan.renewCount}"
+                                    } else {
+                                        "Issued: $issuedLabel • Due: $dueLabel • Renewals: ${loan.renewCount}"
+                                    },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.textSecondary
                                 )
                             }
                             StatusChip(
-                                text = if (overdueDays > 0) "${overdueDays}d overdue" else "Due ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(loan.dueDateIso, isHindi)}",
+                                text = if (overdueDays > 0) {
+                                    if (isHindi) "$overdueDays दिन अतिदेय" else "${overdueDays}d overdue"
+                                } else {
+                                    val dueShort = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(loan.dueDateIso, isHindi)
+                                    if (isHindi) "देय $dueShort" else "Due $dueShort"
+                                },
                                 tone = if (overdueDays > 0) StatusMessageTone.DANGER else StatusMessageTone.INFO
                             )
                         }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (canManage) {
                                 GlassButton(
-                                    text = if (isHindi) "वापसी (Return)" else "Return",
+                                    text = if (isHindi) "वापसी" else "Return",
                                     leadingIcon = Icons.Default.AssignmentReturn,
                                     onClick = { onReturnLoan(loan) },
                                     modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("library_return_btn_${loan.id}")
@@ -530,14 +541,14 @@ fun LibraryOverdueTab(
                                     color = colors.textSecondary
                                 )
                                 Text(
-                                    text = "Due: ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(loan.dueDateIso, isHindi)}" +
-                                        if (item.estimatedFinePaise > 0L) " • Est. Fine: ${LibraryMoneyFormat.formatPaise(item.estimatedFinePaise)}" else "",
+                                    text = "${if (isHindi) "देय तिथि:" else "Due:"} ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(loan.dueDateIso, isHindi)}" +
+                                        if (item.estimatedFinePaise > 0L) " • ${if (isHindi) "अनुमानित जुर्माना:" else "Est. Fine:"} ${LibraryMoneyFormat.formatPaise(item.estimatedFinePaise)}" else "",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.error
                                 )
                             }
                             StatusChip(
-                                text = "${item.overdueDays}d late",
+                                text = if (isHindi) "${item.overdueDays} दिन विलंब" else "${item.overdueDays}d late",
                                 tone = StatusMessageTone.DANGER
                             )
                         }
@@ -694,7 +705,7 @@ fun LibraryReportsTab(
                                 Text(row.book.title, fontWeight = FontWeight.Bold)
                                 Text(row.book.author, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                             }
-                            StatusChip(text = "${row.issueCount} issues", tone = StatusMessageTone.INFO)
+                            StatusChip(text = if (isHindi) "${row.issueCount} निर्गम" else "${row.issueCount} issues", tone = StatusMessageTone.INFO)
                         }
                     }
                 }
@@ -711,7 +722,7 @@ fun LibraryReportsTab(
                                 Text(row.book.title, fontWeight = FontWeight.Bold)
                                 Text(row.book.author, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                             }
-                            StatusChip(text = "${row.book.totalCopiesCount} copies", tone = StatusMessageTone.NEUTRAL)
+                            StatusChip(text = if (isHindi) "${row.book.totalCopiesCount} प्रतियाँ" else "${row.book.totalCopiesCount} copies", tone = StatusMessageTone.NEUTRAL)
                         }
                     }
                 }
@@ -726,9 +737,9 @@ fun LibraryReportsTab(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("${item.loan.bookTitle} [${item.loan.accessionNumber}]", fontWeight = FontWeight.Bold)
-                                Text("${item.loan.borrowerName} • Due ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(item.loan.dueDateIso, isHindi)}", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+                                Text("${item.loan.borrowerName} • ${if (isHindi) "देय" else "Due"} ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(item.loan.dueDateIso, isHindi)}", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                             }
-                            StatusChip(text = "${item.overdueDays}d late", tone = StatusMessageTone.DANGER)
+                            StatusChip(text = if (isHindi) "${item.overdueDays} दिन विलंब" else "${item.overdueDays}d late", tone = StatusMessageTone.DANGER)
                         }
                     }
                 }
@@ -745,7 +756,7 @@ fun LibraryReportsTab(
                                 Text("${l.bookTitle} [${l.accessionNumber}]", fontWeight = FontWeight.Bold)
                                 Text("${l.borrowerName} • ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(l.returnDateIso, isHindi)}", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                             }
-                            StatusChip(text = l.status.labelEn, tone = StatusMessageTone.WARNING)
+                            StatusChip(text = if (isHindi) l.status.labelHi else l.status.labelEn, tone = StatusMessageTone.WARNING)
                         }
                     }
                 }

@@ -343,7 +343,7 @@ fun DebugAdsDiagnosticsSection(
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = if (isHindi) {
-                "विज्ञापन डायग्नोस्टिक्स (केवल Debug)"
+                "विज्ञापन डायग्नोस्टिक्स (केवल डीबग)"
             } else {
                 "Ad Diagnostics (Debug Only)"
             },

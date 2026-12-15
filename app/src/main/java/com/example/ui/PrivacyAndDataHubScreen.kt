@@ -85,6 +85,7 @@ import com.example.domain.RetentionRuleEntry
 import com.example.domain.RetentionRuleMode
 import com.example.domain.SchoolPrivacyProfile
 import com.example.domain.SchoolRetentionSettings
+import com.example.ui.design.AppDatePickerField
 import com.example.ui.design.OfflineBanner
 import com.example.ui.theme.AppTheme
 import com.example.ui.designsystem.GlassCard
@@ -92,6 +93,7 @@ import com.example.ui.designsystem.GlassScrollableTabStrip
 import com.example.ui.designsystem.StatusChip
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
+import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.util.PdfExportHelper
 
 /**
@@ -160,20 +162,12 @@ fun PrivacyAndDataHubScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
-                        Text(
-                            text = if (isHi) "गोपनीयता और डेटा (DPDP)" else "Privacy & Data (DPDP)",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = uiState.activeSchool.name.ifBlank { if (isHi) "स्कूल" else "School" },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.textSecondary,
-                            maxLines = 1
-                        )
-                    }
+                    Text(
+                        text = if (isHi) "गोपनीयता और डेटा (DPDP)" else "Privacy & Data (DPDP)",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
                 },
                 navigationIcon = {
                     IconButton(
@@ -393,11 +387,17 @@ private fun PrivacyProfileAndNoticeTab(
         )
     }
 
+    val bottomClearance = rememberScrollBottomPadding()
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .testTag("privacy_profile_tab_list"),
-        contentPadding = PaddingValues(12.dp),
+        contentPadding = PaddingValues(
+            start = 12.dp,
+            end = 12.dp,
+            top = 12.dp,
+            bottom = bottomClearance
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -432,7 +432,7 @@ private fun PrivacyProfileAndNoticeTab(
                     OutlinedTextField(
                         value = officerName,
                         onValueChange = { officerName = it.take(120) },
-                        label = { Text(if (isHi) "शिकायत अधिकारी का नाम (Grievance Officer)" else "Grievance Officer Name") },
+                        label = { Text(if (isHi) "शिकायत अधिकारी का नाम" else "Grievance Officer Name") },
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -524,11 +524,11 @@ private fun PrivacyProfileAndNoticeTab(
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
-                        OutlinedTextField(
-                            value = noticeDateIso,
-                            onValueChange = { noticeDateIso = it.take(20) },
-                            label = { Text(if (isHi) "प्रभावी तिथि (YYYY-MM-DD)" else "Effective Date (YYYY-MM-DD)") },
-                            singleLine = true,
+                        AppDatePickerField(
+                            isoDateValue = noticeDateIso,
+                            onIsoDateSelected = { noticeDateIso = it },
+                            label = if (isHi) "प्रभावी तिथि" else "Effective Date",
+                            isHindi = isHi,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -808,11 +808,17 @@ private fun ConsentRegisterHubTab(
         )
     }
 
+    val bottomClearance = rememberScrollBottomPadding()
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .testTag("privacy_consent_tab_list"),
-        contentPadding = PaddingValues(12.dp),
+        contentPadding = PaddingValues(
+            start = 12.dp,
+            end = 12.dp,
+            top = 12.dp,
+            bottom = bottomClearance
+        ),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {

@@ -116,7 +116,7 @@ internal fun AddConsentPurposeDialog(
                 nameEn = it.take(100)
                 if (nameEn.isNotBlank() || nameHi.isNotBlank()) nameError = null
             },
-            label = if (isHi) "नाम (English) *" else "Purpose Name (English) *",
+            label = if (isHi) "अंग्रेज़ी नाम *" else "Purpose Name (English) *",
             errorText = nameError,
             focusRequester = nameFocus,
             isHindi = isHi
@@ -140,7 +140,7 @@ internal fun AddConsentPurposeDialog(
         )
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = if (isHi) "वापसी (Withdrawal) प्रभाव:" else "Withdrawal Effect:",
+                text = if (isHi) "वापसी प्रभाव:" else "Withdrawal Effect:",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -221,7 +221,7 @@ internal fun BulkMarkConsentDialog(
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = if (isHi) "माध्यम (Channel):" else "Channel:",
+                text = if (isHi) "माध्यम:" else "Channel:",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold
             )

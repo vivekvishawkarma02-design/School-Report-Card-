@@ -353,7 +353,7 @@ fun CurriculumTrackerScreen(
                             verticalArrangement = Arrangement.spacedBy(spacing.xs)
                         ) {
                             GlassButton(
-                                text = p10Label(hi, "पूर्ववत करें (Undo)", "Undo"),
+                                text = p10Label(hi, "पूर्ववत करें", "Undo"),
                                 onClick = { viewModel.undoLastCurriculumChapterChange() },
                                 variant = GlassButtonVariant.Primary,
                                 leadingIcon = Icons.AutoMirrored.Filled.Undo,
@@ -751,7 +751,7 @@ fun CurriculumTeacherContent(
                     ),
                     message = p10Label(
                         isHindi,
-                        "अध्याय पर टैप करके स्थिति (In Progress / Completed) अपडेट करें।",
+                        "अध्याय पर टैप करके स्थिति (जारी / पूर्ण) अपडेट करें।",
                         "Tap any chapter below to update status (In Progress / Completed)."
                     ),
                     modifier = Modifier.testTag("curriculum_teacher_reminders_box")
@@ -1107,7 +1107,7 @@ fun CurriculumDashboardContent(
                                 AdaptiveTitleText(
                                     text = p10Label(
                                         isHindi,
-                                        "सबसे पीछे चल रहे विषय (Top ${summary.mostBehindTop10.size})",
+                                        "सबसे पीछे चल रहे शीर्ष ${summary.mostBehindTop10.size} विषय",
                                         "Most Behind Subjects (Top ${summary.mostBehindTop10.size})"
                                     ),
                                     style = MaterialTheme.typography.titleMedium,

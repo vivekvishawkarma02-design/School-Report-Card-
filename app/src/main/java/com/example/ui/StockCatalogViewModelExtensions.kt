@@ -449,7 +449,7 @@ fun SchoolViewModel.recordStockIssueOrSale(
     } else if (feeChargeMode == StockFeeChargeMode.COLLECT_NOW) {
         val totalRs = lines.sumOf { StockMoneyFormat.paiseToWholeRupees(it.lineTotalPaise) }
         if (totalRs <= 0) {
-            onResult(false, "Sale total must be greater than ₹0 for Collect Now.", null)
+            onResult(false, "Sale total must be greater than ${com.example.ui.design.formatIndianRupees(0)} for Collect Now.", null)
             return
         }
         val uid = state.currentMember?.uid ?: currentUserId
@@ -538,7 +538,7 @@ fun SchoolViewModel.recordStockIssueOrSale(
             trigger = ChildSummaryTrigger.FEES
         )
         val msg = when {
-            issuedReceipt != null -> "Stock sold & Receipt ${issuedReceipt.receiptNumber} issued (₹${issuedReceipt.amountPaid})."
+            issuedReceipt != null -> "Stock sold & Receipt ${issuedReceipt.receiptNumber} issued (${com.example.ui.design.formatIndianRupees(issuedReceipt.amountPaid)})."
             feeChargeMode == StockFeeChargeMode.ADD_TO_FEE_DUES -> "Stock issued & added to ${safeStudent.name}'s fee dues."
             else -> "Stock issued to ${safeStudent.name}."
         }

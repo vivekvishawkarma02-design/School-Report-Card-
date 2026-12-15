@@ -72,6 +72,7 @@ import com.example.ui.design.DesignTokens
 import com.example.ui.design.StatusChip
 import com.example.ui.design.StatusTone
 import com.example.ui.design.formatIstDateDdMmmYyyy
+import com.example.ui.design.formatIstDateTime
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
@@ -81,25 +82,15 @@ import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AppTheme
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
 
 internal fun formatIstDateLabel(epochMs: Long): String {
     if (epochMs <= 0L) return "—"
-    val fmt = SimpleDateFormat("dd MMM yyyy", Locale.US).apply {
-        timeZone = TimeZone.getTimeZone("Asia/Kolkata")
-    }
-    return fmt.format(Date(epochMs))
+    return formatIstDateDdMmmYyyy(epochMs)
 }
 
-internal fun formatIstDateTimeLabel(epochMs: Long): String {
+internal fun formatIstDateTimeLabel(epochMs: Long, isHindi: Boolean = false): String {
     if (epochMs <= 0L) return "—"
-    val fmt = SimpleDateFormat("dd MMM, hh:mm a", Locale.US).apply {
-        timeZone = TimeZone.getTimeZone("Asia/Kolkata")
-    }
-    return fmt.format(Date(epochMs))
+    return formatIstDateTime(epochMs, isHindi = isHindi)
 }
 
 /**
@@ -353,8 +344,8 @@ fun TransportPlanSummaryCard(
                     )
                     TransportPlanLifecycleState.IN_GRACE -> p10Label(
                         isHindi,
-                        "तिथि समाप्त ($dateLabel) — ग्रेस अवधि ${formatIstDateTimeLabel(evaluation.graceUntilMs)} तक सक्रिय",
-                        "Validity ended ($dateLabel) — grace active until ${formatIstDateTimeLabel(evaluation.graceUntilMs)}"
+                        "तिथि समाप्त ($dateLabel) — ग्रेस अवधि ${formatIstDateTimeLabel(evaluation.graceUntilMs, isHindi = true)} तक सक्रिय",
+                        "Validity ended ($dateLabel) — grace active until ${formatIstDateTimeLabel(evaluation.graceUntilMs, isHindi = false)}"
                     )
                     TransportPlanLifecycleState.EXPIRED -> p10Label(
                         isHindi,

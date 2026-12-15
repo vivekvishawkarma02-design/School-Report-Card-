@@ -12,14 +12,14 @@ val SteelSecondary = Color(0xFF2E6F9E)
 val SteelContainer = Color(0xFFD5E9F8)
 val OnSteelContainer = Color(0xFF0A2E47)
 
-val AcademicGold = Color(0xFFC58B16)
+val AcademicGold = Color(0xFF8A5D00)
 val AcademicGoldContainer = Color(0xFFFFF0CC)
 val OnAcademicGoldContainer = Color(0xFF3E2900)
 
 val SurfaceCanvas = Color(0xFFF5F8FC)
 val SurfaceCard = Color(0xFFFFFFFF)
 val SurfaceMist = Color(0xFFEEF2F7)
-val OutlineSlate = Color(0xFF9FB0C3)
+val OutlineSlate = Color(0xFF6B7F96)
 val OutlineSubtle = Color(0xFFD5DFEB)
 
 val TextPrimary = Color(0xFF111D2D)
@@ -42,7 +42,7 @@ val DarkSecondary = Color(0xFF8CC5EC)
 val DarkBackground = Color(0xFF0F1722)
 val DarkSurface = Color(0xFF162130)
 val DarkSurfaceVariant = Color(0xFF223044)
-val DarkOutline = Color(0xFF4C6078)
+val DarkOutline = Color(0xFF69829E)
 
 // =============================================================================
 // Task D1: Liquid Glass & Calm Deep Blue / Teal Design System Tokens
@@ -64,7 +64,7 @@ val GlassSolidSurfaceLight = Color(0xFFFFFFFF)
 val GlassSolidSubtleLight = Color(0xFFE8F0F7)
 val GlassTextPrimaryLight = Color(0xFF101C2B)
 val GlassTextSecondaryLight = Color(0xFF3E5066)
-val GlassOutlineLight = Color(0xFF8BA0B8)
+val GlassOutlineLight = Color(0xFF6B7F96)
 val GlassOutlineSubtleLight = Color(0xFFD0DCE9)
 
 // Light Smooth Surfaces (opaque flat card fills — zero fractional-alpha compositing grain)
@@ -93,7 +93,7 @@ val GlassSolidSurfaceDark = Color(0xFF142130)
 val GlassSolidSubtleDark = Color(0xFF1B2B3D)
 val GlassTextPrimaryDark = Color(0xFFEEF4FA)
 val GlassTextSecondaryDark = Color(0xFFB8C7D9)
-val GlassOutlineDark = Color(0xFF4F657E)
+val GlassOutlineDark = Color(0xFF69829E)
 val GlassOutlineSubtleDark = Color(0xFF283A4F)
 
 // Dark Smooth Surfaces (opaque rich slate fills — never washed-out grey or speckled)

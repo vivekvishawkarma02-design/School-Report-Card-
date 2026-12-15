@@ -81,7 +81,9 @@ fun PrimaryButton(
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
         ),
         modifier = modifier
             .heightIn(min = DesignTokens.Spacing.minTouchTarget)
@@ -121,7 +123,14 @@ fun SecondaryButton(
         enabled = enabled && !loading,
         interactionSource = interactionSource,
         shape = RoundedCornerShape(DesignTokens.Radius.button),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        border = BorderStroke(
+            1.dp,
+            if (enabled && !loading) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant
+        ),
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = MaterialTheme.colorScheme.primary,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+        ),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         modifier = modifier
             .heightIn(min = DesignTokens.Spacing.minTouchTarget)
@@ -160,6 +169,10 @@ fun TextActionButton(
         enabled = enabled,
         interactionSource = interactionSource,
         shape = RoundedCornerShape(DesignTokens.Radius.button),
+        colors = ButtonDefaults.textButtonColors(
+            contentColor = MaterialTheme.colorScheme.primary,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+        ),
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
         modifier = modifier
             .heightIn(min = DesignTokens.Spacing.minTouchTarget)
@@ -203,7 +216,9 @@ fun DestructiveButton(
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = palette.solid,
-            contentColor = palette.onSolid
+            contentColor = palette.onSolid,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
         ),
         modifier = modifier
             .heightIn(min = DesignTokens.Spacing.minTouchTarget)

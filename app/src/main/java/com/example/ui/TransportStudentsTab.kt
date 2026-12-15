@@ -59,6 +59,7 @@ import com.example.domain.TransportSchoolSummary
 import com.example.domain.TransportStop
 import com.example.domain.TransportTripType
 import com.example.ui.design.DesignTokens
+import com.example.ui.design.formatIndianRupees
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.CollapsibleGlassSection
 import com.example.ui.designsystem.EmptyState
@@ -445,7 +446,7 @@ internal fun TransportStudentsTab(
                             if (student.usesTransport) {
                                 Column(horizontalAlignment = Alignment.End) {
                                     Text(
-                                        text = "₹${display.effectiveMonthlyFeeRs}/mo",
+                                        text = "${formatIndianRupees(display.effectiveMonthlyFeeRs)}/mo",
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = if (display.effectiveMonthlyFeeRs > 0) colors.positiveAmount else colors.negativeAmount,
@@ -477,8 +478,8 @@ internal fun TransportStudentsTab(
                                 Text(
                                     text = p10Label(
                                         isHindi,
-                                        "ओवरराइड शुल्क (रूट दर ₹${display.computedRouteOrStopFeeRs}) • टिप्पणी: ${student.transportOverrideRemark.ifBlank { "-" }}",
-                                        "Overridden (Route fee ₹${display.computedRouteOrStopFeeRs}) • ${student.transportOverrideRemark.ifBlank { "-" }}"
+                                        "ओवरराइड शुल्क (रूट दर ${formatIndianRupees(display.computedRouteOrStopFeeRs)}) • टिप्पणी: ${student.transportOverrideRemark.ifBlank { "-" }}",
+                                        "Overridden (Route fee ${formatIndianRupees(display.computedRouteOrStopFeeRs)}) • ${student.transportOverrideRemark.ifBlank { "-" }}"
                                     ),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
@@ -546,7 +547,7 @@ internal fun TransportStudentsTab(
                                     )
                                     if (student.transportFeeOverridden && display.route != null) {
                                         GlassButton(
-                                            text = p10Label(isHindi, "रूट दर ₹${display.computedRouteOrStopFeeRs} रीसेट", "Reset to ₹${display.computedRouteOrStopFeeRs}"),
+                                            text = p10Label(isHindi, "रूट दर ${formatIndianRupees(display.computedRouteOrStopFeeRs)} रीसेट", "Reset to ${formatIndianRupees(display.computedRouteOrStopFeeRs)}"),
                                             onClick = { viewModel.resetStudentTransportFeeToRoute(student) },
                                             variant = GlassButtonVariant.Secondary,
                                             leadingIcon = Icons.Default.RestartAlt,
@@ -793,7 +794,7 @@ private fun BulkAssignMoveDialog(
         ) {
             Column(modifier = Modifier.padding(spacing.sm), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    p10Label(isHindi, "वर्तमान स्थिति (Current Route):", "Current Assignment:"),
+                    p10Label(isHindi, "वर्तमान रूट:", "Current Assignment:"),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = colors.textPrimary
@@ -824,7 +825,7 @@ private fun BulkAssignMoveDialog(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.xs), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                 selectableRoutes.forEach { rt ->
                     GlassChip(
-                        label = "${rt.routeName} (₹${rt.monthlyFeeRs})",
+                        label = "${rt.routeName} (${formatIndianRupees(rt.monthlyFeeRs)})",
                         selected = selectedRouteId == rt.id,
                         onClick = { selectedRouteId = rt.id; confirmOverCapacity = false }
                     )
@@ -837,7 +838,7 @@ private fun BulkAssignMoveDialog(
                     pickedRoute.stops.forEach { st ->
                         val stFee = st.feeForTripType(tripType, pickedRoute)
                         GlassChip(
-                            label = "${st.stopName} (₹$stFee)",
+                            label = "${st.stopName} (${formatIndianRupees(stFee)})",
                             selected = selectedStopId == st.stopId,
                             onClick = { selectedStopId = st.stopId }
                         )
@@ -856,7 +857,7 @@ private fun BulkAssignMoveDialog(
                 }
             }
 
-            Text(p10Label(isHindi, "शुरुआती महीना (Start Month):", "Start Month:"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            Text(p10Label(isHindi, "शुरुआती महीना:", "Start Month:"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
             Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
                 structure.monthOrder.forEach { m ->
                     GlassChip(
@@ -961,8 +962,8 @@ private fun OverrideTransportFeeDialog(
         Text(
             p10Label(
                 isHindi,
-                "रूट / स्टॉप की सामान्य दर: ₹${display.computedRouteOrStopFeeRs}/माह",
-                "Computed route/stop rate: ₹${display.computedRouteOrStopFeeRs}/mo"
+                "रूट / स्टॉप की सामान्य दर: ${formatIndianRupees(display.computedRouteOrStopFeeRs)}/माह",
+                "Computed route/stop rate: ${formatIndianRupees(display.computedRouteOrStopFeeRs)}/mo"
             ),
             style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary

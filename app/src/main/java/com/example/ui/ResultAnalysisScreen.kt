@@ -290,7 +290,7 @@ fun ResultAnalysisScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
                 title = p10Label(hi, "रिज़ल्ट विश्लेषण", "Result Analysis"),
-                subtitle = "${activeSchool.name} • $selectedSession • ${selectedExam.labelEn}",
+                subtitle = "$selectedSession • ${if (hi) selectedExam.labelHi else selectedExam.labelEn}",
                 onNavigationClick = onBack,
                 backTestTag = "phase17_back_btn",
                 titleTestTag = "phase17_title",

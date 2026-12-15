@@ -783,7 +783,7 @@ fun TeacherMyExamDutiesHomeCard(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     AdaptiveTitleText(
-                        text = p10Label(isHindi, "मेरी परीक्षा ड्यूटी (My Exam Duties)", "My Exam Duties"),
+                        text = p10Label(isHindi, "मेरी परीक्षा ड्यूटी", "My Exam Duties"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.tertiary

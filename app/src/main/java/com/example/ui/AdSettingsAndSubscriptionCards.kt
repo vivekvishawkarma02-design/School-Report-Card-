@@ -365,7 +365,7 @@ fun PrivacyAndAdChoicesDialog(
 
         if (isPrivacyOptionsRequired) {
             GlassButton(
-                text = p10Label(isHindi, "सहमति विकल्प बदलें (UMP)", "Manage consent choices"),
+                text = p10Label(isHindi, "सहमति विकल्प बदलें", "Manage consent choices"),
                 onClick = {
                     AdMobController.showPrivacyOptionsForm(activity) { shown, errMsg ->
                         if (shown) {
@@ -463,7 +463,7 @@ fun DebugAdsSimulationSection(
             Text(
                 text = p10Label(
                     isHindi,
-                    "डेवलपर विज्ञापन टेस्ट (केवल Debug बिल्ड)",
+                    "डेवलपर विज्ञापन टेस्ट (केवल डीबग बिल्ड)",
                     "Developer Ads Testing (Debug build only)"
                 ),
                 style = MaterialTheme.typography.titleSmall,

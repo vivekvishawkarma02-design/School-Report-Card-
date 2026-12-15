@@ -671,7 +671,7 @@ fun FeeStructureTab(
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
-                                text = "${item.name} • Rs. ${item.price}" + if (item.hidden) " (Hidden)" else "",
+                                text = "${item.name} • ${com.example.ui.design.formatIndianRupees(item.price)}" + if (item.hidden) " (Hidden)" else "",
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (item.hidden) colors.textSecondary else colors.textPrimary
                             )
@@ -784,7 +784,7 @@ fun FeeStructureTab(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 val cellsSummary = ov.cellOverrides.entries.joinToString(", ") { (k, v) ->
-                                    "${k.replace("|", " ")} → Rs. $v"
+                                    "${k.replace("|", " ")} → ${com.example.ui.design.formatIndianRupees(v)}"
                                 }
                                 Text(
                                     text = "${resolvedStudent.fullLabel} • $cellsSummary",

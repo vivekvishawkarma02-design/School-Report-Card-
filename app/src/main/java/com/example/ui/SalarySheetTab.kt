@@ -123,7 +123,7 @@ internal fun MonthlySalarySheetTab(
                             )
                         }
                         Text(
-                            text = selectedYearMonth,
+                            text = com.example.ui.design.formatIstMonthYear(selectedYearMonth, isHindi),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = colors.textPrimary,
@@ -189,9 +189,9 @@ internal fun MonthlySalarySheetTab(
             item {
                 KeyNumberSummaryCard(
                     title = p10Label(isHindi, "मासिक वेतन सारांश", "Monthly Payroll Summary"),
-                    subtitle = "$selectedYearMonth • ${records.size} staff",
+                    subtitle = "${com.example.ui.design.formatIstMonthYear(selectedYearMonth, isHindi)} • ${records.size} ${p10Label(isHindi, "स्टाफ", "staff")}",
                     keyLabel = p10Label(isHindi, "कुल शुद्ध वेतन", "Total Net Salary"),
-                    keyValue = "₹$totalNet",
+                    keyValue = com.example.ui.design.formatIndianRupees(totalNet),
                     keyValueTestTag = "salary_total_net_value",
                     leadingIcon = AppIcons.Salary,
                     isWarning = totalPending > 0,
@@ -199,14 +199,14 @@ internal fun MonthlySalarySheetTab(
                     else p10Label(isHindi, "पूर्ण", "Settled"),
                     details = listOf(
                         SummaryDetailMetric(
-                            label = p10Label(isHindi, "भुगतान पूर्ण (Cash Book)", "Paid (in Cash Book)"),
-                            value = "₹$totalPaid",
+                            label = p10Label(isHindi, "भुगतान पूर्ण", "Paid (in Cash Book)"),
+                            value = com.example.ui.design.formatIndianRupees(totalPaid),
                             accentColor = colors.positiveAmount,
                             testTag = "salary_total_paid_metric"
                         ),
                         SummaryDetailMetric(
                             label = p10Label(isHindi, "बकाया वेतन", "Pending"),
-                            value = "₹$totalPending",
+                            value = com.example.ui.design.formatIndianRupees(totalPending),
                             accentColor = if (totalPending > 0) colors.warningMoneyDue else colors.positiveAmount,
                             testTag = "salary_total_pending_metric"
                         )
@@ -228,8 +228,8 @@ internal fun MonthlySalarySheetTab(
                                         Text(
                                             text = p10Label(
                                                 isHindi,
-                                                "सक्रिय उपस्थिति नियम (Phase 7):",
-                                                "Active Attendance Deduction Rule (Phase 7):"
+                                                "सक्रिय उपस्थिति नियम:",
+                                                "Active Attendance Deduction Rule:"
                                             ),
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
@@ -258,8 +258,8 @@ internal fun MonthlySalarySheetTab(
                                             Text(
                                                 text = p10Label(
                                                     isHindi,
-                                                    "सक्रिय उपस्थिति व कटौती नियम (Phase 7):",
-                                                    "Active Attendance Deduction Rule (Phase 7):"
+                                                    "सक्रिय उपस्थिति व कटौती नियम:",
+                                                    "Active Attendance Deduction Rule:"
                                                 ),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.Bold,
@@ -456,7 +456,11 @@ private fun StaffMonthlySalaryCard(
                     maxLines = 2
                 )
                 Text(
-                    text = "${record.designation} • Basic ₹${record.basicSalaryRs} + Allowances ₹${record.totalAllowancesRs}",
+                    text = p10Label(
+                        isHindi,
+                        "${record.designation} • मूल ${com.example.ui.design.formatIndianRupees(record.basicSalaryRs)} + भत्ते ${com.example.ui.design.formatIndianRupees(record.totalAllowancesRs)}",
+                        "${record.designation} • Basic ${com.example.ui.design.formatIndianRupees(record.basicSalaryRs)} + Allowances ${com.example.ui.design.formatIndianRupees(record.totalAllowancesRs)}"
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
                 )
@@ -496,18 +500,22 @@ private fun StaffMonthlySalaryCard(
         }
 
         Text(
-            text = "Gross: ₹${record.grossEarningsRs}  |  Att. Ded: -₹${record.attendanceDeductionRs}  |  Fixed Ded: -₹${record.totalFixedDeductionsRs}  |  Advance Ded: -₹${record.advanceDeductionRs}",
+            text = p10Label(
+                isHindi,
+                "कुल: ${com.example.ui.design.formatIndianRupees(record.grossEarningsRs)}  |  उपस्थिति कटौती: -${com.example.ui.design.formatIndianRupees(record.attendanceDeductionRs)}  |  निश्चित कटौती: -${com.example.ui.design.formatIndianRupees(record.totalFixedDeductionsRs)}  |  अग्रिम: -${com.example.ui.design.formatIndianRupees(record.advanceDeductionRs)}",
+                "Gross: ${com.example.ui.design.formatIndianRupees(record.grossEarningsRs)}  |  Att. Ded: -${com.example.ui.design.formatIndianRupees(record.attendanceDeductionRs)}  |  Fixed Ded: -${com.example.ui.design.formatIndianRupees(record.totalFixedDeductionsRs)}  |  Advance Ded: -${com.example.ui.design.formatIndianRupees(record.advanceDeductionRs)}"
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = colors.textPrimary
         )
 
         if (record.manualAdjustmentRs != 0) {
-            val sign = if (record.manualAdjustmentRs > 0) "+" else ""
+            val signedAmt = com.example.ui.design.formatIndianRupees(record.manualAdjustmentRs, showPlusSign = true)
             Text(
                 text = p10Label(
                     isHindi,
-                    "हस्त समायोजन (Manual Adjustment): ${sign}₹${record.manualAdjustmentRs} • कारण: ${record.adjustmentRemark}",
-                    "Manual Adjustment: ${sign}₹${record.manualAdjustmentRs} • Remark: ${record.adjustmentRemark}"
+                    "हस्त समायोजन: $signedAmt • कारण: ${record.adjustmentRemark}",
+                    "Manual Adjustment: $signedAmt • Remark: ${record.adjustmentRemark}"
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
@@ -532,7 +540,11 @@ private fun StaffMonthlySalaryCard(
             if (tight) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = p10Label(isHindi, "शुद्ध देय वेतन: ₹${record.netPayableRs}", "Net Salary: ₹${record.netPayableRs}"),
+                        text = p10Label(
+                            isHindi,
+                            "शुद्ध देय वेतन: ${com.example.ui.design.formatIndianRupees(record.netPayableRs)}",
+                            "Net Salary: ${com.example.ui.design.formatIndianRupees(record.netPayableRs)}"
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = colors.primaryAccent,
@@ -540,7 +552,7 @@ private fun StaffMonthlySalaryCard(
                     )
                     if (isPaid) {
                         Text(
-                            text = "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(record.paidDateIso, isHindi)} • ${record.paymentMode.label}",
+                            text = "${com.example.ui.design.formatIstDateLocalized(record.paidDateIso, isHindi)} • ${record.paymentMode.label}",
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.positiveAmount
                         )
@@ -553,7 +565,11 @@ private fun StaffMonthlySalaryCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = p10Label(isHindi, "शुद्ध देय वेतन: ₹${record.netPayableRs}", "Net Salary: ₹${record.netPayableRs}"),
+                        text = p10Label(
+                            isHindi,
+                            "शुद्ध देय वेतन: ${com.example.ui.design.formatIndianRupees(record.netPayableRs)}",
+                            "Net Salary: ${com.example.ui.design.formatIndianRupees(record.netPayableRs)}"
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = colors.primaryAccent,
@@ -561,7 +577,7 @@ private fun StaffMonthlySalaryCard(
                     )
                     if (isPaid) {
                         Text(
-                            text = "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(record.paidDateIso, isHindi)} • ${record.paymentMode.label}",
+                            text = "${com.example.ui.design.formatIstDateLocalized(record.paidDateIso, isHindi)} • ${record.paymentMode.label}",
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.positiveAmount
                         )

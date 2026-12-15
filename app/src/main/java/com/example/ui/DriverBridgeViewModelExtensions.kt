@@ -948,7 +948,7 @@ fun SchoolViewModel.saveTransportVehicleDocument(
     }
     val cleanExp = expiryDateIso.trim()
     if (!LeaveSubDateUtils.isValidIsoDate(cleanExp)) {
-        onResult(false, "Please enter a valid expiry date (YYYY-MM-DD).")
+        onResult(false, "Please enter a valid expiry date (e.g. 2026-08-15).")
         return
     }
     val actorName = state.currentMember?.name?.ifBlank { state.currentMember.email } ?: "Staff"

@@ -48,6 +48,8 @@ import com.example.domain.SalaryMonthlyRecord
 import com.example.domain.SalaryRuleConfig
 import com.example.domain.StaffSalaryAdvanceRecord
 import com.example.domain.StaffSalaryProfileRecord
+import com.example.ui.design.formatIndianRupees
+import com.example.ui.design.formatIstDateLocalized
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.AppIcons
 import com.example.ui.designsystem.CollapsibleGlassSection
@@ -156,7 +158,7 @@ internal fun StaffSalaryAdvancesTab(
                                     maxLines = 2
                                 )
                                 Text(
-                                    text = "${adv.advanceDateIso} • ${adv.paymentMode.label}" +
+                                    text = "${formatIstDateLocalized(adv.advanceDateIso, isHindi)} • ${adv.paymentMode.label}" +
                                         if (adv.note.isNotBlank()) " • ${adv.note}" else "",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.textSecondary
@@ -167,7 +169,11 @@ internal fun StaffSalaryAdvancesTab(
                                 shape = RoundedCornerShape(radii.sm)
                             ) {
                                 Text(
-                                    text = if (isClosed) adv.status.hindiLabel else "Balance ₹${adv.remainingBalanceRs}",
+                                    text = if (isClosed) {
+                                        if (isHindi) adv.status.hindiLabel else adv.status.englishLabel
+                                    } else {
+                                        "${p10Label(isHindi, "शेष", "Balance")} ${formatIndianRupees(adv.remainingBalanceRs)}"
+                                    },
                                     color = if (isClosed) colors.positiveAmount else colors.warningMoneyDue,
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
@@ -190,8 +196,8 @@ internal fun StaffSalaryAdvancesTab(
                         Text(
                             text = p10Label(
                                 isHindi,
-                                "मूल राशि: ₹${adv.principalAmountRs} • चुकाया गया: ₹${adv.repaidAmountRs} • शेष: ₹${adv.remainingBalanceRs} • मासिक किस्त: ₹${adv.monthlyInstalmentRs}",
-                                "Principal: ₹${adv.principalAmountRs} • Repaid: ₹${adv.repaidAmountRs} • Balance: ₹${adv.remainingBalanceRs} • Monthly Instalment: ₹${adv.monthlyInstalmentRs}"
+                                "मूल राशि: ${formatIndianRupees(adv.principalAmountRs)} • चुकाया गया: ${formatIndianRupees(adv.repaidAmountRs)} • शेष: ${formatIndianRupees(adv.remainingBalanceRs)} • मासिक किस्त: ${formatIndianRupees(adv.monthlyInstalmentRs)}",
+                                "Principal: ${formatIndianRupees(adv.principalAmountRs)} • Repaid: ${formatIndianRupees(adv.repaidAmountRs)} • Balance: ${formatIndianRupees(adv.remainingBalanceRs)} • Monthly Instalment: ${formatIndianRupees(adv.monthlyInstalmentRs)}"
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textPrimary
@@ -200,7 +206,7 @@ internal fun StaffSalaryAdvancesTab(
                         if (adv.repayments.isNotEmpty()) {
                             Text(
                                 text = adv.repayments.takeLast(3).joinToString("  |  ") {
-                                    "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(it.dateIso, isHindi)}: ₹${it.amountRs} (${if (it.isAutoFromSalarySlip) "Auto Slip" else "Manual"})"
+                                    "${formatIstDateLocalized(it.dateIso, isHindi)}: ${formatIndianRupees(it.amountRs)} (${if (it.isAutoFromSalarySlip) p10Label(isHindi, "ऑटो पर्ची", "Auto Slip") else p10Label(isHindi, "मैनुअल", "Manual")})"
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.textSecondary
@@ -338,7 +344,8 @@ internal fun StaffSalaryProfileEditorDialog(
                     GlassTextField(
                         value = joiningDate,
                         onValueChange = { joiningDate = it },
-                        label = p10Label(isHindi, "नियुक्ति तिथि (YYYY-MM-DD)", "Joining Date"),
+                        label = p10Label(isHindi, "नियुक्ति तिथि", "Joining Date"),
+                        placeholder = if (isHindi) "उदा. 2026-04-01" else "e.g. 2026-04-01",
                         singleLine = true
                     )
                 }
@@ -347,13 +354,13 @@ internal fun StaffSalaryProfileEditorDialog(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = allSchools, onCheckedChange = { allSchools = it })
                 Text(
-                    text = p10Label(isHindi, "सभी स्कूलों में नियुक्त (All Schools)", "Assigned to All Schools"),
+                    text = p10Label(isHindi, "सभी स्कूलों में नियुक्त", "Assigned to All Schools"),
                     color = colors.textPrimary
                 )
             }
 
             CollapsibleGlassSection(
-                title = p10Label(isHindi, "भत्ते (Allowances ₹)", "Allowances (₹)"),
+                title = p10Label(isHindi, "भत्ते (₹)", "Allowances (₹)"),
                 badgeText = "${allowances.size}",
                 initiallyExpanded = true
             ) {
@@ -407,7 +414,7 @@ internal fun StaffSalaryProfileEditorDialog(
             }
 
             CollapsibleGlassSection(
-                title = p10Label(isHindi, "निश्चित कटौती (Fixed Deductions ₹)", "Fixed Deductions (₹)"),
+                title = p10Label(isHindi, "निश्चित कटौती (₹)", "Fixed Deductions (₹)"),
                 badgeText = "${deductions.size}",
                 initiallyExpanded = false
             ) {
@@ -582,7 +589,7 @@ internal fun SalaryRecordAdjustDialog(
 
             HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.55f))
             Text(
-                text = p10Label(isHindi, "हस्त समायोजन (Manual Adjustment)", "Hand Adjustment"),
+                text = p10Label(isHindi, "हस्त समायोजन", "Hand Adjustment"),
                 fontWeight = FontWeight.Bold,
                 color = colors.textPrimary
             )
@@ -658,7 +665,7 @@ internal fun SalaryMarkPaidDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(isHindi, "वेतन भुगतान करें: ₹${record.netPayableRs}", "Pay Salary: ₹${record.netPayableRs}"),
+        title = p10Label(isHindi, "वेतन भुगतान करें: ${formatIndianRupees(record.netPayableRs)}", "Pay Salary: ${formatIndianRupees(record.netPayableRs)}"),
         icon = AppIcons.Salary,
         confirmLabel = p10Label(isHindi, "भुगतान पूर्ण करें", "Confirm Paid"),
         onConfirm = { onConfirmPay(dateIso, mode, ref, lockReason) { errorText = it } },
@@ -667,7 +674,7 @@ internal fun SalaryMarkPaidDialog(
         Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
             Text(
                 text = "${resolvedStaff.displayNameWithStatus} (${record.yearMonth})" +
-                    if (record.advanceDeductionRs > 0) " • Advance Instalment ₹${record.advanceDeductionRs} will be deducted automatically" else "",
+                    if (record.advanceDeductionRs > 0) " • ${p10Label(isHindi, "अग्रिम किस्त ${formatIndianRupees(record.advanceDeductionRs)} स्वतः कटेगी", "Advance Instalment ${formatIndianRupees(record.advanceDeductionRs)} will be deducted automatically")}" else "",
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textPrimary
@@ -675,7 +682,8 @@ internal fun SalaryMarkPaidDialog(
             GlassTextField(
                 value = dateIso,
                 onValueChange = { dateIso = it; errorText = null },
-                label = p10Label(isHindi, "भुगतान तिथि (YYYY-MM-DD)", "Paid Date (YYYY-MM-DD)"),
+                label = p10Label(isHindi, "भुगतान तिथि", "Paid Date"),
+                placeholder = if (isHindi) "उदा. 2026-04-30" else "e.g. 2026-04-30",
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -694,7 +702,7 @@ internal fun SalaryMarkPaidDialog(
             GlassTextField(
                 value = ref,
                 onValueChange = { ref = it },
-                label = p10Label(isHindi, "भुगतान संदर्भ / चेक / UPI नं.", "Reference / UTR / Cheque No."),
+                label = p10Label(isHindi, "भुगतान संदर्भ या चेक क्रमांक", "Reference / UTR / Cheque No."),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -709,8 +717,8 @@ internal fun SalaryMarkPaidDialog(
             Text(
                 text = p10Label(
                     isHindi,
-                    "नोट: यह भुगतान कैश बुक (Phase 10) में अपने-आप खर्च के रूप में दिखेगा (दोबारा दर्ज करने की आवश्यकता नहीं)।",
-                    "Note: This salary payment automatically appears in the Phase 10 Cash Book as an expense without double entry."
+                    "नोट: यह भुगतान कैश बुक में अपने-आप खर्च के रूप में दिखेगा (दोबारा दर्ज करने की आवश्यकता नहीं)।",
+                    "Note: This salary payment automatically appears in the Cash Book as an expense without double entry."
                 ),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.positiveAmount
@@ -808,7 +816,8 @@ internal fun IssueSalaryAdvanceDialog(
             GlassTextField(
                 value = dateIso,
                 onValueChange = { dateIso = it },
-                label = "Date (YYYY-MM-DD)",
+                label = p10Label(isHindi, "तिथि", "Date"),
+                placeholder = if (isHindi) "उदा. 2026-04-30" else "e.g. 2026-04-30",
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -863,7 +872,11 @@ internal fun ManualAdvanceRepaymentDialog(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
             Text(
-                text = "Remaining Balance: ₹${advance.remainingBalanceRs}",
+                text = p10Label(
+                    isHindi,
+                    "शेष राशि: ${formatIndianRupees(advance.remainingBalanceRs)}",
+                    "Remaining Balance: ${formatIndianRupees(advance.remainingBalanceRs)}"
+                ),
                 fontWeight = FontWeight.Bold,
                 color = colors.primaryAccent
             )
@@ -878,7 +891,8 @@ internal fun ManualAdvanceRepaymentDialog(
             GlassTextField(
                 value = dateIso,
                 onValueChange = { dateIso = it },
-                label = "Date (YYYY-MM-DD)",
+                label = p10Label(isHindi, "तिथि", "Date"),
+                placeholder = if (isHindi) "उदा. 2026-04-30" else "e.g. 2026-04-30",
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )

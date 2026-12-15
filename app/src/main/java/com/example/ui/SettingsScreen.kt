@@ -201,7 +201,7 @@ fun SettingsScreen(
                 GlassTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    label = if (hi) "सेटिंग खोजें (हिंदी या English)" else "Search settings (English or Hindi)",
+                    label = if (hi) "सेटिंग खोजें" else "Search settings",
                     placeholder = if (hi) {
                         "जैसे: शुल्क, वेतन, कैलेंडर, विषय, बैकअप, थीम..."
                     } else {
@@ -257,7 +257,7 @@ fun SettingsScreen(
                             val canEditEntry = entry.canEdit(uiState)
                             val groupTitle = if (hi) entry.group.titleHi else entry.group.titleEn
                             val overline = if (!canEditEntry) {
-                                if (hi) "$groupTitle • केवल देखें (View only)" else "$groupTitle • View only"
+                                if (hi) "$groupTitle • केवल देखें" else "$groupTitle • View only"
                             } else {
                                 groupTitle
                             }
@@ -316,7 +316,7 @@ fun SettingsScreen(
                     )
 
                     ListItemRow(
-                        headline = if (hi) "ऐप भाषा (Language)" else "App Language",
+                        headline = if (hi) "ऐप भाषा" else "App Language",
                         supportingText = if (hi) {
                             "वर्तमान: हिंदी"
                         } else {
@@ -386,7 +386,7 @@ fun SettingsScreen(
                         val canEditGroup = group.canEdit(uiState)
                         val badge = group.statusBadge(uiState)
                         val overline = if (!canEditGroup) {
-                            if (hi) "केवल देखें (View only)" else "View only"
+                            if (hi) "केवल देखें" else "View only"
                         } else null
 
                         GlassListItem(

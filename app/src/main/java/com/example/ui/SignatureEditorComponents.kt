@@ -239,7 +239,7 @@ internal fun SignatureUploadAndDrawDialog(
     GlassDialog(
         onDismissRequest = onDismiss,
         title = if (isHindi) {
-            "${target.slot.labelHi} • अपलोड / बनाएं"
+            "${target.slot.labelHi} • अपलोड या बनाएं"
         } else {
             "${target.slot.labelEn} • Upload or Draw"
         },
@@ -305,7 +305,7 @@ internal fun SignatureUploadAndDrawDialog(
             GlassTextField(
                 value = effectiveFromIso,
                 onValueChange = { effectiveFromIso = it.take(10) },
-                label = if (isHindi) "प्रभावी तिथि (YYYY-MM-DD)" else "Effective From Date (YYYY-MM-DD)",
+                label = if (isHindi) "प्रभावी तिथि" else "Effective From Date",
                 placeholder = LeaveSubDateUtils.todayIso(),
                 singleLine = true,
                 modifier = Modifier
@@ -441,7 +441,7 @@ internal fun SignatureUploadAndDrawDialog(
                             if (autoRemoveWhiteBg) {
                                 Text(
                                     text = if (isHindi) {
-                                        "पृष्ठभूमि हटाने की शक्ति (Strength): ${(bgRemoveStrength * 100).roundToInt()}%"
+                                        "पृष्ठभूमि हटाने की शक्ति: ${(bgRemoveStrength * 100).roundToInt()}%"
                                     } else {
                                         "Background Removal Strength: ${(bgRemoveStrength * 100).roundToInt()}%"
                                     },
@@ -466,7 +466,7 @@ internal fun SignatureUploadAndDrawDialog(
                                 ) {
                                     Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                         Text(
-                                            text = if (isHindi) "मुहर के रंग बनाए रखें (Keep colours)" else "Keep colours (do not turn black & white)",
+                                            text = if (isHindi) "मुहर के रंग बनाए रखें" else "Keep colours (do not turn black & white)",
                                             style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = FontWeight.Medium
                                         )

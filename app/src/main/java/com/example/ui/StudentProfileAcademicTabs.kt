@@ -53,12 +53,15 @@ import com.example.domain.StudentRangeAttendanceSummaryRow
 import com.example.domain.StudentRegisterEngine
 import com.example.ui.design.ProgressRing
 import com.example.ui.design.StatusTone
+import com.example.ui.design.formatIndianRupees
+import com.example.ui.design.formatIstDateDdMmmYyyy
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.SectionHeader
+import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 
 // =============================================================================
@@ -121,11 +124,13 @@ internal fun StudentProfileOverviewTab(
         )
     }
 
+    val bottomPadding = rememberScrollBottomPadding()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(12.dp)
+            .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = bottomPadding)
             .testTag("profile_overview_tab_content"),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -175,7 +180,7 @@ internal fun StudentProfileOverviewTab(
             )
             Spacer(modifier = Modifier.height(8.dp))
             ProfileKeyValueRow(
-                label = if (isHindi) "प्रवेश संख्या (Admission No.)" else "Admission No.",
+                label = if (isHindi) "प्रवेश संख्या" else "Admission No.",
                 value = student.admNo.ifBlank { "—" }
             )
             val resolvedClass = entityLookup.resolveClassForStudent(student)
@@ -184,11 +189,11 @@ internal fun StudentProfileOverviewTab(
                 value = "${resolvedClass.classSectionCompact} (Roll ${student.rollNo})"
             )
             ProfileKeyValueRow(
-                label = if (isHindi) "सत्र (Session)" else "Academic Session",
+                label = if (isHindi) "शैक्षणिक सत्र" else "Academic Session",
                 value = student.session
             )
             ProfileKeyValueRow(
-                label = if (isHindi) "जन्म तिथि (DOB)" else "Date of Birth",
+                label = if (isHindi) "जन्म तिथि" else "Date of Birth",
                 value = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(student.dob, isHindi).ifBlank { "—" }
             )
             ProfileKeyValueRow(
@@ -210,7 +215,7 @@ internal fun StudentProfileOverviewTab(
                 )
             }
             ProfileKeyValueRow(
-                label = if (isHindi) "पता (Address)" else "Address",
+                label = if (isHindi) "पता" else "Address",
                 value = student.address.ifBlank { "—" }
             )
             ProfileKeyValueRow(
@@ -245,9 +250,11 @@ internal fun StudentProfileOverviewTab(
                 com.example.domain.StudentLifecycle.TransportHistorySnapshot.fromStorageString(student.transportHistorySnapshot)
             }
             if (transportHistory != null && transportHistory.hasRouteOrFare) {
+                val perMonthUnit = if (isHindi) "/माह" else "/mo"
+                val defaultRouteName = if (isHindi) "रूट" else "Route"
                 ProfileKeyValueRow(
                     label = if (isHindi) "पूर्व परिवहन इतिहास" else "Previous Transport History",
-                    value = "${transportHistory.routeName.ifBlank { "Route" }} (${transportHistory.stopName.ifBlank { "—" }}) • ${transportHistory.monthRangeLabel()} • ₹${transportHistory.monthlyAmount}/mo"
+                    value = "${transportHistory.routeName.ifBlank { defaultRouteName }} (${transportHistory.stopName.ifBlank { "—" }}) • ${transportHistory.monthRangeLabel()} • ${formatIndianRupees(transportHistory.monthlyAmount)}$perMonthUnit"
                 )
             }
             val leavingHistory = remember(student.leavingHistoryJson) {
@@ -450,11 +457,13 @@ internal fun StudentProfileAttendanceTab(
 
     var showAllDailyEntries by rememberSaveable { mutableStateOf(false) }
 
+    val bottomPadding = rememberScrollBottomPadding()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(12.dp)
+            .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = bottomPadding)
             .testTag("profile_attendance_tab_content"),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -514,7 +523,7 @@ internal fun StudentProfileAttendanceTab(
                             value = "${ReportCalculations.formatPercent(currentMonthSummary.attendancePercent)}% ($currentMonthMarkedDays/${currentMonthSummary.totalWorkingDays} days)"
                         )
                         ProfileKeyValueRow(
-                            label = if (isHindi) "उपस्थित (Present / Late)" else "Present / Late",
+                            label = if (isHindi) "उपस्थित व देर से" else "Present / Late",
                             value = "${currentMonthSummary.presentCount} P • ${currentMonthSummary.lateCount} L"
                         )
                         ProfileKeyValueRow(
@@ -533,7 +542,7 @@ internal fun StudentProfileAttendanceTab(
                 .testTag("profile_attendance_terms_card")
         ) {
             SectionHeader(
-                title = if (isHindi) "सत्र उपस्थिति (Term-I व Term-II)" else "Term Attendance Summary"
+                title = if (isHindi) "टर्म-I व टर्म-II उपस्थिति सारांश" else "Term Attendance Summary"
             )
             Spacer(modifier = Modifier.height(8.dp))
             ProfileKeyValueRow(
@@ -576,7 +585,7 @@ internal fun StudentProfileAttendanceTab(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = dateIso,
+                                text = formatIstDateDdMmmYyyy(dateIso),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium
                             )
@@ -685,11 +694,13 @@ internal fun StudentProfileMarksTab(
     var showIssueMarksheetDialog by remember { mutableStateOf(false) }
     var issueReportType by remember { mutableStateOf(ReportType.ANNUAL) }
 
+    val bottomPadding = rememberScrollBottomPadding()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(12.dp)
+            .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = bottomPadding)
             .testTag("profile_marks_tab_content"),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -725,7 +736,7 @@ internal fun StudentProfileMarksTab(
                     ),
                     onClick = { showIssueMarksheetDialog = true },
                     leadingIcon = Icons.Default.Verified,
-                    variant = GlassButtonVariant.Primary,
+                    variant = if (uiState.canView(AppModule.REPORTS)) GlassButtonVariant.Secondary else GlassButtonVariant.Primary,
                     modifier = Modifier.testTag("profile_issue_marksheet_btn")
                 )
                 GlassButton(
@@ -810,7 +821,7 @@ internal fun StudentProfileMarksTab(
                 value = "${ReportCalculations.formatNumber(performance.term2Total)} / ${performance.term2Max} (${ReportCalculations.formatPercent(performance.term2Percentage)}% • ${performance.term2Grade} • ${performance.term2Result.label})"
             )
             ProfileKeyValueRow(
-                label = if (isHindi) "कुल वार्षिक परिणाम (Grand Total)" else "Overall Grand Total",
+                label = if (isHindi) "कुल वार्षिक परिणाम" else "Overall Grand Total",
                 value = "${ReportCalculations.formatNumber(performance.overallTotal)} / ${performance.overallMax} (${ReportCalculations.formatPercent(performance.overallPercentage)}% • ${performance.overallGrade} • ${performance.overallResult.label})",
                 highlightWarning = performance.overallResult == ResultStatus.FAIL
             )
@@ -884,7 +895,7 @@ internal fun StudentProfileMarksTab(
                     .testTag("profile_marks_coscholastic_card")
             ) {
                 SectionHeader(
-                    title = if (isHindi) "सह-शैक्षिक ग्रेड (Co-Scholastic)" else "Co-Scholastic Grades"
+                    title = if (isHindi) "सह-शैक्षिक ग्रेड" else "Co-Scholastic Grades"
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 CoScholasticArea.entries.forEach { area ->

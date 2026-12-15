@@ -105,10 +105,8 @@ import java.util.Locale
 internal fun formatHomeHumanDate(dateIso: String): String =
     AppDateFormatter.formatDisplayDate(dateIso)
 
-internal fun formatHomeRupees(amount: Int): String {
-    val formatter = NumberFormat.getIntegerInstance(Locale("en", "IN"))
-    return if (amount < 0) "-₹${formatter.format(-amount)}" else "₹${formatter.format(amount)}"
-}
+internal fun formatHomeRupees(amount: Int): String =
+    com.example.ui.design.formatIndianRupees(amount)
 
 internal fun iconForHomeShortcut(id: HomeShortcutId): ImageVector = when (id) {
     HomeShortcutId.TAKE_ATTENDANCE -> Icons.Default.HowToReg
@@ -270,7 +268,7 @@ fun HomeStudentSearchCard(
             value = rawQuery,
             onValueChange = { rawQuery = it },
             label = if (isHindi) "छात्र खोजें (नाम, प्रवेश क्र., फ़ोन)" else "Search student (name, adm no, phone)",
-            placeholder = if (isHindi) "नाम / Adm No / मोबाइल..." else "Type name, adm no or phone…",
+            placeholder = if (isHindi) "नाम / प्रवेश क्र. / मोबाइल..." else "Type name, adm no or phone…",
             leadingIcon = Icons.Default.Search,
             trailingIcon = if (rawQuery.isNotEmpty()) {
                 {

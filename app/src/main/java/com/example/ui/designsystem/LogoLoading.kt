@@ -123,7 +123,7 @@ fun LogoLoadingMark(
             initialValue = 0f,
             targetValue = 360f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1350, easing = LinearEasing),
+                animation = tween(durationMillis = DesignTokens.Motion.SHIMMER_MS, easing = LinearEasing),
                 repeatMode = RepeatMode.Restart
             ),
             label = "logo_ring_rotation"
@@ -132,7 +132,7 @@ fun LogoLoadingMark(
             initialValue = 0.94f,
             targetValue = 1.0f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 700, easing = FastOutSlowInEasing),
+                animation = tween(durationMillis = DesignTokens.Motion.COUNT_UP_MS, easing = FastOutSlowInEasing),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "logo_pulse_scale"
@@ -146,7 +146,7 @@ fun LogoLoadingMark(
             initialValue = 0.72f,
             targetValue = 1.0f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+                animation = tween(durationMillis = DesignTokens.Motion.SHIMMER_MS, easing = FastOutSlowInEasing),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "logo_low_power_alpha"

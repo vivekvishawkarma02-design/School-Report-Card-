@@ -62,6 +62,7 @@ import com.example.ui.design.SectionHeader
 import com.example.ui.design.StatusChip
 import com.example.ui.design.StatusTone
 import com.example.ui.design.TextActionButton
+import com.example.ui.design.formatIndianRupees
 import com.example.ui.design.semanticColorsFor
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
@@ -448,7 +449,7 @@ internal fun ExamAdmitCardsTab(
                                     color = if (withheldActive) errorColors.content else MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "$seatTxt • Fee Due: ₹${el.totalFeeDueRs}",
+                                    text = "$seatTxt • ${p10Label(isHindi, "शुल्क बकाया", "Fee Due")}: ${formatIndianRupees(el.totalFeeDueRs)}",
                                     style = DesignTokens.Type.scaledTextStyle(
                                         MaterialTheme.typography.bodySmall,
                                         isHindi = isHindi
@@ -462,8 +463,8 @@ internal fun ExamAdmitCardsTab(
                                         } else {
                                             p10Label(
                                                 isHindi,
-                                                "बकाया ₹${el.totalFeeDueRs} > ₹${exam.withholdAdmitCardAboveDuesRs}",
-                                                "Dues ₹${el.totalFeeDueRs} > ₹${exam.withholdAdmitCardAboveDuesRs}"
+                                                "बकाया ${formatIndianRupees(el.totalFeeDueRs)} > ${formatIndianRupees(exam.withholdAdmitCardAboveDuesRs)}",
+                                                "Dues ${formatIndianRupees(el.totalFeeDueRs)} > ${formatIndianRupees(exam.withholdAdmitCardAboveDuesRs)}"
                                             )
                                         },
                                         tone = if (el.isOverriddenByAdmin) StatusTone.SUCCESS else StatusTone.ERROR,
@@ -617,7 +618,7 @@ internal fun AddExamPaperDialog(
             GlassTextField(
                 value = subjectName,
                 onValueChange = { subjectName = it; errorText = null },
-                label = p10Label(isHindi, "विषय (Subject)", "Subject"),
+                label = p10Label(isHindi, "विषय", "Subject"),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -682,7 +683,8 @@ internal fun AddExamPaperDialog(
             GlassTextField(
                 value = dateIso,
                 onValueChange = { dateIso = it; errorText = null },
-                label = p10Label(isHindi, "तिथि (YYYY-MM-DD)", "Date (YYYY-MM-DD)"),
+                label = p10Label(isHindi, "तिथि", "Date"),
+                placeholder = LeaveSubDateUtils.todayIso(),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )

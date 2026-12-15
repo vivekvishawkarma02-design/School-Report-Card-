@@ -8,6 +8,7 @@ Complete status inventory of every user-facing screen in `com.vivek.schoolreport
 - **Raw `AlertDialog(` count:** 0
 - **Non-Settings language toggles:** 0
 - **Token sweep (outside `ui/theme/` and `ui/design/DesignTokens.kt`):** `Color(0x...)` = 0, `RoundedCornerShape(N.dp)` = 0, `fontSize = N.sp` = 0, `elevation = N.dp` = 0
+- **Consistency & polish sweep (UI-M6):** Single-language UI copy (`docs/UI_STRING_CLEANUP.md`), IST date/12h-time & Indian rupee formatting, deduplicated single top bars across 23 screens, verified Light/Dark WCAG AA contrast & 320 dp bottom scroll clearance (`UiPolishSweepM6Test.kt`)
 
 ---
 

@@ -866,7 +866,7 @@ internal fun FeeReceiptPreviewBottomSheet(
             "Fee Receipt ${receipt.receiptNumber}"
         ),
         isHindi = isHindi,
-        primaryLabel = p10Label(isHindi, "A5 रसीद PDF प्रिंट / शेयर करें", "Print / Share A5 Receipt PDF"),
+        primaryLabel = p10Label(isHindi, "A5 रसीद पीडीएफ़ प्रिंट या शेयर करें", "Print / Share A5 Receipt PDF"),
         onPrimaryClick = {
             onPrintPdf()
             onDismiss()

@@ -537,7 +537,7 @@ fun WhatsAppShareHost(
         }
         GlassDialog(
             onDismissRequest = { controller.dismissSentConfirm() },
-            title = if (isHindi) "क्या संदेश भेजा गया? (Sent?)" else "Sent?",
+            title = if (isHindi) "क्या संदेश भेजा गया?" else "Sent?",
             icon = Icons.Default.CheckCircle,
             confirmLabel = if (isHindi) "हाँ, भेजा दर्ज करें" else "Yes, Mark Sent",
             confirmTestTag = req.sentConfirmTestTag,
@@ -679,10 +679,10 @@ fun WhatsAppBulkQueueDialog(
         title = if (isHindi) queueState.titleHi else queueState.titleEn,
         subtitle = queueState.progressLabel(isHindi),
         icon = Icons.AutoMirrored.Filled.Send,
-        confirmLabel = if (isHindi) "भेजें (WhatsApp)" else "Send",
+        confirmLabel = if (isHindi) "WhatsApp पर भेजें" else "Send",
         confirmEnabled = validPhone != null && editedMessage.isNotBlank(),
         confirmTestTag = "whatsapp_queue_send_btn",
-        dismissLabel = if (isHindi) "रोकें (Pause)" else "Pause",
+        dismissLabel = if (isHindi) "रोकें" else "Pause",
         onConfirm = {
             val phone = validPhone ?: return@GlassDialog
             when (WhatsAppIntentLauncher.openWhatsAppChat(context, phone.waMeDigits, editedMessage)) {
@@ -844,7 +844,7 @@ fun SchoolWhatsAppTemplatesDialog(
         onDismissRequest = onDismiss,
         title = if (isHindi) "व्हाट्सएप संदेश टेम्पलेट (10)" else "School WhatsApp Templates (10)",
         subtitle = if (!isOwner) {
-            if (isHindi) "केवल स्कूल स्वामी (Owner) संपादित कर सकते हैं" else "Owner-only editing (View only)"
+            if (isHindi) "केवल स्कूल स्वामी संपादित कर सकते हैं" else "Owner-only editing (View only)"
         } else {
             if (isHindi) "सभी 10 स्कूल मॉड्यूल संदेश टेम्पलेट बदलें" else "Customize bilingual templates across all school modules"
         },
@@ -887,7 +887,7 @@ fun SchoolWhatsAppTemplatesDialog(
             ) {
                 Text(
                     text = if (isHindi) {
-                        "टेम्पलेट केवल स्कूल स्वामी (Owner) ही संपादित कर सकते हैं।"
+                        "टेम्पलेट केवल स्कूल स्वामी ही संपादित कर सकते हैं।"
                     } else {
                         "Only the School Owner can edit school WhatsApp templates."
                     },

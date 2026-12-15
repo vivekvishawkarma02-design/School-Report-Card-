@@ -455,7 +455,7 @@ fun LibraryCsvImportDialog(
         icon = Icons.Default.UploadFile,
         title = if (isHindi) "CSV से पुस्तकें इम्पोर्ट करें" else "Bulk Import Catalog (CSV)",
         subtitle = if (isHindi) {
-            "UTF-8, हिंदी व दोबारा इम्पोर्ट पर सुरक्षित (Idempotent)"
+            "UTF-8, हिंदी व दोबारा इम्पोर्ट पर सुरक्षित"
         } else {
             "Supports BOM, Hindi & quotes • Re-importing existing accession numbers skips safely"
         },
@@ -802,7 +802,7 @@ fun LibrarySettingsDialog(
                 }
 
                 Text(
-                    text = if (isHindi) "राउंडिंग नियम (Fee Policy के समान)" else "Fine Rounding Rule (matches Fee Policy)",
+                    text = if (isHindi) "राउंडिंग नियम (शुल्क नीति के समान)" else "Fine Rounding Rule (matches Fee Policy)",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -935,12 +935,12 @@ fun LibraryReturnBookDialog(
                     }
                     GlassChip(
                         selected = fineAction == LibraryFineActionMode.RECORD_PENDING,
-                        label = if (isHindi) "बकाया (Pending) दर्ज करें" else "Record as Pending Due",
+                        label = if (isHindi) "बकाया दर्ज करें" else "Record as Pending Due",
                         onClick = { fineAction = LibraryFineActionMode.RECORD_PENDING }
                     )
                     GlassChip(
                         selected = fineAction == LibraryFineActionMode.WAIVE,
-                        label = if (isHindi) "माफ़ करें (Waive)" else "Waive Fine",
+                        label = if (isHindi) "माफ़ करें" else "Waive Fine",
                         onClick = { fineAction = LibraryFineActionMode.WAIVE }
                     )
                 }
@@ -1098,7 +1098,7 @@ fun LibraryBorrowerHistoryDialog(
                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(loan.bookTitle, fontWeight = FontWeight.SemiBold)
                             Text(
-                                "${loan.accessionNumber} • Issued ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(loan.issueDateIso, isHindi)} • Due ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(loan.dueDateIso, isHindi)}",
+                                "${loan.accessionNumber} • ${if (isHindi) "जारी" else "Issued"} ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(loan.issueDateIso, isHindi)} • ${if (isHindi) "देय" else "Due"} ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(loan.dueDateIso, isHindi)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

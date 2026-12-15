@@ -592,7 +592,7 @@ internal fun FeeCollectAndAccountContent(
                         if (leftStudentCount > 0) {
                             GlassChip(
                                 label = if (uiState.phase10HindiLabels) {
-                                    "छोड़े / TC ($leftStudentCount)"
+                                    "छोड़े या स्थानांतरित ($leftStudentCount)"
                                 } else {
                                     "Left / TC issued ($leftStudentCount)"
                                 },

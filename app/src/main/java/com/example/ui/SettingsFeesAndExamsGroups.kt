@@ -106,7 +106,7 @@ internal fun SettingsMembersPermissionsGroupContent(
 
     if (uiState.isAdmin || uiState.canView(AppModule.MEMBERS)) {
         SectionHeader(
-            title = if (hi) "सहेजी गई कस्टम भूमिकाएँ (Saved Roles)" else "Saved Custom Roles",
+            title = if (hi) "सहेजी गई कस्टम भूमिकाएँ" else "Saved Custom Roles",
             subtitle = if (hi) {
                 "कस्टम भूमिकाएँ बनाएँ, नाम बदलें या संपादित करें। उपयोग में न होने पर ही हटाया जा सकता है।"
             } else {
@@ -198,7 +198,7 @@ internal fun SettingsFeesMoneyTransportGroupContent(
                     text = if (uiState.isOwner) {
                         if (hi) "व्हाट्सएप टेम्पलेट संपादित करें" else "Edit WhatsApp Templates"
                     } else {
-                        if (hi) "व्हाट्सएप टेम्पलेट देखें (View only)" else "View WhatsApp Templates"
+                        if (hi) "व्हाट्सएप टेम्पलेट देखें" else "View WhatsApp Templates"
                     },
                     onClick = { showTemplatesDialog = true },
                     variant = GlassButtonVariant.Secondary,
@@ -297,7 +297,7 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
                     }
                 },
                 enabled = canEditSettings,
-                label = if (hi) "उत्तीर्ण प्रतिशत (Pass %)" else "Pass %",
+                label = if (hi) "उत्तीर्ण प्रतिशत (%)" else "Pass %",
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier

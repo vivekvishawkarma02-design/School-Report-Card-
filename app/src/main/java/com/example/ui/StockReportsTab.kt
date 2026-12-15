@@ -135,7 +135,7 @@ fun StockLedgerTabContent(
                                     color = colors.textPrimary
                                 )
                                 Text(
-                                    text = "${tx.dateIso} • ${p10Label(isHindi, tx.txType.hindiLabel, tx.txType.englishLabel)}",
+                                    text = "${com.example.ui.design.formatIstDateDdMmmYyyy(tx.dateIso)} • ${p10Label(isHindi, tx.txType.hindiLabel, tx.txType.englishLabel)}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.textSecondary
                                 )
@@ -278,7 +278,7 @@ fun StockReportsTabContent(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "$catName (${catItems.size} items, qty $catQty)",
+                                text = p10Label(isHindi, "$catName (${catItems.size} वस्तुएँ, मात्रा $catQty)", "$catName (${catItems.size} items, qty $catQty)"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textPrimary,
                                 modifier = Modifier.weight(1f)

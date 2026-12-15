@@ -75,13 +75,11 @@ import com.example.ui.design.StatusChip
 import com.example.ui.design.StatusTone
 import com.example.ui.design.TextActionButton
 import com.example.ui.design.formatIstDateDdMmmYyyy
+import com.example.ui.design.formatIstDateTime
 import com.example.ui.design.rememberAnimatedCountUp
 import com.example.ui.design.semanticColorsFor
 import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.StudentNameWithStatus
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 internal fun statusIconFor(status: StudentAttendanceStatus): ImageVector = when (status) {
     StudentAttendanceStatus.PRESENT -> Icons.Filled.CheckCircle
@@ -369,7 +367,7 @@ internal fun StudentAttendanceRowCard(
 
         if (isLeftOrInactive) {
             StatusChip(
-                label = p10Label(isHindi, "केवल देखने योग्य (TC/छोड़ा)", "Read-only (Left/TC)"),
+                label = p10Label(isHindi, "केवल देखने योग्य • विद्यालय छोड़ा", "Read-only (Left / TC)"),
                 tone = StatusTone.NEUTRAL,
                 isHindi = isHindi,
                 modifier = Modifier.testTag("status_pill_roll_${student.rollNo}")
@@ -605,8 +603,8 @@ internal fun AttendanceExceptionDialog(
         Text(
             text = p10Label(
                 isHindi,
-                "$schoolName के लिए ${formatIstDateDdMmmYyyy(selectedDateIso)} ($selectedDateIso) को कार्य दिवस के रूप में चिह्नित करें।",
-                "Mark ${formatIstDateDdMmmYyyy(selectedDateIso)} ($selectedDateIso) as a working day for $schoolName so teachers can take attendance."
+                "$schoolName के लिए ${formatIstDateDdMmmYyyy(selectedDateIso)} को कार्य दिवस के रूप में चिह्नित करें।",
+                "Mark ${formatIstDateDdMmmYyyy(selectedDateIso)} as a working day for $schoolName so teachers can take attendance."
             ),
             style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodyMedium, isHindi = isHindi),
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -634,7 +632,6 @@ internal fun AttendanceEditHistoryDialog(
     onLoadMore: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val df = remember { SimpleDateFormat("dd MMM, hh:mm a", Locale.US) }
     AppDialog(
         onDismissRequest = onDismiss,
         title = p10Label(
@@ -660,7 +657,7 @@ internal fun AttendanceEditHistoryDialog(
                 )
                 InfoCard {
                     Text(
-                        text = "$editorLabel • ${df.format(Date(log.clientEditedAtMs))}",
+                        text = "$editorLabel • ${formatIstDateTime(log.clientEditedAtMs, isHindi = isHindi)}",
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )

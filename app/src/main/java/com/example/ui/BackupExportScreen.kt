@@ -43,6 +43,7 @@ import com.example.domain.BackupExportZipResult
 import com.example.ui.design.OfflineBanner
 import com.example.ui.design.StatusChip
 import com.example.ui.design.StatusTone
+import com.example.ui.design.formatIstDateTime
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.AdaptiveTitleText
@@ -61,10 +62,7 @@ import com.example.ui.theme.AppTheme
 import com.example.ui.theme.calmEnterOnce
 import com.example.util.PdfExportHelper
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
-import java.util.TimeZone
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -115,7 +113,6 @@ fun BackupExportScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
                 title = p10Label(hi, "बैकअप और एक्सपोर्ट", "Backup & Export"),
-                subtitle = uiState.activeSchool.name,
                 onNavigationClick = onBack,
                 backTestTag = "phase14_backup_back_btn",
                 applyStatusBarInsets = false
@@ -131,7 +128,7 @@ fun BackupExportScreen(
                 BoxNoAccessSessionPromotion(
                     message = p10Label(
                         hi,
-                        "डेटा बैकअप और एक्सपोर्ट केवल संस्था के स्वामी (Owner) के लिए उपलब्ध है।",
+                        "डेटा बैकअप और एक्सपोर्ट केवल संस्था स्वामी के लिए उपलब्ध है।",
                         "Data Backup & Export is available only to the Owner."
                     )
                 )
@@ -249,9 +246,9 @@ fun BackupExportScreen(
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = if (isOwner) {
-                                    p10Label(hi, "Owner के रूप में staff_salary.csv भी शामिल होगी।", "Owner export: staff_salary.csv is included.")
+                                    p10Label(hi, "संस्था स्वामी के लिए staff_salary.csv भी शामिल होगी।", "Owner export: staff_salary.csv is included.")
                                 } else {
-                                    p10Label(hi, "एक्सपोर्ट में staff_salary.csv शामिल नहीं होती (केवल Owner)।", "Staff salary CSV is excluded (Owner only).")
+                                    p10Label(hi, "एक्सपोर्ट में staff_salary.csv शामिल नहीं होती (केवल संस्था स्वामी हेतु)।", "Staff salary CSV is excluded (Owner only).")
                                 },
                                 style = MaterialTheme.typography.labelMedium,
                                 color = colors.primaryAccent,
@@ -346,19 +343,23 @@ fun BackupExportScreen(
                         )
                     }
                     itemsIndexed(uiState.backupExportLogs.take(8), key = { _, log -> log.id }) { index, log ->
-                        val dt = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.US).apply {
-                            timeZone = TimeZone.getTimeZone("Asia/Kolkata")
-                        }.format(Date(log.exportedAtMs))
+                        val dt = formatIstDateTime(log.exportedAtMs, hi)
                         val actorLabel = com.example.domain.AuthorDisplayHelper.resolveAuthorName(
                             authorUid = log.actorUid,
                             storedName = log.actorName,
                             deletedUserUids = uiState.deletedUserUids
                         )
+                        val scopeLabel = if (hi) log.scope.labelHi else log.scope.labelEn
+                        val statsLine = if (hi) {
+                            "$scopeLabel • ${log.studentCount} छात्र • ${log.receiptCount} रसीदें" +
+                                if (log.includedSalaryCsv) " • वेतन सहित" else ""
+                        } else {
+                            "$scopeLabel • ${log.studentCount} students • ${log.receiptCount} receipts" +
+                                if (log.includedSalaryCsv) " • incl. Salary" else ""
+                        }
                         GlassListItem(
                             headline = log.fileName,
-                            supportingText = "${log.scope.labelEn} • ${log.studentCount} students • ${log.receiptCount} receipts" +
-                                (if (log.includedSalaryCsv) " • incl. Salary" else "") +
-                                "\n$dt • $actorLabel (${log.actorRole})",
+                            supportingText = "$statsLine\n$dt • $actorLabel (${log.actorRole})",
                             leadingIcon = AppIcons.Backup,
                             modifier = Modifier.calmEnterOnce(index)
                         )

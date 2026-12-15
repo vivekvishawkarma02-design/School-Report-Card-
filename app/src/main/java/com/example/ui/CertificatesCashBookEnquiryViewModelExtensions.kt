@@ -21,6 +21,7 @@ import com.example.domain.OfficeOpsAccessEvaluator
 import com.example.domain.PaymentMode
 import com.example.domain.SchoolCertificateRecord
 import com.example.domain.SignatureDocumentType
+import com.example.ui.design.formatIndianRupees
 import com.example.util.CashBookCategoryExpensePdfBundle
 import com.example.util.CashBookDayBookPdfBundle
 import com.example.util.CashBookMonthSummaryPdfBundle
@@ -375,7 +376,7 @@ fun SchoolViewModel.addCashBookEntry(
     viewModelScope.launch {
         officeOpsRepo.addCashBookEntry(orgId, entry)
             .onSuccess {
-                emitMessage("Saved ${entryType.englishLabel} ₹$amount ($category)")
+                emitMessage("Saved ${entryType.englishLabel} ${formatIndianRupees(amount)} ($category)")
                 onResult(true, null)
             }
             .onFailure { e ->
@@ -436,7 +437,7 @@ fun SchoolViewModel.editCashBookEntry(
             approvedByAdminName = approvedByAdminName,
             approvalNote = approvalNote
         ).onSuccess {
-            emitMessage("Updated entry (₹$newAmount) and recorded audit log")
+            emitMessage("Updated entry (${formatIndianRupees(newAmount)}) and recorded audit log")
             onResult(true, null)
         }.onFailure { e ->
             onResult(false, friendlyFirestoreErrorMessage(e, "Unable to edit entry."))
@@ -525,7 +526,7 @@ fun SchoolViewModel.saveCashBookDayClosing(
     viewModelScope.launch {
         officeOpsRepo.saveDayClosing(orgId, rec, existsInCloud = existing != null)
             .onSuccess {
-                emitMessage("Saved Day Closing for $dateIso (Diff: ₹$diff)")
+                emitMessage("Saved Day Closing for $dateIso (Diff: ${formatIndianRupees(diff)})")
                 onResult(true, null)
             }
             .onFailure { e ->

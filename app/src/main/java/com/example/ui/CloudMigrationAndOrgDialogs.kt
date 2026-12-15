@@ -77,11 +77,9 @@ import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.designsystem.statusMessagePalette
+import com.example.ui.design.formatIstDateTime
 import com.example.ui.theme.AppTheme
 import com.example.util.formatTechnicalLineLabel
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @Composable
 fun SyncStatusChip(
@@ -266,7 +264,7 @@ fun SyncStatusDetailDialog(
 ) {
     val lastSyncedLabel = remember(syncUiState.lastSyncedAtMs, isHindi) {
         if (syncUiState.lastSyncedAtMs > 0L) {
-            SimpleDateFormat("dd MMM, hh:mm:ss a", Locale.US).format(Date(syncUiState.lastSyncedAtMs))
+            com.example.ui.design.formatIstDateTime(syncUiState.lastSyncedAtMs, isHindi)
         } else {
             if (isHindi) "सर्वर पुष्टि की प्रतीक्षा है" else "Waiting for server confirmation"
         }
@@ -376,7 +374,7 @@ fun SyncStatusDetailDialog(
                 )
                 Text(
                     text = if (isHindi) {
-                        "ऑफ़लाइन डिस्क कैश: ${OfflineSyncEngine.FIRESTORE_CACHE_SIZE_MB} MB (Firestore सिंगल सोर्स ऑफ़ ट्रुथ)"
+                        "ऑफ़लाइन डिस्क कैश: ${OfflineSyncEngine.FIRESTORE_CACHE_SIZE_MB} MB (क्लाउड मुख्य स्रोत)"
                     } else {
                         "Offline disk cache: ${OfflineSyncEngine.FIRESTORE_CACHE_SIZE_MB} MB (Firestore single source of truth)"
                     },
@@ -398,9 +396,9 @@ fun StudentMarksHistoryDialog(
     hasMore: Boolean = false,
     isLoadingMore: Boolean = false,
     onLoadMore: (() -> Unit)? = null,
+    isHindi: Boolean = false,
     onDismiss: () -> Unit
 ) {
-    val dateFormat = remember { SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.US) }
 
     GlassDialog(
         onDismissRequest = onDismiss,
@@ -453,7 +451,7 @@ fun StudentMarksHistoryDialog(
             logs.forEach { entry ->
                 val compLabel = MarkComponent.fromKey(entry.componentKey)?.shortLabel ?: entry.componentKey
                 val timestampMs = entry.createdAt?.toDate()?.time?.takeIf { it > 0L } ?: entry.clientEditedAtMs
-                val timeText = if (timestampMs > 0L) dateFormat.format(Date(timestampMs)) else "Just now"
+                val timeText = if (timestampMs > 0L) formatIstDateTime(timestampMs, isHindi = isHindi) else "Just now"
                 val oldDisplay = entry.oldValue.ifBlank { "—" }
                 val newDisplay = entry.newValue.ifBlank { "(cleared)" }
 
@@ -676,7 +674,7 @@ fun DeleteOrganisationDialog(
             StatusMessageBox(
                 tone = StatusMessageTone.DANGER,
                 message = if (isHindi) {
-                    "केवल संस्थान का मालिक (Owner) ही पूरा संस्थान डिलीट कर सकता है।"
+                    "केवल संस्थान स्वामी ही पूरा संस्थान हटा सकता है।"
                 } else {
                     "Only the Organisation Owner can delete the whole organisation."
                 }
@@ -856,7 +854,7 @@ fun DeleteOrganisationDialog(
                 }
                 if (bothConditionsMet) {
                     GlassButton(
-                        text = if (isHindi) "फिर से प्रयास करें (Retry)" else "Retry Delete",
+                        text = if (isHindi) "पुनः प्रयास करें" else "Retry Delete",
                         onClick = { (onRetryDelete ?: onConfirmDelete)(typedCode) },
                         variant = GlassButtonVariant.Secondary,
                         leadingIcon = Icons.Default.Refresh,
@@ -972,7 +970,7 @@ fun DeleteAccountDialog(
             StatusMessageBox(
                 tone = StatusMessageTone.INFO,
                 title = if (isHindi) {
-                    "क्या डिलीट नहीं होगा (जब तक Owner संस्थान डिलीट न करे):"
+                    "क्या डिलीट नहीं होगा (जब तक स्वामी संस्थान डिलीट न करे):"
                 } else {
                     "What will NOT be deleted (unless an Owner deletes the organisation):"
                 },
@@ -987,7 +985,7 @@ fun DeleteAccountDialog(
             StatusMessageBox(
                 tone = StatusMessageTone.WARNING,
                 title = if (isHindi) {
-                    "आप इनके स्वामी (Owner) हैं: ${ownedOrgs.joinToString(", ") { "${it.orgName} (@${it.orgCode})" }}"
+                    "आप इनके स्वामी हैं: ${ownedOrgs.joinToString(", ") { "${it.orgName} (@${it.orgCode})" }}"
                 } else {
                     "You are the Owner of: ${ownedOrgs.joinToString(", ") { "${it.orgName} (@${it.orgCode})" }}"
                 },

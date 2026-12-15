@@ -119,7 +119,7 @@ fun ClassDiaryScreen(
                     .windowInsetsPadding(WindowInsets.navigationBars)
             ) {
                 GlassTopBar(
-                    title = p10Label(hi, "कक्षा डायरी (Class Diary)", "Class Diary"),
+                    title = p10Label(hi, "कक्षा डायरी", "Class Diary"),
                     onNavigationClick = onBack,
                     backTestTag = "class_diary_back_btn"
                 )
@@ -149,7 +149,7 @@ fun ClassDiaryScreen(
                             Text(
                                 text = p10Label(
                                     hi,
-                                    "कृपया स्कूल स्वामी (Owner) से 'Class Diary' अनुमति या अपनी कक्षा/विषय असाइनमेंट जाँचने के लिए कहें।",
+                                    "कृपया स्कूल स्वामी से कक्षा डायरी अनुमति या अपनी कक्षा/विषय असाइनमेंट जाँचने के लिए कहें।",
                                     "Please ask your school Owner to grant Class Diary access or assign your class/subject."
                                 ),
                                 style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodyMedium, isHindi = hi),
@@ -312,8 +312,8 @@ fun ClassDiaryScreen(
     GlassBackdropCanvas(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
-                title = p10Label(hi, "कक्षा डायरी (Class Diary)", "Class Diary"),
-                subtitle = "${activeSchool.name} • $session • $selectedClass-$selectedSection",
+                title = p10Label(hi, "कक्षा डायरी", "Class Diary"),
+                subtitle = "$session • ${p10Label(hi, "कक्षा", "Class")} $selectedClass-$selectedSection",
                 onNavigationClick = onBack,
                 backTestTag = "class_diary_back_btn",
                 adaptiveActions = listOf(
@@ -405,7 +405,7 @@ fun ClassDiaryScreen(
                             if (tight) {
                                 Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                                     CompactDropdownSelector(
-                                        label = p10Label(hi, "कक्षा (Class)", "Class"),
+                                        label = p10Label(hi, "कक्षा", "Class"),
                                         selectedValue = selectedClass,
                                         options = allClasses,
                                         onSelect = { cls ->
@@ -415,7 +415,7 @@ fun ClassDiaryScreen(
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                     CompactDropdownSelector(
-                                        label = p10Label(hi, "सेक्शन (Section)", "Section"),
+                                        label = p10Label(hi, "सेक्शन", "Section"),
                                         selectedValue = selectedSection,
                                         options = sectionsForClass,
                                         onSelect = { sec ->
@@ -431,7 +431,7 @@ fun ClassDiaryScreen(
                                     horizontalArrangement = Arrangement.spacedBy(spacing.sm)
                                 ) {
                                     CompactDropdownSelector(
-                                        label = p10Label(hi, "कक्षा (Class)", "Class"),
+                                        label = p10Label(hi, "कक्षा", "Class"),
                                         selectedValue = selectedClass,
                                         options = allClasses,
                                         onSelect = { cls ->
@@ -441,7 +441,7 @@ fun ClassDiaryScreen(
                                         modifier = Modifier.weight(1f)
                                     )
                                     CompactDropdownSelector(
-                                        label = p10Label(hi, "सेक्शन (Section)", "Section"),
+                                        label = p10Label(hi, "सेक्शन", "Section"),
                                         selectedValue = selectedSection,
                                         options = sectionsForClass,
                                         onSelect = { sec ->
@@ -553,7 +553,7 @@ fun ClassDiaryScreen(
                                 }
 
                                 Text(
-                                    text = p10Label(hi, "विषय चुनें (Subject):", "Pick Subject:"),
+                                    text = p10Label(hi, "विषय चुनें:", "Pick Subject:"),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = colors.textSecondary
                                 )
@@ -599,7 +599,7 @@ fun ClassDiaryScreen(
                                         onValueChange = { classworkText = it },
                                         label = p10Label(
                                             hi,
-                                            "आज क्या पढ़ाया गया (Classwork)",
+                                            "आज क्या पढ़ाया गया",
                                             "What was taught today (Classwork)"
                                         ),
                                         placeholder = p10Label(
@@ -617,7 +617,7 @@ fun ClassDiaryScreen(
                                     GlassTextField(
                                         value = homeworkText,
                                         onValueChange = { homeworkText = it },
-                                        label = p10Label(hi, "गृहकार्य (Homework)", "Homework"),
+                                        label = p10Label(hi, "गृहकार्य", "Homework"),
                                         placeholder = p10Label(
                                             hi,
                                             "उदा. प्रश्न 4-6 कॉपी में पूरे करें",
@@ -633,7 +633,7 @@ fun ClassDiaryScreen(
                                     GlassTextField(
                                         value = noteText,
                                         onValueChange = { noteText = it },
-                                        label = p10Label(hi, "विशेष नोट (Optional Note)", "Optional Note"),
+                                        label = p10Label(hi, "विशेष नोट (वैकल्पिक)", "Optional Note"),
                                         placeholder = p10Label(
                                             hi,
                                             "उदा. कल टेस्ट होगा / ग्राफ पेपर लाएँ",

@@ -60,6 +60,7 @@ import com.example.domain.StudentImportField
 import com.example.ui.design.OfflineBanner
 import com.example.ui.design.StatusChip
 import com.example.ui.design.StatusTone
+import com.example.ui.design.formatIstDateTime
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.AdaptiveTitleText
@@ -84,8 +85,6 @@ import com.example.ui.theme.AppTheme
 import com.example.ui.theme.calmEnterOnce
 import com.example.util.PdfExportHelper
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -261,7 +260,7 @@ fun BulkStudentImportScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
                 title = p10Label(hi, "बल्क छात्र इम्पोर्ट", "Bulk Student Import"),
-                subtitle = "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, hi)} • $session (CSV / Excel .xlsx)",
+                subtitle = "$session • CSV / Excel .xlsx",
                 onNavigationClick = onBack,
                 backTestTag = "phase14_import_back_btn",
                 applyStatusBarInsets = false
@@ -277,7 +276,7 @@ fun BulkStudentImportScreen(
                 BoxNoAccessSessionPromotion(
                     message = p10Label(
                         hi,
-                        "बल्क छात्र इम्पोर्ट केवल संस्था के स्वामी (Owner) के लिए उपलब्ध है।",
+                        "बल्क छात्र इम्पोर्ट केवल संस्था स्वामी के लिए उपलब्ध है।",
                         "Bulk Student Import is available only to the Owner."
                     )
                 )
@@ -441,14 +440,14 @@ fun BulkStudentImportScreen(
                             } else {
                                 p10Label(hi, "इम्पोर्ट रिपोर्ट तैयार", "Import Result Report")
                             },
-                            keyValue = "+${rep.addedCount} added",
+                            keyValue = p10Label(hi, "+${rep.addedCount} जोड़े गए", "+${rep.addedCount} added"),
                             leadingIcon = if (rep.hasChunkFailures) Icons.Default.Warning else Icons.Default.CheckCircle,
                             details = buildList {
-                                add(SummaryDetailMetric("Updated", rep.updatedCount.toString()))
-                                add(SummaryDetailMetric("Skipped", rep.skippedCount.toString()))
-                                add(SummaryDetailMetric("Errors", rep.errorCount.toString()))
+                                add(SummaryDetailMetric(p10Label(hi, "अपडेट", "Updated"), rep.updatedCount.toString()))
+                                add(SummaryDetailMetric(p10Label(hi, "छोड़े", "Skipped"), rep.skippedCount.toString()))
+                                add(SummaryDetailMetric(p10Label(hi, "त्रुटियाँ", "Errors"), rep.errorCount.toString()))
                                 if (rep.hasChunkFailures) {
-                                    add(SummaryDetailMetric("Failed", rep.failedRowNumbers.size.toString()))
+                                    add(SummaryDetailMetric(p10Label(hi, "विफल", "Failed"), rep.failedRowNumbers.size.toString()))
                                 }
                             },
                             extraContent = {
@@ -673,13 +672,13 @@ fun BulkStudentImportScreen(
                     item(key = "preview_summary") {
                         KeyNumberSummaryCard(
                             title = p10Label(hi, "पूर्वावलोकन सारांश", "Preview Summary"),
-                            keyValue = "${summary.addCount + summary.updateCount} ready",
+                            keyValue = p10Label(hi, "${summary.addCount + summary.updateCount} तैयार", "${summary.addCount + summary.updateCount} ready"),
                             details = buildList {
-                                add(SummaryDetailMetric("Add", summary.addCount.toString()))
-                                add(SummaryDetailMetric("Update", summary.updateCount.toString()))
-                                add(SummaryDetailMetric("Skip", summary.skipCount.toString()))
-                                add(SummaryDetailMetric("Warn", summary.warningCount.toString()))
-                                add(SummaryDetailMetric("Errors", summary.errorCount.toString()))
+                                add(SummaryDetailMetric(p10Label(hi, "जोड़ें", "Add"), summary.addCount.toString()))
+                                add(SummaryDetailMetric(p10Label(hi, "अपडेट", "Update"), summary.updateCount.toString()))
+                                add(SummaryDetailMetric(p10Label(hi, "छोड़ें", "Skip"), summary.skipCount.toString()))
+                                add(SummaryDetailMetric(p10Label(hi, "चेतावनी", "Warn"), summary.warningCount.toString()))
+                                add(SummaryDetailMetric(p10Label(hi, "त्रुटि", "Errors"), summary.errorCount.toString()))
                             },
                             extraContent = {
                                 FlowRow(
@@ -814,15 +813,20 @@ fun BulkStudentImportScreen(
                         )
                     }
                     itemsIndexed(uiState.bulkImportLogs.take(5), key = { _, log -> log.id }) { index, log ->
-                        val dt = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.US).format(Date(log.importedAtMs))
+                        val dt = formatIstDateTime(log.importedAtMs, hi)
                         val actorLabel = com.example.domain.AuthorDisplayHelper.resolveAuthorName(
                             authorUid = log.actorUid,
                             storedName = log.actorName,
                             deletedUserUids = uiState.deletedUserUids
                         )
+                        val countSummary = if (hi) {
+                            "${log.session} • +${log.addedCount} जोड़े, ${log.updatedCount} अपडेट, ${log.skippedCount} छोड़े, ${log.errorCount} त्रुटि"
+                        } else {
+                            "${log.session} • +${log.addedCount} added, ${log.updatedCount} updated, ${log.skippedCount} skipped, ${log.errorCount} errors"
+                        }
                         GlassListItem(
                             headline = log.fileName,
-                            supportingText = "${log.session} • +${log.addedCount} added, ${log.updatedCount} updated, ${log.skippedCount} skipped, ${log.errorCount} errors\n$dt • $actorLabel",
+                            supportingText = "$countSummary\n$dt • $actorLabel",
                             leadingIcon = AppIcons.BulkImport,
                             modifier = Modifier.calmEnterOnce(index)
                         )
@@ -868,11 +872,11 @@ fun BulkStudentImportScreen(
             onDismiss = { editingRow = null }
         ) {
             GlassTextField(value = name, onValueChange = { name = it }, label = p10Label(hi, "छात्र का नाम", "Student Name"), singleLine = true)
-            GlassTextField(value = cls, onValueChange = { cls = it }, label = "Class (${validClassNames.take(5).joinToString("/")})", singleLine = true)
+            GlassTextField(value = cls, onValueChange = { cls = it }, label = "${p10Label(hi, "कक्षा", "Class")} (${validClassNames.take(5).joinToString("/")})", singleLine = true)
             GlassTextField(value = sec, onValueChange = { sec = it.uppercase(Locale.US) }, label = p10Label(hi, "सेक्शन", "Section"), singleLine = true)
             GlassTextField(value = adm, onValueChange = { adm = it }, label = p10Label(hi, "प्रवेश संख्या", "Admission No."), singleLine = true)
             GlassTextField(value = father, onValueChange = { father = it }, label = p10Label(hi, "पिता का नाम", "Father Name"), singleLine = true)
-            GlassTextField(value = dob, onValueChange = { dob = it }, label = p10Label(hi, "जन्म तिथि (YYYY-MM-DD / DD/MM/YYYY)", "DOB (YYYY-MM-DD / DD/MM/YYYY)"), singleLine = true)
+            GlassTextField(value = dob, onValueChange = { dob = it }, label = p10Label(hi, "जन्म तिथि", "Date of Birth"), singleLine = true)
             GlassTextField(value = mobile, onValueChange = { mobile = it }, label = p10Label(hi, "अभिभावक मोबाइल", "Guardian Mobile"), singleLine = true)
         }
     }
@@ -990,7 +994,7 @@ private fun BulkImportPreviewRowCard(
             modifier = Modifier.fillMaxWidth()
         ) {
             AdaptiveTitleText(
-                text = "#${row.rowNumber} ${row.values.name.ifBlank { "(No name)" }} • ${row.values.className}-${row.values.section}",
+                text = "#${row.rowNumber} ${row.values.name.ifBlank { p10Label(hi, "(नाम नहीं)", "(No name)") }} • ${row.values.className}-${row.values.section}",
                 style = MaterialTheme.typography.titleSmall,
                 color = colors.textPrimary,
                 modifier = Modifier.weight(1f)

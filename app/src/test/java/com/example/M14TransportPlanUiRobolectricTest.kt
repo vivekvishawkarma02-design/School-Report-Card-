@@ -241,7 +241,7 @@ class M14TransportPlanUiRobolectricTest {
         composeRule.onNodeWithTag("choose_plan_van_plus").performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
         composeRule.onNodeWithTag("choose_plan_van_plus").performClick()
         composeRule.onNodeWithTag("choose_plan_months_6").performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
-        composeRule.onNodeWithTag("choose_plan_total_price").performScrollTo().assertTextEquals("₹1302")
+        composeRule.onNodeWithTag("choose_plan_total_price").performScrollTo().assertTextEquals("₹1,302")
 
         // Verify stepper max clamp at 10
         repeat(10) { composeRule.onNodeWithTag("choose_plan_van_plus").performScrollTo().performClick() }

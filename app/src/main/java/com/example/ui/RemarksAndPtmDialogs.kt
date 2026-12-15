@@ -233,7 +233,7 @@ internal fun RemarkCategoriesConfigDialog(
                 Text(
                     text = p10Label(
                         hi,
-                        "केवल स्वामी (Owner) के लिए A4 टिप्पणी सारांश PDF रखें",
+                        "केवल स्वामी के लिए A4 टिप्पणी सारांश PDF रखें",
                         "Restrict A4 Remark Summary PDF to Owner only"
                     ),
                     style = MaterialTheme.typography.bodyMedium,
@@ -243,7 +243,7 @@ internal fun RemarkCategoriesConfigDialog(
                 Text(
                     text = p10Label(
                         hi,
-                        "केवल स्कूल स्वामी (Owner) ही A4 सारांश PDF प्रिंट कर सकते हैं।",
+                        "केवल स्कूल स्वामी ही A4 सारांश PDF प्रिंट कर सकते हैं।",
                         "Only the Owner can print the A4 student remark summary."
                     ),
                     style = MaterialTheme.typography.labelSmall,
@@ -315,7 +315,7 @@ internal fun PtmOutcomeEditDialog(
         GlassTextField(
             value = discussionText,
             onValueChange = { discussionText = it },
-            label = p10Label(hi, "क्या चर्चा हुई (Discussion Note)", "What was discussed"),
+            label = p10Label(hi, "क्या चर्चा हुई", "What was discussed"),
             placeholder = p10Label(hi, "उदा. गणित और उपस्थिति पर चर्चा", "e.g. Discussed Maths practice & regular attendance"),
             modifier = Modifier
                 .fillMaxWidth()
@@ -324,7 +324,7 @@ internal fun PtmOutcomeEditDialog(
         GlassTextField(
             value = decisionText,
             onValueChange = { decisionText = it },
-            label = p10Label(hi, "निर्णय / आगे का कदम (Decision)", "Decision / Next Step"),
+            label = p10Label(hi, "निर्णय / आगे का कदम", "Decision / Next Step"),
             placeholder = p10Label(hi, "उदा. रोज़ 1 घंटा अतिरिक्त अभ्यास व साप्ताहिक जाँच", "e.g. Daily 1 hr revision signed by parent"),
             modifier = Modifier
                 .fillMaxWidth()

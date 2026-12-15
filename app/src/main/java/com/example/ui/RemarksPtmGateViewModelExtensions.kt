@@ -34,9 +34,8 @@ import com.example.util.StudentRemarkSummaryPdfRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.ui.design.formatIstTimeHhMm12h
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 // =============================================================================
@@ -711,7 +710,7 @@ fun SchoolViewModel.issueEarlyLeaveGatePass(
     val tcIndex = com.example.domain.StudentLifecycle.buildTcIssuedIndex(state.schoolCertificates)
     if (!com.example.domain.StudentLifecycle.isActive(student, studentDocId = studentDocId, tcIndex = tcIndex, schoolDocId = schoolDocId)) {
         val msg = if (state.phase10HindiLabels) {
-            "${student.name} विद्यालय छोड़ चुके हैं (Left / TC) — नया गेट पास जारी नहीं किया जा सकता।"
+            "${student.name} विद्यालय छोड़ चुके हैं (TC) — नया गेट पास जारी नहीं किया जा सकता।"
         } else {
             "Cannot issue a gate pass for Left / TC-issued student (${student.name})."
         }
@@ -721,7 +720,7 @@ fun SchoolViewModel.issueEarlyLeaveGatePass(
     }
     if (pickupFromAuthorizedList && authorizedPickupPerson != null && !authorizedPickupPerson.active) {
         val msg = if (state.phase10HindiLabels) {
-            "यह अधिकृत व्यक्ति बंद (Closed) है। कृपया सक्रिय अधिकृत व्यक्ति चुनें।"
+            "यह अधिकृत व्यक्ति बंद है। कृपया सक्रिय अधिकृत व्यक्ति चुनें।"
         } else {
             "Selected authorized pickup person is closed. Please choose an active pickup person."
         }
@@ -1044,7 +1043,7 @@ fun SchoolViewModel.addVisitorEntry(
 
 fun SchoolViewModel.signOutVisitorEntry(
     entry: VisitorEntryRecord,
-    timeOut: String = SimpleDateFormat("hh:mm a", Locale.US).format(Date()),
+    timeOut: String = formatIstTimeHhMm12h(System.currentTimeMillis(), isHindi = false),
     onResult: (Boolean, String) -> Unit = { _, _ -> }
 ) {
     val state = uiState.value

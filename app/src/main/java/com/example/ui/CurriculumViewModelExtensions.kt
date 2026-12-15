@@ -234,7 +234,7 @@ fun SchoolViewModel.updateCurriculumChapterProgress(
         actualCompletedDate.trim().ifBlank { CurriculumDateMath.todayIstIso() }
     } else ""
     if (newStatus == ChapterStatus.COMPLETED && !CurriculumDateMath.isDateWithinSession(cleanDate, plan.session)) {
-        onComplete(false, "Completion date must be a valid date within session ${plan.session} (YYYY-MM-DD).")
+        onComplete(false, "Completion date must be a valid date within session ${plan.session} (e.g. ${CurriculumDateMath.todayIstIso()}).")
         return
     }
 

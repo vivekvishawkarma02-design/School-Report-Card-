@@ -133,14 +133,14 @@ internal fun LazyListScope.classDiaryEntriesSection(
 
             if (entry.classwork.isNotBlank()) {
                 Text(
-                    text = "${p10Label(hi, "कक्षा कार्य (CW)", "Classwork")}: ${entry.classwork}",
+                    text = "${p10Label(hi, "कक्षा कार्य", "Classwork")}: ${entry.classwork}",
                     style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodyMedium, isHindi = hi),
                     color = colors.textPrimary
                 )
             }
             if (entry.homework.isNotBlank()) {
                 Text(
-                    text = "${p10Label(hi, "गृहकार्य (HW)", "Homework")}: ${entry.homework}",
+                    text = "${p10Label(hi, "गृहकार्य", "Homework")}: ${entry.homework}",
                     style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodyMedium, isHindi = hi),
                     fontWeight = FontWeight.Medium,
                     color = colors.textPrimary
@@ -376,14 +376,15 @@ internal fun LazyListScope.classDiaryNotWrittenSection(
             tintOverride = palette.container,
             borderOverride = BorderStroke(1.dp, palette.border)
         ) {
+            val displayToday = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(todayIso, hi)
             Text(
                 text = if (missingSections.isEmpty()) {
-                    p10Label(hi, "✓ आज सभी कक्षाओं की डायरी लिखी जा चुकी है!", "✓ All classes have diary entries written today ($todayIso)!")
+                    p10Label(hi, "✓ आज ($displayToday) सभी कक्षाओं की डायरी लिखी जा चुकी है!", "✓ All classes have diary entries written today ($displayToday)!")
                 } else {
                     p10Label(
                         hi,
-                        "आज ($todayIso) ${missingSections.size} कक्षा/सेक्शन में डायरी नहीं लिखी गई है",
-                        "Diary not written today ($todayIso) in ${missingSections.size} class-section(s)"
+                        "आज ($displayToday) ${missingSections.size} कक्षा/सेक्शन में डायरी नहीं लिखी गई है",
+                        "Diary not written today ($displayToday) in ${missingSections.size} class-section(s)"
                     )
                 },
                 style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.titleSmall, isHindi = hi),
@@ -393,7 +394,7 @@ internal fun LazyListScope.classDiaryNotWrittenSection(
             Text(
                 text = p10Label(
                     hi,
-                    "केवल स्कूल स्वामी (Owner) को यह सूची दिखाई देती है। किसी कक्षा पर टैप करके तुरंत डायरी खोलें।",
+                    "केवल स्कूल स्वामी को यह सूची दिखाई देती है। किसी कक्षा पर टैप करके तुरंत डायरी खोलें।",
                     "Visible to the school Owner. Tap any class below to open its diary for today."
                 ),
                 style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),

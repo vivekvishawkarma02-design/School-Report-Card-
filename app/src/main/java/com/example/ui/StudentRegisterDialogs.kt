@@ -103,7 +103,7 @@ internal fun StudentRegisterTransportSection(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = p10Label(isHindi, "स्कूल वाहन (Transport)", "Uses School Transport"),
+                    text = p10Label(isHindi, "स्कूल वाहन सुविधा", "Uses School Transport"),
                     fontWeight = FontWeight.SemiBold,
                     color = colors.textPrimary
                 )
@@ -150,7 +150,7 @@ internal fun StudentRegisterTransportSection(
                         )
                         if (canNavigateToTransport) {
                             GlassButton(
-                                text = p10Label(isHindi, "रूट बनाएं (Transport खोलें)", "Create Transport Route"),
+                                text = p10Label(isHindi, "रूट बनाएं", "Create Transport Route"),
                                 variant = GlassButtonVariant.Secondary,
                                 onClick = onCreateRouteShortcut,
                                 modifier = Modifier
@@ -278,7 +278,7 @@ internal fun StudentRegisterTransportSection(
                 }
 
                 Text(
-                    text = p10Label(isHindi, "शुरुआती महीना (Start Month)", "Start Month *"),
+                    text = p10Label(isHindi, "शुरुआती महीना *", "Start Month *"),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.textPrimary
@@ -349,7 +349,7 @@ internal fun StudentRegisterTransportSection(
                                 color = colors.primaryAccent
                             )
                             Text(
-                                text = p10Label(isHindi, "व्यक्तिगत शुल्क बदलें (Override)", "Override Amount Manually"),
+                                text = p10Label(isHindi, "व्यक्तिगत शुल्क बदलें", "Override Amount Manually"),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.textSecondary
                             )

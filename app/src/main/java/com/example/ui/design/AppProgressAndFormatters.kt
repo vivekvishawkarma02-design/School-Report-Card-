@@ -257,3 +257,70 @@ fun formatIstDateDdMmmYyyy(epochMs: Long): String {
     if (epochMs <= 0L) return ""
     return Instant.ofEpochMilli(epochMs).atZone(IST_ZONE).toLocalDate().format(IST_DD_MMM_YYYY)
 }
+
+/**
+ * Formats an ISO-8601 date (`YYYY-MM-DD`) in `Asia/Kolkata` in the selected language ONLY
+ * (`"15 दिसंबर 2026"` in Hindi or `"15 Dec 2026"` in English).
+ */
+fun formatIstDateLocalized(rawDate: String, isHindi: Boolean): String =
+    formatIsoDateForFormDisplay(rawDate, isHindi)
+
+/**
+ * Formats a `YYYY-MM` year-month code in the selected language ONLY
+ * (`"दिसंबर 2026"` in Hindi or `"Dec 2026"` in English).
+ */
+fun formatIstMonthYear(yearMonth: String, isHindi: Boolean): String {
+    val clean = yearMonth.trim()
+    val match = Regex("^(\\d{4})-(\\d{1,2})$").matchEntire(clean) ?: return clean
+    val year = match.groupValues[1]
+    val monthIdx = (match.groupValues[2].toIntOrNull() ?: return clean) - 1
+    if (monthIdx !in 0..11) return clean
+    val hiMonths = arrayOf(
+        "जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून",
+        "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"
+    )
+    val enMonths = arrayOf(
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+    )
+    return "${if (isHindi) hiMonths[monthIdx] else enMonths[monthIdx]} $year"
+}
+
+/**
+ * Formats an epoch millisecond timestamp in `Asia/Kolkata` (IST) as a 12-hour time string
+ * (`"02:35 PM"` in English; `"दोपहर 2:35"` in Hindi).
+ */
+fun formatIstTimeHhMm12h(epochMs: Long, isHindi: Boolean = false): String {
+    if (epochMs <= 0L) return ""
+    val zoned = Instant.ofEpochMilli(epochMs).atZone(IST_ZONE)
+    if (!isHindi) {
+        return zoned.format(DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH))
+    }
+    val hour24 = zoned.hour
+    val periodHi = when (hour24) {
+        in 4..11 -> "सुबह"
+        in 12..15 -> "दोपहर"
+        in 16..19 -> "शाम"
+        else -> "रात"
+    }
+    val hour12 = when (val h = hour24 % 12) {
+        0 -> 12
+        else -> h
+    }
+    val minute = zoned.minute.toString().padStart(2, '0')
+    return "$periodHi $hour12:$minute"
+}
+
+/**
+ * Formats an epoch millisecond timestamp in `Asia/Kolkata` (IST) as date + 12-hour time
+ * (`"15 Dec 2026, 02:35 PM"` in English; `"15 दिसंबर 2026, दोपहर 2:35"` in Hindi).
+ */
+fun formatIstDateTime(epochMs: Long, isHindi: Boolean = false): String {
+    if (epochMs <= 0L) return ""
+    val zoned = Instant.ofEpochMilli(epochMs).atZone(IST_ZONE)
+    val isoDate = zoned.toLocalDate().toString()
+    val dateLabel = formatIsoDateForFormDisplay(isoDate, isHindi)
+    val timeLabel = formatIstTimeHhMm12h(epochMs, isHindi)
+    return "$dateLabel, $timeLabel"
+}
+

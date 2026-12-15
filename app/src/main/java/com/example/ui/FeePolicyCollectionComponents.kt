@@ -41,6 +41,8 @@ import com.example.domain.InstallmentStatus
 import com.example.domain.OneTimeFeeCollectionState
 import com.example.domain.PolicyDiscountValueMode
 import com.example.domain.SiblingSuggestionInfo
+import com.example.ui.design.formatIndianRupees
+import com.example.ui.design.formatIstDateLocalized
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
@@ -90,7 +92,7 @@ internal fun InstallmentPlanQuickCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             AdaptiveTitleText(
-                text = p10Label(isHindi, "किस्त अनुसूची (Installments)", "Installment Schedule"),
+                text = p10Label(isHindi, "किस्त अनुसूची", "Installment Schedule"),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
@@ -166,7 +168,8 @@ internal fun InstallmentPlanQuickCard(
                             Text(
                                 text = buildString {
                                     if (part.dueDateIso.isNotBlank()) {
-                                        append(p10Label(isHindi, "नियत: ${part.dueDateIso}", "Due: ${part.dueDateIso}"))
+                                        val dueFormatted = formatIstDateLocalized(part.dueDateIso, isHindi)
+                                        append(p10Label(isHindi, "नियत: $dueFormatted", "Due: $dueFormatted"))
                                     }
                                     if (part.coveredMonths.isNotEmpty()) {
                                         if (isNotEmpty()) append(" • ")
@@ -189,11 +192,11 @@ internal fun InstallmentPlanQuickCard(
                     ) {
                         Text(
                             text = if (part.status == InstallmentStatus.PAID) {
-                                p10Label(isHindi, "जमा: Rs. $schedRs", "Paid: Rs. $schedRs")
+                                p10Label(isHindi, "जमा: ${formatIndianRupees(schedRs)}", "Paid: ${formatIndianRupees(schedRs)}")
                             } else {
                                 buildString {
-                                    append(p10Label(isHindi, "बाकी: Rs. $dueRs", "Remaining: Rs. $dueRs"))
-                                    if (fineRs > 0) append(p10Label(isHindi, " (+विलंब Rs. $fineRs)", " (+Fine Rs. $fineRs)"))
+                                    append(p10Label(isHindi, "बाकी: ${formatIndianRupees(dueRs)}", "Remaining: ${formatIndianRupees(dueRs)}"))
+                                    if (fineRs > 0) append(p10Label(isHindi, " (+विलंब ${formatIndianRupees(fineRs)})", " (+Fine ${formatIndianRupees(fineRs)})"))
                                 }
                             },
                             style = MaterialTheme.typography.labelMedium,
@@ -238,7 +241,7 @@ internal fun OneTimeFeeHeadsSelectorCard(
         modifier = Modifier.testTag("fee_collect_one_time_card")
     ) {
         AdaptiveTitleText(
-            text = p10Label(isHindi, "प्रवेश / एकमुश्त शुल्क (One-Time Fees)", "Admission & One-Time Fees"),
+            text = p10Label(isHindi, "प्रवेश और एकमुश्त शुल्क", "Admission & One-Time Fees"),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold
         )
@@ -286,8 +289,8 @@ internal fun OneTimeFeeHeadsSelectorCard(
                         Text(
                             text = p10Label(
                                 isHindi,
-                                "जमा हो चुका (Rs. $schedRs) • ${st.paidInReceiptNumbers.joinToString()}",
-                                "Already paid (Rs. $schedRs) • ${st.paidInReceiptNumbers.joinToString()}"
+                                "जमा हो चुका (${formatIndianRupees(schedRs)}) • ${st.paidInReceiptNumbers.joinToString()}",
+                                "Already paid (${formatIndianRupees(schedRs)}) • ${st.paidInReceiptNumbers.joinToString()}"
                             ),
                             style = MaterialTheme.typography.labelSmall,
                             color = AppTheme.colors.positiveAmount
@@ -295,9 +298,13 @@ internal fun OneTimeFeeHeadsSelectorCard(
                     } else {
                         Text(
                             text = if (st.state == OneTimeFeeCollectionState.PARTIAL) {
-                                p10Label(isHindi, "शेष: Rs. $remRs / कुल Rs. $schedRs", "Remaining: Rs. $remRs / Total Rs. $schedRs")
+                                p10Label(
+                                    isHindi,
+                                    "शेष: ${formatIndianRupees(remRs)} • कुल: ${formatIndianRupees(schedRs)}",
+                                    "Remaining: ${formatIndianRupees(remRs)} • Total: ${formatIndianRupees(schedRs)}"
+                                )
                             } else {
-                                p10Label(isHindi, "शुल्क: Rs. $remRs", "Amount: Rs. $remRs")
+                                p10Label(isHindi, "शुल्क: ${formatIndianRupees(remRs)}", "Amount: ${formatIndianRupees(remRs)}")
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = AppTheme.colors.textSecondary
@@ -314,9 +321,9 @@ internal fun OneTimeFeeHeadsSelectorCard(
                 } else {
                     GlassChip(
                         label = if (isSelected) {
-                            p10Label(isHindi, "चयनित Rs. $remRs", "Selected Rs. $remRs")
+                            p10Label(isHindi, "चयनित ${formatIndianRupees(remRs)}", "Selected ${formatIndianRupees(remRs)}")
                         } else {
-                            p10Label(isHindi, "+ जोड़ें Rs. $remRs", "+ Add Rs. $remRs")
+                            p10Label(isHindi, "+ जोड़ें ${formatIndianRupees(remRs)}", "+ Add ${formatIndianRupees(remRs)}")
                         },
                         selected = isSelected,
                         onClick = { onToggleHead(st) },
@@ -345,7 +352,7 @@ internal fun SiblingDiscountSuggestionCard(
     } else if (tier.mode == PolicyDiscountValueMode.PERCENT) {
         "${FeePolicyEngine.formatBpsPercent(tier.percentBps)}%"
     } else {
-        "Rs. ${tier.flatAmountPaise / 100L}"
+        formatIndianRupees(tier.flatAmountPaise / 100L)
     }
     val siblingsSummary = suggestion.matchedSiblings.joinToString(", ")
 
@@ -475,7 +482,7 @@ internal fun StudentConcessionPolicyCard(
                 val valueStr = if (t.mode == PolicyDiscountValueMode.PERCENT) {
                     "${FeePolicyEngine.formatBpsPercent(t.percentBps)}%"
                 } else {
-                    "Rs. ${t.flatAmountPaise / 100L}"
+                    formatIndianRupees(t.flatAmountPaise / 100L)
                 }
                 GlassChip(
                     label = "${t.name} ($valueStr)",
@@ -505,9 +512,9 @@ internal fun LateFineSummaryAndWaiveCard(
         tone = tone,
         icon = Icons.Default.Schedule,
         title = if (lateFineWaived) {
-            p10Label(isHindi, "विलंब शुल्क माफ़: Rs. $lateFineComputedRupees", "Late Fine Waived: Rs. $lateFineComputedRupees")
+            p10Label(isHindi, "विलंब शुल्क माफ़: ${formatIndianRupees(lateFineComputedRupees)}", "Late Fine Waived: ${formatIndianRupees(lateFineComputedRupees)}")
         } else {
-            p10Label(isHindi, "देय विलंब शुल्क: Rs. $lateFineComputedRupees", "Overdue Late Fine: Rs. $lateFineComputedRupees")
+            p10Label(isHindi, "देय विलंब शुल्क: ${formatIndianRupees(lateFineComputedRupees)}", "Overdue Late Fine: ${formatIndianRupees(lateFineComputedRupees)}")
         },
         message = if (lateFineWaived) {
             p10Label(isHindi, "माफ़ी का कारण: $waiveReason", "Waive reason: $waiveReason")
@@ -618,12 +625,12 @@ internal fun PolicyCheckoutBreakdownRows(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = p10Label(isHindi, "भाई-बहन छूट (Sibling Discount):", "Sibling Discount:"),
+                text = p10Label(isHindi, "भाई-बहन छूट:", "Sibling Discount:"),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.positiveAmount
             )
             Text(
-                text = "- Rs. ${calculation.siblingDiscountTotalRupees}",
+                text = "-${formatIndianRupees(calculation.siblingDiscountTotalRupees)}",
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.positiveAmount
@@ -632,7 +639,7 @@ internal fun PolicyCheckoutBreakdownRows(
     }
     if (calculation.scholarshipConcessionTotalRupees > 0) {
         val label = calculation.appliedConcessionType?.name.orEmpty().ifBlank {
-            p10Label(isHindi, "छात्रवृत्ति/छूट", "Scholarship/Concession")
+            p10Label(isHindi, "छात्रवृत्ति व छूट", "Scholarship/Concession")
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -644,7 +651,7 @@ internal fun PolicyCheckoutBreakdownRows(
                 color = colors.positiveAmount
             )
             Text(
-                text = "- Rs. ${calculation.scholarshipConcessionTotalRupees}",
+                text = "-${formatIndianRupees(calculation.scholarshipConcessionTotalRupees)}",
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.positiveAmount
@@ -660,17 +667,17 @@ internal fun PolicyCheckoutBreakdownRows(
                 text = if (calculation.lateFineWaivedRupees > 0) {
                     p10Label(
                         isHindi,
-                        "विलंब शुल्क (माफ़: Rs. ${calculation.lateFineWaivedRupees}):",
-                        "Late Fine (Waived: Rs. ${calculation.lateFineWaivedRupees}):"
+                        "विलंब शुल्क (माफ़: ${formatIndianRupees(calculation.lateFineWaivedRupees)}):",
+                        "Late Fine (Waived: ${formatIndianRupees(calculation.lateFineWaivedRupees)}):"
                     )
                 } else {
-                    p10Label(isHindi, "विलंब शुल्क (Late Fine):", "Late Fine:")
+                    p10Label(isHindi, "विलंब शुल्क:", "Late Fine:")
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = if (calculation.lateFineChargedRupees > 0) colors.warningMoneyDue else colors.textSecondary
             )
             Text(
-                text = "+ Rs. ${calculation.lateFineChargedRupees}",
+                text = "+${formatIndianRupees(calculation.lateFineChargedRupees)}",
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
                 color = if (calculation.lateFineChargedRupees > 0) colors.warningMoneyDue else colors.textSecondary
@@ -688,7 +695,7 @@ internal fun PolicyCheckoutBreakdownRows(
                 color = colors.primaryAccent
             )
             Text(
-                text = "Rs. ${calculation.refundableCautionTotalRupees}",
+                text = formatIndianRupees(calculation.refundableCautionTotalRupees),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.primaryAccent

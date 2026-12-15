@@ -93,7 +93,7 @@ internal fun SettingsSecurityAndCrashDiagnosticsCard(
             }
 
             // 1. Optional App Lock Switch
-            val appLockLabel = if (isHindi) "ऐप लॉक (App lock)" else "App lock"
+            val appLockLabel = if (isHindi) "ऐप लॉक" else "App lock"
             val appLockHelper = if (isHindi) {
                 "फ़िंगरप्रिंट, फेस या फ़ोन स्क्रीन लॉक से ऐप सुरक्षित करें (केवल इस फ़ोन पर, कोई कस्टम पिन सेव नहीं होता)।"
             } else {
@@ -197,7 +197,7 @@ internal fun SettingsSecurityAndCrashDiagnosticsCard(
             ) {
                 Text(
                     text = if (isHindi) {
-                        "बैकग्राउंड में जाने के बाद कब लॉक हो (Lock delay):"
+                        "बैकग्राउंड में जाने के बाद कब लॉक हो:"
                     } else {
                         "Lock after leaving app (Grace delay):"
                     },
@@ -234,7 +234,7 @@ internal fun SettingsSecurityAndCrashDiagnosticsCard(
             HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.65f))
 
             // 2. Privacy-Safe Crashlytics Toggle
-            val crashTitle = if (isHindi) "क्रैश रिपोर्ट भेजें (Share crash reports)" else "Share crash reports"
+            val crashTitle = if (isHindi) "क्रैश रिपोर्ट भेजें" else "Share crash reports"
             val crashHelper = if (isHindi) {
                 "ऐप की त्रुटियाँ सुधारने के लिए गोपनीयता-सुरक्षित क्रैश लॉग भेजें। कोई भी छात्र, अभिभावक, स्टाफ़, स्कूल का नाम, फ़ोन नंबर, ईमेल या राशि कभी नहीं भेजी जाती।"
             } else {

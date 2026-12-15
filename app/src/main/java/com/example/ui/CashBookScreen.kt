@@ -206,7 +206,6 @@ fun CashBookScreen(
         topBar = {
             AppTopBar(
                 title = p10Label(isHindi, "रोकड़ बही", "Cash Book"),
-                subtitle = activeSchool.name,
                 onBack = onBack,
                 backTestTag = "cashbook_back_button",
                 planStatus = if (uiState.isInitialized) uiState.orgPlanStatus else null,

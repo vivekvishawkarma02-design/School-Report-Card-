@@ -144,13 +144,14 @@ fun AttendanceReportsTab(
         }
     }
 
+    val bottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(
             start = DesignTokens.Spacing.lg,
             end = DesignTokens.Spacing.lg,
             top = DesignTokens.Spacing.md,
-            bottom = DesignTokens.Spacing.xl
+            bottom = bottomPadding
         ),
         verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
     ) {
@@ -191,7 +192,7 @@ fun AttendanceReportsTab(
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = "${p10Label(isHindi, "अनुभाग", "Section")}: ${p10Label(isHindi, "कक्षा", "Class")} $selectedClassName-$normSec • ${p10Label(isHindi, "तिथि", "Date")}: ${formatIstDateDdMmmYyyy(selectedDateIso)} ($selectedDateIso)",
+                    text = "${p10Label(isHindi, "अनुभाग", "Section")}: ${p10Label(isHindi, "कक्षा", "Class")} $selectedClassName-$normSec • ${p10Label(isHindi, "तिथि", "Date")}: ${formatIstDateDdMmmYyyy(selectedDateIso)}",
                     style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -335,11 +336,11 @@ fun AttendanceReportsTab(
                 ResponsiveDatePair(
                     startValue = summaryStart,
                     onStartChange = { summaryStart = it },
-                    startLabel = p10Label(isHindi, "से (YYYY-MM-DD)", "From"),
+                    startLabel = p10Label(isHindi, "से", "From"),
                     startTag = null,
                     endValue = summaryEnd,
                     onEndChange = { summaryEnd = it },
-                    endLabel = p10Label(isHindi, "तक (YYYY-MM-DD)", "To"),
+                    endLabel = p10Label(isHindi, "तक", "To"),
                     endTag = null,
                     readOnly = false,
                     isHindi = isHindi

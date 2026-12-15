@@ -77,17 +77,17 @@ import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-internal fun formatRs(amount: Int): String {
-    val nf = NumberFormat.getIntegerInstance(Locale("en", "IN"))
-    return "₹${nf.format(amount)}"
-}
+internal fun formatRs(amount: Int): String =
+    com.example.ui.design.formatIndianRupees(amount)
 
 private fun formatReadableDate(dateIso: String, isHindi: Boolean): String {
     return try {
-        val inFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val parsed = inFmt.parse(dateIso) ?: return dateIso
-        val outFmt = SimpleDateFormat("EEE, dd MMM yyyy", if (isHindi) Locale("hi", "IN") else Locale.US)
-        outFmt.format(parsed)
+        val parsed = java.time.LocalDate.parse(dateIso.trim())
+        val outFmt = java.time.format.DateTimeFormatter.ofPattern(
+            "EEE, d MMM yyyy",
+            if (isHindi) Locale("hi", "IN") else Locale.ENGLISH
+        )
+        parsed.atStartOfDay(java.time.ZoneId.of("Asia/Kolkata")).format(outFmt)
     } catch (_: Exception) {
         dateIso
     }

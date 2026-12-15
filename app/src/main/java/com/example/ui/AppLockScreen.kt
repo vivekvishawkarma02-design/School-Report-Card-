@@ -249,7 +249,7 @@ fun AppLockScreen(
                                 text = if (lockState.isAuthenticating) {
                                     if (isHindi) "जांच हो रही है…" else "Verifying…"
                                 } else {
-                                    if (isHindi) "अनलॉक करें (Unlock)" else "Unlock"
+                                    if (isHindi) "अनलॉक करें" else "Unlock"
                                 },
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
@@ -287,7 +287,7 @@ fun AppLockScreen(
                                 )
                                 Text(
                                     text = if (isHindi) {
-                                        "पिन / पैटर्न से खोलें (Use PIN / Pattern)"
+                                        "पिन या पैटर्न से खोलें"
                                     } else {
                                         "Use PIN / Pattern"
                                     },
@@ -325,7 +325,7 @@ fun AppLockScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = if (isHindi) "साइन आउट (Sign out)" else "Sign out",
+                                text = if (isHindi) "साइन आउट" else "Sign out",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
                                 color = colors.textSecondary

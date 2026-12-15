@@ -154,7 +154,7 @@ fun LibraryModuleScreen(
                     EmptyState(
                         title = if (hi) "पुस्तकालय की अनुमति नहीं है" else "No Library Access",
                         message = if (hi) {
-                            "कृपया स्कूल Owner से इस विद्यालय के लिए अनुमति देने को कहें।"
+                            "कृपया संस्था स्वामी से इस विद्यालय के लिए अनुमति देने को कहें।"
                         } else {
                             "Ask the school Owner to grant Library, Stock, Students, or Fees access for this school."
                         },
@@ -197,7 +197,6 @@ fun LibraryModuleScreen(
         ) {
             GlassTopBar(
                 title = if (hi) "पुस्तकालय" else "Library",
-                subtitle = uiState.activeSchool.name.ifBlank { null },
                 onNavigationClick = onBack,
                 backTestTag = "library_back_btn",
                 actions = {
@@ -477,7 +476,9 @@ fun LibraryHubTab(
                 LibraryStatCard(
                     label = if (isHindi) "शीर्षक" else "Titles",
                     value = "${summary.activeTitles}",
-                    sub = if (summary.totalTitles > summary.activeTitles) "${summary.totalTitles} total" else null,
+                    sub = if (summary.totalTitles > summary.activeTitles) {
+                        if (isHindi) "कुल ${summary.totalTitles}" else "${summary.totalTitles} total"
+                    } else null,
                     modifier = Modifier.widthIn(min = 136.dp).weight(1f, fill = false),
                     testTag = "library_stat_titles"
                 )
@@ -506,7 +507,7 @@ fun LibraryHubTab(
                 LibraryStatCard(
                     label = if (isHindi) "बकाया जुर्माना" else "Pending Fines",
                     value = LibraryMoneyFormat.formatPaise(summary.totalPendingFinePaise),
-                    sub = "${summary.pendingFineLoansCount} loan(s)",
+                    sub = if (isHindi) "${summary.pendingFineLoansCount} निर्गम" else "${summary.pendingFineLoansCount} loan(s)",
                     isAlert = summary.totalPendingFinePaise > 0L,
                     modifier = Modifier.widthIn(min = 136.dp).weight(1f, fill = false),
                     testTag = "library_stat_fines"
@@ -600,7 +601,7 @@ fun LibraryHubTab(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${loan.bookTitle} [${loan.accessionNumber}] • Returned ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(loan.returnDateIso, isHindi)}",
+                                text = "${loan.bookTitle} [${loan.accessionNumber}] • ${if (isHindi) "वापसी" else "Returned"} ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(loan.returnDateIso, isHindi)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary
                             )
@@ -854,7 +855,11 @@ private fun LibraryBookDetailDialog(
                             Text(copy.accessionNumber, fontWeight = FontWeight.SemiBold)
                             if (activeLoan != null) {
                                 Text(
-                                    text = "Issued to ${activeLoan.borrowerName} (Due ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(activeLoan.dueDateIso, isHindi)})",
+                                    text = if (isHindi) {
+                                        "${activeLoan.borrowerName} को जारी (देय ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(activeLoan.dueDateIso, isHindi)})"
+                                    } else {
+                                        "Issued to ${activeLoan.borrowerName} (Due ${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(activeLoan.dueDateIso, isHindi)})"
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -886,7 +891,7 @@ private fun LibraryBookDetailDialog(
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     GlassButton(
-                        text = if (book.archived) (if (isHindi) "पुनः सक्रिय करें" else "Unarchive") else (if (isHindi) "संग्रहीत करें (Archive)" else "Archive Book"),
+                        text = if (book.archived) (if (isHindi) "पुनः सक्रिय करें" else "Unarchive") else (if (isHindi) "संग्रहीत करें" else "Archive Book"),
                         leadingIcon = if (book.archived) Icons.Default.Unarchive else Icons.Default.Archive,
                         variant = GlassButtonVariant.Secondary,
                         onClick = { onToggleArchive(!book.archived) },

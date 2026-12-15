@@ -392,7 +392,7 @@ fun SchoolViewModel.parseStudentImportFileUri(
     val state = uiState.value
     val isHi = state.phase10HindiLabels
     if (!SessionBackupAccessEvaluator.canUseBulkStudentImport(state.accessProfile)) {
-        val msg = if (isHi) "बल्क छात्र इम्पोर्ट केवल स्वामी (Owner) के लिए है।" else "Only the Owner can use Bulk Student Import."
+        val msg = if (isHi) "बल्क छात्र इम्पोर्ट केवल संस्था स्वामी के लिए है।" else "Only the Owner can use Bulk Student Import."
         feedbackController.showError(msg)
         onResult(Result.failure(SecurityException(msg)))
         return
@@ -444,7 +444,7 @@ fun SchoolViewModel.commitBulkStudentImportRows(
         return
     }
     if (!SessionBackupAccessEvaluator.canUseBulkStudentImport(state.accessProfile)) {
-        val msg = if (isHi) "बल्क छात्र इम्पोर्ट केवल स्वामी (Owner) कर सकते हैं।" else "Only the Owner can import students in bulk."
+        val msg = if (isHi) "बल्क छात्र इम्पोर्ट केवल संस्था स्वामी कर सकते हैं।" else "Only the Owner can import students in bulk."
         feedbackController.showError(msg)
         onResult(Result.failure(SecurityException(msg)))
         return

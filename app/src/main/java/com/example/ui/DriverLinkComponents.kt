@@ -383,7 +383,7 @@ fun BusDriverLinkDialogContent(
                 StatusMessageBox(
                     message = p10Label(
                         isHindi,
-                        "यह बस रूट बंद (Inactive) है। नया ड्राइवर कोड बनाने के लिए पहले रूट को चालू करें।",
+                        "यह बस रूट निष्क्रिय है। नया ड्राइवर कोड बनाने के लिए पहले रूट को चालू करें।",
                         "This bus route is inactive. Activate the route before creating a new driver link code."
                     ),
                     tone = StatusMessageTone.WARNING,

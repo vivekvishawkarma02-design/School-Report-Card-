@@ -242,7 +242,7 @@ internal fun StudentFeeAccountSummaryCard(
                     tone = StatusMessageTone.WARNING,
                     icon = Icons.Default.Warning,
                     message = if (isHindi) {
-                        "केवल देखने योग्य: यह छात्र विद्यालय छोड़ चुका है / TC जारी है। पुरानी रसीदें व बकाया देखा जा सकता है, पर नया शुल्क दर्ज करना बंद है।"
+                        "केवल देखने योग्य: यह छात्र विद्यालय छोड़ चुका है या स्थानांतरण प्रमाणपत्र जारी है। पुरानी रसीदें व बकाया देखा जा सकता है, पर नया शुल्क दर्ज करना बंद है।"
                     } else {
                         "Read-only: This student has left / TC issued. Past receipts and dues remain viewable, but new fee entry is blocked."
                     },
@@ -926,8 +926,8 @@ internal fun StudentReceiptsHistoryCard(
                                         )
                                         val snapSuffix = rcp.policySnapshot?.let { snap ->
                                             val extra = buildList {
-                                                if (snap.lateFineChargedPaise > 0L) add("Late fine: Rs.${snap.lateFineChargedPaise / 100L}")
-                                                if (snap.refundableCautionPaise > 0L) add("Refundable caution: Rs.${snap.refundableCautionPaise / 100L}")
+                                                if (snap.lateFineChargedPaise > 0L) add("Late fine: ${com.example.ui.design.formatIndianRupees(snap.lateFineChargedPaise / 100L)}")
+                                                if (snap.refundableCautionPaise > 0L) add("Refundable caution: ${com.example.ui.design.formatIndianRupees(snap.refundableCautionPaise / 100L)}")
                                             }
                                             if (extra.isNotEmpty()) " (${extra.joinToString(", ")})" else ""
                                         }.orEmpty()

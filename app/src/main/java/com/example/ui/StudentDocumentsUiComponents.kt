@@ -48,6 +48,8 @@ import com.example.domain.StudentDocumentEntry
 import com.example.domain.StudentDocumentStatus
 import com.example.domain.StudentDocumentSummary
 import com.example.domain.WhatsAppMessageType
+import com.example.ui.design.AppDatePickerField
+import com.example.ui.design.formatIstDateDdMmmYyyy
 import com.example.ui.designsystem.EmptyState
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
@@ -59,6 +61,7 @@ import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.StatusChip
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
+import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 
 // ============================================================================
@@ -93,11 +96,13 @@ fun StudentDocumentsProfileTab(
     var showQuickStartDialog by remember { mutableStateOf(false) }
     var editingItem by remember { mutableStateOf<ResolvedStudentDocumentItem?>(null) }
 
+    val bottomPadding = rememberScrollBottomPadding()
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .testTag("student_documents_profile_tab"),
-        contentPadding = PaddingValues(horizontal = spacing.md, vertical = spacing.md),
+        contentPadding = PaddingValues(start = spacing.md, top = spacing.md, end = spacing.md, bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(spacing.md)
     ) {
         item(key = "doc_privacy_notice") {
@@ -107,7 +112,7 @@ fun StudentDocumentsProfileTab(
                 title = p10Label(isHindi, "दस्तावेज़ चेकलिस्ट (गोपनीयता सुरक्षित)", "Document Checklist (Privacy Safe)"),
                 message = p10Label(
                     isHindi,
-                    "केवल दस्तावेज़ की स्थिति और मूल प्रति का रिकॉर्ड रखा जाता है — कोई फ़ोटो, PDF या आधार/पैन नंबर संग्रहीत नहीं होता।",
+                    "केवल दस्तावेज़ की स्थिति और मूल प्रति का रिकॉर्ड रखा जाता है — कोई फ़ोटो, PDF या आधार व पैन नंबर संग्रहीत नहीं होता।",
                     "Tracks status & original-held flags only — no photos, PDFs, or Aadhaar/PAN numbers are stored."
                 ),
                 modifier = Modifier.testTag("student_documents_privacy_notice")
@@ -231,7 +236,7 @@ fun StudentDocumentsProfileTab(
                         "Define your school's document checklist or choose optional Quick Start templates."
                     ),
                     icon = Icons.Default.Description,
-                    actionLabel = if (canEdit) p10Label(isHindi, "त्वरित शुरुआत (Quick Start)", "Quick Start Templates") else null,
+                    actionLabel = if (canEdit) p10Label(isHindi, "त्वरित शुरुआत टेम्पलेट", "Quick Start Templates") else null,
                     onAction = if (canEdit) ({ showQuickStartDialog = true }) else null,
                     modifier = Modifier.testTag("student_docs_empty_state")
                 )
@@ -364,12 +369,12 @@ private fun StudentDocumentChecklistRowCard(
                             if (item.entry.receivedDateIso.isNotBlank()) {
                                 append(" • ")
                                 append(p10Label(isHindi, "प्राप्त: ", "Recd: "))
-                                append(item.entry.receivedDateIso)
+                                append(formatIstDateDdMmmYyyy(item.entry.receivedDateIso))
                             }
                             if (item.docType.hasExpiry && item.entry.expiryDateIso.isNotBlank()) {
                                 append(" • ")
                                 append(p10Label(isHindi, "समाप्ति: ", "Exp: "))
-                                append(item.entry.expiryDateIso)
+                                append(formatIstDateDdMmmYyyy(item.entry.expiryDateIso))
                             }
                         },
                         style = MaterialTheme.typography.bodySmall,
@@ -489,11 +494,13 @@ private fun StudentDocumentEntryEditDialog(
         }
 
         if (status == StudentDocumentStatus.RECEIVED) {
-            GlassTextField(
-                value = receivedDate,
-                onValueChange = { receivedDate = it },
-                label = p10Label(isHindi, "प्राप्ति तिथि (YYYY-MM-DD)", "Received Date (YYYY-MM-DD)"),
-                singleLine = true,
+            AppDatePickerField(
+                isoDateValue = receivedDate,
+                onIsoDateSelected = { receivedDate = it },
+                label = p10Label(isHindi, "प्राप्ति तिथि", "Received Date"),
+                isHindi = isHindi,
+                required = false,
+                allowClear = true,
                 modifier = Modifier.fillMaxWidth()
             )
             Row(
@@ -529,11 +536,13 @@ private fun StudentDocumentEntryEditDialog(
         }
 
         if (item.docType.hasExpiry) {
-            GlassTextField(
-                value = expiryDate,
-                onValueChange = { expiryDate = it },
-                label = p10Label(isHindi, "समाप्ति तिथि (YYYY-MM-DD)", "Expiry Date (YYYY-MM-DD)"),
-                singleLine = true,
+            AppDatePickerField(
+                isoDateValue = expiryDate,
+                onIsoDateSelected = { expiryDate = it },
+                label = p10Label(isHindi, "समाप्ति तिथि", "Expiry Date"),
+                isHindi = isHindi,
+                required = false,
+                allowClear = true,
                 modifier = Modifier.fillMaxWidth()
             )
         }

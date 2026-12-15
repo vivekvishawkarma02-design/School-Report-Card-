@@ -104,8 +104,6 @@ import com.example.ui.designsystem.GlassTextField
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.PassGreen
 import com.example.ui.theme.calmEnterOnce
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -709,6 +707,7 @@ fun MembersScreen(
     uiState.membersActionErrorDialog?.let { errorDialog ->
         MembersActionErrorDialog(
             state = errorDialog,
+            isHindi = isHindi,
             onDismiss = { viewModel.dismissMembersActionErrorDialog() }
         )
     }
@@ -775,9 +774,13 @@ internal fun MemberCard(
     val lastActiveMs = member.lastActiveAt?.toDate()?.time ?: 0L
     val isRecentlyOnline = lastActiveMs > 0L && (System.currentTimeMillis() - lastActiveMs) < 5 * 60_000L
     val lastActiveText = when {
-        isRecentlyOnline -> "Online now"
-        lastActiveMs > 0L -> "Last active ${SimpleDateFormat("dd MMM, hh:mm a", Locale.US).format(Date(lastActiveMs))}"
-        else -> "Joined recently"
+        isRecentlyOnline -> if (isHindi) "अभी ऑनलाइन" else "Online now"
+        lastActiveMs > 0L -> if (isHindi) {
+            "अंतिम सक्रिय ${com.example.ui.design.formatIstDateTime(lastActiveMs, isHindi = true)}"
+        } else {
+            "Last active ${com.example.ui.design.formatIstDateTime(lastActiveMs, isHindi = false)}"
+        }
+        else -> if (isHindi) "हाल ही में जुड़े" else "Joined recently"
     }
     val schoolsLabel = if (member.orgRole == OrgRole.OWNER || member.allSchools) {
         "All schools"

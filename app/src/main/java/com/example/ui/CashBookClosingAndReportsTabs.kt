@@ -168,7 +168,7 @@ internal fun DayClosingTabContent(
 
             InfoCard {
                 AdaptiveTitleText(
-                    text = p10Label(isHindi, "नकद हिसाब (Cash Drawer)", "Cash Drawer Calculation"),
+                    text = p10Label(isHindi, "नकद हिसाब", "Cash Drawer Calculation"),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -205,7 +205,7 @@ internal fun DayClosingTabContent(
                     Text(
                         text = p10Label(
                             isHindi,
-                            "नॉन-कैश (UPI/बैंक/चेक): आवक ${formatIndianRupees(daySummary.nonCashInTotal)} • खर्च ${formatIndianRupees(daySummary.nonCashOutTotal)}",
+                            "गैर-नकद (UPI/बैंक/चेक): आवक ${formatIndianRupees(daySummary.nonCashInTotal)} • खर्च ${formatIndianRupees(daySummary.nonCashOutTotal)}",
                             "Non-cash (UPI/Bank/Cheque): In ${formatIndianRupees(daySummary.nonCashInTotal)} • Out ${formatIndianRupees(daySummary.nonCashOutTotal)}"
                         ),
                         style = MaterialTheme.typography.labelSmall,
@@ -244,7 +244,7 @@ internal fun DayClosingTabContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = p10Label(isHindi, "अंतर (Counted - Expected)", "Difference (Counted - Expected)"),
+                            text = p10Label(isHindi, "अंतर (गिने गए - अनुमानित)", "Difference (Counted - Expected)"),
                             fontWeight = FontWeight.Bold,
                             color = diffPalette.content,
                             modifier = Modifier.weight(1f)
@@ -252,7 +252,7 @@ internal fun DayClosingTabContent(
                         Spacer(modifier = Modifier.width(spacing.sm))
                         Text(
                             text = when {
-                                difference == 0 -> p10Label(isHindi, "₹0 (मिलान सही)", "₹0 (Matched)")
+                                difference == 0 -> p10Label(isHindi, "${formatIndianRupees(0)} (मिलान सही)", "${formatIndianRupees(0)} (Matched)")
                                 difference > 0 -> "${formatIndianRupees(difference, showPlusSign = true)} (${p10Label(isHindi, "अधिक", "Excess")})"
                                 else -> "${formatIndianRupees(difference)} (${p10Label(isHindi, "कम", "Short")})"
                             },
@@ -403,7 +403,7 @@ internal fun CashBookReportsAndSettingsTab(
             GlassButton(
                 text = p10Label(isHindi, "मासिक सारांश PDF (${monthSummary.yearMonth})", "Month Summary A4 PDF (${monthSummary.yearMonth})"),
                 onClick = onPrintMonthSummaryPdf,
-                variant = GlassButtonVariant.Primary,
+                variant = GlassButtonVariant.Secondary,
                 leadingIcon = Icons.Default.PictureAsPdf,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -412,7 +412,7 @@ internal fun CashBookReportsAndSettingsTab(
             GlassButton(
                 text = p10Label(isHindi, "श्रेणी-वार खर्च PDF (${monthSummary.yearMonth})", "Category-Wise Expense A4 PDF (${monthSummary.yearMonth})"),
                 onClick = onPrintCategoryPdf,
-                variant = GlassButtonVariant.Primary,
+                variant = GlassButtonVariant.Secondary,
                 leadingIcon = Icons.Default.PictureAsPdf,
                 modifier = Modifier
                     .fillMaxWidth()

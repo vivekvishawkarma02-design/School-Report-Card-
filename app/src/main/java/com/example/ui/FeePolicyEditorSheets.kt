@@ -55,6 +55,8 @@ import com.example.domain.SiblingDetectionMode
 import com.example.domain.SiblingDiscountPolicySpec
 import com.example.domain.SiblingDiscountTier
 import com.example.domain.SiblingRecipientOrder
+import com.example.ui.design.formatIndianRupees
+import com.example.ui.design.formatIstDateLocalized
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
@@ -65,7 +67,6 @@ import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AppTheme
-import java.util.Locale
 import java.util.UUID
 import kotlin.math.roundToInt
 
@@ -75,17 +76,17 @@ private fun paiseToInputText(paise: Long): String =
 private fun bpsToPercentInputText(bps: Int): String =
     if (bps > 0) FeePolicyEngine.formatBpsPercent(bps) else ""
 
-private fun parsePercentToBps(raw: String): Int {
+internal fun parsePercentToBps(raw: String): Int {
     val parsed = raw.trim().toDoubleOrNull() ?: return 0
     return (parsed * 100.0).roundToInt().coerceIn(0, 10_000)
 }
 
-private fun parseRupeesToPaise(raw: String): Long {
+internal fun parseRupeesToPaise(raw: String): Long {
     val parsed = raw.trim().toDoubleOrNull() ?: return 0L
     return (parsed * 100.0).roundToInt().toLong().coerceAtLeast(0L)
 }
 
-private val STANDARD_HEAD_KEYS: List<Pair<String, String>> = listOf(
+internal val STANDARD_HEAD_KEYS: List<Pair<String, String>> = listOf(
     FeeHeadType.TUITION.key to "Tuition",
     FeeHeadType.TRANSPORT.key to "Transport",
     FeeHeadType.EXAM_UT1.key to "UT 1",
@@ -133,7 +134,7 @@ internal fun LateFinePolicyEditorDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = if (isHindi) "विलंब शुल्क नियम (Late Fine)" else "Late Fine Rule",
+        title = if (isHindi) "विलंब शुल्क नियम" else "Late Fine Rule",
         subtitle = if (isHindi) {
             "नियत तिथि के बाद बकाया शुल्क पर जुड़ने वाला विलंब शुल्क सेट करें"
         } else {
@@ -152,7 +153,7 @@ internal fun LateFinePolicyEditorDialog(
                 return@GlassDialog
             }
             if (!mode.isPercentage && amountPaise <= 0L) {
-                errorMsg = if (isHindi) "कृपया ₹0 से अधिक विलंब शुल्क राशि दर्ज करें।" else "Please enter a fine amount greater than ₹0."
+                errorMsg = if (isHindi) "कृपया ${formatIndianRupees(0)} से अधिक विलंब शुल्क राशि दर्ज करें।" else "Please enter a fine amount greater than ${formatIndianRupees(0)}."
                 return@GlassDialog
             }
             if (mode.isPercentage && percentBps <= 0) {
@@ -162,7 +163,7 @@ internal fun LateFinePolicyEditorDialog(
             val capPaise = if (capMode == LateFineCapMode.FIXED_AMOUNT) parseRupeesToPaise(capValueText) else 0L
             val capPctBps = if (capMode == LateFineCapMode.PERCENT_OF_FEE) parsePercentToBps(capValueText) else 0
             if (capMode == LateFineCapMode.FIXED_AMOUNT && capPaise <= 0L) {
-                errorMsg = if (isHindi) "अधिकतम सीमा राशि ₹0 से अधिक होनी चाहिए।" else "Max cap amount must be greater than ₹0."
+                errorMsg = if (isHindi) "अधिकतम सीमा राशि ${formatIndianRupees(0)} से अधिक होनी चाहिए।" else "Max cap amount must be greater than ${formatIndianRupees(0)}."
                 return@GlassDialog
             }
             if (capMode == LateFineCapMode.PERCENT_OF_FEE && capPctBps <= 0) {
@@ -254,8 +255,8 @@ internal fun LateFinePolicyEditorDialog(
                 GlassTextField(
                     value = graceDaysText,
                     onValueChange = { graceDaysText = it.filter(Char::isDigit).take(3); errorMsg = null },
-                    label = if (isHindi) "छूट दिन (Grace)" else "Grace days",
-                    placeholder = "e.g. 5",
+                    label = if (isHindi) "छूट के दिन" else "Grace days",
+                    placeholder = if (isHindi) "उदा. 5" else "e.g. 5",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.testTag("late_fine_grace_days_input")
                 )
@@ -263,7 +264,7 @@ internal fun LateFinePolicyEditorDialog(
         }
 
         Text(
-            text = if (isHindi) "अधिकतम सीमा (Max Cap)" else "Maximum Cap",
+            text = if (isHindi) "अधिकतम सीमा" else "Maximum Cap",
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold
         )
@@ -328,7 +329,7 @@ internal fun LateFinePolicyEditorDialog(
                 onCheckedChange = { waivableByOwnerOrAdmin = it }
             )
             Text(
-                text = if (isHindi) "Owner / Admin कारण सहित विलंब शुल्क माफ़ कर सकते हैं" else "Owner / Admin can waive fine with reason",
+                text = if (isHindi) "प्रबंधक या व्यवस्थापक कारण सहित विलंब शुल्क माफ़ कर सकते हैं" else "Owner / Admin can waive fine with reason",
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -341,7 +342,7 @@ internal fun LateFinePolicyEditorDialog(
                 onCheckedChange = { allowFeeEditorWaive = it }
             )
             Text(
-                text = if (isHindi) "फ़ीस क्लर्क (Fees Edit) को भी माफ़ करने की अनुमति दें" else "Allow Fee Editors to waive fine at counter",
+                text = if (isHindi) "फ़ीस क्लर्क को भी माफ़ करने की अनुमति दें" else "Allow Fee Editors to waive fine at counter",
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -384,7 +385,7 @@ internal fun InstallmentPolicyEditorDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = if (isHindi) "किस्त योजनाएँ (Installments)" else "Installment Plans",
+        title = if (isHindi) "किस्त योजनाएँ" else "Installment Plans",
         subtitle = if (isHindi) {
             "सत्र को किस्तों में बाँटें (मासिक शुल्क ग्रिड के साथ या स्थान पर)"
         } else {
@@ -427,7 +428,7 @@ internal fun InstallmentPolicyEditorDialog(
                     value = newPlanName,
                     onValueChange = { newPlanName = it; errorMsg = null },
                     label = if (isHindi) "नई किस्त योजना का नाम" else "New Plan Name",
-                    placeholder = if (isHindi) "उदा. Quarterly / 2-Term" else "e.g. Quarterly Plan",
+                    placeholder = if (isHindi) "उदा. तिमाही / दो-किस्त" else "e.g. Quarterly Plan",
                     modifier = Modifier.testTag("installment_new_plan_name")
                 )
             }
@@ -500,12 +501,15 @@ internal fun InstallmentPolicyEditorDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             val amtText = if (part.fixedAmountPaise > 0L) {
-                                "₹${part.fixedAmountPaise / 100L}"
+                                formatIndianRupees(part.fixedAmountPaise / 100L)
                             } else {
                                 "${FeePolicyEngine.formatBpsPercent(part.shareBps)}%"
                             }
+                            val dueLabel = if (part.dueDateIso.isNotBlank()) {
+                                " • ${formatIstDateLocalized(part.dueDateIso, isHindi)}"
+                            } else ""
                             Text(
-                                text = "${pIdx + 1}. ${part.label} • $amtText${if (part.dueDateIso.isNotBlank()) " • ${part.dueDateIso}" else ""}",
+                                text = "${pIdx + 1}. ${part.label} • $amtText$dueLabel",
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.weight(1f)
                             )
@@ -528,7 +532,7 @@ internal fun InstallmentPolicyEditorDialog(
                         value = newPartLabel,
                         onValueChange = { newPartLabel = it; errorMsg = null },
                         label = if (isHindi) "किस्त नाम" else "Part Label",
-                        placeholder = if (isHindi) "उदा. Installment 1" else "e.g. Q1 / Term 1",
+                        placeholder = if (isHindi) "उदा. किस्त 1" else "e.g. Q1 / Term 1",
                         modifier = Modifier.testTag("installment_part_label")
                     )
 
@@ -556,8 +560,16 @@ internal fun InstallmentPolicyEditorDialog(
                             GlassTextField(
                                 value = newPartShareOrRupees,
                                 onValueChange = { newPartShareOrRupees = it; errorMsg = null },
-                                label = if (newPartIsFixedRupees) "Amount (₹)" else "Share (%)",
-                                placeholder = if (newPartIsFixedRupees) "e.g. 5000" else "e.g. 50",
+                                label = if (newPartIsFixedRupees) {
+                                    if (isHindi) "राशि (₹)" else "Amount (₹)"
+                                } else {
+                                    if (isHindi) "हिस्सा (%)" else "Share (%)"
+                                },
+                                placeholder = if (newPartIsFixedRupees) {
+                                    if (isHindi) "उदा. 5000" else "e.g. 5000"
+                                } else {
+                                    if (isHindi) "उदा. 50" else "e.g. 50"
+                                },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 modifier = Modifier.testTag("installment_part_value")
                             )
@@ -566,8 +578,8 @@ internal fun InstallmentPolicyEditorDialog(
                             GlassTextField(
                                 value = newPartDueDate,
                                 onValueChange = { newPartDueDate = it.trim(); errorMsg = null },
-                                label = if (isHindi) "नियत तिथि (YYYY-MM-DD)" else "Due Date (YYYY-MM-DD)",
-                                placeholder = "YYYY-MM-DD",
+                                label = if (isHindi) "नियत तिथि" else "Due Date",
+                                placeholder = if (isHindi) "उदा. 2026-07-10" else "e.g. 2026-07-10",
                                 modifier = Modifier.testTag("installment_part_due_date")
                             )
                         }
@@ -586,7 +598,7 @@ internal fun InstallmentPolicyEditorDialog(
                                 return@GlassButton
                             }
                             if (newPartDueDate.isNotBlank() && !newPartDueDate.matches(Regex("^20\\d{2}-[01]\\d-[0-3]\\d$"))) {
-                                errorMsg = if (isHindi) "तिथि YYYY-MM-DD प्रारूप में लिखें।" else "Use YYYY-MM-DD date format."
+                                errorMsg = if (isHindi) "सही तिथि प्रारूप चुनें (उदा. 2026-07-10)।" else "Enter a valid date (e.g. 2026-07-10)."
                                 return@GlassButton
                             }
                             val nextIdx = activePlan.parts.size + 1
@@ -677,7 +689,7 @@ internal fun SiblingDiscountPolicyEditorDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = if (isHindi) "भाई-बहन छूट नियम (Sibling Discount)" else "Sibling Discount Rule",
+        title = if (isHindi) "भाई-बहन छूट नियम" else "Sibling Discount Rule",
         subtitle = if (isHindi) {
             "एक ही परिवार के बच्चों के लिए स्तर-वार छूट सेट करें"
         } else {
@@ -722,7 +734,7 @@ internal fun SiblingDiscountPolicyEditorDialog(
             val desc = if (t.mode == PolicyDiscountValueMode.PERCENT) {
                 "${FeePolicyEngine.formatBpsPercent(t.percentBps)}%"
             } else {
-                "₹${t.flatAmountPaise / 100L}"
+                formatIndianRupees(t.flatAmountPaise / 100L)
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -730,7 +742,7 @@ internal fun SiblingDiscountPolicyEditorDialog(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (isHindi) "${t.siblingOrder}nd/rd/th बच्चा: $desc" else "Child #${t.siblingOrder}: $desc",
+                    text = if (isHindi) "बच्चा #${t.siblingOrder}: $desc" else "Child #${t.siblingOrder}: $desc",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium
                 )
@@ -781,8 +793,16 @@ internal fun SiblingDiscountPolicyEditorDialog(
                 GlassTextField(
                     value = tierValueText,
                     onValueChange = { tierValueText = it; errorMsg = null },
-                    label = if (tierMode == PolicyDiscountValueMode.PERCENT) "Discount (%)" else "Discount (₹)",
-                    placeholder = if (tierMode == PolicyDiscountValueMode.PERCENT) "e.g. 25" else "e.g. 300",
+                    label = if (tierMode == PolicyDiscountValueMode.PERCENT) {
+                        if (isHindi) "छूट (%)" else "Discount (%)"
+                    } else {
+                        if (isHindi) "छूट (₹)" else "Discount (₹)"
+                    },
+                    placeholder = if (tierMode == PolicyDiscountValueMode.PERCENT) {
+                        if (isHindi) "उदा. 25" else "e.g. 25"
+                    } else {
+                        if (isHindi) "उदा. 300" else "e.g. 300"
+                    },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.testTag("sibling_tier_value_input")
                 )
@@ -880,329 +900,3 @@ internal fun SiblingDiscountPolicyEditorDialog(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun ConcessionPolicyEditorDialog(
-    initial: ConcessionPolicySpec,
-    isHindi: Boolean,
-    onSave: (ConcessionPolicySpec) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val types = remember(initial) { mutableStateListOf<ConcessionTypeSpec>().apply { addAll(initial.types) } }
-    var capPctText by remember(initial) { mutableStateOf(initial.maxDiscountCapPercent.coerceIn(1, 100).toString()) }
-
-    var newName by remember { mutableStateOf("") }
-    var newMode by remember { mutableStateOf(PolicyDiscountValueMode.PERCENT) }
-    var newValueText by remember { mutableStateOf("") }
-    var newRequiresApproval by remember { mutableStateOf(true) }
-    var selectedHeads by remember { mutableStateOf(setOf(FeeHeadType.TUITION.key)) }
-    var errorMsg by remember { mutableStateOf<String?>(null) }
-
-    GlassDialog(
-        onDismissRequest = onDismiss,
-        title = if (isHindi) "छात्रवृत्ति / छूट प्रकार" else "Scholarship / Concession Types",
-        subtitle = if (isHindi) {
-            "योग्यता, आर्थिक सहायता, स्टाफ़ वार्ड या RTE जैसी छूट जोड़ें"
-        } else {
-            "Configure reusable concession/scholarship categories"
-        },
-        confirmLabel = if (isHindi) "नियम लागू करें" else "Apply Rule",
-        dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
-        confirmTestTag = "concession_editor_confirm",
-        onConfirm = {
-            if (types.isEmpty()) {
-                errorMsg = if (isHindi) "कम से कम एक छात्रवृत्ति / छूट प्रकार जोड़ें।" else "Add at least one concession type."
-                return@GlassDialog
-            }
-            val cap = capPctText.trim().toIntOrNull()?.coerceIn(1, 100) ?: 100
-            onSave(
-                initial.copy(
-                    enabled = true,
-                    types = types.toList(),
-                    maxDiscountCapPercent = cap
-                )
-            )
-        },
-        onDismiss = onDismiss
-    ) {
-        if (!errorMsg.isNullOrBlank()) {
-            StatusMessageBox(tone = StatusMessageTone.DANGER, message = errorMsg)
-        }
-
-        GlassTextField(
-            value = capPctText,
-            onValueChange = { capPctText = it.filter(Char::isDigit).take(3) },
-            label = if (isHindi) "अधिकतम कुल छूट सीमा (%)" else "Max Combined Discount Cap (%)",
-            placeholder = "100",
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.testTag("concession_cap_pct_input")
-        )
-
-        types.forEachIndexed { idx, spec ->
-            val vText = if (spec.mode == PolicyDiscountValueMode.PERCENT) {
-                "${FeePolicyEngine.formatBpsPercent(spec.percentBps)}%"
-            } else {
-                "₹${spec.flatAmountPaise / 100L}"
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "${spec.name} • $vText",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.weight(1f)
-                )
-                IconButton(
-                    onClick = { types.removeAt(idx) },
-                    modifier = Modifier.minimumInteractiveComponentSize()
-                ) {
-                    Icon(Icons.Default.Delete, contentDescription = "Remove concession type")
-                }
-            }
-        }
-
-        HorizontalDivider()
-
-        GlassTextField(
-            value = newName,
-            onValueChange = { newName = it; errorMsg = null },
-            label = if (isHindi) "नया छात्रवृत्ति / छूट नाम" else "New Concession / Scholarship Name",
-            placeholder = if (isHindi) "उदा. Merit Scholarship / Staff Ward" else "e.g. Merit Scholarship",
-            modifier = Modifier.testTag("concession_new_name_input")
-        )
-
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            PolicyDiscountValueMode.entries.forEach { vm ->
-                GlassChip(
-                    label = if (isHindi) vm.labelHi else vm.labelEn,
-                    selected = newMode == vm,
-                    onClick = { newMode = vm; newValueText = "" }
-                )
-            }
-        }
-
-        GlassTextField(
-            value = newValueText,
-            onValueChange = { newValueText = it; errorMsg = null },
-            label = if (newMode == PolicyDiscountValueMode.PERCENT) "Percentage (%)" else "Flat Amount (₹)",
-            placeholder = if (newMode == PolicyDiscountValueMode.PERCENT) "e.g. 50" else "e.g. 500",
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            modifier = Modifier.testTag("concession_new_value_input")
-        )
-
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            STANDARD_HEAD_KEYS.forEach { (key, label) ->
-                val isSelected = key in selectedHeads
-                GlassChip(
-                    label = label,
-                    selected = isSelected,
-                    onClick = {
-                        selectedHeads = if (isSelected) selectedHeads - key else selectedHeads + key
-                    }
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Checkbox(checked = newRequiresApproval, onCheckedChange = { newRequiresApproval = it })
-            Text(
-                text = if (isHindi) "Owner/Admin अनुमोदन आवश्यक" else "Requires Owner/Admin approval",
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
-
-        GlassButton(
-            text = if (isHindi) "छूट प्रकार जोड़ें" else "Add Concession Type",
-            leadingIcon = Icons.Default.Add,
-            variant = GlassButtonVariant.Secondary,
-            onClick = {
-                val cleanName = newName.trim()
-                val pctBps = if (newMode == PolicyDiscountValueMode.PERCENT) parsePercentToBps(newValueText) else 0
-                val flatPaise = if (newMode == PolicyDiscountValueMode.FLAT_PAISE) parseRupeesToPaise(newValueText) else 0L
-                if (cleanName.isBlank() || (pctBps <= 0 && flatPaise <= 0L)) {
-                    errorMsg = if (isHindi) "नाम व छूट मान दर्ज करें।" else "Enter a name and value greater than 0."
-                    return@GlassButton
-                }
-                types.add(
-                    ConcessionTypeSpec(
-                        id = "conc_${UUID.randomUUID().toString().take(6)}",
-                        name = cleanName,
-                        mode = newMode,
-                        percentBps = pctBps,
-                        flatAmountPaise = flatPaise,
-                        applicableHeads = selectedHeads.toList(),
-                        requiresApproval = newRequiresApproval
-                    )
-                )
-                newName = ""
-                newValueText = ""
-                errorMsg = null
-            },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("concession_add_type_button")
-        )
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun OneTimeAdmissionPolicyEditorDialog(
-    initial: OneTimeAdmissionFeePolicySpec,
-    isHindi: Boolean,
-    onSave: (OneTimeAdmissionFeePolicySpec) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val heads = remember(initial) { mutableStateListOf<OneTimeFeeHeadSpec>().apply { addAll(initial.heads) } }
-    var newHeadName by remember { mutableStateOf("") }
-    var newHeadAmountText by remember { mutableStateOf("") }
-    var newApplicability by remember { mutableStateOf(OneTimeStudentApplicability.NEW_ONLY) }
-    var newRefundable by remember { mutableStateOf(false) }
-    var errorMsg by remember { mutableStateOf<String?>(null) }
-
-    GlassDialog(
-        onDismissRequest = onDismiss,
-        title = if (isHindi) "प्रवेश / एकमुश्त शुल्क मद (M9)" else "Admission / One-Time Fees (M9)",
-        subtitle = if (isHindi) {
-            "प्रवेश, पंजीकरण, विकास या वापसी योग्य कॉशन मनी जैसे एकमुश्त शुल्क जोड़ें"
-        } else {
-            "Configure one-time charges collected once per student"
-        },
-        confirmLabel = if (isHindi) "नियम लागू करें" else "Apply Rule",
-        dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
-        confirmTestTag = "one_time_editor_confirm",
-        onConfirm = {
-            if (heads.isEmpty()) {
-                errorMsg = if (isHindi) "कम से कम एक एकमुश्त शुल्क मद जोड़ें।" else "Add at least one one-time fee head."
-                return@GlassDialog
-            }
-            onSave(
-                initial.copy(
-                    enabled = true,
-                    heads = heads.toList()
-                )
-            )
-        },
-        onDismiss = onDismiss
-    ) {
-        if (!errorMsg.isNullOrBlank()) {
-            StatusMessageBox(tone = StatusMessageTone.DANGER, message = errorMsg)
-        }
-
-        heads.forEachIndexed { idx, head ->
-            val refundLabel = if (head.refundable) {
-                if (isHindi) " • वापसी योग्य" else " • Refundable"
-            } else ""
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "${head.name} • ₹${head.defaultAmountPaise / 100L}$refundLabel",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Text(
-                        text = if (isHindi) head.studentApplicability.labelHi else head.studentApplicability.labelEn,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AppTheme.colors.textSecondary
-                    )
-                }
-                IconButton(
-                    onClick = { heads.removeAt(idx) },
-                    modifier = Modifier.minimumInteractiveComponentSize()
-                ) {
-                    Icon(Icons.Default.Delete, contentDescription = "Remove head")
-                }
-            }
-        }
-
-        HorizontalDivider()
-
-        GlassTextField(
-            value = newHeadName,
-            onValueChange = { newHeadName = it; errorMsg = null },
-            label = if (isHindi) "एकमुश्त शुल्क मद नाम" else "One-Time Fee Head Name",
-            placeholder = if (isHindi) "उदा. Admission Fee / Caution Money" else "e.g. Admission Fee / Caution Money",
-            modifier = Modifier.testTag("one_time_new_name_input")
-        )
-
-        GlassTextField(
-            value = newHeadAmountText,
-            onValueChange = { newHeadAmountText = it; errorMsg = null },
-            label = if (isHindi) "डिफ़ॉल्ट राशि (₹)" else "Default Amount (₹)",
-            placeholder = "e.g. 2000",
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            modifier = Modifier.testTag("one_time_new_amount_input")
-        )
-
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            OneTimeStudentApplicability.entries.forEach { app ->
-                GlassChip(
-                    label = if (isHindi) app.labelHi else app.labelEn,
-                    selected = newApplicability == app,
-                    onClick = { newApplicability = app }
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = if (isHindi) "वापसी योग्य सुरक्षा / कॉशन मनी (Refundable)" else "Refundable Caution / Security Deposit",
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f)
-            )
-            Switch(
-                checked = newRefundable,
-                onCheckedChange = { newRefundable = it }
-            )
-        }
-
-        GlassButton(
-            text = if (isHindi) "मद जोड़ें" else "Add Fee Head",
-            leadingIcon = Icons.Default.Add,
-            variant = GlassButtonVariant.Secondary,
-            onClick = {
-                val cleanName = newHeadName.trim()
-                val amountPaise = parseRupeesToPaise(newHeadAmountText)
-                if (cleanName.isBlank() || amountPaise <= 0L) {
-                    errorMsg = if (isHindi) "नाम और ₹0 से अधिक राशि दर्ज करें।" else "Enter head name and amount greater than ₹0."
-                    return@GlassButton
-                }
-                heads.add(
-                    OneTimeFeeHeadSpec(
-                        id = "ot_${UUID.randomUUID().toString().take(6)}",
-                        name = cleanName,
-                        defaultAmountPaise = amountPaise,
-                        studentApplicability = newApplicability,
-                        refundable = newRefundable
-                    )
-                )
-                newHeadName = ""
-                newHeadAmountText = ""
-                newRefundable = false
-                errorMsg = null
-            },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("one_time_add_head_button")
-        )
-    }
-}

@@ -177,7 +177,7 @@ fun DuplicateStudentWarningDialog(
                         Text(
                             text = p10Label(
                                 isHindi,
-                                "स्थिति: स्कूल छोड़ चुके (Left)",
+                                "स्थिति: विद्यालय छोड़ चुके",
                                 "Status: Left School"
                             ),
                             style = MaterialTheme.typography.labelSmall,
@@ -231,7 +231,7 @@ fun DuplicateStudentWarningDialog(
                 Text(
                     text = p10Label(
                         isHindi,
-                        "मैंने जांच लिया है — यह एक अलग छात्र है (Step 1/2)",
+                        "मैंने जांच लिया है — यह एक अलग छात्र है (चरण 1/2)",
                         "I verified this is a different student (Step 1 of 2)"
                     ),
                     style = MaterialTheme.typography.bodySmall,

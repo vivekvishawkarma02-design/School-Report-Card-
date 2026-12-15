@@ -91,7 +91,7 @@ fun StockTakeDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(isHindi, "भौतिक स्टॉक मिलान (Stock-Take)", "Physical Stock-Take"),
+        title = p10Label(isHindi, "भौतिक स्टॉक मिलान", "Physical Stock-Take"),
         confirmLabel = p10Label(isHindi, "अंतर सहेजें ($changedCount)", "Post Variances ($changedCount)"),
         confirmEnabled = changedCount > 0,
         onConfirm = { onSubmit(draftRows, reason) },
@@ -177,7 +177,7 @@ fun StockTransfersDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(isHindi, "शाखा स्टॉक स्थानांतरण (Owner)", "Inter-School Stock Transfers"),
+        title = p10Label(isHindi, "शाखा स्टॉक स्थानांतरण", "Inter-School Stock Transfers"),
         confirmLabel = p10Label(isHindi, "बंद करें", "Close"),
         onConfirm = onDismiss,
         dismissLabel = null

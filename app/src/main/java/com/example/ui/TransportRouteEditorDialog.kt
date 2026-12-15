@@ -45,6 +45,7 @@ import com.example.domain.StopLocationParser
 import com.example.domain.TransportRouteRecord
 import com.example.domain.TransportStop
 import com.example.domain.VehicleOwnershipType
+import com.example.ui.design.formatIndianRupees
 import com.example.ui.designsystem.CollapsibleGlassSection
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
@@ -191,7 +192,7 @@ internal fun TransportRouteEditorDialog(
         GlassTextField(
             value = monthlyFee,
             onValueChange = { monthlyFee = it.filter(Char::isDigit) },
-            label = p10Label(isHindi, "आना-जाना शुल्क ₹ (Both ways) *", "Both Ways Fee ₹ *"),
+            label = p10Label(isHindi, "आना-जाना शुल्क ₹ *", "Both Ways Fee ₹ *"),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true,
             modifier = Modifier.testTag("route_dialog_both_fee_input")
@@ -275,7 +276,7 @@ internal fun TransportRouteEditorDialog(
                 )
             }
             Text(
-                text = p10Label(isHindi, "वाहन स्वामित्व (Ownership)", "Vehicle Ownership"),
+                text = p10Label(isHindi, "वाहन स्वामित्व", "Vehicle Ownership"),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textPrimary
@@ -368,7 +369,7 @@ internal fun TransportRouteEditorDialog(
                         value = driverLicenceExpiry,
                         onValueChange = { driverLicenceExpiry = it },
                         label = p10Label(isHindi, "लाइसेंस समाप्ति", "Lic. Expiry"),
-                        placeholder = "YYYY-MM-DD",
+                        placeholder = "e.g. 2028-05-15",
                         singleLine = true
                     )
                 }
@@ -433,9 +434,9 @@ internal fun TransportRouteEditorDialog(
                                     color = colors.textPrimary
                                 )
                                 val feeSummary = buildString {
-                                    append(if (st.monthlyFeeRs > 0) "Both ₹${st.monthlyFeeRs}" else "Route fee")
-                                    if (st.pickupOnlyFeeRs > 0) append(" • Pick ₹${st.pickupOnlyFeeRs}")
-                                    if (st.dropOnlyFeeRs > 0) append(" • Drop ₹${st.dropOnlyFeeRs}")
+                                    append(if (st.monthlyFeeRs > 0) "Both ${formatIndianRupees(st.monthlyFeeRs)}" else "Route fee")
+                                    if (st.pickupOnlyFeeRs > 0) append(" • Pick ${formatIndianRupees(st.pickupOnlyFeeRs)}")
+                                    if (st.dropOnlyFeeRs > 0) append(" • Drop ${formatIndianRupees(st.dropOnlyFeeRs)}")
                                 }
                                 Text(
                                     text = feeSummary,

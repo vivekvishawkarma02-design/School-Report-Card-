@@ -48,6 +48,7 @@ import com.example.domain.TransportEngine
 import com.example.domain.TransportRouteRecord
 import com.example.domain.TransportSchoolSummary
 import com.example.ui.design.DesignTokens
+import com.example.ui.design.formatIndianRupees
 import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.CollapsibleGlassSection
@@ -214,7 +215,7 @@ internal fun TransportDuesTab(
             item {
                 KeyNumberSummaryCard(
                     title = p10Label(isHindi, "${duesSummary.monthCode} बकाया सारांश", "${duesSummary.monthCode} Transport Dues"),
-                    keyValue = "₹${duesSummary.totalDueRs}",
+                    keyValue = formatIndianRupees(duesSummary.totalDueRs),
                     badgeText = "${duesSummary.totalStudentsDue} due",
                     leadingIcon = Icons.Default.Payments,
                     isWarning = duesSummary.totalDueRs > 0,
@@ -222,12 +223,12 @@ internal fun TransportDuesTab(
                     details = listOf(
                         SummaryDetailMetric(
                             label = p10Label(isHindi, "अनुमानित", "Expected"),
-                            value = "₹${duesSummary.totalExpectedRs}",
+                            value = formatIndianRupees(duesSummary.totalExpectedRs),
                             testTag = "transport_dues_expected_value"
                         ),
                         SummaryDetailMetric(
                             label = p10Label(isHindi, "जमा", "Collected"),
-                            value = "₹${duesSummary.totalCollectedRs}",
+                            value = formatIndianRupees(duesSummary.totalCollectedRs),
                             accentColor = colors.positiveAmount,
                             testTag = "transport_dues_collected_value"
                         ),
@@ -249,7 +250,7 @@ internal fun TransportDuesTab(
                                         color = colors.glassTintSubtle
                                     ) {
                                         Text(
-                                            text = "$rName: ₹$amt",
+                                            text = "$rName: ${formatIndianRupees(amt)}",
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.SemiBold,
                                             color = colors.textPrimary,
@@ -354,14 +355,14 @@ internal fun TransportDuesTab(
                                     color = colors.textSecondary
                                 )
                                 Text(
-                                    text = "Mob: ${row.student.mobile.ifBlank { row.student.secondMobile.ifBlank { "-" } }} • Fee ₹${row.scheduledRs} / Paid ₹${row.paidRs}",
+                                    text = "${p10Label(isHindi, "मोबाइल", "Mob")}: ${row.student.mobile.ifBlank { row.student.secondMobile.ifBlank { "-" } }} • ${p10Label(isHindi, "शुल्क", "Fee")} ${formatIndianRupees(row.scheduledRs)} / ${p10Label(isHindi, "जमा", "Paid")} ${formatIndianRupees(row.paidRs)}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.textSecondary
                                 )
                             }
                             Spacer(modifier = Modifier.width(spacing.sm))
                             Text(
-                                text = "₹${row.dueRs}",
+                                text = formatIndianRupees(row.dueRs),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.negativeAmount,
@@ -376,7 +377,7 @@ internal fun TransportDuesTab(
 
         StickyGlassActionBar(
             summaryText = p10Label(isHindi, "${duesSummary.monthCode} बकाया (${duesSummary.totalStudentsDue})", "${duesSummary.monthCode} Due (${duesSummary.totalStudentsDue})"),
-            summaryValue = "₹${duesSummary.totalDueRs}",
+            summaryValue = formatIndianRupees(duesSummary.totalDueRs),
             applyNavigationBarInsets = false
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {

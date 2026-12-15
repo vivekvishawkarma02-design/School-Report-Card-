@@ -571,7 +571,7 @@ internal fun StudentProfileCompleteInfoTab(
             )
 
             Text(
-                text = if (isHindi) "लिंग (Gender) *" else "Gender *",
+                text = if (isHindi) "लिंग *" else "Gender *",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textSecondary
@@ -592,7 +592,7 @@ internal fun StudentProfileCompleteInfoTab(
             }
 
             Text(
-                text = if (isHindi) "रक्त समूह (Blood Group)" else "Blood Group",
+                text = if (isHindi) "रक्त समूह" else "Blood Group",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textSecondary
@@ -620,7 +620,7 @@ internal fun StudentProfileCompleteInfoTab(
             GlassTextField(
                 value = motherTongue,
                 onValueChange = { motherTongue = it.take(60) },
-                label = if (isHindi) "मातृभाषा (जैसे Hindi, English) *" else "Mother Tongue (e.g. Hindi) *",
+                label = if (isHindi) "मातृभाषा (जैसे हिंदी, अंग्रेज़ी) *" else "Mother Tongue (e.g. Hindi) *",
                 readOnly = !canEdit,
                 modifier = Modifier.testTag("complete_info_mother_tongue_input")
             )
@@ -651,7 +651,7 @@ internal fun StudentProfileCompleteInfoTab(
             headerTestTag = "complete_info_group_category"
         ) {
             Text(
-                text = if (isHindi) "सामाजिक वर्ग (Social Category) *" else "Social Category *",
+                text = if (isHindi) "सामाजिक वर्ग *" else "Social Category *",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textSecondary
@@ -672,7 +672,7 @@ internal fun StudentProfileCompleteInfoTab(
             }
 
             Text(
-                text = if (isHindi) "अल्पसंख्यक समूह (Minority Group)" else "Minority Group",
+                text = if (isHindi) "अल्पसंख्यक समूह" else "Minority Group",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textSecondary
@@ -694,7 +694,7 @@ internal fun StudentProfileCompleteInfoTab(
             GlassTextField(
                 value = religion,
                 onValueChange = { religion = it.take(60) },
-                label = if (isHindi) "धर्म (Religion)" else "Religion",
+                label = if (isHindi) "धर्म" else "Religion",
                 readOnly = !canEdit
             )
 
@@ -739,7 +739,7 @@ internal fun StudentProfileCompleteInfoTab(
                 onCheckedChange = { freeTextbook = it }
             )
             BooleanSettingRow(
-                label = if (isHindi) "निःशुल्क गणवेश (Uniform) सुविधा" else "Free Uniform Facility",
+                label = if (isHindi) "निःशुल्क गणवेश सुविधा" else "Free Uniform Facility",
                 checked = freeUniform,
                 enabled = canEdit,
                 onCheckedChange = { freeUniform = it }
@@ -897,7 +897,7 @@ internal fun StudentProfileCompleteInfoTab(
             GlassTextField(
                 value = habitation,
                 onValueChange = { habitation = it.take(100) },
-                label = if (isHindi) "मोहल्ला / बस्ती (Habitation)" else "Habitation / Locality",
+                label = if (isHindi) "मोहल्ला या बस्ती" else "Habitation / Locality",
                 readOnly = !canEdit
             )
             GlassTextField(
@@ -909,14 +909,14 @@ internal fun StudentProfileCompleteInfoTab(
             GlassTextField(
                 value = district,
                 onValueChange = { district = it.take(100) },
-                label = if (isHindi) "जिला (District) *" else "District *",
+                label = if (isHindi) "जिला *" else "District *",
                 readOnly = !canEdit,
                 modifier = Modifier.testTag("complete_info_district_input")
             )
             GlassTextField(
                 value = stateName,
                 onValueChange = { stateName = it.take(80) },
-                label = if (isHindi) "राज्य (State)" else "State",
+                label = if (isHindi) "राज्य" else "State",
                 readOnly = !canEdit
             )
             GlassTextField(
@@ -971,7 +971,7 @@ internal fun StudentProfileCompleteInfoTab(
             GlassTextField(
                 value = previousResult,
                 onValueChange = { previousResult = it.take(40) },
-                label = if (isHindi) "पिछला परिणाम (Pass/Promoted)" else "Previous Result (Pass / Promoted)",
+                label = if (isHindi) "पिछला परिणाम (उत्तीर्ण / प्रोन्नत)" else "Previous Result (Pass / Promoted)",
                 readOnly = !canEdit
             )
             GlassTextField(
@@ -998,7 +998,8 @@ internal fun StudentProfileCompleteInfoTab(
             GlassTextField(
                 value = tcDate,
                 onValueChange = { tcDate = it.take(24) },
-                label = if (isHindi) "पिछली TC तिथि (YYYY-MM-DD / DD/MM/YYYY)" else "Previous TC Date (YYYY-MM-DD / DD/MM/YYYY)",
+                label = if (isHindi) "पिछली TC तिथि" else "Previous TC Date",
+                placeholder = if (isHindi) "उदा. 2025-04-01" else "e.g. 2025-04-01",
                 readOnly = !canEdit,
                 isError = validationByField.containsKey("tcDate"),
                 supportingText = validationByField["tcDate"]?.let { if (isHindi) it.messageHi else it.messageEn }
@@ -1006,7 +1007,7 @@ internal fun StudentProfileCompleteInfoTab(
             GlassTextField(
                 value = mediumOfInstruction,
                 onValueChange = { mediumOfInstruction = it.take(60) },
-                label = if (isHindi) "शिक्षण माध्यम (जैसे Hindi/English)" else "Medium of Instruction (Hindi/English)",
+                label = if (isHindi) "शिक्षण माध्यम (जैसे हिंदी, अंग्रेज़ी)" else "Medium of Instruction (Hindi / English)",
                 readOnly = !canEdit
             )
             GlassTextField(

@@ -176,7 +176,7 @@ internal fun ParentMeetingsPtmTab(
                         AdaptiveTitleText(
                             text = p10Label(
                                 hi,
-                                "अभिभावक बैठकें (PTM) (${schoolMeetings.size})",
+                                "अभिभावक बैठकें (${schoolMeetings.size})",
                                 "Parent-Teacher Meetings (${schoolMeetings.size})"
                             ),
                             style = MaterialTheme.typography.titleSmall,
@@ -227,7 +227,7 @@ internal fun ParentMeetingsPtmTab(
             item {
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
                     AdaptiveTitleText(
-                        text = p10Label(hi, "नई अभिभावक बैठक (PTM) बनाएँ", "Schedule Parent Meeting (PTM)"),
+                        text = p10Label(hi, "नई अभिभावक बैठक बनाएँ", "Schedule Parent Meeting"),
                         style = MaterialTheme.typography.titleSmall,
                         color = colors.textPrimary
                     )
@@ -239,7 +239,7 @@ internal fun ParentMeetingsPtmTab(
                                 GlassTextField(
                                     value = ptmDateIso,
                                     onValueChange = { ptmDateIso = it },
-                                    label = p10Label(hi, "तारीख (YYYY-MM-DD)", "Meeting Date"),
+                                    label = p10Label(hi, "तारीख", "Meeting Date"),
                                     singleLine = true,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -263,7 +263,7 @@ internal fun ParentMeetingsPtmTab(
                                 GlassTextField(
                                     value = ptmDateIso,
                                     onValueChange = { ptmDateIso = it },
-                                    label = p10Label(hi, "तारीख (YYYY-MM-DD)", "Meeting Date"),
+                                    label = p10Label(hi, "तारीख", "Meeting Date"),
                                     singleLine = true,
                                     modifier = Modifier
                                         .weight(1f)
@@ -336,7 +336,7 @@ internal fun ParentMeetingsPtmTab(
                             Text(
                                 text = p10Label(
                                     hi,
-                                    "स्मार्ट सुझाव (${ptmSuggestions.size}): परीक्षा परिणाम विश्लेषण (Weak Students), कम उपस्थिति (<75%) और टिप्पणियों से",
+                                    "स्मार्ट सुझाव (${ptmSuggestions.size}): कम परीक्षा अंक, कम उपस्थिति (<75%) और टिप्पणियों से",
                                     "Smart Suggestions (${ptmSuggestions.size}): Weak students from Result Analysis, low attendance (<75%), & remarks"
                                 ),
                                 style = MaterialTheme.typography.labelMedium,

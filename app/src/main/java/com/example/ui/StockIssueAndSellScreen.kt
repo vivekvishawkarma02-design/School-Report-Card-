@@ -459,7 +459,7 @@ fun StockMultiLineInDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(isHindi, "स्टॉक खरीद (Stock-In)", "Record Purchase (Stock-In)"),
+        title = p10Label(isHindi, "स्टॉक खरीद", "Record Purchase (Stock-In)"),
         confirmLabel = p10Label(isHindi, "खरीद सहेजें (${lines.size})", "Save Stock-In (${lines.size})"),
         confirmEnabled = lines.isNotEmpty(),
         onConfirm = { onSubmit(lines.toList(), selectedSupplierId, supplierName, invoiceNo, dateIso, note) },

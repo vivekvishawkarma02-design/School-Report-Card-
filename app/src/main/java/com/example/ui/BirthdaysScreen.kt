@@ -145,7 +145,7 @@ fun BirthdaysScreen(
                             Text(
                                 text = p10Label(
                                     hi,
-                                    "जन्मदिन देखने के लिए छात्र रजिस्टर (Student Register/Students) या शिक्षक (Teachers) मॉड्यूल की अनुमति आवश्यक है।",
+                                    "जन्मदिन देखने के लिए छात्र रजिस्टर या शिक्षक मॉड्यूल की अनुमति आवश्यक है।",
                                     "Birthdays are visible to anyone with access to the Student Register or Teachers module."
                                 ),
                                 style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodyMedium, isHindi = hi),
@@ -205,8 +205,8 @@ fun BirthdaysScreen(
     GlassBackdropCanvas(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
-                title = p10Label(hi, "जन्मदिन व शुभकामनाएँ (Birthdays)", "Birthdays & Wishes"),
-                subtitle = "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, hi)} • ${p10Label(hi, "आज: ${summary.todayItems.size} | अगले 7 दिन: ${summary.upcoming7DaysItems.size}", "Today: ${summary.todayItems.size} | Next 7 Days: ${summary.upcoming7DaysItems.size}")}",
+                title = p10Label(hi, "जन्मदिन व शुभकामनाएँ", "Birthdays & Wishes"),
+                subtitle = p10Label(hi, "आज: ${summary.todayItems.size} • अगले 7 दिन: ${summary.upcoming7DaysItems.size}", "Today: ${summary.todayItems.size} • Next 7 Days: ${summary.upcoming7DaysItems.size}"),
                 onNavigationClick = onBack,
                 backTestTag = "birthdays_back_btn"
             )
@@ -274,7 +274,7 @@ fun BirthdaysScreen(
                                     Text(
                                         text = p10Label(
                                             hi,
-                                            "यदि जन्मतिथि (DOB) डेटा अधूरा है तो स्कूल इसे बंद रख सकता है।",
+                                            "यदि जन्मतिथि डेटा अधूरा है तो स्कूल इसे बंद रख सकता है।",
                                             "Schools where DOB data is incomplete can keep birthday wishes turned off."
                                         ),
                                         style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),
@@ -388,7 +388,7 @@ fun BirthdaysScreen(
                                             ) {
                                                 Text(
                                                     text = if (classGroup == "Staff / Teachers") {
-                                                        p10Label(hi, "स्टाफ / शिक्षक (Staff / Teachers)", "Staff / Teachers")
+                                                        p10Label(hi, "स्टाफ / शिक्षक", "Staff / Teachers")
                                                     } else {
                                                         "${p10Label(hi, "कक्षा", "Class")} $classGroup"
                                                     },
@@ -678,7 +678,8 @@ private fun BirthdayPersonCard(
                         label = if (isToday) {
                             p10Label(hi, "आज!", "TODAY!")
                         } else {
-                            p10Label(hi, "${item.daysUntil} दिन बाद (${item.celebrationDateIso})", "In ${item.daysUntil}d (${item.celebrationDateIso})")
+                            val dateLabel = com.example.ui.design.formatIstDateLocalized(item.celebrationDateIso, hi)
+                            p10Label(hi, "${item.daysUntil} दिन बाद ($dateLabel)", "In ${item.daysUntil}d ($dateLabel)")
                         },
                         tone = if (isToday) StatusTone.INFO else StatusTone.NEUTRAL,
                         isHindi = hi
@@ -688,11 +689,11 @@ private fun BirthdayPersonCard(
                 Text(
                     text = buildString {
                         append(item.classGroupLabel)
-                        if (item.admissionNo.isNotBlank()) append(" • Adm: ${item.admissionNo}")
-                        if (item.guardianName.isNotBlank()) append(" • C/o ${item.guardianName}")
-                        append(" • DOB: ${item.dobIso}")
+                        if (item.admissionNo.isNotBlank()) append(" • ${p10Label(hi, "प्रवेश", "Adm")}: ${item.admissionNo}")
+                        if (item.guardianName.isNotBlank()) append(" • ${p10Label(hi, "अभि.", "C/o")} ${item.guardianName}")
+                        append(" • ${p10Label(hi, "जन्मतिथि", "DOB")}: ${com.example.ui.design.formatIstDateLocalized(item.dobIso, hi)}")
                         val age = item.turningAge ?: 0
-                        if (age > 0) append(" ($age yrs)")
+                        if (age > 0) append(" (${p10Label(hi, "$age वर्ष", "$age yrs")})")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
@@ -839,7 +840,7 @@ private fun BirthdaySettingsAndExclusionsSection(
                     Text(
                         text = p10Label(
                             hi,
-                            "यदि जन्मतिथि (DOB) डेटा तैयार नहीं है तो इसे बंद रखें।",
+                            "यदि जन्मतिथि डेटा तैयार नहीं है तो इसे बंद रखें।",
                             "Turn off for schools where DOB data is not ready."
                         ),
                         style = MaterialTheme.typography.bodySmall,
@@ -883,7 +884,7 @@ private fun BirthdaySettingsAndExclusionsSection(
             GlassTextField(
                 value = templateHi,
                 onValueChange = { templateHi = it },
-                label = "हिंदी शुभकामना टेम्पलेट (Hindi Template)",
+                label = p10Label(hi, "हिंदी शुभकामना टेम्पलेट", "Hindi Wish Template"),
                 singleLine = false,
                 maxLines = 4,
                 modifier = Modifier
@@ -906,7 +907,7 @@ private fun BirthdaySettingsAndExclusionsSection(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "${p10Label(hi, "उदाहरण (Preview)", "Live Preview")}: $samplePreview",
+                    text = "${p10Label(hi, "उदाहरण", "Live Preview")}: $samplePreview",
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textPrimary,
                     modifier = Modifier.padding(10.dp)
@@ -944,7 +945,7 @@ private fun BirthdaySettingsAndExclusionsSection(
                 AdaptiveTitleText(
                     text = p10Label(
                         hi,
-                        "शिक्षक / स्टाफ जन्मतिथि (DOB) व छूट",
+                        "शिक्षक / स्टाफ जन्मतिथि व छूट",
                         "Staff / Teachers DOB & Birthday Inclusion"
                     ),
                     style = MaterialTheme.typography.titleSmall,
@@ -968,11 +969,11 @@ private fun BirthdaySettingsAndExclusionsSection(
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.textPrimary
                             )
-                            GlassTextField(
-                                value = dobDraft,
-                                onValueChange = { dobDraft = it },
-                                label = "DOB (YYYY-MM-DD)",
-                                singleLine = true,
+                            com.example.ui.design.AppDatePickerField(
+                                isoDateValue = dobDraft,
+                                onIsoDateSelected = { dobDraft = it },
+                                label = p10Label(hi, "जन्मतिथि", "Date of Birth"),
+                                isHindi = hi,
                                 modifier = Modifier.fillMaxWidth()
                             )
                             Row(

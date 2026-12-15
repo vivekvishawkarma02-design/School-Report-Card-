@@ -155,4 +155,32 @@ Mounted once at the workspace root (`WorkspaceShellScaffold.kt`). Posting a new 
 - [x] **F & G — Redesigned School Plan Screen & Embedded Transport Calculator (`SchoolSubscriptionScreen.kt`, `SchoolSubscriptionPlanCards.kt`, `SchoolPlanTransportAndRulesSection.kt`):** Added `ProgressRing` current plan usage card (`"1 / 200"`), segmented `"मासिक | सालाना"` billing selector (showing `"2 महीने मुफ़्त"` and savings strictly on Yearly, never Monthly), highlighted current tier (`2.dp` primary outline, zero gradients), embedded live Transport GPS calculator (`1` free bus + `1` free van without GPS/with ads; paid bus `₹99`/van `₹59` incl. GST via `TransportPlanPricingConfig`), expandable `"सरल नियम"` (note: CA/lawyer review recommended before public launch) + Terms link, `FeedbackHost` status/errors, and single-surface `ConfirmDialog` confirmations.
 - [x] **H — Single Post-Ad Reward Dialog (`QuickRewardOptInPanel.kt`, `WorkspaceShellScaffold.kt`, `AdsComponents.kt`, `AdSettingsAndSubscriptionCards.kt`, `SchoolViewModelAdsAndBilling.kt`):** Removed the 4-step rewarded ad-free ladder and all in-screen `"विज्ञापन हटाएँ"` buttons/chips. Ad-free video opt-in now appears exclusively in the centered single-surface post-interstitial `QuickRewardOptInPanel` dialog (with optional single-line remaining time inside that dialog only).
 
+### Polished in UI-M6 (Consistency & Polish Sweep A–I)
+- [x] **A — One Language at a Time (`docs/UI_STRING_CLEANUP.md`):** Removed mixed Hindi+English glosses (`"Hindi (English)"`, `"English / हिंदी"`) across `ui/` and `strings.xml`; enforced via `UiPolishSweepM6Test` with an explicit statutory/technical acronym allow-list.
+- [x] **B — Localized Dates, Indian Rupee Formatting & IST 12h Times (`AppProgressAndFormatters.kt`):** Added `formatIstDateLocalized`, `formatIstMonthYear`, `formatIstTimeHhMm12h`, and `formatIstDateTime` alongside `formatIstDateDdMmmYyyy` and `formatIndianRupees`; removed remaining `SimpleDateFormat` UI usages and raw `"YYYY-MM-DD"` messages.
+- [x] **C — Empty States, Loading, Errors & Offline Banner:** Preserved consistent `EmptyState`, `SkeletonBlock`/`SkeletonList`, `ErrorState` with Retry, and `OfflineBanner` across screens.
+- [x] **D — Single Primary Action Hierarchy (`>= 48.dp`, `>= 8.dp` gap):** Maximum 1 filled `PrimaryButton` per visible card/row/sheet; multi-button alternatives remain secondary or text buttons (`OrgOnboardingScreens`, `ParentBridgeComponents`, `StudentProfileAcademicTabs`, `PrivacyAndDataHubSecondaryTabs` verified mutually exclusive).
+- [x] **E — One Top Bar, No Double Headers:** Cleared redundant `activeSchool.name` top-bar subtitles across 23 module screens so module context never duplicates the school header.
+- [x] **F — Scrolling Bottom Clearance:** Added missing `rememberScrollBottomPadding()` on `AttendanceTermSummaryTab` and `AttendanceReportsTab`; verified bottom scroll clearance at `320.dp` on `ExamsScreen`, `ReportsScreen`, `CashBookScreen`, `ChooseTransportPlanScreen`, and `StudentRegisterScreen`.
+- [x] **G — WCAG AA Light & Dark Contrast Audit:** Verified text tokens (`>= 4.5:1`), interactive outlines (`>= 3.0:1`), and all 5 `StatusTone` palettes (`content`/`container` and `onSolid`/`solid` `>= 4.5:1`) in Light & Dark themes.
+- [x] **H — Reduced Motion & Single-Slot Feedback:** Verified `MotionPolicy` (`reduceMotion`, `isLowRamDevice`, 8-item stagger cap) and non-stacking `FeedbackHostController` with Settings-gated `LocalHapticsEnabled`.
+
+---
+
+## 7. Standard Action-Verb Glossary (Selected Language Only)
+
+Use these exact action labels across `PrimaryButton`, `SecondaryButton`, `ConfirmDialog`, and `AppBottomSheet` so every screen speaks with one consistent voice:
+
+| Action | English (`isHindi = false`) | Hindi (`isHindi = true`) | Component Variant |
+|---|---|---|---|
+| Add / Create | `Add` / `Create` | `जोड़ें` / `बनाएँ` | `PrimaryButton` |
+| Save / Update | `Save` | `सहेजें` | `PrimaryButton` |
+| Edit | `Edit` | `संपादित करें` | `SecondaryButton` / `TextActionButton` |
+| Confirm | `Confirm` | `पुष्टि करें` | `PrimaryButton` |
+| Delete / Remove | `Delete` / `Remove` | `हटाएँ` | `DestructiveButton` / `ConfirmDialog(destructive = true)` |
+| Cancel / Dismiss | `Cancel` / `Close` | `रद्द करें` / `बंद करें` | `TextActionButton` / `SecondaryButton` |
+| Print | `Print` | `प्रिंट करें` | `PrimaryButton` or `SecondaryButton` |
+| Share | `Share` | `साझा करें` | `SecondaryButton` |
+| Export (PDF/CSV/ZIP) | `Export PDF` / `Export CSV` | `PDF निर्यात करें` / `CSV निर्यात करें` | `SecondaryButton` |
+| Retry | `Retry` | `पुनः प्रयास करें` | `PrimaryButton` / `TextActionButton` |
 

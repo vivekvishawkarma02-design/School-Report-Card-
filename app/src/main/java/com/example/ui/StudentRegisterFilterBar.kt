@@ -147,7 +147,7 @@ internal fun StudentRegisterFilterBar(
                 modifier = Modifier.testTag("register_filter_active")
             )
             GlassChip(
-                label = p10Label(isHindi, "छोड़ा / TC जारी ($leftCount)", "Left / TC issued ($leftCount)"),
+                label = p10Label(isHindi, "छोड़ा या TC जारी ($leftCount)", "Left / TC issued ($leftCount)"),
                 selected = statusFilter == StudentRegisterStatus.LEFT,
                 onClick = { onStatusFilterChange(StudentRegisterStatus.LEFT) },
                 modifier = Modifier.testTag("register_filter_left")

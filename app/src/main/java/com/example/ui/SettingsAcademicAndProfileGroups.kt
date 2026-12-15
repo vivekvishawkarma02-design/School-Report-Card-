@@ -237,7 +237,7 @@ internal fun SettingsViewOnlyBanner(isHindi: Boolean) {
         tone = com.example.ui.designsystem.StatusMessageTone.WARNING,
         icon = Icons.Default.Lock,
         message = if (isHindi) {
-            "केवल देखने की अनुमति (View-only): आप इन सेटिंग्स को देख सकते हैं। बदलाव करने के लिए स्कूल स्वामी (Owner) अनुमति आवश्यक है।"
+            "केवल देखने की अनुमति: आप इन सेटिंग्स को देख सकते हैं। बदलाव करने के लिए स्कूल स्वामी अनुमति आवश्यक है।"
         } else {
             "View-only access: You can inspect these settings, but only the Owner or authorized staff with Edit access can modify them."
         },
@@ -259,7 +259,7 @@ internal fun ScatteredConfigLinkList(
                 headline = if (hi) entry.titleHi else entry.titleEn,
                 supportingText = if (hi) entry.helperHi else entry.helperEn,
                 overlineText = if (!canEditEntry) {
-                    if (hi) "केवल देखें (View only)" else "View only"
+                    if (hi) "केवल देखें" else "View only"
                 } else null,
                 onClick = { onExecuteAction(entry.action) },
                 leadingContent = {
@@ -442,7 +442,7 @@ internal fun SettingsSchoolProfileGroupContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             GlassButton(
-                text = if (hi) "हस्ताक्षर और स्कूल मुहर (Signatures & Seal)" else "Signatures & Seal",
+                text = if (hi) "हस्ताक्षर और स्कूल मुहर" else "Signatures & Seal",
                 onClick = onOpenSignaturesAndSeal,
                 variant = GlassButtonVariant.Primary,
                 leadingIcon = Icons.Default.Edit,
@@ -503,7 +503,7 @@ internal fun SettingsAcademicYearGroupContent(
                 val titleCol: @Composable (Modifier) -> Unit = { mod ->
                     Column(modifier = mod) {
                         AdaptiveTitleText(
-                            text = if (hi) "शैक्षणिक सत्र (Academic Sessions)" else "Academic Sessions",
+                            text = if (hi) "शैक्षणिक सत्र" else "Academic Sessions",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary

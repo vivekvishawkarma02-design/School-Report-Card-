@@ -158,14 +158,16 @@ internal fun CertificateRegisterTabContent(
                         GlassTextField(
                             value = registerFromDateIso,
                             onValueChange = onRegisterFromDateChange,
-                            label = p10Label(isHindi, "तिथि से (YYYY-MM-DD)", "From Date (YYYY-MM-DD)"),
+                            label = p10Label(isHindi, "तिथि से", "From Date"),
+                            placeholder = LeaveSubDateUtils.todayIso(),
                             singleLine = true,
                             modifier = Modifier.testTag("cert_filter_from_date_input")
                         )
                         GlassTextField(
                             value = registerToDateIso,
                             onValueChange = onRegisterToDateChange,
-                            label = p10Label(isHindi, "तिथि तक (YYYY-MM-DD)", "To Date (YYYY-MM-DD)"),
+                            label = p10Label(isHindi, "तिथि तक", "To Date"),
+                            placeholder = LeaveSubDateUtils.todayIso(),
                             singleLine = true,
                             modifier = Modifier.testTag("cert_filter_to_date_input")
                         )
@@ -176,7 +178,8 @@ internal fun CertificateRegisterTabContent(
                             GlassTextField(
                                 value = registerFromDateIso,
                                 onValueChange = onRegisterFromDateChange,
-                                label = p10Label(isHindi, "तिथि से (YYYY-MM-DD)", "From Date (YYYY-MM-DD)"),
+                                label = p10Label(isHindi, "तिथि से", "From Date"),
+                                placeholder = LeaveSubDateUtils.todayIso(),
                                 singleLine = true,
                                 modifier = Modifier.testTag("cert_filter_from_date_input")
                             )
@@ -185,7 +188,8 @@ internal fun CertificateRegisterTabContent(
                             GlassTextField(
                                 value = registerToDateIso,
                                 onValueChange = onRegisterToDateChange,
-                                label = p10Label(isHindi, "तिथि तक (YYYY-MM-DD)", "To Date (YYYY-MM-DD)"),
+                                label = p10Label(isHindi, "तिथि तक", "To Date"),
+                                placeholder = LeaveSubDateUtils.todayIso(),
                                 singleLine = true,
                                 modifier = Modifier.testTag("cert_filter_to_date_input")
                             )
@@ -332,7 +336,7 @@ private fun CertificateRegisterCard(
         add(
             AdaptiveActionItem(
                 id = "open_pdf",
-                label = p10Label(isHindi, "A4 PDF देखें / प्रिंट", "A4 PDF / Print / Share"),
+                label = p10Label(isHindi, "A4 PDF प्रिंट करें", "A4 PDF"),
                 onClick = onOpenPdf,
                 icon = Icons.Default.PictureAsPdf,
                 variant = GlassButtonVariant.Secondary,

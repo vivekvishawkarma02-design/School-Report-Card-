@@ -123,7 +123,7 @@ internal fun SettingsAppearanceLanguageGroupContent(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                text = if (hi) "भाषा चुनें (Display Language)" else "Display Language (Hindi / English)",
+                text = if (hi) "भाषा चुनें" else "Display Language",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -154,7 +154,7 @@ internal fun SettingsAppearanceLanguageGroupContent(
                     modifier = Modifier.testTag("settings_language_chip_en")
                 )
                 GlassChip(
-                    label = "हिंदी (Hindi)",
+                    label = "हिंदी",
                     selected = uiState.phase10HindiLabels,
                     leadingIcon = if (uiState.phase10HindiLabels) Icons.Default.Check else null,
                     onClick = {
@@ -320,12 +320,10 @@ internal fun SettingsDataBackupAccountGroupContent(
                 }
 
                 val lastBackupLabel = if (settings.lastBackupEpochMs > 0L) {
-                    val fmt = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.US).apply {
-                        timeZone = TimeZone.getTimeZone("Asia/Kolkata")
-                    }
-                    "Last backup: ${fmt.format(Date(settings.lastBackupEpochMs))}"
+                    val formatted = com.example.ui.design.formatIstDateTime(settings.lastBackupEpochMs, isHindi)
+                    if (isHindi) "अंतिम बैकअप: $formatted" else "Last backup: $formatted"
                 } else {
-                    "Last backup: Never backed up yet"
+                    if (isHindi) "अंतिम बैकअप: अभी तक कोई बैकअप नहीं" else "Last backup: Never backed up yet"
                 }
 
                 com.example.ui.designsystem.StatusMessageBox(
@@ -335,7 +333,11 @@ internal fun SettingsDataBackupAccountGroupContent(
                         com.example.ui.designsystem.StatusMessageTone.INFO
                     },
                     title = lastBackupLabel,
-                    message = "Backups include schools, logos, classes, subjects, students, marks, attendance, and settings.",
+                    message = if (isHindi) {
+                        "बैकअप में स्कूल, लोगो, कक्षाएँ, विषय, छात्र, अंक, उपस्थिति और सेटिंग्स शामिल होती हैं।"
+                    } else {
+                        "Backups include schools, logos, classes, subjects, students, marks, attendance, and settings."
+                    },
                     icon = if (uiState.isBackupOverdue) Icons.Default.WarningAmber else null,
                     cornerRadius = AppTheme.radii.sm,
                     contentPadding = 10.dp
@@ -790,7 +792,7 @@ internal fun SettingsDataBackupAccountGroupContent(
                         tint = MaterialTheme.colorScheme.primary
                     )
                     AdaptiveTitleText(
-                        text = if (isHindi) "क्रैश रिपोर्ट परीक्षण (Debug Only)" else "Crash Reporting Verification (Debug Only)",
+                        text = if (isHindi) "क्रैश रिपोर्ट परीक्षण (केवल डीबग)" else "Crash Reporting Verification (Debug Only)",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -805,7 +807,7 @@ internal fun SettingsDataBackupAccountGroupContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 GlassButton(
-                    text = if (isHindi) "टेस्ट क्रैश (Test crash)" else "Test crash",
+                    text = if (isHindi) "टेस्ट क्रैश" else "Test crash",
                     onClick = { showDebugTestCrashConfirm = true },
                     variant = GlassButtonVariant.Secondary,
                     isDestructive = true,

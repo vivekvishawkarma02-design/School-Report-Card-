@@ -141,7 +141,7 @@ fun SchoolLogoBadge(
     modifier: Modifier = Modifier
 ) {
     val colors = AppTheme.colors
-    val reduceMotion = LocalMotionConfig.current.reduceMotion
+    val reduceMotion = LocalMotionConfig.current.reduceMotion || com.example.ui.design.LocalIsLowRamDevice.current
     val decodedBitmap: Bitmap? = remember(logoBase64) {
         ImageUtils.resolveSchoolLogoBitmap(logoBase64, maxDimPx = 256)
     }
@@ -159,7 +159,7 @@ fun SchoolLogoBadge(
             initialValue = 0.25f,
             targetValue = 0.65f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 900, easing = LinearEasing),
+                animation = tween(durationMillis = com.example.ui.design.DesignTokens.Motion.SHIMMER_MS, easing = LinearEasing),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "school_logo_shimmer_alpha"

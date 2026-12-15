@@ -60,14 +60,19 @@ fun SchoolViewModel.issueMarksheetForStudent(
     onSuccess: (MarksheetRegisterRecord) -> Unit = {}
 ) {
     val state = uiState.value
+    val isHindi = state.phase10HindiLabels
     if (!MarksheetRegisterAccessEvaluator.canIssueOrManage(state.accessProfile)) {
-        feedbackController.showError("Only the Owner can issue official marksheets. / केवल स्वामी ही आधिकारिक मार्कशीट जारी कर सकते हैं।")
+        feedbackController.showError(
+            p10Label(isHindi, "केवल स्वामी ही आधिकारिक मार्कशीट जारी कर सकते हैं।", "Only the Owner can issue official marksheets.")
+        )
         return
     }
     val schDocId = state.schoolDocIdByLongId[student.schoolId] ?: state.activeSchoolDocId
     val stuDocId = state.studentDocIdFor(student.id)
     if (schDocId.isBlank() || stuDocId.isBlank()) {
-        feedbackController.showError("Student or school record not ready yet. / छात्र या विद्यालय रिकॉर्ड अभी तैयार नहीं है।")
+        feedbackController.showError(
+            p10Label(isHindi, "छात्र या विद्यालय रिकॉर्ड अभी तैयार नहीं है।", "Student or school record not ready yet.")
+        )
         return
     }
 
@@ -87,14 +92,16 @@ fun SchoolViewModel.issueMarksheetForStudent(
     )
 
     viewModelScope.launch {
-        feedbackController.withLoading("Issuing official marksheet… / मार्कशीट जारी हो रही है…") {
+        feedbackController.withLoading(p10Label(isHindi, "मार्कशीट जारी हो रही है…", "Issuing official marksheet…")) {
             marksheetRepo.issueMarksheetTransaction(
                 orgId = orgId,
                 member = state.accessProfile!!,
                 draftRecord = draft,
                 actorName = actorName
             ).onSuccess { issued ->
-                feedbackController.showSuccess("Issued ${issued.serial} for ${issued.studentName} / ${issued.serial} जारी हुई")
+                feedbackController.showSuccess(
+                    p10Label(isHindi, "${issued.studentName} के लिए ${issued.serial} जारी हुई", "Issued ${issued.serial} for ${issued.studentName}")
+                )
                 onSuccess(issued)
             }.onFailure { err ->
                 feedbackController.showError(friendlyFirestoreErrorMessage(err, "Failed to issue marksheet."))
@@ -109,13 +116,18 @@ fun SchoolViewModel.cancelIssuedMarksheet(
     onSuccess: (MarksheetRegisterRecord) -> Unit = {}
 ) {
     val state = uiState.value
+    val isHindi = state.phase10HindiLabels
     if (!MarksheetRegisterAccessEvaluator.canIssueOrManage(state.accessProfile)) {
-        feedbackController.showError("Only the Owner can cancel marksheets. / केवल स्वामी ही मार्कशीट रद्द कर सकते हैं।")
+        feedbackController.showError(
+            p10Label(isHindi, "केवल स्वामी ही मार्कशीट रद्द कर सकते हैं।", "Only the Owner can cancel marksheets.")
+        )
         return
     }
     val cleanReason = reason.trim()
     if (cleanReason.isEmpty()) {
-        feedbackController.showError("Please enter a cancel reason. / कृपया रद्द करने का कारण लिखें।")
+        feedbackController.showError(
+            p10Label(isHindi, "कृपया रद्द करने का कारण लिखें।", "Please enter a cancel reason.")
+        )
         return
     }
     val actorName = state.currentMember?.name?.ifBlank { "Owner" } ?: "Owner"
@@ -129,7 +141,9 @@ fun SchoolViewModel.cancelIssuedMarksheet(
                 reason = cleanReason,
                 actorName = actorName
             ).onSuccess { cancelled ->
-                feedbackController.showSuccess("Cancelled ${cancelled.serial} / ${cancelled.serial} रद्द की गई")
+                feedbackController.showSuccess(
+                    p10Label(isHindi, "${cancelled.serial} रद्द की गई", "Cancelled ${cancelled.serial}")
+                )
                 onSuccess(cancelled)
             }.onFailure { err ->
                 feedbackController.showError(friendlyFirestoreErrorMessage(err, "Failed to cancel marksheet."))
@@ -144,12 +158,15 @@ fun SchoolViewModel.reissueIssuedMarksheet(
     onSuccess: (MarksheetRegisterRecord) -> Unit = {}
 ) {
     val state = uiState.value
+    val isHindi = state.phase10HindiLabels
     if (!MarksheetRegisterAccessEvaluator.canIssueOrManage(state.accessProfile)) {
-        feedbackController.showError("Only the Owner can re-issue marksheets. / केवल स्वामी ही मार्कशीट दोबारा जारी कर सकते हैं।")
+        feedbackController.showError(
+            p10Label(isHindi, "केवल स्वामी ही मार्कशीट दोबारा जारी कर सकते हैं।", "Only the Owner can re-issue marksheets.")
+        )
         return
     }
     MarksheetRegisterEngine.validateReissueTarget(oldRecord)?.let { (errEn, errHi) ->
-        feedbackController.showError("$errEn / $errHi")
+        feedbackController.showError(p10Label(isHindi, errHi, errEn))
         return
     }
 
@@ -194,7 +211,7 @@ fun SchoolViewModel.reissueIssuedMarksheet(
     }
 
     viewModelScope.launch {
-        feedbackController.withLoading("Re-issuing marksheet… / दोबारा जारी हो रही है…") {
+        feedbackController.withLoading(p10Label(isHindi, "दोबारा जारी हो रही है…", "Re-issuing marksheet…")) {
             marksheetRepo.reissueMarksheetTransaction(
                 orgId = orgId,
                 member = state.accessProfile!!,
@@ -203,7 +220,9 @@ fun SchoolViewModel.reissueIssuedMarksheet(
                 cancelReasonIfActive = cancelReasonIfActive,
                 actorName = actorName
             ).onSuccess { issued ->
-                feedbackController.showSuccess("Re-issued ${issued.serial} (replaces ${oldRecord.serial}) / नई सीरियल ${issued.serial} जारी हुई")
+                feedbackController.showSuccess(
+                    p10Label(isHindi, "नई सीरियल ${issued.serial} जारी हुई", "Re-issued ${issued.serial} (replaces ${oldRecord.serial})")
+                )
                 onSuccess(issued)
             }.onFailure { err ->
                 feedbackController.showError(friendlyFirestoreErrorMessage(err, "Failed to re-issue marksheet."))
@@ -286,12 +305,15 @@ fun SchoolViewModel.exportMarksheetRegisterSummaryPdf(
     filterSummary: String
 ) {
     val state = uiState.value
+    val isHindi = state.phase10HindiLabels
     if (!MarksheetRegisterAccessEvaluator.canViewRegister(state.accessProfile)) {
         feedbackController.showError("Only the Owner can export the Marksheet Register.")
         return
     }
     if (records.isEmpty()) {
-        feedbackController.showInfo("No records match the current filters. / वर्तमान फ़िल्टर में कोई रिकॉर्ड नहीं है।")
+        feedbackController.showInfo(
+            p10Label(isHindi, "वर्तमान फ़िल्टर में कोई रिकॉर्ड नहीं है।", "No records match the current filters.")
+        )
         return
     }
     viewModelScope.launch {
@@ -344,12 +366,15 @@ fun SchoolViewModel.exportMarksheetRegisterCsvFile(
     onReady: (File) -> Unit
 ) {
     val state = uiState.value
+    val isHindi = state.phase10HindiLabels
     if (!MarksheetRegisterAccessEvaluator.canViewRegister(state.accessProfile)) {
         feedbackController.showError("Only the Owner can export the Marksheet Register.")
         return
     }
     if (records.isEmpty()) {
-        feedbackController.showInfo("No records to export. / निर्यात करने के लिए कोई रिकॉर्ड नहीं है।")
+        feedbackController.showInfo(
+            p10Label(isHindi, "निर्यात करने के लिए कोई रिकॉर्ड नहीं है।", "No records to export.")
+        )
         return
     }
     viewModelScope.launch {

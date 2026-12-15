@@ -135,10 +135,10 @@ fun SalaryScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
-                title = p10Label(isHindi, "स्टाफ वेतन (Staff Salary)", "Staff Salary"),
+                title = p10Label(isHindi, "स्टाफ वेतन", "Staff Salary"),
                 subtitle = p10Label(
                     isHindi,
-                    "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool, true)} • गोपनीय (Owner / अधिकृत सदस्य)",
+                    "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool, true)} • गोपनीय पहुँच",
                     "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool, false)} • Sensitive Access"
                 ),
                 onNavigationClick = onBack,
@@ -579,7 +579,7 @@ fun TeacherOwnSalarySlipsCard(
             )
             Column(modifier = Modifier.weight(1f)) {
                 AdaptiveTitleText(
-                    text = p10Label(isHindi, "मेरी वेतन पर्ची (My Salary Slips)", "My Salary Slips"),
+                    text = p10Label(isHindi, "मेरी वेतन पर्ची", "My Salary Slips"),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = colors.textPrimary

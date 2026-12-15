@@ -66,6 +66,7 @@ import com.example.ui.design.SecondaryButton
 import com.example.ui.design.StatusChip
 import com.example.ui.design.StatusTone
 import com.example.ui.design.TextActionButton
+import com.example.ui.design.formatIstMonthYear
 import com.example.ui.design.semanticColorsFor
 import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.AdaptiveTitleText
@@ -78,9 +79,7 @@ import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.StickyGlassActionBar
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
-import java.text.SimpleDateFormat
 import java.util.Calendar
-import java.util.GregorianCalendar
 import java.util.Locale
 
 // =============================================================================
@@ -623,9 +622,9 @@ fun TeacherAttendanceScreen(
         viewModel.ensureTeacherAttendanceMonthLoaded(ym)
     }
 
-    val monthLabel = remember(selectedYear, selectedMonth) {
-        val cal = GregorianCalendar(selectedYear, (selectedMonth - 1).coerceIn(0, 11), 1)
-        SimpleDateFormat("MMMM yyyy", Locale.US).format(cal.time)
+    val monthLabel = remember(selectedYear, selectedMonth, isHindi) {
+        val ym = String.format(Locale.US, "%04d-%02d", selectedYear, selectedMonth)
+        formatIstMonthYear(ym, isHindi)
     }
 
     val dailyRows: List<TeacherDailyAttendanceRow> = remember(
@@ -658,10 +657,8 @@ fun TeacherAttendanceScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
                 title = p10Label(isHindi, "शिक्षक उपस्थिति", "Teacher Attendance"),
-                subtitle = "${uiState.schoolNameByDocId(selectedSchoolDocId)} • ${
-                    if (canEdit) p10Label(isHindi, "संपादन अनुमति", "Timetable edit access")
-                    else p10Label(isHindi, "केवल देखने की अनुमति", "View only")
-                }",
+                subtitle = if (canEdit) p10Label(isHindi, "संपादन अनुमति", "Timetable edit access")
+                else p10Label(isHindi, "केवल देखने की अनुमति", "View only"),
                 onNavigationClick = onBack,
                 backTestTag = "teacher_att_back_button",
                 applyStatusBarInsets = false

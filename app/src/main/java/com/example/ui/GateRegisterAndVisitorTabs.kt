@@ -61,11 +61,9 @@ import com.example.ui.designsystem.KeyNumberSummaryCard
 import com.example.ui.designsystem.StudentNameWithStatus
 import com.example.ui.designsystem.SummaryDetailMetric
 import com.example.ui.designsystem.rememberScrollBottomPadding
+import com.example.ui.design.formatIstTimeHhMm12h
 import com.example.ui.theme.AppTheme
 import com.example.util.ImageUtils
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @Composable
 internal fun AddAuthorizedPickupPersonDialog(
@@ -109,7 +107,7 @@ internal fun AddAuthorizedPickupPersonDialog(
         GlassTextField(
             value = name,
             onValueChange = { name = it },
-            label = p10Label(hi, "नाम (Name)", "Full Name"),
+            label = p10Label(hi, "पूरा नाम", "Full Name"),
             singleLine = true,
             modifier = Modifier
                 .fillMaxWidth()
@@ -244,7 +242,7 @@ internal fun DailyGateRegisterTab(
                             GlassTextField(
                                 value = startDateIso,
                                 onValueChange = { startDateIso = it },
-                                label = p10Label(hi, "प्रारंभ तिथि (YYYY-MM-DD)", "From Date"),
+                                label = p10Label(hi, "प्रारंभ तिथि", "From Date"),
                                 singleLine = true,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -253,7 +251,7 @@ internal fun DailyGateRegisterTab(
                             GlassTextField(
                                 value = endDateIso,
                                 onValueChange = { endDateIso = it },
-                                label = p10Label(hi, "अंतिम तिथि (YYYY-MM-DD)", "To Date"),
+                                label = p10Label(hi, "अंतिम तिथि", "To Date"),
                                 singleLine = true,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -268,7 +266,7 @@ internal fun DailyGateRegisterTab(
                             GlassTextField(
                                 value = startDateIso,
                                 onValueChange = { startDateIso = it },
-                                label = p10Label(hi, "प्रारंभ तिथि (YYYY-MM-DD)", "From Date"),
+                                label = p10Label(hi, "प्रारंभ तिथि", "From Date"),
                                 singleLine = true,
                                 modifier = Modifier
                                     .weight(1f)
@@ -277,7 +275,7 @@ internal fun DailyGateRegisterTab(
                             GlassTextField(
                                 value = endDateIso,
                                 onValueChange = { endDateIso = it },
-                                label = p10Label(hi, "अंतिम तिथि (YYYY-MM-DD)", "To Date"),
+                                label = p10Label(hi, "अंतिम तिथि", "To Date"),
                                 singleLine = true,
                                 modifier = Modifier
                                     .weight(1f)
@@ -483,7 +481,7 @@ internal fun VisitorRegisterTab(
     var visitorPurpose by remember { mutableStateOf("") }
     var whomToMeet by remember { mutableStateOf("Principal / Office") }
     var timeInLabel by remember {
-        mutableStateOf(SimpleDateFormat("hh:mm a", Locale.US).format(Date()))
+        mutableStateOf(formatIstTimeHhMm12h(System.currentTimeMillis(), isHindi = hi))
     }
     var visitorPhotoBase64 by remember { mutableStateOf("") }
 
@@ -519,7 +517,7 @@ internal fun VisitorRegisterTab(
             item(key = "visitor_checkin_form") {
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
                     AdaptiveTitleText(
-                        text = p10Label(hi, "नया आगंतुक प्रवेश (Visitor Check-In)", "New Visitor Entry"),
+                        text = p10Label(hi, "नया आगंतुक प्रवेश", "New Visitor Entry"),
                         style = MaterialTheme.typography.titleSmall,
                         color = colors.textPrimary
                     )
@@ -549,7 +547,7 @@ internal fun VisitorRegisterTab(
                                 GlassTextField(
                                     value = visitorPurpose,
                                     onValueChange = { visitorPurpose = it },
-                                    label = p10Label(hi, "आने का उद्देश्य (Purpose)", "Purpose"),
+                                    label = p10Label(hi, "आने का उद्देश्य", "Purpose"),
                                     placeholder = p10Label(hi, "उदा. प्रवेश पूछताछ / शुल्क", "e.g. Admission Enquiry"),
                                     singleLine = true,
                                     modifier = Modifier
@@ -568,7 +566,7 @@ internal fun VisitorRegisterTab(
                                 GlassTextField(
                                     value = timeInLabel,
                                     onValueChange = { timeInLabel = it },
-                                    label = p10Label(hi, "प्रवेश समय (Time In)", "Time In"),
+                                    label = p10Label(hi, "प्रवेश समय", "Time In"),
                                     singleLine = true,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -624,7 +622,7 @@ internal fun VisitorRegisterTab(
                                     GlassTextField(
                                         value = visitorPurpose,
                                         onValueChange = { visitorPurpose = it },
-                                        label = p10Label(hi, "आने का उद्देश्य (Purpose)", "Purpose"),
+                                        label = p10Label(hi, "आने का उद्देश्य", "Purpose"),
                                         placeholder = p10Label(hi, "उदा. प्रवेश पूछताछ / शुल्क", "e.g. Admission Enquiry"),
                                         singleLine = true,
                                         modifier = Modifier
@@ -649,7 +647,7 @@ internal fun VisitorRegisterTab(
                                     GlassTextField(
                                         value = timeInLabel,
                                         onValueChange = { timeInLabel = it },
-                                        label = p10Label(hi, "प्रवेश समय (Time In)", "Time In"),
+                                        label = p10Label(hi, "प्रवेश समय", "Time In"),
                                         singleLine = true,
                                         modifier = Modifier
                                             .weight(1f)
@@ -696,7 +694,7 @@ internal fun VisitorRegisterTab(
                                     visitorMobile = ""
                                     visitorPurpose = ""
                                     visitorPhotoBase64 = ""
-                                    timeInLabel = SimpleDateFormat("hh:mm a", Locale.US).format(Date())
+                                    timeInLabel = formatIstTimeHhMm12h(System.currentTimeMillis(), isHindi = hi)
                                 }
                             }
                         },
@@ -817,7 +815,7 @@ internal fun VisitorRegisterTab(
 
                     if (isInside && uiState.canEditGateModule) {
                         GlassButton(
-                            text = p10Label(hi, "बाहर गए (Sign Out)", "Sign Out"),
+                            text = p10Label(hi, "बाहर गए", "Sign Out"),
                             onClick = {
                                 viewModel.signOutVisitorEntry(visitor) { ok, msg ->
                                     viewModel.feedbackController.showResult(ok, msg)

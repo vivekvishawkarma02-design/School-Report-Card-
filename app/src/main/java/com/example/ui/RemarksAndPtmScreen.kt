@@ -52,7 +52,7 @@ import java.util.Locale
 private enum class RemarksAndPtmTab(val en: String, val hi: String) {
     REMARKS("Student Remarks", "छात्र टिप्पणियाँ"),
     FOLLOW_UPS("Follow-ups Due", "बकाया फॉलो-अप"),
-    PTM("Parent Meetings (PTM)", "अभिभावक बैठक (PTM)")
+    PTM("Parent Meetings (PTM)", "अभिभावक बैठक")
 }
 
 @Composable
@@ -105,7 +105,7 @@ fun RemarksAndPtmScreen(
                             AdaptiveTitleText(
                                 text = p10Label(
                                     hi,
-                                    "छात्र टिप्पणियाँ (Student Remarks) देखने की अनुमति नहीं है",
+                                    "छात्र टिप्पणियाँ देखने की अनुमति नहीं है",
                                     "No access to Student Remarks & Parent Meetings"
                                 ),
                                 style = MaterialTheme.typography.titleMedium,
@@ -114,7 +114,7 @@ fun RemarksAndPtmScreen(
                             Text(
                                 text = p10Label(
                                     hi,
-                                    "टिप्पणियाँ संवेदनशील होती हैं। केवल कक्षा शिक्षक (Class Teacher), स्कूल स्वामी (Owner) या जिन्हें अनुमति दी गई है वे ही इन्हें देख सकते हैं।",
+                                    "टिप्पणियाँ संवेदनशील होती हैं। केवल कक्षा शिक्षक, स्कूल स्वामी या जिन्हें अनुमति दी गई है वे ही इन्हें देख सकते हैं।",
                                     "Remarks are sensitive: by default only the student's Class Teacher and the Owner can read remarks unless explicitly granted."
                                 ),
                                 style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodyMedium, isHindi = hi),
@@ -215,7 +215,7 @@ fun RemarksAndPtmScreen(
                     "छात्र टिप्पणियाँ व अभिभावक बैठक",
                     "Student Remarks & PTM"
                 ),
-                subtitle = "$schoolName • $session",
+                subtitle = "${p10Label(hi, "सत्र", "Session")}: $session",
                 onNavigationClick = onBack,
                 backTestTag = "phase19_remarks_back_btn",
                 adaptiveActions = buildList {

@@ -132,7 +132,7 @@ fun SectionHomePage(
                             ),
                             message = p10Label(
                                 isHindi,
-                                "यदि आपको इस अनुभाग की आवश्यकता है तो अपने संगठन स्वामी (Owner) से अनुमति मांगें।",
+                                "यदि आपको इस अनुभाग की आवश्यकता है तो अपने संगठन स्वामी से अनुमति मांगें।",
                                 "Ask your organisation Owner if you need access to modules in this section."
                             ),
                             modifier = Modifier.testTag("section_empty_${section.id}")

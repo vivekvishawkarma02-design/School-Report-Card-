@@ -55,6 +55,8 @@ import com.example.domain.TransportRouteRecord
 import com.example.domain.TransportVehicleDocumentRecord
 import com.example.domain.VehicleDocExpiryStatus
 import com.example.ui.design.DesignTokens
+import com.example.ui.design.formatIndianRupees
+import com.example.ui.design.formatIstDateDdMmmYyyy
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.EmptyState
 import com.example.ui.designsystem.GlassButton
@@ -228,7 +230,7 @@ internal fun TransportVehiclesTab(
 
                 GlassCard(intensity = GlassIntensity.Regular) {
                     AdaptiveTitleText(
-                        text = p10Label(isHindi, "वाहन दस्तावेज़ व वैधता (Documents)", "Vehicle Documents & Compliance"),
+                        text = p10Label(isHindi, "वाहन दस्तावेज़ और वैधता", "Vehicle Documents & Compliance"),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -261,7 +263,7 @@ internal fun TransportVehiclesTab(
                     }
                     if (canEditTransport) {
                         GlassButton(
-                            text = p10Label(isHindi, "वाहन दस्तावेज़ जोड़ें (Insurance/PUC/Fitness)", "Add Vehicle Document"),
+                            text = p10Label(isHindi, "वाहन दस्तावेज़ जोड़ें", "Add Vehicle Document"),
                             onClick = { editingDoc = null; showDocDialog = true },
                             variant = GlassButtonVariant.Primary,
                             leadingIcon = Icons.Default.Add,
@@ -310,7 +312,7 @@ internal fun TransportVehiclesTab(
                                 Text(
                                     text = buildString {
                                         if (linkedRoute != null) append("${linkedRoute.routeName} • ")
-                                        append("Expiry: ${doc.expiryDateIso}")
+                                        append("${p10Label(isHindi, "समाप्ति", "Expiry")}: ${formatIstDateDdMmmYyyy(doc.expiryDateIso)}")
                                         if (doc.documentNumber.isNotBlank()) append(" • No: ${doc.documentNumber}")
                                     },
                                     style = MaterialTheme.typography.bodySmall,
@@ -410,13 +412,11 @@ internal fun TransportVehiclesTab(
 
             if (schoolTransportExpenses.isEmpty()) {
                 item {
-                    GlassCard(intensity = GlassIntensity.Subtle) {
-                        Text(
-                            text = p10Label(isHindi, "अभी कोई वाहन खर्च दर्ज नहीं है।", "No transport expenses recorded yet."),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary
-                        )
-                    }
+                    EmptyState(
+                        title = p10Label(isHindi, "कोई खर्च नहीं", "No Expenses"),
+                        message = p10Label(isHindi, "अभी कोई वाहन खर्च दर्ज नहीं है।", "No transport expenses recorded yet."),
+                        icon = Icons.Default.DirectionsBus
+                    )
                 }
             } else {
                 items(schoolTransportExpenses, key = { it.id }) { exp ->
@@ -447,7 +447,7 @@ internal fun TransportVehiclesTab(
                             }
                             Spacer(modifier = Modifier.width(spacing.sm))
                             Text(
-                                text = "₹${exp.amount}",
+                                text = formatIndianRupees(exp.amount),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = if (exp.isCancelled) colors.textSecondary else colors.negativeAmount,
@@ -501,7 +501,7 @@ internal fun TransportVehiclesTab(
                 val netPos = monthlyReport.netProfitOrLossRs >= 0
                 KeyNumberSummaryCard(
                     title = p10Label(isHindi, "मासिक आय बनाम खर्च सारांश", "Monthly Income vs Expense P&L"),
-                    keyValue = if (netPos) "+₹${monthlyReport.netProfitOrLossRs}" else "-₹${-monthlyReport.netProfitOrLossRs}",
+                    keyValue = if (netPos) "+${formatIndianRupees(monthlyReport.netProfitOrLossRs)}" else "-${formatIndianRupees(-monthlyReport.netProfitOrLossRs)}",
                     keyLabel = p10Label(isHindi, "शुद्ध लाभ/हानि ($summaryMonthCode)", "Net P/L ($summaryMonthCode)"),
                     leadingIcon = Icons.Default.DirectionsBus,
                     isWarning = !netPos,
@@ -509,17 +509,17 @@ internal fun TransportVehiclesTab(
                     details = listOf(
                         SummaryDetailMetric(
                             label = p10Label(isHindi, "प्राप्त आय", "Collected"),
-                            value = "₹${monthlyReport.totalCollectedIncomeRs}",
+                            value = formatIndianRupees(monthlyReport.totalCollectedIncomeRs),
                             accentColor = colors.positiveAmount
                         ),
                         SummaryDetailMetric(
                             label = p10Label(isHindi, "खर्च", "Expenses"),
-                            value = "₹${monthlyReport.totalExpenseRs}",
+                            value = formatIndianRupees(monthlyReport.totalExpenseRs),
                             accentColor = colors.negativeAmount
                         ),
                         SummaryDetailMetric(
                             label = "Exp / Due",
-                            value = "₹${monthlyReport.totalExpectedIncomeRs} / ₹${monthlyReport.totalDuesRs}"
+                            value = "${formatIndianRupees(monthlyReport.totalExpectedIncomeRs)} / ${formatIndianRupees(monthlyReport.totalDuesRs)}"
                         )
                     ),
                     extraContent = {
@@ -555,13 +555,13 @@ internal fun TransportVehiclesTab(
                                         color = colors.textPrimary
                                     )
                                     Text(
-                                        "Collected ₹${row.collectedIncomeRs} (Due ₹${row.duesRs}) • Exp ₹${row.expenseRs}",
+                                        "${p10Label(isHindi, "जमा", "Collected")} ${formatIndianRupees(row.collectedIncomeRs)} (${p10Label(isHindi, "बकाया", "Due")} ${formatIndianRupees(row.duesRs)}) • ${p10Label(isHindi, "खर्च", "Exp")} ${formatIndianRupees(row.expenseRs)}",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = colors.textSecondary
                                     )
                                 }
                                 Text(
-                                    text = if (rowPos) "+₹${row.profitOrLossRs}" else "-₹${-row.profitOrLossRs}",
+                                    text = if (rowPos) "+${formatIndianRupees(row.profitOrLossRs)}" else "-${formatIndianRupees(-row.profitOrLossRs)}",
                                     fontWeight = FontWeight.Bold,
                                     color = if (rowPos) colors.positiveAmount else colors.negativeAmount
                                 )
@@ -570,7 +570,7 @@ internal fun TransportVehiclesTab(
                         }
                         if (monthlyReport.unallocatedExpensesRs > 0) {
                             Text(
-                                text = "General / Unallocated Vehicle Expenses: -₹${monthlyReport.unallocatedExpensesRs}",
+                                text = "${p10Label(isHindi, "सामान्य वाहन खर्च", "General Vehicle Expenses")}: -${formatIndianRupees(monthlyReport.unallocatedExpensesRs)}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.negativeAmount
                             )

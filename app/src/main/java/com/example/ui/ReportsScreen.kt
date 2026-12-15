@@ -195,7 +195,7 @@ fun ReportsScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
                 title = p10Label(isHindi, "A4 रिपोर्ट कार्ड और एक्सपोर्ट", "A4 Report Cards & Export"),
-                subtitle = "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, isHindi)} • ${p10Label(isHindi, "कक्षा", "Class")} ${activeClassName.ifBlank { "—" }}-${uiState.filter.section}",
+                subtitle = "${p10Label(isHindi, "कक्षा", "Class")} ${activeClassName.ifBlank { "—" }}-${uiState.filter.section}",
                 onNavigationClick = onBack,
                 backTestTag = "reports_back_button",
                 applyStatusBarInsets = false,
@@ -441,13 +441,17 @@ fun ReportsScreen(
                                     ) {
                                         Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                             Text(
-                                                text = "Print signatures and seal",
+                                                text = p10Label(isHindi, "हस्ताक्षर और स्कूल मुहर छापें", "Print signatures and seal"),
                                                 style = MaterialTheme.typography.titleSmall,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = colors.textPrimary
                                             )
                                             Text(
-                                                text = "हस्ताक्षर और स्कूल मुहर छापें",
+                                                text = p10Label(
+                                                    isHindi,
+                                                    "रिपोर्ट कार्ड पर आधिकारिक मुहर और हस्ताक्षर शामिल करें",
+                                                    "Include configured stamp & signatures on report card"
+                                                ),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = colors.textSecondary
                                             )

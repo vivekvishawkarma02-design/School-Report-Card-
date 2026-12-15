@@ -55,7 +55,7 @@ internal fun DiaryDeleteEntryDialog(
         Text(
             text = p10Label(
                 hi,
-                "क्या आप $formattedEntryDate (${entry.className}-${entry.section}) की '${entry.subjectName}' डायरी प्रविष्टि हटाना चाहते हैं? इसका रिकॉर्ड इतिहास (History) में सुरक्षित रहेगा।",
+                "क्या आप $formattedEntryDate (${entry.className}-${entry.section}) की '${entry.subjectName}' डायरी प्रविष्टि हटाना चाहते हैं? इसका रिकॉर्ड इतिहास में सुरक्षित रहेगा।",
                 "Delete '${entry.subjectName}' diary entry for ${entry.className}-${entry.section} ($formattedEntryDate)? Its audit history will still be kept."
             ),
             style = MaterialTheme.typography.bodySmall,
@@ -149,7 +149,7 @@ internal fun BirthdayCardPreviewDialog(
         Text(
             text = p10Label(
                 hi,
-                "आप इस कार्ड को इमेज (PNG) या A4 PDF के रूप में साझा या प्रिंट कर सकते हैं।",
+                "आप इस कार्ड को इमेज या A4 PDF के रूप में साझा या प्रिंट कर सकते हैं।",
                 "Share this birthday card as an Image (PNG) to WhatsApp or preview/print as an A4 PDF."
             ),
             style = MaterialTheme.typography.bodySmall,

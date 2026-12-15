@@ -264,13 +264,11 @@ internal fun CashBookTodayTab(
 
             if (daySummary.feeIncomeReceipts.isEmpty()) {
                 item {
-                    GlassCard(intensity = GlassIntensity.Subtle) {
-                        Text(
-                            text = p10Label(isHindi, "इस तिथि को कोई फीस रसीद नहीं।", "No active fee receipts on this date."),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary
-                        )
-                    }
+                    EmptyState(
+                        title = p10Label(isHindi, "कोई फीस रसीद नहीं", "No Fee Receipts"),
+                        message = p10Label(isHindi, "इस तिथि को कोई सक्रिय फीस रसीद दर्ज नहीं है।", "No active fee receipts on this date."),
+                        icon = AppIcons.CashBook
+                    )
                 }
             } else {
                 itemsIndexed(daySummary.feeIncomeReceipts, key = { _, it -> "fee_${it.id}" }) { idx, rcp ->
@@ -535,7 +533,7 @@ internal fun CashBookMonthTab(
         item {
             val animMonthNet = rememberAnimatedCountUp(monthSummary.netMonthBalance, key = selectedYearMonth to monthSummary.netMonthBalance)
             KeyNumberSummaryCard(
-                title = p10Label(isHindi, "शुद्ध मासिक शेष (Net)", "Net Month Balance"),
+                title = p10Label(isHindi, "शुद्ध मासिक शेष", "Net Month Balance"),
                 keyValue = formatIndianRupees(animMonthNet),
                 keyLabel = "${monthSummary.activeReceiptsCount} ${p10Label(isHindi, "फीस रसीदें", "fee receipts")}",
                 leadingIcon = AppIcons.CashBook,
@@ -554,7 +552,11 @@ internal fun CashBookMonthTab(
                     ),
                     SummaryDetailMetric(
                         label = p10Label(isHindi, "फीस + अन्य", "Fees + Other"),
-                        value = "Fees ${formatIndianRupees(monthSummary.totalFeeIncome)} + Other ${formatIndianRupees(monthSummary.totalOtherIncome)}"
+                        value = p10Label(
+                            isHindi,
+                            "फीस ${formatIndianRupees(monthSummary.totalFeeIncome)} + अन्य ${formatIndianRupees(monthSummary.totalOtherIncome)}",
+                            "Fees ${formatIndianRupees(monthSummary.totalFeeIncome)} + Other ${formatIndianRupees(monthSummary.totalOtherIncome)}"
+                        )
                     ),
                     SummaryDetailMetric(
                         label = p10Label(isHindi, "खर्च संख्या", "Expenses"),
@@ -566,7 +568,7 @@ internal fun CashBookMonthTab(
 
         item {
             AdaptiveTitleText(
-                text = p10Label(isHindi, "श्रेणी के अनुसार खर्च (Category Totals)", "Category-Wise Expenses"),
+                text = p10Label(isHindi, "श्रेणी के अनुसार खर्च", "Category-Wise Expenses"),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold
             )

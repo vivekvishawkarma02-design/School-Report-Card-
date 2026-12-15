@@ -72,6 +72,8 @@ import com.example.ui.design.PrimaryButton
 import com.example.ui.design.SecondaryButton
 import com.example.ui.design.StatusChip
 import com.example.ui.design.StatusTone
+import com.example.ui.design.formatIndianRupees
+import com.example.ui.design.formatIstDateTime
 import com.example.ui.design.semanticColorsFor
 import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.AdaptiveTitleText
@@ -85,9 +87,6 @@ import com.example.ui.designsystem.SummaryDetailMetric
 import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import com.example.util.WhatsAppIntentLauncher
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 // =============================================================================
 // SEND QUEUE & SCHOOL NOTICE MAKER TAB (UI-M3 Batch 2 Split)
@@ -522,7 +521,7 @@ fun FeeSendQueueAndNoticesTab(
                                     GlassTextField(
                                         value = minDueAmountText,
                                         onValueChange = { minDueAmountText = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                                        label = p10Label(isHindi, "न्यूनतम बकाया (₹)", "Min Due (Rs.)"),
+                                        label = p10Label(isHindi, "न्यूनतम बकाया (₹)", "Min Due (₹)"),
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                         modifier = Modifier.testTag("send_queue_min_due_input")
                                     )
@@ -558,7 +557,7 @@ fun FeeSendQueueAndNoticesTab(
                                         GlassTextField(
                                             value = minDueAmountText,
                                             onValueChange = { minDueAmountText = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                                            label = p10Label(isHindi, "न्यूनतम बकाया (₹)", "Min Due (Rs.)"),
+                                            label = p10Label(isHindi, "न्यूनतम बकाया (₹)", "Min Due (₹)"),
                                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                             modifier = Modifier.testTag("send_queue_min_due_input")
                                         )
@@ -586,7 +585,6 @@ fun FeeSendQueueAndNoticesTab(
             } else {
                 items(displayedQueueRows.size, key = { idx -> displayedQueueRows[idx].studentDocId }) { idx ->
                     val row = displayedQueueRows[idx]
-                    val fmt = remember { SimpleDateFormat("dd MMM, hh:mm a", Locale.US) }
                     val validPhone = row.phoneValidation as? PhoneValidationResult.Valid
                     val invalidPhone = row.phoneValidation as? PhoneValidationResult.Invalid
 
@@ -607,8 +605,8 @@ fun FeeSendQueueAndNoticesTab(
                                 Text(
                                     text = p10Label(
                                         isHindi,
-                                        "अभिभावक: ${row.guardianName} • बकाया: ₹${row.dueAmount} (${row.dueMonthsSummary})",
-                                        "Guardian: ${row.guardianName} • Due: Rs. ${row.dueAmount} (${row.dueMonthsSummary})"
+                                        "अभिभावक: ${row.guardianName} • बकाया: ${formatIndianRupees(row.dueAmount)} (${row.dueMonthsSummary})",
+                                        "Guardian: ${row.guardianName} • Due: ${formatIndianRupees(row.dueAmount)} (${row.dueMonthsSummary})"
                                     ),
                                     style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = isHindi),
                                     fontWeight = FontWeight.SemiBold,
@@ -616,11 +614,12 @@ fun FeeSendQueueAndNoticesTab(
                                 )
                             }
                             if (row.isSent && row.sentLog != null) {
+                                val sentStr = formatIstDateTime(row.sentLog.sentAtMs, isHindi)
                                 StatusChip(
                                     label = p10Label(
                                         isHindi,
-                                        "भेजा ${fmt.format(Date(row.sentLog.sentAtMs))}",
-                                        "Sent ${fmt.format(Date(row.sentLog.sentAtMs))}"
+                                        "भेजा $sentStr",
+                                        "Sent $sentStr"
                                     ),
                                     tone = StatusTone.SUCCESS,
                                     leadingIcon = Icons.Default.CheckCircle,
@@ -698,9 +697,9 @@ fun FeeSendQueueAndNoticesTab(
                             )
                             PrimaryButton(
                                 text = if (row.isSent) {
-                                    p10Label(isHindi, "फिर से भेजें (WhatsApp)", "Resend on WhatsApp")
+                                    p10Label(isHindi, "फिर से भेजें", "Resend on WhatsApp")
                                 } else {
-                                    p10Label(isHindi, "WhatsApp भेजें", "Send on WhatsApp")
+                                    p10Label(isHindi, "व्हाट्सऐप भेजें", "Send on WhatsApp")
                                 },
                                 leadingIcon = Icons.AutoMirrored.Filled.Send,
                                 enabled = validPhone != null && !row.waMeUrl.isNullOrBlank(),
@@ -775,7 +774,7 @@ fun FeeSendQueueAndNoticesTab(
                                     value = noticeTitle,
                                     onValueChange = { noticeTitle = it },
                                     label = p10Label(isHindi, "सूचना शीर्षक *", "Notice Title *"),
-                                    placeholder = p10Label(isHindi, "उदा. अवकाश सूचना / PTM", "e.g., Holiday Notice / PTM"),
+                                    placeholder = p10Label(isHindi, "उदा. अवकाश सूचना / अभिभावक बैठक", "e.g., Holiday Notice / PTM"),
                                     modifier = Modifier.testTag("notice_maker_title_input")
                                 )
                                 GlassTextField(
@@ -791,7 +790,7 @@ fun FeeSendQueueAndNoticesTab(
                                         value = noticeTitle,
                                         onValueChange = { noticeTitle = it },
                                         label = p10Label(isHindi, "सूचना शीर्षक *", "Notice Title *"),
-                                        placeholder = p10Label(isHindi, "उदा. अवकाश सूचना / PTM", "e.g., Holiday Notice / PTM"),
+                                        placeholder = p10Label(isHindi, "उदा. अवकाश सूचना / अभिभावक बैठक", "e.g., Holiday Notice / PTM"),
                                         modifier = Modifier.testTag("notice_maker_title_input")
                                     )
                                 }

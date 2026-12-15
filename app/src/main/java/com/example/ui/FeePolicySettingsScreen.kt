@@ -50,6 +50,7 @@ import com.example.domain.FeeRoundingMode
 import com.example.domain.LeaveSubDateUtils
 import com.example.domain.OneTimeStudentApplicability
 import com.example.domain.StudentFeeOverride
+import com.example.ui.design.formatIndianRupees
 import com.example.ui.designsystem.GlassBackdropCanvas
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
@@ -140,7 +141,7 @@ fun FeePolicySettingsScreen(
             containerColor = Color.Transparent,
             topBar = {
                 GlassTopBar(
-                    title = if (hi) "फ़ीस नियम (Fee Rules)" else "Fee Rules",
+                    title = if (hi) "फ़ीस नियम" else "Fee Rules",
                     subtitle = if (hi) {
                         "$schoolDisplayName • संस्करण ${savedPolicy.policyRevision}"
                     } else {
@@ -169,7 +170,7 @@ fun FeePolicySettingsScreen(
                             icon = Icons.Default.Lock,
                             title = if (hi) "केवल देखने की अनुमति" else "View-Only Access",
                             message = if (hi) {
-                                "फ़ीस नियम केवल Owner, Admin, या Settings/Fees Edit अनुमति वाले सदस्य बदल सकते हैं।"
+                                "फ़ीस नियम केवल स्कूल स्वामी, व्यवस्थापक, या सेटिंग्स व फ़ीस संपादन अनुमति वाले सदस्य बदल सकते हैं।"
                             } else {
                                 "Only the School Owner, Admin, or members with Fees/Settings Edit access can modify fee rules."
                             },
@@ -212,7 +213,7 @@ fun FeePolicySettingsScreen(
                                 )
                                 StatusChip(
                                     text = if (draftPolicy.isAllOff) {
-                                        if (hi) "सभी बंद (OFF)" else "All OFF"
+                                        if (hi) "सभी बंद" else "All OFF"
                                     } else {
                                         if (hi) "कस्टम नियम चालू" else "Custom Rules ON"
                                     },
@@ -222,7 +223,7 @@ fun FeePolicySettingsScreen(
 
                             Text(
                                 text = if (hi) {
-                                    "प्रत्येक नियम डिफ़ॉल्ट रूप से बंद (OFF) रहता है। चालू किए गए नियम तय तिथि के बाद की रसीदों और बकाया पर लागू होंगे — पुरानी रसीदें अपरिवर्तित रहेंगी।"
+                                    "प्रत्येक नियम डिफ़ॉल्ट रूप से बंद रहता है। चालू किए गए नियम तय तिथि के बाद की रसीदों और बकाया पर लागू होंगे — पुरानी रसीदें अपरिवर्तित रहेंगी।"
                                 } else {
                                     "Every rule defaults to OFF. Enabled rules apply from the effective date onward without altering past issued receipts."
                                 },
@@ -237,8 +238,8 @@ fun FeePolicySettingsScreen(
                                         draftPolicy = draftPolicy.copy(effectiveFromDateIso = raw.trim())
                                     }
                                 },
-                                label = if (hi) "लागू होने की तिथि (YYYY-MM-DD, खाली = तुरंत)" else "Effective From Date (YYYY-MM-DD, blank = immediate)",
-                                placeholder = "YYYY-MM-DD",
+                                label = if (hi) "लागू होने की तिथि (खाली = तुरंत)" else "Effective From Date (blank = immediate)",
+                                placeholder = if (hi) "उदा. 2026-04-01" else "e.g. 2026-04-01",
                                 enabled = canEdit,
                                 modifier = Modifier.testTag("fee_policy_effective_date_input")
                             )
@@ -271,7 +272,7 @@ fun FeePolicySettingsScreen(
                 // 5 RULE CARDS
                 item(key = "rule_late_fine") {
                     FeeRuleGroupCard(
-                        title = if (hi) "1. विलंब शुल्क (Late Fine)" else "1. Late Fine",
+                        title = if (hi) "1. विलंब शुल्क" else "1. Late Fine",
                         summary = FeePolicyEngine.summarizeLateFineRule(draftPolicy.lateFinePolicy, hi),
                         enabled = draftPolicy.lateFinePolicy.enabled,
                         canEdit = canEdit,
@@ -294,7 +295,7 @@ fun FeePolicySettingsScreen(
 
                 item(key = "rule_installments") {
                     FeeRuleGroupCard(
-                        title = if (hi) "2. किस्त योजनाएँ (Installments)" else "2. Installments",
+                        title = if (hi) "2. किस्त योजनाएँ" else "2. Installments",
                         summary = FeePolicyEngine.summarizeInstallmentRule(draftPolicy.installmentPolicy, hi),
                         enabled = draftPolicy.installmentPolicy.enabled,
                         canEdit = canEdit,
@@ -317,7 +318,7 @@ fun FeePolicySettingsScreen(
 
                 item(key = "rule_sibling_discount") {
                     FeeRuleGroupCard(
-                        title = if (hi) "3. भाई-बहन छूट (Sibling Discount)" else "3. Sibling Discount",
+                        title = if (hi) "3. भाई-बहन छूट" else "3. Sibling Discount",
                         summary = FeePolicyEngine.summarizeSiblingDiscountRule(draftPolicy.siblingDiscountPolicy, hi),
                         enabled = draftPolicy.siblingDiscountPolicy.enabled,
                         canEdit = canEdit,
@@ -340,7 +341,7 @@ fun FeePolicySettingsScreen(
 
                 item(key = "rule_concession") {
                     FeeRuleGroupCard(
-                        title = if (hi) "4. छात्रवृत्ति / छूट (Concession)" else "4. Scholarship & Concession",
+                        title = if (hi) "4. छात्रवृत्ति और छूट" else "4. Scholarship & Concession",
                         summary = FeePolicyEngine.summarizeConcessionRule(draftPolicy.concessionPolicy, hi),
                         enabled = draftPolicy.concessionPolicy.enabled,
                         canEdit = canEdit,
@@ -363,7 +364,7 @@ fun FeePolicySettingsScreen(
 
                 item(key = "rule_one_time_admission") {
                     FeeRuleGroupCard(
-                        title = if (hi) "5. प्रवेश / एकमुश्त शुल्क (M9)" else "5. Admission / One-Time Fees",
+                        title = if (hi) "5. प्रवेश व एकमुश्त शुल्क" else "5. Admission / One-Time Fees",
                         summary = FeePolicyEngine.summarizeOneTimeAdmissionRule(draftPolicy.oneTimeAdmissionPolicy, hi),
                         enabled = draftPolicy.oneTimeAdmissionPolicy.enabled,
                         canEdit = canEdit,
@@ -384,7 +385,7 @@ fun FeePolicySettingsScreen(
                     )
                 }
 
-                // LIVE "TRY IT / आज़माएँ" PREVIEW CALCULATOR
+                // LIVE TRY-IT PREVIEW CALCULATOR
                 item(key = "try_it_preview") {
                     val samplePaise = ((trySampleRupeesText.trim().toDoubleOrNull() ?: 0.0) * 100.0)
                         .roundToLong()
@@ -549,7 +550,7 @@ fun FeePolicySettingsScreen(
                                         value = tryDueDateIso,
                                         onValueChange = { tryDueDateIso = it.trim() },
                                         label = if (hi) "नियत तिथि" else "Due Date",
-                                        placeholder = "YYYY-MM-DD",
+                                        placeholder = if (hi) "उदा. 2026-07-10" else "e.g. 2026-07-10",
                                         modifier = Modifier.testTag("fee_policy_try_due_date_input")
                                     )
                                 }
@@ -558,7 +559,7 @@ fun FeePolicySettingsScreen(
                                         value = tryAsOfDateIso,
                                         onValueChange = { tryAsOfDateIso = it.trim() },
                                         label = if (hi) "भुगतान तिथि" else "Pay Date",
-                                        placeholder = "YYYY-MM-DD",
+                                        placeholder = if (hi) "उदा. 2026-07-15" else "e.g. 2026-07-15",
                                         modifier = Modifier.testTag("fee_policy_try_pay_date_input")
                                     )
                                 }
@@ -610,7 +611,7 @@ fun FeePolicySettingsScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = if (hi) "नया प्रवेश छात्र (New admission)" else "Simulate New Admission",
+                                        text = if (hi) "नया प्रवेश छात्र" else "Simulate New Admission",
                                         style = MaterialTheme.typography.bodyMedium
                                     )
                                     Switch(checked = tryNewAdmission, onCheckedChange = { tryNewAdmission = it })
@@ -625,32 +626,32 @@ fun FeePolicySettingsScreen(
                             ) {
                                 PreviewSummaryRow(
                                     label = if (hi) "मूल शुल्क + एकमुश्त" else "Base + One-Time Fee",
-                                    value = "₹${previewResult.baseTotalRupees}"
+                                    value = formatIndianRupees(previewResult.baseTotalRupees)
                                 )
                                 if (previewResult.siblingDiscountTotalRupees > 0) {
                                     PreviewSummaryRow(
                                         label = if (hi) "भाई-बहन छूट" else "Sibling Discount",
-                                        value = "-₹${previewResult.siblingDiscountTotalRupees}",
+                                        value = "-${formatIndianRupees(previewResult.siblingDiscountTotalRupees)}",
                                         valueColor = AppTheme.colors.positiveAmount
                                     )
                                 }
                                 if (previewResult.scholarshipConcessionTotalRupees > 0) {
                                     PreviewSummaryRow(
                                         label = if (hi) "छात्रवृत्ति / छूट" else "Scholarship / Concession",
-                                        value = "-₹${previewResult.scholarshipConcessionTotalRupees}",
+                                        value = "-${formatIndianRupees(previewResult.scholarshipConcessionTotalRupees)}",
                                         valueColor = AppTheme.colors.positiveAmount
                                     )
                                 }
                                 if (previewResult.lateFineComputedRupees > 0) {
                                     PreviewSummaryRow(
                                         label = if (hi) "विलंब शुल्क" else "Late Fine",
-                                        value = "+₹${previewResult.lateFineComputedRupees}",
+                                        value = "+${formatIndianRupees(previewResult.lateFineComputedRupees)}",
                                         valueColor = AppTheme.colors.warningMoneyDue
                                     )
                                 }
                                 PreviewSummaryRow(
                                     label = if (hi) "कुल देय राशि" else "Net Payable Total",
-                                    value = "₹${previewResult.netPayableTotalRupees}",
+                                    value = formatIndianRupees(previewResult.netPayableTotalRupees),
                                     isBold = true
                                 )
                             }
@@ -712,7 +713,7 @@ fun FeePolicySettingsScreen(
                 if (policyAuditLogs.isNotEmpty()) {
                     item(key = "change_log_header") {
                         SectionHeader(
-                            title = if (hi) "नियम बदलाव लॉग (Change Log)" else "Policy Change Log",
+                            title = if (hi) "नियम बदलाव लॉग" else "Policy Change Log",
                             subtitle = if (hi) "हाल में सहेजे गए फ़ीस नियम परिवर्तन" else "Recent saved policy updates"
                         )
                     }

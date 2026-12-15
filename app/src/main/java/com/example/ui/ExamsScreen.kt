@@ -73,6 +73,7 @@ import com.example.ui.designsystem.GlassDialog
 import com.example.ui.designsystem.GlassScrollableTabStrip
 import com.example.ui.designsystem.GlassTopBar
 import com.example.ui.designsystem.StickyGlassActionBar
+import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -135,8 +136,8 @@ fun ExamsScreen(
     GlassBackdropCanvas {
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
-                title = p10Label(isHindi, "परीक्षा व प्रवेश पत्र (Exams)", "Exams & Admit Cards"),
-                subtitle = "${uiState.activeSchool.name} • $session",
+                title = p10Label(isHindi, "परीक्षा व प्रवेश पत्र", "Exams & Admit Cards"),
+                subtitle = "${p10Label(isHindi, "सत्र", "Session")}: $session",
                 onNavigationClick = onBack,
                 backTestTag = "exams_back_button",
                 applyStatusBarInsets = false
@@ -211,10 +212,10 @@ fun ExamsScreen(
                 }
             } else {
                 val tabs = listOf(
-                    p10Label(isHindi, "समय-सारणी (Schedule)", "Schedule") to "exams_tab_0",
-                    p10Label(isHindi, "कक्ष व बैठक (Seating)", "Rooms & Seating") to "exams_tab_1",
-                    p10Label(isHindi, "कक्ष निरीक्षक (Duties)", "Invigilators") to "exams_tab_2",
-                    p10Label(isHindi, "प्रवेश पत्र (Admit Cards)", "Admit Cards") to "exams_tab_3"
+                    p10Label(isHindi, "समय-सारणी", "Schedule") to "exams_tab_0",
+                    p10Label(isHindi, "कक्ष व बैठक", "Rooms & Seating") to "exams_tab_1",
+                    p10Label(isHindi, "कक्ष निरीक्षक", "Invigilators") to "exams_tab_2",
+                    p10Label(isHindi, "प्रवेश पत्र", "Admit Cards") to "exams_tab_3"
                 )
                 GlassScrollableTabStrip(
                     selectedTabIndex = selectedTab,
@@ -442,12 +443,20 @@ internal fun ExamScheduleTab(
     }
     val (minDate, maxDate) = remember(exam.session) { ExamScheduleEngine.sessionDateBounds(exam.session) }
 
+    val showActionBar = canEdit || selectedClass.isNotBlank()
+    val scrollBottomPadding = rememberScrollBottomPadding()
+
     Column(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentPadding = PaddingValues(DesignTokens.Spacing.lg),
+            contentPadding = PaddingValues(
+                start = DesignTokens.Spacing.lg,
+                end = DesignTokens.Spacing.lg,
+                top = DesignTokens.Spacing.lg,
+                bottom = if (showActionBar) DesignTokens.Spacing.lg else scrollBottomPadding
+            ),
             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
         ) {
             item {
@@ -666,12 +675,19 @@ internal fun ExamRoomsAndSeatingTab(
             .orEmpty()
     }
 
+    val scrollBottomPadding = rememberScrollBottomPadding()
+
     Column(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentPadding = PaddingValues(DesignTokens.Spacing.lg),
+            contentPadding = PaddingValues(
+                start = DesignTokens.Spacing.lg,
+                end = DesignTokens.Spacing.lg,
+                top = DesignTokens.Spacing.lg,
+                bottom = if (canEdit) DesignTokens.Spacing.lg else scrollBottomPadding
+            ),
             verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
         ) {
             if (seating != null) {

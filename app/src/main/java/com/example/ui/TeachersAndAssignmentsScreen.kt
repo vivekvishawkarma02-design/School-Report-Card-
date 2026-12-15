@@ -151,8 +151,12 @@ fun TeachersAndAssignmentsScreen(
     GlassBackdropCanvas(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
-                title = "Teachers & Assignments",
-                subtitle = "${uiState.teachers.count { it.active }} active teacher(s) • ${uiState.activeSchool.name}",
+                title = p10Label(uiState.phase10HindiLabels, "शिक्षक व असाइनमेंट", "Teachers & Assignments"),
+                subtitle = p10Label(
+                    uiState.phase10HindiLabels,
+                    "${uiState.teachers.count { it.active }} सक्रिय शिक्षक",
+                    "${uiState.teachers.count { it.active }} active teacher(s)"
+                ),
                 onNavigationClick = onBack,
                 backTestTag = "teachers_back_button",
                 applyStatusBarInsets = false,

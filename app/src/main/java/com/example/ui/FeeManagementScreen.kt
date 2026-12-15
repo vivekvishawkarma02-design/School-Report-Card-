@@ -90,7 +90,7 @@ fun FeeManagementScreen(
         topBar = {
             AppTopBar(
                 title = p10Label(isHindi, "शुल्क प्रबंधन", "Fee Management"),
-                subtitle = "${activeSchool.name} • ${p10Label(isHindi, "सत्र", "Session")} ${uiState.filter.session}",
+                subtitle = "${p10Label(isHindi, "सत्र", "Session")} ${uiState.filter.session}",
                 onBack = onBack,
                 backTestTag = "fees_back_button",
                 planStatus = if (uiState.isInitialized) uiState.orgPlanStatus else null,

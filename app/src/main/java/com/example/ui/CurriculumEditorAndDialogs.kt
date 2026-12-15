@@ -115,7 +115,8 @@ fun CurriculumChapterProgressDialog(
                 GlassTextField(
                     value = completedDate,
                     onValueChange = { completedDate = it },
-                    label = p10Label(isHindi, "पूर्ण होने की तिथि (YYYY-MM-DD)", "Completed Date (YYYY-MM-DD)"),
+                    label = p10Label(isHindi, "पूर्ण होने की तिथि", "Completed Date"),
+                    placeholder = CurriculumDateMath.todayIstIso(),
                     isError = !dateValid,
                     supportingText = if (!dateValid) {
                         p10Label(
@@ -307,13 +308,15 @@ fun CurriculumChapterEditDialog(
             GlassTextField(
                 value = startDate,
                 onValueChange = { startDate = it },
-                label = p10Label(isHindi, "प्रारंभ तिथि (YYYY-MM-DD, वैकल्पिक)", "Planned Start (YYYY-MM-DD, optional)"),
+                label = p10Label(isHindi, "प्रारंभ तिथि (वैकल्पिक)", "Planned Start (optional)"),
+                placeholder = CurriculumDateMath.todayIstIso(),
                 isError = !startOk
             )
             GlassTextField(
                 value = endDate,
                 onValueChange = { endDate = it },
-                label = p10Label(isHindi, "समाप्ति तिथि (YYYY-MM-DD, वैकल्पिक)", "Planned End (YYYY-MM-DD, optional)"),
+                label = p10Label(isHindi, "समाप्ति तिथि (वैकल्पिक)", "Planned End (optional)"),
+                placeholder = CurriculumDateMath.todayIstIso(),
                 isError = !endOk || !orderOk,
                 supportingText = if (!orderOk) {
                     p10Label(isHindi, "समाप्ति तिथि प्रारंभ तिथि के बाद होनी चाहिए", "End date must be on or after start date")
@@ -322,7 +325,7 @@ fun CurriculumChapterEditDialog(
             GlassTextField(
                 value = periodsRaw,
                 onValueChange = { periodsRaw = it.filter { ch -> ch.isDigit() }.take(3) },
-                label = p10Label(isHindi, "अनुमानित कालांश (Periods)", "Planned Periods (optional)"),
+                label = p10Label(isHindi, "अनुमानित कालांश", "Planned Periods (optional)"),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 isError = !periodsOk
             )
@@ -575,7 +578,7 @@ fun CurriculumCsvImportDialog(
                 },
                 label = p10Label(
                     isHindi,
-                    "CSV टेक्स्ट पेस्ट करें (UTF-8 / हिन्दी समर्थित)",
+                    "CSV टेक्स्ट पेस्ट करें (हिन्दी समर्थित)",
                     "Paste CSV content (UTF-8 & Hindi supported)"
                 ),
                 singleLine = false,

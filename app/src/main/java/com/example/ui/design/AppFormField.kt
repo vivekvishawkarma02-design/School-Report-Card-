@@ -67,11 +67,12 @@ fun FormField(
 ) {
     val isError = !errorText.isNullOrBlank()
     val errorColors = semanticColorsFor(StatusTone.ERROR)
-    val reduceMotion = LocalMotionConfig.current.reduceMotion
+    val motion = LocalMotionConfig.current
+    val skipShake = motion.reduceMotion || motion.isLowRamDevice || LocalIsLowRamDevice.current
     val shakeOffset = remember { Animatable(0f) }
 
-    LaunchedEffect(errorText) {
-        if (!errorText.isNullOrBlank() && !reduceMotion) {
+    LaunchedEffect(errorText, skipShake) {
+        if (!errorText.isNullOrBlank() && !skipShake) {
             val offsets = listOf(-10f, 10f, -6f, 6f, 0f)
             offsets.forEach { target ->
                 shakeOffset.animateTo(
@@ -138,7 +139,12 @@ fun FormField(
             shape = RoundedCornerShape(DesignTokens.Radius.button),
             colors = OutlinedTextFieldDefaults.colors(
                 errorBorderColor = errorColors.solid,
-                errorLabelColor = errorColors.content
+                errorLabelColor = errorColors.content,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                disabledBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                disabledTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant
             ),
             modifier = fieldModifier
         )

@@ -54,11 +54,14 @@ import com.example.domain.SchoolCertificateRecord
 import com.example.domain.StudentFeeAccountSummary
 import com.example.domain.TransportEngine
 import com.example.domain.TransportResolvedDisplay
+import com.example.ui.design.formatIndianRupees
+import com.example.ui.design.formatIstDateDdMmmYyyy
 import com.example.ui.designsystem.EmptyState
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.SectionHeader
+import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 
 // =============================================================================
@@ -99,11 +102,13 @@ internal fun StudentProfileFeesViewOnlyTab(
     var showAllCells by rememberSaveable { mutableStateOf(false) }
     var showAllReceipts by rememberSaveable { mutableStateOf(false) }
 
+    val bottomPadding = rememberScrollBottomPadding()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(12.dp)
+            .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = bottomPadding)
             .testTag("profile_fees_tab_content"),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -114,7 +119,7 @@ internal fun StudentProfileFeesViewOnlyTab(
         ) {
             GlassButton(
                 text = if (uiState.canEditFees) {
-                    if (isHindi) "शुल्क जमा करें (Collect fee)" else "Collect fee"
+                    if (isHindi) "शुल्क जमा करें" else "Collect fee"
                 } else {
                     if (isHindi) "शुल्क प्रबंधन में खोलें" else "Open in Fee Management"
                 },
@@ -150,28 +155,28 @@ internal fun StudentProfileFeesViewOnlyTab(
             Spacer(modifier = Modifier.height(8.dp))
             ProfileKeyValueRow(
                 label = if (isHindi) "कुल निर्धारित शुल्क" else "Total Scheduled",
-                value = "₹${account.totalScheduledFee}"
+                value = formatIndianRupees(account.totalScheduledFee)
             )
             ProfileKeyValueRow(
                 label = if (isHindi) "कुल जमा राशि" else "Total Paid",
-                value = "₹${account.totalPaidOnGrid}"
+                value = formatIndianRupees(account.totalPaidOnGrid)
             )
             if (account.totalConcessionOnGrid > 0) {
                 ProfileKeyValueRow(
-                    label = if (isHindi) "कुल छूट (Concession)" else "Total Concession",
-                    value = "₹${account.totalConcessionOnGrid}"
+                    label = if (isHindi) "कुल छूट" else "Total Concession",
+                    value = formatIndianRupees(account.totalConcessionOnGrid)
                 )
             }
             val prevDuePaid = account.previousSessionDueCell?.paidAmount ?: 0
             if (prevDuePaid > 0) {
                 ProfileKeyValueRow(
                     label = if (isHindi) "पिछला सत्र बकाया जमा" else "Previous Session Due Paid",
-                    value = "₹$prevDuePaid"
+                    value = formatIndianRupees(prevDuePaid)
                 )
             }
             ProfileKeyValueRow(
-                label = if (isHindi) "कुल शेष बकाया (Net Balance Due)" else "Total Remaining Due",
-                value = "₹${account.totalRemainingDue}",
+                label = if (isHindi) "कुल शेष बकाया" else "Total Remaining Due",
+                value = formatIndianRupees(account.totalRemainingDue),
                 highlightWarning = account.totalRemainingDue > 0
             )
         }
@@ -189,8 +194,8 @@ internal fun StudentProfileFeesViewOnlyTab(
                 Spacer(modifier = Modifier.height(6.dp))
                 if (override.previousSessionDueAmount > 0) {
                     ProfileKeyValueRow(
-                        label = override.previousSessionDueLabel.ifBlank { "Previous Session Due" },
-                        value = "₹${override.previousSessionDueAmount}"
+                        label = override.previousSessionDueLabel.ifBlank { if (isHindi) "पिछले सत्र का बकाया" else "Previous Session Due" },
+                        value = formatIndianRupees(override.previousSessionDueAmount)
                     )
                 }
                 if (override.remark.isNotBlank()) {
@@ -202,7 +207,7 @@ internal fun StudentProfileFeesViewOnlyTab(
                 override.cellOverrides.entries.take(5).forEach { (key, amt) ->
                     ProfileKeyValueRow(
                         label = key,
-                        value = "₹$amt"
+                        value = formatIndianRupees(amt)
                     )
                 }
             }
@@ -242,14 +247,14 @@ internal fun StudentProfileFeesViewOnlyTab(
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
-                                text = "Scheduled ₹${cell.scheduledAmount} • Paid ₹${cell.paidAmount}" +
-                                    if (cell.concessionAllocated > 0) " • Conc ₹${cell.concessionAllocated}" else "",
+                                text = "Scheduled ${formatIndianRupees(cell.scheduledAmount)} • Paid ${formatIndianRupees(cell.paidAmount)}" +
+                                    if (cell.concessionAllocated > 0) " • Conc ${formatIndianRupees(cell.concessionAllocated)}" else "",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Text(
-                            text = if (cell.remainingDue > 0) "Due ₹${cell.remainingDue}" else cell.state.label,
+                            text = if (cell.remainingDue > 0) "Due ${formatIndianRupees(cell.remainingDue)}" else cell.state.label,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = if (cell.remainingDue > 0) appColors.warningMoneyDue else appColors.positiveAmount
@@ -319,7 +324,7 @@ internal fun StudentProfileFeesViewOnlyTab(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = "₹${receipt.amountPaid}",
+                                text = formatIndianRupees(receipt.amountPaid),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = if (receipt.isCancelled) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
@@ -389,17 +394,19 @@ internal fun StudentProfileTransportTab(
     val canEditTransportAssignment = uiState.canEditTransport || uiState.canEditStudentRegister
     var showAllTransportMonths by rememberSaveable { mutableStateOf(false) }
 
+    val bottomPadding = rememberScrollBottomPadding()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(12.dp)
+            .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = bottomPadding)
             .testTag("profile_transport_tab_content"),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (canEditTransportAssignment) {
             GlassButton(
-                text = if (isHindi) "परिवहन संपादित करें (Edit transport)" else "Edit transport",
+                text = if (isHindi) "परिवहन संपादित करें" else "Edit transport",
                 onClick = onEditTransport,
                 leadingIcon = Icons.Default.DirectionsBus,
                 variant = GlassButtonVariant.Primary,
@@ -435,23 +442,23 @@ internal fun StudentProfileTransportTab(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 ProfileKeyValueRow(
-                    label = if (isHindi) "रूट (Route)" else "Route",
+                    label = if (isHindi) "रूट" else "Route",
                     value = routeValueText,
                     highlightWarning = resolvedRouteStop.isRouteRemoved
                 )
                 ProfileKeyValueRow(
-                    label = if (isHindi) "स्टॉप (Stop)" else "Stop",
+                    label = if (isHindi) "स्टॉप" else "Stop",
                     value = stopValueText,
                     highlightWarning = resolvedRouteStop.isStopRemoved
                 )
                 ProfileKeyValueRow(
-                    label = if (isHindi) "यात्रा प्रकार (Trip Type)" else "Trip Type",
+                    label = if (isHindi) "यात्रा प्रकार" else "Trip Type",
                     value = resolved.tripType.label(isHindi)
                 )
                 ProfileKeyValueRow(
                     label = if (isHindi) "मासिक परिवहन शुल्क" else "Effective Monthly Fee",
-                    value = "₹${resolved.effectiveMonthlyFeeRs}" +
-                        if (student.transportFeeOverridden) " (Override)" else ""
+                    value = formatIndianRupees(resolved.effectiveMonthlyFeeRs) +
+                        if (student.transportFeeOverridden) " (${if (isHindi) "विशेष दर" else "Override"})" else ""
                 )
                 ProfileKeyValueRow(
                     label = if (isHindi) "सक्रिय माह" else "Active Months",
@@ -480,7 +487,11 @@ internal fun StudentProfileTransportTab(
                 ) {
                     val totalTransportDue = transportCells.sumOf { it.remainingDue }
                     SectionHeader(
-                        title = if (isHindi) "परिवहन शुल्क बकाया (₹$totalTransportDue)" else "Transport Fee Dues (₹$totalTransportDue)"
+                        title = if (isHindi) {
+                            "परिवहन शुल्क बकाया (${formatIndianRupees(totalTransportDue)})"
+                        } else {
+                            "Transport Fee Dues (${formatIndianRupees(totalTransportDue)})"
+                        }
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     if (transportCells.isEmpty()) {
@@ -494,7 +505,7 @@ internal fun StudentProfileTransportTab(
                         visibleCells.forEach { cell ->
                             ProfileKeyValueRow(
                                 label = cell.monthCode,
-                                value = "Scheduled ₹${cell.scheduledAmount} • Paid ₹${cell.paidAmount} • Due ₹${cell.remainingDue}",
+                                value = "Scheduled ${formatIndianRupees(cell.scheduledAmount)} • Paid ${formatIndianRupees(cell.paidAmount)} • Due ${formatIndianRupees(cell.remainingDue)}",
                                 highlightWarning = cell.remainingDue > 0
                             )
                         }
@@ -671,11 +682,13 @@ internal fun StudentProfileRecordsTab(
     var showAllGatePasses by rememberSaveable { mutableStateOf(false) }
     var showAllHistory by rememberSaveable { mutableStateOf(false) }
 
+    val bottomPadding = rememberScrollBottomPadding()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(12.dp)
+            .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = bottomPadding)
             .testTag("profile_records_tab_content"),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -917,16 +930,16 @@ internal fun StudentProfileRecordsTab(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 ProfileKeyValueRow(
-                    label = if (isHindi) "जन्म तिथि (DOB)" else "Date of Birth",
+                    label = if (isHindi) "जन्म तिथि" else "Date of Birth",
                     value = com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(student.dob, isHindi)
                         .ifBlank { if (isHindi) "दर्ज नहीं" else "Not recorded" }
                 )
                 ProfileKeyValueRow(
                     label = if (isHindi) "जन्मदिन सूची स्थिति" else "Birthday List Status",
                     value = if (isExcludedFromBirthday) {
-                        if (isHindi) "सूची से बाहर (Excluded)" else "Excluded from wishes"
+                        if (isHindi) "सूची से बाहर" else "Excluded from wishes"
                     } else {
-                        if (isHindi) "सक्रिय (Included)" else "Included in wishes"
+                        if (isHindi) "सक्रिय" else "Included in wishes"
                     }
                 )
                 if (studentBirthdayWishes.isNotEmpty()) {
@@ -955,7 +968,7 @@ internal fun StudentProfileRecordsTab(
                     .testTag("profile_records_enquiry_card")
             ) {
                 SectionHeader(
-                    title = if (isHindi) "प्रवेश पूछताछ स्रोत (Enquiry Origin)" else "Admission Enquiry Origin"
+                    title = if (isHindi) "प्रवेश पूछताछ स्रोत" else "Admission Enquiry Origin"
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 if (linkedEnquiries.isEmpty()) {
@@ -967,8 +980,16 @@ internal fun StudentProfileRecordsTab(
                 } else {
                     linkedEnquiries.take(3).forEach { enq ->
                         ProfileKeyValueRow(
-                            label = "Enquiry on ${enq.enquiryDateIso} (${enq.source})",
-                            value = "Status: ${enq.status.englishLabel} • Class ${enq.classWanted}"
+                            label = if (isHindi) {
+                                "पूछताछ ${formatIstDateDdMmmYyyy(enq.enquiryDateIso)} (${enq.source})"
+                            } else {
+                                "Enquiry on ${formatIstDateDdMmmYyyy(enq.enquiryDateIso)} (${enq.source})"
+                            },
+                            value = if (isHindi) {
+                                "स्थिति: ${enq.status.hindiLabel} • कक्षा ${enq.classWanted}"
+                            } else {
+                                "Status: ${enq.status.englishLabel} • Class ${enq.classWanted}"
+                            }
                         )
                     }
                 }
@@ -1006,7 +1027,7 @@ internal fun StudentProfileRecordsTab(
                         ProfileKeyValueRow(
                             label = "${entry.session} • Class ${entry.className}${if (entry.section.isNotBlank()) "-${entry.section}" else ""}",
                             value = entry.statusLabel +
-                                if (entry.carriedForwardDueRs > 0) " • Carried Due ₹${entry.carriedForwardDueRs}" else ""
+                                if (entry.carriedForwardDueRs > 0) " • Carried Due ${formatIndianRupees(entry.carriedForwardDueRs)}" else ""
                         )
                     }
                     if (sessionHistory.size > 5) {

@@ -427,7 +427,7 @@ fun StockQuickStartCategoriesDialog(
                         }
                     )
                     Text(
-                        text = p10Label(isHindi, "${opt.nameHi} (${opt.nameEn})", opt.nameEn),
+                        text = p10Label(isHindi, opt.nameHi, opt.nameEn),
                         style = MaterialTheme.typography.bodyMedium,
                         color = AppTheme.colors.textPrimary
                     )
@@ -517,7 +517,7 @@ fun StockItemEditorDialog(
                 }
             }
             Text(
-                text = p10Label(isHindi, "इकाई (Unit)", "Unit"),
+                text = p10Label(isHindi, "इकाई", "Unit"),
                 style = MaterialTheme.typography.labelMedium,
                 color = AppTheme.colors.textSecondary
             )

@@ -167,14 +167,14 @@ internal fun DataRequestEditorDialog(
             FormField(
                 value = receivedDateIso,
                 onValueChange = { receivedDateIso = it.take(20) },
-                label = if (isHi) "प्राप्ति तिथि" else "Received ISO",
+                label = if (isHi) "प्राप्ति तिथि" else "Received Date",
                 isHindi = isHi,
                 modifier = Modifier.weight(1f)
             )
             FormField(
                 value = dueDateIso,
                 onValueChange = { dueDateIso = it.take(20) },
-                label = if (isHi) "नियत तिथि" else "Due Date ISO",
+                label = if (isHi) "नियत तिथि" else "Due Date",
                 isHindi = isHi,
                 modifier = Modifier.weight(1f)
             )
@@ -308,7 +308,7 @@ internal fun IncidentLogEditorDialog(
             FormField(
                 value = discoveredDateIso,
                 onValueChange = { discoveredDateIso = it.take(20) },
-                label = if (isHi) "तिथि (YYYY-MM-DD)" else "Discovered ISO",
+                label = if (isHi) "घटना तिथि" else "Discovered Date",
                 isHindi = isHi,
                 modifier = Modifier.weight(1f)
             )
@@ -372,7 +372,7 @@ internal fun IncidentLogEditorDialog(
             FormField(
                 value = authorityDate,
                 onValueChange = { authorityDate = it.take(20) },
-                label = if (isHi) "प्राधिकरण सूचना तिथि" else "Authority Report Date ISO",
+                label = if (isHi) "प्राधिकरण सूचना तिथि" else "Authority Report Date",
                 isHindi = isHi
             )
         }
@@ -387,7 +387,7 @@ internal fun IncidentLogEditorDialog(
             FormField(
                 value = parentsDate,
                 onValueChange = { parentsDate = it.take(20) },
-                label = if (isHi) "अभिभावक सूचना तिथि" else "Parents Notification Date ISO",
+                label = if (isHi) "अभिभावक सूचना तिथि" else "Parents Notification Date",
                 isHindi = isHi
             )
         }

@@ -57,8 +57,6 @@ import com.example.ui.designsystem.GlassTextField
 import com.example.ui.theme.AbsentAmber
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.FailRed
-import java.text.SimpleDateFormat
-import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -73,7 +71,7 @@ internal fun JoinRequestAdminCard(
     val spacing = AppTheme.spacing
     val radii = AppTheme.radii
     val dateLabel = request.createdAt?.toDate()?.let {
-        SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.US).format(it)
+        com.example.ui.design.formatIstDateTime(it.time)
     } ?: "Just now"
     GlassCard(
         borderOverride = BorderStroke(1.dp, AbsentAmber.copy(alpha = 0.55f)),
@@ -194,7 +192,7 @@ internal fun InviteCodeCard(
     }
     val statusTone = if (invite.used || expired) StatusTone.ERROR else StatusTone.SUCCESS
     val expFormatted = invite.expiresAt?.toDate()?.let {
-        SimpleDateFormat("dd MMM, hh:mm a", Locale.US).format(it)
+        com.example.ui.design.formatIstDateTime(it.time)
     } ?: "—"
 
     GlassCard(modifier = modifier.fillMaxWidth()) {
@@ -261,7 +259,7 @@ internal fun AuditLogRowCard(
 ) {
     val colors = AppTheme.colors
     val timeText = log.createdAt?.toDate()?.let {
-        SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.US).format(it)
+        com.example.ui.design.formatIstDateTime(it.time)
     } ?: "Just now"
     val resolvedAuthor = com.example.domain.AuthorDisplayHelper.resolveAuthorName(
         authorUid = log.actorUid,
@@ -541,6 +539,7 @@ fun TransferOwnershipDialog(
 @Composable
 fun MembersActionErrorDialog(
     state: com.example.util.MembersActionErrorDialogState,
+    isHindi: Boolean = false,
     onDismiss: () -> Unit
 ) {
     val colors = AppTheme.colors
@@ -550,7 +549,7 @@ fun MembersActionErrorDialog(
         onDismissRequest = onDismiss,
         title = state.titleEn,
         subtitle = state.titleHi.takeIf { it.isNotBlank() },
-        confirmLabel = "OK / ठीक है",
+        confirmLabel = if (isHindi) "ठीक है" else "OK",
         onConfirm = onDismiss,
         dismissLabel = null,
         onDismiss = null,
@@ -611,7 +610,7 @@ fun MembersActionErrorDialog(
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
-                    text = "Technical Details / तकनीकी विवरण",
+                    text = if (isHindi) "तकनीकी विवरण" else "Technical Details",
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary
                 )

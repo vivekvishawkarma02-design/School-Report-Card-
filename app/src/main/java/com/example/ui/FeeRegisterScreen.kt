@@ -269,7 +269,7 @@ fun FeeRegisterScreen(
         topBar = {
             AppTopBar(
                 title = p10Label(isHindi, "शुल्क रजिस्टर", "Fee Register"),
-                subtitle = "${activeSchool.name} • ${if (allSessions) p10Label(isHindi, "सभी सत्र", "All Sessions") else session}",
+                subtitle = if (allSessions) p10Label(isHindi, "सभी सत्र", "All Sessions") else "${p10Label(isHindi, "सत्र", "Session")} $session",
                 onBack = onBack,
                 backTestTag = "fee_register_back_button",
                 planStatus = if (uiState.isInitialized) uiState.orgPlanStatus else null,
@@ -469,8 +469,8 @@ fun FeeRegisterScreen(
                                         Text(
                                             text = p10Label(
                                                 isHindi,
-                                                "छात्र फ़िल्टर: ${studentLabelFilter ?: studentIdFilter} (हटाएं ✕)",
-                                                "Student: ${studentLabelFilter ?: studentIdFilter} (Clear ✕)"
+                                                "छात्र फ़िल्टर: ${studentLabelFilter ?: studentIdFilter} • हटाएं",
+                                                "Student: ${studentLabelFilter ?: studentIdFilter} • Clear"
                                             ),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -501,7 +501,7 @@ fun FeeRegisterScreen(
                                     modifier = Modifier.testTag("fee_register_session_current")
                                 )
                                 GlassChip(
-                                    label = p10Label(isHindi, "सभी सत्र (All sessions)", "All sessions"),
+                                    label = p10Label(isHindi, "सभी सत्र", "All sessions"),
                                     selected = allSessions,
                                     onClick = { allSessions = true },
                                     modifier = Modifier.testTag("fee_register_session_all")
@@ -528,14 +528,16 @@ fun FeeRegisterScreen(
                                             FormField(
                                                 value = customFromDateIso,
                                                 onValueChange = { customFromDateIso = it },
-                                                label = p10Label(isHindi, "प्रारंभ तिथि (YYYY-MM-DD)", "From Date (YYYY-MM-DD)"),
+                                                label = p10Label(isHindi, "प्रारंभ तिथि", "From Date"),
+                                                placeholder = if (isHindi) "उदा. 2026-04-01" else "e.g. 2026-04-01",
                                                 fieldTestTag = "fee_register_from_date_input",
                                                 isHindi = isHindi
                                             )
                                             FormField(
                                                 value = customToDateIso,
                                                 onValueChange = { customToDateIso = it },
-                                                label = p10Label(isHindi, "अंतिम तिथि (YYYY-MM-DD)", "To Date (YYYY-MM-DD)"),
+                                                label = p10Label(isHindi, "अंतिम तिथि", "To Date"),
+                                                placeholder = if (isHindi) "उदा. 2026-04-30" else "e.g. 2026-04-30",
                                                 fieldTestTag = "fee_register_to_date_input",
                                                 isHindi = isHindi
                                             )
@@ -548,7 +550,8 @@ fun FeeRegisterScreen(
                                             FormField(
                                                 value = customFromDateIso,
                                                 onValueChange = { customFromDateIso = it },
-                                                label = p10Label(isHindi, "प्रारंभ तिथि (YYYY-MM-DD)", "From Date (YYYY-MM-DD)"),
+                                                label = p10Label(isHindi, "प्रारंभ तिथि", "From Date"),
+                                                placeholder = if (isHindi) "उदा. 2026-04-01" else "e.g. 2026-04-01",
                                                 modifier = Modifier.weight(1f),
                                                 fieldTestTag = "fee_register_from_date_input",
                                                 isHindi = isHindi
@@ -556,7 +559,8 @@ fun FeeRegisterScreen(
                                             FormField(
                                                 value = customToDateIso,
                                                 onValueChange = { customToDateIso = it },
-                                                label = p10Label(isHindi, "अंतिम तिथि (YYYY-MM-DD)", "To Date (YYYY-MM-DD)"),
+                                                label = p10Label(isHindi, "अंतिम तिथि", "To Date"),
+                                                placeholder = if (isHindi) "उदा. 2026-04-30" else "e.g. 2026-04-30",
                                                 modifier = Modifier.weight(1f),
                                                 fieldTestTag = "fee_register_to_date_input",
                                                 isHindi = isHindi
@@ -1007,7 +1011,7 @@ private fun FeeRegisterReprintButton(
     onClick: () -> Unit
 ) {
     GlassButton(
-        text = p10Label(isHindi, "PDF / प्रिंट", "PDF / Print"),
+        text = p10Label(isHindi, "रसीद पीडीएफ़", "Receipt PDF"),
         leadingIcon = Icons.Default.PictureAsPdf,
         variant = GlassButtonVariant.Secondary,
         onClick = onClick,

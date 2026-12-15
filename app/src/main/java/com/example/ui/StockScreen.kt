@@ -123,7 +123,7 @@ fun StockScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
                 title = p10Label(isHindi, "स्टॉक व सामग्री", "Stock & Inventory"),
-                subtitle = "${uiState.activeSchool.name} • $session",
+                subtitle = "${p10Label(isHindi, "सत्र", "Session")}: $session",
                 navigationIcon = Icons.AutoMirrored.Filled.ArrowBack,
                 navigationContentDescription = p10Label(isHindi, "वापस", "Back"),
                 onNavigationClick = onBack,

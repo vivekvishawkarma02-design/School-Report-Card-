@@ -888,11 +888,13 @@ fun SchoolViewModel.saveTeacherLeave(
         return
     }
     if (!LeaveSubDateUtils.isValidIsoDate(startDate) || !LeaveSubDateUtils.isValidIsoDate(endDate)) {
-        emitMessage("Please enter valid dates in YYYY-MM-DD format.")
+        val isHi = state.phase10HindiLabels
+        emitMessage(if (isHi) "कृपया मान्य प्रारंभ और समाप्ति तिथि चुनें।" else "Please select valid start and end dates.")
         return
     }
     if (endDate < startDate) {
-        emitMessage("End date cannot be before start date.")
+        val isHi = state.phase10HindiLabels
+        emitMessage(if (isHi) "समाप्ति तिथि, प्रारंभ तिथि से पहले नहीं हो सकती।" else "End date cannot be before start date.")
         return
     }
     val editorName = state.currentMember?.name?.ifBlank { orgRepo.currentUserName() } ?: orgRepo.currentUserName()

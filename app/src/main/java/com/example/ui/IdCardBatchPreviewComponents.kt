@@ -263,7 +263,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
     }
 
     val dialogConfirmLabel = if (isGeneratingPdf) {
-        if (isHindi) "रद्द करें (Cancel)" else "Cancel Generation"
+        if (isHindi) "रद्द करें" else "Cancel Generation"
     } else if (missingPhotoSubjects.isNotEmpty() && generationResult == null) {
         if (isHindi) "फिर भी प्रिंट करें (${subjects.size})" else "Print Anyway (${subjects.size})"
     } else if (generationResult != null) {
@@ -333,7 +333,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
                     Text(
                         text = if (isHindi) {
                             "टेम्पलेट: ${settings.template.labelHi} • ${settings.orientation.wireValue} • " +
-                                if (settings.sideMode.includesBackSide) "आगे + पीछे (Duplex: ${settings.duplexFlipEdge.wireValue})"
+                                if (settings.sideMode.includesBackSide) "आगे + पीछे (${settings.duplexFlipEdge.wireValue})"
                                 else "केवल आगे"
                         } else {
                             "Template: ${settings.template.labelEn} • ${settings.orientation.wireValue} • " +
@@ -378,9 +378,9 @@ fun IdCardBatchPreviewAndGenerateDialog(
                 }
                 GlassChip(
                     label = if (settings.sideMode.includesBackSide) {
-                        if (isHindi) "आगे + पीछे (Duplex)" else "Front + Back (Duplex)"
+                        if (isHindi) "आगे + पीछे (दोनों तरफ)" else "Front + Back (Duplex)"
                     } else {
-                        if (isHindi) "केवल आगे (Front Only)" else "Front Only"
+                        if (isHindi) "केवल आगे" else "Front Only"
                     },
                     selected = settings.sideMode.includesBackSide,
                     onClick = {
@@ -446,7 +446,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
             }
 
             Text(
-                text = if (isHindi) "पहले पेज का लाइव प्रीव्यू (Front & Back):"
+                text = if (isHindi) "पहले पेज का लाइव प्रीव्यू (आगे और पीछे):"
                 else "First Page Live Preview (Front & Back):",
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold
@@ -458,13 +458,13 @@ fun IdCardBatchPreviewAndGenerateDialog(
                     verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.xs)
                 ) {
                     GlassChip(
-                        label = if (isHindi) "सामने का पेज (Front Page 1)" else "Front Page 1",
+                        label = if (isHindi) "सामने का पेज (पेज 1)" else "Front Page 1",
                         selected = selectedPreviewTab == 0,
                         onClick = { selectedPreviewTab = 0 },
                         modifier = Modifier.testTag("id_card_preview_tab_front")
                     )
                     GlassChip(
-                        label = if (isHindi) "पीछे का पेज (Back Page 2 • Duplex)" else "Back Page 2 (Duplex Mirrored)",
+                        label = if (isHindi) "पीछे का पेज (पेज 2)" else "Back Page 2 (Duplex Mirrored)",
                         selected = selectedPreviewTab == 1,
                         onClick = { selectedPreviewTab = 1 },
                         modifier = Modifier.testTag("id_card_preview_tab_back")
@@ -535,7 +535,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
                                 .clip(RoundedCornerShape(radii.xs))
                         )
                         GlassButton(
-                            text = if (isHindi) "रद्द करें (Cancel)" else "Cancel Generation",
+                            text = if (isHindi) "बनाना रद्द करें" else "Cancel Generation",
                             leadingIcon = Icons.Default.Close,
                             variant = GlassButtonVariant.Secondary,
                             onClick = { generationJob?.cancel() },
@@ -643,7 +643,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
                     )
 
                     GlassButton(
-                        text = if (isHindi) "प्रिंट करें (Print)" else "Print PDF",
+                        text = if (isHindi) "प्रिंट करें" else "Print PDF",
                         leadingIcon = Icons.Default.Print,
                         variant = GlassButtonVariant.Secondary,
                         onClick = {
@@ -662,7 +662,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
                     )
 
                     GlassButton(
-                        text = if (isHindi) "पीडीएफ सहेजें (Save)" else "Save PDF",
+                        text = if (isHindi) "पीडीएफ सहेजें" else "Save PDF",
                         leadingIcon = Icons.Default.Download,
                         variant = GlassButtonVariant.Secondary,
                         onClick = {
@@ -776,7 +776,7 @@ fun StaffIdCardSelectionDialog(
                     modifier = Modifier.testTag("staff_id_card_select_all_chip")
                 )
                 GlassChip(
-                    label = if (isHindi) "चयन हटाएं (Clear)" else "Clear Selection",
+                    label = if (isHindi) "चयन हटाएं" else "Clear Selection",
                     selected = false,
                     onClick = { selectedIds = emptySet() },
                     modifier = Modifier.testTag("staff_id_card_clear_all_chip")

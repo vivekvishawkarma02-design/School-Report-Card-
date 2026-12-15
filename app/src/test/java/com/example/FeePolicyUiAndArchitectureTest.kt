@@ -300,7 +300,7 @@ class FeePolicyUiAndArchitectureTest {
             }
         }
         composeRule.onNodeWithTag("leave_school_refund_due_banner").assertIsDisplayed()
-        composeRule.onNodeWithText("Refund due: ₹1000", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Refund due: ₹1,000", substring = true).assertIsDisplayed()
     }
 
     @Test

@@ -474,16 +474,16 @@ private fun TransportRouteCard(
         )
         if (route.vehicleOwnership == VehicleOwnershipType.RENTED && (route.ownerContractorName.isNotBlank() || route.monthlyRentRs > 0)) {
             Text(
-                text = "Contractor: ${route.ownerContractorName.ifBlank { "-" }} • Rent: ₹${route.monthlyRentRs}/mo",
+                text = "${p10Label(isHindi, "ठेकेदार", "Contractor")}: ${route.ownerContractorName.ifBlank { "-" }} • ${p10Label(isHindi, "किराया", "Rent")}: ${formatIndianRupees(route.monthlyRentRs)}/mo",
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.textSecondary
             )
         }
 
-        val pickupDisp = if (route.pickupOnlyFeeRs > 0) "₹${route.pickupOnlyFeeRs}" else "₹${route.monthlyFeeRs}"
-        val dropDisp = if (route.dropOnlyFeeRs > 0) "₹${route.dropOnlyFeeRs}" else "₹${route.monthlyFeeRs}"
+        val pickupDisp = formatIndianRupees(if (route.pickupOnlyFeeRs > 0) route.pickupOnlyFeeRs else route.monthlyFeeRs)
+        val dropDisp = formatIndianRupees(if (route.dropOnlyFeeRs > 0) route.dropOnlyFeeRs else route.monthlyFeeRs)
         Text(
-            text = "Both ₹${route.monthlyFeeRs} • Pick $pickupDisp • Drop $dropDisp • ${p10Label(isHindi, "अनुमानित आय", "Expected")}: ₹${summary.expectedMonthlyIncomeRs}/mo",
+            text = "Both ${formatIndianRupees(route.monthlyFeeRs)} • Pick $pickupDisp • Drop $dropDisp • ${p10Label(isHindi, "अनुमानित आय", "Expected")}: ${formatIndianRupees(summary.expectedMonthlyIncomeRs)}/mo",
             style = MaterialTheme.typography.bodySmall,
             color = colors.positiveAmount,
             fontWeight = FontWeight.SemiBold
@@ -513,7 +513,7 @@ private fun TransportRouteCard(
                             Text(
                                 text = "${i + 1}. ${st.stopName}" +
                                     (if (st.pickupTime.isNotBlank()) " (${st.pickupTime})" else "") +
-                                    " — Both ₹$both • Pick ₹$pick • Drop ₹$drop",
+                                    " — Both ${formatIndianRupees(both)} • Pick ${formatIndianRupees(pick)} • Drop ${formatIndianRupees(drop)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textPrimary
                             )
@@ -657,7 +657,7 @@ private fun BlockedOrConfirmDeleteRouteDialog(
                     Text(
                         text = p10Label(
                             isHindi,
-                            "इस रूट पर ${checkResult.assignedCount} छात्र हैं। पहले सभी छात्रों को दूसरे रूट पर भेजें या रूट को बंद (Deactivate) करें।",
+                            "इस रूट पर ${checkResult.assignedCount} छात्र हैं। पहले सभी छात्रों को दूसरे रूट पर भेजें या रूट को बंद करें।",
                             "${checkResult.assignedCount} student(s) are on '${route.routeName}'. Move all students to another route or deactivate the route instead."
                         ),
                         style = MaterialTheme.typography.bodySmall,
@@ -692,7 +692,7 @@ private fun BlockedOrConfirmDeleteRouteDialog(
                 ) {
                     Checkbox(checked = preserveOverrides, onCheckedChange = { preserveOverrides = it })
                     Text(
-                        text = p10Label(isHindi, "कस्टम शुल्क (Overridden) सुरक्षित रखें", "Keep individually overridden fees"),
+                        text = p10Label(isHindi, "कस्टम शुल्क सुरक्षित रखें", "Keep individually overridden fees"),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textPrimary
                     )
@@ -721,7 +721,7 @@ private fun BlockedOrConfirmDeleteRouteDialog(
             }
 
             GlassButton(
-                text = p10Label(isHindi, "रूट बंद करें (Deactivate Route)", "Deactivate Route Instead"),
+                text = p10Label(isHindi, "रूट बंद करें", "Deactivate Route Instead"),
                 onClick = onDeactivate,
                 variant = GlassButtonVariant.Secondary,
                 modifier = Modifier
@@ -849,7 +849,7 @@ private fun ApplyRouteFeePreviewDialog(
                         )
                     }
                     Text(
-                        text = "₹${row.oldMonthlyAmountRs} → ₹${row.newMonthlyAmountRs}",
+                        text = "${formatIndianRupees(row.oldMonthlyAmountRs)} → ${formatIndianRupees(row.newMonthlyAmountRs)}",
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold,
                         color = if (row.hasChange) colors.primaryAccent else colors.textSecondary

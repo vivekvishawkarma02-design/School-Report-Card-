@@ -157,7 +157,7 @@ fun SettingsIdCardConfigurationCard(
 
             // 1. Template Selection (Classic, Modern Band, Minimal)
             Text(
-                text = if (isHindi) "1. कार्ड टेम्पलेट (Card Template)" else "1. Card Template",
+                text = if (isHindi) "1. कार्ड टेम्पलेट" else "1. Card Template",
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold
             )
@@ -167,7 +167,7 @@ fun SettingsIdCardConfigurationCard(
             ) {
                 IdCardTemplate.entries.forEach { template ->
                     GlassChip(
-                        label = if (isHindi) "${template.labelHi} (${template.labelEn})" else template.labelEn,
+                        label = if (isHindi) template.labelHi else template.labelEn,
                         selected = draft.template == template,
                         onClick = {
                             if (isOwner) persistUpdate(draft.copy(template = template))
@@ -206,7 +206,7 @@ fun SettingsIdCardConfigurationCard(
 
             // 3. Paper Mode & Duplex Side Mode
             Text(
-                text = if (isHindi) "3. पेपर मोड और आगे/पीछे (Duplex) प्रिंटिंग" else "3. Paper Mode & Front/Back Duplex Printing",
+                text = if (isHindi) "3. पेपर मोड और दोनों तरफ प्रिंटिंग" else "3. Paper Mode & Front/Back Duplex Printing",
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold
             )
@@ -223,7 +223,7 @@ fun SettingsIdCardConfigurationCard(
                     modifier = Modifier.testTag("id_card_paper_mode_chip_A4_GRID_WITH_CROP_MARKS")
                 )
                 GlassChip(
-                    label = if (isHindi) "सिंगल कार्ड प्रिंटर (CR80)" else "Single Card Printer (CR80)",
+                    label = if (isHindi) "सिंगल कार्ड प्रिंटर" else "Single Card Printer (CR80)",
                     selected = draft.paperMode == IdCardPaperMode.SINGLE_CARD_CR80,
                     onClick = {
                         if (isOwner) persistUpdate(draft.copy(paperMode = IdCardPaperMode.SINGLE_CARD_CR80))
@@ -237,7 +237,7 @@ fun SettingsIdCardConfigurationCard(
                 verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.xs)
             ) {
                 GlassChip(
-                    label = if (isHindi) "आगे + पीछे (Duplex)" else "Front + Back (Duplex)",
+                    label = if (isHindi) "आगे + पीछे (दोनों तरफ)" else "Front + Back (Duplex)",
                     selected = draft.sideMode == IdCardSideMode.FRONT_AND_BACK_DUPLEX,
                     onClick = {
                         if (isOwner) persistUpdate(draft.copy(sideMode = IdCardSideMode.FRONT_AND_BACK_DUPLEX))
@@ -245,7 +245,7 @@ fun SettingsIdCardConfigurationCard(
                     modifier = Modifier.testTag("id_card_side_mode_chip_FRONT_AND_BACK_DUPLEX")
                 )
                 GlassChip(
-                    label = if (isHindi) "केवल आगे (Front Only)" else "Front Only",
+                    label = if (isHindi) "केवल आगे" else "Front Only",
                     selected = draft.sideMode == IdCardSideMode.FRONT_ONLY,
                     onClick = {
                         if (isOwner) persistUpdate(draft.copy(sideMode = IdCardSideMode.FRONT_ONLY))
@@ -268,7 +268,7 @@ fun SettingsIdCardConfigurationCard(
                     verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.xs)
                 ) {
                     GlassChip(
-                        label = if (isHindi) "लंबे किनारे पर पलटें (Long Edge)" else "Flip on Long Edge",
+                        label = if (isHindi) "लंबे किनारे पर पलटें" else "Flip on Long Edge",
                         selected = draft.duplexFlipEdge == IdCardDuplexFlipEdge.LONG_EDGE,
                         onClick = {
                             if (isOwner) persistUpdate(draft.copy(duplexFlipEdge = IdCardDuplexFlipEdge.LONG_EDGE))
@@ -276,7 +276,7 @@ fun SettingsIdCardConfigurationCard(
                         modifier = Modifier.testTag("id_card_flip_edge_chip_LONG_EDGE")
                     )
                     GlassChip(
-                        label = if (isHindi) "छोटे किनारे पर पलटें (Short Edge)" else "Flip on Short Edge",
+                        label = if (isHindi) "छोटे किनारे पर पलटें" else "Flip on Short Edge",
                         selected = draft.duplexFlipEdge == IdCardDuplexFlipEdge.SHORT_EDGE,
                         onClick = {
                             if (isOwner) persistUpdate(draft.copy(duplexFlipEdge = IdCardDuplexFlipEdge.SHORT_EDGE))
@@ -288,7 +288,7 @@ fun SettingsIdCardConfigurationCard(
 
             // 4. Photo Shape & Brand Accent Color
             Text(
-                text = if (isHindi) "4. फ़ोटो आकार और ब्रांड रंग (Photo Shape & Accent Colour)"
+                text = if (isHindi) "4. फ़ोटो आकार और ब्रांड रंग"
                 else "4. Photo Shape & Brand Accent Colour",
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold
@@ -298,7 +298,7 @@ fun SettingsIdCardConfigurationCard(
                 verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.xs)
             ) {
                 GlassChip(
-                    label = if (isHindi) "गोल कोने (Rounded)" else "Rounded Photo",
+                    label = if (isHindi) "गोल कोने" else "Rounded Photo",
                     selected = draft.photoShape == IdCardPhotoShape.ROUNDED,
                     onClick = {
                         if (isOwner) persistUpdate(draft.copy(photoShape = IdCardPhotoShape.ROUNDED))
@@ -306,7 +306,7 @@ fun SettingsIdCardConfigurationCard(
                     modifier = Modifier.testTag("id_card_photo_shape_chip_ROUNDED")
                 )
                 GlassChip(
-                    label = if (isHindi) "चौकोर (Square)" else "Square Photo",
+                    label = if (isHindi) "चौकोर" else "Square Photo",
                     selected = draft.photoShape == IdCardPhotoShape.SQUARE,
                     onClick = {
                         if (isOwner) persistUpdate(draft.copy(photoShape = IdCardPhotoShape.SQUARE))
@@ -367,7 +367,7 @@ fun SettingsIdCardConfigurationCard(
 
             // 5. Field Visibility & Privacy Toggles
             Text(
-                text = if (isHindi) "5. कार्ड पर दिखने वाले फ़ील्ड और गोपनीयता (Fields & Privacy)"
+                text = if (isHindi) "5. कार्ड पर दिखने वाले फ़ील्ड और गोपनीयता"
                 else "5. Visible Fields & Privacy Toggles",
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold
@@ -384,7 +384,7 @@ fun SettingsIdCardConfigurationCard(
             )
 
             IdCardSettingToggleRow(
-                title = if (isHindi) "जन्म तिथि (DOB) दिखाएं" else "Show Date of Birth (DOB)",
+                title = if (isHindi) "जन्म तिथि दिखाएं" else "Show Date of Birth (DOB)",
                 subtitle = if (isHindi) "सामने की तरफ जन्म तिथि फ़ील्ड प्रिंट करें"
                 else "Include Date of Birth on the front of the card",
                 checked = draft.showDob,

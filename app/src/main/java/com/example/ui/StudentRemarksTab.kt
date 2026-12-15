@@ -58,9 +58,8 @@ import com.example.ui.designsystem.GlassSurface
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.KeyNumberSummaryCard
 import com.example.ui.designsystem.rememberScrollBottomPadding
+import com.example.ui.design.formatIstDateTime
 import com.example.ui.theme.AppTheme
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 // =============================================================================
@@ -220,7 +219,7 @@ internal fun StudentRemarksMainTab(
                     Text(
                         text = p10Label(
                             hi,
-                            "गोपनीयता नियम: केवल उस छात्र के कक्षा शिक्षक (Class Teacher), स्कूल स्वामी (Owner) और अनुमति प्राप्त सदस्य ही टिप्पणियाँ देख/लिख सकते हैं। कोई भी टिप्पणी चुपचाप हटाई नहीं जा सकती (कारण सहित रद्द होकर ऑडिट लॉग में रहती है)।",
+                            "गोपनीयता नियम: केवल उस छात्र के कक्षा शिक्षक, स्कूल स्वामी और अनुमति प्राप्त सदस्य ही टिप्पणियाँ देख/लिख सकते हैं। कोई भी टिप्पणी चुपचाप हटाई नहीं जा सकती (कारण सहित रद्द होकर ऑडिट लॉग में रहती है)।",
                             "Privacy Rule: By default only the student's Class Teacher and the Owner can read/write remarks. Remarks cannot be silently deleted — cancelling requires a reason and stays in the audit log."
                         ),
                         style = MaterialTheme.typography.bodySmall,
@@ -335,7 +334,7 @@ internal fun StudentRemarksMainTab(
                 }
 
                 Text(
-                    text = p10Label(hi, "श्रेणी (Category):", "Category:"),
+                    text = p10Label(hi, "श्रेणी:", "Category:"),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.textPrimary
@@ -364,7 +363,7 @@ internal fun StudentRemarksMainTab(
                             GlassTextField(
                                 value = remarkDateIso,
                                 onValueChange = { remarkDateIso = it },
-                                label = p10Label(hi, "तारीख (YYYY-MM-DD)", "Date (YYYY-MM-DD)"),
+                                label = p10Label(hi, "तारीख", "Date"),
                                 singleLine = true,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -374,7 +373,6 @@ internal fun StudentRemarksMainTab(
                                 value = followUpDateIso,
                                 onValueChange = { followUpDateIso = it },
                                 label = p10Label(hi, "फॉलो-अप तारीख (वैकल्पिक)", "Follow-up Date (Optional)"),
-                                placeholder = "YYYY-MM-DD",
                                 singleLine = true,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -389,7 +387,7 @@ internal fun StudentRemarksMainTab(
                             GlassTextField(
                                 value = remarkDateIso,
                                 onValueChange = { remarkDateIso = it },
-                                label = p10Label(hi, "तारीख (YYYY-MM-DD)", "Date (YYYY-MM-DD)"),
+                                label = p10Label(hi, "तारीख", "Date"),
                                 singleLine = true,
                                 modifier = Modifier
                                     .weight(1f)
@@ -399,7 +397,6 @@ internal fun StudentRemarksMainTab(
                                 value = followUpDateIso,
                                 onValueChange = { followUpDateIso = it },
                                 label = p10Label(hi, "फॉलो-अप तारीख (वैकल्पिक)", "Follow-up Date (Optional)"),
-                                placeholder = "YYYY-MM-DD",
                                 singleLine = true,
                                 modifier = Modifier
                                     .weight(1f)
@@ -412,7 +409,7 @@ internal fun StudentRemarksMainTab(
                 GlassTextField(
                     value = remarkNote,
                     onValueChange = { remarkNote = it },
-                    label = p10Label(hi, "संक्षिप्त टिप्पणी (Short Note)", "Short Note"),
+                    label = p10Label(hi, "संक्षिप्त टिप्पणी", "Short Note"),
                     placeholder = p10Label(
                         hi,
                         "उदा. गणित टेस्ट में उत्कृष्ट प्रदर्शन / गृहकार्य अधूरा",
@@ -466,7 +463,7 @@ internal fun StudentRemarksMainTab(
                     Text(
                         text = p10Label(
                             hi,
-                            "केवल देखने की अनुमति (View Only) — टिप्पणी जोड़ने के लिए कक्षा शिक्षक या संपादन अनुमति आवश्यक है।",
+                            "केवल देखने की अनुमति — टिप्पणी जोड़ने के लिए कक्षा शिक्षक या संपादन अनुमति आवश्यक है।",
                             "View Only — Class Teacher or Student Remarks edit permission is required to add remarks."
                         ),
                         style = MaterialTheme.typography.bodySmall,
@@ -514,7 +511,7 @@ internal fun StudentRemarksMainTab(
                     Text(
                         text = p10Label(
                             hi,
-                            "A4 सारांश PDF केवल स्वामी (Owner) के लिए",
+                            "A4 सारांश PDF केवल स्वामी के लिए",
                             "A4 Summary PDF: Owner only"
                         ),
                         style = MaterialTheme.typography.labelSmall,
@@ -567,14 +564,14 @@ internal fun StudentRemarksMainTab(
                             GlassTextField(
                                 value = filterFromDateIso,
                                 onValueChange = { filterFromDateIso = it },
-                                label = p10Label(hi, "से (YYYY-MM-DD)", "From Date"),
+                                label = p10Label(hi, "से", "From Date"),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
                             GlassTextField(
                                 value = filterToDateIso,
                                 onValueChange = { filterToDateIso = it },
-                                label = p10Label(hi, "तक (YYYY-MM-DD)", "To Date"),
+                                label = p10Label(hi, "तक", "To Date"),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -587,14 +584,14 @@ internal fun StudentRemarksMainTab(
                             GlassTextField(
                                 value = filterFromDateIso,
                                 onValueChange = { filterFromDateIso = it },
-                                label = p10Label(hi, "से (YYYY-MM-DD)", "From Date"),
+                                label = p10Label(hi, "से", "From Date"),
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
                             )
                             GlassTextField(
                                 value = filterToDateIso,
                                 onValueChange = { filterToDateIso = it },
-                                label = p10Label(hi, "तक (YYYY-MM-DD)", "To Date"),
+                                label = p10Label(hi, "तक", "To Date"),
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
                             )
@@ -695,9 +692,8 @@ internal fun RemarkHistoryItemCard(
         isPraise -> colors.positiveAmount
         else -> colors.warningMoneyDue
     }
-    val timeFmt = remember { SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.US) }
     val createdLabel = remember(remark.createdAtMs, remark.dateIso, hi) {
-        if (remark.createdAtMs > 0L) timeFmt.format(Date(remark.createdAtMs))
+        if (remark.createdAtMs > 0L) formatIstDateTime(remark.createdAtMs, isHindi = hi)
         else com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(remark.dateIso, hi)
     }
 
@@ -808,7 +804,7 @@ internal fun RemarkHistoryItemCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 val cancelledAtStr = if (remark.cancelledAtMs > 0L) {
-                    timeFmt.format(Date(remark.cancelledAtMs))
+                    com.example.ui.design.formatIstDateTime(remark.cancelledAtMs, isHindi = hi)
                 } else ""
                 Text(
                     text = p10Label(

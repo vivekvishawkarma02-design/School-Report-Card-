@@ -474,7 +474,7 @@ internal fun StudentProgressTabContent(
                             ),
                             AdaptiveActionItem(
                                 id = "share",
-                                label = p10Label(hi, "शेयर / WhatsApp", "Share / WhatsApp"),
+                                label = p10Label(hi, "व्हाट्सऐप पर भेजें", "Share on WhatsApp"),
                                 icon = Icons.Default.Share,
                                 variant = GlassButtonVariant.Primary,
                                 onClick = { onShareMessage(guardianMessage) },

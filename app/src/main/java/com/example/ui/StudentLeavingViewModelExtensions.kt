@@ -86,7 +86,7 @@ fun SchoolViewModel.executeAtomicStudentLeave(
     }
     if (!state.isOwner) {
         val msg = if (isHi) {
-            "केवल संस्था के मालिक (Owner) ही TC जारी कर सकते हैं या छात्र को 'छोड़ा (Left)' कर सकते हैं।"
+            "केवल संस्था स्वामी ही TC जारी कर सकते हैं या छात्र को विद्यालय से छोड़ना चिह्नित कर सकते हैं।"
         } else {
             "Only the Organisation Owner can issue a TC or mark a student as Left."
         }
@@ -186,13 +186,13 @@ fun SchoolViewModel.executeAtomicStudentLeave(
                         val tcNo = result.plan.tcRecord?.certificateNumber.orEmpty()
                         val successMsg = if (tcNo.isNotBlank()) {
                             if (isHi) {
-                                "TC $tcNo जारी हुआ और ${student.name} को 'छोड़ा (Left)' किया गया।"
+                                "TC $tcNo जारी हुआ और ${student.name} को विद्यालय से छोड़ा हुआ चिह्नित किया गया।"
                             } else {
                                 "Issued TC $tcNo and marked ${student.name} as Left."
                             }
                         } else {
                             if (isHi) {
-                                "${student.name} को 'छोड़ा (Left)' चिह्नित किया गया।"
+                                "${student.name} को विद्यालय से छोड़ा हुआ चिह्नित किया गया।"
                             } else {
                                 "Marked ${student.name} as Left School."
                             }
@@ -240,7 +240,7 @@ fun SchoolViewModel.cancelTcAndRestoreStudent(
     val isHi = state.phase10HindiLabels
     if (!state.isOwner) {
         val msg = if (isHi) {
-            "केवल संस्था के मालिक (Owner) ही TC रद्द कर सकते हैं।"
+            "केवल संस्था स्वामी ही TC रद्द कर सकते हैं।"
         } else {
             "Only the Organisation Owner can cancel a Transfer Certificate."
         }
@@ -294,7 +294,7 @@ fun SchoolViewModel.cancelTcAndRestoreStudent(
                     studentLeavingRepo.executeCancelTcPlan(planRes.plan)
                         .onSuccess { committed ->
                             val msg = if (isHi) {
-                                "TC ${cert.certificateNumber} रद्द हुआ और ${cert.studentName} पुनः सक्रिय (ACTIVE) हैं।"
+                                "TC ${cert.certificateNumber} रद्द हुआ और ${cert.studentName} पुनः सक्रिय हैं।"
                             } else {
                                 "Cancelled TC ${cert.certificateNumber} and restored ${cert.studentName} to ACTIVE."
                             }
@@ -347,7 +347,7 @@ fun SchoolViewModel.readmitLeftStudent(
     val isHi = state.phase10HindiLabels
     if (!state.isOwner) {
         val msg = if (isHi) {
-            "केवल संस्था के मालिक (Owner) ही पुनः प्रवेश (Re-admission) कर सकते हैं।"
+            "केवल संस्था स्वामी ही पुनः प्रवेश कर सकते हैं।"
         } else {
             "Only the Organisation Owner can re-admit a Left student."
         }

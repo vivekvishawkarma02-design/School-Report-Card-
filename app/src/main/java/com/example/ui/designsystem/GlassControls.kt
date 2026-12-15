@@ -86,7 +86,9 @@ fun GlassButton(
                 contentPadding = PaddingValues(horizontal = spacing.lg, vertical = spacing.md),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = containerColor,
-                    contentColor = contentColor
+                    contentColor = contentColor,
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
                 modifier = modifier
                     .heightIn(min = 48.dp)
@@ -150,12 +152,12 @@ fun GlassButton(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
                 ) {
-                    val alphaTint = if (enabled) labelColor else labelColor.copy(alpha = 0.45f)
+                    val resolvedTint = if (enabled) labelColor else MaterialTheme.colorScheme.onSurfaceVariant
                     if (leadingIcon != null) {
                         Icon(
                             imageVector = leadingIcon,
                             contentDescription = null,
-                            tint = alphaTint,
+                            tint = resolvedTint,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(spacing.sm))
@@ -164,7 +166,7 @@ fun GlassButton(
                         text = text,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = alphaTint,
+                        color = resolvedTint,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis
@@ -181,7 +183,10 @@ fun GlassButton(
                 interactionSource = interactionSource,
                 shape = shape,
                 contentPadding = PaddingValues(horizontal = spacing.md, vertical = spacing.sm),
-                colors = ButtonDefaults.textButtonColors(contentColor = contentColor),
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = contentColor,
+                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
                 modifier = modifier
                     .heightIn(min = 48.dp)
                     .calmPressFeedback(interactionSource = interactionSource, enabled = enabled)
@@ -283,7 +288,7 @@ fun GlassChip(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (enabled) textColor else textColor.copy(alpha = 0.45f),
+                color = if (enabled) textColor else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis
@@ -377,10 +382,14 @@ fun GlassTextField(
                 focusedContainerColor = containerBg,
                 unfocusedContainerColor = containerBg,
                 disabledContainerColor = colors.solidSubtleSurface,
+                disabledTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                disabledBorderColor = MaterialTheme.colorScheme.outlineVariant,
                 focusedTextColor = colors.textPrimary,
                 unfocusedTextColor = colors.textPrimary,
                 focusedBorderColor = colors.primaryAccent,
-                unfocusedBorderColor = if (glass.glassEnabled) colors.glassSubtleBorder else colors.solidBorder,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                 errorBorderColor = colors.negativeAmount,
                 errorLabelColor = colors.negativeAmount,
                 focusedLabelColor = colors.primaryAccent,

@@ -723,7 +723,7 @@ fun TeacherCurriculumReminderHomeCard(
                         modifier = Modifier.size(22.dp)
                     )
                     AdaptiveTitleText(
-                        text = p10Label(isHindi, "सिलेबस अनुस्मारक (Syllabus)", "Syllabus Reminders"),
+                        text = p10Label(isHindi, "सिलेबस अनुस्मारक", "Syllabus Reminders"),
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.textPrimary
                     )

@@ -62,11 +62,14 @@ import com.example.domain.RetentionRuleEntry
 import com.example.domain.RetentionRuleMode
 import com.example.domain.SchoolPrivacyProfile
 import com.example.domain.SchoolRetentionSettings
+import com.example.ui.design.formatIstDateDdMmmYyyy
 import com.example.ui.theme.AppTheme
+import com.example.ui.designsystem.EmptyState
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.StatusChip
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
+import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.util.PdfExportHelper
 
 // =============================================================================
@@ -100,11 +103,17 @@ internal fun DataPrincipalRequestsHubTab(
         }
     }
 
+    val bottomClearance = rememberScrollBottomPadding()
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .testTag("privacy_requests_tab_list"),
-        contentPadding = PaddingValues(12.dp),
+        contentPadding = PaddingValues(
+            start = 12.dp,
+            end = 12.dp,
+            top = 12.dp,
+            bottom = bottomClearance
+        ),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
@@ -145,8 +154,8 @@ internal fun DataPrincipalRequestsHubTab(
 
         if (filtered.isEmpty()) {
             item {
-                StatusMessageBox(
-                    tone = StatusMessageTone.INFO,
+                EmptyState(
+                    title = if (isHi) "कोई अनुरोध नहीं मिला" else "No requests found",
                     message = if (isHi) "इस फ़िल्टर में कोई डेटा-प्रिंसिपल अनुरोध नहीं है।" else "No data-principal requests in this filter."
                 )
             }
@@ -184,15 +193,22 @@ internal fun DataPrincipalRequestsHubTab(
                             )
                         }
                         if (isOverdue) {
+                            val dueDisplay = formatIstDateDdMmmYyyy(req.dueDateIso)
                             StatusChip(
-                                text = if (isHi) "अतिदेय (नियत तिथि: ${req.dueDateIso})" else "Overdue (Due: ${req.dueDateIso})",
+                                text = if (isHi) "अतिदेय (नियत तिथि: $dueDisplay)" else "Overdue (Due: $dueDisplay)",
                                 tone = StatusMessageTone.DANGER,
                                 leadingIcon = Icons.Default.Warning
                             )
                         }
+                        val relationLabel = req.requestedByRelation.ifBlank {
+                            if (isHi) "अभिभावक" else "Guardian"
+                        }
+                        val receivedDisplay = formatIstDateDdMmmYyyy(req.receivedDateIso)
+                        val dueSuffix = if (req.dueDateIso.isNotBlank()) {
+                            " • ${if (isHi) "नियत" else "Due"}: ${formatIstDateDdMmmYyyy(req.dueDateIso)}"
+                        } else ""
                         Text(
-                            text = "${req.requestedByName} (${req.requestedByRelation.ifBlank { "Guardian" }}) • ${req.receivedDateIso}" +
-                                if (req.dueDateIso.isNotBlank()) " • Due: ${req.dueDateIso}" else "",
+                            text = "${req.requestedByName} ($relationLabel) • $receivedDisplay$dueSuffix",
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary
                         )
@@ -329,18 +345,24 @@ internal fun RetentionAndErasureHubTab(
         )
     }
 
+    val bottomClearance = rememberScrollBottomPadding()
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .testTag("privacy_retention_tab_list"),
-        contentPadding = PaddingValues(12.dp),
+        contentPadding = PaddingValues(
+            start = 12.dp,
+            end = 12.dp,
+            top = 12.dp,
+            bottom = bottomClearance
+        ),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
             StatusMessageBox(
                 tone = StatusMessageTone.INFO,
-                title = if (isHi) "कुछ भी अपने-आप नहीं हटता (Zero Auto-Delete)" else "Nothing Auto-Deletes",
-                message = if (isHi) "सभी श्रेणियाँ डिफ़ॉल्ट रूप से 'सुरक्षित रखें (बंद)' पर हैं। कोई भी नियम चालू करने पर केवल स्कूल छोड़ चुके (LEFT) छात्र समीक्षा सूची में दिखेंगे; वास्तविक विलोपन केवल स्वामी (Owner) ही कर सकते हैं।"
+                title = if (isHi) "कुछ भी अपने-आप नहीं हटता" else "Nothing Auto-Deletes",
+                message = if (isHi) "सभी श्रेणियाँ डिफ़ॉल्ट रूप से 'सुरक्षित रखें (बंद)' पर हैं। कोई भी नियम चालू करने पर केवल विद्यालय छोड़ चुके छात्र समीक्षा सूची में दिखेंगे; वास्तविक विलोपन केवल संस्था स्वामी ही कर सकते हैं।"
                 else "Every category defaults to Keep (OFF). Turning a rule on only flags LEFT students for manual review — deletion/anonymisation is strictly Owner-only."
             )
         }
@@ -489,7 +511,7 @@ internal fun RetentionAndErasureHubTab(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = (if (isHi) "छोड़ने की तिथि: " else "Left: ") + item.leftDateIso +
+                                text = (if (isHi) "छोड़ने की तिथि: " else "Left: ") + formatIstDateDdMmmYyyy(item.leftDateIso) +
                                     " • " + item.flaggedCategories.joinToString(", ") { if (isHi) it.labelHi else it.labelEn },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary
@@ -530,11 +552,17 @@ internal fun IncidentLogHubTab(
     var editingIncident by remember { mutableStateOf<IncidentLogRecord?>(null) }
     var showCreateIncidentDialog by remember { mutableStateOf(false) }
 
+    val bottomClearance = rememberScrollBottomPadding()
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .testTag("privacy_incidents_tab_list"),
-        contentPadding = PaddingValues(12.dp),
+        contentPadding = PaddingValues(
+            start = 12.dp,
+            end = 12.dp,
+            top = 12.dp,
+            bottom = bottomClearance
+        ),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
@@ -633,7 +661,7 @@ internal fun IncidentLogHubTab(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "${inc.discoveredDateIso} • ~${inc.approxStudentCount} " + if (isHi) "छात्र" else "student(s)",
+                                text = "${formatIstDateDdMmmYyyy(inc.discoveredDateIso)} • ~${inc.approxStudentCount} " + if (isHi) "छात्र" else "student(s)",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -654,15 +682,17 @@ internal fun IncidentLogHubTab(
                                 color = colors.textSecondary
                             )
                         }
+                        val yesLabel = if (isHi) "हाँ" else "Yes"
+                        val noLabel = if (isHi) "नहीं" else "No"
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             StatusChip(
                                 text = (if (isHi) "प्राधिकरण सूचित: " else "Authority notified: ") +
-                                    if (inc.reportedToAuthority) (inc.authorityReportedDateIso.ifBlank { "Yes" }) else "No",
+                                    if (inc.reportedToAuthority) formatIstDateDdMmmYyyy(inc.authorityReportedDateIso).ifBlank { yesLabel } else noLabel,
                                 tone = if (inc.reportedToAuthority) StatusMessageTone.INFO else StatusMessageTone.NEUTRAL
                             )
                             StatusChip(
                                 text = (if (isHi) "अभिभावक सूचित: " else "Parents notified: ") +
-                                    if (inc.reportedToParents) (inc.parentsReportedDateIso.ifBlank { "Yes" }) else "No",
+                                    if (inc.reportedToParents) formatIstDateDdMmmYyyy(inc.parentsReportedDateIso).ifBlank { yesLabel } else noLabel,
                                 tone = if (inc.reportedToParents) StatusMessageTone.INFO else StatusMessageTone.NEUTRAL
                             )
                         }

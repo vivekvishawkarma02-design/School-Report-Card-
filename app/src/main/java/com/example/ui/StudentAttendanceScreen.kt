@@ -120,7 +120,7 @@ fun StudentAttendanceScreen(
         topBar = {
             AppTopBar(
                 title = p10Label(isHindi, "छात्र उपस्थिति", "Student Attendance"),
-                subtitle = "$schName • ${p10Label(isHindi, "सत्र", "Session")} ${uiState.filter.session}",
+                subtitle = "${p10Label(isHindi, "सत्र", "Session")} ${uiState.filter.session}",
                 onBack = onBack,
                 backTestTag = "student_attendance_back_button",
                 planStatus = if (uiState.isInitialized) uiState.orgPlanStatus else null,

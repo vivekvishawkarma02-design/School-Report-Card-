@@ -3,6 +3,7 @@ package com.example.ui
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import com.example.R
+import java.util.Locale
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -91,11 +92,10 @@ import com.example.domain.StudentLifecycle
 import com.example.ui.designsystem.StudentNameWithStatus
 import com.example.ui.designsystem.SummaryDetailMetric
 import com.example.ui.designsystem.rememberScrollBottomPadding
+import com.example.ui.design.EmptyState as DesignEmptyState
+import com.example.ui.design.formatIstTimeHhMm12h
 import com.example.ui.theme.AppTheme
 import com.example.util.ImageUtils
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 // =============================================================================
 // GATE PASS, DAILY GATE REGISTER & VISITOR REGISTER SCREEN
@@ -364,7 +364,7 @@ private fun IssueEarlyLeavePassTab(
 
     var passDateIso by remember { mutableStateOf(todayIso) }
     var leaveTimeLabel by remember {
-        mutableStateOf(SimpleDateFormat("hh:mm a", Locale.US).format(Date()))
+        mutableStateOf(formatIstTimeHhMm12h(System.currentTimeMillis(), isHindi = hi))
     }
     var leaveReason by remember { mutableStateOf("") }
     var useAuthorizedList by remember(authorizedListForStudent) {
@@ -489,10 +489,11 @@ private fun IssueEarlyLeavePassTab(
                     color = colors.textPrimary
                 )
                 if (classStudents.isEmpty()) {
-                    Text(
-                        text = p10Label(hi, "इस कक्षा में कोई छात्र नहीं है।", "No students in this class."),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary
+                    DesignEmptyState(
+                        icon = Icons.Default.PersonAdd,
+                        title = p10Label(hi, "इस कक्षा में कोई छात्र नहीं", "No Students in Class"),
+                        message = p10Label(hi, "कृपया दूसरी कक्षा चुनें या छात्र जोड़ें।", "Select another class or add students first."),
+                        isHindi = hi
                     )
                 } else {
                     FlowRow(
@@ -518,7 +519,7 @@ private fun IssueEarlyLeavePassTab(
                             GlassTextField(
                                 value = passDateIso,
                                 onValueChange = { passDateIso = it },
-                                label = p10Label(hi, "तारीख (YYYY-MM-DD)", "Date"),
+                                label = p10Label(hi, "तारीख", "Date"),
                                 singleLine = true,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -542,7 +543,7 @@ private fun IssueEarlyLeavePassTab(
                             GlassTextField(
                                 value = passDateIso,
                                 onValueChange = { passDateIso = it },
-                                label = p10Label(hi, "तारीख (YYYY-MM-DD)", "Date"),
+                                label = p10Label(hi, "तारीख", "Date"),
                                 singleLine = true,
                                 modifier = Modifier
                                     .weight(1f)
@@ -564,7 +565,7 @@ private fun IssueEarlyLeavePassTab(
                 GlassTextField(
                     value = leaveReason,
                     onValueChange = { leaveReason = it },
-                    label = p10Label(hi, "जल्दी जाने का कारण (Reason)", "Reason for Early Leave"),
+                    label = p10Label(hi, "जल्दी जाने का कारण", "Reason for Early Leave"),
                     placeholder = p10Label(hi, "उदा. डॉक्टर की अपॉइंटमेंट / बुखार / पारिवारिक कार्य", "e.g. Doctor appointment / Fever / Family function"),
                     singleLine = true,
                     modifier = Modifier
@@ -706,7 +707,7 @@ private fun IssueEarlyLeavePassTab(
                                 GlassTextField(
                                     value = oneTimeRelation,
                                     onValueChange = { oneTimeRelation = it },
-                                    label = p10Label(hi, "संबंध (Relation)", "Relation"),
+                                    label = p10Label(hi, "संबंध", "Relation"),
                                     singleLine = true,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -724,7 +725,7 @@ private fun IssueEarlyLeavePassTab(
                                 GlassTextField(
                                     value = oneTimeNote,
                                     onValueChange = { oneTimeNote = it },
-                                    label = p10Label(hi, "पहचान / नोट (Note)", "ID / Note"),
+                                    label = p10Label(hi, "पहचान / नोट", "ID / Note"),
                                     singleLine = true,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -749,7 +750,7 @@ private fun IssueEarlyLeavePassTab(
                                     GlassTextField(
                                         value = oneTimeRelation,
                                         onValueChange = { oneTimeRelation = it },
-                                        label = p10Label(hi, "संबंध (Relation)", "Relation"),
+                                        label = p10Label(hi, "संबंध", "Relation"),
                                         singleLine = true,
                                         modifier = Modifier
                                             .weight(1f)
@@ -772,7 +773,7 @@ private fun IssueEarlyLeavePassTab(
                                     GlassTextField(
                                         value = oneTimeNote,
                                         onValueChange = { oneTimeNote = it },
-                                        label = p10Label(hi, "पहचान / नोट (Note)", "ID / Note"),
+                                        label = p10Label(hi, "पहचान / नोट", "ID / Note"),
                                         singleLine = true,
                                         modifier = Modifier
                                             .weight(1f)
@@ -825,7 +826,7 @@ private fun IssueEarlyLeavePassTab(
                 GlassTextField(
                     value = approvedByName,
                     onValueChange = { approvedByName = it },
-                    label = p10Label(hi, "किसने अनुमति दी (Approved By)", "Approved By"),
+                    label = p10Label(hi, "किसने अनुमति दी", "Approved By"),
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -852,7 +853,7 @@ private fun IssueEarlyLeavePassTab(
                             Text(
                                 text = p10Label(
                                     hi,
-                                    "उपस्थिति रजिस्टर में आज की उपस्थिति 'अर्ध-दिवस (Half-Day)' दर्ज करें",
+                                    "उपस्थिति रजिस्टर में आज की उपस्थिति 'अर्ध-दिवस' दर्ज करें",
                                     "Also mark today's attendance as Half-Day for this student"
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
@@ -927,7 +928,7 @@ private fun IssueEarlyLeavePassTab(
                     Text(
                         text = p10Label(
                             hi,
-                            "केवल देखने की अनुमति (View Only)",
+                            "केवल देखने की अनुमति",
                             "View Only — Gate edit permission is required to issue passes."
                         ),
                         style = MaterialTheme.typography.bodySmall,

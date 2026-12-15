@@ -119,7 +119,7 @@
     <string name="marksheet_register_subtitle_en">Issued official marksheets &amp; immutable snapshots</string>
     <string name="marksheet_register_owner_only_title">केवल स्वामी अनुमति</string>
     <string name="marksheet_register_owner_only_title_en">Owner Only Access</string>
-    <string name="marksheet_register_owner_only_msg">मार्कशीट रजिस्टर केवल संगठन के स्वामी (Owner) के लिए उपलब्ध है।</string>
+    <string name="marksheet_register_owner_only_msg">मार्कशीट रजिस्टर केवल संगठन के स्वामी के लिए उपलब्ध है।</string>
     <string name="marksheet_register_owner_only_msg_en">The Marksheet Register is restricted to the organisation Owner.</string>
     <string name="marksheet_issue_action">मार्कशीट जारी करें</string>
     <string name="marksheet_issue_action_en">Issue marksheet</string>

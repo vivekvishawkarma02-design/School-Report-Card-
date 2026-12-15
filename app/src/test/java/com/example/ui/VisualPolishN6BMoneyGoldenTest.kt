@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
 import com.example.data.SchoolEntity
+import com.example.ui.design.formatIndianRupees
 import com.example.data.StudentEntity
 import com.example.data.cloud.CloudMember
 import com.example.data.cloud.CloudOrganisation
@@ -569,19 +570,19 @@ class VisualPolishN6BMoneyGoldenTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithTag("salary_total_net_value").assertTextEquals("₹$expectedTotalNet")
-        composeRule.onNodeWithTag("salary_total_paid_metric").assert(hasAnyDescendant(hasText("₹$expectedTotalPaid")))
-        composeRule.onNodeWithTag("salary_total_pending_metric").assert(hasAnyDescendant(hasText("₹$expectedTotalPending")))
+        composeRule.onNodeWithTag("salary_total_net_value").assertTextEquals(formatIndianRupees(expectedTotalNet))
+        composeRule.onNodeWithTag("salary_total_paid_metric").assert(hasAnyDescendant(hasText(formatIndianRupees(expectedTotalPaid))))
+        composeRule.onNodeWithTag("salary_total_pending_metric").assert(hasAnyDescendant(hasText(formatIndianRupees(expectedTotalPending))))
 
         // Check staff card #1
         composeRule.onNode(scrollToIndexMatcher).performScrollToNode(hasTestTag("salary_net_value_st_1"))
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("salary_net_value_st_1").assertTextEquals("Net Salary: ₹${res1.record.netPayableRs}")
+        composeRule.onNodeWithTag("salary_net_value_st_1").assertTextEquals("Net Salary: ${formatIndianRupees(res1.record.netPayableRs)}")
 
         // Check staff card #2
         composeRule.onNode(scrollToIndexMatcher).performScrollToNode(hasTestTag("salary_net_value_st_2"))
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("salary_net_value_st_2").assertTextEquals("Net Salary: ₹${res2.record.netPayableRs}")
+        composeRule.onNodeWithTag("salary_net_value_st_2").assertTextEquals("Net Salary: ${formatIndianRupees(res2.record.netPayableRs)}")
     }
 
     @Test
@@ -691,15 +692,16 @@ class VisualPolishN6BMoneyGoldenTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithTag("transport_dues_total_value").assertTextEquals("₹${expectedSummary.totalDueRs}")
-        composeRule.onNodeWithTag("transport_dues_expected_value").assert(hasAnyDescendant(hasText("₹${expectedSummary.totalExpectedRs}")))
-        composeRule.onNodeWithTag("transport_dues_collected_value").assert(hasAnyDescendant(hasText("₹${expectedSummary.totalCollectedRs}")))
+        composeRule.onNodeWithTag("transport_dues_total_value").assertTextEquals(formatIndianRupees(expectedSummary.totalDueRs))
+        composeRule.onNodeWithTag("transport_dues_expected_value").assert(hasAnyDescendant(hasText(formatIndianRupees(expectedSummary.totalExpectedRs))))
+        composeRule.onNodeWithTag("transport_dues_collected_value").assert(hasAnyDescendant(hasText(formatIndianRupees(expectedSummary.totalCollectedRs))))
 
         // Verify individual row amounts match engine rows
         expectedSummary.rows.forEach { row ->
-            composeRule.onNode(scrollToIndexMatcher).performScrollToNode(hasText("₹${row.dueRs}"))
+            val formattedDue = formatIndianRupees(row.dueRs)
+            composeRule.onNode(scrollToIndexMatcher).performScrollToNode(hasText(formattedDue))
             composeRule.waitForIdle()
-            composeRule.onNodeWithText("₹${row.dueRs}").assertIsDisplayed()
+            composeRule.onNodeWithText(formattedDue).assertIsDisplayed()
         }
     }
 }

@@ -126,7 +126,7 @@ internal fun StaffSalarySetupTab(
                                 Text(
                                     text = "${prof.designation} • " +
                                         (if (prof.allSchools) p10Label(isHindi, "सभी स्कूल", "All Schools") else p10Label(isHindi, "यह स्कूल", "This School")) +
-                                        (if (prof.joiningDateIso.isNotBlank()) " • Joining: ${prof.joiningDateIso}" else ""),
+                                        (if (prof.joiningDateIso.isNotBlank()) " • ${p10Label(isHindi, "नियुक्ति", "Joining")}: ${com.example.ui.design.formatIstDateLocalized(prof.joiningDateIso, isHindi)}" else ""),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.textSecondary
                                 )
@@ -157,7 +157,11 @@ internal fun StaffSalarySetupTab(
                             }
                         }
                         Text(
-                            text = "Basic: ₹${prof.basicMonthlySalaryRs}  |  Allowances: +₹${prof.totalAllowancesRs}  |  Fixed Deductions: -₹${prof.totalFixedDeductionsRs}  |  Gross: ₹${prof.grossMonthlySalaryRs}",
+                            text = p10Label(
+                                isHindi,
+                                "मूल: ${com.example.ui.design.formatIndianRupees(prof.basicMonthlySalaryRs)}  |  भत्ते: +${com.example.ui.design.formatIndianRupees(prof.totalAllowancesRs)}  |  कटौती: -${com.example.ui.design.formatIndianRupees(prof.totalFixedDeductionsRs)}  |  कुल: ${com.example.ui.design.formatIndianRupees(prof.grossMonthlySalaryRs)}",
+                                "Basic: ${com.example.ui.design.formatIndianRupees(prof.basicMonthlySalaryRs)}  |  Allowances: +${com.example.ui.design.formatIndianRupees(prof.totalAllowancesRs)}  |  Fixed Deductions: -${com.example.ui.design.formatIndianRupees(prof.totalFixedDeductionsRs)}  |  Gross: ${com.example.ui.design.formatIndianRupees(prof.grossMonthlySalaryRs)}"
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.textPrimary
@@ -381,7 +385,7 @@ internal fun SalaryRulesAndAuditTab(
                             Text(
                                 text = p10Label(
                                     isHindi,
-                                    "शिक्षकों को अपनी वेतन पर्ची देखने की अनुमति दें (केवल Owner)",
+                                    "शिक्षकों को अपनी वेतन पर्ची देखने की अनुमति दें (केवल संस्था स्वामी)",
                                     "Allow teachers to view their own salary slips (Owner only)"
                                 ),
                                 style = MaterialTheme.typography.bodyMedium,

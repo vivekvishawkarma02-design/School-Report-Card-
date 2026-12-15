@@ -1189,7 +1189,7 @@ class StudentLifecycleAndLeavingM7Test {
         }
 
         composeRule.onNodeWithTag("leaving_dues_total_banner").assertIsDisplayed()
-        composeRule.onNodeWithText("Total Pending Due: ₹2400").assertIsDisplayed()
+        composeRule.onNodeWithText("Total Pending Due: ₹2,400").assertIsDisplayed()
         composeRule.onNodeWithTag("leaving_dues_proceed_anyway_toggle").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("leaving_dues_collect_now_button").performClick()
         assertTrue(collectClicked)

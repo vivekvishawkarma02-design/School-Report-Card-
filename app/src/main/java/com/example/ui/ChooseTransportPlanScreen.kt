@@ -309,7 +309,7 @@ fun ChooseTransportPlanScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = p10Label(isHindi, "अनुमानित शुल्क (Estimate)", "Estimated total (Estimate)"),
+                                    text = p10Label(isHindi, "अनुमानित शुल्क", "Estimated total"),
                                     style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.labelLarge, isHindi),
                                     fontWeight = FontWeight.Bold,
                                     color = colors.textPrimary
@@ -321,19 +321,20 @@ fun ChooseTransportPlanScreen(
                                 )
                             }
                             Text(
-                                text = "₹$totalEstimateRs",
+                                text = formatIndianRupees(totalEstimateRs.toLong()),
                                 style = MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.testTag("choose_plan_total_price")
                             )
+                            val busUnitFmt = formatIndianRupees(pricing.safeBusPriceRs.toLong())
+                            val vanUnitFmt = formatIndianRupees(pricing.safeVanPriceRs.toLong())
                             Text(
                                 text = p10Label(
                                     isHindi,
-                                    "${formatIndianRupees(monthlyEstimateRs.toLong())}/माह × $months माह ($busSlots बस × ₹${pricing.safeBusPriceRs} + $vanSlots वैन × ₹${pricing.safeVanPriceRs})। अंतिम बिलिंग ऐप टीम द्वारा कन्फ़र्म की जाएगी।",
-                                    "${formatIndianRupees(monthlyEstimateRs.toLong())}/month × $months month(s) ($busSlots bus × ₹${pricing.safeBusPriceRs} + $vanSlots van × ₹${pricing.safeVanPriceRs}). Display estimate only."
+                                    "${formatIndianRupees(monthlyEstimateRs.toLong())}/माह × $months माह ($busSlots बस × $busUnitFmt + $vanSlots वैन × $vanUnitFmt)। अंतिम बिलिंग ऐप टीम द्वारा कन्फ़र्म की जाएगी।",
+                                    "${formatIndianRupees(monthlyEstimateRs.toLong())}/month × $months month(s) ($busSlots bus × $busUnitFmt + $vanSlots van × $vanUnitFmt). Display estimate only."
                                 ),
-                                style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi),
                                 color = colors.textSecondary
                             )
                         }
@@ -514,8 +515,8 @@ fun ChooseTransportPlanScreen(
                 Text(
                     text = p10Label(
                         isHindi,
-                        "• बस स्लॉट: $busSlots\n• वैन स्लॉट: $vanSlots\n• अवधि: $months माह\n• अनुमानित राशि: ₹$totalEstimateRs (GST सहित)\n• संपर्क नंबर: $phoneText",
-                        "• Bus slots: $busSlots\n• Van slots: $vanSlots\n• Duration: $months month(s)\n• Estimate: ₹$totalEstimateRs (GST incl.)\n• Phone: $phoneText"
+                        "• बस स्लॉट: $busSlots\n• वैन स्लॉट: $vanSlots\n• अवधि: $months माह\n• अनुमानित राशि: ${formatIndianRupees(totalEstimateRs)} (जीएसटी सहित)\n• संपर्क नंबर: $phoneText",
+                        "• Bus slots: $busSlots\n• Van slots: $vanSlots\n• Duration: $months month(s)\n• Estimate: ${formatIndianRupees(totalEstimateRs)} (GST incl.)\n• Phone: $phoneText"
                     ),
                     style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodyMedium, isHindi),
                     color = colors.textPrimary

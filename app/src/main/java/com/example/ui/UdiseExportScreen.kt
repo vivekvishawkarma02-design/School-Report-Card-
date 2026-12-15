@@ -277,7 +277,7 @@ fun UdiseExportScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
                 title = if (hi) "UDISE+ निर्यात और सत्यापन" else "UDISE+ Export",
-                subtitle = "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, hi)} • $session",
+                subtitle = "${p10Label(hi, "सत्र", "Session")}: $session",
                 onNavigationClick = onBack,
                 backTestTag = "udise_export_back_btn"
             )
@@ -572,9 +572,11 @@ fun UdiseExportScreen(
                     CollapsibleGlassSection(
                         title = if (hi) "निर्यात कॉलम संपादित करें" else "Columns to Export (Flat List)",
                         subtitle = if (includeAadhaarLast4) {
-                            "${orderedSelectedColumns.size}/${UdiseExportColumn.entries.size} • Aadhaar Last-4 ON"
+                            "${orderedSelectedColumns.size}/${UdiseExportColumn.entries.size} • " +
+                                if (hi) "आधार अंतिम-4 चालू" else "Aadhaar Last-4 ON"
                         } else {
-                            "${orderedSelectedColumns.size}/${UdiseExportColumn.entries.size} • Aadhaar excluded (DPDP)"
+                            "${orderedSelectedColumns.size}/${UdiseExportColumn.entries.size} • " +
+                                if (hi) "आधार अलग (DPDP)" else "Aadhaar excluded (DPDP)"
                         },
                         leadingIcon = Icons.Default.TableView,
                         expandedState = showColumnsEditor,
@@ -717,7 +719,11 @@ private fun UdiseValidationIssueRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "Class ${student.className.ifBlank { "—" }}-${student.section.ifBlank { "—" }} • Adm ${student.admNo.ifBlank { "—" }}",
+                    text = if (isHindi) {
+                        "कक्षा ${student.className.ifBlank { "—" }}-${student.section.ifBlank { "—" }} • प्रवेश सं. ${student.admNo.ifBlank { "—" }}"
+                    } else {
+                        "Class ${student.className.ifBlank { "—" }}-${student.section.ifBlank { "—" }} • Adm ${student.admNo.ifBlank { "—" }}"
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.textSecondary
                 )

@@ -176,7 +176,7 @@ fun SignaturesScreen(
                 actions = {
                     StatusChip(
                         label = if (canManage) {
-                            if (hi) "स्वामी (Owner)" else "Owner"
+                            if (hi) "स्वामी" else "Owner"
                         } else {
                             if (hi) "केवल प्रिंट" else "Print Only"
                         },
@@ -236,9 +236,9 @@ fun SignaturesScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = if (canManage) {
-                                        if (hi) "स्वामी (Owner) नियंत्रण सक्रिय" else "Owner Controls Active"
+                                        if (hi) "स्वामी नियंत्रण सक्रिय" else "Owner Controls Active"
                                     } else {
-                                        if (hi) "केवल स्कूल स्वामी (Owner) बदल सकते हैं" else "Read-Only: Owner Only"
+                                        if (hi) "केवल स्कूल स्वामी बदल सकते हैं" else "Read-Only: Owner Only"
                                     },
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
@@ -246,9 +246,9 @@ fun SignaturesScreen(
                                 )
                                 Text(
                                     text = if (hi) {
-                                        "केवल स्कूल स्वामी (OWNER) हस्ताक्षर या स्कूल मुहर जोड़, बदल या निष्क्रिय कर सकते हैं। पुराने जारी दस्तावेज़ (रसीद, प्रमाणपत्र) अपनी जारी तिथि वाले संस्करण का ही उपयोग करते हैं।"
+                                        "केवल स्कूल स्वामी ही हस्ताक्षर या स्कूल मुहर जोड़, बदल या निष्क्रिय कर सकते हैं। पुराने जारी दस्तावेज़ (रसीद, प्रमाणपत्र) अपनी जारी तिथि वाले संस्करण का ही उपयोग करते हैं।"
                                     } else {
-                                        "Only the school OWNER can add, replace, or deactivate signatures and seals. Reprinting an old receipt or certificate automatically uses the signature version that applied on its date."
+                                        "Only the school Owner can add, replace, or deactivate signatures and seals. Reprinting an old receipt or certificate automatically uses the signature version that applied on its date."
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.textSecondary
@@ -345,7 +345,7 @@ fun SignaturesScreen(
                         SignatureSlotCard(
                             slot = slot,
                             title = if (hi) slot.labelHi else slot.labelEn,
-                            subtitle = if (hi) slot.labelEn else slot.labelHi,
+                            subtitle = if (hi) "दस्तावेज़ हस्ताक्षर स्लॉट" else "Document Signature Slot",
                             activeVersion = activeVer,
                             totalVersionsCount = versionCount,
                             canManage = canManage,
@@ -897,11 +897,6 @@ private fun DocumentPrintRuleCard(
                     AdaptiveTitleText(
                         text = if (isHindi) docType.titleHi else docType.titleEn,
                         style = MaterialTheme.typography.titleSmall
-                    )
-                    Text(
-                        text = if (isHindi) docType.titleEn else docType.titleHi,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary
                     )
                 }
                 Switch(

@@ -229,7 +229,7 @@ fun DriverLinkHealthCard(
                     DriverMetaBadge(
                         text = p10Label(
                             isHindi,
-                            "छोटा किया गया (Truncated): $truncatedLabel",
+                            "छोटा किया गया: $truncatedLabel",
                             "Truncated: $truncatedLabel"
                         ),
                         highlight = false,
@@ -313,9 +313,10 @@ fun DriverLinkHealthCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
-                        val timeFmt = remember { SimpleDateFormat("HH:mm:ss", Locale.US) }
                         recentTriggers.forEach { ev ->
-                            val ts = if (ev.timestampMs > 0L) timeFmt.format(Date(ev.timestampMs)) else "--:--:--"
+                            val ts = if (ev.timestampMs > 0L) {
+                                com.example.ui.design.formatIstTimeHhMm12h(ev.timestampMs, isHindi)
+                            } else "--:--"
                             val triggerName = if (isHindi) ev.trigger.labelHi else ev.trigger.labelEn
                             val kbStr = String.format(Locale.US, "%.1f KB", ev.documentBytes / 1024.0)
                             Text(
@@ -412,7 +413,7 @@ internal fun LiveBusAndViewersSection(
                 DriverMetaBadge(
                     text = p10Label(
                         isHindi,
-                        "लाइव दर्शक (UIDs): ${viewerDiagnostics.guardianCount}/${BusViewerContract.MAX_GUARDIAN_UIDS}",
+                        "लाइव दर्शक: ${viewerDiagnostics.guardianCount}/${BusViewerContract.MAX_GUARDIAN_UIDS}",
                         "Live viewers: ${viewerDiagnostics.guardianCount}/${BusViewerContract.MAX_GUARDIAN_UIDS}"
                     ),
                     highlight = viewerDiagnostics.guardianCount > 0,
@@ -503,7 +504,7 @@ internal fun LiveBusAndViewersSection(
                     )
                     if (stale) {
                         DriverMetaBadge(
-                            text = p10Label(isHindi, "पुराना (STALE >10m)", "STALE (>10m)"),
+                            text = p10Label(isHindi, "पुराना (>10 मि.)", "STALE (>10m)"),
                             highlight = true,
                             modifier = Modifier.testTag("live_bus_stale_badge")
                         )

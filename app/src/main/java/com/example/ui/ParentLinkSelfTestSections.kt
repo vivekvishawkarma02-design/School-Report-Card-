@@ -39,10 +39,7 @@ import com.example.domain.ParentLinkSelfTestStepResult
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.theme.AppTheme
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
-import java.util.TimeZone
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -62,10 +59,10 @@ internal fun SelfTestStepRowCard(
     }
 
     val statusLabel = when (stepResult.status) {
-        ParentLinkSelfTestStatus.PASSED -> p10Label(isHindi, "सफल (PASS)", "PASS")
-        ParentLinkSelfTestStatus.FAILED -> p10Label(isHindi, "विफल (FAIL)", "FAIL")
+        ParentLinkSelfTestStatus.PASSED -> p10Label(isHindi, "सफल", "PASS")
+        ParentLinkSelfTestStatus.FAILED -> p10Label(isHindi, "विफल", "FAIL")
         ParentLinkSelfTestStatus.RUNNING -> p10Label(isHindi, "चल रहा है…", "RUNNING")
-        ParentLinkSelfTestStatus.SKIPPED -> p10Label(isHindi, "छोड़ा गया (SKIP)", "SKIPPED")
+        ParentLinkSelfTestStatus.SKIPPED -> p10Label(isHindi, "छोड़ा गया", "SKIPPED")
         ParentLinkSelfTestStatus.PENDING -> p10Label(isHindi, "प्रतीक्षित", "PENDING")
     }
 
@@ -168,7 +165,7 @@ internal fun SelfTestStepRowCard(
                     Text(
                         text = p10Label(
                             isHindi,
-                            "त्रुटि कोड (Exception Code): ${stepResult.errorCode.ifBlank { "ERROR" }}",
+                            "त्रुटि कोड: ${stepResult.errorCode.ifBlank { "ERROR" }}",
                             "Exception Code: ${stepResult.errorCode.ifBlank { "ERROR" }}"
                         ),
                         style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace),
@@ -332,7 +329,7 @@ internal fun ParentSummaryHealthCard(
                 DiagnosticMetaPill(
                     text = p10Label(
                         isHindi,
-                        "छोटा किया गया (Truncated): $truncatedLabel",
+                        "संक्षिप्त किया गया: $truncatedLabel",
                         "Truncated: $truncatedLabel"
                     ),
                     modifier = Modifier.testTag("parent_link_summary_health_truncated")
@@ -340,7 +337,7 @@ internal fun ParentSummaryHealthCard(
                 DiagnosticMetaPill(
                     text = p10Label(
                         isHindi,
-                        "पाठ्यक्रम ब्लॉक (Curriculum): $curriculumPresenceLabel",
+                        "पाठ्यक्रम ब्लॉक: $curriculumPresenceLabel",
                         "Curriculum block: $curriculumPresenceLabel"
                     ),
                     highlight = hasCurriculumBlock,
@@ -349,7 +346,7 @@ internal fun ParentSummaryHealthCard(
                 DiagnosticMetaPill(
                     text = p10Label(
                         isHindi,
-                        "पुस्तकालय ब्लॉक (Library): $libraryPresenceLabel",
+                        "पुस्तकालय ब्लॉक: $libraryPresenceLabel",
                         "Library block: $libraryPresenceLabel"
                     ),
                     highlight = hasLibraryBlock,
@@ -385,10 +382,8 @@ internal fun ParentSummaryHealthCard(
                     )
                 } else {
                     recentTriggers.forEachIndexed { idx, ev ->
-                        val timeText = remember(ev.timestampMs) {
-                            SimpleDateFormat("HH:mm:ss", Locale.US).apply {
-                                timeZone = TimeZone.getTimeZone("Asia/Kolkata")
-                            }.format(Date(ev.timestampMs))
+                        val timeText = remember(ev.timestampMs, isHindi) {
+                            com.example.ui.design.formatIstTimeHhMm12h(ev.timestampMs, isHindi = isHindi)
                         }
                         val outcomeLabel = formatTriggerOutcome(ev.outcome, isHindi)
                         Row(
@@ -424,7 +419,7 @@ internal fun formatTriggerOutcome(outcome: String, isHindi: Boolean): String = w
     "WRITTEN" -> p10Label(isHindi, "अपडेटेड", "WRITTEN")
     "UNCHANGED" -> p10Label(isHindi, "अपरिवर्तित", "UNCHANGED")
     "SYNCED" -> p10Label(isHindi, "सिंक", "SYNCED")
-    "LEFT" -> p10Label(isHindi, "छोड़ा (LEFT)", "LEFT")
+    "LEFT" -> p10Label(isHindi, "विद्यालय छोड़ा", "LEFT")
     "ARCHIVED" -> p10Label(isHindi, "संग्रहीत", "ARCHIVED")
     "UNLINKED" -> p10Label(isHindi, "अनलिंक", "UNLINKED")
     "RETRY_QUEUED" -> p10Label(isHindi, "पुनः प्रयास", "RETRY")

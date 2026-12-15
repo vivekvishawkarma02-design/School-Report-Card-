@@ -436,7 +436,7 @@ fun SchoolViewModel.saveDailyStudentAttendance(
     if (leftEditedNames.isNotEmpty()) {
         val isHi = state.phase10HindiLabels
         val msg = if (isHi) {
-            "विद्यालय छोड़ चुके (Left / TC) छात्र की उपस्थिति दर्ज नहीं की जा सकती: ${leftEditedNames.take(2).joinToString(", ")}"
+            "विद्यालय छोड़ चुके छात्र की उपस्थिति दर्ज नहीं की जा सकती: ${leftEditedNames.take(2).joinToString(", ")}"
         } else {
             "Cannot mark attendance for Left / TC-issued student(s): ${leftEditedNames.take(2).joinToString(", ")}"
         }

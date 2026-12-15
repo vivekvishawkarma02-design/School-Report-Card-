@@ -45,6 +45,7 @@ import com.example.domain.PaymentMode
 import com.example.domain.TransportRouteRecord
 import com.example.domain.TransportVehicleDocumentRecord
 import com.example.domain.VehicleDocumentType
+import com.example.ui.design.formatIndianRupees
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassChip
@@ -154,7 +155,7 @@ internal fun VehicleDocumentEditorDialog(
         GlassTextField(
             value = expiryDateIso,
             onValueChange = { expiryDateIso = it; errMsg = null },
-            label = p10Label(isHindi, "समाप्ति तिथि (YYYY-MM-DD) *", "Expiry Date (YYYY-MM-DD) *"),
+            label = p10Label(isHindi, "समाप्ति तिथि *", "Expiry Date *"),
             placeholder = "2026-08-15",
             singleLine = true
         )
@@ -250,7 +251,7 @@ internal fun TransportExpenseEditorDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = if (existing == null) p10Label(isHindi, "वाहन खर्च जोड़ें (Cash Book)", "Log Vehicle Expense")
+        title = if (existing == null) p10Label(isHindi, "वाहन खर्च जोड़ें", "Log Vehicle Expense")
         else p10Label(isHindi, "खर्च संपादित करें", "Edit Vehicle Expense"),
         confirmLabel = p10Label(isHindi, "रोकड़ बही में सेव करें", "Save to Cash Book"),
         onConfirm = {
@@ -274,7 +275,8 @@ internal fun TransportExpenseEditorDialog(
         GlassTextField(
             value = dateIso,
             onValueChange = { dateIso = it },
-            label = p10Label(isHindi, "दिनांक (YYYY-MM-DD)", "Date (YYYY-MM-DD)"),
+            label = p10Label(isHindi, "दिनांक", "Date"),
+            placeholder = LeaveSubDateUtils.todayIso(),
             singleLine = true,
             enabled = existing == null
         )
@@ -350,8 +352,8 @@ internal fun TransportExpenseEditorDialog(
                     Text(
                         text = p10Label(
                             isHindi,
-                            "₹$approvalLimitRs से अधिक खर्च के लिए स्वामी स्वीकृति चुनें:",
-                            "Expense above ₹$approvalLimitRs requires Owner approval:"
+                            "${formatIndianRupees(approvalLimitRs)} से अधिक खर्च के लिए स्वामी स्वीकृति चुनें:",
+                            "Expense above ${formatIndianRupees(approvalLimitRs)} requires Owner approval:"
                         ),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
@@ -410,7 +412,7 @@ internal fun CancelTransportExpenseDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = p10Label(isHindi, "खर्च रद्द करें (₹${entry.amount})", "Cancel Expense (₹${entry.amount})?"),
+        title = p10Label(isHindi, "खर्च रद्द करें (${formatIndianRupees(entry.amount)})", "Cancel Expense (${formatIndianRupees(entry.amount)})?"),
         confirmLabel = p10Label(isHindi, "खर्च रद्द करें", "Cancel Entry"),
         onConfirm = { onConfirmCancel(reason) { errMsg = it } },
         dismissLabel = p10Label(isHindi, "बंद करें", "Close"),

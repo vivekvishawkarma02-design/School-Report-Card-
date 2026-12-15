@@ -71,6 +71,7 @@ import com.example.ui.design.InfoCard
 import com.example.ui.design.SecondaryButton
 import com.example.ui.design.StatusChip
 import com.example.ui.design.StatusTone
+import com.example.ui.design.formatIstDateDdMmmYyyy
 import com.example.ui.design.semanticColorsFor
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
@@ -285,7 +286,7 @@ fun MarksheetRegisterScreen(
                     stringResource(R.string.marksheet_register_title),
                     stringResource(R.string.marksheet_register_title_en)
                 ),
-                subtitle = "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, isHindi)} • ${if (allSessions) p10Label(isHindi, "सभी सत्र", "All Sessions") else session}",
+                subtitle = if (allSessions) p10Label(isHindi, "सभी सत्र", "All Sessions") else "${p10Label(isHindi, "सत्र", "Session")} $session",
                 onNavigationClick = onBack,
                 backTestTag = "marksheet_register_back_btn",
                 collapseActionsToOverflowWhenTight = true,
@@ -449,8 +450,8 @@ fun MarksheetRegisterScreen(
                                         Text(
                                             text = p10Label(
                                                 isHindi,
-                                                "छात्र: ${studentLabelFilter ?: studentIdFilter} (हटाएं ✕)",
-                                                "Student: ${studentLabelFilter ?: studentIdFilter} (Clear ✕)"
+                                                "छात्र: ${studentLabelFilter ?: studentIdFilter} • हटाएं",
+                                                "Student: ${studentLabelFilter ?: studentIdFilter} • Clear"
                                             ),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -840,9 +841,7 @@ private fun MarksheetRegisterCard(
     )
     val issuedDateLabel = remember(record.issuedAtMs) {
         if (record.issuedAtMs > 0L) {
-            val iso = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
-                .format(java.util.Date(record.issuedAtMs))
-            LeaveSubDateUtils.formatDisplayDate(iso)
+            formatIstDateDdMmmYyyy(record.issuedAtMs)
         } else "—"
     }
 

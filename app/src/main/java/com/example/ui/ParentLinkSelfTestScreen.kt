@@ -314,12 +314,12 @@ fun ParentLinkSelfTestScreen(
                             tone = StatusMessageTone.WARNING,
                             title = p10Label(
                                 isHindi,
-                                "केवल Owner / Admin के लिए उपलब्ध",
+                                "केवल संस्था स्वामी / एडमिन के लिए उपलब्ध",
                                 "Restricted to Owner / Admin"
                             ),
                             message = p10Label(
                                 isHindi,
-                                "अभिभावक-लिंक जाँच चलाने के लिए Owner या Settings संपादन अनुमति वाले Admin के रूप में साइन-इन करें।",
+                                "अभिभावक-लिंक जाँच चलाने के लिए संस्था स्वामी या सेटिंग्स संपादन अनुमति वाले एडमिन के रूप में साइन-इन करें।",
                                 "Sign in as the school Owner or an Admin with Settings edit access to run the Parent link check."
                             ),
                             icon = Icons.Default.WarningAmber,
@@ -353,7 +353,7 @@ fun ParentLinkSelfTestScreen(
                                 Text(
                                     text = p10Label(
                                         isHindi,
-                                        "लाइव अभिभावक-लिंक निदान (Owner/Admin)",
+                                        "लाइव अभिभावक-लिंक निदान",
                                         "Live Parent-Link Diagnostics (Owner/Admin)"
                                     ),
                                     style = MaterialTheme.typography.titleMedium,
@@ -550,7 +550,7 @@ fun ParentLinkSelfTestScreen(
                                 tone = StatusMessageTone.SUCCESS,
                                 title = p10Label(
                                     isHindi,
-                                    "सभी चरण सफल (ALL PASSED)",
+                                    "सभी चरण सफल",
                                     "All Parent-linking checks passed"
                                 ),
                                 message = p10Label(

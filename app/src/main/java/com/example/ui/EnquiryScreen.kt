@@ -238,8 +238,7 @@ fun EnquiryScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
-                title = p10Label(isHindi, "प्रवेश पूछताछ (Enquiry)", "Admission Enquiry"),
-                subtitle = activeSchool.name,
+                title = p10Label(isHindi, "प्रवेश पूछताछ", "Admission Enquiry"),
                 onNavigationClick = onBack,
                 backTestTag = "enquiry_back_button",
                 titleTestTag = "enquiry_header_title",
@@ -294,7 +293,7 @@ fun EnquiryScreen(
                     } else null,
                     details = listOf(
                         SummaryDetailMetric(
-                            label = p10Label(isHindi, "प्रवेश (Admitted)", "Admitted"),
+                            label = p10Label(isHindi, "प्रवेश", "Admitted"),
                             value = "${monthlySummary.admittedCount}",
                             accentColor = colors.positiveAmount
                         ),
@@ -485,7 +484,7 @@ fun EnquiryScreen(
         GlassDialog(
             onDismissRequest = { convertTarget = null },
             icon = Icons.Default.HowToReg,
-            title = p10Label(isHindi, "प्रवेश में बदलें (Convert to Admission)", "Convert to Admission"),
+            title = p10Label(isHindi, "प्रवेश में बदलें", "Convert to Admission"),
             confirmLabel = p10Label(isHindi, "प्रवेश बनाएँ", "Create Student"),
             confirmEnabled = convertLimitCheck.allowed,
             confirmTestTag = "enquiry_convert_confirm_button",
@@ -531,14 +530,14 @@ fun EnquiryScreen(
                     admNoText = it
                     convErr = null
                 },
-                label = p10Label(isHindi, "प्रवेश संख्या (Admission No.) *", "Admission No. *"),
+                label = p10Label(isHindi, "प्रवेश संख्या *", "Admission No. *"),
                 singleLine = true,
                 modifier = Modifier.testTag("enquiry_convert_admno_input")
             )
             GlassTextField(
                 value = classText,
                 onValueChange = { classText = it },
-                label = p10Label(isHindi, "कक्षा (Class)", "Class"),
+                label = p10Label(isHindi, "कक्षा", "Class"),
                 singleLine = true
             )
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm), modifier = Modifier.fillMaxWidth()) {
@@ -830,7 +829,7 @@ private fun EnquiryAddEditDialog(
         )
 
         Text(
-            text = p10Label(isHindi, "कक्षा (Class Wanted)", "Class Wanted"),
+            text = p10Label(isHindi, "इच्छित कक्षा", "Class Wanted"),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             color = colors.textPrimary
@@ -876,7 +875,7 @@ private fun EnquiryAddEditDialog(
         )
 
         Text(
-            text = p10Label(isHindi, "स्रोत (Source)", "Enquiry Source"),
+            text = p10Label(isHindi, "स्रोत", "Enquiry Source"),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             color = colors.textPrimary
@@ -995,7 +994,7 @@ private fun EnquirySettingsDialog(
         onDismiss = onDismiss
     ) {
         Text(
-            text = p10Label(isHindi, "पूछताछ स्रोत (Sources)", "Enquiry Sources"),
+            text = p10Label(isHindi, "पूछताछ स्रोत", "Enquiry Sources"),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
             color = colors.textPrimary

@@ -59,8 +59,10 @@ import com.example.domain.SessionTransitionEngine
 import com.example.domain.SessionTransitionRecord
 import com.example.domain.SessionTransitionStatus
 import com.example.domain.StudentPromotionDraft
+import com.example.ui.design.AppDatePickerField
 import com.example.ui.design.OfflineBanner
 import com.example.ui.design.formatIndianRupees
+import com.example.ui.design.formatIstDateDdMmmYyyy
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.AdaptiveTitleText
@@ -81,8 +83,6 @@ import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.calmEnterOnce
 import com.example.util.PdfExportHelper
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 private enum class SessionPromotionTab(val hi: String, val en: String) {
@@ -187,7 +187,7 @@ fun SessionPromotionScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
                 title = p10Label(hi, "नया सत्र और प्रमोशन", "New Session & Promotion"),
-                subtitle = "${activeSchool.name} • ${p10Label(hi, "वर्तमान सत्र", "Session")}: $fromSession",
+                subtitle = "${p10Label(hi, "सत्र", "Session")}: $fromSession",
                 onNavigationClick = onBack,
                 backTestTag = "phase14_session_back_btn",
                 titleTestTag = "phase14_session_title",
@@ -235,9 +235,10 @@ fun SessionPromotionScreen(
 
             if (!uiState.canViewSessionPromotion) {
                 BoxNoAccessSessionPromotion(
+                    hi = hi,
                     message = p10Label(
                         hi,
-                        "आपके पास 'सत्र और प्रमोशन' देखने की अनुमति नहीं है। संस्था के स्वामी (Owner) से संपर्क करें।",
+                        "आपके पास 'सत्र और प्रमोशन' देखने की अनुमति नहीं है। संस्था स्वामी से संपर्क करें।",
                         "You do not have access to Session and Promotion. Ask the Organisation Owner to grant access."
                     )
                 )
@@ -318,7 +319,7 @@ fun SessionPromotionScreen(
                                         "नया सत्र ${summaryRec.toSession} सफलतापूर्वक शुरू हो गया!",
                                         "New session ${summaryRec.toSession} started successfully!"
                                     ),
-                                    keyValue = "${summaryRec.promotedCount + summaryRec.gracePromotedCount} promoted",
+                                    keyValue = "${summaryRec.promotedCount + summaryRec.gracePromotedCount} ${p10Label(hi, "प्रमोटेड", "promoted")}",
                                     keyLabel = p10Label(
                                         hi,
                                         "पिछले सत्र का बकाया आगे बढ़ाया गया: ${formatIndianRupees(summaryRec.totalDuesCarriedForwardRs)}",
@@ -326,10 +327,10 @@ fun SessionPromotionScreen(
                                     ),
                                     leadingIcon = Icons.Default.CheckCircle,
                                     details = listOf(
-                                        SummaryDetailMetric("Grace", summaryRec.gracePromotedCount.toString()),
-                                        SummaryDetailMetric("Detained", summaryRec.detainedCount.toString()),
-                                        SummaryDetailMetric("Passed Out", summaryRec.passedOutCount.toString()),
-                                        SummaryDetailMetric("Left", summaryRec.leftCount.toString())
+                                        SummaryDetailMetric(p10Label(hi, "ग्रेस", "Grace"), summaryRec.gracePromotedCount.toString()),
+                                        SummaryDetailMetric(p10Label(hi, "रोके गए", "Detained"), summaryRec.detainedCount.toString()),
+                                        SummaryDetailMetric(p10Label(hi, "उत्तीर्ण", "Passed Out"), summaryRec.passedOutCount.toString()),
+                                        SummaryDetailMetric(p10Label(hi, "छोड़े", "Left"), summaryRec.leftCount.toString())
                                     ),
                                     extraContent = {
                                         GlassButton(
@@ -356,7 +357,7 @@ fun SessionPromotionScreen(
                                         AdaptiveTitleText(
                                             text = p10Label(
                                                 hi,
-                                                "सत्र ${latestCompleted.toSession} वापस लें (${undoCheck.daysRemaining} दिन शेष — केवल Owner)",
+                                                "सत्र ${latestCompleted.toSession} वापस लें (${undoCheck.daysRemaining} दिन शेष — केवल संस्था स्वामी)",
                                                 "Undo session ${latestCompleted.toSession} start (${undoCheck.daysRemaining}d left — Owner only)"
                                             ),
                                             style = MaterialTheme.typography.titleSmall,
@@ -431,22 +432,20 @@ fun SessionPromotionScreen(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            GlassTextField(
-                                                value = startDateIso,
-                                                onValueChange = { startDateIso = it },
-                                                label = p10Label(hi, "प्रारंभ तिथि", "Start Date"),
-                                                singleLine = true
-                                            )
-                                        }
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            GlassTextField(
-                                                value = endDateIso,
-                                                onValueChange = { endDateIso = it },
-                                                label = p10Label(hi, "समाप्ति तिथि", "End Date"),
-                                                singleLine = true
-                                            )
-                                        }
+                                        AppDatePickerField(
+                                            isoDateValue = startDateIso,
+                                            onIsoDateSelected = { startDateIso = it },
+                                            label = p10Label(hi, "प्रारंभ तिथि", "Start Date"),
+                                            isHindi = hi,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        AppDatePickerField(
+                                            isoDateValue = endDateIso,
+                                            onIsoDateSelected = { endDateIso = it },
+                                            label = p10Label(hi, "समाप्ति तिथि", "End Date"),
+                                            isHindi = hi,
+                                            modifier = Modifier.weight(1f)
+                                        )
                                     }
                                     val err = SessionTransitionEngine.validateSessionNameAndDates(fromSession, newSessionName, startDateIso, endDateIso)
                                     if (err != null) {
@@ -518,7 +517,7 @@ fun SessionPromotionScreen(
                                         ) {
                                             editableHolidays.take(12).forEach { h ->
                                                 GlassChip(
-                                                    label = "${h.name} (${h.startDate})",
+                                                    label = "${h.name} (${formatIstDateDdMmmYyyy(h.startDate)})",
                                                     selected = false,
                                                     leadingIcon = Icons.Default.Close,
                                                     onClick = { editableHolidays = editableHolidays.filterNot { it.id == h.id } }
@@ -718,7 +717,7 @@ fun SessionPromotionScreen(
 
                                 KeyNumberSummaryCard(
                                     title = p10Label(hi, "चरण 4: पूर्वावलोकन और पुष्टि", "Step 4: Final Preview & Confirm"),
-                                    subtitle = "${activeSchool.name} • $fromSession → $newSessionName ($startDateIso to $endDateIso)",
+                                    subtitle = "$fromSession → $newSessionName (${formatIstDateDdMmmYyyy(startDateIso)} – ${formatIstDateDdMmmYyyy(endDateIso)})",
                                     keyLabel = p10Label(
                                         hi,
                                         "नए सत्र में आगे बढ़ाया जाने वाला कुल बकाया शुल्क",
@@ -813,7 +812,7 @@ fun SessionPromotionScreen(
                             groupedByClass.forEach { (key, recs) ->
                                 item(key = key) {
                                     val first = recs.first()
-                                    val dateTxt = SimpleDateFormat("dd MMM yyyy", Locale.US).format(Date(first.confirmedAtMs))
+                                    val dateTxt = formatIstDateDdMmmYyyy(first.confirmedAtMs)
                                     GlassCard(intensity = GlassIntensity.Regular) {
                                         AdaptiveTitleText(
                                             text = "${p10Label(hi, "कक्षा", "Class")} ${first.fromClassName} (${first.fromSession} → ${first.toSession})",
@@ -821,7 +820,7 @@ fun SessionPromotionScreen(
                                             color = colors.textPrimary
                                         )
                                         Text(
-                                            text = "Promoted: ${recs.count { it.decision == PromotionDecision.PROMOTED }} • Grace: ${recs.count { it.decision == PromotionDecision.PROMOTED_BY_GRACE }} • Detained: ${recs.count { it.decision == PromotionDecision.DETAINED }} • Passed Out: ${recs.count { it.decision == PromotionDecision.PASSED_OUT }} • Left: ${recs.count { it.decision == PromotionDecision.LEFT }}",
+                                            text = "${p10Label(hi, "प्रमोटेड", "Promoted")}: ${recs.count { it.decision == PromotionDecision.PROMOTED }} • ${p10Label(hi, "ग्रेस", "Grace")}: ${recs.count { it.decision == PromotionDecision.PROMOTED_BY_GRACE }} • ${p10Label(hi, "रोके गए", "Detained")}: ${recs.count { it.decision == PromotionDecision.DETAINED }} • ${p10Label(hi, "उत्तीर्ण", "Passed Out")}: ${recs.count { it.decision == PromotionDecision.PASSED_OUT }} • ${p10Label(hi, "छोड़े", "Left")}: ${recs.count { it.decision == PromotionDecision.LEFT }}",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = colors.textPrimary
                                         )
@@ -893,7 +892,7 @@ fun SessionPromotionScreen(
                             Text(
                                 text = p10Label(
                                     hi,
-                                    "प्रमोशन का कक्षा क्रम संपादित करें। अंतिम कक्षा के छात्र 'उत्तीर्ण / पूर्व छात्र (Alumni)' बन जाते हैं।",
+                                    "प्रमोशन का कक्षा क्रम संपादित करें। अंतिम कक्षा के छात्र 'उत्तीर्ण / पूर्व छात्र' बन जाते हैं।",
                                     "Edit promotion class order for ${activeSchool.name}. The last class promotes to Passed Out / Alumni."
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
@@ -918,7 +917,7 @@ fun SessionPromotionScreen(
                                         )
                                         Text(
                                             text = if (idx == editableClassOrder.lastIndex) {
-                                                p10Label(hi, "→ उत्तीर्ण / पूर्व छात्र (Alumni)", "→ Passed Out / Alumni")
+                                                p10Label(hi, "→ उत्तीर्ण / पूर्व छात्र", "→ Passed Out / Alumni")
                                             } else {
                                                 "→ ${editableClassOrder[idx + 1]}"
                                             },
@@ -1059,7 +1058,7 @@ fun SessionPromotionScreen(
                                         )
                                     }
                                     Text(
-                                        text = "Adm: ${al.admNo.ifBlank { "—" }} • ${p10Label(hi, "पिता", "Father")}: ${al.fatherName.ifBlank { "—" }} • ${al.mobile.ifBlank { "—" }}",
+                                        text = "${p10Label(hi, "प्रवेश सं.", "Adm")}: ${al.admNo.ifBlank { "—" }} • ${p10Label(hi, "पिता", "Father")}: ${al.fatherName.ifBlank { "—" }} • ${al.mobile.ifBlank { "—" }}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colors.textSecondary
                                     )

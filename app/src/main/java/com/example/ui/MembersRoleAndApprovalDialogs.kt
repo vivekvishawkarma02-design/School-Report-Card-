@@ -447,7 +447,7 @@ fun MemberAccessAndApprovalDialog(
                 )
                 Text(
                     text = if (isHindi) {
-                        "इस रोल में मुख्य स्कूल ऐप के सभी 23 मॉड्यूल बंद (NONE) रहते हैं। स्वीकृति के बाद Transport टैब से बस लिंक कोड दें।"
+                        "इस रोल में मुख्य स्कूल ऐप के सभी 23 मॉड्यूल बंद रहते हैं। स्वीकृति के बाद Transport टैब से बस लिंक कोड दें।"
                     } else {
                         "All 23 school modules stay NONE. After approving, share a bus link code from the Transport tab."
                     },

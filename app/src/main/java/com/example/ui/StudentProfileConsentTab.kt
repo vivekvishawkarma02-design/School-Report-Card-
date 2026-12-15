@@ -41,11 +41,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.ui.design.AppDatePickerField
 import com.example.ui.design.AppDialog
 import com.example.ui.design.FeedbackKind
 import com.example.ui.design.FormField
 import com.example.ui.design.LocalAppFeedbackHost
 import com.example.ui.design.focusFirstInvalidField
+import com.example.ui.design.formatIstDateDdMmmYyyy
 import com.example.data.StudentEntity
 import com.example.domain.ConsentChannel
 import com.example.domain.ConsentEntry
@@ -61,6 +63,7 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.StatusChip
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
+import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.util.PdfExportHelper
 import com.example.util.WhatsAppIntentLauncher
 
@@ -108,11 +111,13 @@ fun StudentProfileConsentTab(
     var markPurpose by remember { mutableStateOf<ConsentPurposeDefinition?>(null) }
     var withdrawPurpose by remember { mutableStateOf<ConsentPurposeDefinition?>(null) }
 
+    val bottomPadding = rememberScrollBottomPadding()
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .testTag("student_consent_tab_list"),
-        contentPadding = PaddingValues(12.dp),
+        contentPadding = PaddingValues(start = 12.dp, top = 12.dp, end = 12.dp, bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         // Completeness summary & quick actions
@@ -242,7 +247,7 @@ fun StudentProfileConsentTab(
                             ) {
                                 Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text(if (isHi) "डेटा-प्रति (PDF+JSON)" else "Data Copy (PDF+JSON)")
+                                Text(if (isHi) "डेटा प्रति (PDF व JSON)" else "Data Copy (PDF & JSON)")
                             }
                         }
                     }
@@ -305,10 +310,11 @@ fun StudentProfileConsentTab(
                             Text(
                                 text = buildString {
                                     if (entry.givenByName.isNotBlank()) append("${entry.givenByName} (${entry.givenByRelation})")
-                                    if (entry.consentDateIso.isNotBlank()) append(" • ${entry.consentDateIso}")
+                                    if (entry.consentDateIso.isNotBlank()) append(" • ${formatIstDateDdMmmYyyy(entry.consentDateIso)}")
                                     append(" • ${if (isHi) entry.channel.labelHi else entry.channel.labelEn}")
                                     if (status == ConsentStatus.WITHDRAWN && entry.withdrawalDateIso.isNotBlank()) {
-                                        append("\nWithdrawn ${entry.withdrawalDateIso}: ${entry.withdrawalReason}")
+                                        val withdrawnLabel = if (isHi) "वापस" else "Withdrawn"
+                                        append("\n$withdrawnLabel ${formatIstDateDdMmmYyyy(entry.withdrawalDateIso)}: ${entry.withdrawalReason}")
                                     }
                                 },
                                 style = MaterialTheme.typography.labelSmall,
@@ -339,7 +345,7 @@ fun StudentProfileConsentTab(
                                     ) {
                                         Icon(Icons.Default.Block, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(4.dp))
-                                        Text(if (isHi) "वापस लें (Withdraw)" else "Withdraw")
+                                        Text(if (isHi) "वापस लें" else "Withdraw")
                                     }
                                 }
                             }
@@ -457,11 +463,13 @@ private fun MarkConsentReceivedDialog(
             label = if (isHi) "संबंध" else "Relation",
             isHindi = isHi
         )
-        FormField(
-            value = dateIso,
-            onValueChange = { dateIso = it.take(20) },
-            label = if (isHi) "तिथि (YYYY-MM-DD)" else "Date (YYYY-MM-DD)",
-            isHindi = isHi
+        AppDatePickerField(
+            isoDateValue = dateIso,
+            onIsoDateSelected = { dateIso = it },
+            label = if (isHi) "तिथि" else "Date",
+            isHindi = isHi,
+            required = true,
+            allowClear = false
         )
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),

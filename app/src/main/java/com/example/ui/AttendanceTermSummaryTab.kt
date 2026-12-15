@@ -104,13 +104,14 @@ fun TermAttendanceSummaryTab(
         }
     }
 
+    val bottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = DesignTokens.Spacing.lg,
             end = DesignTokens.Spacing.lg,
             top = DesignTokens.Spacing.md,
-            bottom = DesignTokens.Spacing.xl
+            bottom = bottomPadding
         ),
         verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
     ) {

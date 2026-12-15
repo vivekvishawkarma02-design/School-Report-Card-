@@ -246,7 +246,7 @@ internal fun PromotionStudentDraftCard(
                     color = colors.textPrimary
                 )
                 Text(
-                    text = "Adm: ${draft.student.admNo} • ${p10Label(hi, "वार्षिक", "Annual")}: ${if (draft.hasAnyAnnualMarks) "${String.format(Locale.US, "%.1f", draft.annualPercent)}% (${draft.annualResultStatus.label})" else p10Label(hi, "अंक दर्ज नहीं", "No annual marks")}",
+                    text = "${p10Label(hi, "प्रवेश सं.", "Adm")}: ${draft.student.admNo} • ${p10Label(hi, "वार्षिक", "Annual")}: ${if (draft.hasAnyAnnualMarks) "${String.format(Locale.US, "%.1f", draft.annualPercent)}% (${draft.annualResultStatus.label})" else p10Label(hi, "अंक दर्ज नहीं", "No annual marks")}",
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
                 )
@@ -282,7 +282,7 @@ internal fun PromotionStudentDraftCard(
             }
         } else if (draft.decision == PromotionDecision.PASSED_OUT) {
             Text(
-                text = "→ ${p10Label(hi, "उत्तीर्ण / पूर्व छात्र (Alumni)", "Passed Out / Alumni")}",
+                text = "→ ${p10Label(hi, "उत्तीर्ण / पूर्व छात्र", "Passed Out / Alumni")}",
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.primaryAccent,
                 fontWeight = FontWeight.SemiBold
@@ -321,7 +321,10 @@ internal fun PromotionStudentDraftCard(
 }
 
 @Composable
-internal fun BoxNoAccessSessionPromotion(message: String) {
+internal fun BoxNoAccessSessionPromotion(
+    message: String,
+    hi: Boolean = false
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -331,7 +334,7 @@ internal fun BoxNoAccessSessionPromotion(message: String) {
     ) {
         EmptyState(
             icon = Icons.Default.History,
-            title = "Restricted",
+            title = p10Label(hi, "अनुमति नहीं", "Restricted"),
             message = message
         )
     }

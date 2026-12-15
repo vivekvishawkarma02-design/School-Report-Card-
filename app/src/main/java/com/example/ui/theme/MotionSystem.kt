@@ -310,7 +310,7 @@ fun rememberCountUpOnce(
     key: Any = Unit
 ): Int {
     val motion = LocalMotionConfig.current
-    if (motion.reduceMotion || targetValue <= 0) {
+    if (motion.reduceMotion || motion.isLowRamDevice || targetValue <= 0) {
         return targetValue
     }
     var played by remember(key) { mutableStateOf(false) }
