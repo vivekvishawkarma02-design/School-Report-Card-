@@ -171,20 +171,16 @@ fun SalaryScreen(
                     )
                 }
             } else {
-                GlassSurface(
-                    shape = RectangleShape,
-                    intensity = GlassIntensity.Regular,
+                PrimaryScrollableTabRow(
+                    selectedTabIndex = selectedTab,
+                    edgePadding = spacing.md,
+                    containerColor = Color.Transparent,
+                    contentColor = colors.primaryAccent,
+                    divider = {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                    },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    PrimaryScrollableTabRow(
-                        selectedTabIndex = selectedTab,
-                        edgePadding = spacing.md,
-                        containerColor = if (glass.glassEnabled) Color.Transparent else colors.solidSurface,
-                        contentColor = colors.primaryAccent,
-                        divider = {
-                            HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.6f))
-                        }
-                    ) {
                         Tab(
                             selected = selectedTab == 0,
                             onClick = { selectedTab = 0 },
@@ -266,7 +262,6 @@ fun SalaryScreen(
                                 .heightIn(min = 48.dp)
                                 .testTag("salary_tab_rules")
                         )
-                    }
                 }
 
                 Box(modifier = Modifier.weight(1f)) {

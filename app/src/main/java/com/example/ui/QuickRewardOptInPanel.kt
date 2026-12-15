@@ -1,20 +1,10 @@
 package com.example.ui
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -26,29 +16,36 @@ import androidx.compose.material.icons.filled.PlayCircleOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import com.example.domain.RewardedLadderEngine
-import com.example.ui.designsystem.GlassButton
-import com.example.ui.designsystem.GlassButtonVariant
-import com.example.ui.designsystem.GlassCard
-import com.example.ui.designsystem.GlassIntensity
+import com.example.ui.design.DesignTokens
+import com.example.ui.design.DialogActionRowTransparentKey
+import com.example.ui.design.DialogSingleSurfaceKey
+import com.example.ui.design.PrimaryButton
 import com.example.ui.theme.AppTheme
 
 /**
- * M15 non-blocking post-interstitial opt-in panel.
+ * Single-entry post-ad opt-in dialog ("Watch a video to go ad-free").
  *
- * Shown at most once after a normal interstitial close on FREE plans when no ad-free window,
- * cap, offline state, or modal/PDF/IME blocker is active. Both actions are equally prominent and
- * all dismissal paths (Watch video, No thanks, X, Back, outside tap) work identically and cleanly.
+ * Rendered as a calm single-surface M3 dialog (28 dp corners, 24 dp padding, standard 36% dim
+ * backdrop, transparent right-aligned action row). Displays remaining ad-free time (when active)
+ * as a single short line inside this dialog ONLY.
  */
 @Composable
 fun QuickRewardOptInPanel(
@@ -56,172 +53,153 @@ fun QuickRewardOptInPanel(
     isHindi: Boolean,
     isLoading: Boolean = false,
     bottomClearance: Dp = 20.dp,
+    remainingAdFreeMs: Long = 0L,
     onWatchVideo: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    @Suppress("UNUSED_VARIABLE")
+    val unusedClearance = bottomClearance
     val colors = AppTheme.colors
     val safeMinutes = RewardedLadderEngine.clampQuickRewardMinutes(quickMinutes)
-
-    BackHandler(enabled = true) {
-        onDismiss()
+    val remainingLine = remember(remainingAdFreeMs, isHindi) {
+        if (remainingAdFreeMs <= 0L) {
+            ""
+        } else {
+            val formatted = RewardedLadderEngine.formatRemainingTime(remainingAdFreeMs, isHindi)
+            p10Label(
+                isHindi,
+                "अभी $formatted विज्ञापन-रहित",
+                "$formatted ad-free left"
+            )
+        }
     }
 
-    Box(
-        modifier = modifier.fillMaxSize()
-    ) {
-        // Soft scrim enabling outside-tap dismissal without blocking navigation permanently.
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.28f))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onDismiss
-                )
-                .testTag("quick_reward_opt_in_scrim")
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            dismissOnBackPress = true,
+            dismissOnClickOutside = true,
+            usePlatformDefaultWidth = false
         )
+    ) {
+        val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect {
+            dialogWindow?.setDimAmount(0.36f)
+        }
 
-        GlassCard(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
+        Surface(
+            shape = RoundedCornerShape(DesignTokens.Radius.dialog),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+            modifier = modifier
                 .fillMaxWidth()
-                .widthIn(max = 460.dp)
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 12.dp,
-                    bottom = bottomClearance
-                )
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {}
-                )
-                .testTag("quick_reward_opt_in_panel"),
-            shape = RoundedCornerShape(AppTheme.radii.lg),
-            intensity = GlassIntensity.Prominent,
-            tintOverride = colors.solidSurface,
-            borderOverride = BorderStroke(1.dp, colors.primaryAccent.copy(alpha = 0.35f))
+                .padding(horizontal = 24.dp, vertical = 16.dp)
+                .widthIn(max = 560.dp)
+                .semantics {
+                    this[DialogSingleSurfaceKey] = true
+                }
+                .testTag("quick_reward_opt_in_panel")
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.PlayCircleOutline,
-                    contentDescription = null,
-                    tint = colors.primaryAccent,
-                    modifier = Modifier
-                        .padding(top = 2.dp)
-                        .size(22.dp)
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PlayCircleOutline,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Text(
+                        text = p10Label(
+                            isHindi,
+                            "विज्ञापन-रहित करने के लिए वीडियो देखें",
+                            "Watch a video to go ad-free"
+                        ),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.textPrimary,
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics(mergeDescendants = true) {}
+                    )
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                            .testTag("quick_reward_opt_in_close_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = p10Label(isHindi, "बंद करें", "Close"),
+                            tint = colors.textSecondary
+                        )
+                    }
+                }
 
                 Text(
                     text = p10Label(
                         isHindi,
-                        "$safeMinutes मिनट का विज्ञापन-रहित समय लें?",
-                        "Want $safeMinutes min ad-free?"
+                        "1 वीडियो = $safeMinutes मिनट विज्ञापन-रहित। पूरा वीडियो देखने पर समय तुरंत लागू हो जाएगा।",
+                        "1 video = $safeMinutes min ad-free. Finish the short video to activate immediately."
                     ),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.textPrimary,
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics(mergeDescendants = true) {}
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary
                 )
 
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier
-                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                        .testTag("quick_reward_opt_in_close_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = p10Label(isHindi, "बंद करें", "Close"),
-                        tint = colors.textSecondary
+                if (remainingLine.isNotEmpty()) {
+                    Text(
+                        text = remainingLine,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.testTag("quick_reward_remaining_line")
                     )
                 }
-            }
 
-            Text(
-                text = p10Label(
-                    isHindi,
-                    "वैकल्पिक: 1 छोटा वीडियो पूरा देखें और $safeMinutes मिनट तक बिना बैनर व बिना ब्रेक-विज्ञापन काम करें। बीच में बंद करने पर समय नहीं मिलेगा।",
-                    "Optional: finish 1 short video for $safeMinutes minutes without banners or break ads. Closing early grants nothing."
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary
-            )
-
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val stackButtons = maxWidth < 300.dp
-                val watchLabel = if (isLoading) {
-                    p10Label(isHindi, "लोड हो रहा है...", "Loading...")
-                } else {
-                    p10Label(isHindi, "वीडियो देखें", "Watch video")
-                }
-                val noThanksLabel = p10Label(isHindi, "अभी नहीं", "No thanks")
-
-                if (stackButtons) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                // Transparent plain action row directly on the single dialog surface (Item B).
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp)
+                        .semantics {
+                            this[DialogActionRowTransparentKey] = true
+                        }
+                        .testTag("quick_reward_dialog_action_row"),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("quick_reward_opt_in_dismiss_button")
                     ) {
-                        GlassButton(
-                            text = watchLabel,
-                            onClick = onWatchVideo,
-                            enabled = !isLoading,
-                            variant = GlassButtonVariant.Primary,
-                            leadingIcon = if (isLoading) null else Icons.Default.PlayCircleOutline,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .testTag("quick_reward_opt_in_watch_button")
-                        )
-                        GlassButton(
-                            text = noThanksLabel,
-                            onClick = onDismiss,
-                            enabled = true,
-                            variant = GlassButtonVariant.Secondary,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .testTag("quick_reward_opt_in_dismiss_button")
+                        Text(
+                            text = p10Label(isHindi, "अभी नहीं", "Not now"),
+                            style = MaterialTheme.typography.labelLarge
                         )
                     }
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        GlassButton(
-                            text = noThanksLabel,
-                            onClick = onDismiss,
-                            enabled = true,
-                            variant = GlassButtonVariant.Secondary,
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .testTag("quick_reward_opt_in_dismiss_button")
-                        )
-                        GlassButton(
-                            text = watchLabel,
-                            onClick = onWatchVideo,
-                            enabled = !isLoading,
-                            variant = GlassButtonVariant.Primary,
-                            leadingIcon = if (isLoading) null else Icons.Default.PlayCircleOutline,
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .testTag("quick_reward_opt_in_watch_button")
-                        )
-                    }
+                    PrimaryButton(
+                        text = if (isLoading) {
+                            p10Label(isHindi, "लोड हो रहा है...", "Loading...")
+                        } else {
+                            p10Label(isHindi, "वीडियो देखें", "Watch video")
+                        },
+                        onClick = onWatchVideo,
+                        enabled = !isLoading,
+                        isHindi = isHindi,
+                        modifier = Modifier.testTag("quick_reward_opt_in_watch_button")
+                    )
                 }
             }
         }

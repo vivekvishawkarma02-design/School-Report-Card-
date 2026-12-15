@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.HorizontalDivider
@@ -58,6 +59,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -387,8 +389,8 @@ fun CollapsibleGlassSection(
 }
 
 /**
- * Sticky bottom glass bar keeping primary actions reachable without overlapping scrolling content.
- * Designed to live in a Scaffold's `bottomBar` or at the bottom of a `Column` beneath a `weight(1f)` list.
+ * Transparent compact bottom action bar keeping primary actions reachable above the system
+ * navigation bar and IME without painting an opaque card island, tint fill, or shadow band.
  */
 @Composable
 fun StickyGlassActionBar(
@@ -396,17 +398,16 @@ fun StickyGlassActionBar(
     summaryText: String? = null,
     summaryValue: String? = null,
     applyNavigationBarInsets: Boolean = false,
+    showTopDivider: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val spacing = AppTheme.spacing
     val colors = AppTheme.colors
-    val glass = AppTheme.glass
     val floatingClearance = LocalFloatingBottomBarClearance.current
     val inEdgeToEdgeShell = LocalInEdgeToEdgeShell.current
     val needsNavBottomInset = floatingClearance == 0.dp && (applyNavigationBarInsets || inEdgeToEdgeShell)
 
-    val floatingShape = RoundedCornerShape(DesignTokens.Radius.floatingActionBar)
-    Box(
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .imePadding()
@@ -418,38 +419,30 @@ fun StickyGlassActionBar(
                 }
             )
             .padding(
-                start = DesignTokens.Spacing.lg,
-                end = DesignTokens.Spacing.lg,
-                top = DesignTokens.Spacing.sm,
                 bottom = if (floatingClearance > 0.dp) {
-                    floatingClearance + DesignTokens.Spacing.sm
+                    floatingClearance + DesignTokens.Spacing.xs
                 } else {
-                    DesignTokens.Spacing.lg
+                    DesignTokens.Spacing.sm
                 }
             )
+            .semantics {
+                glassLiquidEnabled = false
+                glassBlurActive = false
+            }
+            .testTag("sticky_glass_action_bar")
     ) {
-        GlassSurface(
-            shape = floatingShape,
-            intensity = GlassIntensity.Prominent,
-            borderOverride = BorderStroke(
-                1.dp,
-                if (glass.glassEnabled) colors.glassBorder else colors.solidBorder
-            ),
+        if (showTopDivider) {
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+            )
+        }
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(
-                    elevation = DesignTokens.Elevation.floatingActionBar,
-                    shape = floatingShape,
-                    clip = false
-                )
-                .testTag("sticky_glass_action_bar")
+                .padding(horizontal = spacing.lg, vertical = spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(spacing.xs)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.lg, vertical = spacing.md),
-                verticalArrangement = Arrangement.spacedBy(spacing.sm)
-            ) {
             if (!summaryText.isNullOrBlank() || !summaryValue.isNullOrBlank()) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -459,7 +452,7 @@ fun StickyGlassActionBar(
                     if (!summaryText.isNullOrBlank()) {
                         Text(
                             text = summaryText,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.labelMedium,
                             color = colors.textSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -467,26 +460,34 @@ fun StickyGlassActionBar(
                         )
                     }
                     if (!summaryValue.isNullOrBlank()) {
-                        Text(
-                            text = summaryValue,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.primaryAccent,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(DesignTokens.Radius.chip),
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            tonalElevation = 0.dp
+                        ) {
+                            Text(
+                                text = summaryValue,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = spacing.sm, vertical = 4.dp)
+                            )
+                        }
                     }
                 }
             }
             content()
-            }
         }
     }
 }
 
 /**
- * Consistent scrollable tab bar for multi-tab screens using the glass surface treatment,
- * single-line labels with ellipsis, and >= 48dp touch height per tab.
+ * Consistent transparent scrollable tab bar for multi-tab screens:
+ * no solid tinted band behind the tabs, crisp selected underline, single-line labels with
+ * ellipsis, >= 48dp touch height per tab, and a subtle non-gradient end chevron hint when
+ * additional tabs extend off-screen.
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
@@ -498,24 +499,21 @@ fun GlassScrollableTabStrip(
 ) {
     if (tabs.isEmpty()) return
     val colors = AppTheme.colors
-    val glass = AppTheme.glass
+    val safeIndex = selectedTabIndex.coerceIn(0, tabs.lastIndex)
+    val showMoreHint = tabs.size >= 3 && safeIndex < tabs.lastIndex
 
-    GlassSurface(
-        shape = androidx.compose.ui.graphics.RectangleShape,
-        intensity = GlassIntensity.Regular,
-        modifier = modifier.fillMaxWidth()
-    ) {
+    Box(modifier = modifier.fillMaxWidth()) {
         PrimaryScrollableTabRow(
-            selectedTabIndex = selectedTabIndex.coerceIn(0, tabs.lastIndex),
+            selectedTabIndex = safeIndex,
             edgePadding = AppTheme.spacing.md,
-            containerColor = if (glass.glassEnabled) Color.Transparent else colors.solidSurface,
+            containerColor = Color.Transparent,
             contentColor = colors.primaryAccent,
             divider = {
-                HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.6f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
             }
         ) {
             tabs.forEachIndexed { idx, (label, tag) ->
-                val selected = idx == selectedTabIndex
+                val selected = idx == safeIndex
                 Tab(
                     selected = selected,
                     onClick = { onSelectTab(idx) },
@@ -536,6 +534,18 @@ fun GlassScrollableTabStrip(
                         .then(if (!tag.isNullOrBlank()) Modifier.testTag(tag) else Modifier)
                 )
             }
+        }
+        if (showMoreHint) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = colors.textSecondary.copy(alpha = 0.72f),
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 2.dp)
+                    .size(16.dp)
+                    .testTag("tab_strip_more_hint")
+            )
         }
     }
 }

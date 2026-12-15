@@ -15,13 +15,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AssignmentInd
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.EventNote
 import androidx.compose.material.icons.filled.FactCheck
-import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,13 +30,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.R
-import com.example.domain.LegalConfig
 import com.example.domain.LeaveSubDateUtils
 import com.example.ui.design.DesignTokens
 import com.example.ui.design.OfflineBanner
@@ -60,6 +55,7 @@ fun SectionHomePage(
     uiState: SchoolUiState,
     onNavigateToRoute: (String) -> Unit,
     onOpenLegalDoc: (LegalDocType) -> Unit = {},
+    onOpenHelp: (() -> Unit)? = null,
     viewModel: SchoolViewModel? = null,
     modifier: Modifier = Modifier
 ) {
@@ -79,29 +75,6 @@ fun SectionHomePage(
     }
 
     val sectionTitle = if (isHindi) section.titleHi else section.titleEn
-    val sectionSubtitle = when (section) {
-        NavSection.HOME -> ""
-        NavSection.STUDENTS -> com.example.ui.designsystem.SchoolIdentityLabels.schoolWithSessionSubtitle(
-            uiState.activeSchool,
-            uiState.filter.session,
-            isHindi
-        )
-        NavSection.ACADEMICS -> p10Label(
-            isHindi,
-            "कक्षा ${uiState.effectiveClassName.ifBlank { "—" }}-${uiState.filter.section} • ${uiState.filter.session}",
-            "Class ${uiState.effectiveClassName.ifBlank { "—" }}-${uiState.filter.section} • ${uiState.filter.session}"
-        )
-        NavSection.FINANCE_OPS -> p10Label(
-            isHindi,
-            "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool, true)} • शुल्क, रोकड़ व संचालन",
-            "${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(uiState.activeSchool, false)} • Fees, Cash & Operations"
-        )
-        NavSection.MANAGE -> com.example.ui.designsystem.SchoolIdentityLabels.manageHubSubtitle(
-            uiState.activeSchool,
-            uiState.filter.session,
-            isHindi
-        )
-    }
 
     GlassBackdropCanvas(
         modifier = modifier
@@ -109,14 +82,25 @@ fun SectionHomePage(
             .testTag("section_page_${section.id}")
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            GlassTopBar(
-                title = sectionTitle,
-                subtitle = sectionSubtitle,
-                navigationIcon = null,
-                onNavigationClick = null,
-                applyStatusBarInsets = false,
-                modifier = Modifier.testTag("section_top_bar_${section.id}")
-            )
+            // Single clean section heading (school name & session live only in UniversalSchoolHeader).
+            val liquidGlassOn = AppTheme.glass.liquidGlass
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics {
+                        this[com.example.ui.designsystem.GlassLiquidEnabledKey] = liquidGlassOn
+                    }
+                    .testTag("section_top_bar_${section.id}")
+                    .padding(horizontal = spacing.lg, vertical = spacing.sm)
+            ) {
+                Text(
+                    text = sectionTitle,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
 
             val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
             LazyColumn(
@@ -208,108 +192,66 @@ fun SectionHomePage(
                     }
 
                     if (section == NavSection.MANAGE) {
-                        item(key = "manage_about_header") {
-                            SectionHeader(
-                                title = p10Label(isHindi, "ऐप जानकारी व कानूनी", "About & Legal"),
-                                modifier = Modifier.padding(top = spacing.xs)
-                            )
-                        }
-
-                        item(key = "manage_about_version_card") {
-                            val uriHandler = LocalUriHandler.current
-                            GlassCard(
-                                intensity = GlassIntensity.Subtle,
-                                modifier = Modifier.testTag("manage_about_summary_card")
-                            ) {
-                                AdaptiveTitleText(
-                                    text = stringResource(R.string.app_name),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = colors.textPrimary,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = DesignTokens.Spacing.minTouchTarget)
-                                        .clickable {
-                                            runCatching {
-                                                uriHandler.openUri("mailto:${LegalConfig.CONTACT_EMAIL_PLACEHOLDER}")
-                                            }
-                                        }
-                                        .testTag("manage_about_contact_email_link"),
-                                    contentAlignment = Alignment.CenterStart
-                                ) {
-                                    Text(
-                                        text = LegalConfig.CONTACT_EMAIL_PLACEHOLDER,
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            textDecoration = TextDecoration.Underline
-                                        ),
-                                        color = colors.primaryAccent,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-
                         if (isOwnerOrAdminForParentCheck) {
+                            item(key = "manage_checks_tools_header") {
+                                SectionHeader(
+                                    title = p10Label(isHindi, "जाँच और औज़ार", "Checks & Tools"),
+                                    modifier = Modifier
+                                        .padding(top = spacing.xs)
+                                        .testTag("manage_checks_tools_header")
+                                )
+                            }
+
                             item(key = "manage_about_parent_link_check") {
                                 GlassListItem(
                                     headline = p10Label(
                                         isHindi,
-                                        "अभिभावक-लिंक जाँच (Parent link check)",
-                                        "Parent link check / अभिभावक-लिंक जाँच"
+                                        "अभिभावक-लिंक जाँच",
+                                        "Parent link check"
                                     ),
                                     supportingText = p10Label(
                                         isHindi,
-                                        "7-चरण एंड-टू-एंड Firestore नियम व डेटा सत्यापन (Owner/Admin)",
-                                        "7-step end-to-end Firestore rules & payload self-test (Owner/Admin)"
+                                        "7-चरण अभिभावक-लिंक और डेटा सत्यापन जाँच",
+                                        "7-step parent-link rules and payload self-test"
                                     ),
                                     leadingIcon = Icons.Default.FactCheck,
+                                    trailingContent = {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                            contentDescription = null,
+                                            tint = colors.textSecondary
+                                        )
+                                    },
                                     onClick = { showParentLinkSelfTestDialog = true },
                                     modifier = Modifier.testTag("manage_about_parent_link_check")
                                 )
                             }
                         }
 
-                        item(key = "manage_legal_privacy") {
+                        item(key = "manage_help_entry") {
                             GlassListItem(
-                                headline = p10Label(isHindi, "गोपनीयता नीति", "Privacy Policy"),
-                                supportingText = p10Label(isHindi, "डेटा सुरक्षा व ऑफ़लाइन स्टोरेज नीति", "Data protection & offline storage policy"),
-                                leadingIcon = Icons.Default.PrivacyTip,
-                                onClick = { onOpenLegalDoc(LegalDocType.PRIVACY_POLICY) },
-                                modifier = Modifier.testTag("manage_legal_privacy")
-                            )
-                        }
-
-                        item(key = "manage_legal_terms") {
-                            GlassListItem(
-                                headline = p10Label(isHindi, "सेवा की शर्तें", "Terms of Service"),
-                                supportingText = p10Label(isHindi, "उपयोग की शर्तें व नियम", "Terms of use & organisation responsibilities"),
-                                leadingIcon = Icons.Default.Gavel,
-                                onClick = { onOpenLegalDoc(LegalDocType.TERMS_OF_SERVICE) },
-                                modifier = Modifier.testTag("manage_legal_terms")
-                            )
-                        }
-
-                        item(key = "manage_legal_support") {
-                            GlassListItem(
-                                headline = p10Label(isHindi, "सहायता व संपर्क", "Support & Help"),
-                                supportingText = p10Label(isHindi, "सहायता ईमेल व मार्गदर्शन", "Contact support & troubleshooting guide"),
+                                headline = p10Label(isHindi, "सहायता", "Help"),
+                                supportingText = p10Label(
+                                    isHindi,
+                                    "संपर्क, गोपनीयता नीति, सेवा की शर्तें व ऐप संस्करण",
+                                    "Contact, Privacy Policy, Terms of Service & app version"
+                                ),
                                 leadingIcon = Icons.Default.HelpOutline,
-                                onClick = { onOpenLegalDoc(LegalDocType.SUPPORT) },
-                                modifier = Modifier.testTag("manage_legal_support")
-                            )
-                        }
-
-                        item(key = "manage_legal_delete") {
-                            GlassListItem(
-                                headline = p10Label(isHindi, "खाता हटाने की जानकारी", "Delete Account Info"),
-                                supportingText = p10Label(isHindi, "स्थायी खाता विलोपन प्रक्रिया देखें", "Review permanent account deletion policy"),
-                                leadingIcon = Icons.Default.DeleteOutline,
-                                onClick = { onOpenLegalDoc(LegalDocType.DELETE_ACCOUNT) },
-                                modifier = Modifier.testTag("manage_legal_delete")
+                                trailingContent = {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                        contentDescription = null,
+                                        tint = colors.textSecondary
+                                    )
+                                },
+                                onClick = {
+                                    if (onOpenHelp != null) {
+                                        onOpenHelp()
+                                    } else {
+                                        onOpenLegalDoc(LegalDocType.SUPPORT)
+                                    }
+                                },
+                                modifier = Modifier.testTag("manage_help_entry")
                             )
                         }
                     }

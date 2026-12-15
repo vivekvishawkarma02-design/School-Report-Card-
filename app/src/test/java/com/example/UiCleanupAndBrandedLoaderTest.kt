@@ -195,20 +195,19 @@ class UiCleanupAndBrandedLoaderTest {
                     onToggleLanguage = {},
                     onBack = {},
                     planStatus = freeStatus,
-                    adsUiState = freeAds,
-                    onWatchRewardedAd = {}
+                    adsUiState = freeAds
                 )
             }
         }
 
-        // Current plan (Aarambh) MUST NOT appear as a purchasable card in the list
-        assertEquals(0, composeRule.onAllNodesWithTag("set_c_plan_card_aarambh").fetchSemanticsNodes().size)
-        // Other 4 paid plans appear
+        // All 5 tiers appear with current plan (Aarambh) highlighted
+        composeRule.onNodeWithTag("set_c_plan_card_aarambh").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("set_c_plan_current_badge_aarambh").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("set_c_plan_card_vikas").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("set_c_plan_card_aseem").performScrollTo().assertIsDisplayed()
-        // "Get ad-free" section + rewarded card appear ONLY under FREE plan
-        composeRule.onNodeWithTag("subscription_get_ad_free_section").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("subscription_rewarded_container").performScrollTo().assertIsDisplayed()
+        // Rewarded ladder section is completely removed from School Plan screen (Item F + H)
+        assertEquals(0, composeRule.onAllNodesWithTag("subscription_get_ad_free_section").fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodesWithTag("subscription_rewarded_container").fetchSemanticsNodes().size)
         // Calm single-line Play price unavailable notice + Reload text button
         composeRule.onNodeWithTag("set_c_default_price_note").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("subscription_retry_plans_button").performScrollTo().assertIsDisplayed()
@@ -247,13 +246,12 @@ class UiCleanupAndBrandedLoaderTest {
                     onToggleLanguage = {},
                     onBack = {},
                     planStatus = trialStatus,
-                    adsUiState = adsWithRewarded,
-                    onWatchRewardedAd = {}
+                    adsUiState = adsWithRewarded
                 )
             }
         }
 
-        // Rewarded card MUST be hidden during 7-day trial / paid plan; replaced by Ad-free active until
+        // Rewarded card MUST be hidden; Ad-free active until card is shown
         assertEquals(0, composeRule.onAllNodesWithTag("subscription_rewarded_container").fetchSemanticsNodes().size)
         assertEquals(0, composeRule.onAllNodesWithTag("subscription_get_ad_free_section").fetchSemanticsNodes().size)
         composeRule.onNodeWithTag("subscription_ad_free_active_card").performScrollTo().assertIsDisplayed()

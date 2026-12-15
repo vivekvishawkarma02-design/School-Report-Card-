@@ -227,6 +227,7 @@ fun FloatingBottomBarOverlayBox(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
+                        .testTag("floating_bottom_bar_transparent_host")
                 ) {
                     GlassBottomBar(
                         items = items,
@@ -287,6 +288,8 @@ fun GlassTopBar(
     GlassSurface(
         shape = RectangleShape,
         intensity = GlassIntensity.Prominent,
+        tintOverride = androidx.compose.ui.graphics.Color.Transparent,
+        borderOverride = BorderStroke(0.dp, androidx.compose.ui.graphics.Color.Transparent),
         modifier = modifier.fillMaxWidth()
     ) {
         BoxWithConstraints(

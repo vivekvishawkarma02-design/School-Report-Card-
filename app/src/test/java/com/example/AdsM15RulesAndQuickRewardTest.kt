@@ -49,7 +49,6 @@ import com.example.domain.RewardedOfferStatus
 import com.example.ui.AdaptiveAdBannerSlot
 import com.example.ui.QuickRewardOptInPanel
 import com.example.ui.RemoveAdsForEveryoneCard
-import com.example.ui.RewardedAdFreeCard
 import com.example.ui.theme.SchoolAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -595,20 +594,18 @@ class AdsM15RulesAndQuickRewardTest {
         assertTrue(composeRule.onNodeWithTag("quick_reward_opt_in_dismiss_button").getUnclippedBoundsInRoot().height >= 48.dp)
         assertTrue(composeRule.onNodeWithTag("quick_reward_opt_in_close_button").getUnclippedBoundsInRoot().height >= 48.dp)
 
-        // All dismissal & watch paths trigger cleanly
+        // All dismissal & watch paths trigger cleanly on the single-surface dialog
         composeRule.onNodeWithTag("quick_reward_opt_in_dismiss_button").performClick()
         composeRule.onNodeWithTag("quick_reward_opt_in_close_button").performClick()
-        composeRule.onNodeWithTag("quick_reward_opt_in_scrim").performClick()
-        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeRule.onNodeWithTag("quick_reward_opt_in_watch_button").performClick()
         composeRule.waitForIdle()
 
-        assertEquals(4, dismissClicks)
+        assertEquals(2, dismissClicks)
         assertEquals(1, watchClicks)
     }
 
     @Test
-    fun m15_remainingAdFreeChip_shownOnRewardedAndRemoveAdsCardsWhenActiveOnFree() {
+    fun m15_remainingAdFreeLine_shownOnlyInQuickRewardDialog_andNotInSettingsCard() {
         val activeOffer = RewardedOfferStatus(
             visible = true,
             canWatchNow = true,
@@ -625,13 +622,6 @@ class AdsM15RulesAndQuickRewardTest {
         composeRule.setContent {
             SchoolAppTheme(darkTheme = false) {
                 Column(modifier = Modifier.width(320.dp)) {
-                    RewardedAdFreeCard(
-                        offerStatus = activeOffer,
-                        isRewardedLoading = false,
-                        isHindi = false,
-                        onWatchConfirmed = {},
-                        testTagPrefix = "home_rewarded"
-                    )
                     RemoveAdsForEveryoneCard(
                         effectiveSubscription = OrgSubscription.DEFAULT_FREE,
                         isOwner = true,
@@ -639,11 +629,18 @@ class AdsM15RulesAndQuickRewardTest {
                         onOpenSubscriptionScreen = {},
                         rewardedOfferStatus = activeOffer
                     )
+                    QuickRewardOptInPanel(
+                        quickMinutes = 30,
+                        isHindi = false,
+                        remainingAdFreeMs = activeOffer.remainingAdFreeMs,
+                        onWatchVideo = {},
+                        onDismiss = {}
+                    )
                 }
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("home_rewarded_ad_free_chip").assertIsDisplayed()
-        composeRule.onNodeWithTag("settings_ad_free_chip").assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_ad_free_chip").assertDoesNotExist()
+        composeRule.onNodeWithTag("quick_reward_remaining_line").assertIsDisplayed()
     }
 }

@@ -548,8 +548,8 @@ class ShellNavigationN1RobolectricTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("section_list_manage").performScrollToNode(
-            androidx.compose.ui.test.hasTestTag("manage_legal_privacy")
+            androidx.compose.ui.test.hasTestTag("manage_help_entry")
         )
-        composeRule.onNodeWithTag("manage_legal_privacy").assertIsDisplayed()
+        composeRule.onNodeWithTag("manage_help_entry").assertIsDisplayed()
     }
 }

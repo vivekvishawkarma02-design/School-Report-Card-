@@ -27,16 +27,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,11 +45,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -58,23 +60,16 @@ import com.example.data.StudentEntity
 import com.example.domain.LeaveSubDateUtils
 import com.example.domain.TransportEngine
 import com.example.domain.TransportTripType
-import com.example.ui.design.Avatar
 import com.example.ui.design.ConfigureModalDialogWindow
 import com.example.ui.design.DesignTokens
-import com.example.ui.design.FloatingActionBar
-import com.example.ui.design.FormField
-import com.example.ui.design.InfoCard
 import com.example.ui.design.LocalAppFeedbackHost
-import com.example.ui.design.SecondaryButton
+import com.example.ui.design.PrimaryButton
 import com.example.ui.design.SectionHeader
 import com.example.ui.design.StatusTone
-import com.example.ui.design.TextActionButton
+import com.example.ui.design.dialogActionRowTransparent
+import com.example.ui.design.dialogSingleSurface
 import com.example.ui.design.focusFirstInvalidField
 import com.example.ui.design.semanticColorsFor
-import com.example.ui.designsystem.AdaptiveLayoutRules
-import com.example.ui.designsystem.GlassChip
-import com.example.ui.designsystem.StatusMessageBox
-import com.example.ui.designsystem.StatusMessageTone
 import com.example.util.ImageUtils
 import kotlinx.coroutines.launch
 
@@ -446,6 +441,15 @@ internal fun StudentRegisterAddEditDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         ConfigureModalDialogWindow()
+        val density = LocalDensity.current
+        val fontScale = density.fontScale
+        var actionBarHeightPx by remember { mutableIntStateOf(0) }
+        val actionBarClearanceDp = if (actionBarHeightPx > 0) {
+            with(density) { actionBarHeightPx.toDp() } + DesignTokens.Spacing.lg
+        } else {
+            96.dp
+        }
+        val showBottomDivider = scrollState.value > 0 && scrollState.canScrollForward
 
         BoxWithConstraints(
             modifier = Modifier
@@ -453,7 +457,7 @@ internal fun StudentRegisterAddEditDialog(
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .imePadding()
-                .padding(DesignTokens.Spacing.lg),
+                .padding(horizontal = DesignTokens.Spacing.lg, vertical = DesignTokens.Spacing.md),
             contentAlignment = Alignment.Center
         ) {
             Surface(
@@ -461,11 +465,11 @@ internal fun StudentRegisterAddEditDialog(
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = DesignTokens.Elevation.dialog,
                 shadowElevation = DesignTokens.Elevation.dialog,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 600.dp)
                     .heightIn(max = maxHeight)
+                    .semantics { dialogSingleSurface = true }
                     .testTag("student_add_edit_dialog_surface")
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -474,9 +478,9 @@ internal fun StudentRegisterAddEditDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(
-                                start = DesignTokens.Spacing.lg,
+                                start = DesignTokens.Spacing.xl,
                                 end = DesignTokens.Spacing.sm,
-                                top = DesignTokens.Spacing.md,
+                                top = DesignTokens.Spacing.lg,
                                 bottom = DesignTokens.Spacing.sm
                             ),
                         verticalAlignment = Alignment.CenterVertically,
@@ -525,39 +529,41 @@ internal fun StudentRegisterAddEditDialog(
 
                     if (scrollState.value > 0) {
                         HorizontalDivider(
+                            thickness = 1.dp,
                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
                             modifier = Modifier.testTag("register_dialog_scroll_divider")
                         )
                     }
 
-                    // Scrollable grouped form sections
-                    Column(
+                    // Body + transparent overlaid bottom action row (zero hard clip line, zero card-in-card)
+                    Box(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
-                            .verticalScroll(scrollState)
-                            .padding(horizontal = DesignTokens.Spacing.lg, vertical = DesignTokens.Spacing.md),
-                        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
                     ) {
-                        if (existingStudent == null && addLimitCheck != null && !addLimitCheck.allowed) {
-                            StudentPlanLimitBlockedBanner(
-                                limitCheck = addLimitCheck,
-                                isOwner = uiState.isOwner,
-                                isHindi = isHindi,
-                                tagPrefix = "student_add_limit",
-                                onUpgradeClick = onOpenSubscriptionScreen
-                            )
-                        }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(scrollState)
+                                .padding(
+                                    start = DesignTokens.Spacing.xl,
+                                    end = DesignTokens.Spacing.xl,
+                                    top = DesignTokens.Spacing.md,
+                                    bottom = actionBarClearanceDp
+                                ),
+                            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.lg)
+                        ) {
+                            if (existingStudent == null && addLimitCheck != null && !addLimitCheck.allowed) {
+                                StudentPlanLimitBlockedBanner(
+                                    limitCheck = addLimitCheck,
+                                    isOwner = uiState.isOwner,
+                                    isHindi = isHindi,
+                                    tagPrefix = "student_add_limit",
+                                    onUpgradeClick = onOpenSubscriptionScreen
+                                )
+                            }
 
-                        if (!errorMsg.isNullOrBlank()) {
-                            Surface(
-                                shape = RoundedCornerShape(DesignTokens.Radius.button),
-                                color = errorColors.container,
-                                border = BorderStroke(1.dp, errorColors.border),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("register_dialog_error_banner")
-                            ) {
+                            if (!errorMsg.isNullOrBlank()) {
                                 Text(
                                     text = errorMsg.orEmpty(),
                                     color = errorColors.content,
@@ -565,596 +571,330 @@ internal fun StudentRegisterAddEditDialog(
                                         MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                                         isHindi = isHindi
                                     ),
-                                    modifier = Modifier.padding(DesignTokens.Spacing.md)
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("register_dialog_error_banner")
                                 )
                             }
-                        }
 
-                        // Section 1: Photo & Basic Details
-                        InfoCard {
-                            SectionHeader(
-                                title = p10Label(isHindi, "बुनियादी विवरण व कक्षा", "Basic & Class Details"),
-                                isHindi = isHindi
-                            )
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Avatar(
-                                    name = name.ifBlank { "S" },
-                                    photoBase64 = photoBase64,
-                                    size = 64.dp,
-                                    contentDescription = p10Label(isHindi, "छात्र फ़ोटो", "Student photo")
-                                )
-                                Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
-                                    SecondaryButton(
-                                        text = if (photoBase64.isBlank()) {
-                                            p10Label(isHindi, "फ़ोटो चुनें", "Choose Photo")
-                                        } else {
-                                            p10Label(isHindi, "फ़ोटो बदलें", "Change Photo")
-                                        },
-                                        isHindi = isHindi,
-                                        onClick = {
-                                            photoPickerLauncher.launch(
-                                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                            )
-                                        }
+                            // Section 1: Basic & Class Details (flat, no nested card)
+                            StudentBasicDetailsFormSection(
+                                isHindi = isHindi,
+                                photoBase64 = photoBase64,
+                                onChoosePhoto = {
+                                    photoPickerLauncher.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                     )
-                                    if (photoBase64.isNotBlank()) {
-                                        TextActionButton(
-                                            text = p10Label(isHindi, "फ़ोटो हटाएँ", "Remove Photo"),
-                                            isHindi = isHindi,
-                                            onClick = { photoBase64 = "" }
-                                        )
-                                    }
-                                }
-                            }
-
-                            FormField(
-                                value = name,
-                                onValueChange = {
+                                },
+                                onRemovePhoto = { photoBase64 = "" },
+                                name = name,
+                                onNameChange = {
                                     name = it
                                     if (nameError != null && it.isNotBlank()) nameError = null
                                 },
-                                label = p10Label(isHindi, "छात्र का पूरा नाम *", "Student Full Name *"),
-                                errorText = nameError,
-                                singleLine = true,
-                                focusRequester = nameFocus,
-                                fieldTestTag = "register_dialog_name_input",
-                                isHindi = isHindi
+                                nameError = nameError,
+                                nameFocus = nameFocus,
+                                admNo = admNo,
+                                onAdmNoChange = {
+                                    admNo = it
+                                    if (admNoError != null && it.isNotBlank()) admNoError = null
+                                },
+                                admNoError = admNoError,
+                                admNoFocus = admNoFocus,
+                                admissionDate = admissionDate,
+                                onAdmissionDateChange = { admissionDate = it },
+                                availableClasses = uiState.activeSchoolClassNames,
+                                className = className,
+                                onClassNameChange = { className = it },
+                                section = section,
+                                onSectionChange = {
+                                    section = it.uppercase()
+                                    if (sectionError != null && it.isNotBlank()) sectionError = null
+                                },
+                                sectionError = sectionError,
+                                sectionFocus = sectionFocus,
+                                rollNoText = rollNoText,
+                                onRollNoChange = {
+                                    rollNoText = it.filter { ch -> ch.isDigit() }
+                                    if (rollError != null && rollNoText.isNotBlank()) rollError = null
+                                },
+                                rollError = rollError,
+                                rollFocus = rollFocus,
+                                dob = dob,
+                                onDobChange = { dob = it }
                             )
 
-                            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                                val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
-                                if (tight) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)) {
-                                        FormField(
-                                            value = admNo,
-                                            onValueChange = {
-                                                admNo = it
-                                                if (admNoError != null && it.isNotBlank()) admNoError = null
-                                            },
-                                            label = p10Label(isHindi, "प्रवेश संख्या *", "Admission No. *"),
-                                            errorText = admNoError,
-                                            singleLine = true,
-                                            focusRequester = admNoFocus,
-                                            fieldTestTag = "register_dialog_admno_input",
-                                            isHindi = isHindi
-                                        )
-                                        FormField(
-                                            value = admissionDate,
-                                            onValueChange = { admissionDate = it },
-                                            label = p10Label(isHindi, "प्रवेश तिथि", "Admission Date"),
-                                            placeholder = "YYYY-MM-DD",
-                                            singleLine = true,
-                                            isHindi = isHindi
-                                        )
-                                    }
-                                } else {
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Box(modifier = Modifier.weight(1f)) {
-                                            FormField(
-                                                value = admNo,
-                                                onValueChange = {
-                                                    admNo = it
-                                                    if (admNoError != null && it.isNotBlank()) admNoError = null
-                                                },
-                                                label = p10Label(isHindi, "प्रवेश संख्या *", "Admission No. *"),
-                                                errorText = admNoError,
-                                                singleLine = true,
-                                                focusRequester = admNoFocus,
-                                                fieldTestTag = "register_dialog_admno_input",
-                                                isHindi = isHindi
-                                            )
-                                        }
-                                        Box(modifier = Modifier.weight(1f)) {
-                                            FormField(
-                                                value = admissionDate,
-                                                onValueChange = { admissionDate = it },
-                                                label = p10Label(isHindi, "प्रवेश तिथि", "Admission Date"),
-                                                placeholder = "YYYY-MM-DD",
-                                                singleLine = true,
-                                                isHindi = isHindi
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-
-                            Text(
-                                text = p10Label(isHindi, "कक्षा चुनें *", "Class *"),
-                                style = DesignTokens.Type.scaledTextStyle(
-                                    MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                                    isHindi = isHindi
-                                ),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            FlowRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
-                                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
-                            ) {
-                                uiState.activeSchoolClassNames.forEach { cls ->
-                                    GlassChip(
-                                        label = cls,
-                                        selected = className.equals(cls, ignoreCase = true),
-                                        onClick = { className = cls }
-                                    )
-                                }
-                            }
-
-                            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                                val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
-                                if (tight) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)) {
-                                        Row(
-                                            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            Box(modifier = Modifier.weight(1f)) {
-                                                FormField(
-                                                    value = section,
-                                                    onValueChange = {
-                                                        section = it.uppercase()
-                                                        if (sectionError != null && it.isNotBlank()) sectionError = null
-                                                    },
-                                                    label = p10Label(isHindi, "सेक्शन *", "Section *"),
-                                                    errorText = sectionError,
-                                                    singleLine = true,
-                                                    focusRequester = sectionFocus,
-                                                    isHindi = isHindi
-                                                )
-                                            }
-                                            Box(modifier = Modifier.weight(1f)) {
-                                                FormField(
-                                                    value = rollNoText,
-                                                    onValueChange = {
-                                                        rollNoText = it.filter { ch -> ch.isDigit() }
-                                                        if (rollError != null && rollNoText.isNotBlank()) rollError = null
-                                                    },
-                                                    label = p10Label(isHindi, "रोल नं. *", "Roll No. *"),
-                                                    errorText = rollError,
-                                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                                    singleLine = true,
-                                                    focusRequester = rollFocus,
-                                                    isHindi = isHindi
-                                                )
-                                            }
-                                        }
-                                        FormField(
-                                            value = dob,
-                                            onValueChange = { dob = it },
-                                            label = p10Label(isHindi, "जन्म तिथि", "Date of Birth"),
-                                            placeholder = "DD/MM/YYYY",
-                                            singleLine = true,
-                                            isHindi = isHindi
-                                        )
-                                    }
-                                } else {
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Box(modifier = Modifier.weight(1f)) {
-                                            FormField(
-                                                value = section,
-                                                onValueChange = {
-                                                    section = it.uppercase()
-                                                    if (sectionError != null && it.isNotBlank()) sectionError = null
-                                                },
-                                                label = p10Label(isHindi, "सेक्शन *", "Section *"),
-                                                errorText = sectionError,
-                                                singleLine = true,
-                                                focusRequester = sectionFocus,
-                                                isHindi = isHindi
-                                            )
-                                        }
-                                        Box(modifier = Modifier.weight(1f)) {
-                                            FormField(
-                                                value = rollNoText,
-                                                onValueChange = {
-                                                    rollNoText = it.filter { ch -> ch.isDigit() }
-                                                    if (rollError != null && rollNoText.isNotBlank()) rollError = null
-                                                },
-                                                label = p10Label(isHindi, "रोल नं. *", "Roll No. *"),
-                                                errorText = rollError,
-                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                                singleLine = true,
-                                                focusRequester = rollFocus,
-                                                isHindi = isHindi
-                                            )
-                                        }
-                                        Box(modifier = Modifier.weight(1.3f)) {
-                                            FormField(
-                                                value = dob,
-                                                onValueChange = { dob = it },
-                                                label = p10Label(isHindi, "जन्म तिथि", "Date of Birth"),
-                                                placeholder = "DD/MM/YYYY",
-                                                singleLine = true,
-                                                isHindi = isHindi
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // Section 2: Parent / Guardian & Contact
-                        InfoCard {
-                            SectionHeader(
-                                title = p10Label(isHindi, "अभिभावक, संपर्क व पता", "Parent / Guardian & Contact"),
-                                isHindi = isHindi
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
                             )
 
-                            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                                val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
-                                if (tight) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)) {
-                                        FormField(
-                                            value = fatherName,
-                                            onValueChange = { fatherName = it },
-                                            label = p10Label(isHindi, "पिता का नाम", "Father Name"),
-                                            singleLine = true,
-                                            fieldTestTag = "register_dialog_father_input",
-                                            isHindi = isHindi
-                                        )
-                                        FormField(
-                                            value = motherName,
-                                            onValueChange = { motherName = it },
-                                            label = p10Label(isHindi, "माता का नाम", "Mother Name"),
-                                            singleLine = true,
-                                            fieldTestTag = "register_dialog_mother_input",
-                                            isHindi = isHindi
-                                        )
-                                        FormField(
-                                            value = mobile,
-                                            onValueChange = { mobile = it },
-                                            label = p10Label(isHindi, "अभिभावक मोबाइल", "Guardian Mobile"),
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                                            singleLine = true,
-                                            fieldTestTag = "register_dialog_mobile_input",
-                                            isHindi = isHindi
-                                        )
-                                        FormField(
-                                            value = secondMobile,
-                                            onValueChange = { secondMobile = it },
-                                            label = p10Label(isHindi, "वैकल्पिक मोबाइल", "Second Mobile"),
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                                            singleLine = true,
-                                            fieldTestTag = "register_dialog_second_mobile_input",
-                                            isHindi = isHindi
-                                        )
-                                    }
-                                } else {
-                                    Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)) {
-                                        Row(
-                                            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            Box(modifier = Modifier.weight(1f)) {
-                                                FormField(
-                                                    value = fatherName,
-                                                    onValueChange = { fatherName = it },
-                                                    label = p10Label(isHindi, "पिता का नाम", "Father Name"),
-                                                    singleLine = true,
-                                                    fieldTestTag = "register_dialog_father_input",
-                                                    isHindi = isHindi
-                                                )
-                                            }
-                                            Box(modifier = Modifier.weight(1f)) {
-                                                FormField(
-                                                    value = motherName,
-                                                    onValueChange = { motherName = it },
-                                                    label = p10Label(isHindi, "माता का नाम", "Mother Name"),
-                                                    singleLine = true,
-                                                    fieldTestTag = "register_dialog_mother_input",
-                                                    isHindi = isHindi
-                                                )
-                                            }
-                                        }
-                                        Row(
-                                            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            Box(modifier = Modifier.weight(1f)) {
-                                                FormField(
-                                                    value = mobile,
-                                                    onValueChange = { mobile = it },
-                                                    label = p10Label(isHindi, "अभिभावक मोबाइल", "Guardian Mobile"),
-                                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                                                    singleLine = true,
-                                                    fieldTestTag = "register_dialog_mobile_input",
-                                                    isHindi = isHindi
-                                                )
-                                            }
-                                            Box(modifier = Modifier.weight(1f)) {
-                                                FormField(
-                                                    value = secondMobile,
-                                                    onValueChange = { secondMobile = it },
-                                                    label = p10Label(isHindi, "वैकल्पिक मोबाइल", "Second Mobile"),
-                                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                                                    singleLine = true,
-                                                    fieldTestTag = "register_dialog_second_mobile_input",
-                                                    isHindi = isHindi
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            FormField(
-                                value = address,
-                                onValueChange = { address = it },
-                                label = p10Label(isHindi, "निवास का पता", "Residential Address"),
-                                singleLine = false,
-                                maxLines = 2,
-                                isHindi = isHindi
-                            )
-
-                            FormField(
-                                value = previousSchool,
-                                onValueChange = { previousSchool = it },
-                                label = p10Label(isHindi, "पिछला स्कूल", "Previous School"),
-                                singleLine = true,
-                                isHindi = isHindi
-                            )
-
-                            FormField(
-                                value = siblingGroupId,
-                                onValueChange = { siblingGroupId = it },
-                                label = p10Label(isHindi, "भाई-बहन फ़ैमिली कोड (वैकल्पिक)", "Sibling Family Code (optional)"),
-                                placeholder = p10Label(
-                                    isHindi,
-                                    "उदा. FAM-SHARMA या Siblings बटन से लिंक करें",
-                                    "e.g., FAM-SHARMA or link via Siblings button"
-                                ),
-                                singleLine = true,
-                                isHindi = isHindi
-                            )
-                        }
-
-                        // Section 3: School Transport
-                        val schoolRoutes = remember(uiState.transportRoutes, uiState.activeSchoolDocId) {
-                            uiState.transportRoutes.filter { it.schoolId == uiState.activeSchoolDocId && it.active }
-                        }
-                        val pickedRoute = remember(schoolRoutes, transportRouteId) {
-                            schoolRoutes.firstOrNull { it.id == transportRouteId }
-                        }
-
-                        InfoCard {
-                            SectionHeader(
-                                title = p10Label(isHindi, "स्कूल परिवहन", "School Transport"),
-                                isHindi = isHindi
-                            )
-                            StudentRegisterTransportSection(
+                            // Section 2: Parent / Guardian & Contact (flat, no nested card)
+                            StudentParentContactFormSection(
                                 isHindi = isHindi,
-                                usesTransport = usesTransport,
-                                onUsesTransportChange = { checked ->
-                                    usesTransport = checked
-                                    if (checked && transportStartMonth.isBlank()) {
-                                        transportStartMonth = defaultStartMonth
-                                    }
-                                },
-                                routes = schoolRoutes,
-                                allSchoolStudents = allSchoolStudents,
-                                existingStudentId = existingStudent?.id,
-                                selectedRouteId = transportRouteId,
-                                selectedStopId = transportStopId,
-                                selectedStopName = transportStopName,
-                                routeDisplayFallback = transportRouteName,
-                                onRouteDisplayFallbackChange = { transportRouteName = it },
-                                selectedTripType = transportTripType,
-                                selectedStartMonth = transportStartMonth,
-                                selectedEndMonth = transportEndMonth,
-                                chargedMonths = chargedMonths,
-                                amountText = transportAmountText,
-                                onAmountTextChange = { transportAmountText = it },
-                                feeOverridden = transportFeeOverridden,
-                                overrideRemark = transportOverrideRemark,
-                                onOverrideRemarkChange = { transportOverrideRemark = it },
-                                overCapacityAcknowledged = overCapacityAcknowledged,
-                                onOverCapacityAcknowledgedChange = { overCapacityAcknowledged = it },
-                                onSelectRoute = { rt ->
-                                    transportRouteId = rt.id
-                                    overCapacityAcknowledged = false
-                                    val firstStop = rt.stops.firstOrNull()
-                                    transportStopId = firstStop?.stopId.orEmpty()
-                                    transportStopName = firstStop?.stopName.orEmpty()
-                                    transportRouteName = if (!firstStop?.stopName.isNullOrBlank()) {
-                                        "${rt.routeName} - ${firstStop!!.stopName}"
-                                    } else {
-                                        rt.routeName
-                                    }
-                                    if (!transportFeeOverridden) {
-                                        val computed = rt.effectiveFeeFor(
-                                            stopId = transportStopId,
-                                            stopName = transportStopName,
-                                            tripType = transportTripType
-                                        )
-                                        transportAmountText = computed.toString()
-                                    }
-                                },
-                                onSelectStop = { rt, st ->
-                                    transportStopId = st.stopId
-                                    transportStopName = st.stopName
-                                    transportRouteName = "${rt.routeName} - ${st.stopName}"
-                                    if (!transportFeeOverridden) {
-                                        val computed = rt.effectiveFeeFor(
-                                            stopId = st.stopId,
-                                            stopName = st.stopName,
-                                            tripType = transportTripType
-                                        )
-                                        transportAmountText = computed.toString()
-                                    }
-                                },
-                                onSelectTripType = { trip ->
-                                    transportTripType = trip
-                                    if (!transportFeeOverridden && pickedRoute != null) {
-                                        val computed = pickedRoute.effectiveFeeFor(
-                                            stopId = transportStopId,
-                                            stopName = transportStopName,
-                                            tripType = trip
-                                        )
-                                        transportAmountText = computed.toString()
-                                    }
-                                },
-                                onSelectStartMonth = { transportStartMonth = it },
-                                onSelectEndMonth = { transportEndMonth = it },
-                                onToggleOverride = { ov ->
-                                    transportFeeOverridden = ov
-                                    if (!ov && pickedRoute != null) {
-                                        val computed = pickedRoute.effectiveFeeFor(
-                                            stopId = transportStopId,
-                                            stopName = transportStopName,
-                                            tripType = transportTripType
-                                        )
-                                        transportAmountText = computed.toString()
-                                        transportOverrideRemark = ""
-                                    }
-                                },
-                                onResetToRouteFee = {
-                                    if (pickedRoute != null) {
-                                        val computed = pickedRoute.effectiveFeeFor(
-                                            stopId = transportStopId,
-                                            stopName = transportStopName,
-                                            tripType = transportTripType
-                                        )
-                                        transportAmountText = computed.toString()
-                                    }
-                                    transportFeeOverridden = false
-                                    transportOverrideRemark = ""
-                                },
-                                canNavigateToTransport = uiState.canViewTransport,
-                                onCreateRouteShortcut = onNavigateToTransport
+                                fatherName = fatherName,
+                                onFatherNameChange = { fatherName = it },
+                                motherName = motherName,
+                                onMotherNameChange = { motherName = it },
+                                mobile = mobile,
+                                onMobileChange = { mobile = it },
+                                secondMobile = secondMobile,
+                                onSecondMobileChange = { secondMobile = it },
+                                address = address,
+                                onAddressChange = { address = it },
+                                previousSchool = previousSchool,
+                                onPreviousSchoolChange = { previousSchool = it },
+                                siblingGroupId = siblingGroupId,
+                                onSiblingGroupIdChange = { siblingGroupId = it }
                             )
+
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                            )
+
+                            // Section 3: School Transport (flat, no nested card)
+                            val schoolRoutes = remember(uiState.transportRoutes, uiState.activeSchoolDocId) {
+                                uiState.transportRoutes.filter { it.schoolId == uiState.activeSchoolDocId && it.active }
+                            }
+                            val pickedRoute = remember(schoolRoutes, transportRouteId) {
+                                schoolRoutes.firstOrNull { it.id == transportRouteId }
+                            }
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
+                            ) {
+                                SectionHeader(
+                                    title = p10Label(isHindi, "स्कूल परिवहन", "School Transport"),
+                                    isHindi = isHindi
+                                )
+                                StudentRegisterTransportSection(
+                                    isHindi = isHindi,
+                                    usesTransport = usesTransport,
+                                    onUsesTransportChange = { checked ->
+                                        usesTransport = checked
+                                        if (checked && transportStartMonth.isBlank()) {
+                                            transportStartMonth = defaultStartMonth
+                                        }
+                                    },
+                                    routes = schoolRoutes,
+                                    allSchoolStudents = allSchoolStudents,
+                                    existingStudentId = existingStudent?.id,
+                                    selectedRouteId = transportRouteId,
+                                    selectedStopId = transportStopId,
+                                    selectedStopName = transportStopName,
+                                    routeDisplayFallback = transportRouteName,
+                                    onRouteDisplayFallbackChange = { transportRouteName = it },
+                                    selectedTripType = transportTripType,
+                                    selectedStartMonth = transportStartMonth,
+                                    selectedEndMonth = transportEndMonth,
+                                    chargedMonths = chargedMonths,
+                                    amountText = transportAmountText,
+                                    onAmountTextChange = { transportAmountText = it },
+                                    feeOverridden = transportFeeOverridden,
+                                    overrideRemark = transportOverrideRemark,
+                                    onOverrideRemarkChange = { transportOverrideRemark = it },
+                                    overCapacityAcknowledged = overCapacityAcknowledged,
+                                    onOverCapacityAcknowledgedChange = { overCapacityAcknowledged = it },
+                                    onSelectRoute = { rt ->
+                                        transportRouteId = rt.id
+                                        overCapacityAcknowledged = false
+                                        val firstStop = rt.stops.firstOrNull()
+                                        transportStopId = firstStop?.stopId.orEmpty()
+                                        transportStopName = firstStop?.stopName.orEmpty()
+                                        transportRouteName = if (!firstStop?.stopName.isNullOrBlank()) {
+                                            "${rt.routeName} - ${firstStop!!.stopName}"
+                                        } else {
+                                            rt.routeName
+                                        }
+                                        if (!transportFeeOverridden) {
+                                            val computed = rt.effectiveFeeFor(
+                                                stopId = transportStopId,
+                                                stopName = transportStopName,
+                                                tripType = transportTripType
+                                            )
+                                            transportAmountText = computed.toString()
+                                        }
+                                    },
+                                    onSelectStop = { rt, st ->
+                                        transportStopId = st.stopId
+                                        transportStopName = st.stopName
+                                        transportRouteName = "${rt.routeName} - ${st.stopName}"
+                                        if (!transportFeeOverridden) {
+                                            val computed = rt.effectiveFeeFor(
+                                                stopId = st.stopId,
+                                                stopName = st.stopName,
+                                                tripType = transportTripType
+                                            )
+                                            transportAmountText = computed.toString()
+                                        }
+                                    },
+                                    onSelectTripType = { trip ->
+                                        transportTripType = trip
+                                        if (!transportFeeOverridden && pickedRoute != null) {
+                                            val computed = pickedRoute.effectiveFeeFor(
+                                                stopId = transportStopId,
+                                                stopName = transportStopName,
+                                                tripType = trip
+                                            )
+                                            transportAmountText = computed.toString()
+                                        }
+                                    },
+                                    onSelectStartMonth = { transportStartMonth = it },
+                                    onSelectEndMonth = { transportEndMonth = it },
+                                    onToggleOverride = { ov ->
+                                        transportFeeOverridden = ov
+                                        if (!ov && pickedRoute != null) {
+                                            val computed = pickedRoute.effectiveFeeFor(
+                                                stopId = transportStopId,
+                                                stopName = transportStopName,
+                                                tripType = transportTripType
+                                            )
+                                            transportAmountText = computed.toString()
+                                            transportOverrideRemark = ""
+                                        }
+                                    },
+                                    onResetToRouteFee = {
+                                        if (pickedRoute != null) {
+                                            val computed = pickedRoute.effectiveFeeFor(
+                                                stopId = transportStopId,
+                                                stopName = transportStopName,
+                                                tripType = transportTripType
+                                            )
+                                            transportAmountText = computed.toString()
+                                        }
+                                        transportFeeOverridden = false
+                                        transportOverrideRemark = ""
+                                    },
+                                    canNavigateToTransport = uiState.canViewTransport,
+                                    onCreateRouteShortcut = onNavigateToTransport
+                                )
+                            }
+
+                            // Section 4: DPDP Consents & Documents (new admission, flat)
+                            if (existingStudent == null) {
+                                val admissionRequiredDocs = remember(uiState.documentTypesBySchool, uiState.activeSchoolDocId, className, usesTransport) {
+                                    uiState.documentTypesForSchool(uiState.activeSchoolDocId)
+                                        .filter { it.active && it.required }
+                                        .map { it.name }
+                                }
+                                if (admissionConsentPurposes.isNotEmpty() || admissionRequiredDocs.isNotEmpty()) {
+                                    HorizontalDivider(
+                                        thickness = 1.dp,
+                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                                    )
+                                    StudentDpdpConsentsFormSection(
+                                        isHindi = isHindi,
+                                        requireConsentBeforeAdmissionComplete = admissionPrivacyProfile.requireConsentBeforeAdmissionComplete,
+                                        admissionConsentPurposes = admissionConsentPurposes,
+                                        checkedAdmissionConsentKeys = checkedAdmissionConsentKeys,
+                                        onToggleConsentKey = { key, checked ->
+                                            checkedAdmissionConsentKeys = if (checked) {
+                                                checkedAdmissionConsentKeys + key
+                                            } else {
+                                                checkedAdmissionConsentKeys - key
+                                            }
+                                        },
+                                        admissionRequiredDocs = admissionRequiredDocs
+                                    )
+                                }
+                            }
                         }
 
-                        // Section 4: DPDP Consents & Documents (new admission)
-                        if (existingStudent == null) {
-                            val admissionRequiredDocs = remember(uiState.documentTypesBySchool, uiState.activeSchoolDocId, className, usesTransport) {
-                                uiState.documentTypesForSchool(uiState.activeSchoolDocId)
-                                    .filter { it.active && it.required }
-                                    .map { it.name }
+                        // Transparent bottom action row (no filled strip, no elevation band, conditional 1dp divider)
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .onSizeChanged { actionBarHeightPx = it.height }
+                                .semantics { dialogActionRowTransparent = true }
+                                .testTag("register_dialog_action_row")
+                        ) {
+                            if (showBottomDivider) {
+                                HorizontalDivider(
+                                    thickness = 1.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                                    modifier = Modifier.testTag("register_dialog_bottom_scroll_divider")
+                                )
                             }
-                            if (admissionConsentPurposes.isNotEmpty() || admissionRequiredDocs.isNotEmpty()) {
-                                InfoCard {
-                                    SectionHeader(
-                                        title = p10Label(isHindi, "सहमति व दस्तावेज़ (DPDP)", "DPDP Consents & Documents"),
-                                        isHindi = isHindi
+                            BoxWithConstraints(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        start = DesignTokens.Spacing.xl,
+                                        end = DesignTokens.Spacing.xl,
+                                        top = DesignTokens.Spacing.sm,
+                                        bottom = DesignTokens.Spacing.lg
                                     )
-                                    if (admissionConsentPurposes.isNotEmpty()) {
-                                        Text(
-                                            text = if (admissionPrivacyProfile.requireConsentBeforeAdmissionComplete) {
-                                                if (isHindi) "आवश्यक चिह्नित सहमतियाँ प्रवेश के लिए अनिवार्य हैं।"
-                                                else "Purposes marked Required must be checked before saving."
-                                            } else {
-                                                if (isHindi) "वैकल्पिक — आप अभी या बाद में छात्र प्रोफ़ाइल से सहमति दर्ज कर सकते हैं।"
-                                                else "Optional (non-blocking) — you can mark consents now or later on Student Profile."
-                                            },
-                                            style = DesignTokens.Type.scaledTextStyle(
-                                                MaterialTheme.typography.bodySmall,
-                                                isHindi = isHindi
-                                            ),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            ) {
+                                val stackButtons = maxWidth < 240.dp || (fontScale >= 1.6f && maxWidth < 360.dp)
+                                if (stackButtons) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
+                                    ) {
+                                        PrimaryButton(
+                                            text = p10Label(isHindi, "छात्र सहेजें", "Save Student"),
+                                            onClick = { onSubmitForm() },
+                                            enabled = canSaveStudent,
+                                            leadingIcon = Icons.Default.Check,
+                                            isHindi = isHindi,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("register_dialog_save_button")
                                         )
-                                        admissionConsentPurposes.forEach { purpose ->
-                                            val isChecked = purpose.key in checkedAdmissionConsentKeys
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .heightIn(min = DesignTokens.Spacing.minTouchTarget),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Checkbox(
-                                                    checked = isChecked,
-                                                    onCheckedChange = { checked ->
-                                                        checkedAdmissionConsentKeys = if (checked) {
-                                                            checkedAdmissionConsentKeys + purpose.key
-                                                        } else {
-                                                            checkedAdmissionConsentKeys - purpose.key
-                                                        }
-                                                    },
-                                                    modifier = Modifier.testTag("admission_consent_cb_${purpose.key}")
+                                        TextButton(
+                                            onClick = onDismiss,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .heightIn(min = DesignTokens.Spacing.minTouchTarget)
+                                                .testTag("register_dialog_cancel_button")
+                                        ) {
+                                            Text(
+                                                text = p10Label(isHindi, "रद्द करें", "Cancel"),
+                                                style = DesignTokens.Type.scaledTextStyle(
+                                                    MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                                    isHindi = isHindi
                                                 )
-                                                Text(
-                                                    text = purpose.displayName(isHindi) +
-                                                        if (purpose.requiredForAdmission) {
-                                                            if (isHindi) " *" else " (Required)"
-                                                        } else {
-                                                            ""
-                                                        },
-                                                    style = DesignTokens.Type.scaledTextStyle(
-                                                        MaterialTheme.typography.bodySmall,
-                                                        isHindi = isHindi
-                                                    ),
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                            }
+                                            )
                                         }
                                     }
-                                    if (admissionRequiredDocs.isNotEmpty()) {
-                                        StatusMessageBox(
-                                            tone = StatusMessageTone.INFO,
-                                            title = p10Label(
-                                                isHindi,
-                                                "प्रवेश दस्तावेज़ चेकलिस्ट (${admissionRequiredDocs.size})",
-                                                "Admission Document Checklist (${admissionRequiredDocs.size})"
-                                            ),
-                                            message = p10Label(
-                                                isHindi,
-                                                "आवश्यक दस्तावेज़: ${admissionRequiredDocs.joinToString(", ")} — प्रवेश के बाद छात्र प्रोफ़ाइल के 'दस्तावेज़' टैब में स्थिति चिह्नित करें।",
-                                                "Required documents: ${admissionRequiredDocs.joinToString(", ")} — mark received status under Student Profile → Documents after saving."
-                                            ),
+                                } else {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(
+                                            DesignTokens.Spacing.sm,
+                                            Alignment.End
+                                        ),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        TextButton(
+                                            onClick = onDismiss,
                                             modifier = Modifier
-                                                .padding(top = DesignTokens.Spacing.xs)
-                                                .testTag("admission_documents_checklist_preview")
+                                                .heightIn(min = DesignTokens.Spacing.minTouchTarget)
+                                                .testTag("register_dialog_cancel_button")
+                                        ) {
+                                            Text(
+                                                text = p10Label(isHindi, "रद्द करें", "Cancel"),
+                                                style = DesignTokens.Type.scaledTextStyle(
+                                                    MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                                    isHindi = isHindi
+                                                )
+                                            )
+                                        }
+                                        PrimaryButton(
+                                            text = p10Label(isHindi, "छात्र सहेजें", "Save Student"),
+                                            onClick = { onSubmitForm() },
+                                            enabled = canSaveStudent,
+                                            leadingIcon = Icons.Default.Check,
+                                            isHindi = isHindi,
+                                            modifier = Modifier.testTag("register_dialog_save_button")
                                         )
                                     }
                                 }
                             }
                         }
                     }
-
-                    // Floating action bar at bottom of form (fixed outside scroll, 16dp safe spacing)
-                    FloatingActionBar(
-                        primaryLabel = p10Label(isHindi, "छात्र सहेजें", "Save Student"),
-                        onPrimaryClick = { onSubmitForm() },
-                        primaryEnabled = canSaveStudent,
-                        primaryIcon = Icons.Default.Check,
-                        primaryTestTag = "register_dialog_save_button",
-                        secondaryLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
-                        onSecondaryClick = onDismiss,
-                        secondaryTestTag = "register_dialog_cancel_button",
-                        isHindi = isHindi,
-                        applyWindowInsets = false,
-                        outerPadding = DesignTokens.Spacing.lg
-                    )
                 }
             }
         }

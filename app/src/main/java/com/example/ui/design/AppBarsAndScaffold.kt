@@ -69,8 +69,8 @@ fun AppTopBar(
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = DesignTokens.Elevation.card,
+        color = androidx.compose.ui.graphics.Color.Transparent,
+        tonalElevation = 0.dp,
         modifier = modifier
             .fillMaxWidth()
             .windowInsetsPadding(

@@ -278,7 +278,7 @@ fun PrivacyAndTermsScreen(
 
                 if (LegalConfig.isConfiguredUrl(externalUrl)) {
                     GlassButton(
-                        text = "Open Web Page",
+                        text = if (isHindi) "वेब पेज खोलें" else "Open Web Page",
                         onClick = { runCatching { uriHandler.openUri(externalUrl) } },
                         variant = GlassButtonVariant.Secondary,
                         modifier = Modifier
@@ -288,9 +288,10 @@ fun PrivacyAndTermsScreen(
                     )
                 } else {
                     Text(
-                        text = "Public web URL placeholder: $externalUrl (host the files in repo public/ folder and update LegalConfig.kt before Play release).",
+                        text = if (isHindi) "वेब लिंक अभी उपलब्ध नहीं है।" else "Web page link not available.",
                         style = MaterialTheme.typography.labelSmall,
-                        color = colors.textSecondary
+                        color = colors.textSecondary,
+                        modifier = Modifier.testTag("legal_doc_web_unavailable_text")
                     )
                 }
                 Spacer(modifier = Modifier.height(rememberScrollBottomPadding()))

@@ -243,16 +243,19 @@ class SchoolPlanUiTest {
         refreshBtn.performClick()
         assertTrue(refreshCountClicked)
 
-        composeRule.onNodeWithTag("set_c_yearly_free_badge").performScrollTo().assertIsDisplayed()
+        // Monthly selected by default: "2 months free" badge MUST NOT appear on Monthly
+        composeRule.onNodeWithTag("set_c_yearly_free_badge").assertDoesNotExist()
         composeRule.onNodeWithTag("set_c_default_price_note").performScrollTo().assertIsDisplayed()
 
-        // Switch to Yearly billing and verify 10x prices + callback
+        // Switch to Yearly billing and verify "2 months free" badge + 10x prices + callback
         composeRule.onNodeWithTag("plan_billing_yearly_chip").performScrollTo().performClick()
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("set_c_yearly_free_badge").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("₹5,090 / year", substring = true).performScrollTo().assertIsDisplayed()
 
-        // Current plan (Aarambh) is NOT duplicated in the purchasable list; the 4 upgrade tiers appear with >= 48dp CTA & <= 320dp
-        composeRule.onNodeWithTag("set_c_plan_card_aarambh").assertDoesNotExist()
+        // All 5 tiers render cleanly at 320dp, with current Aarambh highlighted and paid CTAs >= 48dp
+        composeRule.onNodeWithTag("set_c_plan_card_aarambh").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("set_c_plan_current_badge_aarambh").performScrollTo().assertIsDisplayed()
         SchoolPlanTier.entries.filter { it != SchoolPlanTier.AARAMBH }.forEach { tier ->
             val card = composeRule.onNodeWithTag("set_c_plan_card_${tier.id}").performScrollTo().assertIsDisplayed()
             assertTrue("${tier.id} card fits 320dp", card.getUnclippedBoundsInRoot().right <= 320.5.dp)

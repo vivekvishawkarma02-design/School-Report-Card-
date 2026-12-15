@@ -610,11 +610,11 @@ fun SettingsAboutAndLegalCard(
         ) {
             if (onOpenParentLinkCheck != null) {
                 GlassListItem(
-                    headline = if (isHindi) "अभिभावक-लिंक जाँच (Parent link check)" else "Parent link check / अभिभावक-लिंक जाँच",
+                    headline = if (isHindi) "अभिभावक-लिंक जाँच" else "Parent link check",
                     supportingText = if (isHindi) {
-                        "7-चरण एंड-टू-एंड Firestore नियम व डेटा सत्यापन (Owner/Admin)"
+                        "7-चरण अभिभावक-लिंक और डेटा सत्यापन जाँच"
                     } else {
-                        "7-step end-to-end Firestore rules & payload self-test (Owner/Admin)"
+                        "7-step parent-link rules & payload self-test"
                     },
                     leadingIcon = Icons.Default.FactCheck,
                     trailingContent = {

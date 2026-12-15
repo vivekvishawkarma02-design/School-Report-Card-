@@ -439,15 +439,17 @@ fun LeaveSchoolConfirmDialog(
 
         if (!issueTc) {
             Spacer(modifier = Modifier.height(6.dp))
-            GlassTextField(
-                value = dateIso,
-                onValueChange = {
+            com.example.ui.design.AppDatePickerField(
+                isoDateValue = dateIso,
+                onIsoDateSelected = {
                     dateIso = it
                     errorText = null
                 },
-                label = if (isHindi) "छोड़ने की तिथि (YYYY-MM-DD)" else "Leaving Date (YYYY-MM-DD)",
-                singleLine = true,
-                modifier = Modifier.testTag("leave_school_date_input")
+                label = if (isHindi) "छोड़ने की तिथि" else "Leaving Date",
+                isHindi = isHindi,
+                required = true,
+                allowClear = false,
+                fieldTestTag = "leave_school_date_input"
             )
             Spacer(modifier = Modifier.height(6.dp))
             GlassTextField(

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Verified
@@ -42,7 +41,6 @@ import com.example.domain.DebugSubscriptionSimulation
 import com.example.domain.OrgPlanStatusSnapshot
 import com.example.domain.OrgSubscription
 import com.example.domain.OrgSubscriptionStatus
-import com.example.domain.RewardedLadderEngine
 import com.example.domain.RewardedOfferStatus
 import com.example.domain.SubscriptionPricingEngine
 import com.example.ui.designsystem.AdaptiveActionItem
@@ -74,11 +72,8 @@ fun RemoveAdsForEveryoneCard(
     val dateLabel = remember(effectiveSubscription.expiresAtMs) {
         SubscriptionPricingEngine.formatSubscriptionDate(effectiveSubscription.expiresAtMs)
     }
-    val remainingAdFreeText = remember(rewardedOfferStatus?.remainingAdFreeMs, isHindi) {
-        rewardedOfferStatus?.takeIf { it.isAdFreeActive }?.let {
-            RewardedLadderEngine.formatRemainingTime(it.remainingAdFreeMs, isHindi)
-        }.orEmpty()
-    }
+    @Suppress("UNUSED_VARIABLE")
+    val unusedOfferStatus = rewardedOfferStatus
 
     GlassCard(
         modifier = modifier
@@ -118,20 +113,6 @@ fun RemoveAdsForEveryoneCard(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textPrimary
-            )
-        }
-
-        if (!isEntitled && remainingAdFreeText.isNotEmpty()) {
-            GlassChip(
-                label = p10Label(
-                    isHindi,
-                    "विज्ञापन-रहित: $remainingAdFreeText शेष",
-                    "Ad-free: $remainingAdFreeText left"
-                ),
-                selected = true,
-                leadingIcon = Icons.Default.CheckCircle,
-                onClick = {},
-                modifier = Modifier.testTag("settings_ad_free_chip")
             )
         }
 

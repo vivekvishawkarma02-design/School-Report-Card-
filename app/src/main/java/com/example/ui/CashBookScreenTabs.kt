@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,6 +40,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -52,6 +56,7 @@ import com.example.domain.CashBookDaySummary
 import com.example.domain.CashBookEntryRecord
 import com.example.domain.CashBookMonthSummary
 import com.example.domain.LeaveSubDateUtils
+import com.example.ui.design.DesignTokens
 import com.example.ui.design.InfoCard
 import com.example.ui.design.StatusChip
 import com.example.ui.design.StatusTone
@@ -91,17 +96,19 @@ internal fun CashBookTodayTab(
     val spacing = AppTheme.spacing
     val colors = AppTheme.colors
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding(
+        extraOverlayHeight = if (canEdit) 80.dp else 0.dp
+    )
+
+    Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(spacing.md),
             contentPadding = PaddingValues(
                 start = spacing.md,
                 end = spacing.md,
                 top = spacing.sm,
-                bottom = spacing.xl
+                bottom = scrollBottomPadding
             )
         ) {
             // Date Switcher
@@ -170,7 +177,7 @@ internal fun CashBookTodayTab(
                 val animMoneyIn = rememberAnimatedCountUp(daySummary.totalMoneyIn, key = selectedDateIso to daySummary.totalMoneyIn)
                 val animMoneyOut = rememberAnimatedCountUp(daySummary.totalMoneyOut, key = selectedDateIso to daySummary.totalMoneyOut)
                 KeyNumberSummaryCard(
-                    title = p10Label(isHindi, "दिन का बैलेंस (Closing Balance)", "Closing Balance (Opening + In - Out)"),
+                    title = p10Label(isHindi, "दिन का बैलेंस", "Closing Balance"),
                     keyValue = formatIndianRupees(animClosing),
                     keyLabel = p10Label(
                         isHindi,
@@ -183,7 +190,7 @@ internal fun CashBookTodayTab(
                     details = buildList {
                         add(
                             SummaryDetailMetric(
-                                label = p10Label(isHindi, "कुल आवक (In)", "Money In"),
+                                label = p10Label(isHindi, "कुल आवक", "Money In"),
                                 value = formatIndianRupees(animMoneyIn),
                                 accentColor = colors.positiveAmount,
                                 testTag = "cashbook_money_in_value"
@@ -191,7 +198,7 @@ internal fun CashBookTodayTab(
                         )
                         add(
                             SummaryDetailMetric(
-                                label = p10Label(isHindi, "कुल खर्च (Out)", "Money Out"),
+                                label = p10Label(isHindi, "कुल खर्च", "Money Out"),
                                 value = formatIndianRupees(animMoneyOut),
                                 accentColor = colors.negativeAmount,
                                 testTag = "cashbook_money_out_value"
@@ -326,7 +333,7 @@ internal fun CashBookTodayTab(
             if (daySummary.activeOtherIncomes.isNotEmpty()) {
                 item {
                     AdaptiveTitleText(
-                        text = p10Label(isHindi, "अन्य आय (Manual) — ${daySummary.activeOtherIncomes.size}", "Other Income — ${daySummary.activeOtherIncomes.size}"),
+                        text = p10Label(isHindi, "अन्य आय — ${daySummary.activeOtherIncomes.size}", "Other Income — ${daySummary.activeOtherIncomes.size}"),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = colors.positiveAmount
@@ -349,7 +356,7 @@ internal fun CashBookTodayTab(
             // Section 3: Daily Expenses
             item {
                 AdaptiveTitleText(
-                    text = p10Label(isHindi, "दैनिक खर्च (Expenses) — ${daySummary.activeExpenses.size}", "Daily Expenses — ${daySummary.activeExpenses.size}"),
+                    text = p10Label(isHindi, "दैनिक खर्च — ${daySummary.activeExpenses.size}", "Daily Expenses — ${daySummary.activeExpenses.size}"),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = colors.negativeAmount
@@ -403,63 +410,70 @@ internal fun CashBookTodayTab(
         }
 
         if (canEdit) {
-            StickyGlassActionBar(
-                summaryText = p10Label(isHindi, "दिन का बैलेंस", "Closing Balance"),
-                summaryValue = formatIndianRupees(daySummary.closingBalance),
-                applyNavigationBarInsets = false
+            val floatingClearance = com.example.ui.designsystem.LocalFloatingBottomBarClearance.current
+            val inEdgeToEdge = com.example.ui.designsystem.LocalInEdgeToEdgeShell.current
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .then(
+                        if (floatingClearance == 0.dp && inEdgeToEdge) {
+                            Modifier.navigationBarsPadding()
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .imePadding()
+                    .padding(
+                        start = spacing.md,
+                        end = spacing.md,
+                        top = spacing.xs,
+                        bottom = if (floatingClearance > 0.dp) floatingClearance + spacing.xs else spacing.sm
+                    )
+                    .heightIn(max = 72.dp)
+                    .testTag("cashbook_compact_bottom_bar"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs)
             ) {
-                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                    val isTight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
-                    if (isTight) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(spacing.xs)
-                        ) {
-                            GlassButton(
-                                text = p10Label(isHindi, "खर्च जोड़ें", "Add Expense"),
-                                onClick = onAddExpense,
-                                variant = GlassButtonVariant.Primary,
-                                leadingIcon = Icons.Default.Add,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("cashbook_add_expense_button")
-                            )
-                            GlassButton(
-                                text = p10Label(isHindi, "अन्य आय", "Other Income"),
-                                onClick = onAddOtherIncome,
-                                variant = GlassButtonVariant.Secondary,
-                                leadingIcon = Icons.Default.AttachMoney,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("cashbook_add_income_button")
-                            )
-                        }
-                    } else {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(spacing.sm)
-                        ) {
-                            GlassButton(
-                                text = p10Label(isHindi, "खर्च जोड़ें", "Add Expense"),
-                                onClick = onAddExpense,
-                                variant = GlassButtonVariant.Primary,
-                                leadingIcon = Icons.Default.Add,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("cashbook_add_expense_button")
-                            )
-                            GlassButton(
-                                text = p10Label(isHindi, "अन्य आय", "Other Income"),
-                                onClick = onAddOtherIncome,
-                                variant = GlassButtonVariant.Secondary,
-                                leadingIcon = Icons.Default.AttachMoney,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("cashbook_add_income_button")
-                            )
-                        }
-                    }
+                Surface(
+                    shape = RoundedCornerShape(DesignTokens.Radius.chip),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    tonalElevation = 0.dp,
+                    modifier = Modifier.testTag("cashbook_bottom_balance_chip")
+                ) {
+                    Text(
+                        text = formatIndianRupees(daySummary.closingBalance),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = if (daySummary.closingBalance < 0) {
+                            colors.negativeAmount
+                        } else {
+                            MaterialTheme.colorScheme.onSecondaryContainer
+                        },
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs)
+                    )
                 }
+                GlassButton(
+                    text = p10Label(isHindi, "खर्च जोड़ें", "Add Expense"),
+                    onClick = onAddExpense,
+                    variant = GlassButtonVariant.Primary,
+                    leadingIcon = Icons.Default.Add,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("cashbook_add_expense_button")
+                )
+                GlassButton(
+                    text = p10Label(isHindi, "अन्य आय", "Other Income"),
+                    onClick = onAddOtherIncome,
+                    variant = GlassButtonVariant.Secondary,
+                    leadingIcon = Icons.Default.AttachMoney,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("cashbook_add_income_button")
+                )
             }
         }
     }

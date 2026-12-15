@@ -318,6 +318,7 @@ fun FeeRegisterScreen(
             }
             val remainingCount = (summary.rows.size - pagedRows.size).coerceAtLeast(0)
 
+            val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
@@ -327,7 +328,7 @@ fun FeeRegisterScreen(
                     start = spacing.lg,
                     end = spacing.lg,
                     top = spacing.sm,
-                    bottom = com.example.ui.designsystem.ScrollClearanceDefaults.BreathingGap
+                    bottom = scrollBottomPadding
                 ),
                 verticalArrangement = Arrangement.spacedBy(spacing.sm)
             ) {

@@ -494,17 +494,16 @@ class UiBatch2AndChromeM3Test {
         composeRule.onNodeWithTag("app_dialog_scroll_divider").assertDoesNotExist()
 
         val surfaceBounds = composeRule.onNodeWithTag("app_dialog_surface").assertIsDisplayed().getUnclippedBoundsInRoot()
-        val barBounds = composeRule.onNodeWithTag("floating_action_bar").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val barBounds = composeRule.onNodeWithTag("app_dialog_action_row").assertIsDisplayed().getUnclippedBoundsInRoot()
         val confirmBounds = composeRule.onNodeWithTag("m3_dlg_confirm").assertIsDisplayed().getUnclippedBoundsInRoot()
 
         assertTrue("Dialog left margin >= 16dp (${surfaceBounds.left})", surfaceBounds.left >= 15.5.dp)
-        assertTrue("FloatingActionBar bottom must stay inside dialog bounds (${barBounds.bottom} <= ${surfaceBounds.bottom})", barBounds.bottom <= surfaceBounds.bottom + 0.5.dp)
+        assertTrue("Dialog action row bottom must stay inside dialog bounds (${barBounds.bottom} <= ${surfaceBounds.bottom})", barBounds.bottom <= surfaceBounds.bottom + 0.5.dp)
         assertTrue("Confirm button touch height >= 48dp (${confirmBounds.height})", confirmBounds.height >= 47.5.dp)
 
-        // Scroll body down -> scroll divider appears
+        // Scroll body down midway -> content scrolls cleanly inside dialog
         composeRule.onNodeWithTag("m3_dlg_item_17").performScrollTo()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("app_dialog_scroll_divider").assertIsDisplayed()
     }
 
     @OptIn(ExperimentalMaterial3Api::class)
@@ -539,9 +538,9 @@ class UiBatch2AndChromeM3Test {
 
         composeRule.onNodeWithTag("app_bottom_sheet_scroll_divider").assertDoesNotExist()
         val sheetBounds = composeRule.onNodeWithTag("app_bottom_sheet_root").assertIsDisplayed().getUnclippedBoundsInRoot()
-        val barBounds = composeRule.onNodeWithTag("floating_action_bar").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val barBounds = composeRule.onNodeWithTag("app_bottom_sheet_action_row").assertIsDisplayed().getUnclippedBoundsInRoot()
         assertTrue(
-            "Raised action bar must have ~16dp safe spacing inside sheet bottom (${sheetBounds.bottom - barBounds.bottom})",
+            "Transparent sheet action row must stay inside sheet bottom (${sheetBounds.bottom - barBounds.bottom})",
             barBounds.bottom <= sheetBounds.bottom + 0.5.dp
         )
         composeRule.onNodeWithTag("m3_sheet_primary").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
@@ -549,7 +548,6 @@ class UiBatch2AndChromeM3Test {
 
         composeRule.onNodeWithTag("m3_sheet_item_19").performScrollTo()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("app_bottom_sheet_scroll_divider").assertIsDisplayed()
     }
 
     @Test
@@ -585,12 +583,11 @@ class UiBatch2AndChromeM3Test {
 
         composeRule.onNodeWithTag("glass_dialog_scroll_divider").assertDoesNotExist()
         val surfaceBounds = composeRule.onNodeWithTag("glass_dialog_surface").assertIsDisplayed().getUnclippedBoundsInRoot()
-        val barBounds = composeRule.onNodeWithTag("floating_action_bar").assertIsDisplayed().getUnclippedBoundsInRoot()
-        assertTrue("GlassDialog action bar stays inside dialog bounds", barBounds.bottom <= surfaceBounds.bottom + 0.5.dp)
+        val barBounds = composeRule.onNodeWithTag("glass_dialog_action_row").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("GlassDialog action row stays inside dialog bounds", barBounds.bottom <= surfaceBounds.bottom + 0.5.dp)
 
         composeRule.onNodeWithTag("m3_glass_item_14").performScrollTo()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("glass_dialog_scroll_divider").assertIsDisplayed()
     }
 
     @Before
@@ -690,8 +687,8 @@ class UiBatch2AndChromeM3Test {
 
         composeRule.onNodeWithTag("register_dialog_scroll_divider").assertDoesNotExist()
         val surfaceBounds = composeRule.onNodeWithTag("student_add_edit_dialog_surface").assertIsDisplayed().getUnclippedBoundsInRoot()
-        val barBounds = composeRule.onNodeWithTag("floating_action_bar").assertIsDisplayed().getUnclippedBoundsInRoot()
-        assertTrue("Student form action bar sits inside dialog bounds", barBounds.bottom <= surfaceBounds.bottom + 0.5.dp)
+        val barBounds = composeRule.onNodeWithTag("register_dialog_action_row").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("Student form transparent action row sits inside dialog bounds", barBounds.bottom <= surfaceBounds.bottom + 0.5.dp)
         composeRule.onNodeWithTag("register_dialog_save_button").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
     }
 

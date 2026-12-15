@@ -739,6 +739,7 @@ internal fun OrganisationWorkspace(
                                 isHindi = uiState.phase10HindiLabels,
                                 isLoading = workspaceAdsUiState.isRewardedLoading,
                                 bottomClearance = panelBottomClearance,
+                                remainingAdFreeMs = workspaceAdsUiState.rewardedOfferStatus.remainingAdFreeMs,
                                 onWatchVideo = {
                                     pendingQuickRewardForCount = 0
                                     viewModel.watchQuickRewardedAd(
@@ -748,8 +749,7 @@ internal fun OrganisationWorkspace(
                                 },
                                 onDismiss = {
                                     pendingQuickRewardForCount = 0
-                                },
-                                modifier = Modifier.align(Alignment.BottomCenter)
+                                }
                             )
                         }
 

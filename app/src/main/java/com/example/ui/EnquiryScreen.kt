@@ -560,11 +560,12 @@ fun EnquiryScreen(
                     )
                 }
             }
-            GlassTextField(
-                value = admDateText,
-                onValueChange = { admDateText = it },
-                label = p10Label(isHindi, "प्रवेश तिथि (YYYY-MM-DD)", "Admission Date (YYYY-MM-DD)"),
-                singleLine = true
+            com.example.ui.design.AppDatePickerField(
+                isoDateValue = admDateText,
+                onIsoDateSelected = { admDateText = it },
+                label = p10Label(isHindi, "प्रवेश तिथि", "Admission Date"),
+                isHindi = isHindi,
+                fieldTestTag = "enquiry_convert_adm_date_field"
             )
             if (convErr != null) {
                 Text(convErr!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
@@ -917,16 +918,17 @@ private fun EnquiryAddEditDialog(
                 )
             }
         }
-        GlassTextField(
-            value = nextFollowUp,
-            onValueChange = { nextFollowUp = it },
-            label = p10Label(isHindi, "फॉलो-अप तिथि (YYYY-MM-DD)", "Follow-up Date (YYYY-MM-DD)"),
-            singleLine = true
+        com.example.ui.design.AppDatePickerField(
+            isoDateValue = nextFollowUp,
+            onIsoDateSelected = { nextFollowUp = it },
+            label = p10Label(isHindi, "फॉलो-अप तिथि", "Follow-up Date"),
+            isHindi = isHindi,
+            fieldTestTag = "enquiry_followup_date_field"
         )
 
         if (existing != null && !existing.isConverted) {
             Text(
-                text = p10Label(isHindi, "स्थिति (Status)", "Status"),
+                text = p10Label(isHindi, "स्थिति", "Status"),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textPrimary

@@ -3,9 +3,12 @@ package com.example.ui
 import android.app.Activity
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.example.data.cloud.LocalMigrationSummary
+import com.example.domain.AppModule
 import com.example.domain.FeeMessageType
 import com.example.domain.PlayBillingUiSnapshot
 
@@ -169,6 +172,8 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
                 )
             }
         }
+        val transportPlan by viewModel.transportPlan.collectAsStateWithLifecycle()
+        val transportPlanPricing by viewModel.transportPlanPricing.collectAsStateWithLifecycle()
         SchoolSubscriptionScreen(
             orgName = com.example.ui.designsystem.SchoolIdentityLabels.organisationDisplayName(
                 uiState.activeOrg,
@@ -185,6 +190,7 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
             },
             onRestorePurchase = viewModel::restoreOwnerPurchases,
             onOpenPrivacyAndTerms = { onOpenLegalDoc(LegalDocType.PRIVACY_POLICY) },
+            onOpenTermsOfService = { onOpenLegalDoc(LegalDocType.TERMS_OF_SERVICE) },
             onBack = { navController.popBackStack() },
             planStatus = uiState.orgPlanStatus,
             isRefreshingChildCount = uiState.isRefreshingPlanCount,
@@ -198,14 +204,18 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
                 viewModel.onSelectSetCPlanAction(workspaceActivity, tier, cycle)
             },
             adsUiState = workspaceAdsUiState,
-            onWatchRewardedAd = {
-                viewModel.watchRewardedAdForAdFreeTime(workspaceActivity)
-            },
             activeSchoolName = com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(
                 uiState.activeSchool,
                 uiState.phase10HindiLabels
             ),
-            orgSchools = orgSchools
+            orgSchools = orgSchools,
+            transportPlan = transportPlan,
+            transportPlanPricing = transportPlanPricing,
+            onOpenChooseTransportPlan = if (uiState.canView(AppModule.TRANSPORT)) {
+                {
+                    navController.navigate(AppRoutes.ROUTE_TRANSPORT) { launchSingleTop = true }
+                }
+            } else null
         )
     }
 
@@ -591,5 +601,14 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
                 navController.popBackStack()
             }
         }
+    }
+
+    composable(ROUTE_HELP_AND_LEGAL) {
+        val uiState = uiStateState.value
+        HelpAndLegalScreen(
+            isHindi = uiState.phase10HindiLabels,
+            onBack = { navController.popBackStack() },
+            onOpenLegalDoc = onOpenLegalDoc
+        )
     }
 }

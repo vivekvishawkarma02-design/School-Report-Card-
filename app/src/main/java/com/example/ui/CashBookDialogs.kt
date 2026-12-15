@@ -61,6 +61,7 @@ import com.example.ui.design.StatusChip
 import com.example.ui.design.StatusTone
 import com.example.ui.design.focusFirstInvalidField
 import com.example.ui.design.formatIndianRupees
+import com.example.ui.design.formatIsoDateForFormDisplay
 import com.example.ui.design.formatIstDateDdMmmYyyy
 import com.example.ui.design.semanticColorsFor
 import com.example.ui.designsystem.GlassChip
@@ -134,7 +135,7 @@ internal fun CashBookAddEditEntryDialog(
         }
     }
 
-    val formattedDialogDate = formatIstDateDdMmmYyyy(dateIso)
+    val formattedDialogDate = formatIsoDateForFormDisplay(dateIso, isHindi)
     val dialogTitle = when {
         editingEntry != null -> p10Label(isHindi, "एंट्री संपादित करें", "Edit Cash Book Entry")
         entryType == CashBookEntryType.EXPENSE -> p10Label(isHindi, "नया खर्च जोड़ें ($formattedDialogDate)", "Add Expense ($formattedDialogDate)")
@@ -224,7 +225,7 @@ internal fun CashBookAddEditEntryDialog(
         modifier = Modifier.testTag("cashbook_entry_bottom_sheet")
     ) {
         Text(
-            text = p10Label(isHindi, "श्रेणी चुनें (Category)", "Select Category"),
+            text = p10Label(isHindi, "श्रेणी चुनें", "Select Category"),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             color = colors.textPrimary
@@ -262,7 +263,7 @@ internal fun CashBookAddEditEntryDialog(
         )
 
         Text(
-            text = p10Label(isHindi, "भुगतान माध्यम (Mode)", "Payment Mode"),
+            text = p10Label(isHindi, "भुगतान माध्यम", "Payment Mode"),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             color = colors.textPrimary

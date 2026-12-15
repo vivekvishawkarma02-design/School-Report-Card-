@@ -288,9 +288,6 @@ internal fun WorkspaceNavHost(
                     viewModel.setFirstTimeGuideSkipped(false)
                 },
                 adsUiState = workspaceAdsUiState,
-                onWatchRewardedAd = {
-                    viewModel.watchRewardedAdForAdFreeTime(workspaceActivity)
-                },
                 showOwnerLapsedSubscriptionNotice = workspaceAdsUiState.shouldShowLapsedNoticeToOwner(
                     isOwner = uiState.isOwner,
                     dismissedMarkerMs = dismissedLapsedNoticeMarker
@@ -436,6 +433,9 @@ internal fun WorkspaceNavHost(
                     navState.navigateSectionChild(route, uiState)
                 },
                 onOpenLegalDoc = onOpenLegalDoc,
+                onOpenHelp = {
+                    navController.navigate(ROUTE_HELP_AND_LEGAL) { launchSingleTop = true }
+                },
                 viewModel = viewModel
             )
         }

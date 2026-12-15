@@ -15,7 +15,7 @@ Central index of architecture, security, rules, product contracts, Play Store re
 - `docs/KNOWN_LIMITATIONS.md` — Deferred operational steps & constraints
 - `docs/MODULE_DEPTH_AUDIT.md` & `docs/audit/*` — **AUDIT-M1** read-only 31-module × 18-criteria production depth inventory, UI-vs-rules permission matrix (`PERMISSION_MATRIX.md`), unfinished/placeholder inventory (`UNFINISHED_CODE.md`), reconciliation audit (`RECONCILIATION_CHECKS.md`), Parent/Driver contract gaps (`PARENT_DRIVER_CONTRACT_GAPS.md`), and 9-task roadmap + rules AST slimming plan (`PROPOSED_TASK_SPLIT.md`)
 - `docs/LOGIC_AUDIT_L1A.md` & `docs/LOGIC_AUDIT_L1B.md` — Earlier core logic & ad-safety audits
-- `CHANGELOG.md` — Milestone history (M4–M17, UI-M1–UI-M4, AUDIT-M1)
+- `CHANGELOG.md` — Milestone history (M4–M17, UI-M1–UI-M5, AUDIT-M1)
 
 ## Play Store, Privacy & Legal
 
@@ -29,8 +29,8 @@ Central index of architecture, security, rules, product contracts, Play Store re
 
 ## Firestore Rules & Architecture
 
-- `docs/UI_DESIGN_SYSTEM.md` — Shared Material 3 UI tokens, component catalog, feedback/motion specs, and screen migration checklist (UI-M1–UI-M4)
-- `docs/UI_SCREEN_STATUS.md` — Complete 52-screen migration inventory (`Migrated` / `Not`) for the Main app
+- `docs/UI_DESIGN_SYSTEM.md` — Shared Material 3 UI tokens, component catalog, feedback/motion specs, and screen migration checklist (UI-M1–UI-M5)
+- `docs/UI_SCREEN_STATUS.md` — Complete 53-screen migration inventory (`Migrated` / `Not`) for the Main app
 - `docs/ARCHITECTURE_MAP.md` & `docs/AUDIT_STRUCTURE.md` — Module layout and file size/naming guardrails
 - `docs/FIRESTORE_RULES_MAP.md` — Collection path to rules helper map
 - `docs/RULES_FUNCTION_INVENTORY.md` & `docs/RULES_SLIM_4.md` & `docs/RULES_SLIM_3.md` — Scope limits (`<= 100` functions per scope) & AST size guard

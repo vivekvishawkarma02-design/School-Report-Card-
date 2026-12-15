@@ -372,21 +372,16 @@ fun TransportScreen(
                 }
             }
 
-            GlassSurface(
-                shape = androidx.compose.ui.graphics.RectangleShape,
-                intensity = GlassIntensity.Regular,
-                modifier = Modifier.fillMaxWidth()
+            PrimaryScrollableTabRow(
+                selectedTabIndex = selectedTab,
+                edgePadding = spacing.md,
+                containerColor = Color.Transparent,
+                contentColor = colors.primaryAccent,
+                divider = { HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("transport_tab_bar")
             ) {
-                PrimaryScrollableTabRow(
-                    selectedTabIndex = selectedTab,
-                    edgePadding = spacing.md,
-                    containerColor = if (glass.glassEnabled) Color.Transparent else colors.solidSurface,
-                    contentColor = colors.primaryAccent,
-                    divider = { HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.6f)) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("transport_tab_bar")
-                ) {
                     Tab(
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
@@ -431,7 +426,6 @@ fun TransportScreen(
                             .heightIn(min = 48.dp)
                             .testTag("transport_tab_3")
                     )
-                }
             }
 
             Box(

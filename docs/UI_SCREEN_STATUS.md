@@ -2,8 +2,8 @@
 
 Complete status inventory of every user-facing screen in `com.vivek.schoolreportcard` (`app/src/main/java/com/example/ui/`) against the shared Material 3 design system (`ui/design/*` + `ui/designsystem/*`).
 
-- **Total screens tracked:** 52
-- **Migrated:** 52 (100%)
+- **Total screens tracked:** 53
+- **Migrated:** 53 (100%)
 - **Not migrated:** 0
 - **Raw `AlertDialog(` count:** 0
 - **Non-Settings language toggles:** 0
@@ -15,9 +15,9 @@ Complete status inventory of every user-facing screen in `com.vivek.schoolreport
 
 | Screen / Module | File(s) | Status | Batch |
 |---|---|---|---|
-| Workspace Shell & Bottom Navigation | `WorkspaceShellScaffold.kt`, `WorkspaceNavHost.kt` | Migrated | UI-M1 / UI-M3 |
-| Home / Today Dashboard & First-Run Checklist | `DashboardScreen.kt`, `HomeOnboardingChecklistCard.kt`, `HomeModuleLauncherCard.kt`, `HomeDailyWorkComponents.kt`, `HomeDailyWorkFeedCards.kt`, `TodayHomeComponents.kt`, `TodayHomeRoleHeroSections.kt`, `HomeRoleSections.kt`, `TeacherHomeSection.kt`, `StudentDashboardSection.kt`, `AttendanceHomeSummaryCards.kt` | Migrated | UI-M1 / UI-M4 |
-| Section Launcher Home Pages | `SectionHomePages.kt` | Migrated | UI-M4 |
+| Workspace Shell & Bottom Navigation | `WorkspaceShellScaffold.kt`, `WorkspaceNavHost.kt`, `QuickRewardOptInPanel.kt` | Migrated | UI-M1 / UI-M3 / UI-M5 |
+| Home / Today Dashboard & First-Run Checklist | `DashboardScreen.kt`, `HomeOnboardingChecklistCard.kt`, `HomeModuleLauncherCard.kt`, `HomeDailyWorkComponents.kt`, `HomeDailyWorkFeedCards.kt`, `TodayHomeComponents.kt`, `TodayHomeRoleHeroSections.kt`, `HomeRoleSections.kt`, `TeacherHomeSection.kt`, `StudentDashboardSection.kt`, `AttendanceHomeSummaryCards.kt` | Migrated | UI-M1 / UI-M4 / UI-M5 |
+| Section Launcher Home Pages | `SectionHomePages.kt` | Migrated | UI-M4 / UI-M5 |
 | Sign-In / Auth | `AuthSignInScreen.kt` | Migrated | UI-M4 |
 | Organisation Onboarding (Create / Join / Pending) | `OrgOnboardingScreens.kt`, `OrgJoinAndCreateForms.kt` | Migrated | UI-M4 |
 | Teacher Profile Onboarding | `TeacherProfileOnboardingScreen.kt` | Migrated | UI-M4 |
@@ -30,7 +30,7 @@ Complete status inventory of every user-facing screen in `com.vivek.schoolreport
 
 | Screen / Module | File(s) | Status | Batch |
 |---|---|---|---|
-| Student Register & Filters | `StudentRegisterScreen.kt`, `StudentRegisterFilterBar.kt`, `StudentRegisterRowAndFilters.kt`, `StudentRegisterDialogs.kt`, `StudentAddEditFormDialog.kt` | Migrated | UI-M2 |
+| Student Register & Filters | `StudentRegisterScreen.kt`, `StudentRegisterFilterBar.kt`, `StudentRegisterRowAndFilters.kt`, `StudentRegisterDialogs.kt`, `StudentAddEditFormDialog.kt`, `StudentAddEditFormSections.kt` | Migrated | UI-M2 / UI-M5 |
 | Unified Student Profile (Details, Attendance, Fees, Results, Consent) | `UnifiedStudentProfileScreen.kt`, `StudentProfileAcademicTabs.kt`, `StudentProfileCompleteInfoTab.kt`, `StudentProfileConsentTab.kt`, `StudentProfileFeesAndGateTabs.kt`, `StudentLeavingDialogs.kt` | Migrated | UI-M2 / UI-M4 |
 | Student Attendance (Daily, Calendar, Reports, Term Summary) | `StudentAttendanceScreen.kt`, `AttendanceDailyTab.kt`, `AttendanceDailyComponents.kt`, `AttendanceCalendarAndReportsTabs.kt`, `AttendanceReportsTab.kt`, `AttendanceTermSummaryTab.kt` | Migrated | UI-M2 / UI-M3 |
 | Student Documents & ID Cards | `StudentDocumentsUiComponents.kt`, `IdCardBatchPreviewComponents.kt`, `IdCardPrintAndSettingsComponents.kt` | Migrated | UI-M4 |
@@ -65,7 +65,7 @@ Complete status inventory of every user-facing screen in `com.vivek.schoolreport
 | Fee Management (Collect, Structures, Reports, Queue) | `FeeManagementScreen.kt`, `FeeCollectAndAccountTab.kt`, `FeePolicyCollectionComponents.kt`, `StudentFeeAccountSheet.kt`, `FeePaymentReceiptDialog.kt`, `FeeReportsAndQueueTab.kt`, `FeeSendQueueAndNoticesTab.kt` | Migrated | UI-M2 / UI-M3 |
 | Fee Policy & Late-Fee Settings | `FeePolicySettingsScreen.kt` | Migrated | UI-M4 |
 | Fee Register | `FeeRegisterScreen.kt` | Migrated | UI-M2 |
-| Cash Book (Ledger, Closing, Reports, Dialogs) | `CashBookScreen.kt`, `CashBookScreenTabs.kt`, `CashBookClosingAndReportsTabs.kt`, `CashBookDialogs.kt` | Migrated | UI-M2 |
+| Cash Book (Ledger, Closing, Reports, Dialogs) | `CashBookScreen.kt`, `CashBookScreenTabs.kt`, `CashBookClosingAndReportsTabs.kt`, `CashBookDialogs.kt` | Migrated | UI-M2 / UI-M5 |
 | Staff Salary & Advances | `SalaryScreen.kt`, `SalarySheetTab.kt`, `SalaryProfilesAndRulesTab.kt`, `SalaryAdvancesAndDialogs.kt` | Migrated | UI-M4 |
 
 ---
@@ -101,10 +101,11 @@ Complete status inventory of every user-facing screen in `com.vivek.schoolreport
 
 | Screen / Module | File(s) | Status | Batch |
 |---|---|---|---|
-| Settings (sole Language toggle + Appearance, Vibration, Security) | `SettingsScreen.kt`, `SettingsDataAndAccountGroups.kt`, `SettingsAcademicAndProfileGroups.kt`, `SettingsFeesAndExamsGroups.kt`, `SettingsSecurityAndCrashCard.kt`, `AppearanceSettingsCard.kt` | Migrated | UI-M1 / UI-M4 |
+| Settings (sole Language toggle + Appearance, Vibration, Security) | `SettingsScreen.kt`, `SettingsDataAndAccountGroups.kt`, `SettingsAcademicAndProfileGroups.kt`, `SettingsFeesAndExamsGroups.kt`, `SettingsSecurityAndCrashCard.kt`, `AppearanceSettingsCard.kt` | Migrated | UI-M1 / UI-M4 / UI-M5 |
 | Schools Switcher & Multi-School Management | `SchoolsScreen.kt` | Migrated | UI-M4 |
-| School Subscription & Plans | `SchoolSubscriptionScreen.kt`, `SchoolSubscriptionPlanCards.kt`, `SchoolPlanUiComponents.kt` | Migrated | UI-M1 / UI-M4 |
+| School Subscription & Plans | `SchoolSubscriptionScreen.kt`, `SchoolSubscriptionPlanCards.kt`, `SchoolPlanTransportAndRulesSection.kt`, `SchoolPlanUiComponents.kt` | Migrated | UI-M1 / UI-M4 / UI-M5 |
 | Backup & Export | `BackupExportScreen.kt` | Migrated | UI-M4 |
 | Privacy & DPDP Data Hub | `PrivacyAndDataHubScreen.kt`, `PrivacyAndDataHubSecondaryTabs.kt`, `PrivacyAndDataHubDialogs.kt`, `PrivacyRequestAndIncidentDialogs.kt`, `PrivacyErasureWizardDialog.kt` | Migrated | UI-M2 |
-| Privacy Policy & Terms | `PrivacyAndTermsScreen.kt` | Migrated | UI-M4 |
+| Help & Legal (Consolidated Contact, Docs & Version) | `HelpAndLegalScreen.kt` | Migrated | UI-M5 |
+| Privacy Policy & Terms | `PrivacyAndTermsScreen.kt` | Migrated | UI-M4 / UI-M5 |
 | Parent Link Self-Test & Diagnostics | `ParentLinkSelfTestScreen.kt`, `ParentLinkSelfTestSections.kt`, `ParentBridgeComponents.kt` | Migrated | UI-M4 |

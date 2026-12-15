@@ -1,7 +1,7 @@
 package com.example.ui.designsystem
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -38,15 +38,22 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,12 +61,15 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.ui.design.ConfigureModalDialogWindow
 import com.example.ui.design.DesignTokens
+import com.example.ui.design.dialogActionRowTransparent
+import com.example.ui.design.dialogSingleSurface
 import com.example.ui.theme.AppTheme
 
 /**
- * Scrollable modal bottom sheet with glass surface styling, inset-bounded maxHeight
- * (`screenHeight - statusBar - navBar - 32.dp`), fixed top title row, scrolled-only divider,
- * scrollable body, and raised rounded footer bar above navigation-bar & IME insets.
+ * Scrollable modal bottom sheet with inset-bounded maxHeight
+ * (`screenHeight - statusBar - navBar - 32.dp`), fixed top title row, scrollable body extending
+ * cleanly behind a transparent bottom footer (no filled strip or elevation band), thin 1 dp top
+ * divider ONLY when scrolled and not at end, and navigation-bar + IME + 16 dp bottom clearance.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,13 +108,19 @@ fun GlassSheet(
         val navBottomDp = with(density) { bottomInsets.getBottom(this).toDp() }
         val maxSheetHeight = (screenHeightDp - statusTopDp - navBottomDp - 32.dp).coerceAtLeast(240.dp)
         val scrollState = rememberScrollState()
+        var footerHeightPx by remember { mutableIntStateOf(0) }
+        val footerClearanceDp = if (footer != null) {
+            if (footerHeightPx > 0) with(density) { footerHeightPx.toDp() } + DesignTokens.Spacing.md
+            else 96.dp
+        } else {
+            DesignTokens.Spacing.lg
+        }
+        val showBottomDivider = scrollState.value > 0 && scrollState.canScrollForward
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = maxSheetHeight)
-                .navigationBarsPadding()
-                .imePadding()
         ) {
             if (!title.isNullOrBlank()) {
                 Row(
@@ -159,52 +175,73 @@ fun GlassSheet(
 
             if (scrollState.value > 0) {
                 HorizontalDivider(
+                    thickness = 1.dp,
                     color = colors.solidBorder,
                     modifier = Modifier.testTag("glass_sheet_scroll_divider")
                 )
             }
 
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f, fill = false)
-                    .verticalScroll(scrollState)
-                    .padding(horizontal = DesignTokens.Spacing.lg, vertical = DesignTokens.Spacing.sm),
-                verticalArrangement = Arrangement.spacedBy(spacing.md),
-                content = content
-            )
-
-            if (footer != null) {
-                Surface(
-                    shape = RoundedCornerShape(DesignTokens.Radius.floatingActionBar),
-                    color = colors.solidSurface,
-                    shadowElevation = DesignTokens.Elevation.floatingActionBar,
-                    tonalElevation = DesignTokens.Elevation.floatingActionBar,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+            ) {
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(DesignTokens.Spacing.lg)
-                        .testTag("floating_action_bar")
-                ) {
+                        .verticalScroll(scrollState)
+                        .padding(
+                            start = DesignTokens.Spacing.lg,
+                            end = DesignTokens.Spacing.lg,
+                            top = DesignTokens.Spacing.sm,
+                            bottom = footerClearanceDp
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(spacing.md),
+                    content = content
+                )
+
+                if (footer != null) {
                     Column(
                         modifier = Modifier
+                            .align(Alignment.BottomCenter)
                             .fillMaxWidth()
-                            .padding(horizontal = DesignTokens.Spacing.md, vertical = DesignTokens.Spacing.sm),
-                        verticalArrangement = Arrangement.spacedBy(spacing.sm),
-                        content = footer
-                    )
+                            .navigationBarsPadding()
+                            .imePadding()
+                            .onSizeChanged { footerHeightPx = it.height }
+                            .semantics { dialogActionRowTransparent = true }
+                            .testTag("glass_sheet_action_row")
+                    ) {
+                        if (showBottomDivider) {
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                                modifier = Modifier.testTag("glass_sheet_bottom_divider")
+                            )
+                        }
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    start = DesignTokens.Spacing.lg,
+                                    end = DesignTokens.Spacing.lg,
+                                    top = DesignTokens.Spacing.sm,
+                                    bottom = DesignTokens.Spacing.lg
+                                ),
+                            verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                            content = footer
+                        )
+                    }
                 }
-            } else {
-                Spacer(modifier = Modifier.height(DesignTokens.Spacing.lg))
             }
         }
     }
 }
 
 /**
- * Scrollable dialog built on [GlassSurface] with inset-capped maxHeight
- * (`screenHeight - statusBar - navBar - 32.dp`), 16 dp margins on all sides,
- * fixed non-scrolling top title row, scrolled-only divider, and a fixed raised rounded action bar.
+ * Single-surface scrollable dialog (28 dp radius, 24 dp padding, max width 560 dp, 24 dp horizontal
+ * margins on phones, standard 36% black dim backdrop).
+ * Action buttons sit directly on the dialog's single surface in a plain right-aligned row with
+ * zero nested card, elevation island, or tinted strip.
  */
 @Composable
 fun GlassDialog(
@@ -225,8 +262,10 @@ fun GlassDialog(
 ) {
     val spacing = AppTheme.spacing
     val colors = AppTheme.colors
+    val glass = AppTheme.glass
     val fontScale = LocalDensity.current.fontScale
     val hasDismiss = !dismissLabel.isNullOrBlank() && onDismiss != null
+    val dialogSurfaceColor = if (glass.glassEnabled) colors.glassTintElevated else colors.solidSurface
 
     Dialog(
         onDismissRequest = onDismissRequest,
@@ -234,6 +273,7 @@ fun GlassDialog(
     ) {
         ConfigureModalDialogWindow()
         val scrollState = rememberScrollState()
+        val showBottomDivider = scrollState.value > 0 && scrollState.canScrollForward
 
         BoxWithConstraints(
             modifier = modifier
@@ -241,28 +281,30 @@ fun GlassDialog(
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .imePadding()
-                .padding(DesignTokens.Spacing.lg),
+                .padding(horizontal = DesignTokens.Spacing.xl, vertical = DesignTokens.Spacing.lg),
             contentAlignment = Alignment.Center
         ) {
-            GlassSurface(
+            Surface(
                 shape = RoundedCornerShape(DesignTokens.Radius.dialog),
-                intensity = GlassIntensity.Prominent,
+                color = dialogSurfaceColor,
+                tonalElevation = DesignTokens.Elevation.dialog,
+                shadowElevation = DesignTokens.Elevation.dialog,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .widthIn(max = 460.dp)
+                    .widthIn(max = 560.dp)
                     .heightIn(max = maxHeight)
+                    .semantics { dialogSingleSurface = true }
                     .testTag("glass_dialog_surface")
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    // Fixed TOP title row (non-scrolling)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(
-                                start = DesignTokens.Spacing.lg,
-                                end = DesignTokens.Spacing.lg,
-                                top = DesignTokens.Spacing.md,
-                                bottom = DesignTokens.Spacing.xs
+                                start = DesignTokens.Spacing.xl,
+                                end = DesignTokens.Spacing.xl,
+                                top = DesignTokens.Spacing.xl,
+                                bottom = DesignTokens.Spacing.md
                             ),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(spacing.sm)
@@ -301,100 +343,114 @@ fun GlassDialog(
 
                     if (scrollState.value > 0) {
                         HorizontalDivider(
+                            thickness = 1.dp,
                             color = colors.solidBorder,
                             modifier = Modifier.testTag("glass_dialog_scroll_divider")
                         )
                     }
 
-                    // Scrollable middle body
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f, fill = false)
                             .verticalScroll(scrollState)
-                            .padding(horizontal = DesignTokens.Spacing.lg, vertical = DesignTokens.Spacing.xs),
+                            .padding(horizontal = DesignTokens.Spacing.xl),
                         verticalArrangement = Arrangement.spacedBy(spacing.sm),
                         content = content
                     )
 
-                    // Fixed bottom ACTION ROW as raised rounded bar (20dp radius, 6dp elevation, 16dp safe spacing)
-                    Surface(
-                        shape = RoundedCornerShape(DesignTokens.Radius.floatingActionBar),
-                        color = colors.solidSurface,
-                        shadowElevation = DesignTokens.Elevation.floatingActionBar,
-                        tonalElevation = DesignTokens.Elevation.floatingActionBar,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                    Spacer(Modifier.height(DesignTokens.Spacing.lg))
+
+                    if (showBottomDivider) {
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                            modifier = Modifier.testTag("glass_dialog_bottom_scroll_divider")
+                        )
+                    }
+
+                    // Plain right-aligned action row directly on the single dialog surface
+                    BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(
-                                start = DesignTokens.Spacing.lg,
-                                end = DesignTokens.Spacing.lg,
-                                top = DesignTokens.Spacing.xs,
-                                bottom = DesignTokens.Spacing.lg
+                                start = DesignTokens.Spacing.xl,
+                                end = DesignTokens.Spacing.xl,
+                                top = if (showBottomDivider) DesignTokens.Spacing.md else 0.dp,
+                                bottom = DesignTokens.Spacing.xl
                             )
-                            .testTag("floating_action_bar")
+                            .semantics { dialogActionRowTransparent = true }
+                            .testTag("glass_dialog_action_row")
                     ) {
-                        BoxWithConstraints(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = DesignTokens.Spacing.md, vertical = DesignTokens.Spacing.xs)
-                        ) {
-                            val stackButtons = hasDismiss && (maxWidth < 200.dp || (fontScale >= 1.6f && maxWidth < 360.dp))
-                            if (stackButtons) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.adjacentButtonGap)
+                        val stackButtons = hasDismiss && (maxWidth < 220.dp || (fontScale >= 1.6f && maxWidth < 340.dp))
+                        if (stackButtons) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
+                                horizontalAlignment = Alignment.End
+                            ) {
+                                GlassButton(
+                                    text = confirmLabel,
+                                    onClick = onConfirm,
+                                    enabled = confirmEnabled,
+                                    isDestructive = isDestructiveConfirm,
+                                    variant = GlassButtonVariant.Primary,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .testTag(confirmTestTag)
+                                )
+                                TextButton(
+                                    onClick = onDismiss!!,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .testTag(dismissTestTag)
                                 ) {
-                                    GlassButton(
-                                        text = confirmLabel,
-                                        onClick = onConfirm,
-                                        enabled = confirmEnabled,
-                                        isDestructive = isDestructiveConfirm,
-                                        variant = GlassButtonVariant.Primary,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(min = 48.dp)
-                                            .testTag(confirmTestTag)
-                                    )
-                                    GlassButton(
+                                    Text(
                                         text = dismissLabel.orEmpty(),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(
+                                    DesignTokens.Spacing.sm,
+                                    Alignment.End
+                                ),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (hasDismiss) {
+                                    TextButton(
                                         onClick = onDismiss!!,
-                                        variant = GlassButtonVariant.Secondary,
                                         modifier = Modifier
-                                            .fillMaxWidth()
                                             .heightIn(min = 48.dp)
                                             .testTag(dismissTestTag)
-                                    )
-                                }
-                            } else {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.adjacentButtonGap),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    if (hasDismiss) {
-                                        GlassButton(
+                                    ) {
+                                        Text(
                                             text = dismissLabel.orEmpty(),
-                                            onClick = onDismiss!!,
-                                            variant = GlassButtonVariant.Secondary,
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .heightIn(min = 48.dp)
-                                                .testTag(dismissTestTag)
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
-                                    GlassButton(
-                                        text = confirmLabel,
-                                        onClick = onConfirm,
-                                        enabled = confirmEnabled,
-                                        isDestructive = isDestructiveConfirm,
-                                        variant = GlassButtonVariant.Primary,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 48.dp)
-                                            .testTag(confirmTestTag)
-                                    )
                                 }
+                                GlassButton(
+                                    text = confirmLabel,
+                                    onClick = onConfirm,
+                                    enabled = confirmEnabled,
+                                    isDestructive = isDestructiveConfirm,
+                                    variant = GlassButtonVariant.Primary,
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag(confirmTestTag)
+                                )
                             }
                         }
                     }
@@ -403,4 +459,3 @@ fun GlassDialog(
         }
     }
 }
-

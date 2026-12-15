@@ -98,6 +98,21 @@ fun PlanStatusBadge(
     }
 
     val palette = semanticColorsFor(tone)
+    val badgeContainerColor = if (tone == StatusTone.NEUTRAL) {
+        MaterialTheme.colorScheme.secondaryContainer
+    } else {
+        palette.container
+    }
+    val badgeContentColor = if (tone == StatusTone.NEUTRAL) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        palette.content
+    }
+    val badgeBorderColor = if (tone == StatusTone.NEUTRAL) {
+        MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+    } else {
+        palette.border
+    }
     val interactionSource = remember { MutableInteractionSource() }
 
     Box(
@@ -120,8 +135,8 @@ fun PlanStatusBadge(
     ) {
         Surface(
             shape = RoundedCornerShape(DesignTokens.Radius.button),
-            color = palette.container,
-            border = BorderStroke(1.dp, palette.border),
+            color = badgeContainerColor,
+            border = BorderStroke(1.dp, badgeBorderColor),
             modifier = Modifier.heightIn(min = 28.dp)
         ) {
             Row(
@@ -133,7 +148,7 @@ fun PlanStatusBadge(
                     Icon(
                         imageVector = leadingIcon,
                         contentDescription = null,
-                        tint = palette.content,
+                        tint = badgeContentColor,
                         modifier = Modifier.size(13.dp)
                     )
                 }
@@ -145,7 +160,7 @@ fun PlanStatusBadge(
                         ),
                         isHindi = isHindi
                     ),
-                    color = palette.content,
+                    color = badgeContentColor,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis

@@ -6,27 +6,26 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -45,10 +44,13 @@ import com.example.domain.SchoolPlanTier
 import com.example.domain.SubscriptionPricingEngine
 import com.example.domain.YearlySavingsSummary
 import com.example.ui.design.DesignTokens
+import com.example.ui.design.InfoCard
+import com.example.ui.design.PrimaryButton
+import com.example.ui.design.ProgressRing
+import com.example.ui.design.SecondaryButton
 import com.example.ui.design.StatusChip
 import com.example.ui.design.StatusTone
-import com.example.ui.designsystem.GlassButton
-import com.example.ui.designsystem.GlassButtonVariant
+import com.example.ui.design.formatIndianRupees
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.theme.AppTheme
 
@@ -64,11 +66,10 @@ internal fun NonOwnerSubscriptionStatusCard(
     val colors = AppTheme.colors
     val entitled = subscription.suppressesAllAds
     val singleSchoolLabel = (orgSchools.firstOrNull()?.schoolName ?: activeSchoolName).trim()
-    GlassCard(
+    InfoCard(
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("non_owner_subscription_card"),
-        tintOverride = if (entitled) colors.secondaryContainer.copy(alpha = 0.65f) else null
+            .testTag("non_owner_subscription_card")
     ) {
         Text(
             text = labelledOrgName,
@@ -124,9 +125,9 @@ internal fun OwnerSubscriptionStatusCard(
 ) {
     val colors = AppTheme.colors
     val entitled = subscription.suppressesAllAds || planStatus.suppressesAllAds
-    val dateLabel = remember(subscription.expiresAtMs, planStatus.expiresAtMs) {
+    val dateLabel = remember(subscription.expiresAtMs, planStatus.expiresAtMs, planStatus.trialEndsAtMs) {
         SubscriptionPricingEngine.formatSubscriptionDate(
-            subscription.expiresAtMs ?: planStatus.expiresAtMs
+            subscription.expiresAtMs ?: planStatus.expiresAtMs ?: planStatus.trialEndsAtMs
         )
     }
 
@@ -139,26 +140,47 @@ internal fun OwnerSubscriptionStatusCard(
             )
         }
     }
+    val statusTone = when (planStatus.state) {
+        SchoolPlanState.ACTIVE_PAID, SchoolPlanState.TRIAL_7D -> StatusTone.SUCCESS
+        SchoolPlanState.EXPIRED_GRACE -> StatusTone.WARNING
+        SchoolPlanState.EXPIRED -> StatusTone.ERROR
+        SchoolPlanState.FREE -> StatusTone.INFO
+    }
+    val ringTone = when {
+        planStatus.isOverLimit -> StatusTone.ERROR
+        planStatus.isApproachingLimit -> StatusTone.WARNING
+        entitled -> StatusTone.SUCCESS
+        else -> StatusTone.INFO
+    }
     val capLabel = planStatus.chipLimitLabel(isHindi)
     val planName = planStatus.currentPlan.displayName(isHindi)
+    val ringLabel = "${planStatus.activeChildCount} / $capLabel"
 
     val detailText = when {
         planStatus.state == SchoolPlanState.TRIAL_7D -> p10Label(
             isHindi,
-            "7-दिन का ट्रायल चालू है — सभी पेड क्षमता और विज्ञापन-रहित लाभ सक्रिय हैं। इसके बाद आरंभ (200 तक बच्चे) नियम लागू होंगे।",
-            "Your 7-day trial is active — full capacity and ad-free experience are unlocked. After trial, Starter (up to 200 children) applies unless upgraded."
+            if (dateLabel.isNotBlank()) {
+                "7-दिन का ट्रायल चालू है (वैधता: $dateLabel)। इसके बाद आरंभ (200 तक बच्चे) लागू होगा।"
+            } else {
+                "7-दिन का ट्रायल चालू है। इसके बाद आरंभ (200 तक बच्चे) लागू होगा।"
+            },
+            if (dateLabel.isNotBlank()) {
+                "Your 7-day trial is active (valid until $dateLabel). Starter (up to 200 children) applies afterwards."
+            } else {
+                "Your 7-day trial is active. Starter (up to 200 children) applies afterwards."
+            }
         )
         (subscription.status == OrgSubscriptionStatus.ACTIVE || planStatus.state == SchoolPlanState.ACTIVE_PAID) && dateLabel.isNotBlank() -> p10Label(
             isHindi,
             if (planStatus.autoRenewing || subscription.autoRenewing) {
-                "आपके स्कूल के सभी सदस्यों के लिए विज्ञापन बंद हैं। अगला नवीनीकरण: $dateLabel"
+                "पूरा स्कूल विज्ञापन-रहित है • अगला नवीनीकरण: $dateLabel"
             } else {
-                "आपके स्कूल के सभी सदस्यों के लिए विज्ञापन बंद हैं। समाप्ति तिथि: $dateLabel"
+                "पूरा स्कूल विज्ञापन-रहित है • समाप्ति तिथि: $dateLabel"
             },
             if (planStatus.autoRenewing || subscription.autoRenewing) {
-                "Ads are off for all members of your school. Next renewal: $dateLabel"
+                "Ad-free for all members • Next renewal: $dateLabel"
             } else {
-                "Ads are off for all members of your school. Valid until: $dateLabel"
+                "Ad-free for all members • Valid until: $dateLabel"
             }
         )
         planStatus.state == SchoolPlanState.ACTIVE_PAID -> p10Label(
@@ -168,13 +190,13 @@ internal fun OwnerSubscriptionStatusCard(
         )
         planStatus.state == SchoolPlanState.EXPIRED_GRACE -> p10Label(
             isHindi,
-            "ग्रेस अवधि चालू — कृपया भुगतान ठीक करें; विज्ञापन अभी बंद हैं।",
+            "ग्रेस अवधि चालू — कृपया Google Play में भुगतान ठीक करें; विज्ञापन अभी बंद हैं।",
             "Grace period active — update payment in Google Play; ads stay off."
         )
         planStatus.state == SchoolPlanState.EXPIRED -> p10Label(
             isHindi,
             "पेड प्लान अवधि समाप्त हो गई है। पुराने छात्र, शुल्क और अंक पहले की तरह सुरक्षित व संपादन योग्य हैं।",
-            "Paid plan period has ended. Existing students, fees & marks remain 100% usable."
+            "Paid plan period has ended. Existing students, fees & marks remain usable."
         )
         else -> p10Label(
             isHindi,
@@ -183,23 +205,32 @@ internal fun OwnerSubscriptionStatusCard(
         )
     }
 
-    GlassCard(
+    InfoCard(
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("owner_subscription_status_card"),
-        tintOverride = if (entitled) colors.secondaryContainer.copy(alpha = 0.65f) else null
+            .testTag("owner_subscription_status_card")
     ) {
         Row(
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Icon(
-                imageVector = if (entitled) Icons.Default.Verified else Icons.Default.WorkspacePremium,
-                contentDescription = null,
-                tint = if (entitled) colors.secondaryAccent else colors.primaryAccent
+            ProgressRing(
+                progress = planStatus.usageFraction.coerceIn(0f, 1f),
+                label = ringLabel,
+                subLabel = p10Label(isHindi, "बच्चे", "children"),
+                size = 84.dp,
+                strokeWidth = 7.dp,
+                tone = ringTone,
+                isHindi = isHindi,
+                modifier = Modifier.testTag("owner_plan_usage_progress")
             )
+
             val singleSchoolLabel = (orgSchools.firstOrNull()?.schoolName ?: activeSchoolName).trim()
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 Text(
                     text = labelledOrgName,
                     style = MaterialTheme.typography.titleMedium,
@@ -216,11 +247,22 @@ internal fun OwnerSubscriptionStatusCard(
                         modifier = Modifier.testTag("plan_summary_single_school")
                     )
                 }
-                Text(
-                    text = "$planName • $stateBadge",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (entitled) colors.secondaryAccent else colors.primaryAccent,
+                StatusChip(
+                    label = "$planName • $stateBadge",
+                    tone = statusTone,
+                    isHindi = isHindi,
                     modifier = Modifier.testTag("owner_subscription_status_badge")
+                )
+                Text(
+                    text = p10Label(
+                        isHindi,
+                        "सक्रिय बच्चे: ${planStatus.activeChildCount} / $capLabel",
+                        "Active children: ${planStatus.activeChildCount} / $capLabel"
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.textSecondary,
+                    modifier = Modifier.testTag("owner_active_child_count_text")
                 )
             }
         }
@@ -276,60 +318,52 @@ internal fun OwnerSubscriptionStatusCard(
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                text = p10Label(
-                    isHindi,
-                    "सक्रिय बच्चे: ${planStatus.activeChildCount} / $capLabel",
-                    "Active children: ${planStatus.activeChildCount} / $capLabel"
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.textPrimary,
-                modifier = Modifier.testTag("owner_active_child_count_text")
-            )
-            LinearProgressIndicator(
-                progress = { planStatus.usageFraction.coerceIn(0f, 1f) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(DesignTokens.Spacing.xs))
-                    .testTag("owner_plan_usage_progress")
-            )
-            if (planStatus.isCachedFallback) {
-                Text(
-                    text = p10Label(
-                        isHindi,
-                        "ऑफ़लाइन/कैश गिनती दिखाई जा रही है।",
-                        "Showing cached offline child count."
-                    ),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.textSecondary
-                )
-            }
-        }
-
         Text(
             text = detailText,
             style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary
         )
 
-        GlassButton(
-            text = if (isRefreshingChildCount) {
-                p10Label(isHindi, "गिनती अपडेट हो रही है...", "Refreshing count...")
-            } else {
-                p10Label(isHindi, "बच्चों की गिनती रीफ़्रेश करें", "Refresh child count")
-            },
-            onClick = onRefreshChildCount,
-            enabled = !isRefreshingChildCount,
-            variant = GlassButtonVariant.Secondary,
-            leadingIcon = if (isRefreshingChildCount) null else Icons.Default.Refresh,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .testTag("plan_refresh_count_button")
-        )
+        if (planStatus.isCachedFallback) {
+            Text(
+                text = p10Label(
+                    isHindi,
+                    "ऑफ़लाइन/कैश गिनती दिखाई जा रही है।",
+                    "Showing cached offline child count."
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.textSecondary
+            )
+        }
+
+        // Compact icon-text refresh action instead of a full-width heavy button.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            TextButton(
+                onClick = onRefreshChildCount,
+                enabled = !isRefreshingChildCount,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("plan_refresh_count_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Refresh,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = if (isRefreshingChildCount) {
+                        p10Label(isHindi, "गिनती अपडेट हो रही है...", "Refreshing count...")
+                    } else {
+                        p10Label(isHindi, "गिनती रीफ़्रेश करें", "Refresh count")
+                    },
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
+        }
     }
 }
 
@@ -391,121 +425,146 @@ internal fun SetCPlanTierCard(
         else -> !isBusy
     }
 
-    GlassCard(
+    val cardBorder = when {
+        isCurrentTier -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+        isRecommendedTier -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.secondary)
+        else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    }
+    val cardColor = if (isCurrentTier) {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+
+    Surface(
+        shape = RoundedCornerShape(DesignTokens.Radius.card),
+        color = cardColor,
+        border = cardBorder,
         modifier = Modifier
             .fillMaxWidth()
-            .testTag("set_c_plan_card_${tier.id}"),
-        tintOverride = when {
-            isCurrentTier -> colors.secondaryContainer.copy(alpha = 0.55f)
-            isRecommendedTier -> colors.primaryAccent.copy(alpha = 0.08f)
-            else -> null
-        },
-        borderOverride = when {
-            isCurrentTier -> BorderStroke(1.5.dp, colors.secondaryAccent)
-            isRecommendedTier -> BorderStroke(1.5.dp, colors.primaryAccent)
-            else -> null
-        }
+            .testTag("set_c_plan_card_${tier.id}")
     ) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(DesignTokens.Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
         ) {
-            Text(
-                text = "${tier.nameHi} (${tier.nameEn})",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = colors.textPrimary
-            )
-            if (isCurrentTier) {
-                StatusChip(
-                    label = p10Label(isHindi, "वर्तमान", "Current"),
-                    tone = StatusTone.SUCCESS,
-                    isHindi = isHindi
-                )
-            }
-            if (isRecommendedTier) {
-                StatusChip(
-                    label = p10Label(isHindi, "सुझावित", "Recommended"),
-                    tone = StatusTone.INFO,
-                    isHindi = isHindi
-                )
-            }
-        }
-
-        Text(
-            text = tier.rangeLabel(isHindi),
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.textPrimary,
-            modifier = Modifier.testTag("set_c_plan_range_${tier.id}")
-        )
-
-        Text(
-            text = "$formattedPrice$periodSuffix",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = colors.primaryAccent,
-            modifier = Modifier.testTag("set_c_plan_price_${tier.id}")
-        )
-
-        if (yearlySavings != null) {
-            Surface(
-                shape = RoundedCornerShape(AppTheme.radii.sm),
-                color = colors.secondaryContainer
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                Text(
+                    text = tier.displayName(isHindi),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.textPrimary
+                )
+                if (isCurrentTier) {
+                    StatusChip(
+                        label = p10Label(isHindi, "वर्तमान प्लान", "Current plan"),
+                        tone = StatusTone.SUCCESS,
+                        isHindi = isHindi,
+                        modifier = Modifier.testTag("set_c_plan_current_badge_${tier.id}")
+                    )
+                }
+                if (isRecommendedTier && !isCurrentTier) {
+                    StatusChip(
+                        label = p10Label(isHindi, "सुझावित", "Recommended"),
+                        tone = StatusTone.INFO,
+                        isHindi = isHindi
+                    )
+                }
+            }
+
+            Text(
+                text = tier.rangeLabel(isHindi),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.textPrimary,
+                modifier = Modifier.testTag("set_c_plan_range_${tier.id}")
+            )
+
+            Text(
+                text = "$formattedPrice$periodSuffix",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.testTag("set_c_plan_price_${tier.id}")
+            )
+
+            // Show "2 months free" + savings STRICTLY when Yearly is selected on paid tiers (never on Monthly).
+            if (selectedCycle == BillingCycleOption.YEARLY && !tier.isFreeTier) {
+                val savingsDisplay = yearlySavings?.formattedSavings ?: run {
+                    val computedSavingsRs = (tier.defaultMonthlyPriceRs * 12 - tier.defaultYearlyPriceRs)
+                        .coerceAtLeast(0)
+                    formatIndianRupees(computedSavingsRs)
+                }
+                Surface(
+                    shape = RoundedCornerShape(DesignTokens.Radius.chip),
+                    color = MaterialTheme.colorScheme.secondaryContainer
+                ) {
+                    Text(
+                        text = p10Label(
+                            isHindi,
+                            "2 महीने मुफ़्त • सालाना $savingsDisplay बचत",
+                            "2 months free • Save $savingsDisplay/yr"
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                            .testTag("yearly_savings_badge_${tier.id}")
+                    )
+                }
+            }
+
+            if (isBlockedDowngrade) {
                 Text(
                     text = p10Label(
                         isHindi,
-                        "सालाना ${yearlySavings.formattedSavings} बचाएँ (${yearlySavings.savingsPercent}% बचत)",
-                        "Save ${yearlySavings.formattedSavings} per year (${yearlySavings.savingsPercent}% off)"
+                        "$activeChildCount सक्रिय बच्चों के लिए क्षमता पर्याप्त नहीं है (सीमा ${tier.maxActiveChildren})।",
+                        "Not enough capacity for $activeChildCount active children (limit ${tier.maxActiveChildren})."
                     ),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.onSecondaryContainer,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.negativeAmount,
+                    modifier = Modifier.testTag("set_c_plan_blocked_note_${tier.id}")
+                )
+            } else {
+                Text(
+                    text = if (tier.hasAds) {
+                        p10Label(isHindi, "विज्ञापन सहित • सभी मुख्य फ़ीचर शामिल", "Includes ads • All core features")
+                    } else {
+                        p10Label(isHindi, "पूरा स्कूल विज्ञापन-रहित • सभी फ़ीचर", "Ad-free for entire school • All features")
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary
+                )
+            }
+
+            if (isSameExactPlan || isCurrentTier || tier.isFreeTier || isBlockedDowngrade) {
+                SecondaryButton(
+                    text = ctaLabel,
+                    onClick = onSelect,
+                    enabled = buttonEnabled,
+                    isHindi = isHindi,
                     modifier = Modifier
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                        .testTag("yearly_savings_badge_${tier.id}")
+                        .fillMaxWidth()
+                        .testTag("set_c_plan_cta_${tier.id}")
+                )
+            } else {
+                PrimaryButton(
+                    text = ctaLabel,
+                    onClick = onSelect,
+                    enabled = buttonEnabled,
+                    isHindi = isHindi,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("set_c_plan_cta_${tier.id}")
                 )
             }
         }
-
-        if (isBlockedDowngrade) {
-            Text(
-                text = p10Label(
-                    isHindi,
-                    "$activeChildCount सक्रिय बच्चों के लिए क्षमता पर्याप्त नहीं है (सीमा ${tier.maxActiveChildren})।",
-                    "Not enough capacity for $activeChildCount active children (limit ${tier.maxActiveChildren})."
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.negativeAmount,
-                modifier = Modifier.testTag("set_c_plan_blocked_note_${tier.id}")
-            )
-        } else {
-            Text(
-                text = if (tier.hasAds) {
-                    p10Label(isHindi, "विज्ञापन सहित • सभी मुख्य फ़ीचर शामिल", "Includes ads • All core features")
-                } else {
-                    p10Label(isHindi, "पूरा स्कूल विज्ञापन-रहित • प्राथमिकता सपोर्ट", "Ad-free for entire school")
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary
-            )
-        }
-
-        GlassButton(
-            text = ctaLabel,
-            onClick = onSelect,
-            enabled = buttonEnabled,
-            variant = if (isSameExactPlan || isCurrentTier || tier.isFreeTier || isBlockedDowngrade) {
-                GlassButtonVariant.Secondary
-            } else {
-                GlassButtonVariant.Primary
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .testTag("set_c_plan_cta_${tier.id}")
-        )
     }
 }
 
@@ -577,9 +636,7 @@ internal fun BenefitBullet(text: String) {
 }
 
 /**
- * Pure filter for the School Plan screen's purchasable list:
- * - NEVER repeats the school's current plan (shown only in the top summary card).
- * - For a paid school, includes Free (Aarambh) ONLY when downgrade to Free is allowed (active children <= 200).
+ * Pure filter retained for helper compatibility.
  */
 internal fun visibleOtherPlansForStatus(planStatus: OrgPlanStatusSnapshot): List<SchoolPlanTier> {
     val freeChildLimit = SchoolPlanTier.AARAMBH.maxActiveChildren

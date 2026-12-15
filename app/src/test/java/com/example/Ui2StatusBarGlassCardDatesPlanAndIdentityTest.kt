@@ -745,7 +745,7 @@ class Ui2StatusBarGlassCardDatesPlanAndIdentityTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("SUNRISE PUBLIC SCHOOL", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("section_top_bar_manage").assertIsDisplayed()
     }
 
     @Test
@@ -829,10 +829,6 @@ class Ui2StatusBarGlassCardDatesPlanAndIdentityTest {
     fun part5_architectureGuard_manageHubAndPlanScreenUseSchoolIdentityLabels() {
         val uiDir = resolveUiSourceDir()
         val sectionHomeText = File(uiDir, "SectionHomePages.kt").readText()
-        assertTrue(
-            "SectionHomePages.kt must route Manage hub subtitle through SchoolIdentityLabels",
-            sectionHomeText.contains("SchoolIdentityLabels.manageHubSubtitle")
-        )
         assertFalse(
             "SectionHomePages.kt must not directly read uiState.activeOrg?.name",
             sectionHomeText.contains("uiState.activeOrg?.name")

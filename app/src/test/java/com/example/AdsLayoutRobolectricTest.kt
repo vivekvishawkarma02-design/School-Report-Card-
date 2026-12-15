@@ -34,8 +34,8 @@ import com.example.ui.ADAPTIVE_BANNER_RESERVED_HEIGHT
 import com.example.ui.AdaptiveAdBannerSlot
 import com.example.ui.DebugAdsSimulationSection
 import com.example.ui.OwnerLapsedSubscriptionNoticeBanner
+import com.example.ui.QuickRewardOptInPanel
 import com.example.ui.RemoveAdsForEveryoneCard
-import com.example.ui.RewardedAdFreeCard
 import com.example.ui.SchoolSubscriptionScreen
 import com.example.ui.theme.SchoolAppTheme
 import com.google.android.gms.ads.RequestConfiguration
@@ -121,32 +121,19 @@ class AdsLayoutRobolectricTest {
         composeRule.onNodeWithTag("paid_banner_slot").assertDoesNotExist()
     }
 
-    private fun verifyRewardedCardAndExplanationDialogAt320dp(fontScale: Float, isHindi: Boolean) {
+    private fun verifyQuickRewardDialogAt320dp(fontScale: Float, isHindi: Boolean) {
         var watchStarted = false
         composeRule.setContent {
             val base = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density = base.density, fontScale = fontScale)) {
                 SchoolAppTheme {
-                    Box(modifier = Modifier.width(320.dp).padding(12.dp)) {
-                        RewardedAdFreeCard(
-                            offerStatus = RewardedOfferStatus(
-                                visible = true,
-                                canWatchNow = true,
-                                completedInWindow = 2,
-                                maxInWindow = 4,
-                                dailyCount = 2,
-                                maxDailyCount = 8,
-                                isAdFreeActive = true,
-                                remainingAdFreeMs = 2L * 3_600_000L + 15L * 60_000L,
-                                nextRewardTotalHours = 6,
-                                blockReason = null
-                            ),
-                            isHindi = isHindi,
-                            isRewardedLoading = false,
-                            onWatchConfirmed = { watchStarted = true },
-                            testTagPrefix = "test_rewarded"
-                        )
-                    }
+                    QuickRewardOptInPanel(
+                        quickMinutes = 30,
+                        isHindi = isHindi,
+                        remainingAdFreeMs = 20L * 60_000L,
+                        onWatchVideo = { watchStarted = true },
+                        onDismiss = {}
+                    )
                 }
             }
         }
@@ -154,8 +141,8 @@ class AdsLayoutRobolectricTest {
 
         if (isHindi) {
             assertTrue(
-                "Hindi rewarded UI must use 'विज्ञापन-रहित समय'",
-                composeRule.onAllNodesWithText("विज्ञापन-रहित समय", substring = true).fetchSemanticsNodes().isNotEmpty()
+                "Hindi rewarded dialog must use 'विज्ञापन-रहित'",
+                composeRule.onAllNodesWithText("विज्ञापन-रहित", substring = true).fetchSemanticsNodes().isNotEmpty()
             )
             assertEquals(
                 "Hindi ad-free UI must NEVER use 'छुट्टी'",
@@ -164,95 +151,45 @@ class AdsLayoutRobolectricTest {
             )
         }
 
-        val cardBounds = composeRule.onNodeWithTag("test_rewarded_container").assertIsDisplayed().getUnclippedBoundsInRoot()
-        val btnBounds = composeRule.onNodeWithTag("test_rewarded_watch_button").assertIsDisplayed().getUnclippedBoundsInRoot()
-        assertTrue("Card right (${cardBounds.right}) <= 320dp at $fontScale", cardBounds.right <= 320.5.dp)
+        composeRule.onNodeWithTag("quick_reward_opt_in_panel").assertIsDisplayed()
+        composeRule.onNodeWithTag("quick_reward_remaining_line").assertIsDisplayed()
+        val btnBounds = composeRule.onNodeWithTag("quick_reward_opt_in_watch_button").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val dismissBounds = composeRule.onNodeWithTag("quick_reward_opt_in_dismiss_button").assertIsDisplayed().getUnclippedBoundsInRoot()
         assertTrue("Watch button >= 48dp touch target, got ${btnBounds.height}", btnBounds.height >= 47.5.dp)
-        assertTrue("Watch button right (${btnBounds.right}) <= 320dp at $fontScale", btnBounds.right <= 320.5.dp)
+        assertTrue("Dismiss button >= 48dp touch target, got ${dismissBounds.height}", dismissBounds.height >= 47.5.dp)
 
-        // Clicking opens explanation dialog BEFORE starting any ad
-        composeRule.onNodeWithTag("test_rewarded_watch_button").performClick()
+        composeRule.onNodeWithTag("quick_reward_opt_in_watch_button").performClick()
         composeRule.waitForIdle()
-        assertTrue("Ad must not start before explanation dialog confirmation", !watchStarted)
-
-        if (isHindi) {
-            assertEquals(
-                "Hindi explanation dialog must NEVER use 'छुट्टी'",
-                0,
-                composeRule.onAllNodesWithText("छुट्टी", substring = true).fetchSemanticsNodes().size
-            )
-        }
-
-        val startBtnBounds = composeRule.onNodeWithTag("rewarded_dialog_start_button").assertIsDisplayed().getUnclippedBoundsInRoot()
-        val cancelBtnBounds = composeRule.onNodeWithTag("rewarded_dialog_cancel_button").assertIsDisplayed().getUnclippedBoundsInRoot()
-        assertTrue("Dialog start button >= 48dp, got ${startBtnBounds.height}", startBtnBounds.height >= 47.5.dp)
-        assertTrue("Dialog cancel button >= 48dp, got ${cancelBtnBounds.height}", cancelBtnBounds.height >= 47.5.dp)
-
-        composeRule.onNodeWithTag("rewarded_dialog_start_button").performClick()
-        composeRule.waitForIdle()
-        assertTrue("Confirming explanation dialog starts rewarded ad", watchStarted)
+        assertTrue("Clicking watch triggers rewarded ad", watchStarted)
     }
 
     @Test
     fun rewardedCardAndDialog_320dp_font1_3_hindi_noClip() {
-        verifyRewardedCardAndExplanationDialogAt320dp(fontScale = 1.3f, isHindi = true)
+        verifyQuickRewardDialogAt320dp(fontScale = 1.3f, isHindi = true)
     }
 
     @Test
     fun rewardedCardAndDialog_320dp_font1_5_english_noClip() {
-        verifyRewardedCardAndExplanationDialogAt320dp(fontScale = 1.5f, isHindi = false)
+        verifyQuickRewardDialogAt320dp(fontScale = 1.5f, isHindi = false)
     }
 
     @Test
     fun rewardedCard_hiddenWhenPaidOrg_andHidesWatchButtonAfter4Ads() {
+        // Confirm 4-step ladder card is gone and QuickRewardOptInPanel hides remaining line when 0.
         composeRule.setContent {
             SchoolAppTheme {
-                Column(modifier = Modifier.width(320.dp).padding(12.dp)) {
-                    RewardedAdFreeCard(
-                        offerStatus = RewardedOfferStatus(
-                            visible = false,
-                            canWatchNow = false,
-                            completedInWindow = 0,
-                            maxInWindow = 4,
-                            dailyCount = 0,
-                            maxDailyCount = 8,
-                            isAdFreeActive = false,
-                            remainingAdFreeMs = 0L,
-                            nextRewardTotalHours = null,
-                            blockReason = RewardedOfferBlockReason.SUBSCRIPTION_ACTIVE
-                        ),
-                        isHindi = false,
-                        isRewardedLoading = false,
-                        onWatchConfirmed = {},
-                        testTagPrefix = "paid_rewarded"
-                    )
-                    RewardedAdFreeCard(
-                        offerStatus = RewardedOfferStatus(
-                            visible = true,
-                            canWatchNow = false,
-                            completedInWindow = 4,
-                            maxInWindow = 4,
-                            dailyCount = 4,
-                            maxDailyCount = 8,
-                            isAdFreeActive = true,
-                            remainingAdFreeMs = 20L * 3_600_000L,
-                            nextRewardTotalHours = null,
-                            blockReason = RewardedOfferBlockReason.LADDER_COMPLETE_WAIT_FOR_EXPIRY
-                        ),
-                        isHindi = false,
-                        isRewardedLoading = false,
-                        onWatchConfirmed = {},
-                        testTagPrefix = "full_rewarded"
-                    )
-                }
+                QuickRewardOptInPanel(
+                    quickMinutes = 30,
+                    isHindi = false,
+                    remainingAdFreeMs = 0L,
+                    onWatchVideo = {},
+                    onDismiss = {}
+                )
             }
         }
         composeRule.waitForIdle()
-
-        composeRule.onNodeWithTag("paid_rewarded_container").assertDoesNotExist()
-        composeRule.onNodeWithTag("full_rewarded_container").assertIsDisplayed()
-        composeRule.onNodeWithTag("full_rewarded_watch_button").assertDoesNotExist()
-        composeRule.onNodeWithTag("full_rewarded_complete_note").assertIsDisplayed()
+        composeRule.onNodeWithTag("quick_reward_opt_in_panel").assertIsDisplayed()
+        composeRule.onNodeWithTag("quick_reward_remaining_line").assertDoesNotExist()
     }
 
     @Test

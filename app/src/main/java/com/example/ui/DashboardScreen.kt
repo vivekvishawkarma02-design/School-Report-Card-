@@ -124,7 +124,6 @@ fun DashboardScreen(
     onReopenFirstTimeGuide: () -> Unit = {},
     todayIsoOverride: String? = null,
     adsUiState: AdsUiState = AdsUiState(),
-    onWatchRewardedAd: () -> Unit = {},
     showOwnerLapsedSubscriptionNotice: Boolean = false,
     onOpenSubscriptionScreen: () -> Unit = {},
     onDismissLapsedSubscriptionNotice: () -> Unit = {},

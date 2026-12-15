@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -210,7 +211,20 @@ fun CashBookScreen(
                 backTestTag = "cashbook_back_button",
                 planStatus = if (uiState.isInitialized) uiState.orgPlanStatus else null,
                 isPlanLoaded = uiState.isInitialized,
-                isHindi = isHindi
+                isHindi = isHindi,
+                actions = {
+                    androidx.compose.material3.IconButton(
+                        onClick = { showAuditLogDialog = true },
+                        modifier = Modifier
+                            .size(com.example.ui.design.DesignTokens.Spacing.minTouchTarget)
+                            .testTag("cashbook_audit_log_button")
+                    ) {
+                        androidx.compose.material3.Icon(
+                            imageVector = Icons.Default.History,
+                            contentDescription = p10Label(isHindi, "ऑडिट लॉग", "Audit Log")
+                        )
+                    }
+                }
             )
         }
     ) { innerPadding ->
@@ -224,29 +238,12 @@ fun CashBookScreen(
                 isHindi = isHindi
             )
 
-            // Quick utility bar: Audit Log (wraps safely at 320dp + 1.5x)
-            FlowRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.md, vertical = spacing.xs),
-                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                verticalArrangement = Arrangement.spacedBy(spacing.xs)
-            ) {
-                SecondaryButton(
-                    text = p10Label(isHindi, "ऑडिट लॉग", "Audit Log"),
-                    onClick = { showAuditLogDialog = true },
-                    leadingIcon = Icons.Default.History,
-                    isHindi = isHindi,
-                    modifier = Modifier.testTag("cashbook_audit_log_button")
-                )
-            }
-
             GlassScrollableTabStrip(
                 selectedTabIndex = selectedTab,
                 tabs = listOf(
-                    p10Label(isHindi, "आज (Today)", "Today") to "cashbook_tab_today",
-                    p10Label(isHindi, "महीना (Month)", "Month") to "cashbook_tab_month",
-                    p10Label(isHindi, "दिन बंद (Closing)", "Day Closing") to "cashbook_tab_closing",
+                    p10Label(isHindi, "आज", "Today") to "cashbook_tab_today",
+                    p10Label(isHindi, "महीना", "Month") to "cashbook_tab_month",
+                    p10Label(isHindi, "दिन बंद", "Day Closing") to "cashbook_tab_closing",
                     p10Label(isHindi, "रिपोर्ट व सेटिंग", "Reports & Setup") to "cashbook_tab_reports"
                 ),
                 onSelectTab = { selectedTab = it }

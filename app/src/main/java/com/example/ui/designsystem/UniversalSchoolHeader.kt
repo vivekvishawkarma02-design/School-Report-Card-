@@ -615,17 +615,17 @@ private fun OwnerHeaderPlanChip(
     val containerColor = if (isPaidOrTrial) {
         MaterialTheme.colorScheme.primaryContainer
     } else {
-        colors.solidSubtleSurface
+        MaterialTheme.colorScheme.secondaryContainer
     }
     val contentColor = if (isPaidOrTrial) {
         MaterialTheme.colorScheme.onPrimaryContainer
     } else {
-        colors.textPrimary
+        MaterialTheme.colorScheme.onSecondaryContainer
     }
     val borderColor = if (isPaidOrTrial) {
         colors.primaryAccent.copy(alpha = 0.28f)
     } else {
-        colors.solidBorder
+        MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
     }
     val a11yLabel = if (isHindi) "स्कूल प्लान: $label" else "School Plan: $label"
 
