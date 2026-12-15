@@ -1,0 +1,139 @@
+# Module Depth Audit — Group 1: Students, Enquiry, Attendance, Promotion & Bulk Import
+
+> **Audit Scope:** Read-only code inspection of `com.example` (`com.vivek.schoolreportcard`).
+> **Status Legend:** `Yes` = Production-depth implementation; `Partial` = Implemented with verified gaps; `No` = Missing; `N/A` = Not applicable.
+
+---
+
+## 1. Students / Register / Profile (incl. Complete Info & Student Documents)
+
+**Primary Code:** `StudentRegisterScreen.kt`, `UnifiedStudentProfileScreen.kt`, `StudentProfileAcademicTabs.kt`, `StudentProfileCompleteInfoTab.kt`, `StudentProfileConsentTab.kt`, `StudentProfileDocumentsTab.kt`, `StudentProfileFeesAndGateTabs.kt`, `StudentLeavingDialogs.kt`, `StudentFormDialog.kt`, `StudentLifecycleEngine.kt`, `StudentLeavingEngine.kt`, `StudentInfoModels.kt`, `StudentDocumentModels.kt`, `StudentsAndMarksCloudRepository.kt`, `StudentLeavingRepository.kt`, `StudentInfoCloudRepository.kt`, `StudentDocumentCloudRepository.kt`, `SafeRenameAndDeleteViewModelExtensions.kt`.
+
+| # | Criterion | Status | Code Reference & Finding |
+|---|---|---|---|
+| 1 | Create / Edit / Delete (soft-delete / undo) | **Partial** | Create/Edit (`StudentFormDialog.kt`, `StudentsAndMarksCloudRepository.kt:saveStudent`), Archive/Restore (`archiveOrRestoreStudent:559`), Atomic Leave + TC Cancel/Re-admit (`StudentLeavingRepository.kt:125-180`). Hard delete (`deleteStudent:533`) has no undo and deletes only student doc without cascading orphans. |
+| 2 | Search & filters (name, id, class, date range, status) | **Partial** | Search by name/admNo/father/mobile + class/section/status (Active/Left/Archived) chips in `StudentRegisterScreen.kt`. Missing admission date range filter, missing category/transport/document-incomplete quick filters in main list. |
+| 3 | Sorting & pagination / lazy loading (1,000+ records) | **Partial** | `studentInfo` & `studentDocuments` paginated (limit 50 + `startAfter`, `CollectionQueryLimits.kt`). **Critical gap:** `schools/{S}/students` (`StudentsAndMarksCloudRepository.kt:79`) uses an **unbounded eager full-collection listener** across ALL sessions & archived/left students; no server-side pagination or sort-by-admNo/name/dues switcher. |
+| 4 | Input validation (required, phone, dates, amounts, duplicates) | **Partial** | Inline validation for name, class, section, admNo, mobile (`PhoneNormalizer`), and duplicate admNo check in `StudentFormDialog.kt` / `StudentFormValidation.kt`; `StudentInfoModels.kt` validates PEN/APAAR/IFSC/pincode/Aadhaar last-4. Missing duplicate student detection by `(name + fatherName + DOB)` and strict DOB-range sanity check. |
+| 5 | Roles & permissions (UI vs `firestore.rules`) | **Partial** | **Mismatch:** `SafeRenameAndDeleteViewModelExtensions.kt:298` restricts hard delete to `isOwner` (and `firestore.rules:783-784` blocks non-Owner `LEFT`/`ARCHIVED`), yet `firestore.rules:856` (`o0(O,'students','studentRegister','sessionPromotion',S)`) allows non-Owners to `DELETE` a student doc directly; legacy `SchoolViewModelStudentsAndMarks.kt:103` also checks non-Owner `canEdit(STUDENTS)`. |
+| 6 | History / audit trail (who, when) | **Partial** | `auditLog` records `STUDENT_CREATED/UPDATED/ARCHIVED/RESTORED/DELETED` and `leavingHistoryJson` tracks leave/TC/re-admission (`StudentLeavingEngine.kt`). Missing field-level edit diff history (e.g., who changed class/mobile/category) and no in-profile audit timeline viewer. |
+| 7 | Reports & summaries | **Partial** | Register counts (active/left/archived), UDISE readiness (`UdiseExportScreen.kt`), document checklist completion (`StudentDocumentEngine.kt`). Missing gender/category/religion/age-wise enrollment register, class-strength summary PDF, and monthly admission/withdrawal movement report. |
+| 8 | Export & print (PDF, CSV, WhatsApp) + Hindi font / ₹ / IST | **Partial** | `StudentAdmissionFormPdfGenerator.kt`, `FeeAndStudentPdfGenerator.kt`, `StockAndDocumentPdfGenerator.kt` generate PDFs; **gap:** none of these 3 load bundled `noto_sans_devanagari.ttf` (use `Typeface.DEFAULT`), and `StudentAdmissionFormPdfGenerator.kt` uses raw `"₹"` without Indian lakh/crore grouping. |
+| 9 | Notifications / messages to parents or staff | **Partial** | Manual WhatsApp share for parent link code and fee/diary messages (`WhatsAppIntentLauncher.kt`). No automated welcome message on admission, missing-document reminder, or automated leaving/TC notification. |
+| 10 | Parent-app visibility (`childSummaries`) | **Partial** | Publishes name, class, section, rollNo, hosted `photoUrl` (DPDP-gated), `ACTIVE`/`LEFT` status (`ChildSummaryEngine.kt`). Missing parent-visible admission number, DOB/blood group, student document status, or profile correction request submission from Parent app. |
+| 11 | Offline behaviour & sync conflict handling | **Partial** | Firestore local persistence queues student writes (`hasPendingWrites`). **Gap:** `OfflineSyncEngine` (`OfflineSyncModels.kt:83`) does NOT track student profile conflicts — concurrent edits silently last-write-win. |
+| 12 | Bulk operations | **Partial** | Bulk Student Import (`BulkStudentImportScreen.kt`), Bulk Promotion (`SessionPromotionScreen.kt`), Bulk Transport assign (`StudentsAndMarksCloudRepository.kt:480`). Missing bulk roll-number auto-reassignment by alphabetical order, bulk section reshuffle, bulk photo upload, and bulk status/document tagging. |
+| 13 | Edge cases (session rollover, multi-school, transfer, siblings, mid-year) | **Partial** | Strong leaving/TC/re-admission lifecycle (`StudentLeavingEngine.kt`), `siblingGroupId` linking, multi-school scoping, mid-year `admissionDate`. **Gap:** No inter-branch student transfer (moving student + history between two schools in the same org); sibling discovery is manual string/group linking rather than auto-suggested by father mobile. |
+| 14 | Data integrity (cascades, duplicate prevention, totals) | **Partial** | Leaving atomically clears transport, pickups, gate passes, `busViewers`, and `childSummaries` (`StudentLeavingRepository.kt`). **Critical gap:** Hard delete (`deleteStudent:533`) leaves orphaned `marks`, `studentInfo`, `studentDocuments`, `studentRemarks`, `childSummaries`, `libraryLoans` if invoked outside `confirmHardDeleteStudent`'s in-memory count check (which misses lazy-loaded/unopened collections!). |
+| 15 | Test coverage & untested risks | **Partial** | Strong unit/Robolectric tests: `StudentLifecycleAndLeavingM7Test.kt`, `StudentInfoModelsAndUdiseExportTest.kt`, `StudentDocumentEngineTest.kt`, `UnifiedStudentProfileN3RobolectricTest.kt`, `SafeRenameAndDeleteN5Test.kt`, `StudentRegisterHeaderRobolectricTest.kt`. Untested: concurrent offline edits, 1,000+ student register memory/scroll performance, hard-delete orphan checks when lazy modules are unloaded. |
+| 16 | Performance & Firestore cost risks | **No** | `StudentsAndMarksCloudRepository.kt:79` attaches an **unbounded eager listener** on `schools/{S}/students` (including Base64 `photoBase64` up to 220 KB per student in `firestore.rules:815`!). At 1,000 students with photos (~100 KB avg), a single cold cache miss downloads **~100 MB** of Base64 blobs in one snapshot. |
+| 17 | Known bugs / TODO / stubs | **Partial** | Zero TODOs. Live sample-student seeder (`SchoolViewModelStudentsAndMarks.kt:577-639`: `"Aarav Sharma"`, `"Ananya Verma"`, `"Rohan Gupta"`) exposed in Settings (`SettingsDataAndAccountGroups.kt:854`). Legacy `deleteStudent` (`SchoolViewModelStudentsAndMarks.kt:103`) still exists alongside `confirmHardDeleteStudent`. |
+| 18 | Basic school features completely absent | **No** | Missing: (a) Roll number auto-generator (alphabetical / boys-girls / admNo); (b) Inter-branch student transfer within multi-school org; (c) Medical/allergy/emergency contact card; (d) House/club/stream/elective-subject assignment; (e) Photo compression/Cloud Storage migration off 220 KB Base64 in Firestore docs; (f) Printable Admission Register (SR Register) with photo & signature columns. |
+
+---
+
+## 2. Admissions / Enquiry
+
+**Primary Code:** `EnquiryScreen.kt`, `EnquiryAddEditDialog.kt`, `EnquiryFilterAndStats.kt`, `CertificatesCashBookEnquiryModels.kt`, `CertificatesCashBookEnquiryRepository.kt`, `CertificatesCashBookEnquiryViewModelExtensions.kt`.
+
+| # | Criterion | Status | Code Reference & Finding |
+|---|---|---|---|
+| 1 | Create / Edit / Delete (soft-delete / undo) | **Partial** | Create/Edit enquiries, status transitions (`NEW`, `FOLLOW_UP`, `CONVERTED`, `LOST`), convert-to-student admission (`EnquiryScreen.kt`, `CertificatesCashBookEnquiryRepository.kt:587-660`). No soft-delete/undo or archive; delete is Owner-only in `firestore.rules:1256` with no trash recovery. |
+| 2 | Search & filters | **Partial** | Search by child/parent name/mobile + status pipeline chips + class filter (`EnquiryFilterAndStats.kt`). Missing follow-up date range filter, source/channel filter, and "overdue follow-up" quick filter. |
+| 3 | Sorting & pagination / lazy loading (1,000+ records) | **No** | `CertificatesCashBookEnquiryRepository.kt:268` attaches an **unbounded eager listener** on `admissionEnquiries` across all years; no pagination or custom sort selector (e.g., by next follow-up date vs newest). |
+| 4 | Input validation | **Partial** | Required child name, class, mobile (`PhoneNormalizer`) in `EnquiryAddEditDialog.kt`. Missing duplicate enquiry warning for same phone + child name, and no validation preventing past follow-up dates when setting a new reminder. |
+| 5 | Roles & permissions (UI vs `firestore.rules`) | **Yes** | `enquiry` module view/edit matches `firestore.rules:1172,1220,1246,1256` (`ROLE_PERMISSION_MATRIX.md:45`). Converting enquiry to student requires student create rights (`firestore.rules:770` grants `enquiry: edit` student creation!). |
+| 6 | History / audit trail | **Partial** | Tracks follow-up notes/status timestamps on the doc; no append-only follow-up call log sub-history showing every staff call attempt with timestamp and outcome. |
+| 7 | Reports & summaries | **Partial** | Pipeline counts & conversion rate banner (`EnquiryFilterAndStats.kt`). Missing enquiry-source ROI breakdown, staff-wise conversion report, and class-wise seat availability vs enquiry demand summary. |
+| 8 | Export & print (PDF, CSV, WhatsApp) + Hindi font / ₹ / IST | **Partial** | Enquiry summary PDF in `CertificatesAndCashBookPdfGenerator.kt` lacks `noto_sans_devanagari.ttf` (uses `Typeface.DEFAULT`); no CSV export of enquiries for tele-calling sheets. |
+| 9 | Notifications / messages | **Partial** | Manual WhatsApp follow-up launch (`WhatsAppIntentLauncher.kt`). Zero local scheduled notifications (`WorkManager`/`AlarmManager`) for today's due follow-up calls. |
+| 10 | Parent-app visibility | **N/A** | Pre-admission leads are not linked to Parent app (`childSummaries` is for enrolled students). |
+| 11 | Offline behaviour & sync conflict handling | **Partial** | Offline writes queue via Firestore cache; no conflict detection in `OfflineSyncEngine` if two front-desk operators edit the same enquiry offline. |
+| 12 | Bulk operations | **No** | No bulk status update (e.g., close stale enquiries from last season), no bulk WhatsApp broadcast to `FOLLOW_UP` leads, no CSV import of walk-in/campaign leads. |
+| 13 | Edge cases | **Partial** | Scoped per `schoolId`; conversion sets `CONVERTED` and creates student. **Gap:** Converting a sibling does not auto-link `siblingGroupId`; no waitlist/seat-cap handling per class; no admission-form/prospectus fee receipt link. |
+| 14 | Data integrity | **Partial** | Conversion writes student + updates enquiry separately (not in a single atomic `WriteBatch` — risk of duplicate student if app crashes mid-convert). |
+| 15 | Test coverage & untested risks | **Partial** | `CertificatesCashBookEnquiryDomainAndAccessTest.kt`, `UiBatch3SweepM4Test.kt`. No Robolectric test for end-to-end enquiry-to-student conversion atomicity or duplicate lead handling. |
+| 16 | Performance & Firestore cost risks | **No** | Unbounded eager listener (`CertificatesCashBookEnquiryRepository.kt:268`) loads multi-year enquiries on every cold launch for users with `enquiry` access. |
+| 17 | Known bugs / TODO / stubs | **Yes** | Zero TODO/FIXME/stubs found in Enquiry files. |
+| 18 | Basic school features completely absent | **No** | Missing: (a) Admission test/interview scheduling & score tracking; (b) Prospectus / registration fee collection linked to Cash Book; (c) Multi-step call-log timeline per lead; (d) Class-wise seat quota & waitlist; (e) Automated daily follow-up push/local reminder. |
+
+---
+
+## 3. Attendance (Student + Teacher)
+
+**Primary Code:** `StudentAttendanceScreen.kt`, `StudentAttendanceMarkingTab.kt`, `StudentAttendanceCalendarTab.kt`, `StudentAttendanceReportsTab.kt`, `TeacherAttendanceScreen.kt`, `StudentAttendanceEngine.kt`, `TeacherScopeWorkloadAttendanceEngine.kt`, `StudentAttendanceRepository.kt`, `TeacherAttendanceAndScopeRepository.kt`, `StudentAttendancePdfGenerator.kt`, `TeacherWorkloadAndAttendancePdfGenerator.kt`.
+
+| # | Criterion | Status | Code Reference & Finding |
+|---|---|---|---|
+| 1 | Create / Edit / Delete (soft-delete / undo) | **Partial** | Daily mark/edit per class-section (`StudentAttendanceRepository.kt`) and daily staff roll (`TeacherAttendanceAndScopeRepository.kt`). Attendance sheets cannot be undone in one tap after save; delete is Owner-only (`firestore.rules:1364`). |
+| 2 | Search & filters | **Partial** | Class, section, date, month selectors (`StudentAttendanceScreen.kt`); staff date/month filter (`TeacherAttendanceScreen.kt`). Missing student name search inside large (>60 student) attendance marking lists and missing "absent-only" quick filter. |
+| 3 | Sorting & pagination / lazy loading (1,000+ records) | **Yes** | `StudentAttendanceRepository.kt:191` & `TeacherAttendanceAndScopeRepository.kt:230` clip listeners to current month; `studentAttendanceEditLogs` paginated (limit 50 + `startAfter`, `CollectionQueryLimits.kt`). LazyColumn uses stable student keys. |
+| 4 | Input validation | **Yes** | Blocks marking on holidays/future dates (respecting `schoolCalendars` and `classTeacherAttendanceEditDaysBack` in `StudentAttendanceEngine.kt` & `firestore.rules:1345`); caps entries at 200/section (`firestore.rules:1350`). |
+| 5 | Roles & permissions (UI vs `firestore.rules`) | **Partial** | **Mismatch:** `firestore.rules:199,1356,1376` grant `get`/`list` on `studentAttendance` & `studentAttendanceEditLogs` via `r(O,'attendance')` WITHOUT excluding `TEACHER` (`e0`). Because Teacher preset has `attendance: edit`, rules let Teachers read ALL classes' attendance in the school even though UI restricts them to class-teacher sections. Edit window & section scoping on write DO match (`z3`). |
+| 6 | History / audit trail | **Yes** | Append-only `studentAttendanceEditLogs` records old→new per-student changes, actor UID/name, timestamp (`firestore.rules:1367-1386`). Staff attendance lacks an equivalent dedicated edit log collection (only org `auditLog`). |
+| 7 | Reports & summaries | **Yes** | Daily summary, monthly register grid, low-attendance alerts, term totals auto-filled to report cards (`autoFillReportAttendance`), and staff monthly attendance (`StudentAttendanceReportsTab.kt`, `TeacherAttendanceScreen.kt`). Missing consecutive-absentee (3+ days) risk dashboard. |
+| 8 | Export & print (PDF, CSV, WhatsApp) + Hindi font / ₹ / IST | **Partial** | `StudentAttendancePdfGenerator.kt` and `TeacherWorkloadAndAttendancePdfGenerator.kt` export monthly A4 PDFs, **but neither loads `noto_sans_devanagari.ttf`** (uses `Typeface.DEFAULT`). No CSV export of monthly attendance register. |
+| 9 | Notifications / messages | **Partial** | Manual WhatsApp absent alert per student (`StudentAttendanceMarkingTab.kt`). No automated "notify all absentees" queue/push notification, and no staff late-mark/check-in notification. |
+| 10 | Parent-app visibility (`childSummaries`) | **Partial** | Publishes current-month P/A/L counts + up to 31 recent days (`ChildSummaryEngine.kt`, `PARENT_DATA_CONTRACT_V1.md:97`). Missing full-session month-by-month attendance archive, late/half-day distinction (`P|A|L|H` drops `LATE`), and bus-vs-classroom attendance cross-check. |
+| 11 | Offline behaviour & sync conflict handling | **Yes** | `OfflineSyncEngine` (`OfflineSyncModels.kt:83`, `AttendanceConflictNotice`) tracks pending offline attendance edits and surfaces latest-edit-wins conflicts for student attendance. Staff attendance lacks conflict notices. |
+| 12 | Bulk operations | **Partial** | "Mark All Present" / "Mark All Holiday" quick buttons exist (`StudentAttendanceMarkingTab.kt`). Missing bulk attendance import (biometric/RFID CSV for staff or students) and bulk multi-day holiday/event leave marking. |
+| 13 | Edge cases | **Partial** | Handles school calendar working days/holidays/half-days, mid-year joins (`admissionDate`), left students (`StudentLifecycle`), and `classTeacherAttendanceEditDaysBack`. **Gap:** Student section-change mid-month splits their attendance across two section docs without automatic reconciliation in monthly/term totals! |
+| 14 | Data integrity | **Partial** | `termInfo` auto-fill reads current-month + loaded sheets (`StudentAttendanceEngine.kt`). **Risk:** Because `StudentAttendanceRepository.kt:191` only listens to the **current month** by default, computing Term 1/Term 2 totals across 5–6 months requires explicit multi-month fetch — verify full-term fetch is triggered before locking term attendance (`StudentAttendanceRepository.kt:fetchTermSheets`). |
+| 15 | Test coverage & untested risks | **Yes** | `StudentAttendanceEngineTest.kt`, `StudentAttendancePdfRobolectricTest.kt`, `LogicAuditL1AAttendanceMarksTest.kt`, `TeacherWorkloadAndAttendanceEngineTest.kt`, `TeacherWorkloadAndAttendancePdfRobolectricTest.kt`. Untested: mid-month section transfer reconciliation. |
+| 16 | Performance & Firestore cost risks | **Yes** | Well-bounded! One doc per `(school, class, section, date)` + current-month query window (`CollectionQueryLimits.kt`). Low read footprint. |
+| 17 | Known bugs / TODO / stubs | **Yes** | Zero TODO/FIXME/stubs found. |
+| 18 | Basic school features completely absent | **No** | Missing: (a) Period-wise / subject-wise attendance for senior classes (9–12); (b) Biometric / QR / Geo-fenced staff check-in & check-out timestamps; (c) Consecutive-absence (3+ days) dropout early-warning list; (d) Parent leave-application workflow (parent submits sick leave → teacher approves); (e) Cross-check alert when a child boards the bus (`childBusStatus == BOARDED`) but is marked Absent in class. |
+
+---
+
+## 4. Session Promotion
+
+**Primary Code:** `SessionPromotionScreen.kt`, `SessionPromotionImportBackupEngine.kt`, `SessionPromotionImportBackupRepository.kt`, `SessionPromotionImportBackupViewModelExtensions.kt`, `SessionPromotionAndImportPdfGenerator.kt`.
+
+| # | Criterion | Status | Code Reference & Finding |
+|---|---|---|---|
+| 1 | Create / Edit / Delete (soft-delete / undo) | **Yes** | Guided new-session wizard + promotion drafts (Promote / Grace Promote / Detain / Left / Pass-Out) + **Owner-only 7-day Undo** (`SessionTransitionRecord.undoExpiresAtMs`, `SessionPromotionImportBackupEngine.kt:71,199`). |
+| 2 | Search & filters | **Partial** | Filter by source class/section and promotion decision status (`SessionPromotionScreen.kt`). Missing student search bar inside promotion preview list for large schools. |
+| 3 | Sorting & pagination / lazy loading (1,000+ records) | **Partial** | Batched Firestore commits (`buildPromotionBatches`, `<= 400` ops/batch) + resumable `IN_PROGRESS` status (`SessionTransitionStatus`). **Gap:** `SessionTransitionRecord` caps `createdStudentDocIds` / `createdFeeOverrideDocIds` / `createdPromotionRecordIds` at `3,000` (`SessionPromotionImportBackupEngine.kt:222-224`), which risks hitting Firestore's 1 MiB document size limit on undo metadata for very large schools (>2,500 students). |
+| 4 | Input validation | **Yes** | Validates session date ranges, class ordering (`SchoolClassOrderConfig`), pass/fail via `ReportCalculations.calculateStudentPerformance` (single source of truth), and prevents duplicate transition to same `toSession`. |
+| 5 | Roles & permissions (UI vs `firestore.rules`) | **Yes** | `sessionPromotion` view/edit matches `firestore.rules:385,770,1262,1405`; 7-day Undo is Owner-only (`SessionBackupAccessEvaluator.canUndoSessionStart`). |
+| 6 | History / audit trail | **Yes** | Persists `sessionTransitions/{id}` + `promotionRecords/{id}` + `auditLog` entries (`targetType = 'sessionTransition'/'promotion'`). |
+| 7 | Reports & summaries | **Yes** | Summary counts (promoted, grace, detained, left, passed-out, total dues carried forward) + promotion summary PDF (`SessionPromotionAndImportPdfGenerator.kt`). |
+| 8 | Export & print (PDF, CSV, WhatsApp) + Hindi font / ₹ / IST | **Partial** | `SessionPromotionAndImportPdfGenerator.kt` generates promotion report PDF, **but does NOT load `noto_sans_devanagari.ttf`** and prints raw `"₹"` without Indian lakh/crore grouping. No CSV export of promoted student roster. |
+| 9 | Notifications / messages | **No** | No parent notification/WhatsApp summary of promotion result & new class/section/roll number. |
+| 10 | Parent-app visibility (`childSummaries`) | **Partial** | **Gap:** Because promotion creates **NEW** student doc IDs for `toSession` (`createdStudentDocIds`), existing `childSummaries/{oldStudentId}` and `guardianUids` links do **NOT** automatically carry over to the new-session student doc ID — parents risk losing access or needing re-linking after every academic year rollover! |
+| 11 | Offline behaviour & sync conflict handling | **Partial** | Requires online execution for multi-batch commits; supports `IN_PROGRESS` resume if interrupted mid-batch. No conflict check if marks/fees change on another device during draft review. |
+| 12 | Bulk operations | **Yes** | Designed specifically as a bulk school-wide class-by-class promotion engine with batch override toggles. |
+| 13 | Edge cases | **Partial** | Copies classes, subjects, fee structures, timetable settings, calendar, transport routes, staff (`SessionCopyOptions`), and carries forward unpaid fee dues via `previousSessionDueAmount`. **Gaps:** Does NOT auto-republish `childSummaries`/`busSummaries` or migrate `guardianUids`, `studentInfo`, `studentDocuments`, `consentRecords`, or open `libraryLoans` to the promoted student doc IDs! |
+| 14 | Data integrity | **Partial** | Preserves past-session records intact; carries forward fee dues (`FeeCollectionEngine.computeStudentFeeAccount`). **Gap:** `studentInfo`, `studentDocuments`, `consentRecords`, `studentAuthorizedPickups`, and `childSummaries` are keyed by `studentDocId` — creating a brand-new `studentDocId` on promotion severs continuity unless explicitly copied/re-linked. |
+| 15 | Test coverage & untested risks | **Yes** | `SessionPromotionImportBackupTest.kt`. Untested: parent link / `studentInfo` / `studentDocuments` continuity across session rollover. |
+| 16 | Performance & Firestore cost risks | **Partial** | `promotionRecords` listener (`SessionPromotionImportBackupRepository.kt`) is unbounded across years when opened. |
+| 17 | Known bugs / TODO / stubs | **Yes** | Zero TODO/FIXME/stubs found. |
+| 18 | Basic school features completely absent | **No** | Missing: (a) Seamless carryover of `guardianUids`, `studentInfo` (PEN/APAAR), `studentDocuments`, `consentRecords`, and `authorizedPickups` across sessions; (b) Automated section shuffling / roll-number re-sequencing during promotion; (c) Automatic Alumni directory for passed-out top-class students. |
+
+---
+
+## 5. Bulk Import (Students CSV/XLSX + Marks CSV)
+
+**Primary Code:** `BulkStudentImportScreen.kt`, `BulkStudentImportPreviewAndHistory.kt`, `MarksCsvImportDialogs.kt`, `SessionPromotionImportBackupEngine.kt`, `SessionPromotionImportBackupRepository.kt`, `MarksCsvImportEngine.kt`, `WhatsAppAndBulkImportQ1aTest.kt`.
+
+| # | Criterion | Status | Code Reference & Finding |
+|---|---|---|---|
+| 1 | Create / Edit / Delete (soft-delete / undo) | **Partial** | Stepper import (choose CSV/XLSX → map columns → preview valid/error rows → commit) for students + Marks CSV import (`MarksCsvImportDialogs.kt`). **No post-import undo/rollback** if an Owner imports wrong class/mapping. |
+| 2 | Search & filters | **Partial** | Preview filters error vs valid rows (`BulkStudentImportPreviewAndHistory.kt`). Missing search inside preview table for large (500+ row) imports. |
+| 3 | Sorting & pagination / lazy loading (1,000+ records) | **Partial** | Batched writes (`<= 400` ops/batch); preview renders via `LazyColumn`. Very large XLSX (>5,000 rows) parsed in-memory via DOM XML (`DocumentBuilderFactory`, `SessionPromotionImportBackupEngine.kt:23`) risks OOM on low-RAM 2–3 GB devices. |
+| 4 | Input validation | **Yes** | Strong row-by-row validation: required name/class/section/admNo, `+91` mobile normalization (`PhoneNormalizer`), duplicate admNo detection against existing register & within file, downloadable error summary. |
+| 5 | Roles & permissions (UI vs `firestore.rules`) | **Yes** | Bulk Student Import strictly Owner-only (`SessionBackupAccessEvaluator.canUseBulkStudentImport`, `firestore.rules:1061,1250`). Marks CSV Import gated by `marks: edit` + Teacher scope. |
+| 6 | History / audit trail | **Yes** | Writes `bulkImportLogs/{id}` (Owner-only) + `auditLog` (`targetType = 'bulkImport'`). |
+| 7 | Reports & summaries | **Yes** | Post-import summary counts (imported, skipped, failed) + printable import summary PDF (`SessionPromotionAndImportPdfGenerator.kt`). |
+| 8 | Export & print (PDF, CSV, WhatsApp) + Hindi font / ₹ / IST | **Partial** | Exports sample CSV template + error rows CSV + PDF summary; PDF generator lacks `noto_sans_devanagari.ttf`. |
+| 9 | Notifications / messages | **N/A** | Admin data-onboarding tool. |
+| 10 | Parent-app visibility | **Partial** | Imported students do not automatically trigger batch `childSummaries` publishing until individually edited or manually synced. |
+| 11 | Offline behaviour & sync conflict handling | **Partial** | Online batch commit; no pause/resume checkpoint if network drops halfway through batch 3 of 5 (could leave partial import). |
+| 12 | Bulk operations | **Yes** | Core purpose — supports CSV and native `.xlsx` spreadsheets for Students, plus CSV for Marks, Library (`LibraryRepository.kt:257`), and Curriculum (`CurriculumScreen.kt`). Missing bulk import for **Teachers/Staff**, **Fee Overrides/Opening Balances**, **Transport Assignments**, and **UDISE `studentInfo` (PEN/APAAR)**. |
+| 13 | Edge cases | **Partial** | Checks active child plan cap before committing (`SchoolPlanEngine`), normalizes Indian phones, handles UTF-8 BOM & Hindi names. **Gap:** Does not support "update existing students by AdmNo" merge mode (only create/skip duplicates) — schools cannot bulk-update roll numbers, mobiles, or PEN/APAAR IDs via CSV. |
+| 14 | Data integrity | **Partial** | Duplicate AdmNo prevention + plan cap check. **Gap:** Mid-batch network failure lacks a transaction/job marker for clean retry or rollback. |
+| 15 | Test coverage & untested risks | **Yes** | `SessionPromotionImportBackupTest.kt`, `WhatsAppAndBulkImportQ1aTest.kt`. Untested: 2,000+ row XLSX memory footprint, mid-batch failure recovery. |
+| 16 | Performance & Firestore cost risks | **Partial** | `bulkImportLogs` listener is unbounded when Bulk Import screen is opened. |
+| 17 | Known bugs / TODO / stubs | **Yes** | Zero TODO/FIXME/stubs found. |
+| 18 | Basic school features completely absent | **No** | Missing: (a) Upsert / "Update existing students by Admission No" mode (for bulk updating phone/PEN/APAAR/roll no.); (b) Post-import Rollback/Undo batch button; (c) Bulk import for Teachers, Opening Fee Dues, and Transport Student-Stop mapping. |

@@ -13,8 +13,9 @@ Central index of architecture, security, rules, product contracts, Play Store re
 - `docs/PERFORMANCE_AND_COST_M16.md` — Startup path, active listener inventory, 500-student cost estimate, memory & APK caps
 - `docs/RELEASE_CHECKLIST_MAIN.md` — Pre-release checks, versioning, Play App Signing SHA-256 & staged rollout
 - `docs/KNOWN_LIMITATIONS.md` — Deferred operational steps & constraints
+- `docs/MODULE_DEPTH_AUDIT.md` & `docs/audit/*` — **AUDIT-M1** read-only 31-module × 18-criteria production depth inventory, UI-vs-rules permission matrix (`PERMISSION_MATRIX.md`), unfinished/placeholder inventory (`UNFINISHED_CODE.md`), reconciliation audit (`RECONCILIATION_CHECKS.md`), Parent/Driver contract gaps (`PARENT_DRIVER_CONTRACT_GAPS.md`), and 9-task roadmap + rules AST slimming plan (`PROPOSED_TASK_SPLIT.md`)
 - `docs/LOGIC_AUDIT_L1A.md` & `docs/LOGIC_AUDIT_L1B.md` — Earlier core logic & ad-safety audits
-- `CHANGELOG.md` — Milestone history (M4–M17, UI-M1–UI-M4)
+- `CHANGELOG.md` — Milestone history (M4–M17, UI-M1–UI-M4, AUDIT-M1)
 
 ## Play Store, Privacy & Legal
 

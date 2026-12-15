@@ -2,6 +2,11 @@
 
 ---
 
+## AUDIT-M1 — Main App Module Depth Audit (Read-Only Documentation)
+- **31-Module × 18-Criteria Inventory (`docs/MODULE_DEPTH_AUDIT.md`, `docs/audit/GROUP1..GROUP6*.md`):** Produced a strictly read-only, code-verified depth audit across all 31 core modules (558 evaluations: `249 Yes`, `211 Partial`, `71 No`, `27 N/A`), citing exact screens, ViewModels, repositories, domain engines, PDF generators, rules, and tests (`0` app code, rules, test, or dependency changes).
+- **Cross-Module Audits (`docs/audit/PERMISSION_MATRIX.md`, `UNFINISHED_CODE.md`, `RECONCILIATION_CHECKS.md`, `PARENT_DRIVER_CONTRACT_GAPS.md`):** Documented `9` verified UI-vs-`firestore.rules` mismatches (`PM-1..PM-9`), `0` TODO/FIXME comment markers alongside `11` concrete placeholder/legacy/manual items (including release-blocking `LegalConfig.kt:12-14` placeholder URLs), `15` financial/lifecycle reconciliation checks (including Owner-vs-Accountant Cash Book salary drift `RC-1` and Session Promotion parent-link break `RC-10`), `20/22` PDF generators missing bundled `noto_sans_devanagari.ttf`, and Parent/Driver contract gaps (including Morning+Evening `childBusStatus` doc-ID collision `PC-2`/`DC-1`).
+- **Rules AST Budget & 9-Task Roadmap (`docs/audit/PROPOSED_TASK_SPLIT.md`):** Profiled `firestore.rules` (`137,658 B` source, `213,566 B` stripped AST — only `1,434 B` below the `215,000 B` soft guard), identified `~15–22 KB` of safe AST slimming targets, and proposed an ordered 9-task production-depth split (`D1..D9`, `<= ~25` files each).
+
 ## UI-M4 — Screen Batch 3 (All Remaining Screens), First-Run Checklist & Consistency Sweep
 - **All Remaining Screens Migrated (52/52 — `docs/UI_SCREEN_STATUS.md`):**
   - **Transport:** Migrated `TransportScreen`, vehicles/routes/students/dues tabs, `TransportPlanComponents`, `TransportOnlyAppGuardScreen`, and split `ChooseTransportPlanScreen.kt` + `DriverLinkHealthCard.kt`.
