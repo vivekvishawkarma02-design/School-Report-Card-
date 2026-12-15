@@ -103,6 +103,9 @@ Mounted once at the workspace root (`WorkspaceShellScaffold.kt`). Posting a new 
 3. **Plan Badge:**
    - Reads existing `uiState.orgPlanStatus` (`OrgPlanStatusSnapshot`) gated on `uiState.isInitialized` so it never flickers or renders placeholders before load.
    - Displays concise tier/state label (`Free`/`Trial`/`Growth`/`Advance`/`Peak`/`Unlimited` and Hindi equivalents) with zero student counts; tapping opens `SchoolSubscriptionScreen`.
+4. **Modal Callback Safety (Action First, Dismiss After — HOTFIX-M1):**
+   - **Never read dismissed mutable state inside an action callback.** Always capture nullable Compose modal state into a local `val` (`val target = previewReceiptTarget; if (target != null) { ... }`) before passing it to dialogs, bottom sheets, or action lambdas.
+   - **Action first, dismiss after:** Shared modal helpers (`AppDialog`, `ConfirmDialog`, `AppBottomSheet`, `GlassDialog`) route auto-dismiss actions through `invokeModalAction(...)` so primary/secondary action lambdas run **FIRST** and `onDismiss` / `onDismissRequest` runs **AFTER** (unless the caller explicitly passes `dismissBeforeAction = true`). Enforced statically by `FeeReceiptPreviewAndModalActionHotfixTest.staticGuard_noMutableTargetDoubleBangInsideModalActionLambdas`.
 
 ---
 

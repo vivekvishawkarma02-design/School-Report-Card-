@@ -382,8 +382,8 @@ fun CashBookScreen(
     }
 
     // Dialog: Cancel Entry with mandatory reason
-    if (cancelTargetEntry != null) {
-        val target = cancelTargetEntry!!
+    val target = cancelTargetEntry
+    if (target != null) {
         val cancelReasonFocusRequester = remember { FocusRequester() }
         val errorPalette = semanticColorsFor(StatusTone.ERROR)
         AppDialog(

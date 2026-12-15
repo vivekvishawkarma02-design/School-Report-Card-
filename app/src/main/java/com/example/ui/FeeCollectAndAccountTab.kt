@@ -903,7 +903,7 @@ internal fun FeeCollectAndAccountContent(
                     if (concAmt > 0) {
                         "Net Payable (Conc. ${formatIndianRupees(concAmt)})"
                     } else {
-                        "Net Payable (${draftResult!!.draftLines.size} items)"
+                        "Net Payable (${draftResult?.draftLines?.size ?: 0} items)"
                     }
                 } else {
                     "Tick fee items above to collect"
@@ -1057,20 +1057,22 @@ internal fun FeeCollectAndAccountContent(
         )
     }
 
-    if (previewReceiptTarget != null) {
+    val activePreviewReceipt = previewReceiptTarget
+    if (activePreviewReceipt != null) {
         FeeReceiptPreviewBottomSheet(
-            receipt = previewReceiptTarget!!,
+            receipt = activePreviewReceipt,
             schoolName = uiState.activeSchool.name,
             isHindi = uiState.phase10HindiLabels,
-            onPrintPdf = { onGenerateFeeReceiptPdf(previewReceiptTarget!!) },
+            onPrintPdf = { onGenerateFeeReceiptPdf(activePreviewReceipt) },
             onDismiss = { previewReceiptTarget = null }
         )
     }
 
     // Cancel Receipt Mandatory Reason Dialog
-    if (cancelingReceiptTarget != null) {
+    val activeCancelingReceipt = cancelingReceiptTarget
+    if (activeCancelingReceipt != null) {
         CancelFeeReceiptDialog(
-            target = cancelingReceiptTarget!!,
+            target = activeCancelingReceipt,
             onDismiss = { cancelingReceiptTarget = null },
             onConfirmCancel = onCancelFeeReceipt,
             isHindi = uiState.phase10HindiLabels
@@ -1078,8 +1080,9 @@ internal fun FeeCollectAndAccountContent(
     }
 
     // Post-WhatsApp "Sent?" Confirmation Dialog
-    if (pendingWhatsAppSentPrompt != null && currentStudent != null) {
-        val (e164, msgType, msgBody) = pendingWhatsAppSentPrompt!!
+    val activeWhatsAppPrompt = pendingWhatsAppSentPrompt
+    if (activeWhatsAppPrompt != null && currentStudent != null) {
+        val (e164, msgType, msgBody) = activeWhatsAppPrompt
         val stuDocId = uiState.studentDocIdFor(currentStudent.id)
         val guardian = currentStudent.fatherName.ifBlank { currentStudent.motherName }.ifBlank { "Guardian" }
         FeeWhatsAppSentDialog(

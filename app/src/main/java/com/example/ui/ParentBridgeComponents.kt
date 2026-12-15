@@ -265,8 +265,8 @@ fun StudentProfileParentAppCardContent(
         )
     }
 
-    if (pendingRemoveGuardianUid != null) {
-        val targetUid = pendingRemoveGuardianUid!!
+    val targetUid = pendingRemoveGuardianUid
+    if (targetUid != null) {
         GlassDialog(
             onDismissRequest = { pendingRemoveGuardianUid = null },
             title = if (isHindi) "अभिभावक एक्सेस हटाएं?" else "Remove guardian access?",
@@ -277,8 +277,8 @@ fun StudentProfileParentAppCardContent(
             },
             confirmLabel = if (isHindi) "हाँ, हटाएं" else "Remove",
             onConfirm = {
-                pendingRemoveGuardianUid = null
                 onRemoveGuardian(targetUid)
+                pendingRemoveGuardianUid = null
             },
             dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
             isDestructiveConfirm = true,
@@ -297,8 +297,8 @@ fun StudentProfileParentAppCardContent(
         }
     }
 
-    if (pendingRevokeCode != null) {
-        val targetCode = pendingRevokeCode!!
+    val targetCode = pendingRevokeCode
+    if (targetCode != null) {
         GlassDialog(
             onDismissRequest = { pendingRevokeCode = null },
             title = if (isHindi) "लिंक कोड रद्द करें?" else "Revoke link code?",
@@ -309,8 +309,8 @@ fun StudentProfileParentAppCardContent(
             },
             confirmLabel = if (isHindi) "कोड रद्द करें" else "Revoke code",
             onConfirm = {
-                pendingRevokeCode = null
                 onRevokeCode(targetCode)
+                pendingRevokeCode = null
             },
             dismissLabel = if (isHindi) "वापस" else "Back",
             isDestructiveConfirm = true,

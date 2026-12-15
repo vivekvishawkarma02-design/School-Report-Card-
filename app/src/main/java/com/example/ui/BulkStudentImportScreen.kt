@@ -388,8 +388,8 @@ fun BulkStudentImportScreen(
                     }
                 }
 
-                if (isCommitting && importProgress != null) {
-                    val prog = importProgress!!
+                val prog = importProgress
+                if (isCommitting && prog != null) {
                     item(key = "commit_progress") {
                         GlassCard(
                             intensity = GlassIntensity.Prominent,

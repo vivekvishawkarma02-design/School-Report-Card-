@@ -122,9 +122,10 @@ fun SchoolReportCardApp() {
         mutableStateOf(StartupSafetyManager.readLastCrashStackTrace(context))
     }
 
-    if (!lastCrashTrace.isNullOrBlank()) {
+    val activeCrashTrace = lastCrashTrace
+    if (!activeCrashTrace.isNullOrBlank()) {
         LastCrashReportScreen(
-            stackTrace = lastCrashTrace!!,
+            stackTrace = activeCrashTrace,
             onDismiss = {
                 StartupSafetyManager.clearLastCrashStackTrace(context)
                 lastCrashTrace = null
@@ -147,10 +148,11 @@ fun SchoolReportCardApp() {
 
     var viewingLegalDoc by remember { mutableStateOf<LegalDocType?>(null) }
 
-    if (viewingLegalDoc != null) {
+    val activeLegalDoc = viewingLegalDoc
+    if (activeLegalDoc != null) {
         com.example.ui.designsystem.StatusBarScrimHost(modifier = Modifier.fillMaxSize()) {
             PrivacyAndTermsScreen(
-                docType = viewingLegalDoc!!,
+                docType = activeLegalDoc,
                 onBack = { viewingLegalDoc = null },
                 modifier = Modifier.fillMaxSize()
             )

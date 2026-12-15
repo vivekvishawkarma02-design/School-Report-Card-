@@ -258,7 +258,7 @@ fun FloatingActionBar(
                         )
                         SecondaryButton(
                             text = secondaryLabel.orEmpty(),
-                            onClick = onSecondaryClick!!,
+                            onClick = { onSecondaryClick?.invoke() },
                             enabled = secondaryEnabled,
                             leadingIcon = secondaryIcon,
                             isHindi = isHindi,
@@ -276,7 +276,7 @@ fun FloatingActionBar(
                         if (hasSecondary) {
                             SecondaryButton(
                                 text = secondaryLabel.orEmpty(),
-                                onClick = onSecondaryClick!!,
+                                onClick = { onSecondaryClick?.invoke() },
                                 enabled = secondaryEnabled,
                                 leadingIcon = secondaryIcon,
                                 isHindi = isHindi,

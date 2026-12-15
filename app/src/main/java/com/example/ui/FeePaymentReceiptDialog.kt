@@ -868,8 +868,8 @@ internal fun FeeReceiptPreviewBottomSheet(
         isHindi = isHindi,
         primaryLabel = p10Label(isHindi, "A5 रसीद PDF प्रिंट / शेयर करें", "Print / Share A5 Receipt PDF"),
         onPrimaryClick = {
-            onDismiss()
             onPrintPdf()
+            onDismiss()
         },
         primaryIcon = Icons.Default.PictureAsPdf,
         primaryTestTag = "fee_receipt_preview_pdf_btn",

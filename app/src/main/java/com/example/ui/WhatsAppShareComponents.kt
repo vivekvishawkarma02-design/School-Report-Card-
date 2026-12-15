@@ -576,8 +576,8 @@ fun WhatsAppBulkQueueDialog(
     val currentItem = queueState.currentItem
     var showNotInstalledFallback by remember { mutableStateOf<String?>(null) }
 
-    if (showNotInstalledFallback != null) {
-        val fallbackText = showNotInstalledFallback!!
+    val fallbackText = showNotInstalledFallback
+    if (fallbackText != null) {
         GlassDialog(
             onDismissRequest = { showNotInstalledFallback = null },
             title = if (isHindi) "व्हाट्सएप इंस्टॉल नहीं है" else "WhatsApp not installed",
@@ -585,8 +585,8 @@ fun WhatsAppBulkQueueDialog(
             confirmTestTag = "whatsapp_queue_not_installed_share_btn",
             dismissLabel = if (isHindi) "बंद करें" else "Close",
             onConfirm = {
-                showNotInstalledFallback = null
                 WhatsAppIntentLauncher.shareViaOtherApps(context, fallbackText)
+                showNotInstalledFallback = null
             },
             onDismiss = { showNotInstalledFallback = null }
         ) {

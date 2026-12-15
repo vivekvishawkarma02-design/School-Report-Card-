@@ -343,8 +343,8 @@ fun ExamsScreen(
         )
     }
 
-    if (movingSeatStudent != null && selectedSeating != null) {
-        val alloc = movingSeatStudent!!
+    val alloc = movingSeatStudent
+    if (alloc != null && selectedSeating != null) {
         val resolvedStu = entityLookup.resolveStudent(
             studentIdOrKey = alloc.studentDocId,
             storedName = alloc.studentName,
@@ -382,8 +382,8 @@ fun ExamsScreen(
         }
     }
 
-    if (changingDuty != null) {
-        val duty = changingDuty!!
+    val duty = changingDuty
+    if (duty != null) {
         val teachers = uiState.effectivePhase11Teachers.filter { it.active }.sortedBy { it.name }
         GlassDialog(
             onDismissRequest = { changingDuty = null },

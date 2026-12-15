@@ -170,12 +170,13 @@ fun StockIssueAndSellTabContent(
                                     )
                                 }
                             }
-                            if (selectedStudent != null) {
+                            val chosenStudent = selectedStudent
+                            if (chosenStudent != null) {
                                 StatusChip(
                                     text = p10Label(
                                         isHindi,
-                                        "चयनित: ${selectedStudent!!.name} • ${selectedStudent!!.className}-${selectedStudent!!.section}",
-                                        "Selected: ${selectedStudent!!.name} • ${selectedStudent!!.className}-${selectedStudent!!.section}"
+                                        "चयनित: ${chosenStudent.name} • ${chosenStudent.className}-${chosenStudent.section}",
+                                        "Selected: ${chosenStudent.name} • ${chosenStudent.className}-${chosenStudent.section}"
                                     ),
                                     tone = StatusMessageTone.SUCCESS
                                 )

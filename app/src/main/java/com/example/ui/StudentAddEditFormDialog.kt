@@ -907,8 +907,8 @@ internal fun StudentRegisterAddEditDialog(
             onOpenExistingStudent = { matched ->
                 pendingDuplicateStudentToSave = null
                 detectedDuplicates = emptyList()
-                onDismiss()
                 onOpenExistingStudent?.invoke(matched)
+                onDismiss()
             },
             onConfirmCreateAnyway = {
                 val toSave = pendingDuplicateStudentToSave

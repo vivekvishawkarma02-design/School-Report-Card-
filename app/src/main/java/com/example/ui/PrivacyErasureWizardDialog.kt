@@ -367,10 +367,11 @@ fun PrivacyErasureWizardDialog(
                     },
                     message = res.auditSummaryCountsOnly.ifBlank { "No document operations required." }
                 )
-                if (res.cancelled && previewPlan != null) {
+                val planToResume = previewPlan
+                if (res.cancelled && planToResume != null) {
                     Button(
                         onClick = {
-                            viewModel?.executeStudentErasurePlan(previewPlan!!, resumeFromStepIndex = res.nextResumeStepIndex) { nextRes, err ->
+                            viewModel?.executeStudentErasurePlan(planToResume, resumeFromStepIndex = res.nextResumeStepIndex) { nextRes, err ->
                                 lastResult = nextRes
                                 errorMessage = err
                             }

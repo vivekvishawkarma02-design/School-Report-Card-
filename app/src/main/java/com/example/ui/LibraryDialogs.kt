@@ -449,6 +449,7 @@ fun LibraryCsvImportDialog(
             "Basic Mathematics,R.D. Sharma,,Dhanpat Rai,2026,,English,Mathematics,Rack B-2,350,3"
     }
 
+    val currentPreview = preview
     GlassDialog(
         onDismissRequest = onDismiss,
         icon = Icons.Default.UploadFile,
@@ -458,8 +459,8 @@ fun LibraryCsvImportDialog(
         } else {
             "Supports BOM, Hindi & quotes • Re-importing existing accession numbers skips safely"
         },
-        confirmLabel = if (preview?.hasValidRows == true) {
-            if (isHindi) "इम्पोर्ट करें (${preview!!.addedCopiesCount})" else "Import ${preview!!.addedCopiesCount} Copy/Copies"
+        confirmLabel = if (currentPreview != null && currentPreview.hasValidRows) {
+            if (isHindi) "इम्पोर्ट करें (${currentPreview.addedCopiesCount})" else "Import ${currentPreview.addedCopiesCount} Copy/Copies"
         } else {
             if (isHindi) "पूर्वावलोकन देखें" else "Preview CSV"
         },

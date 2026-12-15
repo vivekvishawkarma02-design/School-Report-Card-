@@ -1000,8 +1000,8 @@ fun FeeSendQueueAndNoticesTab(
         }
     }
 
-    if (pendingReturnSentRow != null) {
-        val row = pendingReturnSentRow!!
+    val row = pendingReturnSentRow
+    if (row != null) {
         val e164 = (row.phoneValidation as? PhoneValidationResult.Valid)?.e164WithPlus ?: row.rawMobile
         GlassDialog(
             onDismissRequest = { pendingReturnSentRow = null },

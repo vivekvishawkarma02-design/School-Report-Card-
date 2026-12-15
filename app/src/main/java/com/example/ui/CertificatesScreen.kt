@@ -332,7 +332,8 @@ fun CertificatesScreen(
                         ),
                     verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
                 ) {
-                    if (reissuingFromCert != null) {
+                    val activeReissueCert = reissuingFromCert
+                    if (activeReissueCert != null) {
                         val warnPalette = semanticColorsFor(StatusTone.WARNING)
                         GlassCard(
                             shape = RoundedCornerShape(DesignTokens.Radius.card),
@@ -348,8 +349,8 @@ fun CertificatesScreen(
                                     AdaptiveTitleText(
                                         text = p10Label(
                                             isHindi,
-                                            "पुनः जारी (Re-issue): ${reissuingFromCert!!.certificateNumber}",
-                                            "Re-issuing cancelled cert: ${reissuingFromCert!!.certificateNumber}"
+                                            "पुनः जारी (Re-issue): ${activeReissueCert.certificateNumber}",
+                                            "Re-issuing cancelled cert: ${activeReissueCert.certificateNumber}"
                                         ),
                                         style = MaterialTheme.typography.titleSmall,
                                         color = warnPalette.content
@@ -415,8 +416,8 @@ fun CertificatesScreen(
                         leadingIcon = AppIcons.Students
                     )
 
-                    if (selectedStudent != null) {
-                        val stu = selectedStudent!!
+                    val stu = selectedStudent
+                    if (stu != null) {
                         InfoCard(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -723,10 +724,11 @@ fun CertificatesScreen(
                     Spacer(modifier = Modifier.height(spacing.md))
                 }
 
-                if (selectedStudent != null) {
+                val activeSelectedStudent = selectedStudent
+                if (activeSelectedStudent != null) {
                     StickyGlassActionBar(
                         applyNavigationBarInsets = true,
-                        summaryText = "${selectedCertType.shortLabel} • ${selectedStudent!!.name}",
+                        summaryText = "${selectedCertType.shortLabel} • ${activeSelectedStudent.name}",
                         summaryValue = nextPreviewNumber
                     ) {
                         PrimaryButton(
@@ -889,8 +891,8 @@ fun CertificatesScreen(
         }
     }
 
-    if (cancelTargetCert != null) {
-        val cert = cancelTargetCert!!
+    val cert = cancelTargetCert
+    if (cert != null) {
         val isTc = cert.certificateType == CertificateType.TC
         GlassDialog(
             onDismissRequest = { cancelTargetCert = null },
@@ -962,29 +964,30 @@ fun CertificatesScreen(
         }
     }
 
-    if (pendingDuesWarningStudent != null) {
-        val (stu, dues) = pendingDuesWarningStudent!!
+    val duesWarningPair = pendingDuesWarningStudent
+    if (duesWarningPair != null) {
+        val (stu, dues) = duesWarningPair
         LeavingDuesWarningDialog(
             student = stu,
             duesSummary = dues,
             isOwner = isOwner,
             isHindi = isHindi,
             onCollectNow = {
-                pendingDuesWarningStudent = null
                 onOpenFeeCollectionForStudent(stu)
+                pendingDuesWarningStudent = null
             },
             onProceedAnyway = { overrideReason, customWording ->
-                pendingDuesWarningStudent = null
                 pendingProceedWithDuesReason = overrideReason
                 feeDuesStatus = StudentLeavingEngine.resolveTcDuesWording(dues, customWording)
                 pendingLeaveConfirmStudent = stu
+                pendingDuesWarningStudent = null
             },
             onDismiss = { pendingDuesWarningStudent = null }
         )
     }
 
-    if (pendingLeaveConfirmStudent != null) {
-        val stu = pendingLeaveConfirmStudent!!
+    val stu = pendingLeaveConfirmStudent
+    if (stu != null) {
         val stuDocId = uiState.studentDocIdFor(stu.id)
         val dues = selectedStudentDues
         val finalWording = if (dues != null) {
@@ -1055,8 +1058,9 @@ fun CertificatesScreen(
         )
     }
 
-    if (pendingBonafideWarning != null) {
-        val (stu, warning) = pendingBonafideWarning!!
+    val bonafideWarningPair = pendingBonafideWarning
+    if (bonafideWarningPair != null) {
+        val (stu, warning) = bonafideWarningPair
         BonafideWarningConfirmDialog(
             student = stu,
             warning = warning,
@@ -1092,8 +1096,9 @@ fun CertificatesScreen(
         )
     }
 
-    if (completedTcCancelChecklist != null) {
-        val (cert, checklist) = completedTcCancelChecklist!!
+    val completedChecklistPair = completedTcCancelChecklist
+    if (completedChecklistPair != null) {
+        val (cert, checklist) = completedChecklistPair
         TcCancelChecklistDialog(
             cert = cert,
             checklist = checklist,

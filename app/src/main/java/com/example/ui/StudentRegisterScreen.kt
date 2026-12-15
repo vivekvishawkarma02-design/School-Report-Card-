@@ -776,19 +776,21 @@ fun StudentRegisterScreen(
         )
     }
 
-    if (classChangeTarget != null) {
+    val activeClassChangeTarget = classChangeTarget
+    if (activeClassChangeTarget != null) {
         StudentClassSectionChangeDialog(
             viewModel = viewModel,
-            student = classChangeTarget!!,
+            student = activeClassChangeTarget,
             availableClasses = uiState.activeSchoolClassNames,
             onDismiss = { classChangeTarget = null }
         )
     }
 
-    if (statusChangeTarget != null) {
+    val activeStatusChangeTarget = statusChangeTarget
+    if (activeStatusChangeTarget != null) {
         StudentStatusChangeDialog(
             viewModel = viewModel,
-            student = statusChangeTarget!!,
+            student = activeStatusChangeTarget,
             onDismiss = { statusChangeTarget = null },
             onUpgradePlan = onOpenSubscriptionScreen
         )
@@ -816,17 +818,18 @@ fun StudentRegisterScreen(
         )
     }
 
-    if (siblingLinkTarget != null) {
+    val activeSiblingLinkTarget = siblingLinkTarget
+    if (activeSiblingLinkTarget != null) {
         SiblingLinkDialog(
             viewModel = viewModel,
-            primaryStudent = siblingLinkTarget!!,
+            primaryStudent = activeSiblingLinkTarget,
             allSchoolStudents = schoolStudents,
             onDismiss = { siblingLinkTarget = null }
         )
     }
 
-    if (historyTarget != null) {
-        val target = historyTarget!!
+    val target = historyTarget
+    if (target != null) {
         val colors = AppTheme.colors
         val allInSchool = uiState.allStudents.filter { it.schoolId == uiState.activeSchool.id }
         val promInSchool = uiState.promotionRecords.filter { it.schoolId == uiState.activeSchoolDocId }

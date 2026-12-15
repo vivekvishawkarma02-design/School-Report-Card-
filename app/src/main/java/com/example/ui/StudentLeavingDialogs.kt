@@ -557,8 +557,8 @@ fun TcCancelChecklistDialog(
             Spacer(modifier = Modifier.height(6.dp))
             OutlinedButton(
                 onClick = {
-                    onDismiss()
                     onOpenTransport()
+                    onDismiss()
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -572,8 +572,8 @@ fun TcCancelChecklistDialog(
             Spacer(modifier = Modifier.height(4.dp))
             OutlinedButton(
                 onClick = {
-                    onDismiss()
                     onOpenPickups()
+                    onDismiss()
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -680,8 +680,8 @@ fun ReadmitStudentDialog(
                     if (onUpgradePlan != null) {
                         Button(
                             onClick = {
-                                onDismiss()
                                 onUpgradePlan()
+                                onDismiss()
                             },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = cs.error,

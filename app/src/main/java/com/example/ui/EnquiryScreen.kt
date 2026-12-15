@@ -469,8 +469,8 @@ fun EnquiryScreen(
     }
 
 
-    if (convertTarget != null) {
-        val enq = convertTarget!!
+    val enq = convertTarget
+    if (enq != null) {
         var admNoText by remember(enq.id) { mutableStateOf("") }
         var classText by remember(enq.id) { mutableStateOf(enq.classWanted.ifBlank { availableClasses.firstOrNull().orEmpty() }) }
         var sectionText by remember(enq.id) { mutableStateOf("A") }

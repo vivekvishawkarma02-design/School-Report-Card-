@@ -758,15 +758,15 @@ private fun PrivacyProfileAndNoticeTab(
         }
     }
 
-    if (editingCategoryId != null) {
+    val activeCategoryId = editingCategoryId
+    if (activeCategoryId != null) {
         EditCategoryPurposeDialog(
             initialDraft = editingCategoryDraft,
             isHi = isHi,
             onDismiss = { editingCategoryId = null },
             onApply = { updatedDraft ->
-                val id = editingCategoryId!!
                 val next = purposeOverrides.toMutableMap()
-                if (updatedDraft.isBlank()) next.remove(id) else next[id] = updatedDraft.trim()
+                if (updatedDraft.isBlank()) next.remove(activeCategoryId) else next[activeCategoryId] = updatedDraft.trim()
                 purposeOverrides = next
                 editingCategoryId = null
             }

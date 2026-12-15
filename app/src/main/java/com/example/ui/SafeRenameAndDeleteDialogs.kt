@@ -687,7 +687,9 @@ fun EntitySafeDeleteDialog(
     onDismiss: () -> Unit
 ) {
     val nonZero = summary.nonZeroModules
-    val useAlternative = !summary.canHardDelete && alternativeActionLabel != null && onAlternativeAction != null
+    val altLabel = alternativeActionLabel
+    val altAction = onAlternativeAction
+    val useAlternative = !summary.canHardDelete && altLabel != null && altAction != null
 
     GlassDialog(
         onDismissRequest = onDismiss,
@@ -697,8 +699,8 @@ fun EntitySafeDeleteDialog(
             "${summary.entityTypeLabel} Has Linked Records"
         },
         icon = if (useAlternative) Icons.Default.Archive else Icons.Default.DeleteForever,
-        confirmLabel = if (useAlternative) alternativeActionLabel!! else "Delete Permanently",
-        onConfirm = { if (useAlternative) onAlternativeAction!!.invoke() else onConfirmHardDelete() },
+        confirmLabel = if (useAlternative) altLabel else "Delete Permanently",
+        onConfirm = { if (useAlternative) altAction.invoke() else onConfirmHardDelete() },
         confirmEnabled = if (useAlternative) isAdmin else (summary.canHardDelete && isAdmin),
         isDestructiveConfirm = !useAlternative,
         dismissLabel = "Cancel",

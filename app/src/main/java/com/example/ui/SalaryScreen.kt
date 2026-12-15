@@ -418,16 +418,17 @@ fun SalaryScreen(
         )
     }
 
-    if (adjustingRecord != null) {
+    val activeAdjustingRecord = adjustingRecord
+    if (activeAdjustingRecord != null) {
         SalaryRecordAdjustDialog(
-            record = adjustingRecord!!,
+            record = activeAdjustingRecord,
             isMonthLocked = isMonthLocked,
             isHindi = isHindi,
             entityLookup = entityLookup,
             onDismiss = { adjustingRecord = null },
             onSave = { p, a, lv, hd, lt, advDed, manAdj, remark, lockReason, setError ->
                 viewModel.updateSingleStaffMonthlySalary(
-                    existingRecord = adjustingRecord!!,
+                    existingRecord = activeAdjustingRecord,
                     presentDays = p,
                     absentDays = a,
                     onLeaveDays = lv,
@@ -444,16 +445,17 @@ fun SalaryScreen(
         )
     }
 
-    if (payingRecord != null) {
+    val activePayingRecord = payingRecord
+    if (activePayingRecord != null) {
         SalaryMarkPaidDialog(
-            record = payingRecord!!,
+            record = activePayingRecord,
             isMonthLocked = isMonthLocked,
             isHindi = isHindi,
             entityLookup = entityLookup,
             onDismiss = { payingRecord = null },
             onConfirmPay = { dateIso, mode, ref, lockReason, setError ->
                 viewModel.markStaffSalaryPaid(
-                    record = payingRecord!!,
+                    record = activePayingRecord,
                     paidDateIso = dateIso,
                     paymentMode = mode,
                     paymentReference = ref,
@@ -488,15 +490,16 @@ fun SalaryScreen(
         )
     }
 
-    if (repayingAdvance != null) {
+    val activeRepayingAdvance = repayingAdvance
+    if (activeRepayingAdvance != null) {
         ManualAdvanceRepaymentDialog(
-            advance = repayingAdvance!!,
+            advance = activeRepayingAdvance,
             isHindi = isHindi,
             entityLookup = entityLookup,
             onDismiss = { repayingAdvance = null },
             onSave = { amountRs, dateIso, mode, note, setError ->
                 viewModel.recordStaffAdvanceManualRepayment(
-                    advance = repayingAdvance!!,
+                    advance = activeRepayingAdvance,
                     repaymentAmountRs = amountRs,
                     dateIso = dateIso,
                     paymentMode = mode,

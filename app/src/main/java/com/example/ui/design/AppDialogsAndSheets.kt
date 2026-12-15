@@ -68,6 +68,26 @@ val DialogSingleSurfaceKey = SemanticsPropertyKey<Boolean>("DialogSingleSurface"
 var SemanticsPropertyReceiver.dialogActionRowTransparent by DialogActionRowTransparentKey
 var SemanticsPropertyReceiver.dialogSingleSurface by DialogSingleSurfaceKey
 
+/**
+ * Invokes a modal action safely: executes [action] FIRST and calls [dismiss] AFTER when
+ * [autoDismiss] is enabled, so callers that read modal state inside [action] never observe
+ * cleared/null state. Only dismisses before [action] if [dismissBeforeAction] is explicitly true.
+ */
+internal fun invokeModalAction(
+    action: () -> Unit,
+    dismiss: () -> Unit,
+    autoDismiss: Boolean = false,
+    dismissBeforeAction: Boolean = false
+) {
+    if (autoDismiss && dismissBeforeAction) {
+        dismiss()
+        action()
+    } else {
+        action()
+        if (autoDismiss) dismiss()
+    }
+}
+
 @Composable
 internal fun ConfigureModalDialogWindow() {
     val view = LocalView.current
@@ -103,8 +123,18 @@ fun AppDialog(
     isHindi: Boolean = false,
     confirmTestTag: String? = null,
     dismissTestTag: String? = null,
+    dismissOnConfirm: Boolean = false,
+    dismissBeforeAction: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val handleConfirmAction: () -> Unit = {
+        invokeModalAction(
+            action = onConfirm,
+            dismiss = onDismiss ?: onDismissRequest,
+            autoDismiss = dismissOnConfirm,
+            dismissBeforeAction = dismissBeforeAction
+        )
+    }
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -207,7 +237,7 @@ fun AppDialog(
                             ) {
                                 DialogConfirmActionButton(
                                     label = confirmLabel,
-                                    onClick = onConfirm,
+                                    onClick = handleConfirmAction,
                                     enabled = confirmEnabled,
                                     loading = confirmLoading,
                                     destructive = destructive,
@@ -263,7 +293,7 @@ fun AppDialog(
                                 }
                                 DialogConfirmActionButton(
                                     label = confirmLabel,
-                                    onClick = onConfirm,
+                                    onClick = handleConfirmAction,
                                     enabled = confirmEnabled,
                                     loading = confirmLoading,
                                     destructive = destructive,
@@ -328,7 +358,9 @@ fun ConfirmDialog(
     consequenceNote: String? = null,
     isHindi: Boolean = false,
     confirmTestTag: String? = null,
-    dismissTestTag: String? = null
+    dismissTestTag: String? = null,
+    dismissOnConfirm: Boolean = false,
+    dismissBeforeAction: Boolean = false
 ) {
     val resolvedDismiss = dismissLabel ?: if (isHindi) "रद्द करें" else "Cancel"
     val errorColors = semanticColorsFor(StatusTone.ERROR)
@@ -344,6 +376,8 @@ fun ConfirmDialog(
         isHindi = isHindi,
         confirmTestTag = confirmTestTag,
         dismissTestTag = dismissTestTag,
+        dismissOnConfirm = dismissOnConfirm,
+        dismissBeforeAction = dismissBeforeAction,
         modifier = modifier
     ) {
         Text(
@@ -395,6 +429,9 @@ fun AppBottomSheet(
     secondaryEnabled: Boolean = true,
     secondaryIcon: ImageVector? = null,
     secondaryTestTag: String? = null,
+    dismissOnPrimary: Boolean = false,
+    dismissOnSecondary: Boolean = false,
+    dismissBeforeAction: Boolean = false,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -536,7 +573,29 @@ fun AppBottomSheet(
                         }
                         when {
                             hasActionButtons -> {
-                                val hasSecondary = !secondaryLabel.isNullOrBlank() && onSecondaryClick != null
+                                val primaryAction = onPrimaryClick
+                                val secondaryAction = onSecondaryClick
+                                val hasSecondary = !secondaryLabel.isNullOrBlank() && secondaryAction != null
+                                val handlePrimaryClick: () -> Unit = {
+                                    if (primaryAction != null) {
+                                        invokeModalAction(
+                                            action = primaryAction,
+                                            dismiss = onDismissRequest,
+                                            autoDismiss = dismissOnPrimary,
+                                            dismissBeforeAction = dismissBeforeAction
+                                        )
+                                    }
+                                }
+                                val handleSecondaryClick: () -> Unit = {
+                                    if (secondaryAction != null) {
+                                        invokeModalAction(
+                                            action = secondaryAction,
+                                            dismiss = onDismissRequest,
+                                            autoDismiss = dismissOnSecondary,
+                                            dismissBeforeAction = dismissBeforeAction
+                                        )
+                                    }
+                                }
                                 BoxWithConstraints(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -555,7 +614,7 @@ fun AppBottomSheet(
                                         ) {
                                             DialogConfirmActionButton(
                                                 label = primaryLabel.orEmpty(),
-                                                onClick = onPrimaryClick!!,
+                                                onClick = handlePrimaryClick,
                                                 enabled = primaryEnabled,
                                                 loading = primaryLoading,
                                                 destructive = destructivePrimary,
@@ -566,7 +625,7 @@ fun AppBottomSheet(
                                             )
                                             SecondaryButton(
                                                 text = secondaryLabel.orEmpty(),
-                                                onClick = onSecondaryClick!!,
+                                                onClick = handleSecondaryClick,
                                                 enabled = secondaryEnabled,
                                                 leadingIcon = secondaryIcon,
                                                 isHindi = isHindi,
@@ -587,7 +646,7 @@ fun AppBottomSheet(
                                             if (hasSecondary) {
                                                 SecondaryButton(
                                                     text = secondaryLabel.orEmpty(),
-                                                    onClick = onSecondaryClick!!,
+                                                    onClick = handleSecondaryClick,
                                                     enabled = secondaryEnabled,
                                                     leadingIcon = secondaryIcon,
                                                     isHindi = isHindi,
@@ -598,7 +657,7 @@ fun AppBottomSheet(
                                             }
                                             DialogConfirmActionButton(
                                                 label = primaryLabel.orEmpty(),
-                                                onClick = onPrimaryClick!!,
+                                                onClick = handlePrimaryClick,
                                                 enabled = primaryEnabled,
                                                 loading = primaryLoading,
                                                 destructive = destructivePrimary,

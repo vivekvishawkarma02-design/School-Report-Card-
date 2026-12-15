@@ -63,6 +63,7 @@ import com.example.ui.design.ConfigureModalDialogWindow
 import com.example.ui.design.DesignTokens
 import com.example.ui.design.dialogActionRowTransparent
 import com.example.ui.design.dialogSingleSurface
+import com.example.ui.design.invokeModalAction
 import com.example.ui.theme.AppTheme
 
 /**
@@ -258,13 +259,24 @@ fun GlassDialog(
     isDestructiveConfirm: Boolean = false,
     confirmTestTag: String = "glass_dialog_confirm",
     dismissTestTag: String = "glass_dialog_dismiss",
+    dismissOnConfirm: Boolean = false,
+    dismissBeforeAction: Boolean = false,
     content: @Composable ColumnScope.() -> Unit = {}
 ) {
     val spacing = AppTheme.spacing
     val colors = AppTheme.colors
     val glass = AppTheme.glass
     val fontScale = LocalDensity.current.fontScale
-    val hasDismiss = !dismissLabel.isNullOrBlank() && onDismiss != null
+    val dismissAction = onDismiss
+    val hasDismiss = !dismissLabel.isNullOrBlank() && dismissAction != null
+    val handleConfirmAction: () -> Unit = {
+        invokeModalAction(
+            action = onConfirm,
+            dismiss = dismissAction ?: onDismissRequest,
+            autoDismiss = dismissOnConfirm,
+            dismissBeforeAction = dismissBeforeAction
+        )
+    }
     val dialogSurfaceColor = if (glass.glassEnabled) colors.glassTintElevated else colors.solidSurface
 
     Dialog(
@@ -391,7 +403,7 @@ fun GlassDialog(
                             ) {
                                 GlassButton(
                                     text = confirmLabel,
-                                    onClick = onConfirm,
+                                    onClick = handleConfirmAction,
                                     enabled = confirmEnabled,
                                     isDestructive = isDestructiveConfirm,
                                     variant = GlassButtonVariant.Primary,
@@ -401,7 +413,7 @@ fun GlassDialog(
                                         .testTag(confirmTestTag)
                                 )
                                 TextButton(
-                                    onClick = onDismiss!!,
+                                    onClick = { dismissAction?.invoke() },
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .heightIn(min = 48.dp)
@@ -427,7 +439,7 @@ fun GlassDialog(
                             ) {
                                 if (hasDismiss) {
                                     TextButton(
-                                        onClick = onDismiss!!,
+                                        onClick = { dismissAction?.invoke() },
                                         modifier = Modifier
                                             .heightIn(min = 48.dp)
                                             .testTag(dismissTestTag)
@@ -443,7 +455,7 @@ fun GlassDialog(
                                 }
                                 GlassButton(
                                     text = confirmLabel,
-                                    onClick = onConfirm,
+                                    onClick = handleConfirmAction,
                                     enabled = confirmEnabled,
                                     isDestructive = isDestructiveConfirm,
                                     variant = GlassButtonVariant.Primary,

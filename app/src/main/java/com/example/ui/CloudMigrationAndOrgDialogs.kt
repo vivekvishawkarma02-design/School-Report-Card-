@@ -1010,8 +1010,8 @@ fun DeleteAccountDialog(
                             "1. Transfer Ownership First (Recommended)"
                         },
                         onClick = {
-                            onDismiss()
                             onTransferOwnershipClick()
+                            onDismiss()
                         },
                         enabled = !isDeleting,
                         variant = GlassButtonVariant.Secondary,

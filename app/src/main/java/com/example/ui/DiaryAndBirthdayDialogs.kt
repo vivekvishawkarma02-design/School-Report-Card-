@@ -121,7 +121,6 @@ internal fun BirthdayCardPreviewDialog(
         confirmTestTag = "birthday_card_share_png_btn",
         dismissLabel = p10Label(hi, "बंद करें", "Close"),
         onConfirm = {
-            onDismiss()
             viewModel.shareBirthdayCardPng(item, item.formattedWishMessage) { pngFile ->
                 if (onShareCardPng != null) {
                     onShareCardPng(pngFile)
@@ -135,6 +134,7 @@ internal fun BirthdayCardPreviewDialog(
                     )
                 }
             }
+            onDismiss()
         }
     ) {
         Image(
@@ -158,8 +158,8 @@ internal fun BirthdayCardPreviewDialog(
         SecondaryButton(
             text = "A4 PDF",
             onClick = {
-                onDismiss()
                 viewModel.previewBirthdayCardPdf(item, item.formattedWishMessage)
+                onDismiss()
             },
             leadingIcon = Icons.Default.PictureAsPdf,
             isHindi = hi,
