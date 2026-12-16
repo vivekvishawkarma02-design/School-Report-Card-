@@ -707,7 +707,7 @@ fun GlassBottomBar(
                                         enabled = true,
                                         role = Role.Tab,
                                         interactionSource = interactionSource,
-                                        indication = androidx.compose.material3.ripple(),
+                                        indication = com.example.ui.theme.CalmFlatPressIndication,
                                         onClick = {
                                             if (!isInteractionBlocked) {
                                                 if (!selected && hapticsEnabled) {

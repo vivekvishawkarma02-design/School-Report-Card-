@@ -559,7 +559,7 @@ private fun PeriodSlotCard(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PeriodSlotEditDialog(
+internal fun PeriodSlotEditDialog(
     day: DayOfWeekCode,
     initialSlot: PeriodSlot,
     existingOtherSlots: List<PeriodSlot>,
@@ -710,7 +710,7 @@ private fun PeriodSlotEditDialog(
 }
 
 @Composable
-private fun CopyDayDialog(
+internal fun CopyDayDialog(
     sourceDay: DayOfWeekCode,
     workingDays: List<DayOfWeekCode>,
     onConfirm: (List<DayOfWeekCode>) -> Unit,

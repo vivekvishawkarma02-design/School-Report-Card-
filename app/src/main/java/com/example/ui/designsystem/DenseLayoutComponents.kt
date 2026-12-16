@@ -42,7 +42,6 @@ import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -283,7 +282,7 @@ fun CollapsibleGlassSection(
                 .clip(RoundedCornerShape(radii.md))
                 .clickable(
                     interactionSource = interactionSource,
-                    indication = ripple(),
+                    indication = com.example.ui.theme.CalmFlatPressIndication,
                     role = Role.Button,
                     onClick = {
                         val next = !expanded

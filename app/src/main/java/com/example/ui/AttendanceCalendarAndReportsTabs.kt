@@ -951,7 +951,7 @@ private fun CalcStatPill(label: String, value: String, highlight: Boolean = fals
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AddHolidayDialog(
+internal fun AddHolidayDialog(
     defaultDate: String,
     isHindi: Boolean,
     onAdd: (CalendarHoliday) -> Unit,
@@ -1050,7 +1050,7 @@ private fun AddHolidayDialog(
 }
 
 @Composable
-private fun AddHalfWorkingDayDialog(
+internal fun AddHalfWorkingDayDialog(
     defaultDate: String,
     isHindi: Boolean,
     onAdd: (HalfWorkingDayEntry) -> Unit,

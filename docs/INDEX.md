@@ -29,7 +29,8 @@ Central index of architecture, security, rules, product contracts, Play Store re
 
 ## Firestore Rules & Architecture
 
-- `docs/UI_DESIGN_SYSTEM.md` — Shared Material 3 UI tokens, component catalog, feedback/motion specs, action-verb glossary, and screen migration checklist (UI-M1–UI-M6)
+- `docs/UI_DESIGN_SYSTEM.md` — Shared Material 3 UI tokens, component catalog, feedback/motion specs, action-verb glossary, and screen migration checklist (UI-M1–UI-M7)
+- `docs/UI_DIALOG_AUDIT.md` — Complete 105-modal dialog & sheet inventory, single-scroller invariant audit, 40% backdrop scrim, and Robolectric test suite (UI-M7)
 - `docs/UI_STRING_CLEANUP.md` — Single-language string cleanup inventory, IST date/time formatters, topbar deduplication, and statutory acronym allow-list (UI-M6)
 - `docs/UI_SCREEN_STATUS.md` — Complete 53-screen migration inventory (`Migrated` / `Not`) for the Main app
 - `docs/ARCHITECTURE_MAP.md` & `docs/AUDIT_STRUCTURE.md` — Module layout and file size/naming guardrails

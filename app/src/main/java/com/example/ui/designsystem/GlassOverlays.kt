@@ -5,11 +5,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -20,10 +20,12 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -42,13 +44,17 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -59,18 +65,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.example.ui.design.ConfigureModalDialogWindow
 import com.example.ui.design.DesignTokens
+import com.example.ui.design.LocalInsideModalVerticalScroll
+import com.example.ui.design.MODAL_SCRIM_ALPHA
+import com.example.ui.design.ModalDialogBackdropLayout
+import com.example.ui.design.ModalScrollInvariantGuard
 import com.example.ui.design.dialogActionRowTransparent
 import com.example.ui.design.dialogSingleSurface
 import com.example.ui.design.invokeModalAction
+import com.example.ui.design.rememberModalChildVerticalScrollGuard
 import com.example.ui.theme.AppTheme
 
 /**
- * Scrollable modal bottom sheet with inset-bounded maxHeight
- * (`screenHeight - statusBar - navBar - 32.dp`), fixed top title row, scrollable body extending
- * cleanly behind a transparent bottom footer (no filled strip or elevation band), thin 1 dp top
- * divider ONLY when scrolled and not at end, and navigation-bar + IME + 16 dp bottom clearance.
+ * Scrollable modal bottom sheet with 40% black scrim, inset-bounded maxHeight
+ * (`screenHeight - statusBar - navBar - 32.dp`), fixed top title row, AT MOST ONE vertical
+ * scroller ([content] or [lazyContent]) extending behind a transparent bottom footer, and
+ * navigation-bar + IME + 16 dp bottom clearance.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,7 +91,8 @@ fun GlassSheet(
     subtitle: String? = null,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     footer: (@Composable ColumnScope.() -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit
+    lazyContent: (LazyListScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit = {}
 ) {
     val spacing = AppTheme.spacing
     val colors = AppTheme.colors
@@ -97,6 +108,7 @@ fun GlassSheet(
         ),
         containerColor = containerColor,
         contentColor = colors.textPrimary,
+        scrimColor = Color.Black.copy(alpha = MODAL_SCRIM_ALPHA),
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
         modifier = modifier.statusBarAndCutoutTopHorizontalPadding()
     ) {
@@ -109,6 +121,8 @@ fun GlassSheet(
         val navBottomDp = with(density) { bottomInsets.getBottom(this).toDp() }
         val maxSheetHeight = (screenHeightDp - statusTopDp - navBottomDp - 32.dp).coerceAtLeast(240.dp)
         val scrollState = rememberScrollState()
+        val lazyListState = rememberLazyListState()
+        val childScrollGuard = rememberModalChildVerticalScrollGuard("GlassSheet:${title ?: ""}")
         var footerHeightPx by remember { mutableIntStateOf(0) }
         val footerClearanceDp = if (footer != null) {
             if (footerHeightPx > 0) with(density) { footerHeightPx.toDp() } + DesignTokens.Spacing.md
@@ -116,12 +130,22 @@ fun GlassSheet(
         } else {
             DesignTokens.Spacing.lg
         }
-        val showBottomDivider = scrollState.value > 0 && scrollState.canScrollForward
+        val isScrolledPastTop = if (lazyContent != null) {
+            lazyListState.firstVisibleItemIndex > 0 || lazyListState.firstVisibleItemScrollOffset > 0
+        } else {
+            scrollState.value > 0
+        }
+        val showBottomDivider = if (lazyContent != null) {
+            isScrolledPastTop && lazyListState.canScrollForward
+        } else {
+            scrollState.value > 0 && scrollState.canScrollForward
+        }
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = maxSheetHeight)
+                .testTag("glass_sheet_surface")
         ) {
             if (!title.isNullOrBlank()) {
                 Row(
@@ -174,7 +198,7 @@ fun GlassSheet(
                 }
             }
 
-            if (scrollState.value > 0) {
+            if (isScrolledPastTop) {
                 HorizontalDivider(
                     thickness = 1.dp,
                     color = colors.solidBorder,
@@ -187,19 +211,45 @@ fun GlassSheet(
                     .fillMaxWidth()
                     .weight(1f, fill = false)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(scrollState)
-                        .padding(
-                            start = DesignTokens.Spacing.lg,
-                            end = DesignTokens.Spacing.lg,
-                            top = DesignTokens.Spacing.sm,
-                            bottom = footerClearanceDp
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(spacing.md),
-                    content = content
-                )
+                CompositionLocalProvider(LocalInsideModalVerticalScroll provides true) {
+                    if (lazyContent != null) {
+                        LazyColumn(
+                            state = lazyListState,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("glass_sheet_body"),
+                            contentPadding = PaddingValues(
+                                start = DesignTokens.Spacing.lg,
+                                end = DesignTokens.Spacing.lg,
+                                top = DesignTokens.Spacing.sm,
+                                bottom = footerClearanceDp
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(spacing.md),
+                            content = lazyContent
+                        )
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .verticalScroll(scrollState)
+                                .testTag("glass_sheet_body")
+                                .padding(
+                                    start = DesignTokens.Spacing.lg,
+                                    end = DesignTokens.Spacing.lg,
+                                    top = DesignTokens.Spacing.sm,
+                                    bottom = footerClearanceDp
+                                )
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .nestedScroll(childScrollGuard),
+                                verticalArrangement = Arrangement.spacedBy(spacing.md),
+                                content = content
+                            )
+                        }
+                    }
+                }
 
                 if (footer != null) {
                     Column(
@@ -240,9 +290,8 @@ fun GlassSheet(
 
 /**
  * Single-surface scrollable dialog (28 dp radius, 24 dp padding, max width 560 dp, 24 dp horizontal
- * margins on phones, standard 36% black dim backdrop).
- * Action buttons sit directly on the dialog's single surface in a plain right-aligned row with
- * zero nested card, elevation island, or tinted strip.
+ * margins on phones, uniform 40% black full-bleed dim backdrop).
+ * Supplies at most ONE vertical scroller ([content] or [lazyContent]).
  */
 @Composable
 fun GlassDialog(
@@ -261,8 +310,12 @@ fun GlassDialog(
     dismissTestTag: String = "glass_dialog_dismiss",
     dismissOnConfirm: Boolean = false,
     dismissBeforeAction: Boolean = false,
+    lazyContent: (LazyListScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit = {}
 ) {
+    if (LocalInsideModalVerticalScroll.current) {
+        ModalScrollInvariantGuard.reportViolation("GlassDialog", "nested GlassDialog opened inside an active modal scroller")
+    }
     val spacing = AppTheme.spacing
     val colors = AppTheme.colors
     val glass = AppTheme.glass
@@ -281,30 +334,36 @@ fun GlassDialog(
 
     Dialog(
         onDismissRequest = onDismissRequest,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
     ) {
-        ConfigureModalDialogWindow()
         val scrollState = rememberScrollState()
-        val showBottomDivider = scrollState.value > 0 && scrollState.canScrollForward
+        val lazyListState = rememberLazyListState()
+        val childScrollGuard = rememberModalChildVerticalScrollGuard("GlassDialog:$title")
+        val isScrolledPastTop = if (lazyContent != null) {
+            lazyListState.firstVisibleItemIndex > 0 || lazyListState.firstVisibleItemScrollOffset > 0
+        } else {
+            scrollState.value > 0
+        }
+        val showBottomDivider = if (lazyContent != null) {
+            isScrolledPastTop && lazyListState.canScrollForward
+        } else {
+            scrollState.value > 0 && scrollState.canScrollForward
+        }
 
-        BoxWithConstraints(
-            modifier = modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(horizontal = DesignTokens.Spacing.xl, vertical = DesignTokens.Spacing.lg),
-            contentAlignment = Alignment.Center
-        ) {
+        ModalDialogBackdropLayout(onDismissRequest = onDismissRequest) {
             Surface(
                 shape = RoundedCornerShape(DesignTokens.Radius.dialog),
                 color = dialogSurfaceColor,
                 tonalElevation = DesignTokens.Elevation.dialog,
                 shadowElevation = DesignTokens.Elevation.dialog,
-                modifier = Modifier
+                modifier = modifier
                     .fillMaxWidth()
                     .widthIn(max = 560.dp)
                     .heightIn(max = maxHeight)
+                    .pointerInput(Unit) {}
                     .semantics { dialogSingleSurface = true }
                     .testTag("glass_dialog_surface")
             ) {
@@ -353,7 +412,7 @@ fun GlassDialog(
                         }
                     }
 
-                    if (scrollState.value > 0) {
+                    if (isScrolledPastTop) {
                         HorizontalDivider(
                             thickness = 1.dp,
                             color = colors.solidBorder,
@@ -361,15 +420,45 @@ fun GlassDialog(
                         )
                     }
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f, fill = false)
-                            .verticalScroll(scrollState)
-                            .padding(horizontal = DesignTokens.Spacing.xl),
-                        verticalArrangement = Arrangement.spacedBy(spacing.sm),
-                        content = content
-                    )
+                    CompositionLocalProvider(LocalInsideModalVerticalScroll provides true) {
+                        if (lazyContent != null) {
+                            LazyColumn(
+                                state = lazyListState,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f, fill = false),
+                                contentPadding = PaddingValues(
+                                    start = DesignTokens.Spacing.xl,
+                                    end = DesignTokens.Spacing.xl,
+                                    top = DesignTokens.Spacing.xs,
+                                    bottom = DesignTokens.Spacing.xs
+                                ),
+                                verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                                content = lazyContent
+                            )
+                        } else {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f, fill = false)
+                                    .verticalScroll(scrollState)
+                                    .padding(
+                                        start = DesignTokens.Spacing.xl,
+                                        end = DesignTokens.Spacing.xl,
+                                        top = DesignTokens.Spacing.xs,
+                                        bottom = DesignTokens.Spacing.xs
+                                    )
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .nestedScroll(childScrollGuard),
+                                    verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                                    content = content
+                                )
+                            }
+                        }
+                    }
 
                     Spacer(Modifier.height(DesignTokens.Spacing.lg))
 
@@ -471,3 +560,4 @@ fun GlassDialog(
         }
     }
 }
+

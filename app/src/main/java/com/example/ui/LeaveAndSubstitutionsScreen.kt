@@ -850,7 +850,7 @@ private fun SubstitutionNeedCard(
 }
 
 @Composable
-private fun SubstitutePickerDialog(
+internal fun SubstitutePickerDialog(
     item: SubstitutionNeedItem,
     onSelectCandidate: (SubstituteCandidate) -> Unit,
     onDismiss: () -> Unit

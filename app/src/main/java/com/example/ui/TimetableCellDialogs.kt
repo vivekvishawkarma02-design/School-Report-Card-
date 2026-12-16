@@ -607,21 +607,17 @@ internal fun TimetableClashReportDialog(
         confirmLabel = "Close",
         onConfirm = onDismiss,
         dismissLabel = null,
-        onDismiss = null
-    ) {
-        if (clashes.isEmpty()) {
-            Text(
-                text = "All scheduled periods across every school in this organisation pass hard conflict checks (no double-booked teachers, no class overlaps, no off-day or daily-limit violations).",
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.textPrimary
-            )
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 360.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+        onDismiss = null,
+        lazyContent = {
+            if (clashes.isEmpty()) {
+                item(key = "no_clashes") {
+                    Text(
+                        text = "All scheduled periods across every school in this organisation pass hard conflict checks (no double-booked teachers, no class overlaps, no off-day or daily-limit violations).",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textPrimary
+                    )
+                }
+            } else {
                 items(clashes) { clash ->
                     GlassCard(
                         intensity = GlassIntensity.Regular,
@@ -668,7 +664,7 @@ internal fun TimetableClashReportDialog(
                 }
             }
         }
-    }
+    )
 }
 
 @Composable
@@ -686,14 +682,8 @@ internal fun TimetableConflictNoticeDialog(
         confirmLabel = "Acknowledge & Clear",
         onConfirm = onClearAll,
         dismissLabel = "Close",
-        onDismiss = onDismiss
-    ) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 360.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+        onDismiss = onDismiss,
+        lazyContent = {
             items(conflicts) { c ->
                 GlassCard(
                     intensity = GlassIntensity.Regular,
@@ -719,5 +709,5 @@ internal fun TimetableConflictNoticeDialog(
                 }
             }
         }
-    }
+    )
 }

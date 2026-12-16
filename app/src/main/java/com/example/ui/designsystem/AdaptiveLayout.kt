@@ -56,7 +56,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -326,7 +325,7 @@ fun AdaptiveLabel(
                 .calmPressFeedback(interactionSource = interactionSource, enabled = enabled)
                 .combinedClickable(
                     interactionSource = interactionSource,
-                    indication = ripple(),
+                    indication = com.example.ui.theme.CalmFlatPressIndication,
                     enabled = enabled,
                     role = Role.Button,
                     onClick = onClick,

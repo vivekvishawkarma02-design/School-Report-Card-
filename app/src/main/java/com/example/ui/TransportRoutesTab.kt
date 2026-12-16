@@ -602,7 +602,7 @@ private fun TransportRouteCard(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BlockedOrConfirmDeleteRouteDialog(
+internal fun BlockedOrConfirmDeleteRouteDialog(
     route: TransportRouteRecord,
     checkResult: TransportDeleteCheckResult,
     alternativeRoutes: List<TransportRouteRecord>,
@@ -736,7 +736,7 @@ private fun BlockedOrConfirmDeleteRouteDialog(
 }
 
 @Composable
-private fun ApplyRouteFeePreviewDialog(
+internal fun ApplyRouteFeePreviewDialog(
     route: TransportRouteRecord,
     schoolStudents: List<StudentEntity>,
     structure: FeeStructureConfig,

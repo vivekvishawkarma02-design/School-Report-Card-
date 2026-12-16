@@ -26,7 +26,6 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -42,6 +41,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.AppTheme
+import com.example.ui.theme.CalmFlatPressIndication
 import com.example.ui.theme.calmPressFeedback
 
 /**
@@ -139,7 +139,7 @@ fun GlassButton(
                     .calmPressFeedback(interactionSource = interactionSource, enabled = enabled)
                     .clickable(
                         interactionSource = interactionSource,
-                        indication = ripple(),
+                        indication = CalmFlatPressIndication,
                         enabled = enabled,
                         role = Role.Button,
                         onClick = onClick
@@ -255,6 +255,8 @@ fun GlassChip(
     Surface(
         shape = shape,
         color = containerColor,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
         border = border,
         modifier = modifier
             .heightIn(min = 48.dp)
@@ -263,7 +265,7 @@ fun GlassChip(
             .semantics { this.selected = selected }
             .clickable(
                 interactionSource = interactionSource,
-                indication = ripple(),
+                indication = CalmFlatPressIndication,
                 enabled = enabled,
                 role = Role.Checkbox,
                 onClick = onClick
@@ -330,74 +332,72 @@ fun GlassTextField(
         colors.solidSurface
     }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            label = {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = {
+            Text(
+                text = label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
+        placeholder = placeholder?.let {
+            {
                 Text(
-                    text = label,
+                    text = it,
+                    color = colors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-            },
-            placeholder = placeholder?.let {
-                {
-                    Text(
-                        text = it,
-                        color = colors.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            },
-            supportingText = supportingText?.let {
-                {
-                    Text(
-                        text = it,
-                        color = if (isError) colors.negativeAmount else colors.textSecondary
-                    )
-                }
-            },
-            isError = isError,
-            singleLine = singleLine,
-            maxLines = maxLines,
-            enabled = enabled,
-            readOnly = readOnly,
-            leadingIcon = leadingIcon?.let {
-                {
-                    Icon(
-                        imageVector = it,
-                        contentDescription = null,
-                        tint = if (isError) colors.negativeAmount else colors.primaryAccent
-                    )
-                }
-            },
-            trailingIcon = trailingIcon,
-            keyboardOptions = keyboardOptions,
-            keyboardActions = keyboardActions,
-            visualTransformation = visualTransformation,
-            shape = fieldShape,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = containerBg,
-                unfocusedContainerColor = containerBg,
-                disabledContainerColor = colors.solidSubtleSurface,
-                disabledTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                disabledBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                focusedTextColor = colors.textPrimary,
-                unfocusedTextColor = colors.textPrimary,
-                focusedBorderColor = colors.primaryAccent,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                errorBorderColor = colors.negativeAmount,
-                errorLabelColor = colors.negativeAmount,
-                focusedLabelColor = colors.primaryAccent,
-                unfocusedLabelColor = colors.textSecondary
-            ),
-            modifier = modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-        )
-    }
+            }
+        },
+        supportingText = supportingText?.let {
+            {
+                Text(
+                    text = it,
+                    color = if (isError) colors.negativeAmount else colors.textSecondary
+                )
+            }
+        },
+        isError = isError,
+        singleLine = singleLine,
+        maxLines = maxLines,
+        enabled = enabled,
+        readOnly = readOnly,
+        leadingIcon = leadingIcon?.let {
+            {
+                Icon(
+                    imageVector = it,
+                    contentDescription = null,
+                    tint = if (isError) colors.negativeAmount else colors.primaryAccent
+                )
+            }
+        },
+        trailingIcon = trailingIcon,
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        visualTransformation = visualTransformation,
+        shape = fieldShape,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = containerBg,
+            unfocusedContainerColor = containerBg,
+            disabledContainerColor = colors.solidSubtleSurface,
+            disabledTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            disabledBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            focusedTextColor = colors.textPrimary,
+            unfocusedTextColor = colors.textPrimary,
+            focusedBorderColor = colors.primaryAccent,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+            errorBorderColor = colors.negativeAmount,
+            errorLabelColor = colors.negativeAmount,
+            focusedLabelColor = colors.primaryAccent,
+            unfocusedLabelColor = colors.textSecondary
+        ),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+    )
 }

@@ -478,7 +478,7 @@ private fun SchoolListCard(
 }
 
 @Composable
-private fun SchoolFormDialog(
+internal fun SchoolFormDialog(
     existing: SchoolEntity?,
     existingSchools: List<SchoolEntity>,
     onSaveNew: (String, String, String, String, String, Boolean, SchoolTemplateSource, (Boolean, String?) -> Unit) -> Unit,
@@ -730,7 +730,7 @@ private fun SchoolFormDialog(
 }
 
 @Composable
-private fun SchoolClassesManagerDialog(
+internal fun SchoolClassesManagerDialog(
     school: SchoolEntity,
     uiState: SchoolUiState,
     viewModel: SchoolViewModel,
@@ -1025,7 +1025,7 @@ private fun SchoolClassesManagerDialog(
 }
 
 @Composable
-private fun ClassFormDialog(
+internal fun ClassFormDialog(
     existing: SchoolClassEntity?,
     groups: List<ClassGroupEntity>,
     existingClassNames: List<String> = emptyList(),

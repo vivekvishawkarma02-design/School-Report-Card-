@@ -418,200 +418,204 @@ internal fun TimetablePdfPreviewDialog(
         onConfirm = handleClosePreview,
         confirmEnabled = !pdfState.isGenerating,
         dismissLabel = null,
-        onDismiss = null
-    ) {
-        when {
-            pdfState.isGenerating -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = DesignTokens.Spacing.xl),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm + 2.dp)
-                ) {
-                    com.example.ui.designsystem.LogoLoadingMark(
-                        size = 56.dp,
-                        progress = if (pdfState.progressTotal > 0) {
-                            (pdfState.progressCurrent.toFloat() / pdfState.progressTotal).coerceIn(0f, 1f)
-                        } else {
-                            null
-                        }
-                    )
-                    if (pdfState.progressTotal > 0) {
-                        LinearProgressIndicator(
-                            progress = { (pdfState.progressCurrent.toFloat() / pdfState.progressTotal).coerceIn(0f, 1f) },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Text(
-                            text = "${pdfState.progressCurrent} / ${pdfState.progressTotal}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.textPrimary
-                        )
-                    }
-                }
-            }
-
-            pdfState.error != null -> {
-                Text(
-                    text = pdfState.error,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.negativeAmount
-                )
-            }
-
-            pdfState.generatedFile != null -> {
-                val pdfFile = pdfState.generatedFile
-                val zipFile = pdfState.generatedZipFile
-
-                if (pdfState.supportsSignatureToggle) {
-                    GlassSurface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("pdf_print_signatures_card"),
-                        shape = RoundedCornerShape(radii.md),
-                        intensity = GlassIntensity.Subtle,
-                        borderOverride = BorderStroke(1.dp, colors.solidBorder.copy(alpha = 0.5f))
-                    ) {
+        onDismiss = null,
+        lazyContent = {
+            when {
+                pdfState.isGenerating -> {
+                    item(key = "tt_pdf_generating") {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = DesignTokens.Spacing.md, vertical = DesignTokens.Spacing.sm),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                .padding(vertical = DesignTokens.Spacing.xl),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm + 2.dp)
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = DesignTokens.Spacing.minTouchTarget),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Print signatures and seal",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = colors.textPrimary,
-                                    modifier = Modifier.weight(1f)
+                            com.example.ui.designsystem.LogoLoadingMark(
+                                size = 56.dp,
+                                progress = if (pdfState.progressTotal > 0) {
+                                    (pdfState.progressCurrent.toFloat() / pdfState.progressTotal).coerceIn(0f, 1f)
+                                } else {
+                                    null
+                                }
+                            )
+                            if (pdfState.progressTotal > 0) {
+                                LinearProgressIndicator(
+                                    progress = { (pdfState.progressCurrent.toFloat() / pdfState.progressTotal).coerceIn(0f, 1f) },
+                                    modifier = Modifier.fillMaxWidth()
                                 )
-                                Switch(
-                                    checked = pdfState.printSignaturesEnabled,
-                                    onCheckedChange = { enabled ->
-                                        pdfState.onTogglePrintSignatures?.invoke(enabled)
-                                    },
-                                    modifier = Modifier.testTag("pdf_print_signatures_switch")
-                                )
-                            }
-                            if (pdfState.signatureSummaryLine.isNotBlank()) {
                                 Text(
-                                    text = pdfState.signatureSummaryLine,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.textSecondary,
-                                    modifier = Modifier.testTag("pdf_print_signatures_summary")
+                                    text = "${pdfState.progressCurrent} / ${pdfState.progressTotal}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = colors.textPrimary
                                 )
                             }
                         }
                     }
                 }
 
-                AdaptiveActionRow(
-                    actions = listOf(
-                        AdaptiveActionItem(
-                            id = "print_pdf",
-                            label = "Print",
-                            icon = Icons.Default.Print,
-                            variant = GlassButtonVariant.Primary,
-                            testTag = "tt_preview_print_button",
-                            onClick = {
-                                PdfExportHelper.printPdfFile(
-                                    context = context,
-                                    file = pdfFile,
-                                    jobName = pdfFile.nameWithoutExtension,
-                                    isLandscape = pdfState.isLandscape
-                                )
-                            }
-                        ),
-                        AdaptiveActionItem(
-                            id = "save_pdf",
-                            label = "Save",
-                            icon = Icons.Default.Download,
-                            variant = GlassButtonVariant.Secondary,
-                            testTag = "tt_preview_save_pdf_button",
-                            onClick = { savePdfLauncher.launch(pdfFile.name) }
-                        ),
-                        AdaptiveActionItem(
-                            id = "whatsapp_pdf",
-                            label = "WhatsApp",
-                            icon = Icons.Default.Share,
-                            variant = GlassButtonVariant.Secondary,
-                            testTag = "tt_preview_whatsapp_pdf_button",
-                            onClick = {
-                                waController.share(
-                                    WhatsAppShareRequest(
-                                        studentName = pdfState.title.ifBlank { pdfFile.nameWithoutExtension },
-                                        messageType = com.example.domain.WhatsAppMessageType.GENERAL_ANNOUNCEMENT,
-                                        contextDetail = "pdf_preview",
-                                        initialMessage = pdfState.title.ifBlank { pdfFile.nameWithoutExtension },
-                                        attachmentFile = pdfFile,
-                                        attachmentMimeType = "application/pdf",
-                                        allowDirectShareWithoutPhone = true,
-                                        promptSentConfirmation = false
-                                    )
-                                )
-                            }
-                        ),
-                        AdaptiveActionItem(
-                            id = "share_pdf",
-                            label = "Share",
-                            icon = Icons.Default.Share,
-                            variant = GlassButtonVariant.Secondary,
-                            testTag = "tt_preview_share_pdf_button",
-                            onClick = {
-                                PdfExportHelper.shareFile(
-                                    context = context,
-                                    file = pdfFile,
-                                    mimeType = "application/pdf",
-                                    chooserTitle = "Share Timetable PDF"
-                                )
-                            }
+                pdfState.error != null -> {
+                    item(key = "tt_pdf_error") {
+                        Text(
+                            text = pdfState.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.negativeAmount
                         )
-                    )
-                )
-
-                if (zipFile != null) {
-                    AdaptiveActionRow(
-                        actions = listOf(
-                            AdaptiveActionItem(
-                                id = "save_zip",
-                                label = "Save ZIP",
-                                icon = Icons.Default.FolderZip,
-                                variant = GlassButtonVariant.Secondary,
-                                testTag = "tt_preview_save_zip_button",
-                                onClick = { saveZipLauncher.launch(zipFile.name) }
-                            ),
-                            AdaptiveActionItem(
-                                id = "share_zip",
-                                label = "Share ZIP",
-                                icon = Icons.Default.Share,
-                                variant = GlassButtonVariant.Secondary,
-                                testTag = "tt_preview_share_zip_button",
-                                onClick = {
-                                    PdfExportHelper.shareFile(
-                                        context = context,
-                                        file = zipFile,
-                                        mimeType = "application/zip",
-                                        chooserTitle = "Share Timetable ZIP"
-                                    )
-                                }
-                            )
-                        )
-                    )
+                    }
                 }
 
-                if (pdfState.previewPages.isNotEmpty()) {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 320.dp),
-                        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm + 2.dp)
-                    ) {
+                pdfState.generatedFile != null -> {
+                    val pdfFile = pdfState.generatedFile
+                    val zipFile = pdfState.generatedZipFile
+
+                    if (pdfState.supportsSignatureToggle) {
+                        item(key = "tt_pdf_signatures") {
+                            GlassSurface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("pdf_print_signatures_card"),
+                                shape = RoundedCornerShape(radii.md),
+                                intensity = GlassIntensity.Subtle,
+                                borderOverride = BorderStroke(1.dp, colors.solidBorder.copy(alpha = 0.5f))
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = DesignTokens.Spacing.md, vertical = DesignTokens.Spacing.sm),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = DesignTokens.Spacing.minTouchTarget),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Print signatures and seal",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = colors.textPrimary,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Switch(
+                                            checked = pdfState.printSignaturesEnabled,
+                                            onCheckedChange = { enabled ->
+                                                pdfState.onTogglePrintSignatures?.invoke(enabled)
+                                            },
+                                            modifier = Modifier.testTag("pdf_print_signatures_switch")
+                                        )
+                                    }
+                                    if (pdfState.signatureSummaryLine.isNotBlank()) {
+                                        Text(
+                                            text = pdfState.signatureSummaryLine,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colors.textSecondary,
+                                            modifier = Modifier.testTag("pdf_print_signatures_summary")
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    item(key = "tt_pdf_actions") {
+                        AdaptiveActionRow(
+                            actions = listOf(
+                                AdaptiveActionItem(
+                                    id = "print_pdf",
+                                    label = "Print",
+                                    icon = Icons.Default.Print,
+                                    variant = GlassButtonVariant.Primary,
+                                    testTag = "tt_preview_print_button",
+                                    onClick = {
+                                        PdfExportHelper.printPdfFile(
+                                            context = context,
+                                            file = pdfFile,
+                                            jobName = pdfFile.nameWithoutExtension,
+                                            isLandscape = pdfState.isLandscape
+                                        )
+                                    }
+                                ),
+                                AdaptiveActionItem(
+                                    id = "save_pdf",
+                                    label = "Save",
+                                    icon = Icons.Default.Download,
+                                    variant = GlassButtonVariant.Secondary,
+                                    testTag = "tt_preview_save_pdf_button",
+                                    onClick = { savePdfLauncher.launch(pdfFile.name) }
+                                ),
+                                AdaptiveActionItem(
+                                    id = "whatsapp_pdf",
+                                    label = "WhatsApp",
+                                    icon = Icons.Default.Share,
+                                    variant = GlassButtonVariant.Secondary,
+                                    testTag = "tt_preview_whatsapp_pdf_button",
+                                    onClick = {
+                                        waController.share(
+                                            WhatsAppShareRequest(
+                                                studentName = pdfState.title.ifBlank { pdfFile.nameWithoutExtension },
+                                                messageType = com.example.domain.WhatsAppMessageType.GENERAL_ANNOUNCEMENT,
+                                                contextDetail = "pdf_preview",
+                                                initialMessage = pdfState.title.ifBlank { pdfFile.nameWithoutExtension },
+                                                attachmentFile = pdfFile,
+                                                attachmentMimeType = "application/pdf",
+                                                allowDirectShareWithoutPhone = true,
+                                                promptSentConfirmation = false
+                                            )
+                                        )
+                                    }
+                                ),
+                                AdaptiveActionItem(
+                                    id = "share_pdf",
+                                    label = "Share",
+                                    icon = Icons.Default.Share,
+                                    variant = GlassButtonVariant.Secondary,
+                                    testTag = "tt_preview_share_pdf_button",
+                                    onClick = {
+                                        PdfExportHelper.shareFile(
+                                            context = context,
+                                            file = pdfFile,
+                                            mimeType = "application/pdf",
+                                            chooserTitle = "Share Timetable PDF"
+                                        )
+                                    }
+                                )
+                            )
+                        )
+                    }
+
+                    if (zipFile != null) {
+                        item(key = "tt_zip_actions") {
+                            AdaptiveActionRow(
+                                actions = listOf(
+                                    AdaptiveActionItem(
+                                        id = "save_zip",
+                                        label = "Save ZIP",
+                                        icon = Icons.Default.FolderZip,
+                                        variant = GlassButtonVariant.Secondary,
+                                        testTag = "tt_preview_save_zip_button",
+                                        onClick = { saveZipLauncher.launch(zipFile.name) }
+                                    ),
+                                    AdaptiveActionItem(
+                                        id = "share_zip",
+                                        label = "Share ZIP",
+                                        icon = Icons.Default.Share,
+                                        variant = GlassButtonVariant.Secondary,
+                                        testTag = "tt_preview_share_zip_button",
+                                        onClick = {
+                                            PdfExportHelper.shareFile(
+                                                context = context,
+                                                file = zipFile,
+                                                mimeType = "application/zip",
+                                                chooserTitle = "Share Timetable ZIP"
+                                            )
+                                        }
+                                    )
+                                )
+                            )
+                        }
+                    }
+
+                    if (pdfState.previewPages.isNotEmpty()) {
                         itemsIndexed(pdfState.previewPages) { index, bmp ->
                             Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)) {
                                 Text(
@@ -641,5 +645,5 @@ internal fun TimetablePdfPreviewDialog(
                 }
             }
         }
-    }
+    )
 }

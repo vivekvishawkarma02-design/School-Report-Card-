@@ -175,6 +175,10 @@ class Ui4MainAppGrainAdAndContrastTest {
                 ) {
                     violations += "${file.name}:$lineNo uses forbidden blur/dither effect: $trimmed"
                 }
+
+                if (Regex("""\bripple\s*\(""").containsMatchIn(trimmed)) {
+                    violations += "${file.name}:$lineNo uses speckled M3 ripple(): $trimmed"
+                }
             }
         }
 

@@ -728,7 +728,7 @@ internal fun TransportStudentsTab(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BulkAssignMoveDialog(
+internal fun BulkAssignMoveDialog(
     students: List<StudentEntity>,
     routes: List<TransportRouteRecord>,
     initialRoute: TransportRouteRecord?,
@@ -931,7 +931,7 @@ private fun BulkAssignMoveDialog(
 }
 
 @Composable
-private fun OverrideTransportFeeDialog(
+internal fun OverrideTransportFeeDialog(
     student: StudentEntity,
     display: TransportResolvedDisplay,
     isHindi: Boolean,
@@ -988,7 +988,7 @@ private fun OverrideTransportFeeDialog(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BulkTripTypeDialog(
+internal fun BulkTripTypeDialog(
     count: Int,
     isHindi: Boolean,
     onDismiss: () -> Unit,
@@ -1020,7 +1020,7 @@ private fun BulkTripTypeDialog(
 }
 
 @Composable
-private fun BulkMonthsDialog(
+internal fun BulkMonthsDialog(
     count: Int,
     orderedMonths: List<String>,
     isHindi: Boolean,

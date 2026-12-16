@@ -439,7 +439,7 @@ private fun StudentDocumentChecklistRowCard(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StudentDocumentEntryEditDialog(
+internal fun StudentDocumentEntryEditDialog(
     item: ResolvedStudentDocumentItem,
     todayIso: String,
     isHindi: Boolean,

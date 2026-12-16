@@ -45,7 +45,7 @@ class DriverLinkUiRobolectricTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
-    private val nowMs = 1_796_800_000_000L
+    private val nowMs = System.currentTimeMillis()
 
     private fun sampleRoute(active: Boolean = true): TransportRouteRecord = TransportRouteRecord(
         id = "bus_north_1",

@@ -496,26 +496,22 @@ fun CashBookScreen(
             confirmLabel = p10Label(isHindi, "बंद करें", "Close"),
             onConfirm = { showAuditLogDialog = false },
             dismissLabel = null,
-            isHindi = isHindi
-        ) {
-            if (schoolAuditLogs.isEmpty()) {
-                EmptyState(
-                    title = p10Label(isHindi, "कोई ऑडिट लॉग नहीं", "No Audit Events"),
-                    message = p10Label(isHindi, "अभी कोई ऑडिट लॉग नहीं।", "No audit events recorded yet."),
-                    icon = Icons.Default.History
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 380.dp),
-                    verticalArrangement = Arrangement.spacedBy(spacing.sm)
-                ) {
+            isHindi = isHindi,
+            lazyContent = {
+                if (schoolAuditLogs.isEmpty()) {
+                    item(key = "cashbook_audit_empty") {
+                        EmptyState(
+                            title = p10Label(isHindi, "कोई ऑडिट लॉग नहीं", "No Audit Events"),
+                            message = p10Label(isHindi, "अभी कोई ऑडिट लॉग नहीं।", "No audit events recorded yet."),
+                            icon = Icons.Default.History
+                        )
+                    }
+                } else {
                     items(schoolAuditLogs.take(60), key = { it.id }) { log ->
                         CashBookAuditRow(log, uiState.deletedUserUids)
                     }
                 }
             }
-        }
+        )
     }
 }

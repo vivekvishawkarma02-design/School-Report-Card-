@@ -1,11 +1,20 @@
 package com.example.ui.design
 
+import android.graphics.drawable.ColorDrawable
+import android.os.Build
+import android.util.Log
+import android.view.ViewGroup
 import android.view.WindowManager
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -25,6 +34,9 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -38,14 +50,22 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -56,17 +76,96 @@ import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
+import com.example.BuildConfig
 
 val DialogActionRowTransparentKey = SemanticsPropertyKey<Boolean>("DialogActionRowTransparent")
 val DialogSingleSurfaceKey = SemanticsPropertyKey<Boolean>("DialogSingleSurface")
+val ModalBackdropScrimAlphaKey = SemanticsPropertyKey<Float>("ModalBackdropScrimAlpha")
 
 var SemanticsPropertyReceiver.dialogActionRowTransparent by DialogActionRowTransparentKey
 var SemanticsPropertyReceiver.dialogSingleSurface by DialogSingleSurfaceKey
+var SemanticsPropertyReceiver.modalBackdropScrimAlpha by ModalBackdropScrimAlphaKey
+
+internal const val MODAL_SCRIM_ALPHA = 0.40f
+
+internal val LocalInsideModalVerticalScroll = compositionLocalOf { false }
+
+/**
+ * Debug-only invariant guard that logs and notifies test hooks if a nested vertical scroller
+ * or unbounded height measurement occurs inside a modal body. Never throws or crashes in release.
+ */
+internal object ModalScrollInvariantGuard {
+    @Volatile
+    var violationCountForTest: Int = 0
+
+    @Volatile
+    var lastViolationMessageForTest: String? = null
+
+    @Volatile
+    var onViolationForTest: ((String) -> Unit)? = null
+
+    fun resetForTest() {
+        violationCountForTest = 0
+        lastViolationMessageForTest = null
+    }
+
+    fun reportViolation(modalTag: String, reason: String) {
+        if (!BuildConfig.DEBUG) return
+        val message = "Modal nested-scroll invariant triggered in [$modalTag]: $reason"
+        violationCountForTest += 1
+        lastViolationMessageForTest = message
+        Log.e("ModalScrollGuard", message)
+        onViolationForTest?.invoke(message)
+    }
+}
+
+@Composable
+internal fun rememberModalChildVerticalScrollGuard(modalTag: String): NestedScrollConnection {
+    return remember(modalTag) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (kotlin.math.abs(available.y) > 0.5f) {
+                    ModalScrollInvariantGuard.reportViolation(
+                        modalTag = modalTag,
+                        reason = "child vertical scrollable dispatched pre-scroll (dy=${available.y})"
+                    )
+                }
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset {
+                if (kotlin.math.abs(consumed.y) > 0.5f) {
+                    ModalScrollInvariantGuard.reportViolation(
+                        modalTag = modalTag,
+                        reason = "child vertical scrollable consumed scroll (dy=${consumed.y})"
+                    )
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (kotlin.math.abs(available.y) > 1f) {
+                    ModalScrollInvariantGuard.reportViolation(
+                        modalTag = modalTag,
+                        reason = "child vertical scrollable dispatched fling (vy=${available.y})"
+                    )
+                }
+                return Velocity.Zero
+            }
+        }
+    }
+}
 
 /**
  * Invokes a modal action safely: executes [action] FIRST and calls [dismiss] AFTER when
@@ -94,19 +193,69 @@ internal fun ConfigureModalDialogWindow() {
     SideEffect {
         val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.setDimAmount(0.36f)
+        window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        window.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
+        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        window.setDimAmount(0f)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val attrs = window.attributes
+            attrs.layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            window.attributes = attrs
+        }
         @Suppress("DEPRECATION")
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
     }
 }
 
 /**
+ * Full-bleed edge-to-edge modal backdrop scrim (40% black covering status bar, display cutout,
+ * and navigation bar) with centered inset-padded container (`24.dp` horizontal margins on phones).
+ */
+@Composable
+internal fun ModalDialogBackdropLayout(
+    onDismissRequest: () -> Unit,
+    dismissOnClickOutside: Boolean = true,
+    horizontalPadding: Dp = DesignTokens.Spacing.xl,
+    verticalPadding: Dp = DesignTokens.Spacing.lg,
+    content: @Composable BoxWithConstraintsScope.() -> Unit
+) {
+    ConfigureModalDialogWindow()
+    val scrimInteraction = remember { MutableInteractionSource() }
+    Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = MODAL_SCRIM_ALPHA))
+                .semantics { modalBackdropScrimAlpha = MODAL_SCRIM_ALPHA }
+                .testTag("dialog_scrim")
+                .clickable(
+                    interactionSource = scrimInteraction,
+                    indication = null,
+                    enabled = dismissOnClickOutside,
+                    onClick = onDismissRequest
+                )
+        )
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(horizontal = horizontalPadding, vertical = verticalPadding),
+            contentAlignment = Alignment.Center,
+            content = content
+        )
+    }
+}
+
+/**
  * Centered single-surface Material 3 dialog (28 dp radius, 24 dp inner padding, 24 dp horizontal
- * margins on phones, max width 560 dp, standard 36% black dim backdrop).
+ * margins on phones, max width 560 dp, uniform 40% black full-bleed dim backdrop).
  *
- * Action buttons sit directly on the dialog's single surface in a plain right-aligned row
- * (text dismiss button + filled primary/destructive confirm button) with zero nested card,
- * elevation island, or tinted strip.
+ * Supplies at most ONE vertical scroller for its body: pass either [content] (for a single
+ * scrollable [Column]) or [lazyContent] (for a single [LazyColumn] between the pinned title
+ * and action row) — never place a `LazyColumn` or `.verticalScroll` inside [content].
  */
 @Composable
 fun AppDialog(
@@ -125,8 +274,12 @@ fun AppDialog(
     dismissTestTag: String? = null,
     dismissOnConfirm: Boolean = false,
     dismissBeforeAction: Boolean = false,
-    content: @Composable ColumnScope.() -> Unit
+    lazyContent: (LazyListScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit = {}
 ) {
+    if (LocalInsideModalVerticalScroll.current) {
+        ModalScrollInvariantGuard.reportViolation("AppDialog", "nested AppDialog opened inside an active modal scroller")
+    }
     val handleConfirmAction: () -> Unit = {
         invokeModalAction(
             action = onConfirm,
@@ -137,23 +290,28 @@ fun AppDialog(
     }
     Dialog(
         onDismissRequest = onDismissRequest,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
     ) {
-        ConfigureModalDialogWindow()
         val scrollState = rememberScrollState()
+        val lazyListState = rememberLazyListState()
+        val childScrollGuard = rememberModalChildVerticalScrollGuard("AppDialog:$title")
         val fontScale = LocalDensity.current.fontScale
         val hasDismiss = !dismissLabel.isNullOrBlank()
-        val showBottomDivider = scrollState.value > 0 && scrollState.canScrollForward
+        val isScrolledPastTop = if (lazyContent != null) {
+            lazyListState.firstVisibleItemIndex > 0 || lazyListState.firstVisibleItemScrollOffset > 0
+        } else {
+            scrollState.value > 0
+        }
+        val showBottomDivider = if (lazyContent != null) {
+            isScrolledPastTop && lazyListState.canScrollForward
+        } else {
+            scrollState.value > 0 && scrollState.canScrollForward
+        }
 
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(horizontal = DesignTokens.Spacing.xl, vertical = DesignTokens.Spacing.lg),
-            contentAlignment = Alignment.Center
-        ) {
+        ModalDialogBackdropLayout(onDismissRequest = onDismissRequest) {
             Surface(
                 shape = RoundedCornerShape(DesignTokens.Radius.dialog),
                 color = MaterialTheme.colorScheme.surface,
@@ -163,6 +321,7 @@ fun AppDialog(
                     .fillMaxWidth()
                     .widthIn(max = 560.dp)
                     .heightIn(max = maxHeight)
+                    .pointerInput(Unit) {}
                     .semantics { dialogSingleSurface = true }
                     .testTag("app_dialog_surface")
             ) {
@@ -187,7 +346,7 @@ fun AppDialog(
                             .testTag("app_dialog_title")
                     )
 
-                    if (scrollState.value > 0) {
+                    if (isScrolledPastTop) {
                         HorizontalDivider(
                             thickness = 1.dp,
                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
@@ -195,15 +354,45 @@ fun AppDialog(
                         )
                     }
 
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f, fill = false)
-                            .verticalScroll(scrollState)
-                            .padding(horizontal = DesignTokens.Spacing.xl),
-                        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md),
-                        content = content
-                    )
+                    CompositionLocalProvider(LocalInsideModalVerticalScroll provides true) {
+                        if (lazyContent != null) {
+                            LazyColumn(
+                                state = lazyListState,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f, fill = false),
+                                contentPadding = PaddingValues(
+                                    start = DesignTokens.Spacing.xl,
+                                    end = DesignTokens.Spacing.xl,
+                                    top = DesignTokens.Spacing.xs,
+                                    bottom = DesignTokens.Spacing.xs
+                                ),
+                                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md),
+                                content = lazyContent
+                            )
+                        } else {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f, fill = false)
+                                    .verticalScroll(scrollState)
+                                    .padding(
+                                        start = DesignTokens.Spacing.xl,
+                                        end = DesignTokens.Spacing.xl,
+                                        top = DesignTokens.Spacing.xs,
+                                        bottom = DesignTokens.Spacing.xs
+                                    )
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .nestedScroll(childScrollGuard),
+                                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md),
+                                    content = content
+                                )
+                            }
+                        }
+                    }
 
                     Spacer(Modifier.height(DesignTokens.Spacing.lg))
 
@@ -402,11 +591,10 @@ fun ConfirmDialog(
 }
 
 /**
- * Standard bottom sheet with 28 dp top corner radius, visible drag handle,
+ * Standard bottom sheet with 28 dp top corner radius, visible drag handle, 40% black scrim,
  * inset-bounded maxHeight (`screenHeight - statusBar - navBar - 32.dp`), fixed non-scrolling
- * title row, scrollable body that extends cleanly under a transparent bottom action row
- * (with thin 1 dp top divider ONLY when scrolled and not at the end, padded above navigation
- * bar + IME + 16 dp).
+ * title row, and AT MOST ONE vertical scroller ([content] or [lazyContent]) that extends cleanly
+ * under a transparent bottom action row.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -433,7 +621,8 @@ fun AppBottomSheet(
     dismissOnSecondary: Boolean = false,
     dismissBeforeAction: Boolean = false,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit
+    lazyContent: (LazyListScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit = {}
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -444,6 +633,7 @@ fun AppBottomSheet(
         ),
         containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = DesignTokens.Elevation.sheet,
+        scrimColor = Color.Black.copy(alpha = MODAL_SCRIM_ALPHA),
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
         dragHandle = {
             Row(
@@ -459,7 +649,7 @@ fun AppBottomSheet(
                 ) {}
             }
         },
-        modifier = modifier
+        modifier = modifier.testTag("app_bottom_sheet_surface")
     ) {
         val density = LocalDensity.current
         val fontScale = density.fontScale
@@ -471,6 +661,8 @@ fun AppBottomSheet(
         val navBottomDp = with(density) { bottomInsets.getBottom(this).toDp() }
         val maxSheetHeight = (screenHeightDp - statusTopDp - navBottomDp - 32.dp).coerceAtLeast(240.dp)
         val scrollState = rememberScrollState()
+        val lazyListState = rememberLazyListState()
+        val childScrollGuard = rememberModalChildVerticalScrollGuard("AppBottomSheet:${title ?: ""}")
         val hasActionButtons = !primaryLabel.isNullOrBlank() && onPrimaryClick != null
         val hasFooterArea = hasActionButtons || footer != null
         var footerHeightPx by remember { mutableIntStateOf(0) }
@@ -480,7 +672,16 @@ fun AppBottomSheet(
         } else {
             DesignTokens.Spacing.lg
         }
-        val showBottomDivider = scrollState.value > 0 && scrollState.canScrollForward
+        val isScrolledPastTop = if (lazyContent != null) {
+            lazyListState.firstVisibleItemIndex > 0 || lazyListState.firstVisibleItemScrollOffset > 0
+        } else {
+            scrollState.value > 0
+        }
+        val showBottomDivider = if (lazyContent != null) {
+            isScrolledPastTop && lazyListState.canScrollForward
+        } else {
+            scrollState.value > 0 && scrollState.canScrollForward
+        }
 
         Column(
             modifier = Modifier
@@ -526,7 +727,7 @@ fun AppBottomSheet(
                 }
             }
 
-            if (scrollState.value > 0) {
+            if (isScrolledPastTop) {
                 HorizontalDivider(
                     thickness = 1.dp,
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
@@ -539,19 +740,45 @@ fun AppBottomSheet(
                     .fillMaxWidth()
                     .weight(1f, fill = false)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(scrollState)
-                        .padding(
-                            start = DesignTokens.Spacing.lg,
-                            end = DesignTokens.Spacing.lg,
-                            top = DesignTokens.Spacing.sm,
-                            bottom = footerClearanceDp
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md),
-                    content = content
-                )
+                CompositionLocalProvider(LocalInsideModalVerticalScroll provides true) {
+                    if (lazyContent != null) {
+                        LazyColumn(
+                            state = lazyListState,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("app_bottom_sheet_body"),
+                            contentPadding = PaddingValues(
+                                start = DesignTokens.Spacing.lg,
+                                end = DesignTokens.Spacing.lg,
+                                top = DesignTokens.Spacing.sm,
+                                bottom = footerClearanceDp
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md),
+                            content = lazyContent
+                        )
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .verticalScroll(scrollState)
+                                .testTag("app_bottom_sheet_body")
+                                .padding(
+                                    start = DesignTokens.Spacing.lg,
+                                    end = DesignTokens.Spacing.lg,
+                                    top = DesignTokens.Spacing.sm,
+                                    bottom = footerClearanceDp
+                                )
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .nestedScroll(childScrollGuard),
+                                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md),
+                                content = content
+                            )
+                        }
+                    }
+                }
 
                 if (hasFooterArea) {
                     Column(
@@ -691,3 +918,4 @@ fun AppBottomSheet(
         }
     }
 }
+

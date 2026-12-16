@@ -391,7 +391,7 @@ fun StudentProfileConsentTab(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MarkConsentReceivedDialog(
+internal fun MarkConsentReceivedDialog(
     student: StudentEntity,
     purpose: ConsentPurposeDefinition,
     noticeVersion: String,
@@ -487,7 +487,7 @@ private fun MarkConsentReceivedDialog(
 }
 
 @Composable
-private fun WithdrawConsentDialog(
+internal fun WithdrawConsentDialog(
     purpose: ConsentPurposeDefinition,
     existingEntry: ConsentEntry?,
     todayIso: String,

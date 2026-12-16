@@ -798,7 +798,7 @@ fun LibraryCatalogTab(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LibraryBookDetailDialog(
+internal fun LibraryBookDetailDialog(
     book: LibraryBookRecord,
     bookLoans: List<LibraryLoanRecord>,
     canManage: Boolean,
@@ -820,10 +820,7 @@ private fun LibraryBookDetailDialog(
         onDismiss = onDismiss
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 440.dp)
-                .verticalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (book.pricePaise > 0L || book.shelfLocation.isNotBlank()) {

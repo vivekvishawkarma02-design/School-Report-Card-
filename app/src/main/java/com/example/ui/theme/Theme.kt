@@ -1,5 +1,6 @@
 package com.example.ui.theme
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -127,8 +128,11 @@ fun SchoolAppTheme(
         MaterialTheme(
             colorScheme = colorScheme,
             typography = AppTypography,
-            shapes = AppShapes,
-            content = content
-        )
+            shapes = AppShapes
+        ) {
+            CompositionLocalProvider(LocalIndication provides CalmFlatPressIndication) {
+                content()
+            }
+        }
     }
 }

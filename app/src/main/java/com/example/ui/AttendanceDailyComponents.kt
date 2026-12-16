@@ -641,14 +641,8 @@ internal fun AttendanceEditHistoryDialog(
         ),
         confirmLabel = p10Label(isHindi, "बंद करें", "Close"),
         onConfirm = onDismiss,
-        isHindi = isHindi
-    ) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 340.dp),
-            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
-        ) {
+        isHindi = isHindi,
+        lazyContent = {
             items(logs, key = { it.id }) { log ->
                 val editorLabel = AuthorDisplayHelper.resolveAuthorName(
                     authorUid = log.editorUid,
@@ -680,7 +674,7 @@ internal fun AttendanceEditHistoryDialog(
                 }
             }
         }
-    }
+    )
 }
 
 @Composable
@@ -701,20 +695,16 @@ internal fun AttendanceAdminSectionsDialog(
         ),
         confirmLabel = p10Label(isHindi, "बंद करें", "Close"),
         onConfirm = onDismiss,
-        isHindi = isHindi
-    ) {
-        if (sectionStatuses.isEmpty()) {
-            Text(
-                text = p10Label(isHindi, "$schoolName में कोई अनुभाग नहीं मिला।", "No sections found in $schoolName."),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 360.dp),
-                verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
-            ) {
+        isHindi = isHindi,
+        lazyContent = {
+            if (sectionStatuses.isEmpty()) {
+                item(key = "attendance_sections_empty") {
+                    Text(
+                        text = p10Label(isHindi, "$schoolName में कोई अनुभाग नहीं मिला।", "No sections found in $schoolName."),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
                 items(sectionStatuses, key = { "${it.className}_${it.section}" }) { sec ->
                     InfoCard(
                         onClick = { onSelectSection(sec.className, sec.section) }
@@ -754,5 +744,5 @@ internal fun AttendanceAdminSectionsDialog(
                 }
             }
         }
-    }
+    )
 }

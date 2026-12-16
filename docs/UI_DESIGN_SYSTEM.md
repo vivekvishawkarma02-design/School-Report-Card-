@@ -184,3 +184,27 @@ Use these exact action labels across `PrimaryButton`, `SecondaryButton`, `Confir
 | Export (PDF/CSV/ZIP) | `Export PDF` / `Export CSV` | `PDF निर्यात करें` / `CSV निर्यात करें` | `SecondaryButton` |
 | Retry | `Retry` | `पुनः प्रयास करें` | `PrimaryButton` / `TextActionButton` |
 
+---
+
+## 8. Modal Dialog & Sheet Architecture (UI-M7: Single-Scroller Invariant & Anti-Speckle Press Feedback)
+
+All modal dialogs and bottom sheets in the application conform to strict architectural invariants enforced across 105 registered dialogs:
+
+### A) The Single-Scroller Invariant
+- **Invariant**: Every dialog or sheet MUST have at most **ONE** vertical scroller.
+- **Form Modals**: Wrapped in a single `Column(Modifier.verticalScroll())` with pinned header and overlaid action row.
+- **List Modals**: Use `lazyContent: (LazyListScope.() -> Unit)? = null` on `GlassDialog`, `AppDialog`, `GlassSheet`, and `AppBottomSheet`. The dialog surface pins header and action row, while `LazyColumn` spans the viewport.
+- **Forbidden**: Never nest a `LazyColumn` inside `content: @Composable ColumnScope.() -> Unit`.
+- **Runtime Guard**: `ModalScrollInvariantGuard` monitors nested scroll events in `DEBUG` builds, logging an error and incrementing a test violation counter if nested vertical scrollers are detected.
+
+### B) Edge-to-Edge 40% Scrim Backdrop
+- **Transparent Cutout Window**: Unified via `ConfigureModalDialogWindow` (clears platform dim, sets `MATCH_PARENT`, `TRANSPARENT`, and cutout short-edges mode).
+- **Uniform Scrim**: `ModalDialogBackdropLayout` renders full-bleed `Color.Black.copy(alpha = 0.40f)` (`MODAL_SCRIM_ALPHA = 0.40f`).
+- **Responsive Sizing**: `24.dp` horizontal phone padding, `560.dp` tablet maximum width (`Modifier.widthIn(max = 560.dp)`).
+- **Semantics**: Single dialog surface (`DialogSingleSurfaceKey`), transparent overlaid action row (`DialogActionRowTransparentKey`), and backdrop alpha (`ModalBackdropScrimAlphaKey = 0.40f`).
+
+### C) Anti-Speckle Press Feedback (Zero Noise Ripple)
+- **Problem**: Default Material 3 `ripple()` uses `RippleShader` containing pseudo-random noise/dither on Android 12+ RenderThread, producing speckled/grainy artifacts on dark primary surfaces.
+- **Solution**: `CalmFlatPressIndication` (`MotionSystem.kt`), an `IndicationNodeFactory` providing smooth flat alpha overlays (`0.12f` pressed, `0.08f` hovered/focused) with zero shader noise.
+- **Enforcement**: Set repository-wide via `LocalIndication provides CalmFlatPressIndication`. Zero `ripple(` calls allowed in `com.example.ui` (guarded by `Ui4MainAppGrainAdAndContrastTest`).
+

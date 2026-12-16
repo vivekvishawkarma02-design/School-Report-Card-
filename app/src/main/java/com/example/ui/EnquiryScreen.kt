@@ -776,7 +776,7 @@ private fun EnquiryCard(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun EnquiryAddEditDialog(
+internal fun EnquiryAddEditDialog(
     isHindi: Boolean,
     existing: AdmissionEnquiryRecord?,
     availableClasses: List<String>,
@@ -973,7 +973,7 @@ private fun EnquiryAddEditDialog(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun EnquirySettingsDialog(
+internal fun EnquirySettingsDialog(
     isHindi: Boolean,
     settings: EnquirySettingsConfig,
     onDismiss: () -> Unit,

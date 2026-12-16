@@ -14,8 +14,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.IndicationNodeFactory
+import androidx.compose.foundation.interaction.FocusInteraction
+import androidx.compose.foundation.interaction.HoverInteraction
 import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,12 +34,19 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
+import androidx.compose.ui.node.DelegatableNode
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /**
  * Calm animation tokens & system reduce-motion integration.
@@ -360,4 +372,72 @@ fun AnimatedSummaryNumber(
         modifier = modifier
     )
 }
+
+/**
+ * Flat, noise-free press/hover/focus overlay replacing Material 3's default [androidx.compose.material3.ripple]
+ * shader, avoiding speckled noise artifacts on dark-blue and solid-filled chips/buttons on Android 12+.
+ */
+object CalmFlatPressIndication : IndicationNodeFactory {
+
+    override fun create(interactionSource: InteractionSource): DelegatableNode {
+        return CalmFlatPressIndicationNode(interactionSource)
+    }
+
+    override fun hashCode(): Int = -1
+    override fun equals(other: Any?): Boolean = other === this
+
+    private class CalmFlatPressIndicationNode(
+        private val interactionSource: InteractionSource
+    ) : Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
+
+        private var isPressed = false
+        private var isHovered = false
+        private var isFocused = false
+
+        override fun onAttach() {
+            coroutineScope.launch {
+                var pressCount = 0
+                var hoverCount = 0
+                var focusCount = 0
+                interactionSource.interactions.collect { interaction ->
+                    when (interaction) {
+                        is PressInteraction.Press -> pressCount++
+                        is PressInteraction.Release, is PressInteraction.Cancel ->
+                            pressCount = (pressCount - 1).coerceAtLeast(0)
+                        is HoverInteraction.Enter -> hoverCount++
+                        is HoverInteraction.Exit ->
+                            hoverCount = (hoverCount - 1).coerceAtLeast(0)
+                        is FocusInteraction.Focus -> focusCount++
+                        is FocusInteraction.Unfocus ->
+                            focusCount = (focusCount - 1).coerceAtLeast(0)
+                    }
+                    val pressedNow = pressCount > 0
+                    val hoveredNow = hoverCount > 0
+                    val focusedNow = focusCount > 0
+                    if (isPressed != pressedNow || isHovered != hoveredNow || isFocused != focusedNow) {
+                        isPressed = pressedNow
+                        isHovered = hoveredNow
+                        isFocused = focusedNow
+                        invalidateDraw()
+                    }
+                }
+            }
+        }
+
+        override fun ContentDrawScope.draw() {
+            drawContent()
+            val alpha = when {
+                isPressed -> 0.10f
+                isFocused -> 0.08f
+                isHovered -> 0.05f
+                else -> 0f
+            }
+            if (alpha > 0f) {
+                val overlayTint = currentValueOf(LocalContentColor)
+                drawRect(color = overlayTint.copy(alpha = alpha))
+            }
+        }
+    }
+}
+
 

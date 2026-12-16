@@ -5,10 +5,14 @@ Complete status inventory of every user-facing screen in `com.vivek.schoolreport
 - **Total screens tracked:** 53
 - **Migrated:** 53 (100%)
 - **Not migrated:** 0
+- **Total modal dialogs & sheets audited (UI-M7):** 105 registered composables (`docs/UI_DIALOG_AUDIT.md`)
+- **Single-scroller invariant:** 100% verified (0 nested `verticalScroll`/`LazyColumn` conflicts, runtime `ModalScrollInvariantGuard`)
+- **Backdrop dim & edge-to-edge window:** 40% uniform black scrim (`MODAL_SCRIM_ALPHA = 0.40f`) via `ModalDialogBackdropLayout`, 24dp phone margins, 560dp tablet cap
+- **Anti-speckle press feedback:** `CalmFlatPressIndication` repository-wide (0 `ripple(` calls in `ui/`, zero AGSL noise/grain)
 - **Raw `AlertDialog(` count:** 0
 - **Non-Settings language toggles:** 0
 - **Token sweep (outside `ui/theme/` and `ui/design/DesignTokens.kt`):** `Color(0x...)` = 0, `RoundedCornerShape(N.dp)` = 0, `fontSize = N.sp` = 0, `elevation = N.dp` = 0
-- **Consistency & polish sweep (UI-M6):** Single-language UI copy (`docs/UI_STRING_CLEANUP.md`), IST date/12h-time & Indian rupee formatting, deduplicated single top bars across 23 screens, verified Light/Dark WCAG AA contrast & 320 dp bottom scroll clearance (`UiPolishSweepM6Test.kt`)
+- **Consistency & polish sweep (UI-M6 / UI-M7):** Single-language UI copy (`docs/UI_STRING_CLEANUP.md`), IST date/12h-time & Indian rupee formatting, deduplicated single top bars across 23 screens, verified Light/Dark WCAG AA contrast & 320 dp bottom scroll clearance (`UiPolishSweepM6Test.kt`, `UiDialogStockAndScrimM7Test.kt`, `UiDialogAllRenderM7Test.kt`)
 
 ---
 

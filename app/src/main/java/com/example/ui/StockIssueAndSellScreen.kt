@@ -1,6 +1,7 @@
 package com.example.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -8,7 +9,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -30,10 +33,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.ui.design.AppDatePickerField
 import com.example.data.StudentEntity
 import com.example.domain.LeaveSubDateUtils
 import com.example.domain.PaymentMode
@@ -449,13 +454,24 @@ fun StockMultiLineInDialog(
     var dateIso by remember { mutableStateOf(LeaveSubDateUtils.todayIso()) }
     var note by remember { mutableStateOf("") }
 
-    var pickedId by remember { mutableStateOf(summaries.firstOrNull()?.item?.id.orEmpty()) }
-    var pickedVariantKey by remember { mutableStateOf("") }
+    val initialItem = summaries.firstOrNull()
+    var pickedId by remember { mutableStateOf(initialItem?.item?.id.orEmpty()) }
+    var pickedVariantKey by remember {
+        mutableStateOf(initialItem?.item?.variants?.firstOrNull()?.key.orEmpty())
+    }
     var qtyText by remember { mutableStateOf("10") }
-    var unitCostText by remember { mutableStateOf("") }
+    var unitCostText by remember {
+        mutableStateOf(
+            initialItem?.item?.defaultCostPaise?.takeIf { it > 0L }
+                ?.let { StockMoneyFormat.formatRupees(it) }
+                .orEmpty()
+        )
+    }
     val lines = remember { mutableStateListOf<StockInLineDraft>() }
 
     val picked = summaries.firstOrNull { it.item.id == pickedId } ?: summaries.firstOrNull()
+    val runningTotalPaise = lines.sumOf { it.quantity.toLong() * it.unitCostPaise }
+    val fontScale = LocalDensity.current.fontScale
 
     GlassDialog(
         onDismissRequest = onDismiss,
@@ -464,10 +480,17 @@ fun StockMultiLineInDialog(
         confirmEnabled = lines.isNotEmpty(),
         onConfirm = { onSubmit(lines.toList(), selectedSupplierId, supplierName, invoiceNo, dateIso, note) },
         dismissLabel = p10Label(isHindi, "रद्द करें", "Cancel"),
-        onDismiss = onDismiss
+        onDismiss = onDismiss,
+        confirmTestTag = "stock_in_confirm_button",
+        dismissTestTag = "stock_in_dismiss_button"
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (suppliers.any { it.active }) {
+                Text(
+                    text = p10Label(isHindi, "सहेजे गए आपूर्तिकर्ता", "Saved Suppliers"),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = AppTheme.colors.textSecondary
+                )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     suppliers.filter { it.active }.take(8).forEach { sup ->
                         GlassChip(
@@ -481,38 +504,100 @@ fun StockMultiLineInDialog(
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GlassTextField(
-                    value = supplierName,
-                    onValueChange = { supplierName = it; selectedSupplierId = "" },
-                    label = p10Label(isHindi, "आपूर्तिकर्ता", "Supplier"),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-                GlassTextField(
-                    value = invoiceNo,
-                    onValueChange = { invoiceNo = it },
-                    label = p10Label(isHindi, "बिल सं.", "Invoice No"),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                summaries.take(15).forEach { s ->
-                    GlassChip(
-                        label = s.item.name,
-                        selected = picked?.item?.id == s.item.id,
-                        onClick = {
-                            pickedId = s.item.id
-                            pickedVariantKey = s.item.variants.firstOrNull()?.key.orEmpty()
-                            if (s.item.defaultCostPaise > 0L) {
-                                unitCostText = StockMoneyFormat.formatRupees(s.item.defaultCostPaise)
-                            }
-                        }
-                    )
+
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val stackSupplierRow = maxWidth < 340.dp || fontScale >= 1.5f
+                if (stackSupplierRow) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GlassTextField(
+                            value = supplierName,
+                            onValueChange = { supplierName = it; selectedSupplierId = "" },
+                            label = p10Label(isHindi, "आपूर्तिकर्ता", "Supplier"),
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("stock_in_supplier_input")
+                        )
+                        GlassTextField(
+                            value = invoiceNo,
+                            onValueChange = { invoiceNo = it },
+                            label = p10Label(isHindi, "बिल सं.", "Invoice No"),
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("stock_in_invoice_input")
+                        )
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        GlassTextField(
+                            value = supplierName,
+                            onValueChange = { supplierName = it; selectedSupplierId = "" },
+                            label = p10Label(isHindi, "आपूर्तिकर्ता", "Supplier"),
+                            singleLine = true,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("stock_in_supplier_input")
+                        )
+                        GlassTextField(
+                            value = invoiceNo,
+                            onValueChange = { invoiceNo = it },
+                            label = p10Label(isHindi, "बिल सं.", "Invoice No"),
+                            singleLine = true,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("stock_in_invoice_input")
+                        )
+                    }
                 }
             }
+
+            AppDatePickerField(
+                isoDateValue = dateIso,
+                onIsoDateSelected = { selected -> if (selected.isNotBlank()) dateIso = selected },
+                label = p10Label(isHindi, "खरीद तिथि", "Purchase Date"),
+                isHindi = isHindi,
+                allowClear = false,
+                fieldTestTag = "stock_in_date_field"
+            )
+
+            Text(
+                text = p10Label(isHindi, "वस्तु चुनें", "Select Item"),
+                style = MaterialTheme.typography.labelMedium,
+                color = AppTheme.colors.textSecondary
+            )
+            if (summaries.isEmpty()) {
+                StatusMessageBox(
+                    tone = StatusMessageTone.INFO,
+                    message = p10Label(isHindi, "पहले स्टॉक वस्तु जोड़ें।", "Add stock items first.")
+                )
+            } else {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    summaries.take(15).forEach { s ->
+                        GlassChip(
+                            label = s.item.name,
+                            selected = picked?.item?.id == s.item.id,
+                            onClick = {
+                                pickedId = s.item.id
+                                pickedVariantKey = s.item.variants.firstOrNull()?.key.orEmpty()
+                                if (s.item.defaultCostPaise > 0L) {
+                                    unitCostText = StockMoneyFormat.formatRupees(s.item.defaultCostPaise)
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+
             if (picked != null && picked.item.trackBySize && picked.item.variants.isNotEmpty()) {
+                Text(
+                    text = p10Label(isHindi, "साइज़ / प्रकार चुनें", "Select Size / Variant"),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = AppTheme.colors.textSecondary
+                )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     picked.item.variants.forEach { v ->
                         GlassChip(
@@ -523,67 +608,170 @@ fun StockMultiLineInDialog(
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                GlassTextField(
-                    value = qtyText,
-                    onValueChange = { qtyText = it.filter(Char::isDigit) },
-                    label = p10Label(isHindi, "मात्रा", "Qty"),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-                GlassTextField(
-                    value = unitCostText,
-                    onValueChange = { unitCostText = it },
-                    label = p10Label(isHindi, "लागत/इकाई (₹)", "Unit Cost (₹)"),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-                GlassButton(
-                    text = "+",
-                    variant = GlassButtonVariant.Secondary,
-                    enabled = picked != null && (qtyText.toIntOrNull() ?: 0) > 0,
-                    onClick = {
-                        val s = picked ?: return@GlassButton
-                        val q = qtyText.toIntOrNull()?.coerceAtLeast(1) ?: 1
-                        val costPaise = StockMoneyFormat.parseRupeesToPaise(unitCostText)
-                        val vOpt = s.item.variants.firstOrNull { it.key == pickedVariantKey }
-                        lines.add(
-                            StockInLineDraft(
-                                itemId = s.item.id,
-                                itemName = s.item.name,
-                                variantKey = vOpt?.key.orEmpty(),
-                                variantLabel = vOpt?.label.orEmpty(),
-                                quantity = q,
-                                unitCostPaise = costPaise
+
+            val addLineAction: () -> Unit = {
+                val s = picked
+                if (s != null) {
+                    val q = qtyText.toIntOrNull()?.coerceAtLeast(1) ?: 1
+                    val costPaise = StockMoneyFormat.parseRupeesToPaise(unitCostText)
+                    val vOpt = s.item.variants.firstOrNull { it.key == pickedVariantKey }
+                    lines.add(
+                        StockInLineDraft(
+                            itemId = s.item.id,
+                            itemName = s.item.name,
+                            variantKey = vOpt?.key.orEmpty(),
+                            variantLabel = vOpt?.label.orEmpty(),
+                            quantity = q,
+                            unitCostPaise = costPaise
+                        )
+                    )
+                }
+            }
+
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val stackQtyCost = maxWidth < 340.dp || fontScale >= 1.5f
+                if (stackQtyCost) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            GlassTextField(
+                                value = qtyText,
+                                onValueChange = { qtyText = it.filter(Char::isDigit) },
+                                label = p10Label(isHindi, "मात्रा", "Qty"),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                modifier = Modifier
+                                    .weight(0.8f)
+                                    .testTag("stock_in_qty_input")
                             )
+                            GlassTextField(
+                                value = unitCostText,
+                                onValueChange = { unitCostText = it },
+                                label = p10Label(isHindi, "लागत/इकाई (₹)", "Unit Cost (₹)"),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("stock_in_unit_cost_input")
+                            )
+                        }
+                        GlassButton(
+                            text = p10Label(isHindi, "पंक्ति जोड़ें (+)", "Add Line (+)"),
+                            leadingIcon = Icons.Default.Add,
+                            variant = GlassButtonVariant.Secondary,
+                            enabled = picked != null && (qtyText.toIntOrNull() ?: 0) > 0,
+                            onClick = addLineAction,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("stock_in_add_line_button")
                         )
                     }
-                )
-            }
-            lines.forEachIndexed { idx, line ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "${line.itemName}${if (line.variantLabel.isNotBlank()) " (${line.variantLabel})" else ""} +${line.quantity} @ ${StockMoneyFormat.formatCurrency(line.unitCostPaise)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AppTheme.colors.textPrimary,
-                        modifier = Modifier.weight(1f)
-                    )
-                    IconButton(onClick = { lines.removeAt(idx) }, modifier = Modifier.minimumInteractiveComponentSize()) {
-                        Icon(Icons.Default.Delete, contentDescription = "Remove", tint = AppTheme.colors.negativeAmount)
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        GlassTextField(
+                            value = qtyText,
+                            onValueChange = { qtyText = it.filter(Char::isDigit) },
+                            label = p10Label(isHindi, "मात्रा", "Qty"),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier
+                                .weight(0.75f)
+                                .testTag("stock_in_qty_input")
+                        )
+                        GlassTextField(
+                            value = unitCostText,
+                            onValueChange = { unitCostText = it },
+                            label = p10Label(isHindi, "लागत/इकाई (₹)", "Unit Cost (₹)"),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            singleLine = true,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("stock_in_unit_cost_input")
+                        )
+                        GlassButton(
+                            text = "+",
+                            variant = GlassButtonVariant.Secondary,
+                            enabled = picked != null && (qtyText.toIntOrNull() ?: 0) > 0,
+                            onClick = addLineAction,
+                            modifier = Modifier
+                                .widthIn(min = 52.dp)
+                                .heightIn(min = 48.dp)
+                                .testTag("stock_in_add_line_button")
+                        )
                     }
                 }
             }
+
+            if (lines.isNotEmpty()) {
+                HorizontalDivider()
+                Text(
+                    text = p10Label(isHindi, "जोड़ी गई पंक्तियाँ (${lines.size})", "Added Lines (${lines.size})"),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AppTheme.colors.textSecondary
+                )
+                lines.forEachIndexed { idx, line ->
+                    val lineTotal = line.quantity.toLong() * line.unitCostPaise
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "${line.itemName}${if (line.variantLabel.isNotBlank()) " (${line.variantLabel})" else ""} × ${line.quantity}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = AppTheme.colors.textPrimary
+                            )
+                            Text(
+                                text = "${StockMoneyFormat.formatCurrency(line.unitCostPaise)} / इकाई = ${StockMoneyFormat.formatCurrency(lineTotal)}".let {
+                                    if (isHindi) it
+                                    else "${StockMoneyFormat.formatCurrency(line.unitCostPaise)} each = ${StockMoneyFormat.formatCurrency(lineTotal)}"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = AppTheme.colors.textSecondary
+                            )
+                        }
+                        IconButton(
+                            onClick = { lines.removeAt(idx) },
+                            modifier = Modifier.minimumInteractiveComponentSize()
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = p10Label(isHindi, "पंक्ति हटाएँ", "Remove line"),
+                                tint = AppTheme.colors.negativeAmount
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = p10Label(
+                        isHindi,
+                        "कुल खरीद राशि: ${StockMoneyFormat.formatCurrency(runningTotalPaise)}",
+                        "Running Total: ${StockMoneyFormat.formatCurrency(runningTotalPaise)}"
+                    ),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = AppTheme.colors.primaryAccent,
+                    modifier = Modifier.testTag("stock_in_total_text")
+                )
+            }
+
             GlassTextField(
                 value = note,
                 onValueChange = { note = it },
                 label = p10Label(isHindi, "टिप्पणी", "Note"),
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("stock_in_note_input")
             )
         }
     }
