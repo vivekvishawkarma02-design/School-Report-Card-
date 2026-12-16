@@ -592,7 +592,15 @@ fun SchoolViewModel.clearSampleData() {
 }
 
 fun SchoolViewModel.restoreSampleData() {
+    if (!com.example.BuildConfig.DEBUG) {
+        emitMessage("Sample data loader is disabled in release builds.")
+        return
+    }
     val state = uiState.value
+    if (state.allStudents.any { !it.isSample }) {
+        emitMessage("Cannot load sample data when real students exist in this school.")
+        return
+    }
     val rec = activeSchoolRecord(state.activeSchool.id) ?: return
     if (!state.canEdit(AppModule.STUDENTS)) {
         emitMessage("You do not have permission to add students.")

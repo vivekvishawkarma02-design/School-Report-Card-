@@ -44,7 +44,7 @@ Checklist items verified by that suite:
 
 ## 4. Legal, Play Console & Staged Rollout
 
-- [ ] Host `public/privacy.html`, `public/delete-account.html`, `public/support.html` over HTTPS, update URLs inside `app/src/main/java/com/example/domain/LegalConfig.kt`, and confirm **`LAWYER/CA MUST APPROVE`** legal text sign-off.
+- [ ] Host `public/privacy.html`, `public/delete-account.html`, `public/support.html` over HTTPS, configure `LEGAL_PRIVACY_POLICY_URL`, `LEGAL_DELETE_ACCOUNT_URL`, and `LEGAL_SUPPORT_URL` via Gradle properties or CI secrets (`app/build.gradle.kts`), and confirm **`LAWYER/CA MUST APPROVE`** legal text sign-off.
 - [ ] Verify Play Console **Data safety** (`docs/PLAY_DATA_SAFETY.md`), **Ads**, **Target audience = `18 and over`**, and **App access** reviewer demo credentials.
 - [ ] Run **Closed Testing / Internal Testing** smoke checks on real signed Play App Signing install (Google Sign-In, offline persistence, PDF export & WhatsApp share, Billing SKU check, App Lock + optional Screenshot toggle).
 - [ ] Roll out staged Production (`10% -> 25% -> 50% -> 100%`) monitoring **Android Vitals** & **Firebase Crashlytics** (deobfuscated via `release-proguard-mapping`).

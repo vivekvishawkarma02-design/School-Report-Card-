@@ -855,7 +855,9 @@ internal fun SettingsDataBackupAccountGroupContent(
                             text = "Load Sample Data into ${com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, isHindi)}",
                             onClick = { viewModel?.restoreSampleData() },
                             variant = GlassButtonVariant.Secondary,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("load_sample_data_button")
                         )
                     }
                 }
@@ -937,35 +939,33 @@ internal fun SettingsDataBackupAccountGroupContent(
     pendingImport?.let { backup ->
         GlassDialog(
             onDismissRequest = { viewModel?.cancelPendingBackupImport() },
-            title = "Restore Multi-School Backup",
-            confirmLabel = "Replace All",
-            onConfirm = { viewModel?.confirmBackupImport(replaceAll = true) },
-            isDestructiveConfirm = true,
-            dismissLabel = "Cancel",
-            onDismiss = { viewModel?.cancelPendingBackupImport() }
+            title = if (isHindi) "क्लाउड संगठन में बैकअप मर्ज करें" else "Merge Backup Into Cloud",
+            confirmLabel = if (isHindi) "क्लाउड में मर्ज करें" else "Merge Into Cloud",
+            onConfirm = { viewModel?.confirmBackupImport(replaceAll = false) },
+            isDestructiveConfirm = false,
+            dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
+            onDismiss = { viewModel?.cancelPendingBackupImport() },
+            modifier = Modifier.testTag("merge_cloud_backup_dialog")
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val schoolNames = backup.schools.joinToString(", ") { it.name }.ifEmpty { "None" }
                 Text(
-                    text = "Backup contains ${backup.schools.size} school(s) ($schoolNames), ${backup.students.size} student(s), ${backup.marks.size} mark entries, and ${backup.subjects.size} subjects.",
+                    text = if (isHindi) {
+                        "बैकअप में ${backup.schools.size} स्कूल ($schoolNames), ${backup.students.size} छात्र, ${backup.marks.size} अंक प्रविष्टियाँ और ${backup.subjects.size} विषय शामिल हैं।"
+                    } else {
+                        "Backup contains ${backup.schools.size} school(s) ($schoolNames), ${backup.students.size} student(s), ${backup.marks.size} mark entries, and ${backup.subjects.size} subjects."
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = AppTheme.colors.textPrimary
                 )
                 Text(
-                    text = "Choose how to import:",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = AppTheme.colors.primaryAccent
-                )
-                Text(
-                    text = "• Merge: keeps existing schools & students and merges matching school names and Admission Nos.\n• Replace All: clears current device data and restores the backup exactly.",
+                    text = if (isHindi) {
+                        "यह बैकअप को आपके सक्रिय Cloud Firestore संगठन में मर्ज करता है। समान स्कूल नाम व प्रवेश संख्या वाले मौजूदा रिकॉर्ड सुरक्षित रूप से अपडेट होते हैं और अन्य क्लाउड डेटा बना रहता है।"
+                    } else {
+                        "This merges the backup into your active Cloud Firestore organisation. Existing records with matching school names and Admission Nos. are merged safely without wiping other cloud data."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = AppTheme.colors.textSecondary
-                )
-                GlassButton(
-                    text = "Merge Into Existing Data",
-                    onClick = { viewModel?.confirmBackupImport(replaceAll = false) },
-                    variant = GlassButtonVariant.Secondary,
-                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }

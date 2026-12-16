@@ -9,6 +9,8 @@ import com.example.domain.OrgAccessEvaluator
 import com.example.domain.OrgCodeValidation
 import com.example.domain.OrgMembershipRef
 import com.example.domain.OrgRole
+import com.example.domain.TeacherAccessScope
+import com.example.domain.TeacherWorkloadAccessEvaluator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -164,23 +166,97 @@ class OrgAccessEvaluatorTest {
                 OrgAccessEvaluator.makeTeacherScopeKey("sch_1", "7th", "Science")
             )
         )
+        val scopedTeacherScope = TeacherAccessScope(
+            uid = scopedTeacher.uid,
+            assignedClassSectionSubjects = listOf("sch_1|6th|A|Math", "sch_1|7th|A|Science")
+        )
 
-        assertTrue(OrgAccessEvaluator.canEditMarksFor(scopedTeacher, "sch_1", "6th", "Math"))
-        assertTrue(OrgAccessEvaluator.canEditMarksFor(scopedTeacher, "sch_1", "6th", "math")) // case-insensitive
-        assertFalse(OrgAccessEvaluator.canEditMarksFor(scopedTeacher, "sch_1", "6th", "English"))
-        assertFalse(OrgAccessEvaluator.canEditMarksFor(scopedTeacher, "sch_2", "6th", "Math"))
+        assertTrue(
+            TeacherWorkloadAccessEvaluator.canEditMarks(
+                scopedTeacher,
+                scopedTeacherScope,
+                "sch_1",
+                "6th",
+                "A",
+                "Math",
+                emptyList()
+            )
+        )
+        assertTrue(
+            TeacherWorkloadAccessEvaluator.canEditMarks(
+                scopedTeacher,
+                scopedTeacherScope,
+                "sch_1",
+                "6th",
+                "A",
+                "math",
+                emptyList()
+            )
+        )
+        assertFalse(
+            TeacherWorkloadAccessEvaluator.canEditMarks(
+                scopedTeacher,
+                scopedTeacherScope,
+                "sch_1",
+                "6th",
+                "A",
+                "English",
+                emptyList()
+            )
+        )
+        assertFalse(
+            TeacherWorkloadAccessEvaluator.canEditMarks(
+                scopedTeacher,
+                scopedTeacherScope,
+                "sch_2",
+                "6th",
+                "A",
+                "Math",
+                emptyList()
+            )
+        )
 
-        // Teacher with empty assignedClassSubjects can edit within allowed school
+        // Teacher with empty scope and empty assignedClassSubjects cannot bypass marks scope
         val openTeacher = teacher(allowedSchoolIds = listOf("sch_1"), assignedClassSubjects = emptyList())
-        assertTrue(OrgAccessEvaluator.canEditMarksFor(openTeacher, "sch_1", "6th", "English"))
-        assertFalse(OrgAccessEvaluator.canEditMarksFor(openTeacher, "sch_2", "6th", "English"))
+        assertFalse(
+            TeacherWorkloadAccessEvaluator.canEditMarks(
+                openTeacher,
+                null,
+                "sch_1",
+                "6th",
+                "A",
+                "English",
+                emptyList()
+            )
+        )
+        assertFalse(
+            TeacherWorkloadAccessEvaluator.canEditMarks(
+                openTeacher,
+                null,
+                "sch_2",
+                "6th",
+                "A",
+                "English",
+                emptyList()
+            )
+        )
 
         // Teacher whose MARKS permission was lowered to VIEW cannot edit any mark
         val viewOnlyMarksTeacher = teacher(
             allowedSchoolIds = listOf("sch_1"),
             permissions = MemberPermissions.presetFor(OrgRole.TEACHER).withModule(AppModule.MARKS, AccessLevel.VIEW)
         )
-        assertFalse(OrgAccessEvaluator.canEditMarksFor(viewOnlyMarksTeacher, "sch_1", "6th", "Math"))
+        assertFalse(
+            TeacherWorkloadAccessEvaluator.canEditMarks(
+                viewOnlyMarksTeacher,
+                scopedTeacherScope,
+                "sch_1",
+                "6th",
+                "A",
+                "Math",
+                emptyList()
+            )
+        )
     }
 
     @Test

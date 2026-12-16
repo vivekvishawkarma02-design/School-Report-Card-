@@ -307,6 +307,7 @@ class OrgSessionViewModel(
     private fun inspectLocalPhoneData() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
+                if (!localRepo.hasLocalDatabaseFile()) return@launch
                 val snapshot = localRepo.getFullBackupSnapshot()
                 val validMarks = snapshot.marks.count {
                     it.componentKey in MarkComponent.validKeys && it.rawValue.isNotBlank()

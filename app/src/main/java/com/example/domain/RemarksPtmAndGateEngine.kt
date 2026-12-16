@@ -761,7 +761,7 @@ object RemarksGateAccessEvaluator {
         if (!OrgAccessEvaluator.canAccessSchool(member, schoolId)) return false
         if (OrgAccessEvaluator.isOwner(member)) return true
         val level = member?.permissions?.levelFor(AppModule.STUDENT_REMARKS) ?: AccessLevel.NONE
-        if (level == AccessLevel.EDIT) return true
+        if (member?.role != OrgRole.TEACHER && level == AccessLevel.EDIT) return true
         if (level == AccessLevel.VIEW) return false
         if (className.isBlank()) return false
         val cleanSection = section.trim().ifBlank { "A" }
@@ -826,7 +826,7 @@ object RemarksGateAccessEvaluator {
         if (!OrgAccessEvaluator.canAccessSchool(member, schoolId)) return false
         if (OrgAccessEvaluator.isOwner(member)) return true
         val level = member?.permissions?.levelFor(AppModule.STUDENT_REMARKS) ?: AccessLevel.NONE
-        if (level == AccessLevel.EDIT) return true
+        if (member?.role != OrgRole.TEACHER && level == AccessLevel.EDIT) return true
         if (level == AccessLevel.VIEW) return false
         if (className.equals("ALL", ignoreCase = true)) return false
         return canEditStudentRemarksForClass(member, teacherScope, schoolId, className, section)

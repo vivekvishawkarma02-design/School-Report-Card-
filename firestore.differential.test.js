@@ -1152,7 +1152,7 @@ test("Differential matrix across all collections and roles", async () => {
   await probe("students.create_invalid_roll.OWNER", () => c.OWNER.doc(`${s1P}/students/stu_cr4`).set({ ...newStu, rollNo: 0 }));
   await probe("students.update_transport.S1_EDIT", () => c.S1_EDIT.doc(`${s1P}/students/stu_1`).update({ usesTransport: true, updatedAt: ts }));
   await probe("students.delete.S1_VIEW", () => c.S1_VIEW.doc(`${s1P}/students/stu_del`).delete());
-  await probe("students.delete.S1_EDIT", () => c.S1_EDIT.doc(`${s1P}/students/stu_del`).delete());
+  await probe("students.delete.S1_EDIT", () => c.S1_EDIT.doc(`${s1P}/students/stu_del`).delete()); // PM-2
 
   for (const r of ["OWNER", "S1_EDIT", "S1_VIEW", "S2_EDIT", "TCHR_S", "TCHR_O", "NONE"]) {
     await probe(`marks.get_maths.${r}`, () => c[r].doc(`${s1P}/marks/mrk_1`).get());
@@ -1189,7 +1189,7 @@ test("Differential matrix across all collections and roles", async () => {
 
   // 6. All org-level collections (teachers .. parentLinkCodes)
   const stdCols = [
-    ["teachers", `${orgP}/teachers/tchr_scoped`, `${orgP}/teachers`, "S1_EDIT", "S1_VIEW", "NONE", {
+    ["teachers", `${orgP}/teachers/tchr_scoped`, `${orgP}/teachers`, "S1_EDIT", "S1_VIEW", "NONE", { // PM-8 (delete -> DENY for S1_EDIT)
       name: "T New", mobile: "9", email: "t@s.co", photoBase64: "", subjects: ["Eng"], schoolIds: [SCHOOL_1],
       maxPeriodsPerDay: 6, maxConsecutivePeriods: 3, weeklyOffDays: ["SUN"], active: true, linkedMemberUid: "", createdAt: ts, updatedAt: ts,
     }, { name: "Updated", updatedAt: ts }],
@@ -1205,7 +1205,7 @@ test("Differential matrix across all collections and roles", async () => {
       teacherId: "tchr_scoped", teacherName: "S", locked: false, updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
     }, { subjectName: "Eng", updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 2000, updatedAt: ts }],
     ["timetableLayouts", `${orgP}/timetableLayouts/${SCHOOL_1}`, `${orgP}/timetableLayouts`, "S1_EDIT", "S1_VIEW", "NONE", null, { workingDays: ["MON", "TUE"], updatedByUid: UID_S1_EDIT, updatedAt: ts }],
-    ["teacherLeaves", `${orgP}/teacherLeaves/lv_1`, `${orgP}/teacherLeaves`, "S1_EDIT", "S1_VIEW", "NONE", {
+    ["teacherLeaves", `${orgP}/teacherLeaves/lv_1`, `${orgP}/teacherLeaves`, "S1_EDIT", "S1_VIEW", "NONE", { // PM-9 (delete -> DENY for S1_EDIT)
       teacherId: "tchr_scoped", teacherName: "S", startDate: todayIso, endDate: todayIso, reasonType: "SICK", reasonNote: "Fever",
       halfDay: false, halfDaySlotIds: [], status: "PENDING", requestedByUid: UID_S1_EDIT, requestedByName: "S1E",
       approvedByUid: "", approvedByName: "", approvedAtMs: 0, updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
@@ -1422,7 +1422,7 @@ test("Differential matrix across all collections and roles", async () => {
 
   await probe("studentRemarks.get.TCHR_S", () => c.TCHR_S.doc(`${orgP}/studentRemarks/rem_1`).get());
   await probe("studentRemarks.get.TCHR_O", () => c.TCHR_O.doc(`${orgP}/studentRemarks/rem_1`).get());
-  await probe("studentRemarks.update_followup.TCHR_S", () => c.TCHR_S.doc(`${orgP}/studentRemarks/rem_1`).update({
+  await probe("studentRemarks.update_followup.TCHR_S", () => c.TCHR_S.doc(`${orgP}/studentRemarks/rem_1`).update({ // PM-3: teacherScopes deleted at stdCols L1368; TEACHER cannot bypass via studentRemarks:edit
     followUpCompleted: true, followUpCompletedNote: "Done", updatedAtMs: 2000, updatedAt: ts,
   }));
   await probe("studentRemarkCategories.get.TCHR_S", () => c.TCHR_S.doc(`${orgP}/studentRemarkCategories/${SCHOOL_1}`).get());
@@ -2113,7 +2113,7 @@ test("Differential matrix across all collections and roles", async () => {
   await probe("ext.documentTypes.update_forbid_enum.OWNER", () => c.OWNER.doc(`${orgP}/documentTypes/dt_1`).update({
     applicableTo: "EVERYONE", updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 2001, updatedAt: ts,
   }));
-  await probe("ext.documentTypes.delete.ADMIN", () => c.ADMIN.doc(`${orgP}/documentTypes/dt_del`).delete());
+  await probe("ext.documentTypes.delete.ADMIN", () => c.ADMIN.doc(`${orgP}/documentTypes/dt_del`).delete()); // PM-9
   await probe("ext.studentDocuments.update_forbid_stu.OWNER", () => c.OWNER.doc(`${orgP}/studentDocuments/stu_1`).update({
     studentId: "stu_other", updatedByUid: UID_OWNER, updatedByName: "Owner", updatedAtMs: 2001, updatedAt: ts,
   }));
@@ -3403,6 +3403,112 @@ test("Differential matrix across all collections and roles", async () => {
       makeM17Child(`ch_m17_bad_${label}`, ov)
     ));
   }
+
+  // TASK D1 Part B: PM-1, PM-2, PM-3, PM-8, PM-9 allow + deny probes
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.doc(`${orgP}/teacherScopes/${UID_TEACHER_SCOPED}`).set({
+      uid: UID_TEACHER_SCOPED, teacherId: "tchr_scoped", teacherName: "Scoped Teacher",
+      assignedClassSectionSubjects: [`${SCHOOL_1}|5|A|Maths`],
+      classTeacherSections: [`${SCHOOL_1}|5|A`],
+      updatedByUid: UID_OWNER, updatedAt: ts,
+    });
+    await db.doc(`${s1P}/students/stu_pm2_del`).set({
+      schoolId: SCHOOL_1, classId: "c5", session: "2026-2027", admNo: "PM2", name: "Del Stu",
+      fatherName: "F", motherName: "M", dob: "2015-01-01", mobile: "9000", address: "Addr",
+      photoBase64: "", className: "5", section: "A", rollNo: 20, sample: false, createdAt: ts, updatedAt: ts,
+    });
+    await db.doc(`${orgP}/teachers/tchr_pm8_del`).set({
+      name: "Del Teacher", mobile: "9", email: "d@s.co", photoBase64: "", subjects: ["Eng"], schoolIds: [SCHOOL_1],
+      maxPeriodsPerDay: 6, maxConsecutivePeriods: 3, weeklyOffDays: ["SUN"], active: true, linkedMemberUid: "", createdAt: ts, updatedAt: ts,
+    });
+    await db.doc(`${orgP}/teacherLeaves/lv_pm9_del`).set({
+      teacherId: "tchr_scoped", teacherName: "S", startDate: todayIso, endDate: todayIso, reasonType: "SICK", reasonNote: "Fever",
+      halfDay: false, halfDaySlotIds: [], status: "PENDING", requestedByUid: UID_S1_EDIT, requestedByName: "S1E",
+      approvedByUid: "", approvedByName: "", approvedAtMs: 0, updatedByUid: UID_S1_EDIT, updatedByName: "S1E", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await db.doc(`${orgP}/documentTypes/dt_pm9_del`).set({
+      schoolId: SCHOOL_1, name: "Del Doc Type", code: "DDT", applicableTo: "ALL", mandatory: false,
+      active: true, sortOrder: 9, updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+    await db.doc(`${orgP}/feeStructures/fstr_${SCHOOL_1}_2026-2027`).set({
+      schoolId: SCHOOL_1, session: "2026-2027", monthOrder: ["APR"], chargedTuitionMonths: ["APR"], chargedTransportMonths: ["APR"],
+      tuitionByClassAndMonth: {}, examFees: [], optionalCatalogue: [], frozenPastCellAmountsByClass: {},
+      maxConcessionPercentWithoutAdminApproval: 5, messageTemplates: {},
+      updatedByUid: UID_OWNER, updatedByName: "Owner", clientEditedAtMs: 1000, createdAt: ts, updatedAt: ts,
+    });
+  });
+
+  // PM-1: dynamic concession cap from feeStructures/fstr_{schoolId}_{session}
+  await probe("pm1.feeReceipts.cap5_high_no_appr.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/feeReceipts/rcpt_pm1_c5_bad`).set(
+    makeRcpt(UID_S1_EDIT, "S1E", 100, "", "")
+  ));
+  await probe("pm1.feeReceipts.cap5_low_no_appr.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/feeReceipts/rcpt_pm1_c5_ok`).set(
+    makeRcpt(UID_S1_EDIT, "S1E", 40, "", "")
+  ));
+  await probe("pm1.feeReceipts.cap5_high_appr.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/feeReceipts/rcpt_pm1_c5_app`).set(
+    makeRcpt(UID_S1_EDIT, "S1E", 100, UID_OWNER, "Owner")
+  ));
+  await probe("pm1.feeReceipts.cap5_high.OWNER", () => c.OWNER.doc(`${orgP}/feeReceipts/rcpt_pm1_c5_own`).set(
+    makeRcpt(UID_OWNER, "Owner", 400, "", "")
+  ));
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(`${orgP}/feeStructures/fstr_${SCHOOL_1}_2026-2027`).update({
+      maxConcessionPercentWithoutAdminApproval: 30,
+    });
+  });
+  await probe("pm1.feeReceipts.cap30_mid_no_appr.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/feeReceipts/rcpt_pm1_c30_ok`).set(
+    makeRcpt(UID_S1_EDIT, "S1E", 250, "", "")
+  ));
+  await probe("pm1.feeReceipts.cap30_high_no_appr.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/feeReceipts/rcpt_pm1_c30_bad`).set(
+    makeRcpt(UID_S1_EDIT, "S1E", 350, "", "")
+  ));
+
+  // PM-2: students delete Owner-only
+  await probe("pm2.students.delete.ADMIN", () => c.ADMIN.doc(`${s1P}/students/stu_pm2_del`).delete());
+  await probe("pm2.students.delete.OWNER", () => c.OWNER.doc(`${s1P}/students/stu_pm2_del`).delete());
+
+  // PM-3: studentRemarks & parentMeetings Teacher write strictly scoped to classTeacherSections
+  await probe("pm3.studentRemarks.update_followup_scoped.TCHR_S", () => c.TCHR_S.doc(`${orgP}/studentRemarks/rem_1`).update({
+    followUpCompleted: true, followUpCompletedNote: "Scoped OK", updatedAtMs: 2500, updatedAt: ts,
+  }));
+  const makePmRemark = (cls, sec, uid, name) => ({
+    schoolId: SCHOOL_1, session: "2026-2027", studentId: "stu_1", studentAdmNo: "A1", studentName: "Aarav",
+    className: cls, section: sec, rollNo: 1, dateIso: todayIso, category: "Discipline", note: "Note text",
+    followUpDateIso: "", followUpCompleted: false, followUpCompletedNote: "",
+    status: "ACTIVE", cancelledReason: "", cancelledByUid: "", cancelledByName: "", cancelledAtMs: 0,
+    authorUid: uid, authorName: name, createdAtMs: 2500, updatedAtMs: 2500, createdAt: ts, updatedAt: ts,
+  });
+  await probe("pm3.studentRemarks.create_own_class.TCHR_S", () => c.TCHR_S.doc(`${orgP}/studentRemarks/rem_pm3_own`).set(
+    makePmRemark("5", "A", UID_TEACHER_SCOPED, "Scoped")
+  ));
+  await probe("pm3.studentRemarks.create_other_class.TCHR_S", () => c.TCHR_S.doc(`${orgP}/studentRemarks/rem_pm3_bad`).set(
+    makePmRemark("6", "B", UID_TEACHER_SCOPED, "Scoped")
+  ));
+  await probe("pm3.studentRemarks.create_other_class.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/studentRemarks/rem_pm3_s1e`).set(
+    makePmRemark("6", "B", UID_S1_EDIT, "S1E")
+  ));
+  const makePmPtm = (cls, sec, uid, name) => ({
+    schoolId: SCHOOL_1, session: "2026-2027", title: "Class PTM", dateIso: todayIso, timeLabel: "10:00 AM",
+    className: cls, section: sec, agenda: "Review", entries: [],
+    createdByUid: uid, createdByName: name, createdAtMs: 2500, updatedAtMs: 2500, createdAt: ts, updatedAt: ts,
+  });
+  await probe("pm3.parentMeetings.create_own_class.TCHR_S", () => c.TCHR_S.doc(`${orgP}/parentMeetings/pm_pm3_own`).set(
+    makePmPtm("5", "A", UID_TEACHER_SCOPED, "Scoped")
+  ));
+  await probe("pm3.parentMeetings.create_other_class.TCHR_S", () => c.TCHR_S.doc(`${orgP}/parentMeetings/pm_pm3_bad`).set(
+    makePmPtm("6", "B", UID_TEACHER_SCOPED, "Scoped")
+  ));
+
+  // PM-8: teachers delete Owner-only
+  await probe("pm8.teachers.delete.ADMIN", () => c.ADMIN.doc(`${orgP}/teachers/tchr_pm8_del`).delete());
+  await probe("pm8.teachers.delete.OWNER", () => c.OWNER.doc(`${orgP}/teachers/tchr_pm8_del`).delete());
+
+  // PM-9: teacherLeaves & documentTypes delete Owner-only
+  await probe("pm9.teacherLeaves.delete.ADMIN", () => c.ADMIN.doc(`${orgP}/teacherLeaves/lv_pm9_del`).delete());
+  await probe("pm9.teacherLeaves.delete.OWNER", () => c.OWNER.doc(`${orgP}/teacherLeaves/lv_pm9_del`).delete());
+  await probe("pm9.documentTypes.delete.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/documentTypes/dt_pm9_del`).delete());
+  await probe("pm9.documentTypes.delete.OWNER", () => c.OWNER.doc(`${orgP}/documentTypes/dt_pm9_del`).delete());
 
   if (WRITE_SNAPSHOT) {
     fs.mkdirSync(path.dirname(SNAPSHOT_PATH), { recursive: true });

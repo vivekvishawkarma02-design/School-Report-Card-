@@ -2,6 +2,19 @@
 
 ---
 
+## TASK D1 — Firestore Rules AST Slimming, Permission Parity Fixes & Client Release Blockers
+- **Part A — Behaviour-Preserving Rules AST Slimming (`firestore.rules`, `docs/FIRESTORE_RULES_MAP.md`, `docs/RULES_FUNCTION_INVENTORY.md`):** Factored repeated keysets, diff/immutability expressions, and verbose match validators into org/leaf helpers while holding DB scope at `88`, `/organisations/{O}` at `<= 99` (`<= 100` limit), and total functions at `355` (`<= 360`). Reduced stripped compiled AST from `213,566 B` to `198,187 B` (`16,813 B` headroom under `215,000 B` guard) with `0` diffs across all `2,637` differential probes.
+- **Part B — Permission Parity Fixes (`firestore.rules`, `firestore.differential.test.js`, `tests/rules-decisions.snapshot.json`, `docs/audit/PERMISSION_MATRIX.md`):**
+  - **`PM-1` (`feeReceipts` concession cap):** Added local `C1c` reading `feeStructures/fstr_{schoolId}_{session}.maxConcessionPercentWithoutAdminApproval` (default `20`), removing the hardcoded `20%` rules bypass/mismatch.
+  - **`PM-2`, `PM-8`, `PM-9` (Owner-only hard deletes):** Tightened `students/{I}`, `teachers/{I}`, `teacherLeaves/{I}`, and `documentTypes/{I}` deletes to Owner-only (`a1`/`c4`).
+  - **`PM-3` (`studentRemarks` & `parentMeetings`):** Added `e0(e)` guard in `r6` so `TEACHER` writes stay restricted to `classTeacherSections`, and aligned client `RemarksGateAccessEvaluator`. (`PM-4`..`PM-7` deferred safely to avoid loosening security or breaking unfiltered client `list` queries.)
+  - Verified all `2,657` differential probes (incl. `20` new `pm*` allow/deny probes) and all **27** `firestore*.test.js` emulator suites.
+- **Part C — Client Release Blockers & Cleanup (`app/build.gradle.kts`, `LegalConfig.kt`, `ReportCardRepository.kt`, `SettingsDataAndAccountGroups.kt`, `OrgAccessModels.kt`, `TaskD1ReleaseBlockersTest.kt`):**
+  - Replaced `"[YOUR_HOST_DOMAIN]"` placeholders with build-time `LEGAL_PRIVACY_POLICY_URL` / `LEGAL_DELETE_ACCOUNT_URL` / `LEGAL_SUPPORT_URL` `BuildConfig` fields and omitted blank policy URLs cleanly from privacy notices.
+  - Hardened `SchoolViewModel.restoreSampleData()` (`BuildConfig.DEBUG` + empty real-student register check) and `load_sample_data_button` testTag.
+  - Converted `ReportCardRepository` to lazy Room DAO initialization + DB file existence check on cold start, and replaced the misleading `"Replace All"` backup dialog copy with an accurate `"Merge Backup Into Cloud"` confirmation.
+  - Removed unused `OrgAccessEvaluator.canEditMarksFor` (`UC-7`) and migrated `OrgAccessEvaluatorTest` to `TeacherWorkloadAccessEvaluator.canEditMarks`.
+
 ## UI-M7 — Modal Dialogs, Nested-Scroller Invariant, Anti-Speckle Press Feedback & Full Render Suite (`docs/UI_DIALOG_AUDIT.md`)
 - **Single-Scroller Invariant (`GlassDialog.kt`, `AppDialogsAndSheets.kt`):** Resolved the blank/collapsed `LazyColumn` and hidden fields bug reported in Stock-In and Stock-Take dialogs. Migrated 14 nested-scroller dialogs across Stock, Library, Timetable, Cash Book, and Attendance to single scrollers (`lazyContent: (LazyListScope.() -> Unit)? = null` between pinned header and transparent action row). Enforced via `ModalScrollInvariantGuard` and `LocalInsideModalVerticalScroll`.
 - **Stock Dialog Overhaul (`StockIssueAndSellScreen.kt`, `StockTakeAndTransferScreens.kt`):** Rewrote `StockMultiLineInDialog` with explicit labelled fields (`stock_in_supplier_input`, `stock_in_invoice_input`, `stock_in_date_field`, `stock_in_qty_input`, `stock_in_unit_cost_input`, `stock_in_note_input`), `AppDatePickerField` integration, dynamic running total calculation (`stock_in_total_text`), and responsive layout wrapping. Rewrote `StockTakeDialog` using `GlassDialog(lazyContent = ...)` with real-time stock variance chips and 40-item search filtering.

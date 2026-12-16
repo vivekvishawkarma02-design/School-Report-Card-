@@ -234,7 +234,12 @@ private fun AuthenticatedSessionHost(
     val leavesSubsRepo = remember(orgRepo) { LeavesAndSubstitutionsRepository(orgRepo) }
     val teacherAttendanceRepo = remember(orgRepo) { TeacherAttendanceAndScopeRepository(orgRepo) }
     val studentAttendanceRepo = remember(orgRepo) { StudentAttendanceRepository(orgRepo) }
-    val localRepo = remember(appContext) { ReportCardRepository(AppDatabase.getInstance(appContext).reportCardDao()) }
+    val localRepo = remember(appContext) {
+        ReportCardRepository(
+            daoProvider = { AppDatabase.getInstance(appContext).reportCardDao() },
+            hasLocalDatabaseProvider = { appContext.getDatabasePath(AppDatabase.DB_NAME).exists() }
+        )
+    }
 
     val sessionViewModel: OrgSessionViewModel = viewModel(
         key = "org_session_${user.uid}",

@@ -30,6 +30,7 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
+        const val DB_NAME = "school_report_card.db"
         const val SAMPLE_SCHOOL_NAME = "Sample School"
         const val SAMPLE_SCHOOL_ADDRESS = "123 Education Lane, Model Town"
 
@@ -38,7 +39,7 @@ abstract class AppDatabase : RoomDatabase() {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
-                    "school_report_card.db"
+                    DB_NAME
                 )
                     .fallbackToDestructiveMigration(true)
                     .build()

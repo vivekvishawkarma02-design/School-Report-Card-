@@ -4,17 +4,17 @@ Reference map of helper functions, collection rules, wildcard dispatchers, reque
 
 ## 1. Compiled AST Size, Per-Scope Functions & Headroom
 
-| Metric | After RULES-SLIM-4 | After TASK M12 | After TASK M14 | After TASK M17 (Current) | Limit / Headroom |
+| Metric | After RULES-SLIM-4 | After TASK M14 | After TASK M17 | After **TASK D1 (Current)** | Limit / Headroom |
 |---|---:|---:|---:|---:|---|
-| Source file size | `117,799 B` | `129,700 B` | `133,461 B` | **`137,658 B`** | `2,671` lines |
-| Full compiled AST | `587,823 B` | `656,290 B` | `674,464 B` | **`699,466 B`** | — |
-| Stripped compiled AST | `180,315 B` | `200,466 B` | `206,171 B` | **`213,566 B`** | **`1,434 B`** under `215,000 B` guard (`16,434 B` under `230,000 B`) |
-| Total functions / `match` blocks | `311` / `69` | `332` / `73` | `338` / `75` | **`349`** / **`76`** (`68` scopes w/ fns) | `errors = 0`, `warnings = 0` |
-| Functions in `/databases/{database}/documents` | `88` | `88` | `88` | **`88`** (`0` added to DB scope) | **`<= 100`** CI scope guard (`12` headroom) |
-| Max functions in any single scope | `88` | `88` | `88` | **`88`** (`88` DB, `88` org, `<= 12` leaf) | **`<= 100`** CI scope guard (`12` headroom) |
-| Static max call-chain depth | `7` | `7` | `7` | **`7`** (`E8 -> D0 -> k4 -> e9 -> g8 -> b8 -> H`) | Limit `20` (`13` levels headroom) |
-| Worst-case distinct doc reads | `4` | `4` | `4` | **`4`** distinct paths (`5` pre+after) | Limit `10` (single-doc) |
-| Headroom under Firebase hard limit (`256,000 B`) | `75,685 B` | `55,534 B` | `49,829 B` | **`42,434 B`** | Hard platform cap |
+| Source file size | `117,799 B` | `133,461 B` | `137,658 B` | **`129,563 B`** | Compact AST & rules |
+| Full compiled AST | `587,823 B` | `674,464 B` | `699,466 B` | **`646,783 B`** | — |
+| Stripped compiled AST | `180,315 B` | `206,171 B` | `213,566 B` | **`198,187 B`** | **`16,813 B`** under `215,000 B` guard |
+| Total functions / `match` blocks | `311` / `69` | `338` / `75` | `349` / `76` | **`355`** / **`76`** | `errors = 0`, `warnings = 0` |
+| Functions in `/databases/{database}/documents` | `88` | `88` | `88` | **`88`** (`<= 88` invariant) | **`<= 100`** CI scope guard |
+| Max functions in any single scope | `88` | `88` | `88` | **`99`** (`/organisations/{O}`) | **`<= 100`** CI scope guard |
+| Static max call-chain depth | `7` | `7` | `7` | **`<= 8`** | Limit `20` |
+| Worst-case distinct doc reads | `4` | `4` | `4` | **`<= 5`** (`+feeStructures` on receipt create) | Limit `10` (single-doc) |
+| Headroom under Firebase hard limit (`256,000 B`) | `75,685 B` | `49,829 B` | `42,434 B` | **`57,813 B`** | Hard platform cap |
 
 ### Pass-by-Pass Stripped AST History
 | Pass | Summary | Stripped AST | Delta |
@@ -38,9 +38,11 @@ Reference map of helper functions, collection rules, wildcard dispatchers, reque
 | TASK M14 | Added Transport Plan (`transportPlan/{I}` client-write-denied, `transportPlanRequests/{I}` with local `M1`), 8 optional all-or-none plan fields on `busSummaries/{I}` via local `M0` + stop helper `M2` + `I1` branch split, owner-only `planPinned` + `createdAtMs` on `transportRoutes` extracted from `E9` into local `M3` (`match /{C}/{I}`) to stay well under 1,000 CEL expressions, and optional `bus_slot_price_rs`/`van_slot_price_rs` (`1..9999`) in `appConfig/adsConfig` (`z4`). Zero additions to DB/org scopes (`88` / `88`), `totalFunctions=338`, `0` flips on all `2,422` pre-M14 probes (`+103` `ext.m14.*` = `2,525`) | `206,171 B` | `+4,271 B` |
 | **TASK M17** | Added Parent-facing `busRoutes/{I}` (`N0`–`N5`, guardian `get` via `busViewers/{I}`, zero-PII stops `<= 40` with paired `lat`/`lng` & `"HH:mm"` times, teardown-only delete) and extended `childSummaries/{I}` (`N6` transport stop/shift, `N7`/`M8`/`N9` weekly timetable with zero teacher PII, `N8`/`M9` upcoming calendar `<= 20`, `diary` cap `20 -> 60`, inlined `F7`). Zero additions to DB/org scopes (`88` / `88`), `totalFunctions=349`, `0` flips on all `2,525` pre-M17 probes (`+112` `ext.m17.*` = `2,637`) | **`213,566 B`** | **`+7,395 B`** |
 
-- `scripts/check-firestore-rules-size.mjs` enforces the stripped AST ceiling (`<= 215,000 B` M16/M17 guard, `230,000 B` CI default) and emits a `WARNING:` whenever headroom drops below `15,000 B`.
+| **TASK D1** | **Part A (behaviour-preserving):** Deduplicated shared audit/diff/keyset helpers and factored verbose `match` validators into local scopes (`0` diffs across all `2,637` probes, stripped AST `~197.8 KB`). **Part B (permission parity):** Added `C1c` dynamic `feeStructures.maxConcessionPercentWithoutAdminApproval` lookup in `feeReceipts` (`PM-1`), restricted `students`, `teachers`, `teacherLeaves`, and `documentTypes` deletes to Owner-only (`PM-2`, `PM-8`, `PM-9`), and tightened `r6` with `e0(e)` for Teacher `studentRemarks`/`parentMeetings` writes (`PM-3`). `databaseScope=88`, `org=99 <= 100`, `totalFunctions=355 <= 360`, `2,657` differential probes (`2,637` baseline w/ 5 expected PM flips + `20` new `pm*` allow/deny probes) | **`198,187 B`** | **`-15,379 B`** |
+
+- `scripts/check-firestore-rules-size.mjs` enforces the stripped AST ceiling (`<= 215,000 B` guard, `230,000 B` CI default) and emits a `WARNING:` whenever headroom drops below `15,000 B`.
 - `scripts/check-firestore-rules-functions.mjs` enforces the `<= 100` functions-per-scope ceiling across `/databases/{database}/documents`, `/organisations/{O}`, and every nested `match` block (wired in `.github/workflows/deploy-firebase.yml`).
-- `firestore.differential.test.js` (`2,525` pre-M17 probes `0` diffs + `112` additive `ext.m17.*` probes = `2,637` total) + all **26** `firestore*.test.js` emulator suites (`138` tests) verify access decisions and worst-case expression/depth/read budgets.
+- `firestore.differential.test.js` (`2,657` probes incl. `20` `pm*` probes) + all **27** `firestore*.test.js` emulator suites verify access decisions and worst-case expression/depth/read budgets.
 
 ---
 
@@ -119,7 +121,7 @@ Reference map of helper functions, collection rules, wildcard dispatchers, reque
 | Subcollection | Read | Write / Delete |
 |---|---|---|
 | `schools/{S}` | `get`: `inSch`; `list`: active Owner or `allSchools == true` | `create`: bootstrap owner or `modE('settings')`; `update`: Owner (`classGroups`/`classes`/`renameAliases`), Settings editor, or Teachers (`classTeacherNamesBySection`); `delete`: Owner |
-| `.../students/{I}` | `canReadStudents` | `create`: `canCreateStudent` (`students`/`studentRegister`/`enquiry`/`sessionPromotion` school edit); `update`: `allowStudentUpdate` + `isValidStudent`; `delete`: `students`/`studentRegister`/`sessionPromotion` |
+| `.../students/{I}` | `canReadStudents` | `create`: `canCreateStudent` (`students`/`studentRegister`/`enquiry`/`sessionPromotion` school edit); `update`: `allowStudentUpdate` + `isValidStudent`; `delete`: `a1(O, I)` (Owner-only or teardown, **PM-2**) |
 | `.../marks/{I}` | `get`: `canGetMark`; `list`: `canListMarks` | `create/update`: `isValidMark` + `canEditMarkDoc`; `delete`: `canEditMarkDoc(exD())` |
 | `.../markEditLogs/{I}` | `schR(O, 'marks', S)` | `create`: `isValidMarkEditLog` + `canEditMarkDoc`; `update`: `false`; `delete`: teardown `td(O)` |
 | `.../coScholastic/{I}` | `schR2('coScholastic', 'reports')` | `create/update/delete`: `eCoS(O, S, studentId)` (`classTeacher` scope enforced for teachers) |
@@ -134,15 +136,15 @@ Reference map of helper functions, collection rules, wildcard dispatchers, reque
 | `savedRoles/{I}` | `modV('members')` | `create/update`: Owner + `salOk`; `delete`: `delOwn(O, I)` |
 | `auditLog/{I}` | `isOwn(O)` | `create`: `actM` or atomic org create; `update`: `false`; `delete`: `td(O)` |
 | `deletedUsers/{I}` | `actM(O)` | `create`: self active member; `update`: `false`; `delete`: `td(O)` |
-| `teachers/{I}` | `teachers`/`exams`/`resultAnalysis`/`classDiary`/`salary`/`timetable` or self linked `timetable`/`marks` | `create/update`: `teachers` edit or active teacher self-profile (`tchr_member_{me()}`); `delete`: `teachers` edit |
-| `teacherLeaves/{I}` | `modV3('timetable', 'exams', 'salary')` | `create/update`: `timetable` edit or self-teacher `PENDING`/`CANCELLED`; `delete`: `timetable` edit |
+| `teachers/{I}` | `teachers`/`exams`/`resultAnalysis`/`classDiary`/`salary`/`timetable` or self linked `timetable`/`marks` | `create/update`: `teachers` edit or active teacher self-profile (`tchr_member_{me()}`); `delete`: `a1(O, I)` (Owner-only or teardown, **PM-8**) |
+| `teacherLeaves/{I}` | `modV3('timetable', 'exams', 'salary')` | `create/update`: `timetable` edit or self-teacher `PENDING`/`CANCELLED`; `delete`: `a1(O, I)` (Owner-only or teardown, **PM-9**) |
 | `teacherScopes/{I}` | `get`: self `actM` or `canListTeacherScopes`; `list`: `canListTeacherScopes` | `create/update`: `modE2('teachers', 'members')`; `delete`: `modE2('teachers', 'members')` or self cleanup when removed |
 | `schoolCalendars/{I}` | `attendance`/`reports`/`coScholastic`/`settings`/`sessionPromotion` or `hasCT` | `create/update`: `canEditSchoolCalendar`; `delete`: Owner |
 | `studentAttendance/{I}` | `attendance`/`reports`/`coScholastic` school-scoped or `isCTD` | `create/update`: `canEditStudentAttendance` (date-window limit for teachers); `delete`: Owner |
 | `studentAttendanceEditLogs/{I}` | `attendance` school-scoped or `isCTD` | `create`: Owner or `attendance` edit or `isCTD`; `update`: `false`; `delete`: `td(O)` |
 | `feeStructures/{I}` | `modV5('fees', 'stock', 'exams', 'transport', 'sessionPromotion')` | `create/update`: `fees`/`stock`/`sessionPromotion` (`stock` update restricted to `optionalCatalogue`); `delete`: Owner |
 | `feePolicy/{S}` | `get`: `schR2('fees', 'settings', S)`; `list`: `inSch` + `modV2('fees', 'settings')` | `create/update`: `schW2('fees', 'settings', S)` + `isValidFeePolicy`; `delete`: `delOwn(O, S)` |
-| `feeReceipts/{I}` | `modV5('fees', 'cashBook', 'stock', 'exams', 'transport') \|\| modV('sessionPromotion')` | `create`: `fees` edit + `canIssueReceiptWithConcession` (`>20%` requires Owner approval), optional `policySnapshot`; `update`: cancel-only (`ISSUED -> CANCELLED`) OR Owner-only anonymisation (`['studentName', 'fatherName']` with `fatherName == ''`); `delete`: `td(O)` |
+| `feeReceipts/{I}` | `modV5('fees', 'cashBook', 'stock', 'exams', 'transport') \|\| modV('sessionPromotion')` | `create`: `C1(O, A())` (`fees` edit + dynamic `feeStructures/fstr_{schoolId}_{session}.maxConcessionPercentWithoutAdminApproval` default `20` via `C1c`, Owner override **PM-1**); `update`: cancel-only (`ISSUED -> CANCELLED`) OR Owner-only anonymisation (`['studentName', 'fatherName']` with `fatherName == ''`); `delete`: `td(O)` |
 | `schoolCertificates/{I}` | `modV('certificates')` | `create`: `canWriteCertType` (`TC` Owner-only); `update`: `isValidIssuedCancel` + `canWriteCertType`; `delete`: `td(O)` |
 | `cashBookEntries/{I}` | `cashBook` view or `transport` view on `sourceModule == 'TRANSPORT'` | `create`: `cashBook` or `transport` expense + `canRecordCashBookExpense`; `update`: `canUpdateCashBookEntry`; `delete`: `td(O)` |
 | `cashBookAuditLogs/{I}` | `cashBook` view or `transport` view on `TRANSPORT` | `create`: `cashBook` or `transport` edit on `TRANSPORT`; `update`: `false`; `delete`: `td(O)` |
@@ -176,7 +178,7 @@ Reference map of helper functions, collection rules, wildcard dispatchers, reque
 | `transportPlanRequests/{I}` *(M14)* | `get`: `I == 'current' && Q(O)` (Owner only); `list`: `u(O)` | `create`/`update`: `I == 'current' && Q(O) && M1(A())`; `delete`: `(I == 'current' && Q(O)) \|\| u(O)` |
 | `studentInfo/{I}` | `rStuE(O, I)` (`idOk` + `actM` + `inSch` + `students`/`studentRegister` view or Owner) | `create/update`: `wStuE(O, I)` + `isValidStudentInfo` (strict 4-digit `aadhaarLast4`, no full Aadhaar, no `studentId`/`schoolId` mutation); `delete`: `delOwn(O, I)` |
 | `stockTransfers/{I}` | `modV(O, 'stock')` | `create/update`: Owner-only (`isOwn(O)`), `PENDING -> ACCEPTED \| CANCELLED` state machine, immutable `fromSchoolId`/`toSchoolId`/`itemId`/`qty`; `delete`: `td(O)` |
-| `documentTypes/{I}` | `modV3(O, 'students', 'studentRegister', 'settings')` | `create/update`: `schW2(O, 'students', 'studentRegister', iS())` + `isValidDocumentType`; `delete`: `schW2` or `delOwn(O, I)` |
+| `documentTypes/{I}` | `modV3(O, 'students', 'studentRegister', 'settings')` | `create/update`: `schW2(O, 'students', 'studentRegister', iS())` + `isValidDocumentType`; `delete`: `c4(O, I)` (Owner-only or teardown, **PM-9**) |
 | `studentDocuments/{I}` | `rStuE(O, I)` (`idOk` + `actM` + `inSch` + `students`/`studentRegister` view or Owner) | `create/update`: `wStuE(O, I)` + `isValidStudentDocuments` (`entries` map `<= 60`, `noteShort <= 80`, no file/image blobs); `delete`: `delOwn(O, I)` |
 | `privacyProfile/{S}` | `get`: `okId(S) && inSch(O, S)`; `list`: `modV(O, 'settings')` | `create/update`: `okId(S) && schW(O, 'settings', S) && isValidPrivacyProfile` (`F4`); `delete`: `delOwn(O, S)` |
 | `retentionSettings/{S}` | `get`: `okId(S) && schW(O, 'settings', S)`; `list`: `modE(O, 'settings')` | `create/update`: `okId(S) && schW(O, 'settings', S) && isValidRetentionSettings` (`F5`); `delete`: `delOwn(O, S)` |

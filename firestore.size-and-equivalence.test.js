@@ -416,7 +416,7 @@ test("2. Students (including extended transport fields), Marks, MarkEditLogs, Co
     allowRead:   { OWNER: true, ADMIN: true, EDIT: true, VIEW: true, NONE: false, OUTSIDER: false },
     allowCreate: { OWNER: true, ADMIN: true, EDIT: true, VIEW: false, NONE: false, OUTSIDER: false },
     allowUpdate: { OWNER: true, ADMIN: true, EDIT: true, VIEW: false, NONE: false, OUTSIDER: false },
-    allowDelete: { OWNER: true, ADMIN: true, EDIT: true, VIEW: false, NONE: false, OUTSIDER: false },
+    allowDelete: { OWNER: true, ADMIN: false, EDIT: false, VIEW: false, NONE: false, OUTSIDER: false }, // PM-2
   });
 
   // Also test partial student updates via transport:edit and certificates:edit branches (expression count & field scoping)
@@ -588,7 +588,7 @@ test("3. Teachers, Timetable & Attendance modules equivalence", async () => {
     allowRead:   { OWNER: true, ADMIN: true, EDIT: true, VIEW: true, NONE: false, OUTSIDER: false },
     allowCreate: { OWNER: true, ADMIN: true, EDIT: true, VIEW: false, NONE: false, OUTSIDER: false },
     allowUpdate: { OWNER: true, ADMIN: true, EDIT: true, VIEW: false, NONE: false, OUTSIDER: false },
-    allowDelete: { OWNER: true, ADMIN: true, EDIT: true, VIEW: false, NONE: false, OUTSIDER: false },
+    allowDelete: { OWNER: true, ADMIN: false, EDIT: false, VIEW: false, NONE: false, OUTSIDER: false }, // PM-8
   });
 
   // periodStructures (keyed by schoolId)
@@ -693,7 +693,7 @@ test("3. Teachers, Timetable & Attendance modules equivalence", async () => {
     allowRead:   { OWNER: true, ADMIN: true, EDIT: true, VIEW: true, NONE: false, OUTSIDER: false },
     allowCreate: { OWNER: true, ADMIN: true, EDIT: true, VIEW: false, NONE: false, OUTSIDER: false },
     allowUpdate: { OWNER: true, ADMIN: true, EDIT: true, VIEW: false, NONE: false, OUTSIDER: false },
-    allowDelete: { OWNER: true, ADMIN: true, EDIT: true, VIEW: false, NONE: false, OUTSIDER: false },
+    allowDelete: { OWNER: true, ADMIN: false, EDIT: false, VIEW: false, NONE: false, OUTSIDER: false }, // PM-9
   });
 
   // substitutions

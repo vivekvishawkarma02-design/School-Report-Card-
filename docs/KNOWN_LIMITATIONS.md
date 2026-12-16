@@ -2,8 +2,8 @@
 
 Explicit, non-blocking operational constraints and deferred items for **School Report Card** (`com.vivek.schoolreportcard`):
 
-1. **Hosted Legal & Account Deletion URLs (`LegalConfig.kt`):**
-   - `PRIVACY_POLICY_URL`, `DELETE_ACCOUNT_URL`, and `SUPPORT_URL` currently use `https://[YOUR_HOST_DOMAIN]/...` placeholders until `public/{privacy,delete-account,support}.html` are deployed to HTTPS hosting (GitHub Pages / Firebase Hosting) and approved by a qualified lawyer/CA (`LAWYER/CA MUST APPROVE`).
+1. **Hosted Legal & Account Deletion URLs (`LegalConfig.kt`, `app/build.gradle.kts`):**
+   - `PRIVACY_POLICY_URL`, `DELETE_ACCOUNT_URL`, and `SUPPORT_URL` are read from `BuildConfig.LEGAL_PRIVACY_POLICY_URL`, `BuildConfig.LEGAL_DELETE_ACCOUNT_URL`, and `BuildConfig.LEGAL_SUPPORT_URL` (set via Gradle properties or environment variables, defaulting to empty so in-app screens hide unconfigured web links gracefully) until `public/{privacy,delete-account,support}.html` are deployed to HTTPS hosting and approved by a qualified lawyer/CA (`LAWYER/CA MUST APPROVE`).
 2. **Firestore Enterprise Edition `fieldOverrides` Limit (`docs/FIRESTORE_INDEXES_AND_EDITION.md`):**
    - The production named database runs on **Firestore Enterprise Edition**, where `firebase deploy --only firestore:indexes` fails HTTP 400 on `fieldOverrides`. CI intentionally detects Enterprise Edition, skips `firestore:indexes`, and releases `firestore.rules`; any new collection-group index must be created manually in Firebase Console if needed.
 3. **Firebase App Check Multi-App Coordination (`docs/APP_CHECK_ENFORCEMENT_PLAN.md`):**

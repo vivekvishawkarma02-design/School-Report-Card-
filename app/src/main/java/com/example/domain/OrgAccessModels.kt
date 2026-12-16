@@ -484,23 +484,6 @@ object OrgAccessEvaluator {
         return schoolDocId in m.allowedSchoolIds
     }
 
-    fun canEditMarksFor(
-        member: MemberAccessProfile?,
-        schoolDocId: String,
-        className: String,
-        subjectName: String
-    ): Boolean {
-        if (!canAccessSchool(member, schoolDocId)) return false
-        if (!canEditModule(member, AppModule.MARKS)) return false
-        val m = member!!
-        if (m.role == OrgRole.OWNER || m.role != OrgRole.TEACHER) {
-            return true
-        }
-        if (m.assignedClassSubjects.isEmpty()) return true
-        val scopeKey = makeTeacherScopeKey(schoolDocId, className, subjectName)
-        return m.assignedClassSubjects.any { it.equals(scopeKey, ignoreCase = true) }
-    }
-
     fun makeTeacherScopeKey(schoolDocId: String, className: String, subjectName: String): String =
         "${schoolDocId.trim()}|${className.trim()}|${subjectName.trim()}"
 

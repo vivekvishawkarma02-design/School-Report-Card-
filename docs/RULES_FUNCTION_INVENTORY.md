@@ -4,33 +4,34 @@ Complete audit of all **379** `function` declarations in `firestore.rules` (base
 
 ## Summary Before vs After
 
-| Metric | Before (Baseline) | After RULES-SLIM-4 | Current (After M11–M17) | Delta vs Baseline |
-|---|---:|---:|---:|---:|
-| Total `function` declarations | `379` | `311` | **`349`** | `-30` |
-| `/databases/{database}/documents` (`DB`) scope | `379` | **`88`** | **`88`** | **`-291`** (`<= 100` target) |
-| `/organisations/{O}` (`org`) scope | `0` | **`88`** | **`88`** | `+88` (`<= 100` limit) |
-| Nested / leaf `match` blocks (67 blocks) | `0` | `135` | **`173`** (max `12` in any block) | `+173` |
-| Inlined tiny 1-line micro-wrappers | `0` | `68` eliminated | `69` eliminated *(incl. `F7` in M17)* | `-69` |
-| Unused functions | `0` | `0` | `0` | `0` |
+| Metric | Before (Baseline) | After RULES-SLIM-4 | After M11–M17 | **Current (After TASK D1)** | Delta vs Baseline |
+|---|---:|---:|---:|---:|---:|
+| Total `function` declarations | `379` | `311` | `349` | **`355`** | `-24` |
+| `/databases/{database}/documents` (`DB`) scope | `379` | `88` | `88` | **`88`** | **`-291`** (`<= 88` invariant) |
+| `/organisations/{O}` (`org`) scope | `0` | `88` | `88` | **`99`** | `+99` (`<= 100` limit) |
+| Nested / leaf `match` blocks (`76` blocks) | `0` | `135` | `173` | **`168`** (max `14` in any leaf) | `+168` |
+| Stripped compiled AST (`check-firestore-rules-size.mjs`) | — | `180,315 B` | `213,566 B` | **`198,187 B`** | `-15,379 B` vs M17 (`16,813 B` under `215 KB` guard) |
+| Unused functions | `0` | `0` | `0` | `0` | `0` |
 
-### Top Scopes (Current — After M11–M17)
+### Top Scopes (Current — After TASK D1)
 
 | Scope | Functions |
 |---|---:|
+| `/databases/{database}/documents/organisations/{O}` | `99` |
 | `/databases/{database}/documents` | `88` |
-| `/databases/{database}/documents/organisations/{O}` | `88` |
-| `/databases/{database}/documents/organisations/{O}/schools/{S}` | `12` |
+| `/databases/{database}/documents/organisations/{O}/{C}/{I}` | `14` |
 | `/databases/{database}/documents/organisations/{O}/schools/{S}/students/{I}` | `12` |
-| `/databases/{database}/documents/organisations/{O}/{C}/{I}` *(M14: +`M3`)* | `10` |
-| `/databases/{database}/documents/organisations/{O}/childSummaries/{I}` *(M17: +`N6, N9, M8, N7, M9, N8`; `F7` inlined)* | `10` |
-| `/databases/{database}/documents/organisations/{O}/members/{I}` | `10` |
-| `/databases/{database}/documents/organisations/{O}/busSummaries/{I}` *(M10/M13/M14: +`I8`, +`M0`, +`M2`)* | `8` |
-| `/databases/{database}/documents/organisations/{O}/busLive/{I}` *(M11/M13)* | `7` |
-| `/databases/{database}/documents/organisations/{O}/childBusStatus/{I}` *(M12/M13)* | `7` |
-| `/databases/{database}/documents/organisations/{O}/busRoutes/{I}` *(M17: `N0..N5`)* | `6` |
+| `/databases/{database}/documents/organisations/{O}/schools/{S}` | `11` |
+| `/databases/{database}/documents/organisations/{O}/childSummaries/{I}` | `10` |
+| `/databases/{database}/documents/organisations/{O}/members/{I}` | `9` |
+| `/databases/{database}/documents/organisations/{O}/busSummaries/{I}` | `7` |
 | `/databases/{database}/documents/organisations/{O}/cashBookEntries/{I}` | `6` |
-| `/databases/{database}/documents/organisations/{O}/busTrips/{I}` *(M12/M13)* | `4` |
+| `/databases/{database}/documents/organisations/{O}/childBusStatus/{I}` | `5` |
+| `/databases/{database}/documents/organisations/{O}/busLive/{I}` | `4` |
+| `/databases/{database}/documents/organisations/{O}/busRoutes/{I}` | `4` |
 | `/databases/{database}/documents/organisations/{O}/schools/{S}/marks/{I}` | `4` |
+| `/databases/{database}/documents/appConfig/{I}` | `3` |
+| `/databases/{database}/documents/organisations/{O}/feeReceipts/{I}` *(Task D1: +`C1c` dynamic concession cap)* | `3` |
 | `/databases/{database}/documents/organisations/{O}/busViewers/{I}` *(M11)* | `3` |
 | `/databases/{database}/documents/organisations/{O}/parentMeetings/{I}` | `3` |
 | `/databases/{database}/documents/organisations/{O}/studentInfo/{I}` | `3` |

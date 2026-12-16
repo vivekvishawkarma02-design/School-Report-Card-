@@ -84,19 +84,27 @@ data class FullBackupData(
     val termInfos: List<TermInfoEntity>
 )
 
-class ReportCardRepository(private val dao: ReportCardDao) {
+class ReportCardRepository(
+    private val daoProvider: () -> ReportCardDao,
+    private val hasLocalDatabaseProvider: () -> Boolean = { true }
+) {
+    constructor(dao: ReportCardDao) : this({ dao }, { true })
 
-    val schoolsFlow: Flow<List<SchoolEntity>> = dao.observeAllSchools()
-    val classGroupsFlow: Flow<List<ClassGroupEntity>> = dao.observeAllClassGroups()
-    val schoolClassesFlow: Flow<List<SchoolClassEntity>> = dao.observeAllSchoolClasses()
-    val settingsFlow: Flow<SchoolSettingsEntity?> = dao.observeSettings()
-    val subjectsFlow: Flow<List<SubjectEntity>> = dao.observeAllSubjects()
-    val studentsFlow: Flow<List<StudentEntity>> = dao.observeAllStudents()
-    val marksFlow: Flow<List<MarkEntity>> = dao.observeAllMarks()
-    val coScholasticFlow: Flow<List<CoScholasticEntity>> = dao.observeAllCoScholastic()
-    val termInfoFlow: Flow<List<TermInfoEntity>> = dao.observeAllTermInfo()
-    val sampleStudentCountFlow: Flow<Int> = dao.observeSampleStudentCount()
-    val legacyMarksCountFlow: Flow<Int> = dao.observeLegacyMarksCount(MarkComponent.validKeys.toList())
+    private val dao: ReportCardDao by lazy(daoProvider)
+
+    fun hasLocalDatabaseFile(): Boolean = hasLocalDatabaseProvider()
+
+    val schoolsFlow: Flow<List<SchoolEntity>> by lazy { dao.observeAllSchools() }
+    val classGroupsFlow: Flow<List<ClassGroupEntity>> by lazy { dao.observeAllClassGroups() }
+    val schoolClassesFlow: Flow<List<SchoolClassEntity>> by lazy { dao.observeAllSchoolClasses() }
+    val settingsFlow: Flow<SchoolSettingsEntity?> by lazy { dao.observeSettings() }
+    val subjectsFlow: Flow<List<SubjectEntity>> by lazy { dao.observeAllSubjects() }
+    val studentsFlow: Flow<List<StudentEntity>> by lazy { dao.observeAllStudents() }
+    val marksFlow: Flow<List<MarkEntity>> by lazy { dao.observeAllMarks() }
+    val coScholasticFlow: Flow<List<CoScholasticEntity>> by lazy { dao.observeAllCoScholastic() }
+    val termInfoFlow: Flow<List<TermInfoEntity>> by lazy { dao.observeAllTermInfo() }
+    val sampleStudentCountFlow: Flow<Int> by lazy { dao.observeSampleStudentCount() }
+    val legacyMarksCountFlow: Flow<Int> by lazy { dao.observeLegacyMarksCount(MarkComponent.validKeys.toList()) }
 
     suspend fun initializeIfNeeded() {
         AppDatabase.ensureSeeded(dao)

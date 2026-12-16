@@ -625,7 +625,12 @@ object PrivacyNoticeTemplateRenderer {
             if (profile.dpoName.isNotBlank() || profile.dpoEmail.isNotBlank()) {
                 appendLine("DPO (optional): ${profile.dpoName} ${profile.dpoEmail} ${profile.dpoPhone}".trim())
             }
-            appendLine("App platform policy reference: ${LegalConfig.PRIVACY_POLICY_URL} (${LegalConfig.CONTACT_EMAIL_PLACEHOLDER})")
+            val policyRef = if (LegalConfig.isConfiguredUrl(LegalConfig.PRIVACY_POLICY_URL)) {
+                "${LegalConfig.PRIVACY_POLICY_URL} (${LegalConfig.CONTACT_EMAIL_PLACEHOLDER})"
+            } else {
+                LegalConfig.CONTACT_EMAIL_PLACEHOLDER
+            }
+            appendLine("App platform policy reference: $policyRef")
         }.trim()
 
         val inventoryRows = DataCategoryInventoryBuilder.build(profile, retentionSettings, isHindi = isHindi)

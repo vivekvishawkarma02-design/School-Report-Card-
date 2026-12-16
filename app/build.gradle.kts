@@ -12,6 +12,8 @@ android {
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
+  fun quoteBuildConfig(v: String): String = "\"${v.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+
   val appVersionCode = findProperty("APP_VERSION_CODE")?.toString()?.trim()?.toIntOrNull() ?: 1
   val appVersionName = findProperty("APP_VERSION_NAME")?.toString()?.trim()?.takeIf { it.isNotEmpty() } ?: "1.0.0"
 
@@ -21,6 +23,13 @@ android {
     targetSdk = 36
     versionCode = appVersionCode
     versionName = appVersionName
+
+    val legalPrivacyPolicyUrl = (System.getenv("LEGAL_PRIVACY_POLICY_URL") ?: findProperty("LEGAL_PRIVACY_POLICY_URL")?.toString()).orEmpty().trim()
+    val legalDeleteAccountUrl = (System.getenv("LEGAL_DELETE_ACCOUNT_URL") ?: findProperty("LEGAL_DELETE_ACCOUNT_URL")?.toString()).orEmpty().trim()
+    val legalSupportUrl = (System.getenv("LEGAL_SUPPORT_URL") ?: findProperty("LEGAL_SUPPORT_URL")?.toString()).orEmpty().trim()
+    buildConfigField("String", "LEGAL_PRIVACY_POLICY_URL", quoteBuildConfig(legalPrivacyPolicyUrl))
+    buildConfigField("String", "LEGAL_DELETE_ACCOUNT_URL", quoteBuildConfig(legalDeleteAccountUrl))
+    buildConfigField("String", "LEGAL_SUPPORT_URL", quoteBuildConfig(legalSupportUrl))
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     if (!file("google-services.json").exists()) {
@@ -52,7 +61,6 @@ android {
   val releaseAdmobRewardedId = (System.getenv("ADMOB_REWARDED_ID") ?: findProperty("ADMOB_REWARDED_ID")?.toString()).orEmpty().trim()
   val releaseAdmobAppOpenId = (System.getenv("ADMOB_APP_OPEN_ID") ?: findProperty("ADMOB_APP_OPEN_ID")?.toString()).orEmpty().trim()
   val releaseAdmobNativeId = (System.getenv("ADMOB_NATIVE_ID") ?: findProperty("ADMOB_NATIVE_ID")?.toString()).orEmpty().trim()
-  fun quoteBuildConfig(v: String): String = "\"${v.replace("\\", "\\\\").replace("\"", "\\\"")}\""
 
   buildTypes {
     release {
