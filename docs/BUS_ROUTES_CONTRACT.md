@@ -84,6 +84,7 @@
 `BusRouteEngine`, `BusRouteLocalSchemaValidator`, and `firestore.rules` (`match /busRoutes/{I}` helpers `N0`, `N1`, `N2`) strictly forbid any personal or commercial data in `busRoutes`:
 - Never includes driver name, driver phone, conductor name/phone, licence number, contractor contact, monthly fee/rent, student names/keys, or guardian UIDs.
 - Partial coordinates (`lat` without `lng` or vice versa) and out-of-range coordinates are dropped on build and rejected by security rules.
+- Main App stop coordinates are entered permission-free via `StopLocationParser` & `TransportRouteEditorDialog` (`Add/Edit/Clear Location`, `Open in Maps`, `q=loc:`, offline short-link guidance; zero location permissions). See `docs/BUS_CONTRACT_V1_1.md`.
 
 ---
 

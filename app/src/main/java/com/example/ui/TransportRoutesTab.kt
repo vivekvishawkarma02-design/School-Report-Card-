@@ -50,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.StudentEntity
+import com.example.domain.BusSummaryContract
 import com.example.domain.FeeStructureConfig
 import com.example.domain.TransportDeleteCheckResult
 import com.example.domain.TransportEngine
@@ -456,10 +457,23 @@ private fun TransportRouteCard(
 
         if (summary.isOverCapacity) {
             Text(
-                text = p10Label(isHindi, "⚠ सीट क्षमता से अधिक छात्र हैं", "⚠ Over capacity (${summary.seatsUsed}/${route.seatCapacity})"),
+                text = p10Label(isHindi, "सीट क्षमता से अधिक छात्र हैं", "Over capacity (${summary.seatsUsed}/${route.seatCapacity})"),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.negativeAmount,
                 fontWeight = FontWeight.Bold
+            )
+        }
+        if (summary.seatsUsed > BusSummaryContract.MAX_CHILD_KEYS_PER_BUS) {
+            Text(
+                text = p10Label(
+                    isHindi,
+                    "इस रूट पर ${summary.seatsUsed} सक्रिय छात्र हैं। ड्राइवर बोर्डिंग सूची ${BusSummaryContract.MAX_CHILD_KEYS_PER_BUS} छात्रों तक सीमित रहेगी; कृपया छात्रों को दो बस रूट में बाँटें।",
+                    "${summary.seatsUsed} active riders on this route. Driver boarding allow-list caps at ${BusSummaryContract.MAX_CHILD_KEYS_PER_BUS} students; split riders across buses."
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.negativeAmount,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.testTag("transport_over_120_warning_${route.id}")
             )
         }
 

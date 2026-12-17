@@ -29,7 +29,10 @@ object StopLocationParser {
         """@([-+]?\d+(?:\.\d+)?),([-+]?\d+(?:\.\d+)?)"""
     )
     private val MAPS_QUERY_REGEX = Regex(
-        """(?i)(?:[?&](?:q|query|ll|center|destination)=|geo:)([-+]?\d+(?:\.\d+)?),([-+]?\d+(?:\.\d+)?)"""
+        """(?i)(?:[?&](?:q|query|ll|center|destination|sll)=|geo:)(?:loc:)?([-+]?\d+(?:\.\d+)?)\s*,\s*([-+]?\d+(?:\.\d+)?)"""
+    )
+    private val SHORT_MAPS_LINK_REGEX = Regex(
+        """(?i)\b(?:maps\.app\.goo\.gl|goo\.gl/maps|g\.co/maps)\b"""
     )
     private val STRICT_TWO_NUMBERS_REGEX = Regex(
         """^\s*([-+]?\d+(?:\.\d+)?)\s*[,;\s]+\s*([-+]?\d+(?:\.\d+)?)\s*$"""
@@ -39,6 +42,7 @@ object StopLocationParser {
         val normalized = normalizeDigits(rawInput).trim()
         if (normalized.isEmpty()) return StopLocationParseResult.Empty
 
+        val isShortLink = SHORT_MAPS_LINK_REGEX.containsMatchIn(normalized)
         val pair: Pair<Double, Double>? = when {
             normalized.startsWith("geo:", ignoreCase = true) ||
                 normalized.contains("maps", ignoreCase = true) ||
@@ -54,10 +58,17 @@ object StopLocationParser {
         }
 
         if (pair == null) {
-            return StopLocationParseResult.Invalid(
-                reasonEn = "Enter coordinates like 26.8467, 80.9462 or paste a Google Maps pin link.",
-                reasonHi = "26.8467, 80.9462 जैसे निर्देशांक लिखें या Google Maps पिन लिंक पेस्ट करें।"
-            )
+            return if (isShortLink) {
+                StopLocationParseResult.Invalid(
+                    reasonEn = "Short Maps links (maps.app.goo.gl) cannot be expanded offline. Open the pin in Google Maps, copy the coordinates (26.8467, 80.9462) or full URL, and paste here.",
+                    reasonHi = "छोटा Maps लिंक (maps.app.goo.gl) ऑफ़लाइन नहीं खुल सकता। Google Maps में पिन खोलकर निर्देशांक (26.8467, 80.9462) या पूरा URL कॉपी कर के पेस्ट करें।"
+                )
+            } else {
+                StopLocationParseResult.Invalid(
+                    reasonEn = "Enter coordinates like 26.8467, 80.9462 or paste a Google Maps pin link.",
+                    reasonHi = "26.8467, 80.9462 जैसे निर्देशांक लिखें या Google Maps पिन लिंक पेस्ट करें।"
+                )
+            }
         }
 
         val (lat, lng) = pair

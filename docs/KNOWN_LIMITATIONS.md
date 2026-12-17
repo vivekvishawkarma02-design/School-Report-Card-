@@ -18,3 +18,7 @@ Explicit, non-blocking operational constraints and deferred items for **School R
    - Google Sign-In on Play Store `.aab` installs will fail until Google Play's **App signing SHA-1 & SHA-256** (available after first Play Console upload) are added to Firebase Console → Project Settings.
 8. **`androidx.credentials` Single-Device Offline Limitation:**
    - First sign-in requires network connectivity; once authenticated, full day-to-day attendance, marks, fee receipts, and backups operate offline via local Room/Firestore cache.
+9. **Stop Location Shortened Map Links (`StopLocationParser.kt`, `TransportRouteEditorDialog.kt`):**
+   - Because the Main App requests **zero location permissions** and performs offline parsing without network URL-expansion requests, shortened Google Maps URLs (`maps.app.goo.gl/...`, `goo.gl/maps/...`, `g.co/maps/...`) cannot be resolved offline. Staff are guided clearly in-app to open the link (`Open in Maps`), copy the expanded Google Maps URL, or paste `"lat, lng"` / `geo:` coordinates directly.
+10. **Bus Contract v1.1 Transition Window (`docs/BUS_CONTRACT_V1_1.md`):**
+   - Until Transport (`T9`) and Parent (`P-bus`) companion releases ship (`docs/FOLLOWUP_T9_AND_PBUS.md`), `firestore.rules` permits both legacy v1 `{childKey}_{yyyyMMdd}` and shift-aware `{childKey}_{yyyyMMdd}_{M|E}` doc IDs and accepts both 10-key and 11-key `busLive` `ENDED` payloads. Legacy Transport builds will not populate `_M`/`_E` or `statusCode`/`statusNoteCode` until upgraded to `T9`.

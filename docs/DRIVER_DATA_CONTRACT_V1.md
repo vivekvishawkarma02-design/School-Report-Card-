@@ -1,8 +1,8 @@
 # Driver Data Contract v1 (`busSummaries`, `driverLinkCodes`, `busViewers`, `busLive`, `childBusStatus` & `busTrips`)
 
-> **Status:** Active (Main App Staff-Side Writer + Live Bus, Boarding & Trip Backend — TASK M10, M11 & M12)
-> **Scope:** Main App (`School Report Card`) publishing + Firestore security rules & collection-group contract for the Transport (Driver) App and companion Parent App live-bus/boarding backend.
-> **Privacy & Non-Goals (M10 + M11 + M12):** No GPS coordinate history is stored (`busLive/{busKey}` holds one overwritten current-trip document per bus; `busTrips` stores stop timestamps and counts ONLY — zero `lat`/`lng`), no Cloud Functions (Blaze disabled), and **zero breaking changes** to existing `childSummaries` / `parentLinkCodes` (`PARENT_DATA_CONTRACT_V1.md` adds only optional `transport.busKey`). M13 (`DRIVER` role / membership gate) is a later task.
+> **Status:** Active (Main App Staff-Side Writer + Live Bus, Boarding & Trip Backend — TASK M10–M14, M17 & **v1.1 Transition via TASK D7a**)
+> **v1.1 Transition Spec:** See `docs/BUS_CONTRACT_V1_1.md` and `docs/FOLLOWUP_T9_AND_PBUS.md` for backward-compatible D7a extensions (`{childKey}_{yyyyMMdd}_{M|E}`, helper co-marking, `childKeys <= 120`, `busTrips` counts `<= 120`, and `busLive.statusCode`/`statusNoteCode`).
+> **Privacy & Non-Goals:** No GPS coordinate history is stored (`busLive/{busKey}` holds one overwritten current-trip document per bus; `busTrips` stores stop timestamps and counts ONLY — zero `lat`/`lng`), no Cloud Functions (Blaze disabled), and **zero breaking changes** to existing `childSummaries` / `parentLinkCodes`.
 
 ---
 
@@ -41,8 +41,8 @@
 | `routes` | `List<Map>` | Yes | Up to **2** route-shift entries (`MAX_ROUTES_PER_BUS = 2`) |
 | `vehicleChecks` | `Map` | No | Optional vehicle document **expiry dates only** (`insuranceExpiry`, `fitnessExpiry`, `pucExpiry`, `permitExpiry` in ISO `yyyy-MM-dd`). Omitted when none present and cleared via `FieldValue.delete()` on update. |
 | `lastLinkCode` | `String` | No | Optional `6..8`-char code written solely during atomic driver self-link redemption; preserved on merge writes. |
-| `childKeys` | `List<String>` | No *(published by M12)* | Optional sorted unique list of `ACTIVE` assigned student doc IDs on this bus (`<= 60` entries, each `1..64` chars). Used by `firestore.rules` (`childBusStatus/{I}`) to authorize driver boarding marks in 1 `get()`. Included in `summaryHash` and republished **immediately** (no debounce) when a student leaves, is archived, or is erased. |
-| `childKeysTruncated` | `Boolean` | No | Optional (`true` only when active assigned student count exceeds `60`; omitted & cleared via `FieldValue.delete()` when `<= 60`). |
+| `childKeys` | `List<String>` | No *(published by M12; raised in D7a)* | Optional sorted unique list of `ACTIVE` assigned student doc IDs on this bus (`<= 120` entries in D7a, raised from `60`; each `1..64` chars). Used by `firestore.rules` (`childBusStatus/{I}`) to authorize driver boarding marks in 1 `get()`. Included in `summaryHash` and republished **immediately** (no debounce) when a student leaves, is archived, or is erased. |
+| `childKeysTruncated` | `Boolean` | No | Optional (`true` only when active assigned student count exceeds `120`; omitted & cleared via `FieldValue.delete()` when `<= 120`). |
 | `vehicleClass` | `String` | No *(M14 all-or-none 8-field plan block)* | `"BUS"` or `"VAN"`. Present together with all 7 plan fields below, or all 8 omitted for legacy docs (`M0`). |
 | `planTier` | `String` | No *(M14)* | `"PAID"`, `"FREE"`, or `"OVER_LIMIT"`. Included in `summaryHash`. |
 | `gpsAllowed` | `Boolean` | No *(M14)* | Must be `true` iff `planTier == "PAID"`, else `false`. Included in `summaryHash`. |
@@ -182,21 +182,25 @@ One document per bus, written by the linked Driver App (T2/T3) and read on-deman
 | `headingDeg` | `Int` | Optional (`RUNNING`) | `0..359` deg |
 | `nextStopOrder` | `Int` | Optional (`RUNNING`) | `0..100` |
 | `atStop` | `Boolean` | Optional (`RUNNING`) | Bool |
+| `statusCode` | `String` | Optional (`D7a`) | `"RUNNING" \| "DELAYED" \| "BREAKDOWN" \| "ARRIVED"` when `status == "RUNNING"`; `"ENDED"` when `status == "ENDED"` |
+| `statusNoteCode` | `String` | Optional (`RUNNING` only, `D7a`) | `"TRAFFIC" \| "TYRE" \| "ENGINE" \| "OTHER"` (must be cleared/omitted on `ENDED`) |
 
 ### 5.2 Driver State Machine (`J6`)
-1. **START (`create`, or `update` after `ENDED` / new `tripId` with `startedAtMs > prev.startedAtMs`)**: Caller must be in `busSummaries/{busKey}.driverUids`, bus summary must be `status == "ACTIVE"`, `status == "RUNNING"`, and valid `lat`/`lng`/`accuracyM` (`J5`).
-2. **PING (`update` while `RUNNING` & same `tripId`)**: Only `lat`, `lng`, `accuracyM`, optional telemetry, `updatedAtMs` (monotonic `>= prev.updatedAtMs`), and `serverTime` may change; `busSummaries/{busKey}` must remain `ACTIVE`.
-3. **END (`update` from `RUNNING` or `ENDED` -> `ENDED`)**: Driver preserves immutable `driverUid`, `orgId`, `busKey`, `tripId`, `shift`, `startedAtMs` (`updatedAtMs >= prev.updatedAtMs`) and sets exact **10 keys only** (`schemaVersion`, `orgId`, `busKey`, `driverUid`, `tripId`, `shift`, `status`, `startedAtMs`, `updatedAtMs`, `serverTime`) — clearing `lat`/`lng`/`accuracyM`/telemetry (`tests/fixtures/driver-link/busLive_ended.json`).
+1. **START (`create`, or `update` after `ENDED` / new `tripId` with `startedAtMs > prev.startedAtMs`)**: Caller must be an active linked `DRIVER`/`HELPER` on `ACTIVE` `busSummaries/{busKey}`, `status == "RUNNING"`, valid `lat`/`lng`/`accuracyM` (`J5`), and optional `statusCode` (`RUNNING | DELAYED | BREAKDOWN | ARRIVED`) / `statusNoteCode`.
+2. **PING (`update` while `RUNNING` & same `tripId`)**: Only `lat`, `lng`, `accuracyM`, optional telemetry, `statusCode`, `statusNoteCode`, `updatedAtMs` (monotonic `>= prev.updatedAtMs`), and `serverTime` may change; `busSummaries/{busKey}` must remain `ACTIVE`.
+3. **END (`update` from `RUNNING` or `ENDED` -> `ENDED`)**: Driver preserves immutable `driverUid`, `orgId`, `busKey`, `tripId`, `shift`, `startedAtMs` (`updatedAtMs >= prev.updatedAtMs`) and sets either exact **10 keys** (v1) OR **11 keys** including `statusCode == "ENDED"` (v1.1) — clearing `lat`/`lng`/`accuracyM`/telemetry/`statusNoteCode` (`tests/fixtures/driver-link/busLive_ended.json`).
 4. **STUCK TRIP CLEANUP (Staff Delete)**: Authorized school staff (`J9`: `settings`/`transport` edit for the bus's school or Owner) may delete `busLive/{busKey}` with an `auditLog` entry (`targetType = "busLive"`).
 
 ---
 
-## 6. `organisations/{orgId}/childBusStatus/{childKey}_{yyyyMMdd}` Schema (M12 Daily Boarding Marks)
+## 6. `organisations/{orgId}/childBusStatus/{docId}` Schema (M12 + D7a v1.1)
 
-One document per active bus child per IST service date (`yyyyMMdd`). Written by the linked Driver App (T3) during an active bus trip, read by the child's linked guardian(s), the linked driver (single-doc or bus+date list), and authorized school staff. **Zero PII** (opaque `childKey` + stop order + timestamps only — never student names, phone numbers, or GPS coordinates).
+One document per active bus child per IST service date (`yyyyMMdd`) or per `(child, date, shift)` in v1.1 (`_M`/`_E`). Written by the linked active `DRIVER` or `HELPER` crew (`T3`/`T9`) during an active bus trip, read by the child's linked guardian(s), the linked bus crew (single-doc or bus+date list), and authorized school staff. **Zero PII** (opaque `childKey` + stop order + timestamps only — never student names, phone numbers, or GPS coordinates).
 
-### 6.1 Document ID & Fields (12 Required + 4 Optional Keys — `K0`)
-- **Document ID:** `{childKey}_{yyyyMMdd}` (must match `childKey + '_' + date[0:4] + date[5:7] + date[8:10]`, where `date` is ISO `yyyy-MM-dd` within `±1` day of `request.time + 5h30m` IST).
+### 6.1 Document ID & Fields (12 Required + 5 Optional Keys — `K0`)
+- **Document ID (dual transition support):**
+  - Legacy v1: `{childKey}_{yyyyMMdd}` (`MORNING` or `EVENING`).
+  - v1.1 (D7a): `{childKey}_{yyyyMMdd}_M` (requires `shift == "MORNING"`) or `{childKey}_{yyyyMMdd}_E` (requires `shift == "EVENING"`), where `date` is ISO `yyyy-MM-dd` within `±1` day of `request.time + 5h30m` IST.
 - **Fields (`K0`):**
 
 | Field | Type | Required | Constraints |
@@ -206,9 +210,9 @@ One document per active bus child per IST service date (`yyyyMMdd`). Written by 
 | `childKey` | `String` | Yes | `1..64` chars; matches doc ID prefix and must be in `busSummaries/{busKey}.childKeys` on create |
 | `busKey` | `String` | Yes | `1..64` chars; `busSummaries/{busKey}` must exist, be `ACTIVE`, list `me()` in `driverUids` |
 | `date` | `String` | Yes | Strict ISO `yyyy-MM-dd`; on create must be within `±1` calendar day of IST today (`K1`/`K3`) |
-| `shift` | `String` | Yes | `"MORNING" \| "EVENING"` |
+| `shift` | `String` | Yes | `"MORNING" \| "EVENING"` (must match `_M`/`_E` suffix if present) |
 | `tripId` | `String` | Yes | Exact `12`-char ID |
-| `driverUid` | `String` | Yes | Must equal `request.auth.uid` |
+| `driverUid` | `String` | Yes | Must equal `request.auth.uid` **on create**; remains immutable ("marked by") on subsequent crew co-updates |
 | `status` | `String` | Yes | `"BOARDED" \| "DROPPED" \| "ABSENT" \| "NOT_BOARDED"` (create allows `BOARDED`, `ABSENT`, `NOT_BOARDED`) |
 | `updatedAtMs` | `Long` | Yes | Epoch ms `[1577836800000, request.time + 10m]` |
 | `serverTime` | `Timestamp` | Yes | Must equal `request.time` (`FieldValue.serverTimestamp()`) |
@@ -218,22 +222,22 @@ One document per active bus child per IST service date (`yyyyMMdd`). Written by 
 | `droppedAtMs` | `Long` | Optional | Epoch ms `>= 0` |
 | `droppedStopOrder` | `Int` | Optional | `0..100` |
 
-### 6.2 State Transitions (`K3` / `K4`)
-- **Create:** Initial `status` in `['BOARDED', 'ABSENT', 'NOT_BOARDED']` (cannot create directly as `DROPPED`), `childKey in busSummaries/{busKey}.childKeys`, `date` within IST `±1` day.
+### 6.2 State Transitions & Crew Co-Marking (`K3` / `K4`)
+- **Create:** `driverUid == request.auth.uid`, caller is linked active `DRIVER`/`HELPER` on `ACTIVE` `busSummaries/{busKey}`, initial `status` in `['BOARDED', 'ABSENT', 'NOT_BOARDED']` (cannot create directly as `DROPPED`), `childKey in busSummaries/{busKey}.childKeys`, `date` within IST `±1` day.
 - **Update (strictly 7 mutable keys only: `status`, `boardedAtMs`, `boardedStopOrder`, `droppedAtMs`, `droppedStopOrder`, `updatedAtMs`, `serverTime`):**
-  - `schemaVersion`, `orgId`, `childKey`, `busKey`, `date`, `shift`, `tripId`, `driverUid`, and `expireAtMs` are **immutable**.
+  - `schemaVersion`, `orgId`, `childKey`, `busKey`, `date`, `shift`, `tripId`, `driverUid`, and `expireAtMs`/`expireAt` are **immutable**.
   - Allowed transitions (`K4`):
     - Idempotent same-status re-send (`pv == nx`)
     - `NOT_BOARDED | ABSENT -> BOARDED | ABSENT | NOT_BOARDED` *(cannot jump straight to `DROPPED`)*
     - `BOARDED -> DROPPED | ABSENT | NOT_BOARDED`
-    - `DROPPED -> BOARDED` *(driver undo of accidental drop tap; `DROPPED -> ABSENT` and `DROPPED -> NOT_BOARDED` are **DENIED**)*
-  - `driverUid` ownership: only the creating driver (`prev.driverUid == request.auth.uid`, immutable) who is still linked on the `ACTIVE` bus may update.
+    - `DROPPED -> BOARDED` *(driver/helper undo of accidental drop tap; `DROPPED -> ABSENT` and `DROPPED -> NOT_BOARDED` are **DENIED**)*
+  - **Co-marking (D7a `O2`):** Any active `DRIVER` or `HELPER` currently listed in the `ACTIVE` `busSummaries/{busKey}.driverUids` may update the document (keeping original `driverUid` intact). Unlinked or other-bus crew remain **DENIED**.
 
 ### 6.3 Read Contract (Including Parent Single-`get` "No Document = Waiting")
 - **Parent / Guardian (`get` only; `list` DENIED):**
-  - Linked guardian performs a single `get()` on `organisations/{orgId}/childBusStatus/{childKey}_{yyyyMMdd}` for today's IST date.
+  - Linked guardian performs point `get()` on `{childKey}_{yyyyMMdd}_M` / `{childKey}_{yyyyMMdd}_E` (or legacy `{childKey}_{yyyyMMdd}`).
   - **Existing doc:** allowed iff `me()` is in `childSummaries/{childKey}.guardianUids` (`K5`).
-  - **Missing doc (`resource == null`):** rules parse `childKey = docId[0 : docId.size() - 9]` when `docId.matches('^.+_[0-9]{8}$')` and authorize via `K5(orgId, childKey)` (**1 `get()`**). The Parent app receives `exists == false` and displays **"Waiting for bus / बस की प्रतीक्षा"** cleanly without permission errors. Non-guardians / guardians of another child receive `PERMISSION_DENIED`.
+  - **Missing doc (`resource == null`):** rules parse `childKey = docId[0 : docId.size() - 9]` for `^.+_[0-9]{8}$` OR `docId[0 : docId.size() - 11]` for `^.+_[0-9]{8}_[ME]$` and authorize via `K5(orgId, childKey)` (**1 `get()`**). The Parent app receives `exists == false` and displays **"Waiting for bus / बस की प्रतीक्षा"** cleanly without permission errors. Non-guardians / guardians of another child receive `PERMISSION_DENIED`.
 - **Linked Driver (`get` and `list`):** Allowed for `busKey` where `me() in busSummaries/{busKey}.driverUids` and bus is `ACTIVE` (`K2`). Driver app queries `.whereEqualTo("busKey", busKey).whereEqualTo("date", todayIso)`.
 - **School Staff (`get` and `list`):** Allowed for active org members with `transport` view, `settings` view, `students` edit, or `studentRegister` edit in the bus's school (or Owner) (`K6`).
 - **Delete:** Denied to all clients while the organisation exists; permitted only during full Owner organisation teardown (`u(O)`).
@@ -247,7 +251,7 @@ One summary document per finished bus trip, written once when the driver ends a 
 ### 7.1 Document ID & Exact 18 Keys (`L0` / `L1`)
 - **Document ID:** `{busKey}_{tripId}` (must equal `busKey + '_' + tripId`).
 - **Exact 18 keys (`L0`):**
-  - `schemaVersion` (`1`), `orgId` (`== {orgId}`), `busKey` (`1..64`), `tripId` (`12` chars), `driverUid` (`== request.auth.uid`), `shift` (`MORNING | EVENING`), `date` (ISO `yyyy-MM-dd`), `startedAtMs` (`[2020-01-01, request.time + 10m]`), `endedAtMs` (`>= startedAtMs`, `<= request.time + 10m`), `endedBy` (`DRIVER | AUTO_MAX_TIME | RECOVERY`), `distanceKm` (`number` in `0..500`), `pingsSent` (`int` in `0..5000`), `stopsReached` (`List<Map>` of `<= 40` entries; each entry verified by `L1`: required `order` (`int >= 0`) & `arrivedAtMs` (`int >= 0`), optional `departedAtMs` (`>= arrivedAtMs`) — **zero `lat`/`lng` keys allowed!**), `boardedCount` (`0..60`), `droppedCount` (`0..60`), `absentCount` (`0..60`), `expireAtMs` (epoch ms strictly in `(endedAtMs, endedAtMs + 10 days]`, driver sets `endedAtMs + 8 days`), `serverTime` (`== request.time`).
+  - `schemaVersion` (`1`), `orgId` (`== {orgId}`), `busKey` (`1..64`), `tripId` (`12` chars), `driverUid` (`== request.auth.uid`), `shift` (`MORNING | EVENING`), `date` (ISO `yyyy-MM-dd`), `startedAtMs` (`[2020-01-01, request.time + 10m]`), `endedAtMs` (`>= startedAtMs`, `<= request.time + 10m`), `endedBy` (`DRIVER | AUTO_MAX_TIME | RECOVERY`), `distanceKm` (`number` in `0..500`), `pingsSent` (`int` in `0..5000`), `stopsReached` (`List<Map>` of `<= 40` entries; each entry verified by `L1`: required `order` (`int >= 0`) & `arrivedAtMs` (`int >= 0`), optional `departedAtMs` (`>= arrivedAtMs`) — **zero `lat`/`lng` keys allowed!**), `boardedCount` (`0..120`), `droppedCount` (`0..120`), `absentCount` (`0..120`), `expireAtMs` (epoch ms strictly in `(endedAtMs, endedAtMs + 10 days]`, driver sets `endedAtMs + 8 days`), `serverTime` (`== request.time`).
 
 ### 7.2 Immutability, Idempotent Retry & Access
 - **Create:** Linked active driver on `ACTIVE` bus (`L2`), exact 18 keys (`L0`), zero coordinate fields anywhere.

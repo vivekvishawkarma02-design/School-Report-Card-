@@ -2356,6 +2356,7 @@ test("Differential matrix across all collections and roles", async () => {
   await probe("ext.m12.busSummaries.childKeys_ok.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/busSummaries/bus_m12_ck`).set(
     makeBusMaxCaps("bus_m12_ck", { childKeys: ["ch_active", "stu_2"], childKeysTruncated: false })
   ));
+  // D7a-1: busSummaries.childKeys cap raised 60 -> 120 (flips DENY -> ALLOW)
   await probe("ext.m12.busSummaries.childKeys_over60.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/busSummaries/bus_m12_ck61`).set(
     makeBusMaxCaps("bus_m12_ck61", { childKeys: Array.from({ length: 61 }, (_, i) => `stu_${i}`), childKeysTruncated: true })
   ));
@@ -3509,6 +3510,112 @@ test("Differential matrix across all collections and roles", async () => {
   await probe("pm9.teacherLeaves.delete.OWNER", () => c.OWNER.doc(`${orgP}/teacherLeaves/lv_pm9_del`).delete());
   await probe("pm9.documentTypes.delete.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/documentTypes/dt_pm9_del`).delete());
   await probe("pm9.documentTypes.delete.OWNER", () => c.OWNER.doc(`${orgP}/documentTypes/dt_pm9_del`).delete());
+
+  // D7a — BUS CONTRACT v1.1 (32 probes: shift-aware childBusStatus IDs, helper co-marking, 120 roster/trip caps, busLive statusCode/statusNoteCode)
+  const d7aNow = Date.now() - 500;
+  const d7aTodayIso = m12Today;
+  const d7aTodayCompact = m12Compact(d7aTodayIso);
+  const d7aNextCompact = m12Compact(m12IstIso(1));
+  const d7aDocM = `ch_active_${d7aTodayCompact}_M`;
+  const d7aDocE = `ch_active_${d7aTodayCompact}_E`;
+  const d7aWaitM = `ch_active_${d7aNextCompact}_M`;
+  const d7aWaitE = `ch_active_${d7aNextCompact}_E`;
+  const d7aWaitBad = `ch_active_${d7aNextCompact}_X`;
+
+  // Shift-aware create + dual shift coexistence + suffix/shift lock + helper co-marking
+  await probe("ext.d7a.childBusStatus.create_m.DRV", () => m13c.DRV.doc(`${orgP}/childBusStatus/${d7aDocM}`).set(
+    makeM12Boarding("ch_active", "bus_m13_ok", UID_M13_DRV, { date: d7aTodayIso, shift: "MORNING" })
+  ));
+  await probe("ext.d7a.childBusStatus.create_e.HLP", () => m13c.HLP.doc(`${orgP}/childBusStatus/${d7aDocE}`).set(
+    makeM12Boarding("ch_active", "bus_m13_ok", UID_M13_HLP, { date: d7aTodayIso, shift: "EVENING" })
+  ));
+  await probe("ext.d7a.childBusStatus.create_m_wrong_shift.DRV", () => m13c.DRV.doc(`${orgP}/childBusStatus/stu_2_${d7aTodayCompact}_M`).set(
+    makeM12Boarding("stu_2", "bus_m13_ok", UID_M13_DRV, { date: d7aTodayIso, shift: "EVENING" })
+  ));
+  await probe("ext.d7a.childBusStatus.create_e_wrong_shift.HLP", () => m13c.HLP.doc(`${orgP}/childBusStatus/stu_2_${d7aTodayCompact}_E`).set(
+    makeM12Boarding("stu_2", "bus_m13_ok", UID_M13_HLP, { date: d7aTodayIso, shift: "MORNING" })
+  ));
+  await probe("ext.d7a.childBusStatus.create_bad_suffix.DRV", () => m13c.DRV.doc(`${orgP}/childBusStatus/stu_2_${d7aTodayCompact}_X`).set(
+    makeM12Boarding("stu_2", "bus_m13_ok", UID_M13_DRV, { date: d7aTodayIso, shift: "MORNING" })
+  ));
+  // Crew co-marking (HLP updates DRV's morning doc, DRV updates HLP's evening doc, unlinked & driverUid tamper denied)
+  await probe("ext.d7a.childBusStatus.co_update_m.HLP", () => m13c.HLP.doc(`${orgP}/childBusStatus/${d7aDocM}`).update({
+    status: "DROPPED", droppedAtMs: d7aNow, droppedStopOrder: 3, updatedAtMs: d7aNow, serverTime: svTs,
+  }));
+  await probe("ext.d7a.childBusStatus.co_update_e.DRV", () => m13c.DRV.doc(`${orgP}/childBusStatus/${d7aDocE}`).update({
+    status: "DROPPED", droppedAtMs: d7aNow, droppedStopOrder: 4, updatedAtMs: d7aNow, serverTime: svTs,
+  }));
+  await probe("ext.d7a.childBusStatus.co_update_tamper_uid.HLP", () => m13c.HLP.doc(`${orgP}/childBusStatus/${d7aDocM}`).update({
+    driverUid: UID_M13_HLP, updatedAtMs: d7aNow + 100, serverTime: svTs,
+  }));
+  await probe("ext.d7a.childBusStatus.co_update_unlinked.UNL", () => m13c.UNL.doc(`${orgP}/childBusStatus/${d7aDocM}`).update({
+    status: "BOARDED", updatedAtMs: d7aNow + 100, serverTime: svTs,
+  }));
+  // Guardian missing-doc & existing-doc reads for _M / _E
+  await probe("ext.d7a.childBusStatus.get_waiting_m.GUARDIAN", () => c.GUARDIAN.doc(`${orgP}/childBusStatus/${d7aWaitM}`).get());
+  await probe("ext.d7a.childBusStatus.get_waiting_e.GUARDIAN", () => c.GUARDIAN.doc(`${orgP}/childBusStatus/${d7aWaitE}`).get());
+  await probe("ext.d7a.childBusStatus.get_waiting_bad_suffix.GUARDIAN", () => c.GUARDIAN.doc(`${orgP}/childBusStatus/${d7aWaitBad}`).get());
+  await probe("ext.d7a.childBusStatus.get_waiting_m.NON_GUARDIAN", () => c.NON_GUARDIAN.doc(`${orgP}/childBusStatus/${d7aWaitM}`).get());
+  await probe("ext.d7a.childBusStatus.get_existing_m.GUARDIAN", () => c.GUARDIAN.doc(`${orgP}/childBusStatus/${d7aDocM}`).get());
+  await probe("ext.d7a.childBusStatus.get_existing_e.GUARDIAN", () => c.GUARDIAN.doc(`${orgP}/childBusStatus/${d7aDocE}`).get());
+
+  // 120-student cap on busSummaries.childKeys and busTrips counts
+  await probe("ext.d7a.busSummaries.childKeys_120.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/busSummaries/bus_d7a_ck120`).set(
+    makeBusMaxCaps("bus_d7a_ck120", { childKeys: Array.from({ length: 120 }, (_, i) => `stu_${i}`), childKeysTruncated: false })
+  ));
+  await probe("ext.d7a.busSummaries.childKeys_121.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/busSummaries/bus_d7a_ck121`).set(
+    makeBusMaxCaps("bus_d7a_ck121", { childKeys: Array.from({ length: 121 }, (_, i) => `stu_${i}`), childKeysTruncated: true })
+  ));
+  await probe("ext.d7a.busTrips.boarded_120.DRV", () => m13c.DRV.doc(`${orgP}/busTrips/bus_m13_ok_TRPD7A000120`).set(
+    makeM12Trip("bus_m13_ok", "TRPD7A000120", UID_M13_DRV, { boardedCount: 120, droppedCount: 118, absentCount: 2 })
+  ));
+  await probe("ext.d7a.busTrips.boarded_121.DRV", () => m13c.DRV.doc(`${orgP}/busTrips/bus_m13_ok_TRPD7A000121`).set(
+    makeM12Trip("bus_m13_ok", "TRPD7A000121", UID_M13_DRV, { boardedCount: 121 })
+  ));
+
+  // busLive optional statusCode & statusNoteCode (ALLOW valid RUNNING/DELAYED/BREAKDOWN/ENDED, DENY mismatches/notes on ENDED)
+  await probe("ext.d7a.busLive.start_delayed_traffic.DRV", () => m13c.DRV.doc(`${orgP}/busLive/bus_m13_ok`).set({
+    schemaVersion: 1, orgId: ORG_ID, busKey: "bus_m13_ok", driverUid: UID_M13_DRV, tripId: "TRPD7ALIVE01", shift: "MORNING",
+    status: "RUNNING", statusCode: "DELAYED", statusNoteCode: "TRAFFIC",
+    lat: 28.6279, lng: 77.3649, accuracyM: 12, startedAtMs: d7aNow - 1000, updatedAtMs: d7aNow, serverTime: svTs,
+  }));
+  await probe("ext.d7a.busLive.update_breakdown_tyre.DRV", () => m13c.DRV.doc(`${orgP}/busLive/bus_m13_ok`).update({
+    statusCode: "BREAKDOWN", statusNoteCode: "TYRE", updatedAtMs: d7aNow + 100, serverTime: svTs,
+  }));
+  await probe("ext.d7a.busLive.update_clear_note_running.DRV", () => m13c.DRV.doc(`${orgP}/busLive/bus_m13_ok`).update({
+    statusCode: "RUNNING", statusNoteCode: delF, updatedAtMs: d7aNow + 200, serverTime: svTs,
+  }));
+  await probe("ext.d7a.busLive.update_bad_statusCode_value.DRV", () => m13c.DRV.doc(`${orgP}/busLive/bus_m13_ok`).update({
+    statusCode: "STOPPED", updatedAtMs: d7aNow + 250, serverTime: svTs,
+  }));
+  await probe("ext.d7a.busLive.update_bad_noteCode_value.DRV", () => m13c.DRV.doc(`${orgP}/busLive/bus_m13_ok`).update({
+    statusNoteCode: "FREE_TEXT_PII", updatedAtMs: d7aNow + 260, serverTime: svTs,
+  }));
+  await probe("ext.d7a.busLive.update_running_with_ended_code.DRV", () => m13c.DRV.doc(`${orgP}/busLive/bus_m13_ok`).update({
+    statusCode: "ENDED", updatedAtMs: d7aNow + 270, serverTime: svTs,
+  }));
+  await probe("ext.d7a.busLive.end_with_running_code.DRV", () => m13c.DRV.doc(`${orgP}/busLive/bus_m13_ok`).update({
+    status: "ENDED", statusCode: "DELAYED", updatedAtMs: d7aNow + 280, serverTime: svTs,
+    lat: delF, lng: delF, accuracyM: delF, speedKmh: delF, headingDeg: delF, nextStopOrder: delF, atStop: delF, statusNoteCode: delF,
+  }));
+  await probe("ext.d7a.busLive.end_with_noteCode_kept.DRV", () => m13c.DRV.doc(`${orgP}/busLive/bus_m13_ok`).update({
+    status: "ENDED", statusCode: "ENDED", statusNoteCode: "TRAFFIC", updatedAtMs: d7aNow + 290, serverTime: svTs,
+    lat: delF, lng: delF, accuracyM: delF, speedKmh: delF, headingDeg: delF, nextStopOrder: delF, atStop: delF,
+  }));
+  await probe("ext.d7a.busLive.end_with_statusCode_ended.DRV", () => m13c.DRV.doc(`${orgP}/busLive/bus_m13_ok`).update({
+    status: "ENDED", statusCode: "ENDED", updatedAtMs: d7aNow + 300, serverTime: svTs,
+    lat: delF, lng: delF, accuracyM: delF, speedKmh: delF, headingDeg: delF, nextStopOrder: delF, atStop: delF, statusNoteCode: delF,
+  }));
+  await probe("ext.d7a.busLive.get_ended.GUARDIAN", () => c.GUARDIAN.doc(`${orgP}/busLive/bus_m13_ok`).get());
+  await probe("ext.d7a.busLive.get_ended.OUTSIDER", () => c.OUTSIDER.doc(`${orgP}/busLive/bus_m13_ok`).get());
+  await probe("ext.d7a.busLive.start_v1_no_statusCode.DRV", () => m13c.DRV.doc(`${orgP}/busLive/bus_m13_ok`).set({
+    schemaVersion: 1, orgId: ORG_ID, busKey: "bus_m13_ok", driverUid: UID_M13_DRV, tripId: "TRPD7ALIVE02", shift: "EVENING",
+    status: "RUNNING", lat: 28.628, lng: 77.365, accuracyM: 10, startedAtMs: d7aNow + 400, updatedAtMs: d7aNow + 400, serverTime: svTs,
+  }));
+  await probe("ext.d7a.busLive.end_v1_10keys.DRV", () => m13c.DRV.doc(`${orgP}/busLive/bus_m13_ok`).update({
+    status: "ENDED", updatedAtMs: d7aNow + 500, serverTime: svTs,
+    lat: delF, lng: delF, accuracyM: delF, speedKmh: delF, headingDeg: delF, nextStopOrder: delF, atStop: delF,
+  }));
 
   if (WRITE_SNAPSHOT) {
     fs.mkdirSync(path.dirname(SNAPSHOT_PATH), { recursive: true });

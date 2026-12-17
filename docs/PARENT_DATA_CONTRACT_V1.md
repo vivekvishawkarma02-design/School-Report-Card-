@@ -168,6 +168,7 @@ All M17 enhancements are **strictly additive** under `schemaVersion = 1`. Every 
 | Top-level | `diary` cap | `List<Map>` | Cap raised to **60** entries for homework history; oldest entries beyond 20 are trimmed first if the document nears `90,000` UTF-8 bytes. |
 
 - **Public bus route sibling doc:** `organisations/{orgId}/busRoutes/{busKey}` — see `docs/BUS_ROUTES_CONTRACT.md`.
+- **Bus Contract v1.1 (TASK D7a):** Linked guardians may also point-`get` shift-specific `childBusStatus/{childKey}_{yyyyMMdd}_M` (Morning) and `childBusStatus/{childKey}_{yyyyMMdd}_E` (Evening) alongside legacy `{childKey}_{yyyyMMdd}` (including 1-`get()` missing-doc "Waiting"), and read optional `busLive/{busKey}` `statusCode` (`RUNNING | DELAYED | BREAKDOWN | ARRIVED | ENDED`) & `statusNoteCode` (`TRAFFIC | TYRE | ENGINE | OTHER`) enums — see `docs/BUS_CONTRACT_V1_1.md` and `docs/FOLLOWUP_T9_AND_PBUS.md`.
 - **Merge deletion:** When `timetable` or `calendar` becomes empty (or student transitions to `LEFT`), `ChildSummaryPublisher` and `ParentLinkRepository.minimalLeftUpdate` explicitly emit `FieldValue.delete()` for `"timetable"` and `"calendar"`.
 - **Canonical M17 fixture:** `tests/fixtures/parent-link/v1-rich-m17.json` (all pre-M17 fixtures untouched).
 

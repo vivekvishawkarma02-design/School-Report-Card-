@@ -1977,7 +1977,7 @@ service cloud.firestore {
         M(a.get('lastLinkCode', ''), 8) &&
         t(r, 2) && (r.size() == 0 || I2(r[0])) && (r.size() < 2 || I2(r[1])) &&
         (R(a, 'vehicleChecks') || ((a.vehicleChecks is map) && a.vehicleChecks.keys().hasOnly(['insuranceExpiry', 'fitnessExpiry', 'pucExpiry', 'permitExpiry']))) &&
-        (R(a, 'childKeys') || (t(a.childKeys, 60) && (a.childKeys.size() == 0 || H(a.childKeys[0], 1, 64)))) &&
+        (R(a, 'childKeys') || (t(a.childKeys, 120) && (a.childKeys.size() == 0 || H(a.childKeys[0], 1, 64)))) &&
         c7(a, 'childKeysTruncated') && M0(a, m);
     }
         function I1(a, b) {
@@ -2070,11 +2070,13 @@ service cloud.firestore {
       match /busLive/{I} {
         function J4(a, b, c) {
       let m = f4();
-      return n1(a, ['schemaVersion', 'orgId', 'busKey', 'driverUid', 'tripId', 'shift', 'status', 'startedAtMs', 'updatedAtMs', 'serverTime'], ['lat', 'lng', 'accuracyM', 'speedKmh', 'headingDeg', 'nextStopOrder', 'atStop']) &&
+      return n1(a, ['schemaVersion', 'orgId', 'busKey', 'driverUid', 'tripId', 'shift', 'status', 'startedAtMs', 'updatedAtMs', 'serverTime'], ['lat', 'lng', 'accuracyM', 'speedKmh', 'headingDeg', 'nextStopOrder', 'atStop', 'statusCode', 'statusNoteCode']) &&
         a.schemaVersion == 1 && a.orgId == b && a.busKey == c &&
         G(a.driverUid) && H(a.tripId, 12, 12) &&
         a.shift in ['MORNING', 'EVENING', 'BOTH'] &&
         a.status in ['RUNNING', 'ENDED'] &&
+        (R(a, 'statusCode') || (a.status == 'RUNNING' ? (a.statusCode in ['RUNNING', 'DELAYED', 'BREAKDOWN', 'ARRIVED']) : (a.statusCode == 'ENDED'))) &&
+        (R(a, 'statusNoteCode') || (a.status == 'RUNNING' && a.statusNoteCode in ['TRAFFIC', 'TYRE', 'ENGINE', 'OTHER'])) &&
         T(a.startedAtMs, 1577836800000, m + 600000) &&
         T(a.updatedAtMs, m - 600000, m + 600000) &&
         a.startedAtMs <= a.updatedAtMs &&
@@ -2104,11 +2106,11 @@ service cloud.firestore {
           : (
               ((pDoc.status == 'ENDED' || (r.tripId != pDoc.tripId && r.startedAtMs > pDoc.startedAtMs)) && runOk) ||
               (pDoc.status == 'RUNNING' && r.tripId == pDoc.tripId && runOk &&
-                c8(['lat', 'lng', 'accuracyM', 'speedKmh', 'headingDeg', 'nextStopOrder', 'atStop', 'updatedAtMs', 'serverTime']) &&
+                c8(['lat', 'lng', 'accuracyM', 'speedKmh', 'headingDeg', 'nextStopOrder', 'atStop', 'statusCode', 'statusNoteCode', 'updatedAtMs', 'serverTime']) &&
                 r.updatedAtMs >= pDoc.updatedAtMs) ||
               (pDoc.status in ['RUNNING', 'ENDED'] && r.status == 'ENDED' &&
                 a5('driverUid', 'orgId') && a5('busKey', 'tripId') && a5('shift', 'startedAtMs') &&
-                r.updatedAtMs >= pDoc.updatedAtMs && U(r, 10))
+                r.updatedAtMs >= pDoc.updatedAtMs && (U(r, 10) || (U(r, 11) && ('statusCode' in r))))
             )
       );
     }
@@ -2127,14 +2129,14 @@ service cloud.firestore {
       match /childBusStatus/{I} {
         function K0(a, b, c) {
       let m = f4();
+      let baseId = a.childKey + '_' + a.date[0:4] + a.date[5:7] + a.date[8:10];
       return n1(a, ['schemaVersion', 'orgId', 'childKey', 'busKey', 'date', 'shift', 'tripId', 'driverUid', 'status', 'updatedAtMs', 'serverTime', 'expireAtMs'], ['boardedAtMs', 'boardedStopOrder', 'droppedAtMs', 'droppedStopOrder', 'expireAt']) &&
         a.schemaVersion == 1 && a.orgId == b &&
         x(a, 'childKey', 64, 'busKey', 64) &&
         a3(a, 'date') &&
-        c == a.childKey + '_' + a.date[0:4] + a.date[5:7] + a.date[8:10] &&
         a.shift in ['MORNING', 'EVENING'] &&
+        (c == baseId || (a.shift == 'MORNING' && c == baseId + '_M') || (a.shift == 'EVENING' && c == baseId + '_E')) &&
         H(a.tripId, 12, 12) &&
-        G(a.driverUid) &&
         a.status in ['BOARDED', 'DROPPED', 'ABSENT', 'NOT_BOARDED'] &&
         (R(a, 'boardedAtMs') || N(a.boardedAtMs)) &&
         b5(a, 'boardedStopOrder', 0, 100) &&
@@ -2167,10 +2169,10 @@ service cloud.firestore {
     }
 
         allow get: if B(I) && (F()
-          ? ((I.matches('^.+_[0-9]{8}$') && K5(O, I[0:I.size() - 9])) || O0(O))
+          ? ((I.matches('^.+_[0-9]{8}$') && K5(O, I[0:I.size() - 9])) || (I.matches('^.+_[0-9]{8}_[ME]$') && K5(O, I[0:I.size() - 11])) || O0(O))
           : (K5(O, E().childKey) || O2(O, E().busKey) || O3(O, E().busKey)));
         allow list: if O2(O, E().busKey) || O0(O);
-        allow create: if B(I) && K0(A(), O, I) && K3(O, A().busKey, A().childKey);
+        allow create: if B(I) && K0(A(), O, I) && G(A().driverUid) && K3(O, A().busKey, A().childKey);
         allow update: if B(I) && K0(A(), O, I) &&
           c8(['status', 'boardedAtMs', 'boardedStopOrder', 'droppedAtMs', 'droppedStopOrder', 'updatedAtMs', 'serverTime']) &&
           O2(O, E().busKey) && K4(E().status, A().status);
@@ -2201,7 +2203,7 @@ service cloud.firestore {
         (sr.size() == 0 || L1(sr[0])) &&
         (sr.size() < 2 || L1(sr[1])) &&
         (sr.size() < 3 || L1(sr[sr.size() - 1])) &&
-        b3(a, 'boardedCount', 'droppedCount', 0, 60) && T(a.absentCount, 0, 60) &&
+        b3(a, 'boardedCount', 'droppedCount', 0, 120) && T(a.absentCount, 0, 120) &&
         T(a.expireAtMs, a.endedAtMs + 1, a.endedAtMs + 864000000) &&
         (R(a, 'expireAt') || (a.expireAt is timestamp && a.expireAt.toMillis() == a.expireAtMs)) &&
         a.serverTime == request.time;

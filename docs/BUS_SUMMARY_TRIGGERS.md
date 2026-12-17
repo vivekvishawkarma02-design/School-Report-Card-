@@ -64,23 +64,23 @@ Every Main App school-side mutation that publishes or updates `organisations/{or
 
 ---
 
-## 5. M12 Additive Triggers & Write-Cost Estimate (`childKeys`, `childBusStatus` & `busTrips`)
+## 5. M12 + D7a Additive Triggers & Write-Cost Estimate (`childKeys`, `childBusStatus` & `busTrips`)
 
 ### 5.1 Immediate `busSummaries.childKeys` Revocation
-- `BusSummaryEngine` includes sorted unique `ACTIVE` student doc IDs in `busSummaries/{busKey}.childKeys` (cap `60`, plus optional `childKeysTruncated = true` when `> 60`, cleared via `FieldValue.delete()` when `<= 60`).
+- `BusSummaryEngine` includes sorted unique `ACTIVE` student doc IDs in `busSummaries/{busKey}.childKeys` (cap raised from `60` to **`120`** in TASK D7a, plus optional `childKeysTruncated = true` when `> 120`, cleared via `FieldValue.delete()` when `<= 120`).
 - `childKeys` is part of `summaryHash`, so adding/moving/removing a student always triggers a publish.
 - Security-sensitive removals (`archiveStudent`, `executeAtomicStudentLeave` / TC, and `executeStudentErasure`) call `publishBusSummaryImmediateForStudentChange(...)` (non-debounced `publishImmediate`) alongside `publishBusViewersImmediateForStudentChange(...)` so `childKeys` is revoked immediately with zero debounce delay.
 
 ### 5.2 Estimated Extra Daily Firestore Writes (1,000-Student / 15-Bus School, ~400 Bus Riders)
 - **Main App (`busSummaries.childKeys`)**: **0 extra writes** above M10 baseline (`childKeys` rides inside the existing `busSummaries/{busKey}` document).
-- **Driver App (`childBusStatus/{childKey}_{yyyyMMdd}`)**:
-  - ~400 active riders × 2 marks/day (`BOARDED` create + `DROPPED` update, or 1 `ABSENT` create): **~700–800 writes/day** across the entire school.
+- **Driver App (`childBusStatus/{childKey}_{yyyyMMdd}_{M|E}` / legacy `{childKey}_{yyyyMMdd}`)**:
+  - ~400 active riders × 2 shifts × marks/day: **~700–1,400 writes/day** across the entire school depending on one-way vs two-way riders.
   - Auto-expired by Firestore TTL after **~8 days** (zero client cleanup writes).
 - **Driver App (`busTrips/{busKey}_{tripId}`)**:
-  - 15 buses × 2 shifts/day (morning + evening) = **~30 writes/day** (single create on trip end, plus rare idempotent retry).
+  - 15 buses × 2 shifts/day (morning + evening) = **~30 writes/day** (single create on trip end, plus rare idempotent retry; counts up to `120`).
   - Auto-expired by Firestore TTL after **~8 days**.
 - **Parent App reads (`childBusStatus`)**:
-  - 1 point `get()` per open (`childBusStatus/{childKey}_{yyyyMMdd}`), returning either the doc or `exists == false` ("Waiting") without permission errors.
+  - Point `get()` per shift doc (`{childKey}_{yyyyMMdd}_M` / `_E`, fallback `{childKey}_{yyyyMMdd}`), returning either the doc or `exists == false` ("Waiting") without permission errors.
 
 ---
 

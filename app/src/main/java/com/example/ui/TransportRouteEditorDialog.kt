@@ -508,30 +508,81 @@ internal fun TransportRouteEditorDialog(
                             }
                         }
 
-                        if (!isEditingLocation && st.hasValidCoordinates) {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                            verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                        ) {
                             GlassButton(
-                                text = p10Label(isHindi, "मैप में खोलें", "Open in Maps"),
+                                text = when {
+                                    isEditingLocation -> p10Label(isHindi, "लोकेशन संपादन बंद करें", "Done Location")
+                                    st.hasValidCoordinates -> p10Label(isHindi, "लोकेशन बदलें", "Edit Location")
+                                    else -> p10Label(isHindi, "लोकेशन जोड़ें", "Add Location")
+                                },
                                 onClick = {
-                                    val lat = st.lat ?: return@GlassButton
-                                    val lng = st.lng ?: return@GlassButton
-                                    runCatching {
-                                        context.startActivity(
-                                            Intent(
-                                                Intent.ACTION_VIEW,
-                                                Uri.parse(StopLocationParser.formatGeoUri(lat, lng, st.stopName))
-                                            )
-                                        )
+                                    if (isEditingLocation) {
+                                        editingLocationStopIdx = null
+                                    } else {
+                                        editingLocationStopIdx = idx
+                                        editingStopLocationDraft = StopLocationParser.formatInput(st.lat, st.lng)
                                     }
                                 },
                                 variant = GlassButtonVariant.Text,
-                                leadingIcon = Icons.Default.OpenInNew,
+                                leadingIcon = Icons.Default.LocationOn,
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
-                                    .testTag("stop_open_maps_btn_$idx")
+                                    .testTag("stop_action_location_btn_$idx")
                             )
+                            if (st.hasValidCoordinates) {
+                                GlassButton(
+                                    text = p10Label(isHindi, "लोकेशन हटाएँ", "Clear Location"),
+                                    onClick = {
+                                        stops[idx] = st.copy(lat = null, lng = null)
+                                        if (isEditingLocation) {
+                                            editingStopLocationDraft = ""
+                                        }
+                                    },
+                                    variant = GlassButtonVariant.Text,
+                                    isDestructive = true,
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("stop_clear_location_btn_$idx")
+                                )
+                            }
+                            if (!isEditingLocation && st.hasValidCoordinates) {
+                                GlassButton(
+                                    text = p10Label(isHindi, "मैप में खोलें", "Open in Maps"),
+                                    onClick = {
+                                        val lat = st.lat ?: return@GlassButton
+                                        val lng = st.lng ?: return@GlassButton
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(
+                                                    Intent.ACTION_VIEW,
+                                                    Uri.parse(StopLocationParser.formatGeoUri(lat, lng, st.stopName))
+                                                )
+                                            )
+                                        }
+                                    },
+                                    variant = GlassButtonVariant.Text,
+                                    leadingIcon = Icons.Default.OpenInNew,
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("stop_open_maps_btn_$idx")
+                                )
+                            }
                         }
 
                         if (isEditingLocation) {
+                            Text(
+                                text = p10Label(
+                                    isHindi,
+                                    "Google Maps में स्टॉप पिन दबाकर निर्देशांक (26.8467, 80.9462) या पूरा लिंक कॉपी करें। किसी लोकेशन अनुमति की आवश्यकता नहीं है।",
+                                    "Copy coordinates (26.8467, 80.9462) or full URL from Google Maps. No device location permission needed."
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.textSecondary
+                            )
                             GlassTextField(
                                 value = editingStopLocationDraft,
                                 onValueChange = { raw ->
@@ -594,7 +645,8 @@ internal fun TransportRouteEditorDialog(
                                     Text(
                                         text = if (isHindi) editLocParse.reasonHi else editLocParse.reasonEn,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = colors.negativeAmount
+                                        color = colors.negativeAmount,
+                                        modifier = Modifier.testTag("stop_edit_location_error_$idx")
                                     )
                                 }
                                 is StopLocationParseResult.Empty -> Unit

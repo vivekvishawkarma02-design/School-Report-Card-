@@ -516,8 +516,13 @@ test("M12.2 childBusStatus UPDATE: full status transition matrix, immutability, 
     await assertFails(ref(d1).update({ ...tamper, updatedAtMs: baseNow + 900, serverTime: serverTs() }));
   }
 
-  // Different driver (even on same bus) cannot overwrite DRIVER_1's doc -> DENY
-  await assertFails(ref(d2).update({ status: "DROPPED", updatedAtMs: baseNow + 950, serverTime: serverTs() }));
+  // D7a: Linked crew (DRIVER_2 / HELPER) on the same active bus CAN co-update 7 mutable keys while driverUid stays immutable;
+  // unlinked/other-bus crew remain DENIED, and revoked crew remain DENIED.
+  await assertSucceeds(ref(d2).update({ status: "DROPPED", updatedAtMs: baseNow + 950, serverTime: serverTs() }));
+  const dOther = testEnv.authenticatedContext(DRIVER_OTHER_BUS_UID).firestore();
+  const dUnlinked = testEnv.authenticatedContext(DRIVER_UNLINKED_UID).firestore();
+  await assertFails(ref(dOther).update({ status: "BOARDED", updatedAtMs: baseNow + 960, serverTime: serverTs() }));
+  await assertFails(ref(dUnlinked).update({ status: "BOARDED", updatedAtMs: baseNow + 970, serverTime: serverTs() }));
 
   // Revoke DRIVER_1 -> immediately blocked from updating
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -678,7 +683,9 @@ test("M12.4 busTrips CREATE, idempotent serverTime-only UPDATE, no-coords invari
   await assertFails(tripRef(d1, `${BUS_KEY}_${badTripId}`).set(makeBusTripDoc(BUS_KEY, badTripId, DRIVER_1_UID, { distanceKm: 500.1 })));
   await assertFails(tripRef(d1, `${BUS_KEY}_${badTripId}`).set(makeBusTripDoc(BUS_KEY, badTripId, DRIVER_1_UID, { distanceKm: Number.NaN })));
   await assertFails(tripRef(d1, `${BUS_KEY}_${badTripId}`).set(makeBusTripDoc(BUS_KEY, badTripId, DRIVER_1_UID, { pingsSent: 5001 })));
-  await assertFails(tripRef(d1, `${BUS_KEY}_${badTripId}`).set(makeBusTripDoc(BUS_KEY, badTripId, DRIVER_1_UID, { boardedCount: 61 })));
+  // D7a raised busTrips count cap 60 -> 120: 120 allowed, 121 denied
+  await assertSucceeds(tripRef(d1, `${BUS_KEY}_TRPM12OK0120`).set(makeBusTripDoc(BUS_KEY, "TRPM12OK0120", DRIVER_1_UID, { boardedCount: 120 })));
+  await assertFails(tripRef(d1, `${BUS_KEY}_${badTripId}`).set(makeBusTripDoc(BUS_KEY, badTripId, DRIVER_1_UID, { boardedCount: 121 })));
   await assertFails(tripRef(d1, `${BUS_KEY}_${badTripId}`).set(makeBusTripDoc(BUS_KEY, badTripId, DRIVER_1_UID, { endedBy: "CRON" })));
   await assertFails(tripRef(d1, `${BUS_KEY}_${badTripId}`).set(makeBusTripDoc(BUS_KEY, badTripId, DRIVER_1_UID, { expireAtMs: now + 11 * DAY_MS })));
   await assertFails(tripRef(d1, `${BUS_INACTIVE}_${badTripId}`).set(makeBusTripDoc(BUS_INACTIVE, badTripId, DRIVER_1_UID)));
@@ -714,11 +721,11 @@ test("M12.5 busSummaries.childKeys additive validation & org teardown deletes ch
   const owner = testEnv.authenticatedContext(OWNER_UID).firestore();
   const d1 = testEnv.authenticatedContext(DRIVER_1_UID).firestore();
 
-  // Valid 60 childKeys + childKeysTruncated=true -> ALLOW
-  const keys60 = Array.from({ length: 60 }, (_, i) => `stu_${String(i + 1).padStart(3, "0")}`);
+  // D7a raised busSummaries.childKeys cap 60 -> 120: 120 childKeys ALLOW, 121 childKeys DENY
+  const keys120 = Array.from({ length: 120 }, (_, i) => `stu_${String(i + 1).padStart(3, "0")}`);
   await assertSucceeds(
-    transportEdit.doc(`organisations/${ORG_ID}/busSummaries/bus_ck_60`).set(
-      makeBusSummary("bus_ck_60", { childKeys: keys60, childKeysTruncated: true })
+    transportEdit.doc(`organisations/${ORG_ID}/busSummaries/bus_ck_120`).set(
+      makeBusSummary("bus_ck_120", { childKeys: keys120, childKeysTruncated: true })
     )
   );
 
@@ -727,10 +734,10 @@ test("M12.5 busSummaries.childKeys additive validation & org teardown deletes ch
   delete legacyOk.childKeys;
   await assertSucceeds(transportEdit.doc(`organisations/${ORG_ID}/busSummaries/bus_ck_legacy`).set(legacyOk));
 
-  // 61 childKeys -> DENY
+  // 121 childKeys -> DENY
   await assertFails(
-    transportEdit.doc(`organisations/${ORG_ID}/busSummaries/bus_ck_61`).set(
-      makeBusSummary("bus_ck_61", { childKeys: [...keys60, "stu_061"], childKeysTruncated: true })
+    transportEdit.doc(`organisations/${ORG_ID}/busSummaries/bus_ck_121`).set(
+      makeBusSummary("bus_ck_121", { childKeys: [...keys120, "stu_121"], childKeysTruncated: true })
     )
   );
 

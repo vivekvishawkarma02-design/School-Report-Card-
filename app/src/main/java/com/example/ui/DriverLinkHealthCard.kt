@@ -39,6 +39,7 @@ import com.example.data.cloud.BusViewerPublishDiagnostics
 import com.example.domain.BuiltBusSummary
 import com.example.domain.BusDriverLinkState
 import com.example.domain.BusLiveSnapshot
+import com.example.domain.BusLiveStatusCode
 import com.example.domain.BusSummaryContract
 import com.example.domain.BusViewerContract
 import com.example.domain.ParentLinkCardStateResolver
@@ -243,6 +244,31 @@ fun DriverLinkHealthCard(
                         ),
                         highlight = linkedDriverCount > 0,
                         modifier = Modifier.testTag("driver_link_health_driver_count")
+                    )
+                    if (estimatedSnapshot != null) {
+                        DriverMetaBadge(
+                            text = p10Label(
+                                isHindi,
+                                "बोर्डिंग छात्र कुंजियाँ: ${estimatedSnapshot.childKeys.size}/${BusSummaryContract.MAX_CHILD_KEYS_PER_BUS}",
+                                "Boarding keys: ${estimatedSnapshot.childKeys.size}/${BusSummaryContract.MAX_CHILD_KEYS_PER_BUS}"
+                            ),
+                            highlight = estimatedSnapshot.childKeysTruncated,
+                            modifier = Modifier.testTag("driver_link_health_childkeys")
+                        )
+                    }
+                }
+
+                if (estimatedSnapshot?.childKeysTruncated == true) {
+                    StatusMessageBox(
+                        tone = StatusMessageTone.WARNING,
+                        message = p10Label(
+                            isHindi,
+                            "इस बस पर ${BusSummaryContract.MAX_CHILD_KEYS_PER_BUS} से अधिक सक्रिय छात्र हैं, इसलिए बोर्डिंग अनुमति सूची ${BusSummaryContract.MAX_CHILD_KEYS_PER_BUS} पर सीमित है।",
+                            "Boarding allow-list truncated at ${BusSummaryContract.MAX_CHILD_KEYS_PER_BUS} childKeys on this bus."
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("driver_link_health_over_120_warning")
                     )
                 }
 
@@ -482,6 +508,8 @@ internal fun LiveBusAndViewersSection(
             } else {
                 val ageText = liveSnapshot.formatAge(isHindi = isHindi)
                 val stale = liveSnapshot.isStale()
+                val statusCode = liveSnapshot.resolvedStatusCode
+                val noteCode = liveSnapshot.resolvedStatusNoteCode
                 FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -498,6 +526,26 @@ internal fun LiveBusAndViewersSection(
                         highlight = liveSnapshot.isRunning,
                         modifier = Modifier.testTag("live_bus_status_badge")
                     )
+                    DriverMetaBadge(
+                        text = p10Label(
+                            isHindi,
+                            "ट्रिप स्थिति: ${statusCode.labelHi}",
+                            "Trip state: ${statusCode.labelEn}"
+                        ),
+                        highlight = statusCode == BusLiveStatusCode.DELAYED || statusCode == BusLiveStatusCode.BREAKDOWN,
+                        modifier = Modifier.testTag("live_bus_status_code_badge")
+                    )
+                    if (noteCode != null) {
+                        DriverMetaBadge(
+                            text = p10Label(
+                                isHindi,
+                                "कारण: ${noteCode.labelHi}",
+                                "Note: ${noteCode.labelEn}"
+                            ),
+                            highlight = true,
+                            modifier = Modifier.testTag("live_bus_status_note_badge")
+                        )
+                    }
                     DriverMetaBadge(
                         text = p10Label(isHindi, "शिफ़्ट: ${liveSnapshot.shift}", "Shift: ${liveSnapshot.shift}"),
                         highlight = false

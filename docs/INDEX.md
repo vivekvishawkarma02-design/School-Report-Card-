@@ -15,7 +15,7 @@ Central index of architecture, security, rules, product contracts, Play Store re
 - `docs/KNOWN_LIMITATIONS.md` — Deferred operational steps & constraints
 - `docs/MODULE_DEPTH_AUDIT.md` & `docs/audit/*` — **AUDIT-M1** read-only 31-module × 18-criteria production depth inventory, UI-vs-rules permission matrix (`PERMISSION_MATRIX.md`), unfinished/placeholder inventory (`UNFINISHED_CODE.md`), reconciliation audit (`RECONCILIATION_CHECKS.md`), Parent/Driver contract gaps (`PARENT_DRIVER_CONTRACT_GAPS.md`), and 9-task roadmap + rules AST slimming plan (`PROPOSED_TASK_SPLIT.md`)
 - `docs/LOGIC_AUDIT_L1A.md` & `docs/LOGIC_AUDIT_L1B.md` — Earlier core logic & ad-safety audits
-- `CHANGELOG.md` — Milestone history (M4–M17, UI-M1–UI-M6, HOTFIX-M1, AUDIT-M1)
+- `CHANGELOG.md` — Milestone history (M4–M17, UI-M1–UI-M7, HOTFIX-M1, AUDIT-M1, D1, D7a)
 
 ## Play Store, Privacy & Legal
 
@@ -42,7 +42,7 @@ Central index of architecture, security, rules, product contracts, Play Store re
 ## Feature Contracts & Companion Bridges
 
 - `docs/PARENT_DATA_CONTRACT_V1.md`, `docs/PARENT_LINKING_FLOW.md`, `docs/PARENT_SUMMARY_TRIGGERS.md`, `docs/BUS_ROUTES_CONTRACT.md` — Parent app `childSummaries`, public `busRoutes`, & linking bridge
-- `docs/DRIVER_DATA_CONTRACT_V1.md`, `docs/DRIVER_LINKING_FLOW.md`, `docs/BUS_SUMMARY_TRIGGERS.md`, `docs/DRIVER_ONBOARDING_FOR_SCHOOLS.md`, `docs/TRANSPORT_BACKEND_RULES.md`, `docs/TRANSPORT_PLAN.md`, `docs/TRANSPORT_PLAN_ACTIVATION.md` — Transport Driver app (`busSummaries`, `busLive`, `busViewers`, `busRoutes`, `childBusStatus`, `busTrips`, paid GPS/ad-free vehicle slots)
+- `docs/DRIVER_DATA_CONTRACT_V1.md`, `docs/BUS_CONTRACT_V1_1.md`, `docs/FOLLOWUP_T9_AND_PBUS.md`, `docs/DRIVER_LINKING_FLOW.md`, `docs/BUS_SUMMARY_TRIGGERS.md`, `docs/DRIVER_ONBOARDING_FOR_SCHOOLS.md`, `docs/TRANSPORT_BACKEND_RULES.md`, `docs/TRANSPORT_PLAN.md`, `docs/TRANSPORT_PLAN_ACTIVATION.md` — Transport Driver app (`busSummaries`, `busLive`, `busViewers`, `busRoutes`, `childBusStatus`, `busTrips`, paid GPS/ad-free vehicle slots, v1.1 transition & follow-ups)
 - `docs/ADS_ELIGIBILITY.md`, `docs/ADS_M15_AUDIT.md`, `docs/ADS_POLICY_AND_PLACEMENTS.md`, `docs/ADS_REMOTE_CONFIG_KEYS.md` — Ads policy & M15 rules
 - `docs/APP_CHECK_MAIN.md` — Client App Check configuration (`app_check_enabled`)
 - `docs/LIBRARY_DESIGN.md`, `docs/LIBRARY_CSV_FORMAT.md`, `docs/CURRICULUM_CSV_FORMAT.md`, `docs/STUDENT_DOCUMENT_TRACKER.md`, `docs/STUDENT_INFO_FIELDS.md`, `docs/UDISE_EXPORT_FORMAT.md`, `docs/UNIVERSAL_STOCK.md` — School management modules & formats

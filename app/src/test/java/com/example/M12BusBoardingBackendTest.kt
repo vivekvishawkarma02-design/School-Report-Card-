@@ -164,8 +164,8 @@ class M12BusBoardingBackendTest {
     }
 
     @Test
-    fun busSummaryEngine_childKeys_capsAt60AndSetsChildKeysTruncatedFlag() {
-        val students = (1L..65L).map { sampleStudent(it) }
+    fun busSummaryEngine_childKeys_capsAt120AndSetsChildKeysTruncatedFlag() {
+        val students = (1L..125L).map { sampleStudent(it) }
         val docIds = students.associate { it.id to "stu_%03d".format(it.id) }
 
         val built = BusSummaryEngine.buildSummary(
@@ -180,9 +180,9 @@ class M12BusBoardingBackendTest {
             )
         )
 
-        assertEquals(60, built.childKeys.size)
+        assertEquals(120, built.childKeys.size)
         assertEquals("stu_001", built.childKeys.first())
-        assertEquals("stu_060", built.childKeys.last())
+        assertEquals("stu_120", built.childKeys.last())
         assertTrue(built.childKeysTruncated)
         assertEquals(true, built.payload["childKeysTruncated"])
         assertTrue(built.estimatedBytes < BusSummaryContract.MAX_DOCUMENT_BYTES)
@@ -195,12 +195,12 @@ class M12BusBoardingBackendTest {
                 schoolDocId = "sch_1",
                 school = sampleSchool,
                 route = sampleRoute(),
-                allSchoolStudents = students.take(59),
+                allSchoolStudents = students.take(119),
                 studentDocIdByLongId = docIds,
                 nowMs = nowMs + 1000
             )
         )
-        assertEquals(59, reduced.childKeys.size)
+        assertEquals(119, reduced.childKeys.size)
         assertFalse(reduced.childKeysTruncated)
         assertFalse("childKeysTruncated" in reduced.payload)
         assertNotEquals(built.summaryHash, reduced.summaryHash)
@@ -221,7 +221,7 @@ class M12BusBoardingBackendTest {
         ).payload
 
         val overCap = LinkedHashMap(base).apply {
-            put("childKeys", (1..61).map { "stu_$it" })
+            put("childKeys", (1..121).map { "stu_$it" })
         }
         assertFalse(BusSummaryLocalSchemaValidator.validate("org_1", "bus_north_1", overCap).valid)
 

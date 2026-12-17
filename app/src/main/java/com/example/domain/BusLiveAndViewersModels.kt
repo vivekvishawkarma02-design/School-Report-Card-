@@ -37,6 +37,43 @@ object BusViewerContract {
     val ALLOWED_TOP_LEVEL_KEYS: Set<String> = REQUIRED_TOP_LEVEL_KEYS + OPTIONAL_TOP_LEVEL_KEYS
 }
 
+enum class BusLiveStatusCode(
+    val wireValue: String,
+    val labelEn: String,
+    val labelHi: String
+) {
+    RUNNING("RUNNING", "Running", "चल रही है"),
+    DELAYED("DELAYED", "Delayed", "देरी से"),
+    BREAKDOWN("BREAKDOWN", "Breakdown", "खराबी"),
+    ARRIVED("ARRIVED", "Arrived", "पहुँच गई"),
+    ENDED("ENDED", "Ended", "समाप्त");
+
+    companion object {
+        fun fromWire(raw: String?): BusLiveStatusCode? {
+            val clean = raw?.trim()?.uppercase(Locale.US).orEmpty()
+            return entries.firstOrNull { it.wireValue == clean }
+        }
+    }
+}
+
+enum class BusLiveStatusNoteCode(
+    val wireValue: String,
+    val labelEn: String,
+    val labelHi: String
+) {
+    TRAFFIC("TRAFFIC", "Traffic jam", "ट्रैफ़िक जाम"),
+    TYRE("TYRE", "Tyre issue", "टायर समस्या"),
+    ENGINE("ENGINE", "Engine issue", "इंजन समस्या"),
+    OTHER("OTHER", "Other issue", "अन्य कारण");
+
+    companion object {
+        fun fromWire(raw: String?): BusLiveStatusNoteCode? {
+            val clean = raw?.trim()?.uppercase(Locale.US).orEmpty()
+            return entries.firstOrNull { it.wireValue == clean }
+        }
+    }
+}
+
 object BusLiveContract {
     const val SCHEMA_VERSION: Int = 1
     const val STATUS_RUNNING: String = "RUNNING"
@@ -48,6 +85,17 @@ object BusLiveContract {
         BusSummaryContract.SHIFT_EVENING,
         BusSummaryContract.SHIFT_BOTH
     )
+
+    val ALLOWED_STATUS_CODES: Set<String> = BusLiveStatusCode.entries.map { it.wireValue }.toSet()
+
+    val RUNNING_STATUS_CODES: Set<String> = setOf(
+        BusLiveStatusCode.RUNNING.wireValue,
+        BusLiveStatusCode.DELAYED.wireValue,
+        BusLiveStatusCode.BREAKDOWN.wireValue,
+        BusLiveStatusCode.ARRIVED.wireValue
+    )
+
+    val ALLOWED_STATUS_NOTE_CODES: Set<String> = BusLiveStatusNoteCode.entries.map { it.wireValue }.toSet()
 }
 
 enum class BusViewerTrigger(
@@ -103,9 +151,18 @@ data class BusLiveSnapshot(
     val nextStopOrder: Int? = null,
     val atStop: Boolean? = null,
     val startedAtMs: Long = 0L,
-    val updatedAtMs: Long = 0L
+    val updatedAtMs: Long = 0L,
+    val statusCode: String? = null,
+    val statusNoteCode: String? = null
 ) {
     val isRunning: Boolean get() = status == BusLiveContract.STATUS_RUNNING
+
+    val resolvedStatusCode: BusLiveStatusCode
+        get() = BusLiveStatusCode.fromWire(statusCode)
+            ?: if (isRunning) BusLiveStatusCode.RUNNING else BusLiveStatusCode.ENDED
+
+    val resolvedStatusNoteCode: BusLiveStatusNoteCode?
+        get() = BusLiveStatusNoteCode.fromWire(statusNoteCode)
 
     fun isStale(nowMs: Long = System.currentTimeMillis()): Boolean =
         isRunning && updatedAtMs > 0L && (nowMs - updatedAtMs) > BusLiveContract.STALE_AFTER_MS
@@ -152,7 +209,9 @@ data class BusLiveSnapshot(
                 startedAtMs = parseEpochMs(data["startedAtMs"]) ?: 0L,
                 updatedAtMs = parseEpochMs(data["updatedAt"])
                     ?: parseEpochMs(data["updatedAtMs"])
-                    ?: 0L
+                    ?: 0L,
+                statusCode = BusLiveStatusCode.fromWire(data["statusCode"] as? String)?.wireValue,
+                statusNoteCode = BusLiveStatusNoteCode.fromWire(data["statusNoteCode"] as? String)?.wireValue
             )
         }
 

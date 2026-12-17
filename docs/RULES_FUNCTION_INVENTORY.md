@@ -4,14 +4,14 @@ Complete audit of all **379** `function` declarations in `firestore.rules` (base
 
 ## Summary Before vs After
 
-| Metric | Before (Baseline) | After RULES-SLIM-4 | After M11–M17 | **Current (After TASK D1)** | Delta vs Baseline |
-|---|---:|---:|---:|---:|---:|
-| Total `function` declarations | `379` | `311` | `349` | **`355`** | `-24` |
-| `/databases/{database}/documents` (`DB`) scope | `379` | `88` | `88` | **`88`** | **`-291`** (`<= 88` invariant) |
-| `/organisations/{O}` (`org`) scope | `0` | `88` | `88` | **`99`** | `+99` (`<= 100` limit) |
-| Nested / leaf `match` blocks (`76` blocks) | `0` | `135` | `173` | **`168`** (max `14` in any leaf) | `+168` |
-| Stripped compiled AST (`check-firestore-rules-size.mjs`) | — | `180,315 B` | `213,566 B` | **`198,187 B`** | `-15,379 B` vs M17 (`16,813 B` under `215 KB` guard) |
-| Unused functions | `0` | `0` | `0` | `0` | `0` |
+| Metric | Before (Baseline) | After RULES-SLIM-4 | After M11–M17 | After TASK D1 | **Current (After TASK D7a)** | Delta vs D1 |
+|---|---:|---:|---:|---:|---:|---:|
+| Total `function` declarations | `379` | `311` | `349` | `355` | **`355`** | `0` (`<= 360`) |
+| `/databases/{database}/documents` (`DB`) scope | `379` | `88` | `88` | `88` | **`88`** | **`0`** (`<= 88` invariant) |
+| `/organisations/{O}` (`org`) scope | `0` | `88` | `88` | `99` | **`99`** | **`0`** (`<= 100` limit) |
+| Nested / leaf `match` blocks (`76` blocks) | `0` | `135` | `173` | `168` | **`168`** (max `14` in any leaf) | `0` |
+| Stripped compiled AST (`check-firestore-rules-size.mjs`) | — | `180,315 B` | `213,566 B` | `198,187 B` | **`199,229 B`** | `+1,042 B` (`15,771 B` under `215 KB` guard) |
+| Unused functions | `0` | `0` | `0` | `0` | `0` | `0` |
 
 ### Top Scopes (Current — After TASK D1)
 
