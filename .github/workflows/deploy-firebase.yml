@@ -37,14 +37,14 @@ jobs:
         run: |
           PROJECT_ID="${PROJECT_ID_SECRET:-$PROJECT_ID_VAR}"
           if [ -z "$SA_JSON" ]; then
-            echo "::error::Missing GitHub Secret FIREBASE_SERVICE_ACCOUNT_JSON."
+            echo "::error::Missing GitHub Secret FIREBASE_SERVICE_ACCOUNT_JSON. Add your Firebase service account JSON in GitHub Settings → Secrets and variables → Actions."
             exit 1
           fi
           if [ -z "$PROJECT_ID" ]; then
-            echo "::error::Missing FIREBASE_PROJECT_ID."
+            echo "::error::Missing FIREBASE_PROJECT_ID. Add your Firebase Project ID as a GitHub Secret or Variable named FIREBASE_PROJECT_ID."
             exit 1
           fi
-          echo "Configuration check passed."
+          echo "Configuration check passed (secrets verified without printing values)."
 
       - name: Install, build, and test Cloud Functions
         if: ${{ (inputs.target || 'rules-only') == 'rules-and-functions' }}
@@ -107,9 +107,9 @@ jobs:
           echo "edition=${DB_EDITION:-UNKNOWN}" >> "$GITHUB_OUTPUT"
 
           if [ "$PREFLIGHT_STATUS" -eq 0 ] && [ "$DB_EDITION" = "ENTERPRISE" ]; then
-            echo "::warning::Firestore Enterprise Edition detected. Indexes skipped."
+            echo "::warning::Firestore database is Enterprise Edition (detected via preflight), which does not accept field-index overrides in firestore.indexes.json. Indexes were skipped; continuing to Release Firestore rules."
             echo "status=skipped" >> "$GITHUB_OUTPUT"
-            echo "reason=Enterprise Edition does not accept field-index overrides" >> "$GITHUB_OUTPUT"
+            echo "reason=Enterprise Edition does not accept field-index overrides (preflight)" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -128,9 +128,9 @@ jobs:
 
             if [ "$STATUS" -eq 0 ]; then
               rm -f "$LOG_FILE"
-              echo "Indexes deploy succeeded."
+              echo "Indexes deploy succeeded on attempt $attempt of $MAX_ATTEMPTS."
               echo "status=deployed" >> "$GITHUB_OUTPUT"
-              echo "reason=Deployed on attempt $attempt" >> "$GITHUB_OUTPUT"
+              echo "reason=Deployed on attempt $attempt of $MAX_ATTEMPTS" >> "$GITHUB_OUTPUT"
               exit 0
             fi
 
@@ -138,7 +138,7 @@ jobs:
             case "$DECISION" in
               skip)
                 rm -f "$LOG_FILE"
-                echo "::warning::Enterprise Edition detected. Indexes skipped."
+                echo "::warning::This database edition does not accept field-index overrides (Enterprise Edition), so indexes were skipped; continuing to Release Firestore rules."
                 echo "status=skipped" >> "$GITHUB_OUTPUT"
                 echo "reason=Enterprise Edition does not support field-index overrides" >> "$GITHUB_OUTPUT"
                 echo "edition=ENTERPRISE" >> "$GITHUB_OUTPUT"
@@ -148,20 +148,20 @@ jobs:
                 rm -f "$LOG_FILE"
                 if [ "$attempt" -lt "$MAX_ATTEMPTS" ]; then
                   WAIT_SEC="${WAITS[$((attempt - 1))]}"
-                  echo "Transient error. Waiting ${WAIT_SEC}s before retry..."
+                  echo "Transient error detected (503/unavailable/ETIMEDOUT/ECONNRESET). Waiting ${WAIT_SEC}s before retry..."
                   sleep "$WAIT_SEC"
                 else
                   echo "status=failed" >> "$GITHUB_OUTPUT"
-                  echo "reason=Exhausted $MAX_ATTEMPTS attempts" >> "$GITHUB_OUTPUT"
-                  echo "::error::Indexes deploy failed after $MAX_ATTEMPTS attempts."
+                  echo "reason=Exhausted $MAX_ATTEMPTS attempts on transient errors (exit code $STATUS)" >> "$GITHUB_OUTPUT"
+                  echo "::error::Indexes deploy failed after $MAX_ATTEMPTS attempts (exit code $STATUS)."
                   exit "$STATUS"
                 fi
                 ;;
               *)
                 rm -f "$LOG_FILE"
                 echo "status=failed" >> "$GITHUB_OUTPUT"
-                echo "reason=Non-retryable error during indexes deploy" >> "$GITHUB_OUTPUT"
-                echo "::error::Non-retryable error during indexes deploy."
+                echo "reason=Non-retryable error during indexes deploy (exit code $STATUS)" >> "$GITHUB_OUTPUT"
+                echo "::error::Non-retryable error during indexes deploy (exit code $STATUS). Failing immediately."
                 exit "$STATUS"
                 ;;
             esac
@@ -202,7 +202,7 @@ jobs:
 
       - name: Deploy Firestore Rules, Indexes, and Cloud Functions
         id: deploy_rules_and_functions
-        if: ${{ (inputs.target || 'rules-only') == 'rules-and-functions' }}
+        if: ${{ (inputs.target || 'rules-and-functions') == 'rules-and-functions' }}
         env:
           SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
           PROJECT_ID_SECRET: ${{ secrets.FIREBASE_PROJECT_ID }}
@@ -219,10 +219,11 @@ jobs:
           export GOOGLE_APPLICATION_CREDENTIALS="$CRED_FILE"
 
           if [ -n "$PLAY_SA_JSON" ]; then
-            echo "Optional PLAY_SERVICE_ACCOUNT_JSON detected."
+            echo "Optional PLAY_SERVICE_ACCOUNT_JSON detected; syncing to functions/.env for deployment without printing values."
             python3 - <<'PY'
           import os, json
           raw = os.environ["PLAY_SA_JSON"].strip()
+          # Validate JSON without printing contents
           json.loads(raw)
           with open("functions/.env", "w", encoding="utf-8") as f:
               f.write("PLAY_SERVICE_ACCOUNT_JSON=" + json.dumps(raw) + "\n")
@@ -240,10 +241,10 @@ jobs:
           INDEXES_STATUS="deployed"
           INDEXES_REASON="Deployed with rules-and-functions"
           if [ "$PREFLIGHT_STATUS" -eq 0 ] && [ "$DB_EDITION" = "ENTERPRISE" ]; then
-            echo "::warning::Firestore Enterprise Edition detected. Omitting indexes."
+            echo "::warning::Firestore database is Enterprise Edition (preflight); omitting firestore:indexes and deploying firestore:rules,functions."
             DEPLOY_ONLY="firestore:rules,functions"
             INDEXES_STATUS="skipped"
-            INDEXES_REASON="Enterprise Edition does not accept field-index overrides"
+            INDEXES_REASON="Enterprise Edition does not accept field-index overrides (preflight)"
           fi
           echo "indexes_status=$INDEXES_STATUS" >> "$GITHUB_OUTPUT"
           echo "indexes_reason=$INDEXES_REASON" >> "$GITHUB_OUTPUT"
