@@ -6,10 +6,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.example.data.SchoolEntity
-import com.example.domain.LeaveSubDateUtils
 import com.example.domain.SubstitutionNeedItem
 import com.example.domain.TeacherSetupValidator
 import java.io.File
@@ -49,6 +47,7 @@ object SubstitutionPdfGenerator {
         context: Context,
         bundle: SubstitutionSlipPrintBundle
     ): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "timetable_pdfs").apply { mkdirs() }
         val safeSchool = bundle.school.name.replace(Regex("[^A-Za-z0-9]+"), "_").trim('_').ifEmpty { "School" }
         val safeDate = bundle.date.replace(Regex("[^0-9-]+"), "")
@@ -72,7 +71,8 @@ object SubstitutionPdfGenerator {
                     bundle = bundle,
                     pageItems = chunk,
                     pageNumber = pageIdx + 1,
-                    totalPages = totalPages
+                    totalPages = totalPages,
+                    context = context
                 )
                 pdf.finishPage(page)
             }
@@ -91,8 +91,10 @@ object SubstitutionPdfGenerator {
      * [drawSlipPage] routine as [generateSubstitutionSlipPdf], enabling pixel-verified Robolectric tests.
      */
     fun renderSlipPagesToBitmapsForVerification(
-        bundle: SubstitutionSlipPrintBundle
+        bundle: SubstitutionSlipPrintBundle,
+        context: Context? = null
     ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val rowsPerPage = 16
         val itemChunks = if (bundle.items.isEmpty()) {
             listOf(emptyList())
@@ -108,7 +110,8 @@ object SubstitutionPdfGenerator {
                 bundle = bundle,
                 pageItems = chunk,
                 pageNumber = pageIdx + 1,
-                totalPages = totalPages
+                totalPages = totalPages,
+                context = context
             )
             bmp
         }
@@ -119,7 +122,8 @@ object SubstitutionPdfGenerator {
         bundle: SubstitutionSlipPrintBundle,
         pageItems: List<SubstitutionNeedItem>,
         pageNumber: Int,
-        totalPages: Int
+        totalPages: Int,
+        context: Context? = null
     ) {
         canvas.drawColor(Color.WHITE)
         val contentW = PAGE_W - 2f * MARGIN
@@ -141,6 +145,8 @@ object SubstitutionPdfGenerator {
             logoBitmap.recycle()
         }
 
+        val displayDate = PdfTypographyAndMoneyHelper.istDateFromIso(bundle.date).ifBlank { bundle.date }
+
         drawScaledText(
             canvas = canvas,
             text = bundle.school.name.ifBlank { "School" }.uppercase(),
@@ -149,7 +155,8 @@ object SubstitutionPdfGenerator {
             sizePt = 13f,
             color = Color.WHITE,
             bold = true,
-            maxWidth = contentW - (textStartX - MARGIN) - 12f
+            maxWidth = contentW - (textStartX - MARGIN) - 12f,
+            context = context
         )
         val addressLine = listOf(bundle.school.address, bundle.school.mobile)
             .filter { it.isNotBlank() }
@@ -163,18 +170,20 @@ object SubstitutionPdfGenerator {
                 sizePt = 8.5f,
                 color = Color.parseColor("#E2E8F0"),
                 bold = false,
-                maxWidth = contentW - (textStartX - MARGIN) - 12f
+                maxWidth = contentW - (textStartX - MARGIN) - 12f,
+                context = context
             )
         }
         drawScaledText(
             canvas = canvas,
-            text = "DAILY SUBSTITUTION SLIP  •  ${LeaveSubDateUtils.formatDisplayDate(bundle.date)}  •  Session ${bundle.session}",
+            text = "DAILY SUBSTITUTION SLIP  •  $displayDate  •  Session ${bundle.session}",
             x = textStartX,
             baselineY = y + 56f,
             sizePt = 9.5f,
             color = Color.parseColor("#F8FAFC"),
             bold = true,
-            maxWidth = contentW - (textStartX - MARGIN) - 12f
+            maxWidth = contentW - (textStartX - MARGIN) - 12f,
+            context = context
         )
 
         y += headerH + 10f
@@ -191,7 +200,8 @@ object SubstitutionPdfGenerator {
             sizePt = 8.5f,
             color = COLOR_MUTED,
             bold = true,
-            maxWidth = contentW
+            maxWidth = contentW,
+            context = context
         )
         y += 18f
 
@@ -227,7 +237,8 @@ object SubstitutionPdfGenerator {
                 sizePt = 8.5f,
                 color = Color.WHITE,
                 bold = true,
-                maxWidth = colWidths[idx] - 8f
+                maxWidth = colWidths[idx] - 8f,
+                context = context
             )
             cx += colWidths[idx]
         }
@@ -239,13 +250,14 @@ object SubstitutionPdfGenerator {
             canvas.drawRect(MARGIN, y, MARGIN + contentW, y + emptyH, borderPaint)
             drawScaledText(
                 canvas = canvas,
-                text = "No absent teachers or substitutions recorded for ${LeaveSubDateUtils.formatDisplayDate(bundle.date)}.",
+                text = "No absent teachers or substitutions recorded for $displayDate.",
                 x = MARGIN + 10f,
                 baselineY = y + 26f,
                 sizePt = 9.5f,
                 color = COLOR_MUTED,
                 bold = false,
-                maxWidth = contentW - 20f
+                maxWidth = contentW - 20f,
+                context = context
             )
             y += emptyH
         } else {
@@ -277,32 +289,32 @@ object SubstitutionPdfGenerator {
 
                 var rx = MARGIN
                 // Col 0: Period & Time
-                drawScaledText(canvas, item.slotLabel, rx + 4f, y + 15f, 8.5f, COLOR_TEXT, true, colWidths[0] - 8f)
-                drawScaledText(canvas, timeStr, rx + 4f, y + 29f, 7.5f, COLOR_MUTED, false, colWidths[0] - 8f)
+                drawScaledText(canvas, item.slotLabel, rx + 4f, y + 15f, 8.5f, COLOR_TEXT, true, colWidths[0] - 8f, context)
+                drawScaledText(canvas, timeStr, rx + 4f, y + 29f, 7.5f, COLOR_MUTED, false, colWidths[0] - 8f, context)
                 rx += colWidths[0]
                 canvas.drawLine(rx, y, rx, y + rowH, borderPaint)
 
                 // Col 1: Class-Section
-                drawScaledText(canvas, "${item.className}-${item.section}", rx + 4f, y + 22f, 8.5f, COLOR_TEXT, true, colWidths[1] - 8f)
+                drawScaledText(canvas, "${item.className}-${item.section}", rx + 4f, y + 22f, 8.5f, COLOR_TEXT, true, colWidths[1] - 8f, context)
                 rx += colWidths[1]
                 canvas.drawLine(rx, y, rx, y + rowH, borderPaint)
 
                 // Col 2: Subject
-                drawScaledText(canvas, item.subjectName, rx + 4f, y + 22f, 8.5f, COLOR_TEXT, false, colWidths[2] - 8f)
+                drawScaledText(canvas, item.subjectName, rx + 4f, y + 22f, 8.5f, COLOR_TEXT, false, colWidths[2] - 8f, context)
                 rx += colWidths[2]
                 canvas.drawLine(rx, y, rx, y + rowH, borderPaint)
 
                 // Col 3: Absent Teacher
-                drawScaledText(canvas, item.absentTeacherName, rx + 4f, y + 16f, 8.5f, COLOR_TEXT, false, colWidths[3] - 8f)
-                drawScaledText(canvas, item.leaveReason.label, rx + 4f, y + 29f, 7f, COLOR_MUTED, false, colWidths[3] - 8f)
+                drawScaledText(canvas, item.absentTeacherName, rx + 4f, y + 16f, 8.5f, COLOR_TEXT, false, colWidths[3] - 8f, context)
+                drawScaledText(canvas, item.leaveReason.label, rx + 4f, y + 29f, 7f, COLOR_MUTED, false, colWidths[3] - 8f, context)
                 rx += colWidths[3]
                 canvas.drawLine(rx, y, rx, y + rowH, borderPaint)
 
                 // Col 4: Substitute Teacher
                 val subColor = if (item.needsSubstitute) COLOR_ALERT else COLOR_TEXT
-                drawScaledText(canvas, subLine1, rx + 4f, y + (if (subLine2.isNotEmpty()) 16f else 22f), 8.5f, subColor, true, colWidths[4] - 8f)
+                drawScaledText(canvas, subLine1, rx + 4f, y + (if (subLine2.isNotEmpty()) 16f else 22f), 8.5f, subColor, true, colWidths[4] - 8f, context)
                 if (subLine2.isNotEmpty()) {
-                    drawScaledText(canvas, subLine2, rx + 4f, y + 29f, 7f, COLOR_ALERT, true, colWidths[4] - 8f)
+                    drawScaledText(canvas, subLine2, rx + 4f, y + 29f, 7f, COLOR_ALERT, true, colWidths[4] - 8f, context)
                 }
                 rx += colWidths[4]
                 canvas.drawLine(rx, y, rx, y + rowH, borderPaint)
@@ -325,10 +337,10 @@ object SubstitutionPdfGenerator {
             strokeWidth = 0.7f
         }
         canvas.drawLine(MARGIN, footerY - 6f, MARGIN + 150f, footerY - 6f, linePaint)
-        drawScaledText(canvas, "Timetable In-Charge", MARGIN, footerY + 6f, 8f, COLOR_MUTED, false, 150f)
+        drawScaledText(canvas, "Timetable In-Charge", MARGIN, footerY + 6f, 8f, COLOR_MUTED, false, 150f, context)
 
         canvas.drawLine(MARGIN + contentW - 150f, footerY - 6f, MARGIN + contentW, footerY - 6f, linePaint)
-        drawScaledText(canvas, "Principal / Head Signature", MARGIN + contentW - 150f, footerY + 6f, 8f, COLOR_MUTED, false, 150f)
+        drawScaledText(canvas, "Principal / Head Signature", MARGIN + contentW - 150f, footerY + 6f, 8f, COLOR_MUTED, false, 150f, context)
 
         drawScaledText(
             canvas = canvas,
@@ -338,7 +350,8 @@ object SubstitutionPdfGenerator {
             sizePt = 7.5f,
             color = COLOR_MUTED,
             bold = false,
-            maxWidth = 80f
+            maxWidth = 80f,
+            context = context
         )
     }
 
@@ -350,14 +363,16 @@ object SubstitutionPdfGenerator {
         sizePt: Float,
         color: Int,
         bold: Boolean,
-        maxWidth: Float
+        maxWidth: Float,
+        context: Context? = null
     ) {
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.color = color
-            this.textSize = sizePt * TEXT_SCALE
-            this.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-            this.letterSpacing = LETTER_SPACING_EM
-        }
+        val paint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = sizePt * TEXT_SCALE,
+            bold = bold,
+            color = color,
+            letterSpacingEm = LETTER_SPACING_EM
+        )
         val clean = ellipsize(text, paint, maxWidth * TEXT_SCALE)
         canvas.save()
         canvas.scale(1f / TEXT_SCALE, 1f / TEXT_SCALE)
@@ -365,22 +380,8 @@ object SubstitutionPdfGenerator {
         canvas.restore()
     }
 
-    private fun ellipsize(text: String, paint: Paint, maxWidthPx: Float): String {
-        if (text.isEmpty() || maxWidthPx <= 0f) return ""
-        if (paint.measureText(text) <= maxWidthPx) return text
-        val ellipsis = "…"
-        var low = 0
-        var high = text.length
-        while (low < high) {
-            val mid = (low + high + 1) / 2
-            if (paint.measureText(text.substring(0, mid) + ellipsis) <= maxWidthPx) {
-                low = mid
-            } else {
-                high = mid - 1
-            }
-        }
-        return if (low > 0) text.substring(0, low) + ellipsis else ellipsis
-    }
+    private fun ellipsize(text: String, paint: Paint, maxWidthPx: Float): String =
+        PdfTypographyAndMoneyHelper.fitText(text, paint, maxWidthPx, ellipsis = "…")
 
     private fun decodeLogoBitmap(base64: String): Bitmap? {
         if (base64.isBlank()) return null

@@ -6,7 +6,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.example.data.SchoolEntity
 import com.example.domain.MarksheetRegisterRecord
@@ -16,8 +15,6 @@ import com.example.domain.ResolvedDocumentSignatures
 import com.example.domain.SignatureSlot
 import java.io.File
 import java.io.FileOutputStream
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 data class MarksheetReprintPdfBundle(
@@ -61,13 +58,14 @@ object MarksheetRegisterPdfGenerator {
     private val COLOR_GREEN = Color.parseColor("#166534")
 
     fun generateReprintPdf(context: Context, bundle: MarksheetReprintPdfBundle): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "marksheet_register").apply { mkdirs() }
         val safeSerial = sanitize(bundle.record.serial, "MS")
         val outFile = File(dir, "Marksheet_$safeSerial.pdf")
         val pdf = PdfDocument()
         try {
             val page = pdf.startPage(PdfDocument.PageInfo.Builder(A4_W, A4_H, 1).create())
-            drawReprintPage(page.canvas, bundle)
+            drawReprintPage(page.canvas, bundle, context)
             pdf.finishPage(page)
             FileOutputStream(outFile).use { pdf.writeTo(it) }
         } finally {
@@ -76,18 +74,23 @@ object MarksheetRegisterPdfGenerator {
         return outFile
     }
 
-    fun renderReprintBitmapForVerification(bundle: MarksheetReprintPdfBundle, scale: Int = 2): Bitmap {
+    fun renderReprintBitmapForVerification(
+        bundle: MarksheetReprintPdfBundle,
+        scale: Int = 2,
+        context: Context? = null
+    ): Bitmap {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val bmp = Bitmap.createBitmap(A4_W * scale, A4_H * scale, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         canvas.drawColor(Color.WHITE)
         canvas.save()
         canvas.scale(scale.toFloat(), scale.toFloat())
-        drawReprintPage(canvas, bundle)
+        drawReprintPage(canvas, bundle, context)
         canvas.restore()
         return bmp
     }
 
-    internal fun drawReprintPage(canvas: Canvas, bundle: MarksheetReprintPdfBundle) {
+    internal fun drawReprintPage(canvas: Canvas, bundle: MarksheetReprintPdfBundle, context: Context? = null) {
         val school = bundle.school
         val rec = bundle.record
         val left = MARGIN
@@ -133,25 +136,28 @@ object MarksheetRegisterPdfGenerator {
                 school.name.take(3).uppercase(Locale.US),
                 logoBox.centerX(),
                 logoBox.centerY() + 6f,
-                makePaint(14f, COLOR_PRIMARY, bold = true, align = Paint.Align.CENTER)
+                makePaint(14f, COLOR_PRIMARY, bold = true, align = Paint.Align.CENTER, context = context)
             )
         }
 
         val textCenterX = (left + 78f + right - 10f) / 2f
+        val headerTextMaxW = ((right - 10f) - (left + 78f)).coerceAtLeast(80f)
+        val schoolTitlePaint = makePaint(15.5f, Color.WHITE, bold = true, align = Paint.Align.CENTER, context = context)
         drawScaledText(
             canvas,
-            ellipsize(school.name.uppercase(Locale.US), 42),
+            fitScaled(school.name.uppercase(Locale.US), schoolTitlePaint, headerTextMaxW),
             textCenterX,
             y + 27f,
-            makePaint(15.5f, Color.WHITE, bold = true, align = Paint.Align.CENTER)
+            schoolTitlePaint
         )
         if (school.address.isNotBlank()) {
+            val addrPaint = makePaint(9f, Color.parseColor("#E2E8F0"), bold = false, align = Paint.Align.CENTER, context = context)
             drawScaledText(
                 canvas,
-                ellipsize(school.address, 65),
+                fitScaled(school.address, addrPaint, headerTextMaxW),
                 textCenterX,
                 y + 44f,
-                makePaint(9f, Color.parseColor("#E2E8F0"), bold = false, align = Paint.Align.CENTER)
+                addrPaint
             )
         }
         val contact = listOfNotNull(
@@ -159,12 +165,13 @@ object MarksheetRegisterPdfGenerator {
             school.email.takeIf { it.isNotBlank() }?.let { "Email: $it" }
         ).joinToString("  |  ")
         if (contact.isNotBlank()) {
+            val contactPaint = makePaint(8.5f, Color.parseColor("#E2E8F0"), bold = false, align = Paint.Align.CENTER, context = context)
             drawScaledText(
                 canvas,
-                ellipsize(contact, 72),
+                fitScaled(contact, contactPaint, headerTextMaxW),
                 textCenterX,
                 y + 60f,
-                makePaint(8.5f, Color.parseColor("#E2E8F0"), bold = false, align = Paint.Align.CENTER)
+                contactPaint
             )
         }
         y += headerH + 12f
@@ -183,12 +190,13 @@ object MarksheetRegisterPdfGenerator {
             }
         )
         val reportHeading = "${rec.templateLabel.ifBlank { "MARKSHEET" }}  •  SESSION ${rec.session}".uppercase(Locale.US)
+        val headingPaint = makePaint(10.5f, COLOR_PRIMARY, bold = true, align = Paint.Align.CENTER, context = context)
         drawScaledText(
             canvas,
-            ellipsize(reportHeading, 64),
+            fitScaled(reportHeading, headingPaint, contentW - 16f),
             A4_W / 2f,
             y + 17f,
-            makePaint(10.5f, COLOR_PRIMARY, bold = true, align = Paint.Align.CENTER)
+            headingPaint
         )
         y += 34f
 
@@ -199,7 +207,7 @@ object MarksheetRegisterPdfGenerator {
             "Serial: ${rec.serial}",
             left + 2f,
             y + 11f,
-            makePaint(10f, COLOR_PRIMARY, bold = true, align = Paint.Align.LEFT)
+            makePaint(10f, COLOR_PRIMARY, bold = true, align = Paint.Align.LEFT, context = context)
         )
         val rightMeta = buildString {
             append("Issued: ").append(dateStr)
@@ -210,7 +218,7 @@ object MarksheetRegisterPdfGenerator {
             rightMeta,
             right - 2f,
             y + 11f,
-            makePaint(8.8f, COLOR_MUTED, bold = false, align = Paint.Align.RIGHT)
+            makePaint(8.8f, COLOR_MUTED, bold = false, align = Paint.Align.RIGHT, context = context)
         )
         y += 18f
 
@@ -220,7 +228,7 @@ object MarksheetRegisterPdfGenerator {
                 "Re-issued in replacement of cancelled Serial: ${rec.replacesSerial}",
                 left + 2f,
                 y + 9f,
-                makePaint(8.5f, COLOR_GOLD, bold = true, align = Paint.Align.LEFT)
+                makePaint(8.5f, COLOR_GOLD, bold = true, align = Paint.Align.LEFT, context = context)
             )
             y += 14f
         }
@@ -236,30 +244,32 @@ object MarksheetRegisterPdfGenerator {
         }
         canvas.drawRect(profileRect, borderPaint)
         val midX = left + contentW * 0.56f
-        val labelP = makePaint(8.8f, COLOR_MUTED, bold = true, align = Paint.Align.LEFT)
-        val valP = makePaint(9.4f, COLOR_TEXT, bold = true, align = Paint.Align.LEFT)
+        val labelP = makePaint(8.8f, COLOR_MUTED, bold = true, align = Paint.Align.LEFT, context = context)
+        val valP = makePaint(9.4f, COLOR_TEXT, bold = true, align = Paint.Align.LEFT, context = context)
+        val leftValW = (midX - 6f) - (left + 60f)
+        val rightValW = (right - 6f) - (midX + 66f)
 
         drawScaledText(canvas, "Student:", left + 8f, y + 16f, labelP)
-        drawScaledText(canvas, ellipsize(rec.studentName, 30), left + 60f, y + 16f, valP)
+        drawScaledText(canvas, fitScaled(rec.studentName, valP, leftValW), left + 60f, y + 16f, valP)
         drawScaledText(canvas, "Class/Sec:", midX + 8f, y + 16f, labelP)
-        drawScaledText(canvas, "${rec.className} - ${rec.section} (Roll ${rec.rollNo})", midX + 66f, y + 16f, valP)
+        drawScaledText(canvas, fitScaled("${rec.className} - ${rec.section} (Roll ${rec.rollNo})", valP, rightValW), midX + 66f, y + 16f, valP)
 
         drawScaledText(canvas, "Adm No:", left + 8f, y + 33f, labelP)
-        drawScaledText(canvas, rec.studentAdmNo.ifBlank { "-" }, left + 60f, y + 33f, valP)
+        drawScaledText(canvas, fitScaled(rec.studentAdmNo.ifBlank { "-" }, valP, leftValW), left + 60f, y + 33f, valP)
         drawScaledText(canvas, "Exams:", midX + 8f, y + 33f, labelP)
-        drawScaledText(canvas, ellipsize(rec.examsCovered.joinToString(", "), 26), midX + 66f, y + 33f, valP)
+        drawScaledText(canvas, fitScaled(rec.examsCovered.joinToString(", "), valP, rightValW), midX + 66f, y + 33f, valP)
 
         if (rec.fatherName.isNotBlank() || rec.motherName.isNotBlank()) {
             drawScaledText(canvas, "Father:", left + 8f, y + 51f, labelP)
-            drawScaledText(canvas, ellipsize(rec.fatherName.ifBlank { "-" }, 30), left + 60f, y + 51f, valP)
+            drawScaledText(canvas, fitScaled(rec.fatherName.ifBlank { "-" }, valP, leftValW), left + 60f, y + 51f, valP)
             drawScaledText(canvas, "Mother:", midX + 8f, y + 51f, labelP)
-            drawScaledText(canvas, ellipsize(rec.motherName.ifBlank { "-" }, 26), midX + 66f, y + 51f, valP)
+            drawScaledText(canvas, fitScaled(rec.motherName.ifBlank { "-" }, valP, rightValW), midX + 66f, y + 51f, valP)
         }
         y += profileH + 12f
 
         // Marks table (frozen subjectsSnapshot)
         val reportType = rec.resolvedReportType()
-        y = drawSnapshotMarksTable(canvas, left, y, contentW, rec, reportType, borderPaint)
+        y = drawSnapshotMarksTable(canvas, left, y, contentW, rec, reportType, borderPaint, context)
         y += 12f
 
         // Overall result strip
@@ -271,10 +281,10 @@ object MarksheetRegisterPdfGenerator {
         val resColor = if (rec.resultStatus.equals("PASS", ignoreCase = true)) COLOR_GREEN else COLOR_RED
         val totStr = "${ReportCalculations.formatNumber(rec.totalObtained)} / ${rec.totalMax}"
         val pctStr = "${ReportCalculations.formatPercent(rec.percentage)}%"
-        drawScaledText(canvas, "Total Marks: $totStr", left + 10f, y + 23f, makePaint(10f, COLOR_TEXT, bold = true, align = Paint.Align.LEFT))
-        drawScaledText(canvas, "Percentage: $pctStr", left + contentW * 0.40f, y + 23f, makePaint(10f, COLOR_PRIMARY, bold = true, align = Paint.Align.LEFT))
-        drawScaledText(canvas, "Grade: ${rec.grade}", left + contentW * 0.68f, y + 23f, makePaint(10f, COLOR_PRIMARY, bold = true, align = Paint.Align.LEFT))
-        drawScaledText(canvas, "Result: ${rec.resultStatus}", right - 10f, y + 23f, makePaint(10.5f, resColor, bold = true, align = Paint.Align.RIGHT))
+        drawScaledText(canvas, "Total Marks: $totStr", left + 10f, y + 23f, makePaint(10f, COLOR_TEXT, bold = true, align = Paint.Align.LEFT, context = context))
+        drawScaledText(canvas, "Percentage: $pctStr", left + contentW * 0.40f, y + 23f, makePaint(10f, COLOR_PRIMARY, bold = true, align = Paint.Align.LEFT, context = context))
+        drawScaledText(canvas, "Grade: ${rec.grade}", left + contentW * 0.68f, y + 23f, makePaint(10f, COLOR_PRIMARY, bold = true, align = Paint.Align.LEFT, context = context))
+        drawScaledText(canvas, "Result: ${rec.resultStatus}", right - 10f, y + 23f, makePaint(10.5f, resColor, bold = true, align = Paint.Align.RIGHT, context = context))
         y += summaryH + 14f
 
         // Cancelled notice box (if cancelled)
@@ -286,23 +296,25 @@ object MarksheetRegisterPdfGenerator {
                 color = COLOR_RED
                 strokeWidth = 1.2f
             })
+            val cancelHeaderPaint = makePaint(9f, COLOR_RED, bold = true, align = Paint.Align.LEFT, context = context)
             drawScaledText(
                 canvas,
-                "CANCELLED ON ${formatDateTime(rec.cancelledAtMs)} BY ${rec.cancelledByName.ifBlank { "Owner" }}",
+                fitScaled("CANCELLED ON ${formatDateTime(rec.cancelledAtMs)} BY ${rec.cancelledByName.ifBlank { "Owner" }}", cancelHeaderPaint, contentW - 20f),
                 left + 10f,
                 y + 16f,
-                makePaint(9f, COLOR_RED, bold = true, align = Paint.Align.LEFT)
+                cancelHeaderPaint
             )
             val reasonLine = buildString {
                 append("Reason: ").append(rec.cancelReason)
                 if (rec.replacedBySerial.isNotBlank()) append("  |  Replaced By: ").append(rec.replacedBySerial)
             }
+            val reasonPaint = makePaint(8.8f, COLOR_TEXT, bold = false, align = Paint.Align.LEFT, context = context)
             drawScaledText(
                 canvas,
-                ellipsize(reasonLine, 84),
+                fitScaled(reasonLine, reasonPaint, contentW - 20f),
                 left + 10f,
                 y + 31f,
-                makePaint(8.8f, COLOR_TEXT, bold = false, align = Paint.Align.LEFT)
+                reasonPaint
             )
         }
 
@@ -314,14 +326,15 @@ object MarksheetRegisterPdfGenerator {
         }
         val slotW = contentW / 3f
         val labels = listOf("Parent / Guardian", "Class Teacher", "Principal / Director")
-        val subLabels = listOf("", bundle.classTeacherName, school.name.take(24))
+        val subLabels = listOf("", bundle.classTeacherName, school.name)
+        val subFooterPaint = makePaint(7.6f, COLOR_MUTED, bold = false, align = Paint.Align.CENTER, context = context)
         labels.forEachIndexed { idx, lbl ->
             val cx = left + slotW * idx + slotW / 2f
             canvas.drawLine(cx - 56f, footerLineY, cx + 56f, footerLineY, linePaint)
-            drawScaledText(canvas, lbl, cx, footerLineY + 12f, makePaint(8.5f, COLOR_PRIMARY, bold = true, align = Paint.Align.CENTER))
+            drawScaledText(canvas, lbl, cx, footerLineY + 12f, makePaint(8.5f, COLOR_PRIMARY, bold = true, align = Paint.Align.CENTER, context = context))
             val sub = subLabels[idx].trim()
             if (sub.isNotEmpty()) {
-                drawScaledText(canvas, ellipsize(sub, 24), cx, footerLineY + 23f, makePaint(7.6f, COLOR_MUTED, bold = false, align = Paint.Align.CENTER))
+                drawScaledText(canvas, fitScaled(sub, subFooterPaint, slotW - 12f), cx, footerLineY + 23f, subFooterPaint)
             }
         }
         if (bundle.signatures != null && bundle.signatures.printEnabled) {
@@ -333,22 +346,29 @@ object MarksheetRegisterPdfGenerator {
         }
 
         // Issued metadata micro-footer
+        val microPaint = makePaint(7.2f, COLOR_MUTED, bold = false, align = Paint.Align.LEFT, context = context)
         drawScaledText(
             canvas,
-            "Issued By: ${rec.issuedByName.ifBlank { "Owner" }}  |  Snapshot Hash: ${rec.marksHash.take(12)}  |  Snapshot Copy (Unchanged by subsequent edits)",
+            fitScaled(
+                "Issued By: ${rec.issuedByName.ifBlank { "Owner" }}  |  Snapshot Hash: ${rec.marksHash.take(12)}  |  Snapshot Copy (Unchanged by subsequent edits)",
+                microPaint,
+                contentW
+            ),
             left,
             A4_H - 22f,
-            makePaint(7.2f, COLOR_MUTED, bold = false, align = Paint.Align.LEFT)
+            microPaint
         )
 
         // Diagonal CANCELLED watermark if cancelled
         if (rec.isCancelled) {
             canvas.save()
             canvas.rotate(-32f, A4_W / 2f, A4_H / 2f)
-            val wmPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            val wmPaint = PdfTypographyAndMoneyHelper.paint(
+                context = context,
+                sizePx = 72f,
+                bold = true,
                 color = Color.argb(46, 185, 28, 28)
-                textSize = 72f
-                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            ).apply {
                 textAlign = Paint.Align.CENTER
             }
             canvas.drawText("CANCELLED", A4_W / 2f, A4_H / 2f, wmPaint)
@@ -363,7 +383,8 @@ object MarksheetRegisterPdfGenerator {
         width: Float,
         rec: MarksheetRegisterRecord,
         reportType: ReportType,
-        borderPaint: Paint
+        borderPaint: Paint,
+        context: Context? = null
     ): Float {
         var y = startY
         val headerH = 24f
@@ -402,8 +423,8 @@ object MarksheetRegisterPdfGenerator {
         // Table Header
         canvas.drawRect(RectF(left, y, left + width, y + headerH), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_PRIMARY })
         var cx = left
-        val hdrP = makePaint(7.8f, Color.WHITE, bold = true, align = Paint.Align.CENTER)
-        val hdrLeftP = makePaint(8.0f, Color.WHITE, bold = true, align = Paint.Align.LEFT)
+        val hdrP = makePaint(7.8f, Color.WHITE, bold = true, align = Paint.Align.CENTER, context = context)
+        val hdrLeftP = makePaint(8.0f, Color.WHITE, bold = true, align = Paint.Align.LEFT, context = context)
         columns.forEachIndexed { idx, (title, w) ->
             if (idx == 0) {
                 drawScaledText(canvas, title, cx + 5f, y + 15.5f, hdrLeftP)
@@ -414,9 +435,9 @@ object MarksheetRegisterPdfGenerator {
         }
         y += headerH
 
-        val cellLeftP = makePaint(8.2f, COLOR_TEXT, bold = true, align = Paint.Align.LEFT)
-        val cellCenterP = makePaint(8.0f, COLOR_TEXT, bold = false, align = Paint.Align.CENTER)
-        val cellBoldP = makePaint(8.2f, COLOR_PRIMARY, bold = true, align = Paint.Align.CENTER)
+        val cellLeftP = makePaint(8.2f, COLOR_TEXT, bold = true, align = Paint.Align.LEFT, context = context)
+        val cellCenterP = makePaint(8.0f, COLOR_TEXT, bold = false, align = Paint.Align.CENTER, context = context)
+        val cellBoldP = makePaint(8.2f, COLOR_PRIMARY, bold = true, align = Paint.Align.CENTER, context = context)
 
         val rows = rec.subjectsSnapshot
         if (rows.isEmpty()) {
@@ -475,7 +496,7 @@ object MarksheetRegisterPdfGenerator {
                 }
                 val text = values.getOrElse(cIdx) { "-" }
                 if (cIdx == 0) {
-                    drawScaledText(canvas, ellipsize(text, 22), x + 5f, y + 14f, cellLeftP)
+                    drawScaledText(canvas, fitScaled(text, cellLeftP, w - 10f), x + 5f, y + 14f, cellLeftP)
                 } else {
                     val p = if (cIdx >= columns.size - 2) cellBoldP else cellCenterP
                     drawScaledText(canvas, text, x + w / 2f, y + 14f, p)
@@ -491,15 +512,16 @@ object MarksheetRegisterPdfGenerator {
     // 2. A4 MARKSHEET REGISTER SUMMARY PDF
     // =========================================================================
     fun generateRegisterSummaryPdf(context: Context, bundle: MarksheetRegisterSummaryPdfBundle): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "marksheet_register").apply { mkdirs() }
-        val outFile = File(dir, "Marksheet_Register_${System.currentTimeMillis()}.pdf")
+        val outFile = File(dir, "Marksheet_Register_${PdfTypographyAndMoneyHelper.istFileStamp()}.pdf")
         val pdf = PdfDocument()
         try {
             val rowsPerPage = 26
             val chunks = if (bundle.records.isEmpty()) listOf(emptyList()) else bundle.records.chunked(rowsPerPage)
             chunks.forEachIndexed { pageIdx, pageRows ->
                 val page = pdf.startPage(PdfDocument.PageInfo.Builder(A4_W, A4_H, pageIdx + 1).create())
-                drawRegisterSummaryPage(page.canvas, bundle, pageRows, pageIdx + 1, chunks.size)
+                drawRegisterSummaryPage(page.canvas, bundle, pageRows, pageIdx + 1, chunks.size, context)
                 pdf.finishPage(page)
             }
             FileOutputStream(outFile).use { pdf.writeTo(it) }
@@ -511,8 +533,10 @@ object MarksheetRegisterPdfGenerator {
 
     fun renderSummaryBitmapsForVerification(
         bundle: MarksheetRegisterSummaryPdfBundle,
-        scale: Int = 1
+        scale: Int = 1,
+        context: Context? = null
     ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val rowsPerPage = 26
         val chunks = if (bundle.records.isEmpty()) listOf(emptyList()) else bundle.records.chunked(rowsPerPage)
         return chunks.mapIndexed { pageIdx, pageRows ->
@@ -521,7 +545,7 @@ object MarksheetRegisterPdfGenerator {
             canvas.drawColor(Color.WHITE)
             canvas.save()
             canvas.scale(scale.toFloat(), scale.toFloat())
-            drawRegisterSummaryPage(canvas, bundle, pageRows, pageIdx + 1, chunks.size)
+            drawRegisterSummaryPage(canvas, bundle, pageRows, pageIdx + 1, chunks.size, context)
             canvas.restore()
             bmp
         }
@@ -532,7 +556,8 @@ object MarksheetRegisterPdfGenerator {
         bundle: MarksheetRegisterSummaryPdfBundle,
         rows: List<MarksheetRegisterRecord>,
         pageNo: Int,
-        totalPages: Int
+        totalPages: Int,
+        context: Context? = null
     ) {
         val left = MARGIN
         val right = A4_W - MARGIN
@@ -540,19 +565,21 @@ object MarksheetRegisterPdfGenerator {
         var y = 28f
 
         canvas.drawRect(RectF(left, y, right, y + 48f), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_PRIMARY })
+        val summaryTitlePaint = makePaint(12.5f, Color.WHITE, bold = true, align = Paint.Align.CENTER, context = context)
         drawScaledText(
             canvas,
-            "${bundle.school.name.uppercase(Locale.US)} — MARKSHEET REGISTER",
+            fitScaled("${bundle.school.name.uppercase(Locale.US)} — MARKSHEET REGISTER", summaryTitlePaint, width - 16f),
             A4_W / 2f,
             y + 21f,
-            makePaint(12.5f, Color.WHITE, bold = true, align = Paint.Align.CENTER)
+            summaryTitlePaint
         )
+        val summarySubPaint = makePaint(8.5f, Color.parseColor("#E2E8F0"), bold = false, align = Paint.Align.CENTER, context = context)
         drawScaledText(
             canvas,
-            ellipsize(bundle.filterSummary.ifBlank { "Issued & Cancelled Official Marksheets" }, 80),
+            fitScaled(bundle.filterSummary.ifBlank { "Issued & Cancelled Official Marksheets" }, summarySubPaint, width - 16f),
             A4_W / 2f,
             y + 38f,
-            makePaint(8.5f, Color.parseColor("#E2E8F0"), bold = false, align = Paint.Align.CENTER)
+            summarySubPaint
         )
         y += 58f
 
@@ -564,14 +591,14 @@ object MarksheetRegisterPdfGenerator {
             "Records: ${bundle.records.size}  |  Issued: $issuedCount  |  Cancelled: $cancelledCount  |  Marks Changed: $driftedCount",
             left,
             y + 10f,
-            makePaint(9f, COLOR_PRIMARY, bold = true, align = Paint.Align.LEFT)
+            makePaint(9f, COLOR_PRIMARY, bold = true, align = Paint.Align.LEFT, context = context)
         )
         drawScaledText(
             canvas,
             "Page $pageNo / $totalPages",
             right,
             y + 10f,
-            makePaint(8.5f, COLOR_MUTED, bold = false, align = Paint.Align.RIGHT)
+            makePaint(8.5f, COLOR_MUTED, bold = false, align = Paint.Align.RIGHT, context = context)
         )
         y += 18f
 
@@ -599,7 +626,7 @@ object MarksheetRegisterPdfGenerator {
                 title,
                 if (idx <= 1) x + 4f else x + w / 2f,
                 y + 14.5f,
-                makePaint(8f, COLOR_PRIMARY, bold = true, align = if (idx <= 1) Paint.Align.LEFT else Paint.Align.CENTER)
+                makePaint(8f, COLOR_PRIMARY, bold = true, align = if (idx <= 1) Paint.Align.LEFT else Paint.Align.CENTER, context = context)
             )
             x += w
         }
@@ -625,12 +652,19 @@ object MarksheetRegisterPdfGenerator {
             cols.forEachIndexed { cIdx, (_, w) ->
                 if (cIdx > 0) canvas.drawLine(cx, y, cx, y + rowH, borderPaint)
                 val color = if (cIdx == 5 && r.isCancelled) COLOR_RED else COLOR_TEXT
+                val cellPaint = makePaint(
+                    sizePt = 7.8f,
+                    color = color,
+                    bold = cIdx == 0,
+                    align = if (cIdx <= 1) Paint.Align.LEFT else Paint.Align.CENTER,
+                    context = context
+                )
                 drawScaledText(
                     canvas,
-                    ellipsize(vals[cIdx], 22),
+                    fitScaled(vals[cIdx], cellPaint, w - 8f),
                     if (cIdx <= 1) cx + 4f else cx + w / 2f,
                     y + 14.5f,
-                    makePaint(7.8f, color, bold = cIdx == 0, align = if (cIdx <= 1) Paint.Align.LEFT else Paint.Align.CENTER)
+                    cellPaint
                 )
                 cx += w
             }
@@ -638,14 +672,26 @@ object MarksheetRegisterPdfGenerator {
         }
     }
 
-    private fun makePaint(sizePt: Float, color: Int, bold: Boolean, align: Paint.Align): Paint =
-        Paint(Paint.ANTI_ALIAS_FLAG or Paint.LINEAR_TEXT_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-            this.color = color
-            this.textSize = sizePt * TEXT_SCALE
-            this.typeface = Typeface.create(Typeface.SANS_SERIF, if (bold) Typeface.BOLD else Typeface.NORMAL)
+    private fun makePaint(
+        sizePt: Float,
+        color: Int,
+        bold: Boolean,
+        align: Paint.Align,
+        context: Context? = null
+    ): Paint =
+        PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = sizePt * TEXT_SCALE,
+            bold = bold,
+            color = color
+        ).apply {
+            this.flags = this.flags or Paint.LINEAR_TEXT_FLAG
             this.textAlign = align
             this.letterSpacing = LETTER_SPACING_EM
         }
+
+    private fun fitScaled(text: String, paint: Paint, maxWidthPt: Float): String =
+        PdfTypographyAndMoneyHelper.fitText(text, paint, (maxWidthPt * TEXT_SCALE).coerceAtLeast(8f))
 
     private fun drawScaledText(canvas: Canvas, text: String, x: Float, baselineY: Float, paint: Paint) {
         canvas.save()
@@ -657,11 +703,8 @@ object MarksheetRegisterPdfGenerator {
 
     private fun formatDateTime(ms: Long): String {
         if (ms <= 0L) return "-"
-        return SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.US).format(Date(ms))
+        return PdfTypographyAndMoneyHelper.istDateTime(ms).ifBlank { "-" }
     }
-
-    private fun ellipsize(raw: String, maxChars: Int): String =
-        if (raw.length <= maxChars) raw else raw.take(maxChars - 1) + "…"
 
     private fun sanitize(raw: String, fallback: String): String =
         raw.replace(Regex("[^A-Za-z0-9_-]+"), "_").trim('_').ifEmpty { fallback }

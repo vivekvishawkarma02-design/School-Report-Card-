@@ -6,10 +6,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.example.data.SchoolEntity
-import com.example.domain.LeaveSubDateUtils
 import com.example.domain.TeacherMonthlyAttendanceSummaryRow
 import com.example.domain.TeacherWorkloadReportRow
 import com.example.domain.WorkloadReportPeriodMode
@@ -60,6 +58,7 @@ object WorkloadReportPdfGenerator {
         context: Context,
         bundle: WorkloadReportPrintBundle
     ): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "phase7_reports").apply { mkdirs() }
         val safeSchool = bundle.headerSchool.name.replace(Regex("[^A-Za-z0-9]+"), "_").trim('_').ifEmpty { "Organisation" }
         val safeDate = bundle.referenceDateIso.replace(Regex("[^0-9-]+"), "")
@@ -72,7 +71,7 @@ object WorkloadReportPdfGenerator {
             chunks.forEachIndexed { idx, chunk ->
                 val pageInfo = PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, idx + 1).create()
                 val page = pdf.startPage(pageInfo)
-                drawWorkloadPage(page.canvas, bundle, chunk, idx + 1, chunks.size)
+                drawWorkloadPage(page.canvas, bundle, chunk, idx + 1, chunks.size, context)
                 pdf.finishPage(page)
             }
             FileOutputStream(outFile).use { fos -> pdf.writeTo(fos) }
@@ -83,14 +82,16 @@ object WorkloadReportPdfGenerator {
     }
 
     fun renderWorkloadPagesToBitmapsForVerification(
-        bundle: WorkloadReportPrintBundle
+        bundle: WorkloadReportPrintBundle,
+        context: Context? = null
     ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val rowsPerPage = 12
         val chunks = if (bundle.rows.isEmpty()) listOf(emptyList()) else bundle.rows.chunked(rowsPerPage)
         return chunks.mapIndexed { idx, chunk ->
             val bmp = Bitmap.createBitmap(PAGE_W, PAGE_H, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bmp)
-            drawWorkloadPage(canvas, bundle, chunk, idx + 1, chunks.size)
+            drawWorkloadPage(canvas, bundle, chunk, idx + 1, chunks.size, context)
             bmp
         }
     }
@@ -100,7 +101,8 @@ object WorkloadReportPdfGenerator {
         bundle: WorkloadReportPrintBundle,
         pageRows: List<TeacherWorkloadReportRow>,
         pageNumber: Int,
-        totalPages: Int
+        totalPages: Int,
+        context: Context? = null
     ) {
         canvas.drawColor(Color.WHITE)
         val contentW = PAGE_W - 2f * MARGIN
@@ -134,9 +136,12 @@ object WorkloadReportPdfGenerator {
             13f,
             Color.WHITE,
             bold = true,
-            maxWidth = maxHeaderTextW
+            maxWidth = maxHeaderTextW,
+            context = context
         )
-        val subtitle = "TEACHER WORKLOAD REPORT  •  ${bundle.scopeTitle}  •  ${bundle.periodMode.label} (${LeaveSubDateUtils.formatDisplayDate(bundle.referenceDateIso)})  •  Session ${bundle.session}"
+        val formattedDate = PdfTypographyAndMoneyHelper.istDateFromIso(bundle.referenceDateIso)
+            .ifBlank { bundle.referenceDateIso }
+        val subtitle = "TEACHER WORKLOAD REPORT  •  ${bundle.scopeTitle}  •  ${bundle.periodMode.label} ($formattedDate)  •  Session ${bundle.session}"
         drawScaledText(
             canvas,
             subtitle,
@@ -145,7 +150,8 @@ object WorkloadReportPdfGenerator {
             9.0f,
             Color.parseColor("#E2E8F0"),
             bold = true,
-            maxWidth = maxHeaderTextW
+            maxWidth = maxHeaderTextW,
+            context = context
         )
         val totalsLine = "Teachers: ${bundle.rows.size}   |   Weekly Scheduled: ${bundle.rows.sumOf { it.scheduledPeriodsPerWeek }}   |   Subs (Week / Month): ${bundle.rows.sumOf { it.substitutionsThisWeek }} / ${bundle.rows.sumOf { it.substitutionsThisMonth }}"
         drawScaledText(
@@ -156,7 +162,8 @@ object WorkloadReportPdfGenerator {
             8.0f,
             Color.parseColor("#CBD5E1"),
             bold = false,
-            maxWidth = maxHeaderTextW
+            maxWidth = maxHeaderTextW,
+            context = context
         )
 
         y += headerH + 10f
@@ -174,7 +181,7 @@ object WorkloadReportPdfGenerator {
             if (bundle.periodMode == WorkloadReportPeriodMode.WEEK) "Total (Wk)" else "Total (Mo)"
         )
         val headerRowH = 24f
-        drawTableRow(canvas, MARGIN, y, headerRowH, cols, headers, COLOR_SUB_BAND, Color.WHITE, bold = true, textSize = 7.6f, leftCols = setOf(0, 1, 2))
+        drawTableRow(canvas, MARGIN, y, headerRowH, cols, headers, COLOR_SUB_BAND, Color.WHITE, bold = true, textSize = 7.6f, leftCols = setOf(0, 1, 2), context = context)
         y += headerRowH
 
         if (pageRows.isEmpty()) {
@@ -190,7 +197,8 @@ object WorkloadReportPdfGenerator {
                 COLOR_MUTED,
                 bold = false,
                 textSize = 8.5f,
-                leftCols = emptySet()
+                leftCols = emptySet(),
+                context = context
             )
             y += emptyRowH
         } else {
@@ -220,7 +228,7 @@ object WorkloadReportPdfGenerator {
                     row.substitutionsThisMonth.toString(),
                     totalLoad.toString()
                 )
-                drawTableRow(canvas, MARGIN, y, rowH, cols, values, bg, COLOR_TEXT, bold = false, textSize = 7.3f, leftCols = setOf(0, 1, 2))
+                drawTableRow(canvas, MARGIN, y, rowH, cols, values, bg, COLOR_TEXT, bold = false, textSize = 7.3f, leftCols = setOf(0, 1, 2), context = context)
                 y += rowH
             }
         }
@@ -235,7 +243,8 @@ object WorkloadReportPdfGenerator {
             7.5f,
             COLOR_MUTED,
             bold = false,
-            maxWidth = contentW / 2f
+            maxWidth = contentW / 2f,
+            context = context
         )
         drawScaledText(
             canvas,
@@ -245,7 +254,8 @@ object WorkloadReportPdfGenerator {
             7.5f,
             COLOR_BAND,
             bold = true,
-            maxWidth = 190f
+            maxWidth = 190f,
+            context = context
         )
     }
 
@@ -260,7 +270,8 @@ object WorkloadReportPdfGenerator {
         textColor: Int,
         bold: Boolean,
         textSize: Float,
-        leftCols: Set<Int>
+        leftCols: Set<Int>,
+        context: Context? = null
     ) {
         val fillPaint = Paint().apply { color = bgColor; style = Paint.Style.FILL }
         val strokePaint = Paint().apply { color = COLOR_BORDER; style = Paint.Style.STROKE; strokeWidth = 0.6f }
@@ -272,18 +283,18 @@ object WorkloadReportPdfGenerator {
             if (txt.isNotEmpty()) {
                 val maxW = (w - 8f).coerceAtLeast(10f)
                 if (idx in leftCols && rowH >= 30f && txt.length > 34) {
-                    val lines = wrapTwoLines(txt, maxW, textSize, bold)
+                    val lines = wrapTwoLines(txt, maxW, textSize, bold, context)
                     val firstY = topY + (rowH / 2f) - 2f
-                    drawScaledText(canvas, lines.first(), x + 4f, firstY, textSize, textColor, bold, maxW)
+                    drawScaledText(canvas, lines.first(), x + 4f, firstY, textSize, textColor, bold, maxW, context)
                     if (lines.size > 1) {
-                        drawScaledText(canvas, lines[1], x + 4f, firstY + textSize + 3.5f, textSize, textColor, bold, maxW)
+                        drawScaledText(canvas, lines[1], x + 4f, firstY + textSize + 3.5f, textSize, textColor, bold, maxW, context)
                     }
                 } else {
                     val baseline = topY + (rowH / 2f) + (textSize * 0.35f)
                     if (idx in leftCols) {
-                        drawScaledText(canvas, txt, x + 4f, baseline, textSize, textColor, bold, maxW)
+                        drawScaledText(canvas, txt, x + 4f, baseline, textSize, textColor, bold, maxW, context)
                     } else {
-                        drawScaledCenteredText(canvas, txt, x + w / 2f, baseline, textSize, textColor, bold, maxW)
+                        drawScaledCenteredText(canvas, txt, x + w / 2f, baseline, textSize, textColor, bold, maxW, context)
                     }
                 }
             }
@@ -291,54 +302,32 @@ object WorkloadReportPdfGenerator {
         }
     }
 
-    private fun wrapTwoLines(text: String, maxWidth: Float, sizePt: Float, bold: Boolean): List<String> {
-        val paint = makePaint(sizePt, COLOR_TEXT, bold)
-        if (measureTextPt(text, paint) <= maxWidth) return listOf(text)
-        val words = text.split(" ")
-        val line1 = StringBuilder()
-        val line2 = StringBuilder()
-        var onSecond = false
-        for (w in words) {
-            if (!onSecond) {
-                val cand = if (line1.isEmpty()) w else "$line1 $w"
-                if (measureTextPt(cand, paint) <= maxWidth) {
-                    if (line1.isNotEmpty()) line1.append(' ')
-                    line1.append(w)
-                } else {
-                    onSecond = true
-                    line2.append(w)
-                }
-            } else {
-                if (line2.isNotEmpty()) line2.append(' ')
-                line2.append(w)
-            }
-        }
-        return listOf(line1.toString().ifBlank { text }, line2.toString()).filter { it.isNotBlank() }
+    private fun wrapTwoLines(text: String, maxWidth: Float, sizePt: Float, bold: Boolean, context: Context? = null): List<String> {
+        val paint = makePaint(sizePt, COLOR_TEXT, bold, context = context)
+        val wrapped = PdfTypographyAndMoneyHelper.wrap(text, paint, maxWidth * TEXT_SCALE)
+        if (wrapped.size <= 2) return wrapped
+        val remainder = wrapped.drop(1).joinToString(" ")
+        return listOf(wrapped.first(), PdfTypographyAndMoneyHelper.fitText(remainder, paint, maxWidth * TEXT_SCALE, ellipsis = "…"))
     }
 
-    private fun makePaint(sizePt: Float, color: Int, bold: Boolean, align: Paint.Align = Paint.Align.LEFT): Paint =
-        Paint(Paint.ANTI_ALIAS_FLAG or Paint.LINEAR_TEXT_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-            this.color = color
-            textSize = sizePt * TEXT_SCALE
-            typeface = Typeface.create(Typeface.SANS_SERIF, if (bold) Typeface.BOLD else Typeface.NORMAL)
-            textAlign = align
-            letterSpacing = LETTER_SPACING_EM
+    private fun makePaint(sizePt: Float, color: Int, bold: Boolean, align: Paint.Align = Paint.Align.LEFT, context: Context? = null): Paint =
+        PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = sizePt * TEXT_SCALE,
+            bold = bold,
+            color = color,
+            align = align,
+            letterSpacingEm = LETTER_SPACING_EM
+        ).apply {
+            isLinearText = true
             hinting = Paint.HINTING_OFF
         }
 
-    private fun measureTextPt(text: String, paint: Paint): Float = paint.measureText(text) / TEXT_SCALE
+    private fun ellipsize(text: String, paint: Paint, maxWidth: Float): String =
+        PdfTypographyAndMoneyHelper.fitText(text, paint, maxWidth * TEXT_SCALE, ellipsis = "…")
 
-    private fun ellipsize(text: String, paint: Paint, maxWidth: Float): String {
-        if (measureTextPt(text, paint) <= maxWidth) return text
-        var end = text.length
-        while (end > 1 && measureTextPt(text.substring(0, end) + "…", paint) > maxWidth) {
-            end--
-        }
-        return text.substring(0, end) + "…"
-    }
-
-    private fun drawScaledText(canvas: Canvas, text: String, x: Float, baselineY: Float, sizePt: Float, color: Int, bold: Boolean, maxWidth: Float) {
-        val paint = makePaint(sizePt, color, bold, Paint.Align.LEFT)
+    private fun drawScaledText(canvas: Canvas, text: String, x: Float, baselineY: Float, sizePt: Float, color: Int, bold: Boolean, maxWidth: Float, context: Context? = null) {
+        val paint = makePaint(sizePt, color, bold, Paint.Align.LEFT, context)
         val safe = ellipsize(text, paint, maxWidth)
         canvas.save()
         canvas.scale(1f / TEXT_SCALE, 1f / TEXT_SCALE)
@@ -346,8 +335,8 @@ object WorkloadReportPdfGenerator {
         canvas.restore()
     }
 
-    private fun drawScaledCenteredText(canvas: Canvas, text: String, cx: Float, baselineY: Float, sizePt: Float, color: Int, bold: Boolean, maxWidth: Float) {
-        val paint = makePaint(sizePt, color, bold, Paint.Align.CENTER)
+    private fun drawScaledCenteredText(canvas: Canvas, text: String, cx: Float, baselineY: Float, sizePt: Float, color: Int, bold: Boolean, maxWidth: Float, context: Context? = null) {
+        val paint = makePaint(sizePt, color, bold, Paint.Align.CENTER, context)
         val safe = ellipsize(text, paint, maxWidth)
         canvas.save()
         canvas.scale(1f / TEXT_SCALE, 1f / TEXT_SCALE)
@@ -379,6 +368,7 @@ object TeacherAttendancePdfGenerator {
         context: Context,
         bundle: TeacherAttendanceMonthlyPrintBundle
     ): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "phase7_reports").apply { mkdirs() }
         val safeSchool = bundle.school.name.replace(Regex("[^A-Za-z0-9]+"), "_").trim('_').ifEmpty { "School" }
         val safeMonth = String.format(Locale.US, "%04d_%02d", bundle.year, bundle.month1Based)
@@ -391,7 +381,7 @@ object TeacherAttendancePdfGenerator {
             chunks.forEachIndexed { idx, chunk ->
                 val pageInfo = PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, idx + 1).create()
                 val page = pdf.startPage(pageInfo)
-                drawAttendancePage(page.canvas, bundle, chunk, idx + 1, chunks.size)
+                drawAttendancePage(page.canvas, bundle, chunk, idx + 1, chunks.size, context)
                 pdf.finishPage(page)
             }
             FileOutputStream(outFile).use { fos -> pdf.writeTo(fos) }
@@ -402,14 +392,16 @@ object TeacherAttendancePdfGenerator {
     }
 
     fun renderMonthlyAttendancePagesToBitmapsForVerification(
-        bundle: TeacherAttendanceMonthlyPrintBundle
+        bundle: TeacherAttendanceMonthlyPrintBundle,
+        context: Context? = null
     ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val rowsPerPage = 22
         val chunks = if (bundle.rows.isEmpty()) listOf(emptyList()) else bundle.rows.chunked(rowsPerPage)
         return chunks.mapIndexed { idx, chunk ->
             val bmp = Bitmap.createBitmap(PAGE_W, PAGE_H, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bmp)
-            drawAttendancePage(canvas, bundle, chunk, idx + 1, chunks.size)
+            drawAttendancePage(canvas, bundle, chunk, idx + 1, chunks.size, context)
             bmp
         }
     }
@@ -419,7 +411,8 @@ object TeacherAttendancePdfGenerator {
         bundle: TeacherAttendanceMonthlyPrintBundle,
         pageRows: List<TeacherMonthlyAttendanceSummaryRow>,
         pageNumber: Int,
-        totalPages: Int
+        totalPages: Int,
+        context: Context? = null
     ) {
         canvas.drawColor(Color.WHITE)
         val contentW = PAGE_W - 2f * MARGIN
@@ -445,7 +438,7 @@ object TeacherAttendancePdfGenerator {
         }
 
         val maxW = contentW - (textStartX - MARGIN) - 12f
-        drawScaledText(canvas, bundle.school.name.ifBlank { "School" }.uppercase(), textStartX, y + 23f, 13f, Color.WHITE, true, maxW)
+        drawScaledText(canvas, bundle.school.name.ifBlank { "School" }.uppercase(), textStartX, y + 23f, 13f, Color.WHITE, true, maxW, context)
         drawScaledText(
             canvas,
             "MONTHLY TEACHER ATTENDANCE SUMMARY  •  ${bundle.monthLabel}  •  Session ${bundle.session}",
@@ -454,10 +447,11 @@ object TeacherAttendancePdfGenerator {
             8.8f,
             Color.parseColor("#E2E8F0"),
             true,
-            maxW
+            maxW,
+            context
         )
         val totals = "Teachers: ${bundle.rows.size}  |  Present: ${bundle.rows.sumOf { it.presentDays }}  |  Half-Day: ${bundle.rows.sumOf { it.halfDays }}  |  On Leave: ${bundle.rows.sumOf { it.onLeaveDays }}  |  Absent: ${bundle.rows.sumOf { it.absentDays }}"
-        drawScaledText(canvas, totals, textStartX, y + 56f, 7.8f, Color.parseColor("#CBD5E1"), false, maxW)
+        drawScaledText(canvas, totals, textStartX, y + 56f, 7.8f, Color.parseColor("#CBD5E1"), false, maxW, context)
 
         y += headerH + 12f
 
@@ -465,11 +459,11 @@ object TeacherAttendancePdfGenerator {
         val cols = floatArrayOf(175f, 52f, 54f, 54f, 50f, 54f, 52f, contentW - 491f)
         val headers = listOf("Teacher Name", "Present", "Half-Day", "Leave", "Absent", "Unmarked", "Working", "Att. %")
         val headerHRow = 24f
-        drawRow(canvas, MARGIN, y, headerHRow, cols, headers, COLOR_SUB_BAND, Color.WHITE, true, 7.6f)
+        drawRow(canvas, MARGIN, y, headerHRow, cols, headers, COLOR_SUB_BAND, Color.WHITE, true, 7.6f, context)
         y += headerHRow
 
         if (pageRows.isEmpty()) {
-            drawRow(canvas, MARGIN, y, 28f, floatArrayOf(contentW), listOf("No active teachers found for this school."), COLOR_ZEBRA, COLOR_MUTED, false, 8.2f)
+            drawRow(canvas, MARGIN, y, 28f, floatArrayOf(contentW), listOf("No active teachers found for this school."), COLOR_ZEBRA, COLOR_MUTED, false, 8.2f, context)
         } else {
             val rowH = 26f
             pageRows.forEachIndexed { idx, r ->
@@ -485,15 +479,15 @@ object TeacherAttendancePdfGenerator {
                     r.totalWorkingDays.toString(),
                     pctStr
                 )
-                drawRow(canvas, MARGIN, y, rowH, cols, vals, bg, COLOR_TEXT, false, 7.8f)
+                drawRow(canvas, MARGIN, y, rowH, cols, vals, bg, COLOR_TEXT, false, 7.8f, context)
                 y += rowH
             }
         }
 
         // 3. Footer
         val footerY = PAGE_H - MARGIN
-        drawScaledText(canvas, "Generated offline  •  Page $pageNumber of $totalPages", MARGIN, footerY, 7.6f, COLOR_MUTED, false, contentW / 2f)
-        drawScaledText(canvas, "Principal's Signature", MARGIN + contentW - 120f, footerY, 7.6f, COLOR_BAND, true, 120f)
+        drawScaledText(canvas, "Generated offline  •  Page $pageNumber of $totalPages", MARGIN, footerY, 7.6f, COLOR_MUTED, false, contentW / 2f, context)
+        drawScaledText(canvas, "Principal's Signature", MARGIN + contentW - 120f, footerY, 7.6f, COLOR_BAND, true, 120f, context)
     }
 
     private fun drawRow(
@@ -506,7 +500,8 @@ object TeacherAttendancePdfGenerator {
         bgColor: Int,
         textColor: Int,
         bold: Boolean,
-        textSize: Float
+        textSize: Float,
+        context: Context? = null
     ) {
         val fillPaint = Paint().apply { color = bgColor; style = Paint.Style.FILL }
         val strokePaint = Paint().apply { color = COLOR_BORDER; style = Paint.Style.STROKE; strokeWidth = 0.6f }
@@ -518,35 +513,32 @@ object TeacherAttendancePdfGenerator {
             val txt = values.getOrElse(idx) { "" }
             val maxW = (w - 8f).coerceAtLeast(8f)
             if (idx == 0) {
-                drawScaledText(canvas, txt, x + 5f, baseline, textSize, textColor, bold, maxW)
+                drawScaledText(canvas, txt, x + 5f, baseline, textSize, textColor, bold, maxW, context)
             } else {
-                drawScaledCenteredText(canvas, txt, x + w / 2f, baseline, textSize, textColor, bold, maxW)
+                drawScaledCenteredText(canvas, txt, x + w / 2f, baseline, textSize, textColor, bold, maxW, context)
             }
             x += w
         }
     }
 
-    private fun makePaint(sizePt: Float, color: Int, bold: Boolean, align: Paint.Align): Paint =
-        Paint(Paint.ANTI_ALIAS_FLAG or Paint.LINEAR_TEXT_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-            this.color = color
-            textSize = sizePt * TEXT_SCALE
-            typeface = Typeface.create(Typeface.SANS_SERIF, if (bold) Typeface.BOLD else Typeface.NORMAL)
-            textAlign = align
-            letterSpacing = LETTER_SPACING_EM
+    private fun makePaint(sizePt: Float, color: Int, bold: Boolean, align: Paint.Align, context: Context? = null): Paint =
+        PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = sizePt * TEXT_SCALE,
+            bold = bold,
+            color = color,
+            align = align,
+            letterSpacingEm = LETTER_SPACING_EM
+        ).apply {
+            isLinearText = true
             hinting = Paint.HINTING_OFF
         }
 
-    private fun ellipsize(text: String, paint: Paint, maxWidth: Float): String {
-        if (paint.measureText(text) / TEXT_SCALE <= maxWidth) return text
-        var end = text.length
-        while (end > 1 && paint.measureText(text.substring(0, end) + "…") / TEXT_SCALE > maxWidth) {
-            end--
-        }
-        return text.substring(0, end) + "…"
-    }
+    private fun ellipsize(text: String, paint: Paint, maxWidth: Float): String =
+        PdfTypographyAndMoneyHelper.fitText(text, paint, maxWidth * TEXT_SCALE, ellipsis = "…")
 
-    private fun drawScaledText(canvas: Canvas, text: String, x: Float, baselineY: Float, sizePt: Float, color: Int, bold: Boolean, maxWidth: Float) {
-        val paint = makePaint(sizePt, color, bold, Paint.Align.LEFT)
+    private fun drawScaledText(canvas: Canvas, text: String, x: Float, baselineY: Float, sizePt: Float, color: Int, bold: Boolean, maxWidth: Float, context: Context? = null) {
+        val paint = makePaint(sizePt, color, bold, Paint.Align.LEFT, context)
         val safe = ellipsize(text, paint, maxWidth)
         canvas.save()
         canvas.scale(1f / TEXT_SCALE, 1f / TEXT_SCALE)
@@ -554,8 +546,8 @@ object TeacherAttendancePdfGenerator {
         canvas.restore()
     }
 
-    private fun drawScaledCenteredText(canvas: Canvas, text: String, cx: Float, baselineY: Float, sizePt: Float, color: Int, bold: Boolean, maxWidth: Float) {
-        val paint = makePaint(sizePt, color, bold, Paint.Align.CENTER)
+    private fun drawScaledCenteredText(canvas: Canvas, text: String, cx: Float, baselineY: Float, sizePt: Float, color: Int, bold: Boolean, maxWidth: Float, context: Context? = null) {
+        val paint = makePaint(sizePt, color, bold, Paint.Align.CENTER, context)
         val safe = ellipsize(text, paint, maxWidth)
         canvas.save()
         canvas.scale(1f / TEXT_SCALE, 1f / TEXT_SCALE)

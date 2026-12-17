@@ -6,7 +6,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.example.data.SchoolEntity
 import com.example.data.StudentEntity
@@ -116,6 +115,7 @@ object StudentAttendancePdfGenerator {
         context: Context,
         bundle: DailyAttendancePdfBundle
     ): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "phase8_attendance_pdfs").apply { mkdirs() }
         val safeSchool = sanitize(bundle.school.name, "School")
         val safeClass = sanitize("${bundle.className}_${bundle.section}", "Class")
@@ -133,7 +133,7 @@ object StudentAttendancePdfGenerator {
             chunks.forEachIndexed { idx, chunk ->
                 val pageInfo = PdfDocument.PageInfo.Builder(PORTRAIT_W, PORTRAIT_H, idx + 1).create()
                 val page = pdf.startPage(pageInfo)
-                drawDailySheetPage(page.canvas, bundle, sortedStudents, chunk, idx + 1, chunks.size)
+                drawDailySheetPage(page.canvas, bundle, sortedStudents, chunk, idx + 1, chunks.size, context)
                 pdf.finishPage(page)
             }
             FileOutputStream(outFile).use { fos -> pdf.writeTo(fos) }
@@ -143,7 +143,11 @@ object StudentAttendancePdfGenerator {
         return outFile
     }
 
-    fun renderDailyPagesToBitmapsForVerification(bundle: DailyAttendancePdfBundle): List<Bitmap> {
+    fun renderDailyPagesToBitmapsForVerification(
+        bundle: DailyAttendancePdfBundle,
+        context: Context? = null
+    ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val sortedStudents = bundle.students.sortedWith(
             compareBy<Pair<String, StudentEntity>> { it.second.rollNo }.thenBy { it.second.name.lowercase() }
         )
@@ -151,7 +155,7 @@ object StudentAttendancePdfGenerator {
         val chunks = if (sortedStudents.isEmpty()) listOf(emptyList()) else sortedStudents.chunked(rowsPerPage)
         return chunks.mapIndexed { idx, chunk ->
             val bmp = Bitmap.createBitmap(PORTRAIT_W, PORTRAIT_H, Bitmap.Config.ARGB_8888)
-            drawDailySheetPage(Canvas(bmp), bundle, sortedStudents, chunk, idx + 1, chunks.size)
+            drawDailySheetPage(Canvas(bmp), bundle, sortedStudents, chunk, idx + 1, chunks.size, context)
             bmp
         }
     }
@@ -162,10 +166,12 @@ object StudentAttendancePdfGenerator {
         allStudents: List<Pair<String, StudentEntity>>,
         pageStudents: List<Pair<String, StudentEntity>>,
         pageNo: Int,
-        totalPages: Int
+        totalPages: Int,
+        context: Context? = null
     ) {
         canvas.drawColor(Color.WHITE)
         val contentW = PORTRAIT_W - 2f * PORTRAIT_MARGIN
+        val formattedDate = PdfTypographyAndMoneyHelper.istDateFromIso(bundle.dateIso).ifBlank { bundle.dateIso }
         var y = drawHeaderBand(
             canvas = canvas,
             school = bundle.school,
@@ -174,7 +180,8 @@ object StudentAttendancePdfGenerator {
             width = contentW,
             height = 56f,
             title = "DAILY STUDENT ATTENDANCE SHEET",
-            subtitle = "Class ${bundle.className} - ${bundle.section}  |  Date: ${bundle.dateIso} (${SchoolCalendarEngine.formatShortHumanDate(bundle.dateIso)})  |  Session: ${bundle.session}"
+            subtitle = "Class ${bundle.className} - ${bundle.section}  |  Date: $formattedDate  |  Session: ${bundle.session}",
+            context = context
         )
         y += 6f
 
@@ -311,6 +318,7 @@ object StudentAttendancePdfGenerator {
         context: Context,
         bundle: MonthlyRegisterPdfBundle
     ): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "phase8_attendance_pdfs").apply { mkdirs() }
         val safeSchool = sanitize(bundle.school.name, "School")
         val safeClass = sanitize("${bundle.className}_${bundle.section}", "Class")
@@ -339,7 +347,8 @@ object StudentAttendancePdfGenerator {
                     pageStudents = chunk,
                     dayTotals = dayTotals,
                     pageNo = idx + 1,
-                    totalPages = chunks.size
+                    totalPages = chunks.size,
+                    context = context
                 )
                 pdf.finishPage(page)
             }
@@ -350,7 +359,11 @@ object StudentAttendancePdfGenerator {
         return outFile
     }
 
-    fun renderMonthlyRegisterPagesToBitmapsForVerification(bundle: MonthlyRegisterPdfBundle): List<Bitmap> {
+    fun renderMonthlyRegisterPagesToBitmapsForVerification(
+        bundle: MonthlyRegisterPdfBundle,
+        context: Context? = null
+    ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val sortedStudents = bundle.students.sortedWith(
             compareBy<Pair<String, StudentEntity>> { it.second.rollNo }.thenBy { it.second.name.lowercase() }
         )
@@ -369,7 +382,8 @@ object StudentAttendancePdfGenerator {
                 pageStudents = chunk,
                 dayTotals = dayTotals,
                 pageNo = idx + 1,
-                totalPages = chunks.size
+                totalPages = chunks.size,
+                context = context
             )
             bmp
         }
@@ -416,7 +430,8 @@ object StudentAttendancePdfGenerator {
         pageStudents: List<Pair<String, StudentEntity>>,
         dayTotals: List<MonthlyPerDayTotal>,
         pageNo: Int,
-        totalPages: Int
+        totalPages: Int,
+        context: Context? = null
     ) {
         canvas.drawColor(Color.WHITE)
         val contentW = LANDSCAPE_W - 2f * LANDSCAPE_MARGIN // 806f
@@ -433,7 +448,8 @@ object StudentAttendancePdfGenerator {
             title = "MONTHLY STUDENT ATTENDANCE REGISTER — ${bundle.monthLabel.uppercase(Locale.US)}",
             subtitle = "Class ${bundle.className} - ${bundle.section}  |  Session: ${bundle.session}  |  Working Days: $monthWorkingDays" +
                 (if (halfWorkingCount > 0) " ($halfWorkingCount half-day)" else "") +
-                (if (bundle.classTeacherName.isNotBlank()) "  |  Class Teacher: ${bundle.classTeacherName}" else "")
+                (if (bundle.classTeacherName.isNotBlank()) "  |  Class Teacher: ${bundle.classTeacherName}" else ""),
+            context = context
         )
         y += 4f
 
@@ -687,6 +703,7 @@ object StudentAttendancePdfGenerator {
         context: Context,
         bundle: StudentSummaryRangePdfBundle
     ): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "phase8_attendance_pdfs").apply { mkdirs() }
         val safeSchool = sanitize(bundle.school.name, "School")
         val safeScope = sanitize(bundle.scopeTitle, "Summary")
@@ -700,7 +717,7 @@ object StudentAttendancePdfGenerator {
             chunks.forEachIndexed { idx, chunk ->
                 val pageInfo = PdfDocument.PageInfo.Builder(PORTRAIT_W, PORTRAIT_H, idx + 1).create()
                 val page = pdf.startPage(pageInfo)
-                drawStudentSummaryPage(page.canvas, bundle, chunk, idx + 1, chunks.size)
+                drawStudentSummaryPage(page.canvas, bundle, chunk, idx + 1, chunks.size, context)
                 pdf.finishPage(page)
             }
             FileOutputStream(outFile).use { fos -> pdf.writeTo(fos) }
@@ -710,12 +727,16 @@ object StudentAttendancePdfGenerator {
         return outFile
     }
 
-    fun renderStudentSummaryPagesToBitmapsForVerification(bundle: StudentSummaryRangePdfBundle): List<Bitmap> {
+    fun renderStudentSummaryPagesToBitmapsForVerification(
+        bundle: StudentSummaryRangePdfBundle,
+        context: Context? = null
+    ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val rowsPerPage = 32
         val chunks = if (bundle.rows.isEmpty()) listOf(emptyList()) else bundle.rows.chunked(rowsPerPage)
         return chunks.mapIndexed { idx, chunk ->
             val bmp = Bitmap.createBitmap(PORTRAIT_W, PORTRAIT_H, Bitmap.Config.ARGB_8888)
-            drawStudentSummaryPage(Canvas(bmp), bundle, chunk, idx + 1, chunks.size)
+            drawStudentSummaryPage(Canvas(bmp), bundle, chunk, idx + 1, chunks.size, context)
             bmp
         }
     }
@@ -725,10 +746,13 @@ object StudentAttendancePdfGenerator {
         bundle: StudentSummaryRangePdfBundle,
         pageRows: List<StudentRangeAttendanceSummaryRow>,
         pageNo: Int,
-        totalPages: Int
+        totalPages: Int,
+        context: Context? = null
     ) {
         canvas.drawColor(Color.WHITE)
         val contentW = PORTRAIT_W - 2f * PORTRAIT_MARGIN
+        val startIst = PdfTypographyAndMoneyHelper.istDateFromIso(bundle.startDateIso).ifBlank { bundle.startDateIso }
+        val endIst = PdfTypographyAndMoneyHelper.istDateFromIso(bundle.endDateIso).ifBlank { bundle.endDateIso }
         var y = drawHeaderBand(
             canvas = canvas,
             school = bundle.school,
@@ -737,7 +761,8 @@ object StudentAttendancePdfGenerator {
             width = contentW,
             height = 56f,
             title = "STUDENT-WISE ATTENDANCE SUMMARY",
-            subtitle = "${bundle.scopeTitle}  |  ${bundle.startDateIso} to ${bundle.endDateIso}  |  Working Days: ${bundle.calendarWorkingDays}  |  Session: ${bundle.session}"
+            subtitle = "${bundle.scopeTitle}  |  $startIst to $endIst  |  Working Days: ${bundle.calendarWorkingDays}  |  Session: ${bundle.session}",
+            context = context
         )
         y += 8f
 
@@ -813,6 +838,7 @@ object StudentAttendancePdfGenerator {
         context: Context,
         bundle: LowAttendancePdfBundle
     ): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "phase8_attendance_pdfs").apply { mkdirs() }
         val safeSchool = sanitize(bundle.school.name, "School")
         val safeScope = sanitize(bundle.scopeTitle, "School")
@@ -827,7 +853,7 @@ object StudentAttendancePdfGenerator {
             chunks.forEachIndexed { idx, chunk ->
                 val pageInfo = PdfDocument.PageInfo.Builder(PORTRAIT_W, PORTRAIT_H, idx + 1).create()
                 val page = pdf.startPage(pageInfo)
-                drawLowAttendancePage(page.canvas, bundle, chunk, idx + 1, chunks.size)
+                drawLowAttendancePage(page.canvas, bundle, chunk, idx + 1, chunks.size, context)
                 pdf.finishPage(page)
             }
             FileOutputStream(outFile).use { fos -> pdf.writeTo(fos) }
@@ -837,12 +863,16 @@ object StudentAttendancePdfGenerator {
         return outFile
     }
 
-    fun renderLowAttendancePagesToBitmapsForVerification(bundle: LowAttendancePdfBundle): List<Bitmap> {
+    fun renderLowAttendancePagesToBitmapsForVerification(
+        bundle: LowAttendancePdfBundle,
+        context: Context? = null
+    ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val rowsPerPage = 32
         val chunks = if (bundle.rows.isEmpty()) listOf(emptyList()) else bundle.rows.chunked(rowsPerPage)
         return chunks.mapIndexed { idx, chunk ->
             val bmp = Bitmap.createBitmap(PORTRAIT_W, PORTRAIT_H, Bitmap.Config.ARGB_8888)
-            drawLowAttendancePage(Canvas(bmp), bundle, chunk, idx + 1, chunks.size)
+            drawLowAttendancePage(Canvas(bmp), bundle, chunk, idx + 1, chunks.size, context)
             bmp
         }
     }
@@ -852,10 +882,13 @@ object StudentAttendancePdfGenerator {
         bundle: LowAttendancePdfBundle,
         pageRows: List<LowAttendanceStudentRow>,
         pageNo: Int,
-        totalPages: Int
+        totalPages: Int,
+        context: Context? = null
     ) {
         canvas.drawColor(Color.WHITE)
         val contentW = PORTRAIT_W - 2f * PORTRAIT_MARGIN
+        val startIst = PdfTypographyAndMoneyHelper.istDateFromIso(bundle.startDateIso).ifBlank { bundle.startDateIso }
+        val endIst = PdfTypographyAndMoneyHelper.istDateFromIso(bundle.endDateIso).ifBlank { bundle.endDateIso }
         var y = drawHeaderBand(
             canvas = canvas,
             school = bundle.school,
@@ -864,7 +897,8 @@ object StudentAttendancePdfGenerator {
             width = contentW,
             height = 56f,
             title = "LOW ATTENDANCE REPORT (BELOW ${String.format(Locale.US, "%.0f%%", bundle.thresholdPercent)})",
-            subtitle = "${bundle.scopeTitle}  |  Period: ${bundle.startDateIso} to ${bundle.endDateIso}  |  Flagged: ${bundle.rows.size} student(s)  |  Session: ${bundle.session}"
+            subtitle = "${bundle.scopeTitle}  |  Period: $startIst to $endIst  |  Flagged: ${bundle.rows.size} student(s)  |  Session: ${bundle.session}",
+            context = context
         )
         y += 8f
 
@@ -944,7 +978,8 @@ object StudentAttendancePdfGenerator {
         width: Float,
         height: Float,
         title: String,
-        subtitle: String
+        subtitle: String,
+        context: Context? = null
     ): Float {
         val bandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_BAND }
         canvas.drawRoundRect(RectF(x, y, x + width, y + height), 4f, 4f, bandPaint)
@@ -959,9 +994,9 @@ object StudentAttendancePdfGenerator {
         }
 
         val maxW = (x + width - 10f) - textX
-        drawText(canvas, fitText(school.name.uppercase(Locale.US), maxW, 11f, true), textX, y + 16f, 11f, true, Color.WHITE)
-        drawText(canvas, fitText(title, maxW, 8.8f, true), textX, y + 29f, 8.8f, true, Color.parseColor("#CBD5E1"))
-        drawText(canvas, fitText(subtitle, maxW, 7.2f, false), textX, y + height - 7f, 7.2f, false, Color.parseColor("#E2E8F0"))
+        drawText(canvas, fitText(school.name.uppercase(Locale.US), maxW, 11f, true, context), textX, y + 16f, 11f, true, Color.WHITE, context = context)
+        drawText(canvas, fitText(title, maxW, 8.8f, true, context), textX, y + 29f, 8.8f, true, Color.parseColor("#CBD5E1"), context = context)
+        drawText(canvas, fitText(subtitle, maxW, 7.2f, false, context), textX, y + height - 7f, 7.2f, false, Color.parseColor("#E2E8F0"), context = context)
         return y + height
     }
 
@@ -973,13 +1008,16 @@ object StudentAttendancePdfGenerator {
         sizePt: Float,
         bold: Boolean,
         color: Int,
-        align: Paint.Align = Paint.Align.LEFT
+        align: Paint.Align = Paint.Align.LEFT,
+        context: Context? = null
     ) {
         if (text.isEmpty()) return
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.color = color
-            this.textSize = sizePt * TEXT_SCALE
-            this.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        val paint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = sizePt * TEXT_SCALE,
+            bold = bold,
+            color = color
+        ).apply {
             this.textAlign = align
             this.letterSpacing = LETTER_SPACING_EM
         }
@@ -989,20 +1027,23 @@ object StudentAttendancePdfGenerator {
         canvas.restore()
     }
 
-    private fun fitText(text: String, maxWidthPt: Float, sizePt: Float, bold: Boolean = false): String {
+    private fun fitText(
+        text: String,
+        maxWidthPt: Float,
+        sizePt: Float,
+        bold: Boolean = false,
+        context: Context? = null
+    ): String {
         if (text.isEmpty() || maxWidthPt <= 4f) return ""
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.textSize = sizePt * TEXT_SCALE
-            this.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        val paint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = sizePt * TEXT_SCALE,
+            bold = bold,
+            color = COLOR_TEXT
+        ).apply {
             this.letterSpacing = LETTER_SPACING_EM
         }
-        val maxScaled = maxWidthPt * TEXT_SCALE
-        if (paint.measureText(text) <= maxScaled) return text
-        var end = text.length
-        while (end > 1 && paint.measureText(text.substring(0, end) + "…") > maxScaled) {
-            end--
-        }
-        return text.substring(0, end.coerceAtLeast(1)) + "…"
+        return PdfTypographyAndMoneyHelper.fitText(text, paint, maxWidthPt * TEXT_SCALE)
     }
 
     private fun sanitize(input: String, fallback: String): String =

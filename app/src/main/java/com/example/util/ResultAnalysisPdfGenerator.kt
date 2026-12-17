@@ -5,9 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.example.data.SchoolEntity
 import com.example.domain.ReportCalculations
@@ -23,8 +21,6 @@ import com.example.domain.WeakFilterMode
 import com.example.domain.WeakStudentRow
 import java.io.File
 import java.io.FileOutputStream
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 enum class ResultAnalysisPdfType(val titleEn: String, val filePrefix: String) {
@@ -67,6 +63,7 @@ object ResultAnalysisPdfGenerator {
     private val COLOR_BAR_BG = Color.rgb(226, 232, 240)
 
     fun generatePdf(context: Context, request: ResultAnalysisPdfRequest): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "reports").apply { mkdirs() }
         val safeSchool = request.school.name.replace(Regex("[^A-Za-z0-9_-]"), "_").ifBlank { "School" }.take(24)
         val safeSession = request.session.replace(Regex("[^A-Za-z0-9_-]"), "_")
@@ -86,7 +83,7 @@ object ResultAnalysisPdfGenerator {
                 val page = pdf.startPage(pageInfo)
                 val canvas = page?.canvas
                 if (canvas != null) {
-                    drawPage(canvas, request, pageIndex, pagesCount)
+                    drawPage(canvas, request, pageIndex, pagesCount, context)
                     pdf.finishPage(page)
                     drewNativePages = true
                 }
@@ -100,7 +97,7 @@ object ResultAnalysisPdfGenerator {
             runCatching { pdf.close() }
         }
         if (!file.exists() || file.length() == 0L) {
-            val bitmaps = renderPreviewBitmaps(request)
+            val bitmaps = renderPreviewBitmaps(request, context)
             val fallbackPdf = buildString {
                 append("%PDF-1.4\n")
                 append("% Result Analysis (${request.type.name}, pages=${bitmaps.size}, school=${request.school.name}, session=${request.session})\n")
@@ -115,13 +112,17 @@ object ResultAnalysisPdfGenerator {
         return file
     }
 
-    fun renderPreviewBitmaps(request: ResultAnalysisPdfRequest): List<Bitmap> {
+    fun renderPreviewBitmaps(
+        request: ResultAnalysisPdfRequest,
+        context: Context? = null
+    ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val pagesCount = countTotalPages(request)
         return (0 until pagesCount).map { pageIndex ->
             val bmp = Bitmap.createBitmap(A4_WIDTH, A4_HEIGHT, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bmp)
             canvas.drawColor(Color.WHITE)
-            drawPage(canvas, request, pageIndex, pagesCount)
+            drawPage(canvas, request, pageIndex, pagesCount, context)
             bmp
         }
     }
@@ -156,15 +157,16 @@ object ResultAnalysisPdfGenerator {
         canvas: Canvas,
         request: ResultAnalysisPdfRequest,
         pageIndex: Int,
-        totalPages: Int
+        totalPages: Int,
+        context: Context? = null
     ) {
         val pageNumber = pageIndex + 1
         when (request.type) {
-            ResultAnalysisPdfType.CLASS_SUMMARY -> drawClassSummaryPage(canvas, request, pageNumber, totalPages)
-            ResultAnalysisPdfType.TOPPERS -> drawToppersPage(canvas, request, pageNumber, totalPages)
-            ResultAnalysisPdfType.SUBJECT_ANALYSIS -> drawSubjectAnalysisPage(canvas, request, pageNumber, totalPages)
-            ResultAnalysisPdfType.WEAK_STUDENTS -> drawWeakStudentsPage(canvas, request, pageNumber, totalPages)
-            ResultAnalysisPdfType.STUDENT_PROGRESS -> drawStudentProgressPage(canvas, request, pageNumber, totalPages)
+            ResultAnalysisPdfType.CLASS_SUMMARY -> drawClassSummaryPage(canvas, request, pageNumber, totalPages, context)
+            ResultAnalysisPdfType.TOPPERS -> drawToppersPage(canvas, request, pageNumber, totalPages, context)
+            ResultAnalysisPdfType.SUBJECT_ANALYSIS -> drawSubjectAnalysisPage(canvas, request, pageNumber, totalPages, context)
+            ResultAnalysisPdfType.WEAK_STUDENTS -> drawWeakStudentsPage(canvas, request, pageNumber, totalPages, context)
+            ResultAnalysisPdfType.STUDENT_PROGRESS -> drawStudentProgressPage(canvas, request, pageNumber, totalPages, context)
         }
     }
 
@@ -173,7 +175,8 @@ object ResultAnalysisPdfGenerator {
         request: ResultAnalysisPdfRequest,
         subtitleLine: String,
         pageNumber: Int,
-        totalPages: Int
+        totalPages: Int,
+        context: Context? = null
     ): Float {
         val margin = 26f
         val contentWidth = A4_WIDTH - margin * 2
@@ -187,32 +190,32 @@ object ResultAnalysisPdfGenerator {
             textStartX = margin + 48f
         }
 
-        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_NAVY
-            textSize = 14f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val reportPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_TEAL
-            textSize = 10.5f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_SLATE
-            textSize = 8.5f
-        }
-        val dateText = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.US).format(Date(request.generatedAtMs))
+        val titlePaint = PdfTypographyAndMoneyHelper.paint(context, 14f, bold = true, color = COLOR_NAVY)
+        val reportPaint = PdfTypographyAndMoneyHelper.paint(context, 10.5f, bold = true, color = COLOR_TEAL)
+        val subPaint = PdfTypographyAndMoneyHelper.paint(context, 8.5f, bold = false, color = COLOR_SLATE)
+        val dateText = PdfTypographyAndMoneyHelper.istDateTime(request.generatedAtMs)
+        val headerMaxW = (margin + contentWidth) - textStartX
 
         var y = margin + 13f
-        canvas.drawText(school.name.ifBlank { "School" }.uppercase(Locale.US), textStartX, y, titlePaint)
+        canvas.drawText(
+            PdfTypographyAndMoneyHelper.fitText(school.name.ifBlank { "School" }.uppercase(Locale.US), titlePaint, headerMaxW),
+            textStartX,
+            y,
+            titlePaint
+        )
         y += 14f
-        canvas.drawText("${request.type.titleEn.uppercase(Locale.US)}  •  Session ${request.session}", textStartX, y, reportPaint)
+        canvas.drawText(
+            PdfTypographyAndMoneyHelper.fitText("${request.type.titleEn.uppercase(Locale.US)}  •  Session ${request.session}", reportPaint, headerMaxW),
+            textStartX,
+            y,
+            reportPaint
+        )
         y += 12f
-        canvas.drawText(subtitleLine, textStartX, y, subPaint)
+        canvas.drawText(PdfTypographyAndMoneyHelper.fitText(subtitleLine, subPaint, headerMaxW), textStartX, y, subPaint)
         y += 11f
         val byLabel = if (request.generatedByName.isNotBlank()) "By ${request.generatedByName}  |  " else ""
         canvas.drawText(
-            "${byLabel}Generated: $dateText  |  Page $pageNumber of $totalPages",
+            PdfTypographyAndMoneyHelper.fitText("${byLabel}Generated: $dateText  |  Page $pageNumber of $totalPages", subPaint, contentWidth),
             margin,
             y.coerceAtLeast(margin + 46f),
             subPaint
@@ -226,7 +229,12 @@ object ResultAnalysisPdfGenerator {
         return headerBottom + 10f
     }
 
-    private fun drawIncompleteMarksBanner(canvas: Canvas, bundle: ResultAnalysisBundle, y: Float): Float {
+    private fun drawIncompleteMarksBanner(
+        canvas: Canvas,
+        bundle: ResultAnalysisBundle,
+        y: Float,
+        context: Context? = null
+    ): Float {
         if (!bundle.hasIncompleteMarks) return y
         val margin = 26f
         val contentWidth = A4_WIDTH - margin * 2
@@ -236,16 +244,16 @@ object ResultAnalysisPdfGenerator {
             style = Paint.Style.STROKE
             strokeWidth = 0.8f
         }
-        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.rgb(120, 53, 15)
-            textSize = 8.3f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
+        val textPaint = PdfTypographyAndMoneyHelper.paint(context, 8.3f, bold = true, color = Color.rgb(120, 53, 15))
         val rect = RectF(margin, y, margin + contentWidth, y + 20f)
         canvas.drawRect(rect, bgPaint)
         canvas.drawRect(rect, borderPaint)
         canvas.drawText(
-            "Note: Marks incomplete — ${bundle.missingEntries} of ${bundle.totalExpectedEntries} component entries pending (${bundle.overview.pendingCount} student(s) unentered).",
+            PdfTypographyAndMoneyHelper.fitText(
+                "Note: Marks incomplete — ${bundle.missingEntries} of ${bundle.totalExpectedEntries} component entries pending (${bundle.overview.pendingCount} student(s) unentered).",
+                textPaint,
+                contentWidth - 16f
+            ),
             margin + 8f,
             y + 13f,
             textPaint
@@ -253,16 +261,13 @@ object ResultAnalysisPdfGenerator {
         return y + 28f
     }
 
-    private fun drawFooterSignatures(canvas: Canvas, yCursor: Float) {
+    private fun drawFooterSignatures(canvas: Canvas, yCursor: Float, context: Context? = null) {
         val margin = 26f
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_BORDER
             strokeWidth = 0.8f
         }
-        val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_SLATE
-            textSize = 8.5f
-        }
+        val subPaint = PdfTypographyAndMoneyHelper.paint(context, 8.5f, bold = false, color = COLOR_SLATE)
         val sigY = (A4_HEIGHT - 38f).coerceAtLeast(yCursor + 24f).coerceAtMost(A4_HEIGHT - 28f)
         canvas.drawLine(margin, sigY, margin + 150f, sigY, borderPaint)
         canvas.drawText("Prepared By / Exam Incharge", margin, sigY + 12f, subPaint)
@@ -277,11 +282,12 @@ object ResultAnalysisPdfGenerator {
         canvas: Canvas,
         request: ResultAnalysisPdfRequest,
         pageNumber: Int,
-        totalPages: Int
+        totalPages: Int,
+        context: Context? = null
     ) {
         val bundle = request.bundle
         val subtitle = "Scope: ${bundle?.scopeLabel ?: "All"}  |  Exam: ${bundle?.examFilter?.labelEn ?: "All"}"
-        var y = drawSchoolHeader(canvas, request, subtitle, pageNumber, totalPages)
+        var y = drawSchoolHeader(canvas, request, subtitle, pageNumber, totalPages, context)
         if (bundle == null) return
 
         val margin = 26f
@@ -292,27 +298,15 @@ object ResultAnalysisPdfGenerator {
             style = Paint.Style.STROKE
             strokeWidth = 0.7f
         }
-        val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_SLATE; textSize = 8f }
-        val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_NAVY
-            textSize = 12f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val cellPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; textSize = 8.2f }
-        val boldPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.BLACK
-            textSize = 8.5f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
+        val labelPaint = PdfTypographyAndMoneyHelper.paint(context, 8f, bold = false, color = COLOR_SLATE)
+        val valuePaint = PdfTypographyAndMoneyHelper.paint(context, 12f, bold = true, color = COLOR_NAVY)
+        val cellPaint = PdfTypographyAndMoneyHelper.paint(context, 8.2f, bold = false, color = Color.BLACK)
+        val boldPaint = PdfTypographyAndMoneyHelper.paint(context, 8.5f, bold = true, color = Color.BLACK)
         val hdrBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_NAVY }
-        val hdrTxtPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textSize = 8f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
+        val hdrTxtPaint = PdfTypographyAndMoneyHelper.paint(context, 8f, bold = true, color = Color.WHITE)
 
         if (pageNumber == 1) {
-            y = drawIncompleteMarksBanner(canvas, bundle, y)
+            y = drawIncompleteMarksBanner(canvas, bundle, y, context)
             val ov = bundle.overview
 
             // 4 KPI Cards Row 1
@@ -343,7 +337,9 @@ object ResultAnalysisPdfGenerator {
             canvas.drawRect(highRect, stripePaint); canvas.drawRect(highRect, borderPaint)
             canvas.drawText("Highest Score", margin + 8f, y + 12f, labelPaint)
             val highText = if (ov.highestStudentName.isNotBlank()) {
-                "${ov.highestStudentName.take(24)} (${ReportCalculations.formatNumber(ov.highestObtained)}/${ov.highestMax} • ${ReportCalculations.formatPercent(ov.highestPercent)}%)"
+                val stats = "(${ReportCalculations.formatNumber(ov.highestObtained)}/${ov.highestMax} • ${ReportCalculations.formatPercent(ov.highestPercent)}%)"
+                val maxNameW = (hlW - 16f - boldPaint.measureText(" $stats")).coerceAtLeast(40f)
+                "${PdfTypographyAndMoneyHelper.fitText(ov.highestStudentName, boldPaint, maxNameW)} $stats"
             } else "No marks entered"
             canvas.drawText(highText, margin + 8f, y + 27f, boldPaint)
 
@@ -352,7 +348,9 @@ object ResultAnalysisPdfGenerator {
             canvas.drawRect(lowRect, stripePaint); canvas.drawRect(lowRect, borderPaint)
             canvas.drawText("Lowest Score", lowLeft + 8f, y + 12f, labelPaint)
             val lowText = if (ov.lowestStudentName.isNotBlank()) {
-                "${ov.lowestStudentName.take(24)} (${ReportCalculations.formatNumber(ov.lowestObtained)}/${ov.lowestMax} • ${ReportCalculations.formatPercent(ov.lowestPercent)}%)"
+                val stats = "(${ReportCalculations.formatNumber(ov.lowestObtained)}/${ov.lowestMax} • ${ReportCalculations.formatPercent(ov.lowestPercent)}%)"
+                val maxNameW = (hlW - 16f - boldPaint.measureText(" $stats")).coerceAtLeast(40f)
+                "${PdfTypographyAndMoneyHelper.fitText(ov.lowestStudentName, boldPaint, maxNameW)} $stats"
             } else "No marks entered"
             canvas.drawText(lowText, lowLeft + 8f, y + 27f, boldPaint)
             y += hlH + 14f
@@ -413,7 +411,7 @@ object ResultAnalysisPdfGenerator {
                 if (idx % 2 == 1) canvas.drawRect(margin, y, margin + contentWidth, y + rowH, stripePaint)
                 canvas.drawRect(margin, y, margin + contentWidth, y + rowH, borderPaint)
                 var cx = margin
-                canvas.drawText(r.label.take(22), cx + 4f, y + 14f, boldPaint); cx += cols[0]
+                canvas.drawText(PdfTypographyAndMoneyHelper.fitText(r.label, boldPaint, cols[0] - 8f), cx + 4f, y + 14f, boldPaint); cx += cols[0]
                 canvas.drawText(r.totalStudents.toString(), cx + 4f, y + 14f, cellPaint); cx += cols[1]
                 canvas.drawText(r.appearedCount.toString(), cx + 4f, y + 14f, cellPaint); cx += cols[2]
                 canvas.drawText(r.passCount.toString(), cx + 4f, y + 14f, cellPaint); cx += cols[3]
@@ -429,7 +427,7 @@ object ResultAnalysisPdfGenerator {
                 y += rowH
             }
         }
-        if (pageNumber == totalPages) drawFooterSignatures(canvas, y)
+        if (pageNumber == totalPages) drawFooterSignatures(canvas, y, context)
     }
 
     // -------------------------------------------------------------------------
@@ -439,32 +437,25 @@ object ResultAnalysisPdfGenerator {
         canvas: Canvas,
         request: ResultAnalysisPdfRequest,
         pageNumber: Int,
-        totalPages: Int
+        totalPages: Int,
+        context: Context? = null
     ) {
         val bundle = request.bundle
         val subtitle = "Top ${request.topN} (${request.topperScope.labelEn})  |  Exam: ${bundle?.examFilter?.labelEn ?: "All"}  |  Tie Rule: ${request.tieRule.labelEn}"
-        var y = drawSchoolHeader(canvas, request, subtitle, pageNumber, totalPages)
+        var y = drawSchoolHeader(canvas, request, subtitle, pageNumber, totalPages, context)
         if (bundle == null) return
 
         val margin = 26f
         val contentWidth = A4_WIDTH - margin * 2
-        if (pageNumber == 1) y = drawIncompleteMarksBanner(canvas, bundle, y)
+        if (pageNumber == 1) y = drawIncompleteMarksBanner(canvas, bundle, y, context)
 
         val rowsPerPage = 24
         val pageRows: List<TopperEntry> = bundle.toppers.drop((pageNumber - 1) * rowsPerPage).take(rowsPerPage)
 
         val hdrBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_NAVY }
-        val hdrTxt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textSize = 8.1f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val cellPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; textSize = 8f }
-        val boldPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.BLACK
-            textSize = 8f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
+        val hdrTxt = PdfTypographyAndMoneyHelper.paint(context, 8.1f, bold = true, color = Color.WHITE)
+        val cellPaint = PdfTypographyAndMoneyHelper.paint(context, 8f, bold = false, color = Color.BLACK)
+        val boldPaint = PdfTypographyAndMoneyHelper.paint(context, 8f, bold = true, color = Color.BLACK)
         val stripePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_BG_TINT }
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_BORDER
@@ -494,8 +485,8 @@ object ResultAnalysisPdfGenerator {
             var cx = margin
             val rankText = if (t.isTied) "#${t.rank} (T)" else "#${t.rank}"
             canvas.drawText(rankText, cx + 4f, y + 14f, boldPaint); cx += cols[0]
-            canvas.drawText(t.student.name.take(24), cx + 4f, y + 14f, boldPaint); cx += cols[1]
-            canvas.drawText("${t.student.className}-${t.student.section}".take(12), cx + 4f, y + 14f, cellPaint); cx += cols[2]
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(t.student.name, boldPaint, cols[1] - 8f), cx + 4f, y + 14f, boldPaint); cx += cols[1]
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText("${t.student.className}-${t.student.section}", cellPaint, cols[2] - 8f), cx + 4f, y + 14f, cellPaint); cx += cols[2]
             canvas.drawText(t.student.rollNo.toString(), cx + 4f, y + 14f, cellPaint); cx += cols[3]
             canvas.drawText("${ReportCalculations.formatNumber(t.obtained)} / ${t.maxMarks}", cx + 4f, y + 14f, cellPaint); cx += cols[4]
             canvas.drawText("${ReportCalculations.formatPercent(t.percentage)}%", cx + 4f, y + 14f, boldPaint); cx += cols[5]
@@ -506,7 +497,7 @@ object ResultAnalysisPdfGenerator {
             y += rowH
         }
 
-        if (pageNumber == totalPages) drawFooterSignatures(canvas, y)
+        if (pageNumber == totalPages) drawFooterSignatures(canvas, y, context)
     }
 
     // -------------------------------------------------------------------------
@@ -516,32 +507,25 @@ object ResultAnalysisPdfGenerator {
         canvas: Canvas,
         request: ResultAnalysisPdfRequest,
         pageNumber: Int,
-        totalPages: Int
+        totalPages: Int,
+        context: Context? = null
     ) {
         val bundle = request.bundle
         val subtitle = "Scope: ${bundle?.scopeLabel ?: "All"}  |  Exam: ${bundle?.examFilter?.labelEn ?: "All"}  |  Sorted weakest first"
-        var y = drawSchoolHeader(canvas, request, subtitle, pageNumber, totalPages)
+        var y = drawSchoolHeader(canvas, request, subtitle, pageNumber, totalPages, context)
         if (bundle == null) return
 
         val margin = 26f
         val contentWidth = A4_WIDTH - margin * 2
-        if (pageNumber == 1) y = drawIncompleteMarksBanner(canvas, bundle, y)
+        if (pageNumber == 1) y = drawIncompleteMarksBanner(canvas, bundle, y, context)
 
         val rowsPerPage = 22
         val pageRows: List<SubjectAnalysisRow> = bundle.subjectRows.drop((pageNumber - 1) * rowsPerPage).take(rowsPerPage)
 
         val hdrBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_NAVY }
-        val hdrTxt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textSize = 7.9f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val cellPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; textSize = 7.9f }
-        val boldPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.BLACK
-            textSize = 7.9f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
+        val hdrTxt = PdfTypographyAndMoneyHelper.paint(context, 7.9f, bold = true, color = Color.WHITE)
+        val cellPaint = PdfTypographyAndMoneyHelper.paint(context, 7.9f, bold = false, color = Color.BLACK)
+        val boldPaint = PdfTypographyAndMoneyHelper.paint(context, 7.9f, bold = true, color = Color.BLACK)
         val stripePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_BG_TINT }
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_BORDER
@@ -569,8 +553,8 @@ object ResultAnalysisPdfGenerator {
             if (idx % 2 == 1) canvas.drawRect(margin, y, margin + contentWidth, y + rowH, stripePaint)
             canvas.drawRect(margin, y, margin + contentWidth, y + rowH, borderPaint)
             var cx = margin
-            canvas.drawText(s.subjectName.take(18), cx + 3f, y + 15f, boldPaint); cx += cols[0]
-            canvas.drawText(s.teacherLabel.ifBlank { "—" }.take(20), cx + 3f, y + 15f, cellPaint); cx += cols[1]
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(s.subjectName, boldPaint, cols[0] - 6f), cx + 3f, y + 15f, boldPaint); cx += cols[0]
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(s.teacherLabel.ifBlank { "—" }, cellPaint, cols[1] - 6f), cx + 3f, y + 15f, cellPaint); cx += cols[1]
             canvas.drawText(s.appearedCount.toString(), cx + 3f, y + 15f, cellPaint); cx += cols[2]
             canvas.drawText(s.passCount.toString(), cx + 3f, y + 15f, cellPaint); cx += cols[3]
             boldPaint.color = if (s.failCount > 0) COLOR_RED else COLOR_GREEN
@@ -584,7 +568,7 @@ object ResultAnalysisPdfGenerator {
             y += rowH
         }
 
-        if (pageNumber == totalPages) drawFooterSignatures(canvas, y)
+        if (pageNumber == totalPages) drawFooterSignatures(canvas, y, context)
     }
 
     // -------------------------------------------------------------------------
@@ -594,32 +578,25 @@ object ResultAnalysisPdfGenerator {
         canvas: Canvas,
         request: ResultAnalysisPdfRequest,
         pageNumber: Int,
-        totalPages: Int
+        totalPages: Int,
+        context: Context? = null
     ) {
         val bundle = request.bundle
         val subtitle = "Scope: ${bundle?.scopeLabel ?: "All"}  |  Exam: ${bundle?.examFilter?.labelEn ?: "All"}  |  Filter: ${request.weakFilterMode.labelEn} (< ${request.weakThresholdPercent}%)"
-        var y = drawSchoolHeader(canvas, request, subtitle, pageNumber, totalPages)
+        var y = drawSchoolHeader(canvas, request, subtitle, pageNumber, totalPages, context)
         if (bundle == null) return
 
         val margin = 26f
         val contentWidth = A4_WIDTH - margin * 2
-        if (pageNumber == 1) y = drawIncompleteMarksBanner(canvas, bundle, y)
+        if (pageNumber == 1) y = drawIncompleteMarksBanner(canvas, bundle, y, context)
 
         val rowsPerPage = 21
         val pageRows: List<WeakStudentRow> = bundle.weakStudents.drop((pageNumber - 1) * rowsPerPage).take(rowsPerPage)
 
         val hdrBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_NAVY }
-        val hdrTxt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textSize = 8f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val cellPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; textSize = 7.9f }
-        val boldPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.BLACK
-            textSize = 7.9f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
+        val hdrTxt = PdfTypographyAndMoneyHelper.paint(context, 8f, bold = true, color = Color.WHITE)
+        val cellPaint = PdfTypographyAndMoneyHelper.paint(context, 7.9f, bold = false, color = Color.BLACK)
+        val boldPaint = PdfTypographyAndMoneyHelper.paint(context, 7.9f, bold = true, color = Color.BLACK)
         val stripePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_BG_TINT }
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_BORDER
@@ -647,20 +624,30 @@ object ResultAnalysisPdfGenerator {
             if (idx % 2 == 1) canvas.drawRect(margin, y, margin + contentWidth, y + rowH, stripePaint)
             canvas.drawRect(margin, y, margin + contentWidth, y + rowH, borderPaint)
             var cx = margin
-            canvas.drawText(w.student.name.take(20), cx + 3f, y + 15f, boldPaint); cx += cols[0]
-            canvas.drawText("${w.student.className}-${w.student.section}".take(11), cx + 3f, y + 15f, cellPaint); cx += cols[1]
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(w.student.name, boldPaint, cols[0] - 6f), cx + 3f, y + 15f, boldPaint); cx += cols[0]
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText("${w.student.className}-${w.student.section}", cellPaint, cols[1] - 6f), cx + 3f, y + 15f, cellPaint); cx += cols[1]
             canvas.drawText(w.student.rollNo.toString(), cx + 3f, y + 15f, cellPaint); cx += cols[2]
             canvas.drawText("${ReportCalculations.formatNumber(w.obtained)}/${w.maxMarks}", cx + 3f, y + 15f, cellPaint); cx += cols[3]
             canvas.drawText("${ReportCalculations.formatPercent(w.percentage)}% (${w.grade})", cx + 3f, y + 15f, cellPaint); cx += cols[4]
             boldPaint.color = if (w.failedSubjects.isNotEmpty()) COLOR_RED else COLOR_SLATE
-            canvas.drawText(w.failedSubjects.joinToString(", ").ifBlank { "None" }.take(22), cx + 3f, y + 15f, boldPaint)
+            canvas.drawText(
+                PdfTypographyAndMoneyHelper.fitText(w.failedSubjects.joinToString(", ").ifBlank { "None" }, boldPaint, cols[5] - 6f),
+                cx + 3f,
+                y + 15f,
+                boldPaint
+            )
             boldPaint.color = Color.BLACK
             cx += cols[5]
-            canvas.drawText(w.lowScoreSubjects.joinToString(", ").ifBlank { "—" }.take(20), cx + 3f, y + 15f, cellPaint)
+            canvas.drawText(
+                PdfTypographyAndMoneyHelper.fitText(w.lowScoreSubjects.joinToString(", ").ifBlank { "—" }, cellPaint, cols[6] - 6f),
+                cx + 3f,
+                y + 15f,
+                cellPaint
+            )
             y += rowH
         }
 
-        if (pageNumber == totalPages) drawFooterSignatures(canvas, y)
+        if (pageNumber == totalPages) drawFooterSignatures(canvas, y, context)
     }
 
     // -------------------------------------------------------------------------
@@ -670,7 +657,8 @@ object ResultAnalysisPdfGenerator {
         canvas: Canvas,
         request: ResultAnalysisPdfRequest,
         pageNumber: Int,
-        totalPages: Int
+        totalPages: Int,
+        context: Context? = null
     ) {
         val progress = request.studentProgress
         val st = progress?.student
@@ -679,7 +667,7 @@ object ResultAnalysisPdfGenerator {
         } else {
             "Student Progress Sheet"
         }
-        var y = drawSchoolHeader(canvas, request, subtitle, pageNumber, totalPages)
+        var y = drawSchoolHeader(canvas, request, subtitle, pageNumber, totalPages, context)
         if (progress == null) return
 
         val margin = 26f
@@ -690,19 +678,11 @@ object ResultAnalysisPdfGenerator {
             style = Paint.Style.STROKE
             strokeWidth = 0.7f
         }
-        val boldPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.BLACK
-            textSize = 8.2f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val cellPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; textSize = 8f }
-        val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_SLATE; textSize = 7.8f }
+        val boldPaint = PdfTypographyAndMoneyHelper.paint(context, 8.2f, bold = true, color = Color.BLACK)
+        val cellPaint = PdfTypographyAndMoneyHelper.paint(context, 8f, bold = false, color = Color.BLACK)
+        val labelPaint = PdfTypographyAndMoneyHelper.paint(context, 7.8f, bold = false, color = COLOR_SLATE)
         val hdrBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_NAVY }
-        val hdrTxt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textSize = 7.8f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
+        val hdrTxt = PdfTypographyAndMoneyHelper.paint(context, 7.8f, bold = true, color = Color.WHITE)
 
         if (pageNumber == 1) {
             // Exam Summary Cards
@@ -771,7 +751,7 @@ object ResultAnalysisPdfGenerator {
             if (idx % 2 == 1) canvas.drawRect(margin, y, margin + contentWidth, y + rowH, stripePaint)
             canvas.drawRect(margin, y, margin + contentWidth, y + rowH, borderPaint)
             var cx = margin
-            canvas.drawText(row.subjectName.take(20), cx + 4f, y + 14f, boldPaint); cx += cols[0]
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(row.subjectName, boldPaint, cols[0] - 8f), cx + 4f, y + 14f, boldPaint); cx += cols[0]
             canvas.drawText(fmtScore(row.ut1Obtained, row.ut1Max, row.ut1Percent), cx + 4f, y + 14f, cellPaint); cx += cols[1]
             canvas.drawText(fmtScore(row.halfYearlyObtained, row.halfYearlyMax, row.halfYearlyPercent), cx + 4f, y + 14f, cellPaint); cx += cols[2]
             canvas.drawText(fmtScore(row.ut2Obtained, row.ut2Max, row.ut2Percent), cx + 4f, y + 14f, cellPaint); cx += cols[3]
@@ -783,16 +763,21 @@ object ResultAnalysisPdfGenerator {
 
         if (progress.failedOrWeakSubjectsLatest.isNotEmpty() && pageNumber == totalPages) {
             y += 10f
+            val attentionPaint = boldPaint.apply { color = COLOR_RED }
             canvas.drawText(
-                "Needs Extra Attention (Latest Exam): ${progress.failedOrWeakSubjectsLatest.joinToString(", ")}",
+                PdfTypographyAndMoneyHelper.fitText(
+                    "Needs Extra Attention (Latest Exam): ${progress.failedOrWeakSubjectsLatest.joinToString(", ")}",
+                    attentionPaint,
+                    contentWidth
+                ),
                 margin,
                 y + 10f,
-                boldPaint.apply { color = COLOR_RED }
+                attentionPaint
             )
             boldPaint.color = Color.BLACK
             y += 14f
         }
 
-        if (pageNumber == totalPages) drawFooterSignatures(canvas, y)
+        if (pageNumber == totalPages) drawFooterSignatures(canvas, y, context)
     }
 }

@@ -3,7 +3,6 @@ package com.example.util
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.example.data.SchoolEntity
 import com.example.data.StudentEntity
@@ -32,34 +31,46 @@ object PrivacyDpdpExportGenerator {
     private const val MARGIN = 36f
     private const val CONTENT_W = PAGE_W - (MARGIN * 2f)
 
-    private class A4TextPager(private val document: PdfDocument, private val headerTitle: String, private val headerSub: String) {
+    private class A4TextPager(
+        private val document: PdfDocument,
+        private val headerTitle: String,
+        private val headerSub: String,
+        private val context: Context? = null
+    ) {
         private var pageNo = 0
         private var currentPage: PdfDocument.Page? = null
         var y: Float = 0f
 
-        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val titlePaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 15f,
+            bold = true,
             color = Color.rgb(15, 76, 129)
-            textSize = 15f
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-        }
-        val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        )
+        val subPaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 9.5f,
+            bold = false,
             color = Color.rgb(75, 85, 99)
-            textSize = 9.5f
-        }
-        val sectionPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        )
+        val sectionPaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 11.5f,
+            bold = true,
             color = Color.rgb(15, 76, 129)
-            textSize = 11.5f
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-        }
-        val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        )
+        val bodyPaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 9.5f,
+            bold = false,
             color = Color.rgb(31, 41, 55)
-            textSize = 9.5f
-        }
-        val boldBodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        )
+        val boldBodyPaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 9.5f,
+            bold = true,
             color = Color.rgb(17, 24, 39)
-            textSize = 9.5f
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-        }
+        )
         val warnBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.rgb(255, 251, 235)
             style = Paint.Style.FILL
@@ -82,10 +93,10 @@ object PrivacyDpdpExportGenerator {
             val info = PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, pageNo).create()
             currentPage = document.startPage(info)
             y = MARGIN + 12f
-            canvas.drawText(headerTitle.take(78), MARGIN, y, titlePaint)
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(headerTitle, titlePaint, CONTENT_W), MARGIN, y, titlePaint)
             y += 14f
             if (headerSub.isNotBlank()) {
-                canvas.drawText(headerSub.take(96), MARGIN, y, subPaint)
+                canvas.drawText(PdfTypographyAndMoneyHelper.fitText(headerSub, subPaint, CONTENT_W), MARGIN, y, subPaint)
                 y += 10f
             }
             canvas.drawLine(MARGIN, y, PAGE_W - MARGIN, y, linePaint)
@@ -115,7 +126,7 @@ object PrivacyDpdpExportGenerator {
         fun drawSectionHeading(title: String) {
             ensureSpace(26f)
             y += 4f
-            canvas.drawText(title.take(86), MARGIN, y, sectionPaint)
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(title, sectionPaint, CONTENT_W), MARGIN, y, sectionPaint)
             y += 5f
             canvas.drawLine(MARGIN, y, PAGE_W - MARGIN, y, linePaint)
             y += 13f
@@ -160,23 +171,8 @@ object PrivacyDpdpExportGenerator {
         }
     }
 
-    private fun wrapText(text: String, paint: Paint, maxWidth: Float): List<String> {
-        if (text.isBlank()) return emptyList()
-        val words = text.trim().split(Regex("\\s+"))
-        val out = mutableListOf<String>()
-        var current = StringBuilder()
-        for (word in words) {
-            val candidate = if (current.isEmpty()) word else "$current $word"
-            if (paint.measureText(candidate) <= maxWidth) {
-                current = StringBuilder(candidate)
-            } else {
-                if (current.isNotEmpty()) out += current.toString()
-                current = StringBuilder(word)
-            }
-        }
-        if (current.isNotEmpty()) out += current.toString()
-        return out
-    }
+    private fun wrapText(text: String, paint: Paint, maxWidth: Float): List<String> =
+        PdfTypographyAndMoneyHelper.wrap(text, paint, maxWidth)
 
     private fun exportDir(context: Context): File =
         File(context.cacheDir, "exports").apply { mkdirs() }
@@ -213,6 +209,7 @@ object PrivacyDpdpExportGenerator {
         retentionSettings: SchoolRetentionSettings,
         isHindi: Boolean
     ): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val schoolName = profile.dataControllerName.ifBlank { school?.name.orEmpty().ifBlank { "School" } }
         val sections = PrivacyNoticeTemplateRenderer.buildSections(
             profile = profile,
@@ -220,11 +217,14 @@ object PrivacyDpdpExportGenerator {
             retentionSettings = retentionSettings,
             isHindi = isHindi
         )
+        val effectiveDateText = PdfTypographyAndMoneyHelper.istDateFromIso(profile.noticeEffectiveDateIso)
+            .ifBlank { profile.noticeEffectiveDateIso.ifBlank { "Not set" } }
         val doc = PdfDocument()
         val pager = A4TextPager(
             document = doc,
             headerTitle = "$schoolName — Privacy Notice",
-            headerSub = "Version ${profile.noticeVersion} • Effective: ${profile.noticeEffectiveDateIso.ifBlank { "Not set" }}"
+            headerSub = "Version ${profile.noticeVersion} • Effective: $effectiveDateText",
+            context = context
         )
         pager.startPage()
         pager.drawBanner(PrivacyDpdpNotices.LAWYER_CA_DISCLAIMER_EN)
@@ -246,13 +246,16 @@ object PrivacyDpdpExportGenerator {
         generatedDateIso: String,
         isHindi: Boolean
     ): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val schoolName = profile.dataControllerName.ifBlank { school?.name.orEmpty().ifBlank { "School" } }
         val activePurposes = purposes.filter { it.active }
+        val displayDate = PdfTypographyAndMoneyHelper.istDateFromIso(generatedDateIso).ifBlank { generatedDateIso }
         val doc = PdfDocument()
         val pager = A4TextPager(
             document = doc,
             headerTitle = "$schoolName — Parent / Guardian Consent Form",
-            headerSub = "Notice v${profile.noticeVersion} • Date: $generatedDateIso"
+            headerSub = "Notice v${profile.noticeVersion} • Date: $displayDate",
+            context = context
         )
         students.forEach { st ->
             pager.startPage()
@@ -298,12 +301,15 @@ object PrivacyDpdpExportGenerator {
         rows: List<ClassPendingConsentRow>,
         generatedDateIso: String
     ): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val schoolName = school?.name.orEmpty().ifBlank { "School" }
+        val displayDate = PdfTypographyAndMoneyHelper.istDateFromIso(generatedDateIso).ifBlank { generatedDateIso }
         val doc = PdfDocument()
         val pager = A4TextPager(
             document = doc,
             headerTitle = "$schoolName — Pending Consent Report",
-            headerSub = "Scope: $classFilterLabel • Pending Students: ${rows.size} • Date: $generatedDateIso"
+            headerSub = "Scope: $classFilterLabel • Pending Students: ${rows.size} • Date: $displayDate",
+            context = context
         )
         pager.startPage()
         if (rows.isEmpty()) {
@@ -324,8 +330,11 @@ object PrivacyDpdpExportGenerator {
         context: Context,
         copyDoc: StudentDataCopyDocument
     ): Pair<File, File> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val safeId = copyDoc.studentDocId.replace(Regex("[^A-Za-z0-9_-]"), "_").take(24)
         val dateStamp = copyDoc.generatedDateIso.replace("-", "")
+        val displayDate = PdfTypographyAndMoneyHelper.istDateFromIso(copyDoc.generatedDateIso)
+            .ifBlank { copyDoc.generatedDateIso }
 
         val jsonFile = File(exportDir(context), "student_data_copy_${safeId}_$dateStamp.json")
         jsonFile.writeText(copyDoc.jsonText, Charsets.UTF_8)
@@ -334,7 +343,8 @@ object PrivacyDpdpExportGenerator {
         val pager = A4TextPager(
             document = pdfDoc,
             headerTitle = "${copyDoc.schoolName} — Student Data Copy",
-            headerSub = "Student: ${copyDoc.studentName} • Generated: ${copyDoc.generatedDateIso}"
+            headerSub = "Student: ${copyDoc.studentName} • Generated: $displayDate",
+            context = context
         )
         pager.startPage()
         pager.drawBanner(PrivacyDpdpNotices.EXPORT_PERSONAL_DATA_REMINDER_EN)
@@ -354,12 +364,15 @@ object PrivacyDpdpExportGenerator {
         incidents: List<IncidentLogRecord>,
         generatedDateIso: String
     ): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val schoolName = profile.dataControllerName.ifBlank { school?.name.orEmpty().ifBlank { "School" } }
+        val displayDate = PdfTypographyAndMoneyHelper.istDateFromIso(generatedDateIso).ifBlank { generatedDateIso }
         val doc = PdfDocument()
         val pager = A4TextPager(
             document = doc,
             headerTitle = "$schoolName — Privacy Incident / Breach Log",
-            headerSub = "Records: ${incidents.size} • Exported: $generatedDateIso"
+            headerSub = "Records: ${incidents.size} • Exported: $displayDate",
+            context = context
         )
         pager.startPage()
         pager.drawBanner(PrivacyDpdpNotices.LAWYER_CA_DISCLAIMER_EN)
@@ -367,18 +380,24 @@ object PrivacyDpdpExportGenerator {
             pager.drawParagraph("No privacy incidents logged.")
         } else {
             incidents.forEachIndexed { idx, inc ->
-                pager.drawSectionHeading("${idx + 1}. ${inc.discoveredDateIso} [${inc.status.labelEn}]")
+                val discoveredDisplay = PdfTypographyAndMoneyHelper.istDateFromIso(inc.discoveredDateIso)
+                    .ifBlank { inc.discoveredDateIso }
+                val authorityDate = PdfTypographyAndMoneyHelper.istDateFromIso(inc.authorityReportedDateIso)
+                    .ifBlank { inc.authorityReportedDateIso.ifBlank { "date not set" } }
+                val parentsDate = PdfTypographyAndMoneyHelper.istDateFromIso(inc.parentsReportedDateIso)
+                    .ifBlank { inc.parentsReportedDateIso.ifBlank { "date not set" } }
+                pager.drawSectionHeading("${idx + 1}. $discoveredDisplay [${inc.status.labelEn}]")
                 pager.drawKeyValueRow("What happened", inc.whatHappened)
                 pager.drawKeyValueRow("Affected categories", inc.affectedCategories.joinToString(", ").ifBlank { "—" })
                 pager.drawKeyValueRow("Approx. students affected", inc.approxStudentCount.toString())
                 pager.drawKeyValueRow("Containment steps", inc.containmentSteps.ifBlank { "—" })
                 pager.drawKeyValueRow(
                     "Reported to authority",
-                    if (inc.reportedToAuthority) "Yes (${inc.authorityReportedDateIso.ifBlank { "date not set" }})" else "No"
+                    if (inc.reportedToAuthority) "Yes ($authorityDate)" else "No"
                 )
                 pager.drawKeyValueRow(
                     "Reported to parents",
-                    if (inc.reportedToParents) "Yes (${inc.parentsReportedDateIso.ifBlank { "date not set" }})" else "No"
+                    if (inc.reportedToParents) "Yes ($parentsDate)" else "No"
                 )
             }
         }

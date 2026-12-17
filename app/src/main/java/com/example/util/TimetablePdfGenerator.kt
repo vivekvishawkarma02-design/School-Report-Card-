@@ -6,7 +6,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.example.data.SchoolEntity
 import com.example.domain.DayOfWeekCode
@@ -101,9 +100,6 @@ object TimetablePdfGenerator {
     private val COLOR_SUBTEXT = Color.parseColor("#333F4D")
     private val COLOR_WHITE = Color.WHITE
 
-    private val TYPEFACE_REGULAR: Typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
-    private val TYPEFACE_BOLD: Typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-
     // Fixed readable Master table geometry (A4 Landscape: 842 x 595 pt)
     internal const val MASTER_FIXED_ROW_HEIGHT = 24f
     internal const val MASTER_HEADER_BLOCK_HEIGHT = 112f // School header + Day + Period headers
@@ -119,10 +115,11 @@ object TimetablePdfGenerator {
         orientation: TimetablePrintOrientation = TimetablePrintOrientation.LANDSCAPE,
         onProgress: (Int, Int) -> Unit = { _, _ -> }
     ): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "timetables").apply { mkdirs() }
         val fileName = buildClassPdfFileName(bundles)
         val outFile = File(dir, fileName)
-        writeClassTimetablePdfToFile(bundles, orientation, outFile, onProgress)
+        writeClassTimetablePdfToFile(bundles, orientation, outFile, context, onProgress)
         return outFile
     }
 
@@ -132,18 +129,19 @@ object TimetablePdfGenerator {
         orientation: TimetablePrintOrientation = TimetablePrintOrientation.LANDSCAPE,
         onProgress: (Int, Int) -> Unit = { _, _ -> }
     ): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "timetables").apply { mkdirs() }
         val first = bundles.firstOrNull()
         val schoolSlug = safeSlug(first?.school?.name.orEmpty(), "School")
         val sessionSlug = safeSlug(first?.session.orEmpty(), "Session")
         val zipFile = File(dir, "${schoolSlug}_All_Class_Timetables_${sessionSlug}.zip")
-        val tmpDir = File(dir, "zip_cls_${System.currentTimeMillis()}").apply { mkdirs() }
+        val tmpDir = File(dir, "zip_cls_${PdfTypographyAndMoneyHelper.istFileStamp()}").apply { mkdirs() }
         try {
             ZipOutputStream(FileOutputStream(zipFile)).use { zos ->
                 bundles.forEachIndexed { idx, bundle ->
                     val entryName = "${safeSlug(bundle.school.name, "School")}_Class_${safeSlug(bundle.className, "Class")}_${safeSlug(bundle.section, "A")}_${safeSlug(bundle.session, "Session")}.pdf"
                     val single = File(tmpDir, entryName)
-                    writeClassTimetablePdfToFile(listOf(bundle), orientation, single)
+                    writeClassTimetablePdfToFile(listOf(bundle), orientation, single, context)
                     zos.putNextEntry(ZipEntry(entryName))
                     FileInputStream(single).use { it.copyTo(zos) }
                     zos.closeEntry()
@@ -162,10 +160,11 @@ object TimetablePdfGenerator {
         bundles: List<TeacherTimetablePrintBundle>,
         onProgress: (Int, Int) -> Unit = { _, _ -> }
     ): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "timetables").apply { mkdirs() }
         val fileName = buildTeacherPdfFileName(bundles)
         val outFile = File(dir, fileName)
-        writeTeacherTimetablePdfToFile(bundles, outFile, onProgress)
+        writeTeacherTimetablePdfToFile(bundles, outFile, context, onProgress)
         return outFile
     }
 
@@ -174,18 +173,19 @@ object TimetablePdfGenerator {
         bundles: List<TeacherTimetablePrintBundle>,
         onProgress: (Int, Int) -> Unit = { _, _ -> }
     ): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "timetables").apply { mkdirs() }
         val first = bundles.firstOrNull()
         val schoolSlug = safeSlug(first?.primarySchool?.name.orEmpty(), "Org")
         val sessionSlug = safeSlug(first?.session.orEmpty(), "Session")
         val zipFile = File(dir, "${schoolSlug}_All_Teacher_Timetables_${sessionSlug}.zip")
-        val tmpDir = File(dir, "zip_tchr_${System.currentTimeMillis()}").apply { mkdirs() }
+        val tmpDir = File(dir, "zip_tchr_${PdfTypographyAndMoneyHelper.istFileStamp()}").apply { mkdirs() }
         try {
             ZipOutputStream(FileOutputStream(zipFile)).use { zos ->
                 bundles.forEachIndexed { idx, bundle ->
                     val entryName = "Teacher_${safeSlug(bundle.summary.teacherName, "Teacher")}_${safeSlug(bundle.session, "Session")}.pdf"
                     val single = File(tmpDir, entryName)
-                    writeTeacherTimetablePdfToFile(listOf(bundle), single)
+                    writeTeacherTimetablePdfToFile(listOf(bundle), single, context)
                     zos.putNextEntry(ZipEntry(entryName))
                     FileInputStream(single).use { it.copyTo(zos) }
                     zos.closeEntry()
@@ -203,10 +203,11 @@ object TimetablePdfGenerator {
         context: Context,
         bundle: MasterTimetablePrintBundle
     ): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "timetables").apply { mkdirs() }
         val fileName = "${safeSlug(bundle.school.name, "School")}_Master_Timetable_${safeSlug(bundle.session, "Session")}.pdf"
         val outFile = File(dir, fileName)
-        writeMasterTimetablePdfToFile(bundle, outFile)
+        writeMasterTimetablePdfToFile(bundle, outFile, context)
         return outFile
     }
 
@@ -289,32 +290,40 @@ object TimetablePdfGenerator {
 
     fun renderClassPagesToBitmapsForVerification(
         bundles: List<ClassTimetablePrintBundle>,
-        orientation: TimetablePrintOrientation = TimetablePrintOrientation.LANDSCAPE
+        orientation: TimetablePrintOrientation = TimetablePrintOrientation.LANDSCAPE,
+        context: Context? = null
     ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val w = if (orientation == TimetablePrintOrientation.LANDSCAPE) LANDSCAPE_W else PORTRAIT_W
         val h = if (orientation == TimetablePrintOrientation.LANDSCAPE) LANDSCAPE_H else PORTRAIT_H
         return bundles.map { bundle ->
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bmp)
             canvas.drawColor(Color.WHITE)
-            drawClassTimetablePage(canvas, w.toFloat(), h.toFloat(), bundle)
+            drawClassTimetablePage(canvas, w.toFloat(), h.toFloat(), bundle, context)
             bmp
         }
     }
 
     fun renderTeacherPagesToBitmapsForVerification(
-        bundles: List<TeacherTimetablePrintBundle>
-    ): List<Bitmap> = bundles.map { bundle ->
-        val bmp = Bitmap.createBitmap(LANDSCAPE_W, LANDSCAPE_H, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bmp)
-        canvas.drawColor(Color.WHITE)
-        drawTeacherTimetablePage(canvas, LANDSCAPE_W.toFloat(), LANDSCAPE_H.toFloat(), bundle)
-        bmp
+        bundles: List<TeacherTimetablePrintBundle>,
+        context: Context? = null
+    ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
+        return bundles.map { bundle ->
+            val bmp = Bitmap.createBitmap(LANDSCAPE_W, LANDSCAPE_H, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+            canvas.drawColor(Color.WHITE)
+            drawTeacherTimetablePage(canvas, LANDSCAPE_W.toFloat(), LANDSCAPE_H.toFloat(), bundle, context)
+            bmp
+        }
     }
 
     fun renderMasterPagesToBitmapsForVerification(
-        bundle: MasterTimetablePrintBundle
+        bundle: MasterTimetablePrintBundle,
+        context: Context? = null
     ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val plans = planMasterPages(bundle.rows)
         return plans.mapIndexed { idx, plan ->
             val bmp = Bitmap.createBitmap(LANDSCAPE_W, LANDSCAPE_H, Bitmap.Config.ARGB_8888)
@@ -327,7 +336,8 @@ object TimetablePdfGenerator {
                 bundle = bundle,
                 plan = plan,
                 pageNumber = idx + 1,
-                totalPages = plans.size
+                totalPages = plans.size,
+                context = context
             )
             bmp
         }
@@ -341,6 +351,7 @@ object TimetablePdfGenerator {
         bundles: List<ClassTimetablePrintBundle>,
         orientation: TimetablePrintOrientation,
         outFile: File,
+        context: Context? = null,
         onProgress: (Int, Int) -> Unit = { _, _ -> }
     ) {
         val w = if (orientation == TimetablePrintOrientation.LANDSCAPE) LANDSCAPE_W else PORTRAIT_W
@@ -351,7 +362,7 @@ object TimetablePdfGenerator {
                 val pageInfo = PdfDocument.PageInfo.Builder(w, h, idx + 1).create()
                 val page = doc.startPage(pageInfo)
                 page.canvas.drawColor(Color.WHITE)
-                drawClassTimetablePage(page.canvas, w.toFloat(), h.toFloat(), bundle)
+                drawClassTimetablePage(page.canvas, w.toFloat(), h.toFloat(), bundle, context)
                 doc.finishPage(page)
                 onProgress(idx + 1, bundles.size)
             }
@@ -364,6 +375,7 @@ object TimetablePdfGenerator {
     private fun writeTeacherTimetablePdfToFile(
         bundles: List<TeacherTimetablePrintBundle>,
         outFile: File,
+        context: Context? = null,
         onProgress: (Int, Int) -> Unit = { _, _ -> }
     ) {
         val doc = PdfDocument()
@@ -372,7 +384,7 @@ object TimetablePdfGenerator {
                 val pageInfo = PdfDocument.PageInfo.Builder(LANDSCAPE_W, LANDSCAPE_H, idx + 1).create()
                 val page = doc.startPage(pageInfo)
                 page.canvas.drawColor(Color.WHITE)
-                drawTeacherTimetablePage(page.canvas, LANDSCAPE_W.toFloat(), LANDSCAPE_H.toFloat(), bundle)
+                drawTeacherTimetablePage(page.canvas, LANDSCAPE_W.toFloat(), LANDSCAPE_H.toFloat(), bundle, context)
                 doc.finishPage(page)
                 onProgress(idx + 1, bundles.size)
             }
@@ -384,7 +396,8 @@ object TimetablePdfGenerator {
 
     private fun writeMasterTimetablePdfToFile(
         bundle: MasterTimetablePrintBundle,
-        outFile: File
+        outFile: File,
+        context: Context? = null
     ) {
         val plans = planMasterPages(bundle.rows)
         val doc = PdfDocument()
@@ -400,7 +413,8 @@ object TimetablePdfGenerator {
                     bundle = bundle,
                     plan = plan,
                     pageNumber = idx + 1,
-                    totalPages = plans.size
+                    totalPages = plans.size,
+                    context = context
                 )
                 doc.finishPage(page)
             }
@@ -418,7 +432,8 @@ object TimetablePdfGenerator {
         canvas: Canvas,
         pageW: Float,
         pageH: Float,
-        bundle: ClassTimetablePrintBundle
+        bundle: ClassTimetablePrintBundle,
+        context: Context? = null
     ) {
         val left = MARGIN
         val right = pageW - MARGIN
@@ -431,7 +446,7 @@ object TimetablePdfGenerator {
                 append("  •  CLASS TEACHER: ${bundle.classTeacherName}")
             }
         }
-        y = drawSchoolHeader(canvas, left, y, contentW, bundle.school, subtitle)
+        y = drawSchoolHeader(canvas, left, y, contentW, bundle.school, subtitle, context = context)
         y += 8f
 
         val days = bundle.periodStructure.workingDays.sortedBy { it.sortOrder }.ifEmpty { DayOfWeekCode.defaultWorkingDays }
@@ -546,7 +561,8 @@ object TimetablePdfGenerator {
         canvas: Canvas,
         pageW: Float,
         pageH: Float,
-        bundle: TeacherTimetablePrintBundle
+        bundle: TeacherTimetablePrintBundle,
+        context: Context? = null
     ) {
         val left = MARGIN
         val right = pageW - MARGIN
@@ -556,7 +572,7 @@ object TimetablePdfGenerator {
         val summary = bundle.summary
         val subtitle = "TEACHER TIMETABLE  •  ${summary.teacherName.uppercase()}  •  SESSION ${bundle.session}  •  " +
             "LOAD: ${summary.totalPeriodsPerWeek}/${summary.weeklyLimit} PERIODS/WK  •  FREE: ${summary.freePeriodsPerWeek}"
-        y = drawSchoolHeader(canvas, left, y, contentW, bundle.primarySchool, subtitle)
+        y = drawSchoolHeader(canvas, left, y, contentW, bundle.primarySchool, subtitle, context = context)
         y += 8f
 
         val days = DayOfWeekCode.defaultWorkingDays
@@ -684,7 +700,8 @@ object TimetablePdfGenerator {
         bundle: MasterTimetablePrintBundle,
         plan: MasterPagePlan,
         pageNumber: Int,
-        totalPages: Int
+        totalPages: Int,
+        context: Context? = null
     ) {
         val left = MARGIN
         val right = pageW - MARGIN
@@ -698,7 +715,7 @@ object TimetablePdfGenerator {
             ""
         }
         val subtitle = "MASTER TIMETABLE  •  SESSION ${bundle.session}$groupSuffix  •  PAGE $pageNumber OF $totalPages"
-        y = drawSchoolHeader(canvas, left, y, contentW, bundle.school, subtitle, compact = true)
+        y = drawSchoolHeader(canvas, left, y, contentW, bundle.school, subtitle, compact = true, context = context)
         y += 6f
 
         // Build ordered (day, teachingSlot) columns across working days
@@ -815,7 +832,8 @@ object TimetablePdfGenerator {
         width: Float,
         school: SchoolEntity,
         subtitle: String,
-        compact: Boolean = false
+        compact: Boolean = false,
+        context: Context? = null
     ): Float {
         val headerH = if (compact) 52f else 62f
         val bandH = 18f
@@ -835,7 +853,7 @@ object TimetablePdfGenerator {
             drawFilledRect(canvas, logoRect.left, logoRect.top, logoRect.right, logoRect.bottom, COLOR_TINT)
             drawBorderRect(canvas, logoRect.left, logoRect.top, logoRect.right, logoRect.bottom, COLOR_BORDER, 0.6f)
             val initials = school.name.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifEmpty { "SC" }
-            drawCenteredText(canvas, initials, logoRect.centerX(), logoRect.centerY(), 11f, COLOR_BAND, bold = true, maxWidth = logoSize - 4f)
+            drawCenteredText(canvas, initials, logoRect.centerX(), logoRect.centerY(), 11f, COLOR_BAND, bold = true, maxWidth = logoSize - 4f, context = context)
         }
 
         // School Name & Address centered
@@ -850,7 +868,8 @@ object TimetablePdfGenerator {
             sizePt = if (compact) 12.5f else 14f,
             color = COLOR_BAND,
             bold = true,
-            maxWidth = textMaxW
+            maxWidth = textMaxW,
+            context = context
         )
         val addrLine = buildString {
             if (school.address.isNotBlank()) append(school.address)
@@ -868,20 +887,28 @@ object TimetablePdfGenerator {
                 sizePt = 7.8f,
                 color = COLOR_SUBTEXT,
                 bold = false,
-                maxWidth = textMaxW
+                maxWidth = textMaxW,
+                context = context
             )
         }
 
         // Subtitle Dark Band
         val bandTop = top + headerH
         drawFilledRect(canvas, left, bandTop, left + width, bandTop + bandH, COLOR_BAND)
-        drawCenteredText(canvas, subtitle, left + width / 2f, bandTop + bandH / 2f, 8.2f, COLOR_WHITE, bold = true, maxWidth = width - 14f)
+        drawCenteredText(canvas, subtitle, left + width / 2f, bandTop + bandH / 2f, 8.2f, COLOR_WHITE, bold = true, maxWidth = width - 14f, context = context)
 
         return bandTop + bandH
     }
 
-    private fun drawPageFooter(canvas: Canvas, left: Float, right: Float, baselineY: Float, text: String) {
-        drawLeftText(canvas, text, left, baselineY, 6.8f, COLOR_SUBTEXT, bold = false, maxWidth = right - left)
+    private fun drawPageFooter(
+        canvas: Canvas,
+        left: Float,
+        right: Float,
+        baselineY: Float,
+        text: String,
+        context: Context? = null
+    ) {
+        drawLeftText(canvas, text, left, baselineY, 6.8f, COLOR_SUBTEXT, bold = false, maxWidth = right - left, context = context)
     }
 
     private fun abbreviateForMasterCell(subject: String, colW: Float): String {
@@ -923,26 +950,27 @@ object TimetablePdfGenerator {
         }
     }
 
-    private fun makeTextPaint(sizePt: Float, color: Int, bold: Boolean, align: Paint.Align): Paint =
-        Paint(Paint.ANTI_ALIAS_FLAG or Paint.LINEAR_TEXT_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-            this.color = color
-            this.textSize = sizePt * TEXT_SCALE
-            this.typeface = if (bold) TYPEFACE_BOLD else TYPEFACE_REGULAR
+    private fun makeTextPaint(
+        sizePt: Float,
+        color: Int,
+        bold: Boolean,
+        align: Paint.Align,
+        context: Context? = null
+    ): Paint =
+        PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = sizePt * TEXT_SCALE,
+            bold = bold,
+            color = color
+        ).apply {
+            this.flags = this.flags or Paint.LINEAR_TEXT_FLAG
             this.textAlign = align
             this.letterSpacing = LETTER_SPACING_EM
             this.hinting = Paint.HINTING_OFF
         }
 
-    private fun ellipsizeToWidth(text: String, paint: Paint, maxWidthPt: Float): String {
-        val maxPx = (maxWidthPt * TEXT_SCALE).coerceAtLeast(10f)
-        if (paint.measureText(text) <= maxPx) return text
-        val ellipsis = "…"
-        var end = text.length
-        while (end > 1 && paint.measureText(text.substring(0, end) + ellipsis) > maxPx) {
-            end--
-        }
-        return text.substring(0, end).trimEnd() + ellipsis
-    }
+    private fun ellipsizeToWidth(text: String, paint: Paint, maxWidthPt: Float): String =
+        PdfTypographyAndMoneyHelper.fitText(text, paint, (maxWidthPt * TEXT_SCALE).coerceAtLeast(10f))
 
     private fun drawCenteredText(
         canvas: Canvas,
@@ -952,10 +980,11 @@ object TimetablePdfGenerator {
         sizePt: Float,
         color: Int,
         bold: Boolean,
-        maxWidth: Float
+        maxWidth: Float,
+        context: Context? = null
     ) {
         if (text.isBlank()) return
-        val paint = makeTextPaint(sizePt, color, bold, Paint.Align.CENTER)
+        val paint = makeTextPaint(sizePt, color, bold, Paint.Align.CENTER, context)
         val fitted = ellipsizeToWidth(text, paint, maxWidth)
         val fm = paint.fontMetrics
         val baselineOffset = -(fm.ascent + fm.descent) / 2f
@@ -973,10 +1002,11 @@ object TimetablePdfGenerator {
         sizePt: Float,
         color: Int,
         bold: Boolean,
-        maxWidth: Float
+        maxWidth: Float,
+        context: Context? = null
     ) {
         if (text.isBlank()) return
-        val paint = makeTextPaint(sizePt, color, bold, Paint.Align.LEFT)
+        val paint = makeTextPaint(sizePt, color, bold, Paint.Align.LEFT, context)
         val fitted = ellipsizeToWidth(text, paint, maxWidth)
         val fm = paint.fontMetrics
         val baselineOffset = -(fm.ascent + fm.descent) / 2f
@@ -996,15 +1026,16 @@ object TimetablePdfGenerator {
         size2: Float,
         color1: Int,
         color2: Int,
-        maxWidth: Float
+        maxWidth: Float,
+        context: Context? = null
     ) {
         if (line2.isBlank()) {
-            drawCenteredText(canvas, line1, cx, cy, size1, color1, bold = true, maxWidth = maxWidth)
+            drawCenteredText(canvas, line1, cx, cy, size1, color1, bold = true, maxWidth = maxWidth, context = context)
             return
         }
         val dy = ((size1 + size2) * 0.38f).coerceAtLeast(4.5f)
-        drawCenteredText(canvas, line1, cx, cy - dy, size1, color1, bold = true, maxWidth = maxWidth)
-        drawCenteredText(canvas, line2, cx, cy + dy, size2, color2, bold = false, maxWidth = maxWidth)
+        drawCenteredText(canvas, line1, cx, cy - dy, size1, color1, bold = true, maxWidth = maxWidth, context = context)
+        drawCenteredText(canvas, line2, cx, cy + dy, size2, color2, bold = false, maxWidth = maxWidth, context = context)
     }
 
     private fun drawFilledRect(canvas: Canvas, l: Float, t: Float, r: Float, b: Float, color: Int) {

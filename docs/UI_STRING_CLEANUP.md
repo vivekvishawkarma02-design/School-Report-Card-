@@ -53,3 +53,14 @@ The static single-language guard explicitly permits the following universal tech
 - **Academic Exam & Class Codes:** `UT1`, `UT2`, `UT-I`, `UT-II`, `LKG`, `UKG`
 - **Platform / Hardware / Schema Terms:** `WhatsApp`, `Google Play`, `Play`, `AdMob`, `GPS`, `CCTV`, `AI`, `childBusStatus` (Firestore collection name inside DPDP Driver Retention documentation)
 - **Unit Note (Domain Enums):** Untouched `domain/` display enums (e.g., `StockModelsAndEngine.kt`, `TransportModelsAndEngine.kt`, `StudentLeavingEngine.kt`, `SignatureModelsAndEngine.kt`, `StockCatalogEngine.kt`, `SessionPromotionImportBackupEngine.kt`) retain existing bilingual enum properties per the UI-M6 "do not touch domain models" guardrail; new UI code selects `.labelHi` / `.labelEn` based on `isHindi`.
+
+---
+
+## 4. PDF Typography, IST Dates & Indian Money Helper (TASK D2-A & TASK D2-B)
+
+- **PDF typography/money helper — D2-B done, all 20 generators migrated.**
+- All 6 money-heavy PDF generators (D2-A) and all 14 remaining PDF generators (D2-B) now share `util/PdfTypographyAndMoneyHelper.kt` (`warmUp`, `regular`, `bold`, `paint`, `money`, `moneyPlain`, `istDate`, `istDateTime`, `istDateFromIso`, `istFileStamp`, `wrap`, `fitText`) backed by `res/font/noto_sans_devanagari.ttf` with safe `Typeface.SANS_SERIF` fallback.
+- **Formatting / intentional notes:**
+  - `LibraryPdfExporter.kt` and `StockAndDocumentPdfGenerator.kt` store values in paise and delegate whole-rupee Indian 2-2-3 grouping to `PdfTypographyAndMoneyHelper.money(wholeRs)`, appending `.pp` fractional paise only when `paise % 100 != 0`.
+  - No Firestore rules, Firestore schemas, ViewModel business math, or page dimensions were altered.
+

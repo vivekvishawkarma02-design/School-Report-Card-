@@ -6,7 +6,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.example.data.SchoolEntity
 import com.example.domain.GatePassRecord
@@ -18,8 +17,6 @@ import com.example.domain.StudentRemarkRecord
 import com.example.domain.StudentRemarkStatus
 import java.io.File
 import java.io.FileOutputStream
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 data class StudentRemarkSummaryPdfRequest(
@@ -67,10 +64,23 @@ object RemarksPtmGatePdfGenerator {
     // 1. PRINTABLE A4 STUDENT REMARK SUMMARY (OWNER & ADMINS ONLY)
     // =========================================================================
 
+    private fun wrapTwoLines(text: String, paint: Paint, maxWidth: Float): Pair<String, String> {
+        val lines = PdfTypographyAndMoneyHelper.wrap(text, paint, maxWidth)
+        if (lines.isEmpty()) return "" to ""
+        val first = lines[0]
+        val second = when {
+            lines.size == 1 -> ""
+            lines.size == 2 -> lines[1]
+            else -> PdfTypographyAndMoneyHelper.fitText(lines.drop(1).joinToString(" "), paint, maxWidth)
+        }
+        return first to second
+    }
+
     fun generateStudentRemarkSummaryPdf(
         context: Context,
         request: StudentRemarkSummaryPdfRequest
     ): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "reports").apply { mkdirs() }
         val safeSchool = request.school.name.replace(Regex("[^A-Za-z0-9_-]"), "_").ifBlank { "School" }.take(20)
         val safeTarget = (request.studentName.ifBlank { request.classSectionLabel }.ifBlank { "All" })
@@ -94,7 +104,8 @@ object RemarksPtmGatePdfGenerator {
                         request = request,
                         pageRows = pageRows,
                         pageNumber = idx + 1,
-                        totalPages = chunks.size
+                        totalPages = chunks.size,
+                        context = context
                     )
                     pdf.finishPage(page)
                     drewNativePages = true
@@ -110,7 +121,7 @@ object RemarksPtmGatePdfGenerator {
         }
 
         if (!file.exists() || file.length() == 0L) {
-            val bitmaps = renderStudentRemarkSummaryBitmaps(request)
+            val bitmaps = renderStudentRemarkSummaryBitmaps(request, context)
             val fallbackPdf = buildString {
                 append("%PDF-1.4\n")
                 append("% Student Remark Summary (school=${request.school.name}, title=${request.titleLabel}, remarks=${request.remarks.size})\n")
@@ -126,8 +137,10 @@ object RemarksPtmGatePdfGenerator {
     }
 
     fun renderStudentRemarkSummaryBitmaps(
-        request: StudentRemarkSummaryPdfRequest
+        request: StudentRemarkSummaryPdfRequest,
+        context: Context? = null
     ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val rowsPerPage = 16
         val chunks = if (request.remarks.isEmpty()) listOf(emptyList()) else request.remarks.chunked(rowsPerPage)
         return chunks.mapIndexed { idx, pageRows ->
@@ -139,7 +152,8 @@ object RemarksPtmGatePdfGenerator {
                 request = request,
                 pageRows = pageRows,
                 pageNumber = idx + 1,
-                totalPages = chunks.size
+                totalPages = chunks.size,
+                context = context
             )
             bmp
         }
@@ -150,7 +164,8 @@ object RemarksPtmGatePdfGenerator {
         request: StudentRemarkSummaryPdfRequest,
         pageRows: List<StudentRemarkRecord>,
         pageNumber: Int,
-        totalPages: Int
+        totalPages: Int,
+        context: Context? = null
     ) {
         val margin = 26f
         val contentWidth = A4_WIDTH - margin * 2
@@ -164,34 +179,42 @@ object RemarksPtmGatePdfGenerator {
             textStartX = margin + 48f
         }
 
-        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val titlePaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 14f,
+            bold = true,
             color = COLOR_NAVY
-            textSize = 14f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val subtitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        )
+        val subtitlePaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 10.5f,
+            bold = true,
             color = COLOR_TEAL
-            textSize = 10.5f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val metaPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        )
+        val metaPaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 8.5f,
+            bold = false,
             color = COLOR_SLATE
-            textSize = 8.5f
-        }
-        val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        )
+        val headerPaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 8.2f,
+            bold = true,
             color = Color.WHITE
-            textSize = 8.2f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val cellBoldPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        )
+        val cellBoldPaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 8.0f,
+            bold = true,
             color = Color.rgb(15, 23, 42)
-            textSize = 8.0f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val cellPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        )
+        val cellPaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 7.8f,
+            bold = false,
             color = Color.rgb(30, 41, 59)
-            textSize = 7.8f
-        }
+        )
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_BORDER
             style = Paint.Style.STROKE
@@ -200,11 +223,21 @@ object RemarksPtmGatePdfGenerator {
         val navyFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_NAVY }
         val zebraFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_BG_TINT }
 
+        val headerMaxW = (A4_WIDTH - margin - textStartX).coerceAtLeast(100f)
         var y = margin + 13f
-        canvas.drawText(school.name.ifBlank { "School" }.uppercase(Locale.US), textStartX, y, titlePaint)
+        canvas.drawText(
+            PdfTypographyAndMoneyHelper.fitText(school.name.ifBlank { "School" }.uppercase(Locale.US), titlePaint, headerMaxW),
+            textStartX,
+            y,
+            titlePaint
+        )
         y += 14f
         canvas.drawText(
-            "STUDENT REMARK SUMMARY (CONFIDENTIAL — OWNER & ADMIN)  •  Session ${request.session}",
+            PdfTypographyAndMoneyHelper.fitText(
+                "STUDENT REMARK SUMMARY (CONFIDENTIAL — OWNER & ADMIN)  •  Session ${request.session}",
+                subtitlePaint,
+                headerMaxW
+            ),
             textStartX,
             y,
             subtitlePaint
@@ -215,14 +248,24 @@ object RemarksPtmGatePdfGenerator {
             if (request.admissionNo.isNotBlank()) append("  |  Adm No: ${request.admissionNo}")
             if (request.classSectionLabel.isNotBlank()) append("  |  Class: ${request.classSectionLabel}")
         }
-        canvas.drawText(targetInfo.take(110), margin, y.coerceAtLeast(margin + 44f), metaPaint)
+        canvas.drawText(
+            PdfTypographyAndMoneyHelper.fitText(targetInfo, metaPaint, contentWidth),
+            margin,
+            y.coerceAtLeast(margin + 44f),
+            metaPaint
+        )
         y = y.coerceAtLeast(margin + 44f) + 12f
 
         val catSummary = request.categoryCounts.entries
             .filter { it.value > 0 }
             .joinToString("   •   ") { "${it.key}: ${it.value}" }
             .ifBlank { "No active remarks" }
-        canvas.drawText("Category Counts: $catSummary", margin, y, cellBoldPaint)
+        canvas.drawText(
+            PdfTypographyAndMoneyHelper.fitText("Category Counts: $catSummary", cellBoldPaint, contentWidth),
+            margin,
+            y,
+            cellBoldPaint
+        )
         y += 8f
 
         val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -270,25 +313,46 @@ object RemarksPtmGatePdfGenerator {
                 canvas.drawRect(rowRect, borderPaint)
 
                 var rx = margin + 4f
-                canvas.drawText(r.dateIso.take(10), rx, y + 14f, cellBoldPaint)
+                val remarkDateText = PdfTypographyAndMoneyHelper.istDateFromIso(r.dateIso).ifBlank { r.dateIso }
+                canvas.drawText(
+                    PdfTypographyAndMoneyHelper.fitText(remarkDateText, cellBoldPaint, colDateW - 6f),
+                    rx,
+                    y + 14f,
+                    cellBoldPaint
+                )
                 if (r.status == StudentRemarkStatus.CANCELLED) {
                     canvas.drawText("[CANCELLED]", rx, y + 26f, cellPaint.apply { color = COLOR_RED })
                     cellPaint.color = Color.rgb(30, 41, 59)
                 }
 
                 rx += colDateW
-                canvas.drawText(r.studentName.take(18), rx, y + 14f, cellBoldPaint)
-                canvas.drawText("Class ${r.classSectionLabel}", rx, y + 26f, metaPaint)
+                canvas.drawText(
+                    PdfTypographyAndMoneyHelper.fitText(r.studentName, cellBoldPaint, colStudentW - 6f),
+                    rx,
+                    y + 14f,
+                    cellBoldPaint
+                )
+                canvas.drawText(
+                    PdfTypographyAndMoneyHelper.fitText("Class ${r.classSectionLabel}", metaPaint, colStudentW - 6f),
+                    rx,
+                    y + 26f,
+                    metaPaint
+                )
 
                 rx += colStudentW
-                canvas.drawText(r.category.take(12), rx, y + 14f, cellBoldPaint)
+                canvas.drawText(
+                    PdfTypographyAndMoneyHelper.fitText(r.category, cellBoldPaint, colCategoryW - 6f),
+                    rx,
+                    y + 14f,
+                    cellBoldPaint
+                )
 
                 rx += colCategoryW
-                val noteLine1 = r.note.take(40)
+                val (noteLine1, wrappedLine2) = wrapTwoLines(r.note, cellPaint, colNoteW - 6f)
                 val noteLine2 = if (r.status == StudentRemarkStatus.CANCELLED) {
-                    "Cancelled: ${r.cancelledReason.take(32)}"
+                    PdfTypographyAndMoneyHelper.fitText("Cancelled: ${r.cancelledReason}", metaPaint, colNoteW - 6f)
                 } else {
-                    r.note.drop(40).take(40)
+                    wrappedLine2
                 }
                 canvas.drawText(noteLine1, rx, y + 14f, cellPaint)
                 if (noteLine2.isNotBlank()) {
@@ -297,21 +361,38 @@ object RemarksPtmGatePdfGenerator {
 
                 rx += colNoteW
                 val followText = if (r.followUpDateIso.isNotBlank()) {
-                    r.followUpDateIso + if (r.followUpCompleted) " (Done)" else ""
+                    val followDisplay = PdfTypographyAndMoneyHelper.istDateFromIso(r.followUpDateIso)
+                        .ifBlank { r.followUpDateIso }
+                    followDisplay + if (r.followUpCompleted) " (Done)" else ""
                 } else "-"
-                canvas.drawText(followText.take(14), rx, y + 14f, cellPaint)
+                canvas.drawText(
+                    PdfTypographyAndMoneyHelper.fitText(followText, cellPaint, colFollowUpW - 6f),
+                    rx,
+                    y + 14f,
+                    cellPaint
+                )
 
                 rx += colFollowUpW
-                canvas.drawText(r.authorName.take(13), rx, y + 14f, cellPaint)
+                canvas.drawText(
+                    PdfTypographyAndMoneyHelper.fitText(r.authorName, cellPaint, colAuthorW - 6f),
+                    rx,
+                    y + 14f,
+                    cellPaint
+                )
 
                 y += rowHeight
             }
         }
 
         val footerY = A4_HEIGHT - 36f
-        val dateStr = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.US).format(Date(request.generatedAtMs))
+        val dateStr = PdfTypographyAndMoneyHelper.istDateTime(request.generatedAtMs)
+            .ifBlank { PdfTypographyAndMoneyHelper.istDateTime(System.currentTimeMillis()) }
         canvas.drawText(
-            "Generated by ${request.generatedByName} on $dateStr  |  Page $pageNumber of $totalPages",
+            PdfTypographyAndMoneyHelper.fitText(
+                "Generated by ${request.generatedByName} on $dateStr  |  Page $pageNumber of $totalPages",
+                metaPaint,
+                contentWidth - 140f
+            ),
             margin,
             footerY,
             metaPaint
@@ -327,6 +408,7 @@ object RemarksPtmGatePdfGenerator {
         context: Context,
         request: PtmSummaryPdfRequest
     ): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "reports").apply { mkdirs() }
         val m = request.meeting
         val safeSchool = request.school.name.replace(Regex("[^A-Za-z0-9_-]"), "_").ifBlank { "School" }.take(20)
@@ -349,7 +431,8 @@ object RemarksPtmGatePdfGenerator {
                         request = request,
                         pageRows = pageRows,
                         pageNumber = idx + 1,
-                        totalPages = chunks.size
+                        totalPages = chunks.size,
+                        context = context
                     )
                     pdf.finishPage(page)
                     drewNativePages = true
@@ -365,7 +448,7 @@ object RemarksPtmGatePdfGenerator {
         }
 
         if (!file.exists() || file.length() == 0L) {
-            val bitmaps = renderPtmSummaryBitmaps(request)
+            val bitmaps = renderPtmSummaryBitmaps(request, context)
             val fallbackPdf = buildString {
                 append("%PDF-1.4\n")
                 append("% PTM Summary (school=${request.school.name}, date=${m.dateIso}, entries=${m.entries.size})\n")
@@ -381,8 +464,10 @@ object RemarksPtmGatePdfGenerator {
     }
 
     fun renderPtmSummaryBitmaps(
-        request: PtmSummaryPdfRequest
+        request: PtmSummaryPdfRequest,
+        context: Context? = null
     ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val m = request.meeting
         val rowsPerPage = 14
         val chunks = if (m.entries.isEmpty()) listOf(emptyList()) else m.entries.chunked(rowsPerPage)
@@ -395,7 +480,8 @@ object RemarksPtmGatePdfGenerator {
                 request = request,
                 pageRows = pageRows,
                 pageNumber = idx + 1,
-                totalPages = chunks.size
+                totalPages = chunks.size,
+                context = context
             )
             bmp
         }
@@ -406,7 +492,8 @@ object RemarksPtmGatePdfGenerator {
         request: PtmSummaryPdfRequest,
         pageRows: List<PtmStudentCallEntry>,
         pageNumber: Int,
-        totalPages: Int
+        totalPages: Int,
+        context: Context? = null
     ) {
         val margin = 26f
         val contentWidth = A4_WIDTH - margin * 2
@@ -421,34 +508,42 @@ object RemarksPtmGatePdfGenerator {
             textStartX = margin + 48f
         }
 
-        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val titlePaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 14f,
+            bold = true,
             color = COLOR_NAVY
-            textSize = 14f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val subtitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        )
+        val subtitlePaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 10.5f,
+            bold = true,
             color = COLOR_TEAL
-            textSize = 10.5f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val metaPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        )
+        val metaPaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 8.5f,
+            bold = false,
             color = COLOR_SLATE
-            textSize = 8.5f
-        }
-        val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        )
+        val headerPaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 8.2f,
+            bold = true,
             color = Color.WHITE
-            textSize = 8.2f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val cellBoldPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        )
+        val cellBoldPaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 8.0f,
+            bold = true,
             color = Color.rgb(15, 23, 42)
-            textSize = 8.0f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val cellPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        )
+        val cellPaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 7.8f,
+            bold = false,
             color = Color.rgb(30, 41, 59)
-            textSize = 7.8f
-        }
+        )
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_BORDER
             style = Paint.Style.STROKE
@@ -457,18 +552,33 @@ object RemarksPtmGatePdfGenerator {
         val navyFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_NAVY }
         val zebraFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_BG_TINT }
 
+        val headerMaxW = (A4_WIDTH - margin - textStartX).coerceAtLeast(100f)
+        val meetingDateDisplay = PdfTypographyAndMoneyHelper.istDateFromIso(m.dateIso).ifBlank { m.dateIso }
         var y = margin + 13f
-        canvas.drawText(school.name.ifBlank { "School" }.uppercase(Locale.US), textStartX, y, titlePaint)
+        canvas.drawText(
+            PdfTypographyAndMoneyHelper.fitText(school.name.ifBlank { "School" }.uppercase(Locale.US), titlePaint, headerMaxW),
+            textStartX,
+            y,
+            titlePaint
+        )
         y += 14f
         canvas.drawText(
-            "PARENT-TEACHER MEETING (PTM) SUMMARY  •  ${m.dateIso} (${m.timeLabel})",
+            PdfTypographyAndMoneyHelper.fitText(
+                "PARENT-TEACHER MEETING (PTM) SUMMARY  •  $meetingDateDisplay (${m.timeLabel})",
+                subtitlePaint,
+                headerMaxW
+            ),
             textStartX,
             y,
             subtitlePaint
         )
         y += 12f
         canvas.drawText(
-            "Title: ${m.title}  |  Scope: ${m.scopeLabel}  |  Called: ${m.totalCalledCount}  |  Attended: ${m.attendedCount}  |  Not Attended: ${m.notAttendedCount}",
+            PdfTypographyAndMoneyHelper.fitText(
+                "Title: ${m.title}  |  Scope: ${m.scopeLabel}  |  Called: ${m.totalCalledCount}  |  Attended: ${m.attendedCount}  |  Not Attended: ${m.notAttendedCount}",
+                cellBoldPaint,
+                contentWidth
+            ),
             margin,
             y.coerceAtLeast(margin + 44f),
             cellBoldPaint
@@ -504,14 +614,24 @@ object RemarksPtmGatePdfGenerator {
             canvas.drawRect(rowRect, borderPaint)
 
             var rx = margin + 4f
-            canvas.drawText("${entry.studentName.take(18)} (${entry.className}-${entry.section})", rx, y + 14f, cellBoldPaint)
-            canvas.drawText("Gdn: ${entry.guardianName.ifBlank { "-" }.take(15)} ${entry.mobile}", rx, y + 27f, metaPaint)
+            canvas.drawText(
+                PdfTypographyAndMoneyHelper.fitText("${entry.studentName} (${entry.className}-${entry.section})", cellBoldPaint, colStudentW - 6f),
+                rx,
+                y + 14f,
+                cellBoldPaint
+            )
+            canvas.drawText(
+                PdfTypographyAndMoneyHelper.fitText("Gdn: ${entry.guardianName.ifBlank { "-" }} ${entry.mobile}", metaPaint, colStudentW - 6f),
+                rx,
+                y + 27f,
+                metaPaint
+            )
 
             rx += colStudentW
-            canvas.drawText(entry.suggestionReason.ifBlank { "General PTM" }.take(22), rx, y + 14f, cellPaint)
-            val reasonLine2 = entry.suggestionReason.drop(22).take(22)
-            if (reasonLine2.isNotBlank()) {
-                canvas.drawText(reasonLine2, rx, y + 27f, metaPaint)
+            val (reason1, reason2) = wrapTwoLines(entry.suggestionReason.ifBlank { "General PTM" }, cellPaint, colReasonW - 6f)
+            canvas.drawText(reason1, rx, y + 14f, cellPaint)
+            if (reason2.isNotBlank()) {
+                canvas.drawText(reason2, rx, y + 27f, metaPaint)
             }
 
             rx += colReasonW
@@ -523,15 +643,15 @@ object RemarksPtmGatePdfGenerator {
             canvas.drawText(statusLabel, rx, y + 16f, cellBoldPaint)
 
             rx += colStatusW
-            canvas.drawText(entry.discussionNote.ifBlank { "-" }.take(28), rx, y + 14f, cellPaint)
-            val disc2 = entry.discussionNote.drop(28).take(28)
+            val (disc1, disc2) = wrapTwoLines(entry.discussionNote.ifBlank { "-" }, cellPaint, colDiscussedW - 6f)
+            canvas.drawText(disc1, rx, y + 14f, cellPaint)
             if (disc2.isNotBlank()) {
                 canvas.drawText(disc2, rx, y + 27f, metaPaint)
             }
 
             rx += colDiscussedW
-            canvas.drawText(entry.decision.ifBlank { "-" }.take(24), rx, y + 14f, cellPaint)
-            val dec2 = entry.decision.drop(24).take(24)
+            val (dec1, dec2) = wrapTwoLines(entry.decision.ifBlank { "-" }, cellPaint, colDecisionW - 6f)
+            canvas.drawText(dec1, rx, y + 14f, cellPaint)
             if (dec2.isNotBlank()) {
                 canvas.drawText(dec2, rx, y + 27f, metaPaint)
             }
@@ -540,9 +660,14 @@ object RemarksPtmGatePdfGenerator {
         }
 
         val footerY = A4_HEIGHT - 36f
-        val dateStr = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.US).format(Date(request.generatedAtMs))
+        val dateStr = PdfTypographyAndMoneyHelper.istDateTime(request.generatedAtMs)
+            .ifBlank { PdfTypographyAndMoneyHelper.istDateTime(System.currentTimeMillis()) }
         canvas.drawText(
-            "Generated by ${request.generatedByName} on $dateStr  |  Page $pageNumber of $totalPages",
+            PdfTypographyAndMoneyHelper.fitText(
+                "Generated by ${request.generatedByName} on $dateStr  |  Page $pageNumber of $totalPages",
+                metaPaint,
+                contentWidth - 170f
+            ),
             margin,
             footerY,
             metaPaint
@@ -558,6 +683,7 @@ object RemarksPtmGatePdfGenerator {
         context: Context,
         request: GatePassA5PdfRequest
     ): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "reports").apply { mkdirs() }
         val gp = request.gatePass
         val safePassNo = gp.passNumber.replace(Regex("[^A-Za-z0-9_-]"), "_")
@@ -569,7 +695,7 @@ object RemarksPtmGatePdfGenerator {
             val page = pdf.startPage(pageInfo)
             val canvas = page?.canvas
             if (canvas != null) {
-                drawGatePassA5Canvas(canvas, request)
+                drawGatePassA5Canvas(canvas, request, context)
                 pdf.finishPage(page)
                 FileOutputStream(file).use { pdf.writeTo(it) }
             }
@@ -580,7 +706,7 @@ object RemarksPtmGatePdfGenerator {
         }
 
         if (!file.exists() || file.length() == 0L) {
-            val bmp = renderGatePassA5Bitmap(request)
+            val bmp = renderGatePassA5Bitmap(request, context)
             val fallbackPdf = buildString {
                 append("%PDF-1.4\n")
                 append("% Gate Pass A5 Slip (school=${request.school.name}, passNumber=${gp.passNumber}, student=${gp.studentName})\n")
@@ -596,18 +722,21 @@ object RemarksPtmGatePdfGenerator {
     }
 
     fun renderGatePassA5Bitmap(
-        request: GatePassA5PdfRequest
+        request: GatePassA5PdfRequest,
+        context: Context? = null
     ): Bitmap {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val bmp = Bitmap.createBitmap(A5_WIDTH, A5_HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         canvas.drawColor(Color.WHITE)
-        drawGatePassA5Canvas(canvas, request)
+        drawGatePassA5Canvas(canvas, request, context)
         return bmp
     }
 
     private fun drawGatePassA5Canvas(
         canvas: Canvas,
-        request: GatePassA5PdfRequest
+        request: GatePassA5PdfRequest,
+        context: Context? = null
     ) {
         val margin = 20f
         val contentWidth = A5_WIDTH - margin * 2
@@ -635,33 +764,45 @@ object RemarksPtmGatePdfGenerator {
             textStartX = margin + 58f
         }
 
-        val schoolTitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val schoolTitlePaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 13f,
+            bold = true,
             color = Color.WHITE
-            textSize = 13f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val bannerSubPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        )
+        val bannerSubPaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 10f,
+            bold = true,
             color = Color.rgb(253, 224, 71)
-            textSize = 10f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        canvas.drawText(school.name.ifBlank { "School" }.uppercase(Locale.US).take(32), textStartX, margin + 26f, schoolTitlePaint)
+        )
+        val bannerMaxW = (A5_WIDTH - margin - textStartX - 10f).coerceAtLeast(80f)
+        canvas.drawText(
+            PdfTypographyAndMoneyHelper.fitText(school.name.ifBlank { "School" }.uppercase(Locale.US), schoolTitlePaint, bannerMaxW),
+            textStartX,
+            margin + 26f,
+            schoolTitlePaint
+        )
         canvas.drawText("EARLY LEAVE GATE PASS (A5 SLIP)", textStartX, margin + 44f, bannerSubPaint)
 
-        val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val labelPaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 9.0f,
+            bold = true,
             color = COLOR_SLATE
-            textSize = 9.0f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val valueBoldPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        )
+        val valueBoldPaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 10.5f,
+            bold = true,
             color = Color.rgb(15, 23, 42)
-            textSize = 10.5f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        )
+        val valuePaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 10.0f,
+            bold = false,
             color = Color.rgb(30, 41, 59)
-            textSize = 10.0f
-        }
+        )
         val dividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_BORDER
             strokeWidth = 0.8f
@@ -676,17 +817,20 @@ object RemarksPtmGatePdfGenerator {
         canvas.drawText("PASS NO:", margin + 20f, y, labelPaint)
         canvas.drawText(gp.passNumber, margin + 72f, y, valueBoldPaint.apply { color = COLOR_TEAL })
         valueBoldPaint.color = Color.rgb(15, 23, 42)
-        canvas.drawText("Date: ${gp.dateIso}   |   Time: ${gp.leaveTime}", margin + 20f, y + 16f, valuePaint)
+        val gateDateDisplay = PdfTypographyAndMoneyHelper.istDateFromIso(gp.dateIso).ifBlank { gp.dateIso }
+        canvas.drawText("Date: $gateDateDisplay   |   Time: ${gp.leaveTime}", margin + 20f, y + 16f, valuePaint)
 
         y += 46f
 
+        val fieldMaxW = (A5_WIDTH - margin - 14f) - (margin + 135f)
         fun drawFieldRow(label: String, value: String, bold: Boolean = false) {
+            val activePaint = if (bold) valueBoldPaint else valuePaint
             canvas.drawText(label, margin + 16f, y, labelPaint)
             canvas.drawText(
-                value.ifBlank { "-" }.take(38),
+                PdfTypographyAndMoneyHelper.fitText(value.ifBlank { "-" }, activePaint, fieldMaxW),
                 margin + 135f,
                 y,
-                if (bold) valueBoldPaint else valuePaint
+                activePaint
             )
             y += 10f
             canvas.drawLine(margin + 14f, y, margin + contentWidth - 14f, y, dividerPaint)

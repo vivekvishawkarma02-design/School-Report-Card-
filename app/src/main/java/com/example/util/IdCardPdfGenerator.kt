@@ -9,7 +9,6 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.util.Base64
 import com.example.data.SchoolEntity
@@ -251,8 +250,10 @@ object IdCardPdfGenerator {
     fun renderStudentIdCardsPreviewBitmaps(
         bundle: StudentIdCardsPdfBundle,
         scale: Int = 2,
-        settings: IdCardPrintSettings = IdCardPrintSettings()
+        settings: IdCardPrintSettings = IdCardPrintSettings(),
+        context: Context? = null
     ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val subjects = bundle.students.map { st ->
             IdCardSubjectData.fromStudent(st, defaultSession = bundle.session)
         }
@@ -265,7 +266,8 @@ object IdCardPdfGenerator {
                 signatures = bundle.signatures
             ),
             scale = scale,
-            maxSheetPairs = 4
+            maxSheetPairs = 4,
+            context = context
         )
     }
 
@@ -275,12 +277,15 @@ object IdCardPdfGenerator {
      */
     fun renderFirstPageFrontAndBackPreview(
         request: IdCardBatchPdfRequest,
-        scale: Int = 2
+        scale: Int = 2,
+        context: Context? = null
     ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         return renderPreviewBitmaps(
             request = request,
             scale = scale,
-            maxSheetPairs = 1
+            maxSheetPairs = 1,
+            context = context
         )
     }
 
@@ -288,8 +293,10 @@ object IdCardPdfGenerator {
         request: IdCardBatchPdfRequest,
         scale: Int = 2,
         maxSheetPairs: Int = 2,
-        photoSource: IdCardPhotoSource = Base64IdCardPhotoSource
+        photoSource: IdCardPhotoSource = Base64IdCardPhotoSource,
+        context: Context? = null
     ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val cleanSettings = request.settings.enforceQ1cInvariants()
         val safeScale = scale.coerceIn(1, 3)
         val logoBmp = ImageUtils.decodeBase64ToBitmap(request.school.logoBase64)
@@ -435,6 +442,7 @@ object IdCardPdfGenerator {
         onProgress: (completedCards: Int, totalCards: Int) -> Unit = { _, _ -> },
         pageSinkFactory: () -> IdCardPdfPageSink = { AndroidPdfDocumentPageSink() }
     ): IdCardPdfGenerationResult {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val cleanSettings = request.settings.enforceQ1cInvariants()
         val dir = File(context.cacheDir, "phase9_register_pdfs").apply { mkdirs() }
         val safeSchool = sanitizeFileName(request.school.name, "School")
@@ -1294,7 +1302,8 @@ object IdCardPdfGenerator {
                 rows.add("Father:" to subject.secondaryLineValue)
             }
             if (cleanSettings.showDob && subject.dob.isNotBlank()) {
-                rows.add("DOB:" to subject.dob)
+                val dobDisplay = PdfTypographyAndMoneyHelper.istDateFromIso(subject.dob).ifBlank { subject.dob }
+                rows.add("DOB:" to dobDisplay)
             }
             if (cleanSettings.showBloodGroupIfPresent && subject.bloodGroup.isNotBlank()) {
                 rows.add("Blood Grp:" to subject.bloodGroup)
@@ -1308,7 +1317,8 @@ object IdCardPdfGenerator {
                 rows.add("Dept/Sub:" to subject.secondaryLineValue)
             }
             if (cleanSettings.showDob && subject.dob.isNotBlank()) {
-                rows.add("DOB:" to subject.dob)
+                val dobDisplay = PdfTypographyAndMoneyHelper.istDateFromIso(subject.dob).ifBlank { subject.dob }
+                rows.add("DOB:" to dobDisplay)
             }
             if (cleanSettings.showBloodGroupIfPresent && subject.bloodGroup.isNotBlank()) {
                 rows.add("Blood Grp:" to subject.bloodGroup)
@@ -1463,26 +1473,22 @@ object IdCardPdfGenerator {
             wasShrunk = true
         }
 
-        // At minSizePt, ellipsize on grapheme cluster boundaries
+        // At minSizePt, ellipsize on grapheme cluster boundaries via PdfTypographyAndMoneyHelper
         val minPaint = textPaint(minSizePt, COLOR_TEXT_DARK, bold = bold)
-        val graphemes = splitGraphemeClusters(clean)
-        val ellipsis = "…"
-        var low = 0
-        var high = graphemes.size
-        while (low < high) {
-            val mid = (low + high + 1) / 2
-            val candidate = graphemes.subList(0, mid).joinToString("").trimEnd() + ellipsis
-            if (measureTextPt(minPaint, candidate) <= maxWidthPt) {
-                low = mid
-            } else {
-                high = mid - 1
+        var rawFitted = PdfTypographyAndMoneyHelper.fitText(
+            text = clean,
+            paint = minPaint,
+            maxWidth = maxWidthPt * TEXT_SCALE,
+            ellipsis = "…"
+        )
+        if (rawFitted.endsWith("…")) {
+            var prefix = rawFitted.dropLast(1).trimEnd()
+            while (prefix.endsWith('\u094D')) {
+                prefix = prefix.dropLast(1).trimEnd()
             }
+            rawFitted = if (prefix.isEmpty()) "…" else "$prefix…"
         }
-        val ellipsized = if (low <= 0) {
-            ellipsis
-        } else {
-            graphemes.subList(0, low).joinToString("").trimEnd() + ellipsis
-        }
+        val ellipsized = if (rawFitted.isEmpty()) "…" else rawFitted
         val finalW = measureTextPt(minPaint, ellipsized).coerceAtMost(maxWidthPt)
         val fm = minPaint.fontMetrics
         val finalH = (fm.descent - fm.ascent) / TEXT_SCALE
@@ -1568,33 +1574,13 @@ object IdCardPdfGenerator {
         val clean = text.trim().replace(Regex("\\s+"), " ")
         if (clean.isEmpty()) return emptyList()
         val paint = textPaint(fontSizePt, COLOR_TEXT_DARK, bold = false)
-        if (measureTextPt(paint, clean) <= maxWidthPt) return listOf(clean)
-
-        val words = clean.split(" ")
-        val lines = mutableListOf<String>()
-        var current = StringBuilder()
-
-        for (w in words) {
-            val candidate = if (current.isEmpty()) w else "$current $w"
-            if (measureTextPt(paint, candidate) <= maxWidthPt) {
-                current = StringBuilder(candidate)
-            } else {
-                if (current.isNotEmpty()) {
-                    lines.add(current.toString())
-                    if (lines.size >= maxLines) break
-                    current = StringBuilder(w)
-                } else {
-                    val fitted = shrinkAndFitText(w, fontSizePt, fontSizePt, maxWidthPt, bold = false)
-                    lines.add(fitted.fittedText)
-                    if (lines.size >= maxLines) break
-                }
-            }
-        }
-        if (current.isNotEmpty() && lines.size < maxLines) {
-            val lastFit = shrinkAndFitText(current.toString(), fontSizePt, fontSizePt, maxWidthPt, bold = false)
-            lines.add(lastFit.fittedText)
-        }
-        return lines.take(maxLines)
+        val wrapped = PdfTypographyAndMoneyHelper.wrap(clean, paint, maxWidthPt * TEXT_SCALE)
+        if (wrapped.size <= maxLines) return wrapped
+        val keepCount = (maxLines - 1).coerceAtLeast(0)
+        val head = wrapped.take(keepCount)
+        val tail = wrapped.drop(keepCount).joinToString(" ")
+        val fittedTail = shrinkAndFitText(tail, fontSizePt, fontSizePt, maxWidthPt, bold = false).fittedText
+        return head + fittedTail
     }
 
     private fun textPaint(
@@ -1602,13 +1588,14 @@ object IdCardPdfGenerator {
         color: Int,
         bold: Boolean = false,
         align: Paint.Align = Paint.Align.LEFT
-    ): Paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-        this.color = color
-        this.textSize = sizePt * TEXT_SCALE
-        this.typeface = Typeface.create(Typeface.SANS_SERIF, if (bold) Typeface.BOLD else Typeface.NORMAL)
-        this.textAlign = align
-        this.letterSpacing = LETTER_SPACING_EM
-    }
+    ): Paint = PdfTypographyAndMoneyHelper.paint(
+        context = null,
+        sizePx = sizePt * TEXT_SCALE,
+        bold = bold,
+        color = color,
+        align = align,
+        letterSpacingEm = LETTER_SPACING_EM
+    )
 
     private fun fillPaint(color: Int): Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.style = Paint.Style.FILL

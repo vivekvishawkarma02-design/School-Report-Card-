@@ -6,18 +6,14 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.example.data.SchoolEntity
 import com.example.domain.BirthdayOccurrenceItem
 import com.example.domain.BirthdayPersonType
 import com.example.domain.ClassDiaryEntry
 import com.example.domain.WeeklyDiaryBundle
-import com.example.domain.WeeklyDiaryDay
 import java.io.File
 import java.io.FileOutputStream
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 data class WeeklyDiaryPdfRequest(
@@ -93,6 +89,7 @@ object DiaryAndBirthdayPdfGenerator {
      * Generates an A4 Portrait PDF of the week's diary for printing or sharing.
      */
     fun generateWeeklyDiaryPdf(context: Context, request: WeeklyDiaryPdfRequest): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "reports").apply { mkdirs() }
         val b = request.weeklyBundle
         val safeSchool = request.school.name.replace(Regex("[^A-Za-z0-9_-]"), "_").ifBlank { "School" }.take(22)
@@ -117,7 +114,8 @@ object DiaryAndBirthdayPdfGenerator {
                         request = request,
                         pageRows = pageRows,
                         pageNumber = pageIndex + 1,
-                        totalPages = chunks.size
+                        totalPages = chunks.size,
+                        context = context
                     )
                     pdf.finishPage(page)
                     drewNativePages = true
@@ -133,7 +131,7 @@ object DiaryAndBirthdayPdfGenerator {
         }
 
         if (!file.exists() || file.length() == 0L) {
-            val bitmaps = renderWeeklyDiaryPreviewBitmaps(request)
+            val bitmaps = renderWeeklyDiaryPreviewBitmaps(request, context)
             val fallbackPdf = buildString {
                 append("%PDF-1.4\n")
                 append("% Weekly Diary (school=${request.school.name}, class=${b.className}-${b.section}, week=${b.weekStartIso}..${b.weekEndIso}, pages=${bitmaps.size})\n")
@@ -148,7 +146,11 @@ object DiaryAndBirthdayPdfGenerator {
         return file
     }
 
-    fun renderWeeklyDiaryPreviewBitmaps(request: WeeklyDiaryPdfRequest): List<Bitmap> {
+    fun renderWeeklyDiaryPreviewBitmaps(
+        request: WeeklyDiaryPdfRequest,
+        context: Context? = null
+    ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val flatRows = buildFlatRows(request.weeklyBundle)
         val rowsPerPage = 16
         val chunks = if (flatRows.isEmpty()) listOf(emptyList()) else flatRows.chunked(rowsPerPage)
@@ -161,7 +163,8 @@ object DiaryAndBirthdayPdfGenerator {
                 request = request,
                 pageRows = pageRows,
                 pageNumber = pageIndex + 1,
-                totalPages = chunks.size
+                totalPages = chunks.size,
+                context = context
             )
             bmp
         }
@@ -172,7 +175,8 @@ object DiaryAndBirthdayPdfGenerator {
         request: WeeklyDiaryPdfRequest,
         pageRows: List<FlatDiaryPdfRow>,
         pageNumber: Int,
-        totalPages: Int
+        totalPages: Int,
+        context: Context? = null
     ) {
         val margin = 26f
         val contentWidth = A4_WIDTH - margin * 2
@@ -187,34 +191,12 @@ object DiaryAndBirthdayPdfGenerator {
             textStartX = margin + 48f
         }
 
-        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_NAVY
-            textSize = 14f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val subtitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_TEAL
-            textSize = 10.5f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val metaPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_SLATE
-            textSize = 8.5f
-        }
-        val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textSize = 8.5f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val cellBoldPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.rgb(15, 23, 42)
-            textSize = 8.2f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val cellPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.rgb(30, 41, 59)
-            textSize = 8.0f
-        }
+        val titlePaint = PdfTypographyAndMoneyHelper.paint(context, 14f, bold = true, color = COLOR_NAVY)
+        val subtitlePaint = PdfTypographyAndMoneyHelper.paint(context, 10.5f, bold = true, color = COLOR_TEAL)
+        val metaPaint = PdfTypographyAndMoneyHelper.paint(context, 8.5f, bold = false, color = COLOR_SLATE)
+        val headerPaint = PdfTypographyAndMoneyHelper.paint(context, 8.5f, bold = true, color = Color.WHITE)
+        val cellBoldPaint = PdfTypographyAndMoneyHelper.paint(context, 8.2f, bold = true, color = Color.rgb(15, 23, 42))
+        val cellPaint = PdfTypographyAndMoneyHelper.paint(context, 8.0f, bold = false, color = Color.rgb(30, 41, 59))
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_BORDER
             style = Paint.Style.STROKE
@@ -224,18 +206,30 @@ object DiaryAndBirthdayPdfGenerator {
         val zebraFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_BG_TINT }
 
         var y = margin + 13f
-        canvas.drawText(school.name.ifBlank { "School" }.uppercase(Locale.US), textStartX, y, titlePaint)
+        val headerMaxW = (margin + contentWidth) - textStartX
+        canvas.drawText(
+            PdfTypographyAndMoneyHelper.fitText(school.name.ifBlank { "School" }.uppercase(Locale.US), titlePaint, headerMaxW),
+            textStartX,
+            y,
+            titlePaint
+        )
         y += 14f
         canvas.drawText(
-            "WEEKLY CLASS DIARY  •  Class ${b.className}-${b.section}  •  Session ${b.session}",
+            PdfTypographyAndMoneyHelper.fitText("WEEKLY CLASS DIARY  •  Class ${b.className}-${b.section}  •  Session ${b.session}", subtitlePaint, headerMaxW),
             textStartX,
             y,
             subtitlePaint
         )
         y += 12f
-        val dateStr = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.US).format(Date(request.generatedAtMs))
+        val dateStr = PdfTypographyAndMoneyHelper.istDateTime(request.generatedAtMs)
+        val weekStartStr = PdfTypographyAndMoneyHelper.istDateFromIso(b.weekStartIso)
+        val weekEndStr = PdfTypographyAndMoneyHelper.istDateFromIso(b.weekEndIso)
         canvas.drawText(
-            "Week: ${b.weekStartIso} to ${b.weekEndIso}  |  Entries: ${b.totalEntriesCount} (${b.daysWrittenCount}/7 days)  |  Generated: $dateStr  |  Page $pageNumber of $totalPages",
+            PdfTypographyAndMoneyHelper.fitText(
+                "Week: $weekStartStr to $weekEndStr  |  Entries: ${b.totalEntriesCount} (${b.daysWrittenCount}/7 days)  |  Generated: $dateStr  |  Page $pageNumber of $totalPages",
+                metaPaint,
+                contentWidth
+            ),
             margin,
             y.coerceAtLeast(margin + 44f),
             metaPaint
@@ -282,7 +276,12 @@ object DiaryAndBirthdayPdfGenerator {
             var rx = margin + 5f
             if (row.isFirstOfDay) {
                 canvas.drawText(row.dayShortEn, rx, top + 14f, cellBoldPaint)
-                canvas.drawText(row.dateIso, rx, top + 27f, metaPaint)
+                canvas.drawText(
+                    PdfTypographyAndMoneyHelper.fitText(PdfTypographyAndMoneyHelper.istDateFromIso(row.dateIso), metaPaint, colDateW - 8f),
+                    rx,
+                    top + 27f,
+                    metaPaint
+                )
             } else {
                 canvas.drawText("  \"\"", rx, top + 18f, metaPaint)
             }
@@ -352,18 +351,12 @@ object DiaryAndBirthdayPdfGenerator {
     ) {
         val clean = text.replace("\n", " ").trim()
         if (clean.isEmpty()) return
-        val count1 = paint.breakText(clean, true, maxWidth, null)
-        val line1 = clean.substring(0, count1).trim()
-        canvas.drawText(line1, x, firstLineY, paint)
-        val remaining = clean.substring(count1).trim()
-        if (remaining.isNotEmpty()) {
-            val count2 = paint.breakText(remaining, true, maxWidth, null)
-            val line2 = if (count2 < remaining.length) {
-                remaining.substring(0, (count2 - 2).coerceAtLeast(1)).trim() + "…"
-            } else {
-                remaining
-            }
-            canvas.drawText(line2, x, firstLineY + 13f, paint)
+        val wrapped = PdfTypographyAndMoneyHelper.wrap(clean, paint, maxWidth)
+        if (wrapped.isEmpty()) return
+        canvas.drawText(PdfTypographyAndMoneyHelper.fitText(wrapped[0], paint, maxWidth, ellipsis = "…"), x, firstLineY, paint)
+        if (wrapped.size > 1) {
+            val secondText = if (wrapped.size > 2) wrapped[1] + "…" else wrapped[1]
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(secondText, paint, maxWidth, ellipsis = "…"), x, firstLineY + 13f, paint)
         }
     }
 
@@ -371,18 +364,23 @@ object DiaryAndBirthdayPdfGenerator {
     // BIRTHDAY CARD (IMAGE PNG & A4 PDF FOR SHARING)
     // =========================================================================
 
-    fun renderBirthdayCardBitmap(request: BirthdayCardRequest): Bitmap {
+    fun renderBirthdayCardBitmap(
+        request: BirthdayCardRequest,
+        context: Context? = null
+    ): Bitmap {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val bmp = Bitmap.createBitmap(CARD_WIDTH, CARD_HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
-        drawBirthdayCardCanvas(canvas, CARD_WIDTH.toFloat(), CARD_HEIGHT.toFloat(), request)
+        drawBirthdayCardCanvas(canvas, CARD_WIDTH.toFloat(), CARD_HEIGHT.toFloat(), request, context)
         return bmp
     }
 
     fun generateBirthdayCardPng(context: Context, request: BirthdayCardRequest): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "reports").apply { mkdirs() }
         val safeName = request.item.name.replace(Regex("[^A-Za-z0-9_-]"), "_").ifBlank { "Student" }.take(24)
         val file = File(dir, "Birthday_Card_${safeName}_${request.item.celebrationDateIso}.png")
-        val bmp = renderBirthdayCardBitmap(request)
+        val bmp = renderBirthdayCardBitmap(request, context)
         try {
             FileOutputStream(file).use { out ->
                 bmp.compress(Bitmap.CompressFormat.PNG, 95, out)
@@ -394,6 +392,7 @@ object DiaryAndBirthdayPdfGenerator {
     }
 
     fun generateBirthdayCardPdf(context: Context, request: BirthdayCardRequest): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "reports").apply { mkdirs() }
         val safeName = request.item.name.replace(Regex("[^A-Za-z0-9_-]"), "_").ifBlank { "Student" }.take(24)
         val file = File(dir, "Birthday_Card_${safeName}_${request.item.celebrationDateIso}.pdf")
@@ -410,7 +409,7 @@ object DiaryAndBirthdayPdfGenerator {
                 canvas.translate(28f, 110f)
                 val scale = (A4_WIDTH - 56f) / CARD_WIDTH.toFloat()
                 canvas.scale(scale, scale)
-                drawBirthdayCardCanvas(canvas, CARD_WIDTH.toFloat(), CARD_HEIGHT.toFloat(), request)
+                drawBirthdayCardCanvas(canvas, CARD_WIDTH.toFloat(), CARD_HEIGHT.toFloat(), request, context)
                 canvas.restore()
                 pdf.finishPage(page)
                 drewNative = true
@@ -425,7 +424,7 @@ object DiaryAndBirthdayPdfGenerator {
         }
 
         if (!file.exists() || file.length() == 0L) {
-            val bmp = renderBirthdayCardBitmap(request)
+            val bmp = renderBirthdayCardBitmap(request, context)
             val fallbackPdf = buildString {
                 append("%PDF-1.4\n")
                 append("% Birthday Card (school=${request.school.name}, person=${request.item.name}, date=${request.item.celebrationDateIso})\n")
@@ -444,7 +443,8 @@ object DiaryAndBirthdayPdfGenerator {
         canvas: Canvas,
         width: Float,
         height: Float,
-        request: BirthdayCardRequest
+        request: BirthdayCardRequest,
+        context: Context? = null
     ) {
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_GOLD_LIGHT }
         canvas.drawRect(0f, 0f, width, height, bgPaint)
@@ -472,72 +472,53 @@ object DiaryAndBirthdayPdfGenerator {
             canvas.drawBitmap(logoBmp, null, logoRect, null)
         }
 
-        val schoolPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textSize = 24f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            textAlign = Paint.Align.CENTER
-        }
-        val schoolSubPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.rgb(253, 230, 138)
-            textSize = 14f
-            textAlign = Paint.Align.CENTER
-        }
-        canvas.drawText(school.name.ifBlank { "School" }.uppercase(Locale.US), width / 2f, 86f, schoolPaint)
+        val schoolPaint = PdfTypographyAndMoneyHelper.paint(context, 24f, bold = true, color = Color.WHITE, align = Paint.Align.CENTER)
+        val schoolSubPaint = PdfTypographyAndMoneyHelper.paint(context, 14f, bold = false, color = Color.rgb(253, 230, 138), align = Paint.Align.CENTER)
+        val headerTextMaxW = if (logoBmp != null) width - 220f else width - 120f
+        canvas.drawText(
+            PdfTypographyAndMoneyHelper.fitText(school.name.ifBlank { "School" }.uppercase(Locale.US), schoolPaint, headerTextMaxW),
+            width / 2f,
+            86f,
+            schoolPaint
+        )
         if (school.address.isNotBlank()) {
-            canvas.drawText(school.address.trim(), width / 2f, 112f, schoolSubPaint)
+            canvas.drawText(
+                PdfTypographyAndMoneyHelper.fitText(school.address.trim(), schoolSubPaint, headerTextMaxW),
+                width / 2f,
+                112f,
+                schoolSubPaint
+            )
         }
 
-        val greetingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_ROSE
-            textSize = 30f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            textAlign = Paint.Align.CENTER
-        }
-        canvas.drawText("★ HAPPY BIRTHDAY! / जन्मदिन की हार्दिक शुभकामनाएँ ★", width / 2f, 195f, greetingPaint)
+        val greetingPaint = PdfTypographyAndMoneyHelper.paint(context, 30f, bold = true, color = COLOR_ROSE, align = Paint.Align.CENTER)
+        canvas.drawText(
+            PdfTypographyAndMoneyHelper.fitText("★ HAPPY BIRTHDAY! / जन्मदिन की हार्दिक शुभकामनाएँ ★", greetingPaint, width - 90f),
+            width / 2f,
+            195f,
+            greetingPaint
+        )
 
-        val namePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_NAVY
-            textSize = 34f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            textAlign = Paint.Align.CENTER
-        }
-        canvas.drawText(request.item.name, width / 2f, 250f, namePaint)
+        val namePaint = PdfTypographyAndMoneyHelper.paint(context, 34f, bold = true, color = COLOR_NAVY, align = Paint.Align.CENTER)
+        canvas.drawText(
+            PdfTypographyAndMoneyHelper.fitText(request.item.name, namePaint, width - 100f),
+            width / 2f,
+            250f,
+            namePaint
+        )
 
-        val detailPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_TEAL
-            textSize = 18f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            textAlign = Paint.Align.CENTER
-        }
+        val detailPaint = PdfTypographyAndMoneyHelper.paint(context, 18f, bold = true, color = COLOR_TEAL, align = Paint.Align.CENTER)
+        val celebDateDisplay = PdfTypographyAndMoneyHelper.istDateFromIso(request.item.celebrationDateIso)
         val roleDetail = if (request.item.personType == BirthdayPersonType.TEACHER) {
-            "Staff / Teacher  •  Date: ${request.item.celebrationDateIso}"
+            "Staff / Teacher  •  Date: $celebDateDisplay"
         } else {
             val sec = request.item.section.ifBlank { "A" }
-            "Class ${request.item.className}-$sec  •  Date: ${request.item.celebrationDateIso}"
+            "Class ${request.item.className}-$sec  •  Date: $celebDateDisplay"
         }
-        canvas.drawText(roleDetail, width / 2f, 282f, detailPaint)
+        canvas.drawText(PdfTypographyAndMoneyHelper.fitText(roleDetail, detailPaint, width - 100f), width / 2f, 282f, detailPaint)
 
         // Message body wrapped in centered lines
-        val msgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.rgb(30, 41, 59)
-            textSize = 19f
-            textAlign = Paint.Align.CENTER
-        }
-        val words = request.wishMessage.replace("\n", " ").split(Regex("\\s+")).filter { it.isNotEmpty() }
-        val lines = mutableListOf<String>()
-        var currentLine = ""
-        val maxLineW = width - 140f
-        for (word in words) {
-            val candidate = if (currentLine.isEmpty()) word else "$currentLine $word"
-            if (msgPaint.measureText(candidate) <= maxLineW) {
-                currentLine = candidate
-            } else {
-                if (currentLine.isNotEmpty()) lines.add(currentLine)
-                currentLine = word
-            }
-        }
-        if (currentLine.isNotEmpty()) lines.add(currentLine)
+        val msgPaint = PdfTypographyAndMoneyHelper.paint(context, 19f, bold = false, color = Color.rgb(30, 41, 59), align = Paint.Align.CENTER)
+        val lines = PdfTypographyAndMoneyHelper.wrap(request.wishMessage, msgPaint, width - 140f)
 
         var msgY = 340f
         lines.take(5).forEach { line ->
@@ -545,12 +526,12 @@ object DiaryAndBirthdayPdfGenerator {
             msgY += 28f
         }
 
-        val footerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_SLATE
-            textSize = 14f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            textAlign = Paint.Align.CENTER
-        }
-        canvas.drawText("With warm wishes from ${school.name.ifBlank { "School" }}", width / 2f, height - 52f, footerPaint)
+        val footerPaint = PdfTypographyAndMoneyHelper.paint(context, 14f, bold = true, color = COLOR_SLATE, align = Paint.Align.CENTER)
+        canvas.drawText(
+            PdfTypographyAndMoneyHelper.fitText("With warm wishes from ${school.name.ifBlank { "School" }}", footerPaint, width - 100f),
+            width / 2f,
+            height - 52f,
+            footerPaint
+        )
     }
 }

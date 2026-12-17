@@ -6,7 +6,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.example.data.SchoolEntity
 import com.example.data.cloud.StableDocId
@@ -48,12 +47,14 @@ object CurriculumPdfExporter {
         school: SchoolEntity,
         plan: CurriculumPlanRecord,
         progress: CurriculumPlanProgress,
-        todayIso: String = CurriculumDateMath.todayIstIso()
+        todayIso: String = CurriculumDateMath.todayIstIso(),
+        context: Context? = null
     ): Bitmap {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val bmp = Bitmap.createBitmap(PAGE_W, PAGE_H, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         canvas.drawColor(Color.WHITE)
-        drawSinglePagePreview(canvas, school, plan, progress, todayIso)
+        drawSinglePagePreview(canvas, school, plan, progress, todayIso, context)
         return bmp
     }
 
@@ -62,17 +63,21 @@ object CurriculumPdfExporter {
         school: SchoolEntity,
         plan: CurriculumPlanRecord,
         progress: CurriculumPlanProgress,
-        todayIso: String
+        todayIso: String,
+        context: Context? = null
     ) {
-        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val titlePaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 15f,
+            bold = true,
             color = Color.parseColor("#0F172A")
-            textSize = 15f
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-        }
-        val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        )
+        val bodyPaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 9.5f,
+            bold = false,
             color = Color.parseColor("#1E293B")
-            textSize = 9.5f
-        }
+        )
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#CBD5E1")
             style = Paint.Style.STROKE
@@ -82,8 +87,14 @@ object CurriculumPdfExporter {
             color = Color.parseColor("#F1F5F9")
             style = Paint.Style.FILL
         }
+        val innerW = PAGE_W - MARGIN_X * 2f - 20f
         var y = TOP_MARGIN
-        canvas.drawText(school.name.ifBlank { "School Curriculum Plan" }, MARGIN_X, y + 15f, titlePaint)
+        canvas.drawText(
+            PdfTypographyAndMoneyHelper.fitText(school.name.ifBlank { "School Curriculum Plan" }, titlePaint, PAGE_W - MARGIN_X * 2f),
+            MARGIN_X,
+            y + 15f,
+            titlePaint
+        )
         y += 32f
         canvas.drawLine(MARGIN_X, y, PAGE_W - MARGIN_X, y, borderPaint)
         y += 14f
@@ -91,13 +102,22 @@ object CurriculumPdfExporter {
         canvas.drawRoundRect(box, 6f, 6f, bgPaint)
         canvas.drawRoundRect(box, 6f, 6f, borderPaint)
         canvas.drawText(
-            "Curriculum Plan — Class ${plan.className} • ${plan.subjectName} (${plan.session})",
+            PdfTypographyAndMoneyHelper.fitText(
+                "Curriculum Plan — Class ${plan.className} • ${plan.subjectName} (${plan.session})",
+                bodyPaint,
+                innerW
+            ),
             MARGIN_X + 10f,
             y + 18f,
             bodyPaint
         )
+        val todayDisplay = PdfTypographyAndMoneyHelper.istDateFromIso(todayIso)
         canvas.drawText(
-            "Completed: ${progress.completedChapters}/${progress.totalChapters} (${progress.completedPercent}%) | Expected: ${progress.expectedPercent}% | As of: $todayIso",
+            PdfTypographyAndMoneyHelper.fitText(
+                "Completed: ${progress.completedChapters}/${progress.totalChapters} (${progress.completedPercent}%) | Expected: ${progress.expectedPercent}% | As of: $todayDisplay",
+                bodyPaint,
+                innerW
+            ),
             MARGIN_X + 10f,
             y + 38f,
             bodyPaint
@@ -106,7 +126,12 @@ object CurriculumPdfExporter {
         plan.chapters.sortedBy { it.order }.take(20).forEach { ch ->
             if (y < PAGE_H - BOTTOM_MARGIN) {
                 canvas.drawRect(RectF(MARGIN_X, y, PAGE_W - MARGIN_X, y + 24f), borderPaint)
-                canvas.drawText("${ch.order}. ${ch.title} [${ch.status.labelEn}]", MARGIN_X + 8f, y + 15f, bodyPaint)
+                canvas.drawText(
+                    PdfTypographyAndMoneyHelper.fitText("${ch.order}. ${ch.title} [${ch.status.labelEn}]", bodyPaint, PAGE_W - MARGIN_X * 2f - 16f),
+                    MARGIN_X + 8f,
+                    y + 15f,
+                    bodyPaint
+                )
                 y += 24f
             }
         }
@@ -119,32 +144,41 @@ object CurriculumPdfExporter {
         progress: CurriculumPlanProgress,
         todayIso: String = CurriculumDateMath.todayIstIso()
     ): Result<File> = runCatching {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val outDir = File(context.cacheDir, "exports").apply { mkdirs() }
         val outFile = File(outDir, buildFileName(school, plan))
         val doc = PdfDocument()
         try {
-            val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            val titlePaint = PdfTypographyAndMoneyHelper.paint(
+                context = context,
+                sizePx = 15f,
+                bold = true,
                 color = Color.parseColor("#0F172A")
-                textSize = 15f
-                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            }
-            val subtitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            )
+            val subtitlePaint = PdfTypographyAndMoneyHelper.paint(
+                context = context,
+                sizePx = 9.5f,
+                bold = false,
                 color = Color.parseColor("#475569")
-                textSize = 9.5f
-            }
-            val sectionPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            )
+            val sectionPaint = PdfTypographyAndMoneyHelper.paint(
+                context = context,
+                sizePx = 11f,
+                bold = true,
                 color = Color.parseColor("#0F172A")
-                textSize = 11f
-                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            }
-            val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            )
+            val bodyPaint = PdfTypographyAndMoneyHelper.paint(
+                context = context,
+                sizePx = 9.2f,
+                bold = false,
                 color = Color.parseColor("#1E293B")
-                textSize = 9.2f
-            }
-            val smallPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            )
+            val smallPaint = PdfTypographyAndMoneyHelper.paint(
+                context = context,
+                sizePx = 8.2f,
+                bold = false,
                 color = Color.parseColor("#475569")
-                textSize = 8.2f
-            }
+            )
             val headerBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.parseColor("#F1F5F9")
                 style = Paint.Style.FILL
@@ -177,7 +211,11 @@ object CurriculumPdfExporter {
             fun drawPageFooter(c: Canvas, pNo: Int) {
                 c.drawLine(MARGIN_X, PAGE_H - 28f, PAGE_W - MARGIN_X, PAGE_H - 28f, borderPaint)
                 c.drawText(
-                    "${school.name.ifBlank { "School" }} • Class ${plan.className} • ${plan.subjectName} (${plan.session})",
+                    PdfTypographyAndMoneyHelper.fitText(
+                        "${school.name.ifBlank { "School" }} • Class ${plan.className} • ${plan.subjectName} (${plan.session})",
+                        smallPaint,
+                        PAGE_W - MARGIN_X * 2f - 54f
+                    ),
                     MARGIN_X,
                     PAGE_H - 15f,
                     smallPaint
@@ -194,7 +232,11 @@ object CurriculumPdfExporter {
                 canvas = page.canvas
                 y = TOP_MARGIN
                 canvas.drawText(
-                    "Syllabus Plan: Class ${plan.className} • ${plan.subjectName} (${plan.session}) (cont.)",
+                    PdfTypographyAndMoneyHelper.fitText(
+                        "Syllabus Plan: Class ${plan.className} • ${plan.subjectName} (${plan.session}) (cont.)",
+                        sectionPaint,
+                        PAGE_W - MARGIN_X * 2f
+                    ),
                     MARGIN_X,
                     y + 12f,
                     sectionPaint
@@ -209,13 +251,24 @@ object CurriculumPdfExporter {
                 canvas.drawBitmap(logoBmp, null, logoRect, null)
                 textLeft = MARGIN_X + 50f
             }
-            canvas.drawText(school.name.ifBlank { "School Curriculum Plan" }, textLeft, y + 15f, titlePaint)
+            val headerTextMaxW = PAGE_W - MARGIN_X - textLeft
+            canvas.drawText(
+                PdfTypographyAndMoneyHelper.fitText(school.name.ifBlank { "School Curriculum Plan" }, titlePaint, headerTextMaxW),
+                textLeft,
+                y + 15f,
+                titlePaint
+            )
             val addrLine = listOfNotNull(
                 school.address.takeIf { it.isNotBlank() },
                 school.mobile.takeIf { it.isNotBlank() }?.let { "Ph: $it" }
             ).joinToString("  •  ")
             if (addrLine.isNotBlank()) {
-                canvas.drawText(truncateToWidth(addrLine, subtitlePaint, PAGE_W - MARGIN_X - textLeft), textLeft, y + 30f, subtitlePaint)
+                canvas.drawText(
+                    PdfTypographyAndMoneyHelper.fitText(addrLine, subtitlePaint, headerTextMaxW, ellipsis = "…"),
+                    textLeft,
+                    y + 30f,
+                    subtitlePaint
+                )
             }
             y += 48f
             canvas.drawLine(MARGIN_X, y, PAGE_W - MARGIN_X, y, borderPaint)
@@ -226,20 +279,34 @@ object CurriculumPdfExporter {
             canvas.drawRoundRect(summaryRect, 6f, 6f, headerBgPaint)
             canvas.drawRoundRect(summaryRect, 6f, 6f, borderPaint)
 
+            val summaryTextW = PAGE_W - MARGIN_X * 2f - 20f
+            val todayDisplay = PdfTypographyAndMoneyHelper.istDateFromIso(todayIso)
             canvas.drawText(
-                "Curriculum / Syllabus Plan — Class ${plan.className} • ${plan.subjectName}",
+                PdfTypographyAndMoneyHelper.fitText(
+                    "Curriculum / Syllabus Plan — Class ${plan.className} • ${plan.subjectName}",
+                    sectionPaint,
+                    summaryTextW
+                ),
                 MARGIN_X + 10f,
                 y + 18f,
                 sectionPaint
             )
             canvas.drawText(
-                "Session: ${plan.session}   •   As of: $todayIso   •   Status: ${progress.paceStatus.labelEn}",
+                PdfTypographyAndMoneyHelper.fitText(
+                    "Session: ${plan.session}   •   As of: $todayDisplay   •   Status: ${progress.paceStatus.labelEn}",
+                    smallPaint,
+                    summaryTextW
+                ),
                 MARGIN_X + 10f,
                 y + 33f,
                 smallPaint
             )
             canvas.drawText(
-                "Completed: ${progress.completedChapters}/${progress.totalChapters} (${progress.completedPercent}%)   |   Expected by today: ${progress.expectedPercent}%   |   In progress: ${progress.inProgressChapters}   |   Overdue: ${progress.overdueChapterCount}",
+                PdfTypographyAndMoneyHelper.fitText(
+                    "Completed: ${progress.completedChapters}/${progress.totalChapters} (${progress.completedPercent}%)   |   Expected by today: ${progress.expectedPercent}%   |   In progress: ${progress.inProgressChapters}   |   Overdue: ${progress.overdueChapterCount}",
+                    bodyPaint,
+                    summaryTextW
+                ),
                 MARGIN_X + 10f,
                 y + 47f,
                 bodyPaint
@@ -270,10 +337,10 @@ object CurriculumPdfExporter {
                 y += 20f
 
                 for (ch in chapters) {
-                    val titleLines = wrapText(ch.title, bodyPaint, tblW * 0.50f).take(2)
+                    val titleLines = PdfTypographyAndMoneyHelper.wrap(ch.title, bodyPaint, tblW * 0.50f).take(2)
                     val topicsText = if (ch.topics.isNotEmpty()) "Topics: ${ch.topics.joinToString(", ")}" else ""
-                    val topicLines = if (topicsText.isNotBlank()) wrapText(topicsText, smallPaint, tblW * 0.50f).take(2) else emptyList()
-                    val noteLines = if (ch.teacherNote.isNotBlank()) wrapText("Note: ${ch.teacherNote}", smallPaint, tblW * 0.50f).take(2) else emptyList()
+                    val topicLines = if (topicsText.isNotBlank()) PdfTypographyAndMoneyHelper.wrap(topicsText, smallPaint, tblW * 0.50f).take(2) else emptyList()
+                    val noteLines = if (ch.teacherNote.isNotBlank()) PdfTypographyAndMoneyHelper.wrap("Note: ${ch.teacherNote}", smallPaint, tblW * 0.50f).take(2) else emptyList()
 
                     val rowH = (16f + (titleLines.size - 1) * 11f + topicLines.size * 10f + noteLines.size * 10f + 10f).coerceAtLeast(28f)
                     if (y + rowH > PAGE_H - BOTTOM_MARGIN) {
@@ -298,14 +365,20 @@ object CurriculumPdfExporter {
                         ty += 10f
                     }
 
+                    val startFmt = ch.plannedStartDate.takeIf { it.isNotBlank() }?.let { PdfTypographyAndMoneyHelper.istDateFromIso(it) }.orEmpty()
+                    val endFmt = ch.plannedEndDate.takeIf { it.isNotBlank() }?.let { PdfTypographyAndMoneyHelper.istDateFromIso(it) }.orEmpty()
                     val windowTxt = when {
-                        ch.plannedStartDate.isNotBlank() && ch.plannedEndDate.isNotBlank() ->
-                            "${ch.plannedStartDate} to ${ch.plannedEndDate}"
-                        ch.plannedStartDate.isNotBlank() -> "From ${ch.plannedStartDate}"
-                        ch.plannedEndDate.isNotBlank() -> "By ${ch.plannedEndDate}"
+                        startFmt.isNotBlank() && endFmt.isNotBlank() -> "$startFmt to $endFmt"
+                        startFmt.isNotBlank() -> "From $startFmt"
+                        endFmt.isNotBlank() -> "By $endFmt"
                         else -> "—"
                     }
-                    canvas.drawText(truncateToWidth(windowTxt, smallPaint, tblW * 0.20f), MARGIN_X + tblW * 0.56f, y + 14f, smallPaint)
+                    canvas.drawText(
+                        PdfTypographyAndMoneyHelper.fitText(windowTxt, smallPaint, tblW * 0.20f, ellipsis = "…"),
+                        MARGIN_X + tblW * 0.56f,
+                        y + 14f,
+                        smallPaint
+                    )
                     canvas.drawText(if (ch.plannedPeriods > 0) "${ch.plannedPeriods}" else "—", MARGIN_X + tblW * 0.78f, y + 14f, smallPaint)
 
                     val statusColor = when (ch.status) {
@@ -313,13 +386,20 @@ object CurriculumPdfExporter {
                         ChapterStatus.IN_PROGRESS -> Color.parseColor("#1D4ED8")
                         ChapterStatus.NOT_STARTED -> Color.parseColor("#64748B")
                     }
-                    val statusPaint = Paint(smallPaint).apply {
+                    val statusPaint = PdfTypographyAndMoneyHelper.paint(
+                        context = context,
+                        sizePx = 8.2f,
+                        bold = true,
                         color = statusColor
-                        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-                    }
+                    )
                     canvas.drawText(ch.status.labelEn, MARGIN_X + tblW * 0.86f, y + 14f, statusPaint)
                     if (ch.status == ChapterStatus.COMPLETED && ch.actualCompletedDate.isNotBlank()) {
-                        canvas.drawText(ch.actualCompletedDate, MARGIN_X + tblW * 0.86f, y + 24f, smallPaint)
+                        canvas.drawText(
+                            PdfTypographyAndMoneyHelper.istDateFromIso(ch.actualCompletedDate),
+                            MARGIN_X + tblW * 0.86f,
+                            y + 24f,
+                            smallPaint
+                        )
                     }
 
                     y += rowH
@@ -337,32 +417,5 @@ object CurriculumPdfExporter {
             doc.close()
         }
         outFile
-    }
-
-    private fun truncateToWidth(text: String, paint: Paint, maxW: Float): String {
-        if (paint.measureText(text) <= maxW) return text
-        var end = text.length
-        while (end > 1 && paint.measureText(text.substring(0, end) + "…") > maxW) {
-            end--
-        }
-        return text.substring(0, end) + "…"
-    }
-
-    private fun wrapText(text: String, paint: Paint, maxW: Float): List<String> {
-        val words = text.split(Regex("\\s+")).filter { it.isNotBlank() }
-        if (words.isEmpty()) return emptyList()
-        val lines = mutableListOf<String>()
-        var current = StringBuilder()
-        for (word in words) {
-            val candidate = if (current.isEmpty()) word else "$current $word"
-            if (paint.measureText(candidate) <= maxW) {
-                current = StringBuilder(candidate)
-            } else {
-                if (current.isNotEmpty()) lines.add(current.toString())
-                current = StringBuilder(truncateToWidth(word, paint, maxW))
-            }
-        }
-        if (current.isNotEmpty()) lines.add(current.toString())
-        return lines
     }
 }

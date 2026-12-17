@@ -89,6 +89,7 @@ object PdfReportGenerator {
         slipLayoutMode: SlipLayoutMode = SlipLayoutMode.TWO_PER_PAGE,
         onProgress: (Int, Int) -> Unit = { _, _ -> }
     ): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val reportsDir = File(context.cacheDir, "reports").apply { mkdirs() }
         val fileName = buildPdfFileName(reportType, bundles)
         val outFile = File(reportsDir, fileName)
@@ -103,10 +104,11 @@ object PdfReportGenerator {
     fun renderReportFirstPageBitmapForVerification(
         settings: SchoolSettingsEntity,
         reportType: ReportType,
-        bundle: StudentReportBundle
+        bundle: StudentReportBundle,
+        context: Context? = null
     ): Bitmap {
-        val regular = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
-        val bold = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        PdfTypographyAndMoneyHelper.warmUp(context)
+        val (regular, bold) = loadReportTypefaces(context)
         val logo = ImageUtils.decodeBase64ToBitmap(bundle.school.logoBase64)
         return try {
             if (reportType == ReportType.ANNUAL) {
@@ -148,6 +150,7 @@ object PdfReportGenerator {
         slipLayoutMode: SlipLayoutMode = SlipLayoutMode.TWO_PER_PAGE,
         onProgress: (Int, Int) -> Unit = { _, _ -> }
     ): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val reportsDir = File(context.cacheDir, "reports").apply { mkdirs() }
         val firstBundle = bundles.firstOrNull()
         val first = firstBundle?.student
@@ -158,7 +161,7 @@ object PdfReportGenerator {
             "${schoolSlug}_${reportType.name}_Batch.zip"
         }
         val zipFile = File(reportsDir, zipName)
-        val tempDir = File(reportsDir, "zip_tmp_${System.currentTimeMillis()}").apply { mkdirs() }
+        val tempDir = File(reportsDir, "zip_tmp_${PdfTypographyAndMoneyHelper.istFileStamp()}").apply { mkdirs() }
 
         try {
             ZipOutputStream(FileOutputStream(zipFile)).use { zos ->
@@ -218,7 +221,8 @@ object PdfReportGenerator {
         bundles: List<StudentReportBundle>,
         slipLayoutMode: SlipLayoutMode = SlipLayoutMode.TWO_PER_PAGE
     ): List<Bitmap> {
-        val (baseTypeface, boldTypeface) = loadReportTypefaces()
+        PdfTypographyAndMoneyHelper.warmUp(context)
+        val (baseTypeface, boldTypeface) = loadReportTypefaces(context)
         val logoCache = mutableMapOf<String, Bitmap?>()
         fun logoFor(school: SchoolEntity): Bitmap? {
             val key = "${school.id}_${school.logoBase64.hashCode()}"
@@ -307,7 +311,8 @@ object PdfReportGenerator {
         outFile: File,
         onProgress: (Int, Int) -> Unit = { _, _ -> }
     ) {
-        val (baseTypeface, boldTypeface) = loadReportTypefaces()
+        PdfTypographyAndMoneyHelper.warmUp(context)
+        val (baseTypeface, boldTypeface) = loadReportTypefaces(context)
         val logoCache = mutableMapOf<String, Bitmap?>()
 
         fun logoFor(school: SchoolEntity): Bitmap? {
@@ -468,11 +473,8 @@ object PdfReportGenerator {
      * with native Devanagari fallback) to prevent custom subset TTF / faux-bold glyph width collisions
      * in Skia PDF and PDFium renderers.
      */
-    private fun loadReportTypefaces(): Pair<Typeface, Typeface> {
-        val regular = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
-        val bold = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-        return regular to bold
-    }
+    private fun loadReportTypefaces(context: Context? = null): Pair<Typeface, Typeface> =
+        PdfTypographyAndMoneyHelper.regular(context) to PdfTypographyAndMoneyHelper.bold(context)
 
     private fun drawVerticalCutLine(canvas: Canvas, x: Float) {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -746,7 +748,8 @@ object PdfReportGenerator {
         }
 
         // DATE (plain printed text, no blank underline/dashes)
-        val dateText = termInfo?.reportDate.orEmpty().trim()
+        val rawSlipDate = termInfo?.reportDate.orEmpty().trim()
+        val dateText = if (rawSlipDate.isNotBlank()) PdfTypographyAndMoneyHelper.istDateFromIso(rawSlipDate) else ""
         drawPlainField(
             canvas = canvas,
             x = rightX,
@@ -892,7 +895,8 @@ object PdfReportGenerator {
         val wDob = (profileWidth - duoGap) * 0.52f
         val wMob = (profileWidth - duoGap) * 0.48f
         val r3Base = centerBaselineY(py, pRowH, pInfoVal)
-        drawPlainField(canvas, fieldL, r3Base, wDob, "DATE OF BIRTH : ", st.dob, pInfoBold, pInfoVal)
+        val dobDisplay = if (st.dob.isNotBlank()) PdfTypographyAndMoneyHelper.istDateFromIso(st.dob) else ""
+        drawPlainField(canvas, fieldL, r3Base, wDob, "DATE OF BIRTH : ", dobDisplay, pInfoBold, pInfoVal)
         drawPlainField(canvas, fieldL + wDob + duoGap, r3Base, wMob, "MOB. NO. : ", st.mobile, pInfoBold, pInfoVal)
         py += pRowH
 
@@ -1077,7 +1081,8 @@ object PdfReportGenerator {
         // 6. FOOTER: Remarks, Promoted to Class, Date (plain printed text, no blank lines) & 3 Equal Signatures
         val remarksText = bundle.term2Info?.remarks?.ifBlank { bundle.term1Info?.remarks.orEmpty() }.orEmpty().trim()
         val promotedTo = bundle.term2Info?.promotedTo.orEmpty().trim()
-        val dateText = bundle.term2Info?.reportDate?.ifBlank { bundle.term1Info?.reportDate.orEmpty() }.orEmpty().trim()
+        val rawAnnualDate = bundle.term2Info?.reportDate?.ifBlank { bundle.term1Info?.reportDate.orEmpty() }.orEmpty().trim()
+        val dateText = if (rawAnnualDate.isNotBlank()) PdfTypographyAndMoneyHelper.istDateFromIso(rawAnnualDate) else ""
 
         val footerRowH = maxOf(18f, lineHeightPt(pInfoVal) + 5f)
         drawPlainField(canvas, inL, centerBaselineY(y, footerRowH, pInfoVal), inW, "CLASS TEACHER'S REMARKS : ", remarksText, pInfoBold, pInfoVal)
@@ -1177,21 +1182,7 @@ object PdfReportGenerator {
         paint: Paint,
         lineHeight: Float
     ) {
-        val words = text.split(Regex("\\s+")).filter { it.isNotEmpty() }
-        val lines = mutableListOf<String>()
-        var current = ""
-        for (w in words) {
-            val candidate = if (current.isEmpty()) w else "$current $w"
-            if (measureTextPt(candidate, paint) <= maxWidth) {
-                current = candidate
-            } else {
-                if (current.isNotEmpty()) lines.add(current)
-                current = w
-                if (lines.size >= maxLines - 1) break
-            }
-        }
-        if (current.isNotEmpty() && lines.size < maxLines) lines.add(current)
-
+        val lines = PdfTypographyAndMoneyHelper.wrap(text, paint, (maxWidth * TEXT_SCALE).coerceAtLeast(8f))
         lines.take(maxLines).forEachIndexed { idx, line ->
             drawTextPt(canvas, ellipsize(line, paint, maxWidth), x, startY + idx * lineHeight, paint)
         }
@@ -1379,12 +1370,7 @@ object PdfReportGenerator {
 
     private fun ellipsize(text: String, paint: Paint, maxWidthPt: Float): String {
         if (maxWidthPt <= 0f) return ""
-        if (measureTextPt(text, paint) <= maxWidthPt) return text
-        val ellipsis = "…"
-        val ellW = measureTextPt(ellipsis, paint)
-        var end = text.length
-        while (end > 1 && measureTextPt(text.substring(0, end), paint) + ellW > maxWidthPt) end--
-        return text.substring(0, end) + ellipsis
+        return PdfTypographyAndMoneyHelper.fitText(text, paint, maxWidthPt * TEXT_SCALE)
     }
 
     private fun makePaint(
