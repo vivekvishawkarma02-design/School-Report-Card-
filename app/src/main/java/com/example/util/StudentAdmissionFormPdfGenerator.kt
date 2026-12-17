@@ -22,6 +22,7 @@ internal object StudentAdmissionFormPdfGenerator {
     private const val A4_MARGIN = 24f
 
     fun generateAdmissionFormPdf(context: Context, bundle: AdmissionFormPdfBundle): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "phase9_register_pdfs").apply { mkdirs() }
         val safeName = FeeAndStudentPdfGenerator.sanitize(bundle.student.name, "Student")
         val outFile = File(dir, "Admission_Form_${safeName}.pdf")
@@ -29,7 +30,7 @@ internal object StudentAdmissionFormPdfGenerator {
         try {
             val pageInfo = PdfDocument.PageInfo.Builder(A4_W, A4_H, 1).create()
             val page = pdf.startPage(pageInfo)
-            drawAdmissionFormPage(page.canvas, bundle)
+            drawAdmissionFormPage(page.canvas, bundle, context)
             pdf.finishPage(page)
             FileOutputStream(outFile).use { pdf.writeTo(it) }
         } finally {
@@ -38,18 +39,27 @@ internal object StudentAdmissionFormPdfGenerator {
         return outFile
     }
 
-    fun renderAdmissionFormPreviewBitmap(bundle: AdmissionFormPdfBundle, scale: Int = 2): Bitmap {
+    fun renderAdmissionFormPreviewBitmap(
+        bundle: AdmissionFormPdfBundle,
+        scale: Int = 2,
+        context: Context? = null
+    ): Bitmap {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val bmp = Bitmap.createBitmap(A4_W * scale, A4_H * scale, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         canvas.drawColor(Color.WHITE)
         canvas.save()
         canvas.scale(scale.toFloat(), scale.toFloat())
-        drawAdmissionFormPage(canvas, bundle)
+        drawAdmissionFormPage(canvas, bundle, context)
         canvas.restore()
         return bmp
     }
 
-    private fun drawAdmissionFormPage(canvas: Canvas, bundle: AdmissionFormPdfBundle) {
+    private fun drawAdmissionFormPage(
+        canvas: Canvas,
+        bundle: AdmissionFormPdfBundle,
+        context: Context? = null
+    ) {
         val st = bundle.student
         val left = A4_MARGIN
         val right = A4_W - A4_MARGIN
@@ -66,13 +76,14 @@ internal object StudentAdmissionFormPdfGenerator {
             canvas = canvas,
             school = bundle.school,
             title = "STUDENT ADMISSION & REGISTER RECORD",
-            subtitle = "Academic Session: ${st.session.ifBlank { bundle.session }}"
+            subtitle = "Academic Session: ${st.session.ifBlank { bundle.session }}",
+            context = context
         )
 
-        val secTitleP = FeeAndStudentPdfGenerator.textPaint(8.5f, Color.WHITE, bold = true)
-        val labelP = FeeAndStudentPdfGenerator.textPaint(8f, FeeAndStudentPdfGenerator.COLOR_MUTED, bold = true)
-        val valP = FeeAndStudentPdfGenerator.textPaint(8.5f, FeeAndStudentPdfGenerator.COLOR_TEXT, bold = true)
-        val normP = FeeAndStudentPdfGenerator.textPaint(8f, FeeAndStudentPdfGenerator.COLOR_TEXT, bold = false)
+        val secTitleP = FeeAndStudentPdfGenerator.textPaint(8.5f, Color.WHITE, bold = true, context = context)
+        val labelP = FeeAndStudentPdfGenerator.textPaint(8f, FeeAndStudentPdfGenerator.COLOR_MUTED, bold = true, context = context)
+        val valP = FeeAndStudentPdfGenerator.textPaint(8.5f, FeeAndStudentPdfGenerator.COLOR_TEXT, bold = true, context = context)
+        val normP = FeeAndStudentPdfGenerator.textPaint(8f, FeeAndStudentPdfGenerator.COLOR_TEXT, bold = false, context = context)
 
         val photoBoxW = 86f
         val photoBoxH = 104f
@@ -86,7 +97,7 @@ internal object StudentAdmissionFormPdfGenerator {
             val inset = RectF(photoLeft + 2f, photoTop + 2f, photoLeft + photoBoxW - 2f, photoTop + photoBoxH - 2f)
             canvas.drawBitmap(studentPhotoBmp, null, inset, null)
         } else {
-            val phP = FeeAndStudentPdfGenerator.textPaint(7.2f, FeeAndStudentPdfGenerator.COLOR_MUTED, bold = true, align = Paint.Align.CENTER)
+            val phP = FeeAndStudentPdfGenerator.textPaint(7.2f, FeeAndStudentPdfGenerator.COLOR_MUTED, bold = true, align = Paint.Align.CENTER, context = context)
             FeeAndStudentPdfGenerator.drawScaledText(canvas, "STUDENT", photoRect.centerX(), photoRect.centerY() - 4f, phP)
             FeeAndStudentPdfGenerator.drawScaledText(canvas, "PHOTO", photoRect.centerX(), photoRect.centerY() + 8f, phP)
         }
@@ -109,10 +120,10 @@ internal object StudentAdmissionFormPdfGenerator {
             }
         }
 
-        drawFieldRow(y + 4f, "Admission No:", st.admNo, "Adm. Date:", st.admissionDate.ifBlank { "-" })
+        drawFieldRow(y + 4f, "Admission No:", st.admNo, "Adm. Date:", PdfTypographyAndMoneyHelper.istDateFromIso(st.admissionDate).ifBlank { "-" })
         drawFieldRow(y + 28f, "Student Name:", st.name)
         drawFieldRow(y + 52f, "Class & Section:", "${st.className} - ${st.section}", "Roll No:", st.rollNo.toString())
-        drawFieldRow(y + 76f, "Date of Birth:", st.dob.ifBlank { "-" }, "Status:", st.status.ifBlank { "ACTIVE" })
+        drawFieldRow(y + 76f, "Date of Birth:", PdfTypographyAndMoneyHelper.istDateFromIso(st.dob).ifBlank { "-" }, "Status:", st.status.ifBlank { "ACTIVE" })
         y += 116f
 
         canvas.drawRect(left + 12f, y, right - 12f, y + 18f, FeeAndStudentPdfGenerator.fillPaint(FeeAndStudentPdfGenerator.COLOR_SUB_BAND))
@@ -158,31 +169,26 @@ internal object StudentAdmissionFormPdfGenerator {
             "Uses School Transport:",
             if (st.usesTransport) "YES" else "NO",
             "Monthly Transport:",
-            if (st.usesTransport) "Rs. ${st.transportMonthlyAmount}" else "N/A"
+            if (st.usesTransport) PdfTypographyAndMoneyHelper.money(st.transportMonthlyAmount) else "N/A"
         )
         drawFullRow("Transport Route Name:", if (st.usesTransport) st.transportRouteName.ifBlank { "-" } else "Not Applicable")
         if (!StudentLifecycle.isActive(st)) {
-            drawFullRow("Left School Date:", st.leftDate.ifBlank { "-" }, "Reason for Leaving:", st.leftReason.ifBlank { "-" })
+            drawFullRow("Left School Date:", PdfTypographyAndMoneyHelper.istDateFromIso(st.leftDate).ifBlank { "-" }, "Reason for Leaving:", st.leftReason.ifBlank { "-" })
         }
 
         y += 14f
         canvas.drawRect(left + 12f, y, right - 12f, y + 54f, tintFill)
         canvas.drawRect(left + 12f, y, right - 12f, y + 54f, lightStroke)
         FeeAndStudentPdfGenerator.drawScaledText(canvas, "DECLARATION BY PARENT / GUARDIAN", left + 18f, y + 14f, labelP)
-        FeeAndStudentPdfGenerator.drawScaledText(
-            canvas,
-            "I hereby declare that the particulars furnished above including the student's date of birth are true and correct,",
-            left + 18f,
-            y + 28f,
-            normP
+        val declLines = PdfTypographyAndMoneyHelper.wrap(
+            "I hereby declare that the particulars furnished above including the student's date of birth are true and correct, " +
+                "and I agree to abide by the rules, fee schedule, and discipline guidelines of the school.",
+            normP,
+            (contentW - 36f) * 4f
         )
-        FeeAndStudentPdfGenerator.drawScaledText(
-            canvas,
-            "and I agree to abide by the rules, fee schedule, and discipline guidelines of the school.",
-            left + 18f,
-            y + 41f,
-            normP
-        )
+        declLines.take(2).forEachIndexed { idx, line ->
+            FeeAndStudentPdfGenerator.drawScaledText(canvas, line, left + 18f, y + 28f + idx * 13f, normP)
+        }
 
         val sigY = A4_H - A4_MARGIN - 36f
         canvas.drawLine(left + 24f, sigY, left + 160f, sigY, borderPaint)

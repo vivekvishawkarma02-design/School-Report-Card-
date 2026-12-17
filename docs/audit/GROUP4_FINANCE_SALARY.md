@@ -83,3 +83,32 @@
 | 16 | Performance & Firestore cost risks | **Partial** | Eager unbounded `salaryMonthlyRecords` listener (`SalaryRepository.kt:218`) for users with `salary` access across all past years. |
 | 17 | Known bugs / TODO / stubs | **Yes** | Zero TODO/FIXME/stubs. |
 | 18 | Basic school features completely absent | **No** | Missing: (a) **Non-teaching staff payroll support** (Drivers, Helpers, Clerks, Peons without creating fake Teacher profiles); (b) **Bank NEFT/IMPS Payout CSV** (Account No, IFSC, Amount); (c) **Real Cash Book posting** (optional summary/voucher entry so Accountant & Owner Cash Book totals reconcile); (d) **PF / ESI / TDS / Professional Tax** statutory fields & annual Form-16 summary; (e) **Salary Increment & Arrears history** and **Partial salary disbursement**. |
+
+---
+
+## PDF Typography & Money Helper — D2-A Done, 14 Generators Remain (D2-B)
+
+- **Shared Helper:** `app/src/main/java/com/example/util/PdfTypographyAndMoneyHelper.kt` provides `regular(context)` / `bold(context)` (`res/font/noto_sans_devanagari.ttf` cached in `@Volatile` with `Typeface.SANS_SERIF` fallback), Indian 2-2-3 rupee formatting (`money()` / `moneyPlain()` delegating to `formatIndianRupees`), deterministic `Asia/Kolkata` formatting (`istDate`, `istDateTime`, `istDateFromIso`, `istFileStamp`), `paint()`, and grapheme-safe `wrap()` / `fitText()`.
+- **Migrated in D2-A (6 generators):**
+  1. `FeeAndStudentPdfGenerator.kt`
+  2. `StudentAdmissionFormPdfGenerator.kt`
+  3. `CertificatesAndCashBookPdfGenerator.kt`
+  4. `SalaryPdfGenerator.kt`
+  5. `ExamsStockTransportPdfGenerator.kt`
+  6. `SessionPromotionAndImportPdfGenerator.kt`
+- **Remaining for D2-B (14 generators, untouched in D2-A):**
+  1. `CurriculumPdfExporter.kt`
+  2. `DiaryAndBirthdayPdfGenerator.kt`
+  3. `IdCardPdfGenerator.kt`
+  4. `LibraryPdfExporter.kt`
+  5. `MarksheetRegisterPdfGenerator.kt`
+  6. `PdfReportGenerator.kt`
+  7. `PrivacyDpdpExportGenerator.kt`
+  8. `RemarksPtmGatePdfGenerator.kt`
+  9. `ResultAnalysisPdfGenerator.kt`
+  10. `StockAndDocumentPdfGenerator.kt`
+  11. `StudentAttendancePdfGenerator.kt`
+  12. `SubstitutionPdfGenerator.kt`
+  13. `TeacherWorkloadAndAttendancePdfGenerator.kt`
+  14. `TimetablePdfGenerator.kt`
+

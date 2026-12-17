@@ -7,7 +7,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.util.Base64
 import com.example.data.SchoolEntity
@@ -60,6 +59,7 @@ object SalaryPdfGenerator {
     private val COLOR_BORDER = Color.rgb(203, 213, 225)
 
     fun generateSalarySlipPdf(context: Context, bundle: SalarySlipPdfBundle): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "reports").apply { mkdirs() }
         val safeStaff = bundle.record.staffName.replace(Regex("[^A-Za-z0-9_-]"), "_").ifBlank { "Staff" }
         val file = File(
@@ -73,7 +73,7 @@ object SalaryPdfGenerator {
         try {
             val pageInfo = PdfDocument.PageInfo.Builder(width, height, 1).create()
             val page = pdf.startPage(pageInfo)
-            drawSalarySlipCanvas(page.canvas, bundle, width.toFloat(), height.toFloat())
+            drawSalarySlipCanvas(page.canvas, bundle, width.toFloat(), height.toFloat(), context)
             pdf.finishPage(page)
             FileOutputStream(file).use { pdf.writeTo(it) }
         } finally {
@@ -82,7 +82,12 @@ object SalaryPdfGenerator {
         return file
     }
 
-    fun renderSalarySlipPreviewBitmap(bundle: SalarySlipPdfBundle, scale: Float = 2f): Bitmap {
+    fun renderSalarySlipPreviewBitmap(
+        bundle: SalarySlipPdfBundle,
+        scale: Float = 2f,
+        context: Context? = null
+    ): Bitmap {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val width = if (bundle.pageSize == SalarySlipPageSize.A5) A5_WIDTH else A4_WIDTH
         val height = if (bundle.pageSize == SalarySlipPageSize.A5) A5_HEIGHT else A4_HEIGHT
         val bmp = Bitmap.createBitmap(
@@ -94,7 +99,7 @@ object SalaryPdfGenerator {
         canvas.drawColor(Color.WHITE)
         canvas.save()
         canvas.scale(scale, scale)
-        drawSalarySlipCanvas(canvas, bundle, width.toFloat(), height.toFloat())
+        drawSalarySlipCanvas(canvas, bundle, width.toFloat(), height.toFloat(), context)
         canvas.restore()
         return bmp
     }
@@ -103,7 +108,8 @@ object SalaryPdfGenerator {
         canvas: Canvas,
         bundle: SalarySlipPdfBundle,
         pageWidth: Float,
-        pageHeight: Float
+        pageHeight: Float,
+        context: Context? = null
     ) {
         val isA5 = bundle.pageSize == SalarySlipPageSize.A5
         val margin = if (isA5) 20f else 28f
@@ -123,31 +129,11 @@ object SalaryPdfGenerator {
             strokeWidth = 0.8f
             color = COLOR_BORDER
         }
-        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            textSize = if (isA5) 14f else 17f
-            color = COLOR_NAVY
-        }
-        val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-            textSize = if (isA5) 8.5f else 10f
-            color = COLOR_SLATE
-        }
-        val sectionBold = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            textSize = if (isA5) 9.5f else 11f
-            color = COLOR_NAVY
-        }
-        val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-            textSize = if (isA5) 8.5f else 10f
-            color = Color.BLACK
-        }
-        val bodyBold = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            textSize = if (isA5) 9f else 10.5f
-            color = Color.BLACK
-        }
+        val titlePaint = PdfTypographyAndMoneyHelper.paint(context, if (isA5) 14f else 17f, bold = true, color = COLOR_NAVY)
+        val subPaint = PdfTypographyAndMoneyHelper.paint(context, if (isA5) 8.5f else 10f, bold = false, color = COLOR_SLATE)
+        val sectionBold = PdfTypographyAndMoneyHelper.paint(context, if (isA5) 9.5f else 11f, bold = true, color = COLOR_NAVY)
+        val bodyPaint = PdfTypographyAndMoneyHelper.paint(context, if (isA5) 8.5f else 10f, bold = false, color = Color.BLACK)
+        val bodyBold = PdfTypographyAndMoneyHelper.paint(context, if (isA5) 9f else 10.5f, bold = true, color = Color.BLACK)
 
         // Outer border
         canvas.drawRoundRect(
@@ -169,12 +155,13 @@ object SalaryPdfGenerator {
             schoolName = bundle.school.name,
             left = contentLeft,
             top = y,
-            size = logoSize
+            size = logoSize,
+            context = context
         )
 
         val headerTextLeft = contentLeft + logoSize + 10f
         canvas.drawText(
-            bundle.school.name.ifBlank { "School Name" }.take(52),
+            PdfTypographyAndMoneyHelper.fitText(bundle.school.name.ifBlank { "School Name" }, titlePaint, contentRight - headerTextLeft - 104f),
             headerTextLeft,
             y + (if (isA5) 13f else 16f),
             titlePaint
@@ -185,7 +172,7 @@ object SalaryPdfGenerator {
         ).joinToString(" • ")
         if (addrLine.isNotBlank()) {
             canvas.drawText(
-                addrLine.take(78),
+                PdfTypographyAndMoneyHelper.fitText(addrLine, subPaint, contentRight - headerTextLeft - 104f),
                 headerTextLeft,
                 y + (if (isA5) 25f else 30f),
                 subPaint
@@ -205,12 +192,13 @@ object SalaryPdfGenerator {
             style = Paint.Style.FILL
             color = if (isPaid) COLOR_GREEN_BG else COLOR_AMBER_BG
         }
-        val badgeTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            textSize = 9.5f
-            color = if (isPaid) COLOR_GREEN_TEXT else COLOR_AMBER_TEXT
-            textAlign = Paint.Align.CENTER
-        }
+        val badgeTextPaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = 9.5f,
+            bold = true,
+            color = if (isPaid) COLOR_GREEN_TEXT else COLOR_AMBER_TEXT,
+            align = Paint.Align.CENTER
+        )
         canvas.drawRoundRect(badgeRect, 6f, 6f, badgeFill)
         canvas.drawText(
             if (isPaid) "PAID / भुगतान" else "PENDING / बकाया",
@@ -231,20 +219,37 @@ object SalaryPdfGenerator {
         val row1Y = y + (if (isA5) 15f else 18f)
         val row2Y = y + (if (isA5) 30f else 36f)
 
-        canvas.drawText("Staff Name: ${rec.staffName}", contentLeft + 10f, row1Y, bodyBold)
-        canvas.drawText("Designation: ${rec.designation}", colMid, row1Y, bodyPaint)
         canvas.drawText(
-            "Staff ID: ${rec.staffId}   •   Joining: ${rec.joiningDateIso.ifBlank { "—" }}",
+            PdfTypographyAndMoneyHelper.fitText("Staff Name: ${rec.staffName}", bodyBold, colMid - contentLeft - 14f),
+            contentLeft + 10f,
+            row1Y,
+            bodyBold
+        )
+        canvas.drawText(
+            PdfTypographyAndMoneyHelper.fitText("Designation: ${rec.designation}", bodyPaint, contentRight - colMid - 10f),
+            colMid,
+            row1Y,
+            bodyPaint
+        )
+        val joiningLabel = PdfTypographyAndMoneyHelper.istDateFromIso(rec.joiningDateIso).ifBlank { "—" }
+        canvas.drawText(
+            PdfTypographyAndMoneyHelper.fitText("Staff ID: ${rec.staffId}   •   Joining: $joiningLabel", subPaint, colMid - contentLeft - 14f),
             contentLeft + 10f,
             row2Y,
             subPaint
         )
+        val paidLabel = PdfTypographyAndMoneyHelper.istDateFromIso(rec.paidDateIso).ifBlank { "—" }
         val payInfoText = if (isPaid) {
-            "Paid Date: ${rec.paidDateIso.ifBlank { "—" }}  •  Mode: ${rec.paymentMode.label}"
+            "Paid Date: $paidLabel  •  Mode: ${rec.paymentMode.label}"
         } else {
             "Payment Status: Pending"
         }
-        canvas.drawText(payInfoText, colMid, row2Y, subPaint)
+        canvas.drawText(
+            PdfTypographyAndMoneyHelper.fitText(payInfoText, subPaint, contentRight - colMid - 10f),
+            colMid,
+            row2Y,
+            subPaint
+        )
 
         y += staffBoxHeight + (if (isA5) 8f else 14f)
 
@@ -253,16 +258,24 @@ object SalaryPdfGenerator {
         val attBox = RectF(contentLeft, y, contentRight, y + attBoxHeight)
         canvas.drawRoundRect(attBox, 6f, 6f, linePaint)
         canvas.drawText(
-            "Attendance Summary (Phase 7)  •  " +
-                "Working: ${rec.workingDaysInMonth}  |  Present: ${rec.presentDays}  |  Absent: ${rec.absentDays}  |  " +
-                "Leave: ${rec.onLeaveDays}  |  Half-Day: ${rec.halfDays}  |  Late: ${rec.lateDays}",
+            PdfTypographyAndMoneyHelper.fitText(
+                "Attendance Summary  •  " +
+                    "Working: ${rec.workingDaysInMonth}  |  Present: ${rec.presentDays}  |  Absent: ${rec.absentDays}  |  " +
+                    "Leave: ${rec.onLeaveDays}  |  Half-Day: ${rec.halfDays}  |  Late: ${rec.lateDays}",
+                bodyBold,
+                contentRight - contentLeft - 20f
+            ),
             contentLeft + 10f,
             y + (if (isA5) 15f else 19f),
             bodyBold
         )
         canvas.drawText(
-            "Free Leave Used: ${rec.freeLeavesApplied}  |  Unpaid Absence Days: ${rec.unpaidAbsenceDays}  |  " +
-                "Per-Day Rate: ₹${rec.perDayRateRs}  (${bundle.ruleConfig.perDayBasis.englishLabel})",
+            PdfTypographyAndMoneyHelper.fitText(
+                "Free Leave Used: ${rec.freeLeavesApplied}  |  Unpaid Absence Days: ${rec.unpaidAbsenceDays}  |  " +
+                    "Per-Day Rate: ${PdfTypographyAndMoneyHelper.money(rec.perDayRateRs)}  (${bundle.ruleConfig.perDayBasis.englishLabel})",
+                subPaint,
+                contentRight - contentLeft - 20f
+            ),
             contentLeft + 10f,
             y + (if (isA5) 30f else 37f),
             subPaint
@@ -289,19 +302,19 @@ object SalaryPdfGenerator {
 
         var earnY = y + headerBarHeight + rowStep
         canvas.drawText("Basic Monthly Salary", contentLeft + 8f, earnY, bodyPaint)
-        canvas.drawText("₹${rec.basicSalaryRs}", leftColRight - 8f, earnY, rightAlignPaint)
+        canvas.drawText(PdfTypographyAndMoneyHelper.money(rec.basicSalaryRs), leftColRight - 8f, earnY, rightAlignPaint)
 
         val maxComponentRows = if (isA5) 3 else 7
         val displayedAllowances = rec.allowances.filter { it.amountRs > 0 }.take(maxComponentRows)
         for (item in displayedAllowances) {
             earnY += rowStep
-            canvas.drawText(item.name.take(28), contentLeft + 8f, earnY, bodyPaint)
-            canvas.drawText("₹${item.amountRs}", leftColRight - 8f, earnY, rightAlignPaint)
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(item.name, bodyPaint, leftColRight - contentLeft - 78f), contentLeft + 8f, earnY, bodyPaint)
+            canvas.drawText(PdfTypographyAndMoneyHelper.money(item.amountRs), leftColRight - 8f, earnY, rightAlignPaint)
         }
         if (displayedAllowances.isEmpty() && rec.totalAllowancesRs > 0) {
             earnY += rowStep
             canvas.drawText("Allowances", contentLeft + 8f, earnY, bodyPaint)
-            canvas.drawText("₹${rec.totalAllowancesRs}", leftColRight - 8f, earnY, rightAlignPaint)
+            canvas.drawText(PdfTypographyAndMoneyHelper.money(rec.totalAllowancesRs), leftColRight - 8f, earnY, rightAlignPaint)
         }
 
         var dedY = y + headerBarHeight + rowStep
@@ -311,27 +324,27 @@ object SalaryPdfGenerator {
             dedY,
             bodyPaint
         )
-        canvas.drawText("₹${rec.attendanceDeductionRs}", contentRight - 8f, dedY, rightAlignPaint)
+        canvas.drawText(PdfTypographyAndMoneyHelper.money(rec.attendanceDeductionRs), contentRight - 8f, dedY, rightAlignPaint)
 
         val displayedDeductions = rec.fixedDeductions.filter { it.amountRs > 0 }.take(maxComponentRows - 1)
         for (item in displayedDeductions) {
             dedY += rowStep
-            canvas.drawText(item.name.take(28), rightColLeft + 8f, dedY, bodyPaint)
-            canvas.drawText("₹${item.amountRs}", contentRight - 8f, dedY, rightAlignPaint)
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(item.name, bodyPaint, contentRight - rightColLeft - 78f), rightColLeft + 8f, dedY, bodyPaint)
+            canvas.drawText(PdfTypographyAndMoneyHelper.money(item.amountRs), contentRight - 8f, dedY, rightAlignPaint)
         }
         dedY += rowStep
         canvas.drawText("Advance / Loan Instalment", rightColLeft + 8f, dedY, bodyPaint)
-        canvas.drawText("₹${rec.advanceDeductionRs}", contentRight - 8f, dedY, rightAlignPaint)
+        canvas.drawText(PdfTypographyAndMoneyHelper.money(rec.advanceDeductionRs), contentRight - 8f, dedY, rightAlignPaint)
 
         val totalsY = maxOf(earnY, dedY) + rowStep + 4f
         canvas.drawLine(contentLeft, totalsY - rowStep + 4f, leftColRight, totalsY - rowStep + 4f, linePaint)
         canvas.drawLine(rightColLeft, totalsY - rowStep + 4f, contentRight, totalsY - rowStep + 4f, linePaint)
 
         canvas.drawText("Gross Earnings", contentLeft + 8f, totalsY, bodyBold)
-        canvas.drawText("₹${rec.grossEarningsRs}", leftColRight - 8f, totalsY, rightAlignBold)
+        canvas.drawText(PdfTypographyAndMoneyHelper.money(rec.grossEarningsRs), leftColRight - 8f, totalsY, rightAlignBold)
 
         canvas.drawText("Total Deductions", rightColLeft + 8f, totalsY, bodyBold)
-        canvas.drawText("₹${rec.totalDeductionsBeforeManualRs}", contentRight - 8f, totalsY, rightAlignBold)
+        canvas.drawText(PdfTypographyAndMoneyHelper.money(rec.totalDeductionsBeforeManualRs), contentRight - 8f, totalsY, rightAlignBold)
 
         val tableBottom = totalsY + 8f
         canvas.drawRoundRect(RectF(contentLeft, tableTop, leftColRight, tableBottom), 4f, 4f, linePaint)
@@ -341,16 +354,21 @@ object SalaryPdfGenerator {
 
         // Manual Adjustment & Advance Balance line
         if (rec.manualAdjustmentRs != 0 || bundle.remainingAdvanceBalanceRs > 0) {
-            val adjSign = if (rec.manualAdjustmentRs >= 0) "+" else ""
             val adjText = if (rec.manualAdjustmentRs != 0) {
-                "Manual Adjustment: ${adjSign}₹${rec.manualAdjustmentRs} (${rec.adjustmentRemark.ifBlank { "Adjusted" }})"
+                "Manual Adjustment: ${PdfTypographyAndMoneyHelper.money(rec.manualAdjustmentRs, showPlusSign = true)} (${rec.adjustmentRemark.ifBlank { "Adjusted" }})"
             } else {
-                "Manual Adjustment: ₹0"
+                "Manual Adjustment: ${PdfTypographyAndMoneyHelper.money(0)}"
             }
-            canvas.drawText(adjText.take(64), contentLeft + 4f, y + 10f, bodyPaint)
+            val advWidthReserve = if (bundle.remainingAdvanceBalanceRs > 0) 180f else 8f
+            canvas.drawText(
+                PdfTypographyAndMoneyHelper.fitText(adjText, bodyPaint, contentRight - contentLeft - advWidthReserve),
+                contentLeft + 4f,
+                y + 10f,
+                bodyPaint
+            )
             if (bundle.remainingAdvanceBalanceRs > 0) {
                 canvas.drawText(
-                    "Remaining Advance Balance: ₹${bundle.remainingAdvanceBalanceRs}",
+                    "Remaining Advance Balance: ${PdfTypographyAndMoneyHelper.money(bundle.remainingAdvanceBalanceRs)}",
                     contentRight - 4f,
                     y + 10f,
                     rightAlignPaint
@@ -366,11 +384,12 @@ object SalaryPdfGenerator {
             style = Paint.Style.FILL
             color = COLOR_NAVY
         }
-        val netTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            textSize = if (isA5) 11.5f else 14f
+        val netTextPaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = if (isA5) 11.5f else 14f,
+            bold = true,
             color = Color.WHITE
-        }
+        )
         val netAmountPaint = Paint(netTextPaint).apply {
             textAlign = Paint.Align.RIGHT
         }
@@ -382,7 +401,7 @@ object SalaryPdfGenerator {
             netTextPaint
         )
         canvas.drawText(
-            "₹${rec.netPayableRs}",
+            PdfTypographyAndMoneyHelper.money(rec.netPayableRs),
             contentRight - 12f,
             netBanner.centerY() + (if (isA5) 4f else 5f),
             netAmountPaint
@@ -425,6 +444,7 @@ object SalaryPdfGenerator {
     }
 
     fun generateSalaryMonthSummaryPdf(context: Context, bundle: SalaryMonthSummaryPdfBundle): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "reports").apply { mkdirs() }
         val file = File(dir, "Salary_Month_Summary_${bundle.yearMonth}.pdf")
         val sortedRecords = bundle.records.sortedBy { it.staffName.lowercase() }
@@ -442,7 +462,8 @@ object SalaryPdfGenerator {
                     pageRecords = pageRecords,
                     pageNumber = index + 1,
                     totalPages = chunks.size,
-                    startSerial = index * rowsPerPage + 1
+                    startSerial = index * rowsPerPage + 1,
+                    context = context
                 )
                 pdf.finishPage(page)
             }
@@ -455,8 +476,10 @@ object SalaryPdfGenerator {
 
     fun renderSalaryMonthSummaryPreviewBitmaps(
         bundle: SalaryMonthSummaryPdfBundle,
-        scale: Float = 2f
+        scale: Float = 2f,
+        context: Context? = null
     ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val sortedRecords = bundle.records.sortedBy { it.staffName.lowercase() }
         val rowsPerPage = 20
         val chunks = if (sortedRecords.isEmpty()) listOf(emptyList()) else sortedRecords.chunked(rowsPerPage)
@@ -476,7 +499,8 @@ object SalaryPdfGenerator {
                 pageRecords = pageRecords,
                 pageNumber = index + 1,
                 totalPages = chunks.size,
-                startSerial = index * rowsPerPage + 1
+                startSerial = index * rowsPerPage + 1,
+                context = context
             )
             canvas.restore()
             bmp
@@ -489,37 +513,18 @@ object SalaryPdfGenerator {
         pageRecords: List<SalaryMonthlyRecord>,
         pageNumber: Int,
         totalPages: Int,
-        startSerial: Int
+        startSerial: Int,
+        context: Context? = null
     ) {
         val margin = 24f
         val left = margin
         val right = A4_WIDTH - margin
 
-        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            textSize = 16f
-            color = COLOR_NAVY
-        }
-        val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-            textSize = 9.5f
-            color = COLOR_SLATE
-        }
-        val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            textSize = 8.5f
-            color = COLOR_NAVY
-        }
-        val cellPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-            textSize = 8.5f
-            color = Color.BLACK
-        }
-        val cellBold = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            textSize = 8.5f
-            color = Color.BLACK
-        }
+        val titlePaint = PdfTypographyAndMoneyHelper.paint(context, 16f, bold = true, color = COLOR_NAVY)
+        val subPaint = PdfTypographyAndMoneyHelper.paint(context, 9.5f, bold = false, color = COLOR_SLATE)
+        val headerPaint = PdfTypographyAndMoneyHelper.paint(context, 8.5f, bold = true, color = COLOR_NAVY)
+        val cellPaint = PdfTypographyAndMoneyHelper.paint(context, 8.5f, bold = false, color = Color.BLACK)
+        val cellBold = PdfTypographyAndMoneyHelper.paint(context, 8.5f, bold = true, color = Color.BLACK)
         val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = 0.8f
@@ -537,10 +542,11 @@ object SalaryPdfGenerator {
             schoolName = bundle.school.name,
             left = left,
             top = y,
-            size = 40f
+            size = 40f,
+            context = context
         )
         canvas.drawText(
-            bundle.school.name.ifBlank { "School Name" }.take(55),
+            PdfTypographyAndMoneyHelper.fitText(bundle.school.name.ifBlank { "School Name" }, titlePaint, right - left - 54f),
             left + 50f,
             y + 15f,
             titlePaint
@@ -553,7 +559,7 @@ object SalaryPdfGenerator {
             headerPaint
         )
         canvas.drawText(
-            bundle.ruleConfig.ruleSummaryText(isHindi = false).take(95),
+            PdfTypographyAndMoneyHelper.fitText(bundle.ruleConfig.ruleSummaryText(isHindi = false), subPaint, right - left - 54f),
             left + 50f,
             y + 42f,
             subPaint
@@ -573,8 +579,12 @@ object SalaryPdfGenerator {
         val kpiBox = RectF(left, y, right, y + 30f)
         canvas.drawRoundRect(kpiBox, 6f, 6f, fillPaint)
         canvas.drawText(
-            "Staff: ${all.size}  |  Gross: ₹$totalGross  |  Att. Ded: ₹$totalAttDed  |  Fixed Ded: ₹$totalFixDed  |  " +
-                "Advance Ded: ₹$totalAdvDed  |  Net Payable: ₹$totalNet  |  Paid: $paidCount/${all.size}",
+            PdfTypographyAndMoneyHelper.fitText(
+                "Staff: ${all.size}  |  Gross: ${PdfTypographyAndMoneyHelper.money(totalGross)}  |  Att. Ded: ${PdfTypographyAndMoneyHelper.money(totalAttDed)}  |  Fixed Ded: ${PdfTypographyAndMoneyHelper.money(totalFixDed)}  |  " +
+                    "Advance Ded: ${PdfTypographyAndMoneyHelper.money(totalAdvDed)}  |  Net Payable: ${PdfTypographyAndMoneyHelper.money(totalNet)}  |  Paid: $paidCount/${all.size}",
+                headerPaint,
+                right - left - 20f
+            ),
             left + 10f,
             y + 19f,
             headerPaint
@@ -612,7 +622,7 @@ object SalaryPdfGenerator {
             val textY = y + 16f
             canvas.drawText("${startSerial + idx}", cols[0] + 4f, textY, cellPaint)
             canvas.drawText(
-                "${rec.staffName.take(18)} (${rec.designation.take(8)})",
+                PdfTypographyAndMoneyHelper.fitText("${rec.staffName} (${rec.designation})", cellBold, cols[2] - cols[1] - 8f),
                 cols[1] + 4f,
                 textY,
                 cellBold
@@ -623,13 +633,13 @@ object SalaryPdfGenerator {
                 textY,
                 cellPaint
             )
-            canvas.drawText("₹${rec.grossEarningsRs}", cols[3] + 4f, textY, cellPaint)
-            canvas.drawText("₹${rec.attendanceDeductionRs}", cols[4] + 4f, textY, cellPaint)
-            canvas.drawText("₹${rec.totalFixedDeductionsRs}", cols[5] + 4f, textY, cellPaint)
-            canvas.drawText("₹${rec.advanceDeductionRs}", cols[6] + 4f, textY, cellPaint)
-            val adjStr = if (rec.manualAdjustmentRs > 0) "+${rec.manualAdjustmentRs}" else "${rec.manualAdjustmentRs}"
-            canvas.drawText(adjStr, cols[7] + 4f, textY, cellPaint)
-            canvas.drawText("₹${rec.netPayableRs}", cols[8] + 4f, textY, cellBold)
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(PdfTypographyAndMoneyHelper.money(rec.grossEarningsRs), cellPaint, cols[4] - cols[3] - 6f), cols[3] + 4f, textY, cellPaint)
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(PdfTypographyAndMoneyHelper.money(rec.attendanceDeductionRs), cellPaint, cols[5] - cols[4] - 6f), cols[4] + 4f, textY, cellPaint)
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(PdfTypographyAndMoneyHelper.money(rec.totalFixedDeductionsRs), cellPaint, cols[6] - cols[5] - 6f), cols[5] + 4f, textY, cellPaint)
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(PdfTypographyAndMoneyHelper.money(rec.advanceDeductionRs), cellPaint, cols[7] - cols[6] - 6f), cols[6] + 4f, textY, cellPaint)
+            val adjStr = PdfTypographyAndMoneyHelper.money(rec.manualAdjustmentRs, showPlusSign = true)
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(adjStr, cellPaint, cols[8] - cols[7] - 6f), cols[7] + 4f, textY, cellPaint)
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(PdfTypographyAndMoneyHelper.money(rec.netPayableRs), cellBold, (right - cols[8]) - 46f), cols[8] + 4f, textY, cellBold)
             canvas.drawText(rec.status.wireValue, cols[9] - 42f, textY, cellPaint)
             y += rowHeight
         }
@@ -652,7 +662,8 @@ object SalaryPdfGenerator {
         schoolName: String,
         left: Float,
         top: Float,
-        size: Float
+        size: Float,
+        context: Context? = null
     ) {
         val decoded = decodeLogoBitmap(logoBase64)
         val dst = RectF(left, top, left + size, top + size)
@@ -671,12 +682,13 @@ object SalaryPdfGenerator {
             .take(2)
             .joinToString("") { it.take(1).uppercase() }
             .ifBlank { "SC" }
-        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            textSize = size * 0.38f
-            color = Color.WHITE
-            textAlign = Paint.Align.CENTER
-        }
+        val textPaint = PdfTypographyAndMoneyHelper.paint(
+            context = context,
+            sizePx = size * 0.38f,
+            bold = true,
+            color = Color.WHITE,
+            align = Paint.Align.CENTER
+        )
         canvas.drawText(initials, dst.centerX(), dst.centerY() + (size * 0.14f), textPaint)
     }
 

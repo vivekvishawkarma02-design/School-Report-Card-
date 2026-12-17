@@ -6,7 +6,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.example.data.SchoolEntity
 import com.example.data.StudentEntity
@@ -132,6 +131,7 @@ object FeeAndStudentPdfGenerator {
     // 1. A5 FEE RECEIPT PDF (420 x 595 pt)
     // =========================================================================
     fun generateFeeReceiptPdf(context: Context, bundle: FeeReceiptPdfBundle): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "phase9_fee_pdfs").apply { mkdirs() }
         val safeRcp = sanitize(bundle.receipt.receiptNumber, "Receipt")
         val outFile = File(dir, "Fee_Receipt_${safeRcp}.pdf")
@@ -139,7 +139,7 @@ object FeeAndStudentPdfGenerator {
         try {
             val pageInfo = PdfDocument.PageInfo.Builder(A5_W, A5_H, 1).create()
             val page = pdf.startPage(pageInfo)
-            drawFeeReceiptPage(page.canvas, bundle)
+            drawFeeReceiptPage(page.canvas, bundle, context)
             pdf.finishPage(page)
             FileOutputStream(outFile).use { pdf.writeTo(it) }
         } finally {
@@ -148,18 +148,27 @@ object FeeAndStudentPdfGenerator {
         return outFile
     }
 
-    fun renderFeeReceiptPreviewBitmap(bundle: FeeReceiptPdfBundle, scale: Int = 2): Bitmap {
+    fun renderFeeReceiptPreviewBitmap(
+        bundle: FeeReceiptPdfBundle,
+        scale: Int = 2,
+        context: Context? = null
+    ): Bitmap {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val bmp = Bitmap.createBitmap(A5_W * scale, A5_H * scale, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         canvas.drawColor(Color.WHITE)
         canvas.save()
         canvas.scale(scale.toFloat(), scale.toFloat())
-        drawFeeReceiptPage(canvas, bundle)
+        drawFeeReceiptPage(canvas, bundle, context)
         canvas.restore()
         return bmp
     }
 
-    private fun drawFeeReceiptPage(canvas: Canvas, bundle: FeeReceiptPdfBundle) {
+    private fun drawFeeReceiptPage(
+        canvas: Canvas,
+        bundle: FeeReceiptPdfBundle,
+        context: Context? = null
+    ) {
         val r = bundle.receipt
         val left = A5_MARGIN
         val right = A5_W - A5_MARGIN
@@ -171,17 +180,17 @@ object FeeAndStudentPdfGenerator {
         val tintFill = fillPaint(COLOR_TINT)
         val zebraFill = fillPaint(COLOR_ZEBRA)
 
-        val schoolTitleP = textPaint(11.5f, COLOR_TEXT, bold = true, align = Paint.Align.CENTER)
-        val schoolSubP = textPaint(7.2f, COLOR_MUTED, bold = false, align = Paint.Align.CENTER)
-        val bandTitleP = textPaint(8.5f, Color.WHITE, bold = true, align = Paint.Align.CENTER)
-        val labelP = textPaint(7.2f, COLOR_MUTED, bold = true)
-        val valP = textPaint(7.6f, COLOR_TEXT, bold = true)
-        val thP = textPaint(7f, Color.WHITE, bold = true)
-        val tdP = textPaint(7f, COLOR_TEXT, bold = false)
-        val tdBoldP = textPaint(7.2f, COLOR_TEXT, bold = true)
-        val bigTotalP = textPaint(9.5f, COLOR_PAID, bold = true)
-        val dueBoldP = textPaint(8f, COLOR_DUE, bold = true)
-        val footP = textPaint(6.5f, COLOR_MUTED, bold = false)
+        val schoolTitleP = textPaint(11.5f, COLOR_TEXT, bold = true, align = Paint.Align.CENTER, context = context)
+        val schoolSubP = textPaint(7.2f, COLOR_MUTED, bold = false, align = Paint.Align.CENTER, context = context)
+        val bandTitleP = textPaint(8.5f, Color.WHITE, bold = true, align = Paint.Align.CENTER, context = context)
+        val labelP = textPaint(7.2f, COLOR_MUTED, bold = true, context = context)
+        val valP = textPaint(7.6f, COLOR_TEXT, bold = true, context = context)
+        val thP = textPaint(7f, Color.WHITE, bold = true, context = context)
+        val tdP = textPaint(7f, COLOR_TEXT, bold = false, context = context)
+        val tdBoldP = textPaint(7.2f, COLOR_TEXT, bold = true, context = context)
+        val bigTotalP = textPaint(9.5f, COLOR_PAID, bold = true, context = context)
+        val dueBoldP = textPaint(8f, COLOR_DUE, bold = true, context = context)
+        val footP = textPaint(6.5f, COLOR_MUTED, bold = false, context = context)
 
         // Outer border
         canvas.drawRect(left, A5_MARGIN, right, A5_H - A5_MARGIN, borderPaint)
@@ -212,7 +221,7 @@ object FeeAndStudentPdfGenerator {
 
         if (r.isCancelled) {
             canvas.drawRect(left + 6f, y, right - 6f, y + 18f, fillPaint(COLOR_CANCELLED_BG))
-            val cancelP = textPaint(7f, COLOR_DUE, bold = true)
+            val cancelP = textPaint(7f, COLOR_DUE, bold = true, context = context)
             drawScaledText(
                 canvas,
                 fitText("CANCELLED: ${r.cancelReason} (By ${r.cancelledByName})", cancelP, contentW - 20f),
@@ -236,7 +245,7 @@ object FeeAndStudentPdfGenerator {
         drawScaledText(canvas, fitText(r.receiptNumber, valP, contentW * 0.35f), col1X + 48f, metaTop + 13f, valP)
 
         drawScaledText(canvas, "Date:", col2X, metaTop + 13f, labelP)
-        drawScaledText(canvas, r.receiptDateIso, col2X + 38f, metaTop + 13f, valP)
+        drawScaledText(canvas, fitText(PdfTypographyAndMoneyHelper.istDateFromIso(r.receiptDateIso), valP, contentW * 0.28f), col2X + 38f, metaTop + 13f, valP)
 
         drawScaledText(canvas, "Student:", col1X, metaTop + 26f, labelP)
         drawScaledText(canvas, fitText(r.studentName, valP, contentW * 0.38f), col1X + 48f, metaTop + 26f, valP)
@@ -304,10 +313,10 @@ object FeeAndStudentPdfGenerator {
             drawScaledText(canvas, "${idx + 1}", x0 + 4f, y + 11f, tdP)
             drawScaledText(canvas, titleStr, x1 + 4f, y + 11f, tdP)
             drawScaledText(canvas, mShort, x2 + 4f, y + 11f, tdP)
-            drawScaledText(canvas, "Rs.${item.lineGrossAmount}", x3 + 4f, y + 11f, tdP)
-            drawScaledText(canvas, if (item.concessionAllocated > 0) "-${item.concessionAllocated}" else "-", x4 + 4f, y + 11f, tdP)
-            drawScaledText(canvas, "Rs.${item.paidAllocated}", x5 + 4f, y + 11f, tdBoldP)
-            drawScaledText(canvas, if (item.balanceDueAfterLine > 0) "Rs.${item.balanceDueAfterLine}" else "0", x6 + 4f, y + 11f, tdP)
+            drawScaledText(canvas, fitText(PdfTypographyAndMoneyHelper.money(item.lineGrossAmount), tdP, cGross - 6f), x3 + 4f, y + 11f, tdP)
+            drawScaledText(canvas, if (item.concessionAllocated > 0) fitText(PdfTypographyAndMoneyHelper.money(-item.concessionAllocated), tdP, cConc - 6f) else "-", x4 + 4f, y + 11f, tdP)
+            drawScaledText(canvas, fitText(PdfTypographyAndMoneyHelper.money(item.paidAllocated), tdBoldP, cPaid - 6f), x5 + 4f, y + 11f, tdBoldP)
+            drawScaledText(canvas, if (item.balanceDueAfterLine > 0) fitText(PdfTypographyAndMoneyHelper.money(item.balanceDueAfterLine), tdP, (x7 - x6) - 6f) else PdfTypographyAndMoneyHelper.money(0), x6 + 4f, y + 11f, tdP)
             y += rowH
         }
         if (r.lineItems.size > maxRows) {
@@ -321,19 +330,24 @@ object FeeAndStudentPdfGenerator {
         val policyLine = r.policySnapshot?.takeIf { it.hasAnyPolicyEffect }?.let { snap ->
             buildList {
                 if (snap.siblingDiscountPaise > 0L) {
-                    add("Sibling -Rs.${com.example.domain.FeePolicyConfig.paiseToWholeRupees(snap.siblingDiscountPaise)}")
+                    val amt = com.example.domain.FeePolicyConfig.paiseToWholeRupees(snap.siblingDiscountPaise)
+                    add("Sibling ${PdfTypographyAndMoneyHelper.money(-amt)}")
                 }
                 if (snap.concessionPaise > 0L) {
                     val label = snap.concessionTypeName.ifBlank { "Scholarship" }
-                    add("$label -Rs.${com.example.domain.FeePolicyConfig.paiseToWholeRupees(snap.concessionPaise)}")
+                    val amt = com.example.domain.FeePolicyConfig.paiseToWholeRupees(snap.concessionPaise)
+                    add("$label ${PdfTypographyAndMoneyHelper.money(-amt)}")
                 }
                 if (snap.lateFineChargedPaise > 0L) {
-                    add("Late Fine +Rs.${com.example.domain.FeePolicyConfig.paiseToWholeRupees(snap.lateFineChargedPaise)}")
+                    val amt = com.example.domain.FeePolicyConfig.paiseToWholeRupees(snap.lateFineChargedPaise)
+                    add("Late Fine ${PdfTypographyAndMoneyHelper.money(amt, showPlusSign = true)}")
                 } else if (snap.lateFineWaivedPaise > 0L) {
-                    add("Fine Waived Rs.${com.example.domain.FeePolicyConfig.paiseToWholeRupees(snap.lateFineWaivedPaise)}")
+                    val amt = com.example.domain.FeePolicyConfig.paiseToWholeRupees(snap.lateFineWaivedPaise)
+                    add("Fine Waived ${PdfTypographyAndMoneyHelper.money(amt)}")
                 }
                 if (snap.refundableCautionPaise > 0L) {
-                    add("Caution(Ref) Rs.${com.example.domain.FeePolicyConfig.paiseToWholeRupees(snap.refundableCautionPaise)}")
+                    val amt = com.example.domain.FeePolicyConfig.paiseToWholeRupees(snap.refundableCautionPaise)
+                    add("Caution(Ref) ${PdfTypographyAndMoneyHelper.money(amt)}")
                 }
             }.joinToString(" | ")
         }.orEmpty()
@@ -347,19 +361,19 @@ object FeeAndStudentPdfGenerator {
         val leftSumX = tLeft + 8f
         val rightSumLabelX = tLeft + tW * 0.52f
         val rightSumValX = tRight - 8f
-        val rightValP = textPaint(7.6f, COLOR_TEXT, bold = true, align = Paint.Align.RIGHT)
-        val rightConcP = textPaint(7.6f, COLOR_CONCESSION, bold = true, align = Paint.Align.RIGHT)
-        val rightBigPaidP = textPaint(9.5f, COLOR_PAID, bold = true, align = Paint.Align.RIGHT)
-        val rightDueP = textPaint(7.8f, COLOR_DUE, bold = true, align = Paint.Align.RIGHT)
+        val rightValP = textPaint(7.6f, COLOR_TEXT, bold = true, align = Paint.Align.RIGHT, context = context)
+        val rightConcP = textPaint(7.6f, COLOR_CONCESSION, bold = true, align = Paint.Align.RIGHT, context = context)
+        val rightBigPaidP = textPaint(9.5f, COLOR_PAID, bold = true, align = Paint.Align.RIGHT, context = context)
+        val rightDueP = textPaint(7.8f, COLOR_DUE, bold = true, align = Paint.Align.RIGHT, context = context)
 
         // Left side of summary box: Concession remark, policy breakdown, payment note, received by
         if (r.concessionAmount > 0) {
             val modeDesc = if (r.concessionMode == ConcessionMode.PERCENTAGE) {
                 "Concession (${String.format(Locale.US, "%.1f", r.concessionInputValue)}%)"
             } else {
-                "Concession (Rs. ${r.concessionAmount})"
+                "Concession (${PdfTypographyAndMoneyHelper.money(r.concessionAmount)})"
             }
-            drawScaledText(canvas, modeDesc, leftSumX, sumTop + 14f, textPaint(7.2f, COLOR_CONCESSION, bold = true))
+            drawScaledText(canvas, modeDesc, leftSumX, sumTop + 14f, textPaint(7.2f, COLOR_CONCESSION, bold = true, context = context))
             drawScaledText(
                 canvas,
                 fitText("Remark: ${r.concessionRemark.ifBlank { "-" }}", tdP, tW * 0.48f),
@@ -384,7 +398,7 @@ object FeeAndStudentPdfGenerator {
         if (bundle.totalStudentRemainingDueAfterReceipt != null) {
             drawScaledText(
                 canvas,
-                "Overall Account Due: Rs. ${bundle.totalStudentRemainingDueAfterReceipt}",
+                fitText("Overall Account Due: ${PdfTypographyAndMoneyHelper.money(bundle.totalStudentRemainingDueAfterReceipt)}", dueBoldP, tW * 0.48f),
                 leftSumX,
                 sumTop + 61f,
                 dueBoldP
@@ -402,25 +416,25 @@ object FeeAndStudentPdfGenerator {
 
         // Right side of summary box: Numbers
         drawScaledText(canvas, "Total Before Concession:", rightSumLabelX, sumTop + 14f, labelP)
-        drawScaledText(canvas, "Rs. ${r.totalBeforeConcession}", rightSumValX, sumTop + 14f, rightValP)
+        drawScaledText(canvas, PdfTypographyAndMoneyHelper.money(r.totalBeforeConcession), rightSumValX, sumTop + 14f, rightValP)
 
         drawScaledText(canvas, "Less Concession:", rightSumLabelX, sumTop + 27f, labelP)
-        drawScaledText(canvas, "- Rs. ${r.concessionAmount}", rightSumValX, sumTop + 27f, rightConcP)
+        drawScaledText(canvas, PdfTypographyAndMoneyHelper.money(-r.concessionAmount), rightSumValX, sumTop + 27f, rightConcP)
 
         drawScaledText(canvas, "Net Payable Amount:", rightSumLabelX, sumTop + 40f, labelP)
-        drawScaledText(canvas, "Rs. ${r.netPayableAmount}", rightSumValX, sumTop + 40f, rightValP)
+        drawScaledText(canvas, PdfTypographyAndMoneyHelper.money(r.netPayableAmount), rightSumValX, sumTop + 40f, rightValP)
 
         drawScaledText(canvas, "AMOUNT PAID (${r.paymentMode.label}):", rightSumLabelX, sumTop + 55f, bigTotalP)
-        drawScaledText(canvas, "Rs. ${r.amountPaid}", rightSumValX, sumTop + 55f, rightBigPaidP)
+        drawScaledText(canvas, PdfTypographyAndMoneyHelper.money(r.amountPaid), rightSumValX, sumTop + 55f, rightBigPaidP)
 
         drawScaledText(canvas, "Balance Due on Receipt:", rightSumLabelX, sumTop + 68f, labelP)
-        drawScaledText(canvas, "Rs. ${r.balanceDueOnReceipt}", rightSumValX, sumTop + 68f, rightDueP)
+        drawScaledText(canvas, PdfTypographyAndMoneyHelper.money(r.balanceDueOnReceipt), rightSumValX, sumTop + 68f, rightDueP)
 
         // Footer Signatures
         val sigY = (A5_H - A5_MARGIN - 12f).coerceAtLeast(sumTop + sumH + 22f)
         drawScaledText(canvas, "Received By: ${r.receivedByName.ifBlank { "Authorized Clerk" }}", tLeft + 4f, sigY - 10f, tdBoldP)
         drawScaledText(canvas, "Computer generated fee receipt • Offline-First Sync", tLeft + 4f, sigY, footP)
-        val sigRightP = textPaint(7.2f, COLOR_TEXT, bold = true, align = Paint.Align.RIGHT)
+        val sigRightP = textPaint(7.2f, COLOR_TEXT, bold = true, align = Paint.Align.RIGHT, context = context)
         drawScaledText(canvas, "Cashier / Authorized Signatory", tRight - 4f, sigY, sigRightP)
 
         val sigs = bundle.signatures
@@ -450,6 +464,7 @@ object FeeAndStudentPdfGenerator {
     // 2. A5 PER-STUDENT DUES SLIP PDF (420 x 595 pt)
     // =========================================================================
     fun generateStudentDuesSlipPdf(context: Context, bundle: StudentDuesSlipPdfBundle): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "phase9_fee_pdfs").apply { mkdirs() }
         val safeName = sanitize(bundle.student.name, "Student")
         val outFile = File(dir, "Dues_Slip_${safeName}_${sanitize(bundle.slipDateIso, "Date")}.pdf")
@@ -457,7 +472,7 @@ object FeeAndStudentPdfGenerator {
         try {
             val pageInfo = PdfDocument.PageInfo.Builder(A5_W, A5_H, 1).create()
             val page = pdf.startPage(pageInfo)
-            drawStudentDuesSlipPage(page.canvas, bundle)
+            drawStudentDuesSlipPage(page.canvas, bundle, context)
             pdf.finishPage(page)
             FileOutputStream(outFile).use { pdf.writeTo(it) }
         } finally {
@@ -466,18 +481,27 @@ object FeeAndStudentPdfGenerator {
         return outFile
     }
 
-    fun renderStudentDuesSlipPreviewBitmap(bundle: StudentDuesSlipPdfBundle, scale: Int = 2): Bitmap {
+    fun renderStudentDuesSlipPreviewBitmap(
+        bundle: StudentDuesSlipPdfBundle,
+        scale: Int = 2,
+        context: Context? = null
+    ): Bitmap {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val bmp = Bitmap.createBitmap(A5_W * scale, A5_H * scale, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         canvas.drawColor(Color.WHITE)
         canvas.save()
         canvas.scale(scale.toFloat(), scale.toFloat())
-        drawStudentDuesSlipPage(canvas, bundle)
+        drawStudentDuesSlipPage(canvas, bundle, context)
         canvas.restore()
         return bmp
     }
 
-    private fun drawStudentDuesSlipPage(canvas: Canvas, bundle: StudentDuesSlipPdfBundle) {
+    private fun drawStudentDuesSlipPage(
+        canvas: Canvas,
+        bundle: StudentDuesSlipPdfBundle,
+        context: Context? = null
+    ) {
         val st = bundle.student
         val left = A5_MARGIN
         val right = A5_W - A5_MARGIN
@@ -489,16 +513,16 @@ object FeeAndStudentPdfGenerator {
         val tintFill = fillPaint(COLOR_TINT)
         val zebraFill = fillPaint(COLOR_ZEBRA)
 
-        val schoolTitleP = textPaint(11.5f, COLOR_TEXT, bold = true, align = Paint.Align.CENTER)
-        val schoolSubP = textPaint(7.2f, COLOR_MUTED, bold = false, align = Paint.Align.CENTER)
-        val bandTitleP = textPaint(8.5f, Color.WHITE, bold = true, align = Paint.Align.CENTER)
-        val labelP = textPaint(7.2f, COLOR_MUTED, bold = true)
-        val valP = textPaint(7.6f, COLOR_TEXT, bold = true)
-        val thP = textPaint(7.2f, Color.WHITE, bold = true)
-        val tdP = textPaint(7.2f, COLOR_TEXT, bold = false)
-        val tdBoldP = textPaint(7.4f, COLOR_TEXT, bold = true)
-        val dueBigP = textPaint(9.5f, COLOR_DUE, bold = true)
-        val footP = textPaint(6.8f, COLOR_MUTED, bold = false)
+        val schoolTitleP = textPaint(11.5f, COLOR_TEXT, bold = true, align = Paint.Align.CENTER, context = context)
+        val schoolSubP = textPaint(7.2f, COLOR_MUTED, bold = false, align = Paint.Align.CENTER, context = context)
+        val bandTitleP = textPaint(8.5f, Color.WHITE, bold = true, align = Paint.Align.CENTER, context = context)
+        val labelP = textPaint(7.2f, COLOR_MUTED, bold = true, context = context)
+        val valP = textPaint(7.6f, COLOR_TEXT, bold = true, context = context)
+        val thP = textPaint(7.2f, Color.WHITE, bold = true, context = context)
+        val tdP = textPaint(7.2f, COLOR_TEXT, bold = false, context = context)
+        val tdBoldP = textPaint(7.4f, COLOR_TEXT, bold = true, context = context)
+        val dueBigP = textPaint(9.5f, COLOR_DUE, bold = true, context = context)
+        val footP = textPaint(6.8f, COLOR_MUTED, bold = false, context = context)
 
         canvas.drawRect(left, A5_MARGIN, right, A5_H - A5_MARGIN, borderPaint)
 
@@ -535,7 +559,7 @@ object FeeAndStudentPdfGenerator {
         drawScaledText(canvas, fitText(st.name, valP, contentW * 0.38f), col1X + 46f, metaTop + 13f, valP)
 
         drawScaledText(canvas, "Date:", col2X, metaTop + 13f, labelP)
-        drawScaledText(canvas, bundle.slipDateIso, col2X + 38f, metaTop + 13f, valP)
+        drawScaledText(canvas, fitText(PdfTypographyAndMoneyHelper.istDateFromIso(bundle.slipDateIso), valP, contentW * 0.28f), col2X + 38f, metaTop + 13f, valP)
 
         drawScaledText(canvas, "Father:", col1X, metaTop + 26f, labelP)
         drawScaledText(canvas, fitText(st.fatherName.ifBlank { "-" }, tdP, contentW * 0.38f), col1X + 46f, metaTop + 26f, tdP)
@@ -587,7 +611,7 @@ object FeeAndStudentPdfGenerator {
                 drawScaledText(canvas, "${idx + 1}", x0 + 6f, y + 11f, tdP)
                 drawScaledText(canvas, SessionMonthCode.fullLabelFor(cell.monthCode), x1 + 6f, y + 11f, tdP)
                 drawScaledText(canvas, cell.headType.label, x2 + 6f, y + 11f, tdP)
-                drawScaledText(canvas, "Rs. ${cell.dueAmount}", x3 + 6f, y + 11f, tdBoldP)
+                drawScaledText(canvas, fitText(PdfTypographyAndMoneyHelper.money(cell.dueAmount), tdBoldP, (x4 - x3) - 8f), x3 + 6f, y + 11f, tdBoldP)
                 y += rowH
             }
             if (bundle.dueBreakdowns.size > maxRows) {
@@ -601,8 +625,8 @@ object FeeAndStudentPdfGenerator {
         canvas.drawRect(tLeft, y, tRight, y + 28f, tintFill)
         canvas.drawRect(tLeft, y, tRight, y + 28f, borderPaint)
         drawScaledText(canvas, "TOTAL FEE DUE:", tLeft + 10f, y + 18f, dueBigP)
-        val rightDueP = textPaint(10.5f, COLOR_DUE, bold = true, align = Paint.Align.RIGHT)
-        drawScaledText(canvas, "Rs. ${bundle.totalDueAmount}", tRight - 10f, y + 18f, rightDueP)
+        val rightDueP = textPaint(10.5f, COLOR_DUE, bold = true, align = Paint.Align.RIGHT, context = context)
+        drawScaledText(canvas, PdfTypographyAndMoneyHelper.money(bundle.totalDueAmount), tRight - 10f, y + 18f, rightDueP)
         y += 38f
 
         drawScaledText(
@@ -615,7 +639,7 @@ object FeeAndStudentPdfGenerator {
 
         val sigY = A5_H - A5_MARGIN - 12f
         drawScaledText(canvas, "Prepared By: ${bundle.preparedByName.ifBlank { "Fee Clerk" }}", tLeft + 4f, sigY, tdBoldP)
-        val sigRightP = textPaint(7.2f, COLOR_TEXT, bold = true, align = Paint.Align.RIGHT)
+        val sigRightP = textPaint(7.2f, COLOR_TEXT, bold = true, align = Paint.Align.RIGHT, context = context)
         drawScaledText(canvas, "School Office Signatory", tRight - 4f, sigY, sigRightP)
     }
 
@@ -623,6 +647,7 @@ object FeeAndStudentPdfGenerator {
     // 3. A4 DAY COLLECTION REGISTER PDF (595 x 842 pt)
     // =========================================================================
     fun generateDayCollectionPdf(context: Context, bundle: DayCollectionPdfBundle): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "phase9_fee_pdfs").apply { mkdirs() }
         val safeRange = sanitize("${bundle.summary.startDateIso}_to_${bundle.summary.endDateIso}", "Date")
         val outFile = File(dir, "Day_Collection_${safeRange}.pdf")
@@ -632,7 +657,7 @@ object FeeAndStudentPdfGenerator {
             pages.forEachIndexed { index, pageSlice ->
                 val pageInfo = PdfDocument.PageInfo.Builder(A4_W, A4_H, index + 1).create()
                 val page = pdf.startPage(pageInfo)
-                drawDayCollectionPage(page.canvas, bundle, pageSlice, index + 1, pages.size)
+                drawDayCollectionPage(page.canvas, bundle, pageSlice, index + 1, pages.size, context)
                 pdf.finishPage(page)
             }
             FileOutputStream(outFile).use { pdf.writeTo(it) }
@@ -642,7 +667,12 @@ object FeeAndStudentPdfGenerator {
         return outFile
     }
 
-    fun renderDayCollectionPreviewBitmaps(bundle: DayCollectionPdfBundle, scale: Int = 2): List<Bitmap> {
+    fun renderDayCollectionPreviewBitmaps(
+        bundle: DayCollectionPdfBundle,
+        scale: Int = 2,
+        context: Context? = null
+    ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val pages = buildDayCollectionPages(bundle)
         return pages.mapIndexed { index, slice ->
             val bmp = Bitmap.createBitmap(A4_W * scale, A4_H * scale, Bitmap.Config.ARGB_8888)
@@ -650,7 +680,7 @@ object FeeAndStudentPdfGenerator {
             canvas.drawColor(Color.WHITE)
             canvas.save()
             canvas.scale(scale.toFloat(), scale.toFloat())
-            drawDayCollectionPage(canvas, bundle, slice, index + 1, pages.size)
+            drawDayCollectionPage(canvas, bundle, slice, index + 1, pages.size, context)
             canvas.restore()
             bmp
         }
@@ -698,27 +728,31 @@ object FeeAndStudentPdfGenerator {
         bundle: DayCollectionPdfBundle,
         slice: DayCollectionPageSlice,
         pageNo: Int,
-        totalPages: Int
+        totalPages: Int,
+        context: Context? = null
     ) {
         val left = A4_MARGIN
         val right = A4_W - A4_MARGIN
         val contentW = right - left
         val s = bundle.summary
+        val startDateLabel = PdfTypographyAndMoneyHelper.istDateFromIso(s.startDateIso)
+        val endDateLabel = PdfTypographyAndMoneyHelper.istDateFromIso(s.endDateIso)
 
         var y = drawA4SchoolHeader(
             canvas = canvas,
             school = bundle.school,
-            title = "DAY COLLECTION REGISTER (${s.startDateIso} to ${s.endDateIso})",
-            subtitle = "Session ${bundle.session} • Page $pageNo of $totalPages"
+            title = "DAY COLLECTION REGISTER ($startDateLabel to $endDateLabel)",
+            subtitle = "Session ${bundle.session} • Page $pageNo of $totalPages",
+            context = context
         )
 
         val borderPaint = strokePaint(COLOR_BORDER, 0.9f)
         val lightStroke = strokePaint(COLOR_LIGHT_BORDER, 0.7f)
         val zebraFill = fillPaint(COLOR_ZEBRA)
         val tintFill = fillPaint(COLOR_TINT)
-        val thP = textPaint(7.2f, Color.WHITE, bold = true)
-        val tdP = textPaint(7.1f, COLOR_TEXT, bold = false)
-        val tdBoldP = textPaint(7.3f, COLOR_TEXT, bold = true)
+        val thP = textPaint(7.2f, Color.WHITE, bold = true, context = context)
+        val tdP = textPaint(7.1f, COLOR_TEXT, bold = false, context = context)
+        val tdBoldP = textPaint(7.3f, COLOR_TEXT, bold = true, context = context)
 
         // Summary Bar on Page 1
         val cashAmt = s.totalByMode[PaymentMode.CASH] ?: 0
@@ -732,25 +766,33 @@ object FeeAndStudentPdfGenerator {
         canvas.drawRect(left, y, right, y + barHeight, borderPaint)
         drawScaledText(
             canvas,
-            "Active Receipts: ${s.activeReceipts.size}   |   Gross: Rs. ${s.totalGrossBeforeConcession}   |   Concession: Rs. ${s.totalConcessionGiven}   |   NET COLLECTED: Rs. ${s.totalNetCollected}",
+            fitText(
+                "Active Receipts: ${s.activeReceipts.size}   |   Gross: ${PdfTypographyAndMoneyHelper.money(s.totalGrossBeforeConcession)}   |   Concession: ${PdfTypographyAndMoneyHelper.money(s.totalConcessionGiven)}   |   NET COLLECTED: ${PdfTypographyAndMoneyHelper.money(s.totalNetCollected)}",
+                tdBoldP,
+                contentW - 16f
+            ),
             left + 8f,
             y + 13f,
             tdBoldP
         )
         drawScaledText(
             canvas,
-            "By Mode — Cash: Rs. $cashAmt   |   UPI: Rs. $upiAmt   |   Cheque: Rs. $chqAmt   |   Other: Rs. $othAmt   |   Cancelled Receipts: ${s.cancelledReceipts.size}",
+            fitText(
+                "By Mode — Cash: ${PdfTypographyAndMoneyHelper.money(cashAmt)}   |   UPI: ${PdfTypographyAndMoneyHelper.money(upiAmt)}   |   Cheque: ${PdfTypographyAndMoneyHelper.money(chqAmt)}   |   Other: ${PdfTypographyAndMoneyHelper.money(othAmt)}   |   Cancelled Receipts: ${s.cancelledReceipts.size}",
+                tdP,
+                contentW - 16f
+            ),
             left + 8f,
             y + 26f,
             tdP
         )
         if (hasPolicyTotals) {
             val policyLine = buildList {
-                if (s.totalLateFineCollected > 0) add("Late Fine Collected: Rs. ${s.totalLateFineCollected}")
-                if (s.totalOneTimeCollected > 0) add("One-Time / Adm. Fees: Rs. ${s.totalOneTimeCollected}")
-                if (s.totalRefundableCautionCollected > 0) add("Refundable Caution Liability: Rs. ${s.totalRefundableCautionCollected}")
+                if (s.totalLateFineCollected > 0) add("Late Fine Collected: ${PdfTypographyAndMoneyHelper.money(s.totalLateFineCollected)}")
+                if (s.totalOneTimeCollected > 0) add("One-Time / Adm. Fees: ${PdfTypographyAndMoneyHelper.money(s.totalOneTimeCollected)}")
+                if (s.totalRefundableCautionCollected > 0) add("Refundable Caution Liability: ${PdfTypographyAndMoneyHelper.money(s.totalRefundableCautionCollected)}")
             }.joinToString("   |   ")
-            drawScaledText(canvas, policyLine, left + 8f, y + 38f, tdP)
+            drawScaledText(canvas, fitText(policyLine, tdP, contentW - 16f), left + 8f, y + 38f, tdP)
         }
         y += barHeight + 8f
 
@@ -790,12 +832,12 @@ object FeeAndStudentPdfGenerator {
                     canvas.drawRect(x0, y, x9, y + rowH, lightStroke)
                     drawScaledText(canvas, "${slice.startActiveIndex + idx + 1}", x0 + 4f, y + 11.5f, tdP)
                     drawScaledText(canvas, fitText(r.receiptNumber, tdBoldP, 86f), x1 + 4f, y + 11.5f, tdBoldP)
-                    drawScaledText(canvas, r.receiptDateIso, x2 + 4f, y + 11.5f, tdP)
+                    drawScaledText(canvas, fitText(PdfTypographyAndMoneyHelper.istDateFromIso(r.receiptDateIso), tdP, 48f), x2 + 4f, y + 11.5f, tdP)
                     drawScaledText(canvas, fitText(r.studentName, tdP, 110f), x3 + 4f, y + 11.5f, tdP)
                     drawScaledText(canvas, "${r.className}-${r.section}", x4 + 4f, y + 11.5f, tdP)
                     drawScaledText(canvas, fitText(r.paidMonthsSummary(), tdP, 66f), x5 + 4f, y + 11.5f, tdP)
-                    drawScaledText(canvas, if (r.concessionAmount > 0) "Rs.${r.concessionAmount}" else "-", x6 + 4f, y + 11.5f, tdP)
-                    drawScaledText(canvas, "Rs.${r.amountPaid}", x7 + 4f, y + 11.5f, tdBoldP)
+                    drawScaledText(canvas, if (r.concessionAmount > 0) fitText(PdfTypographyAndMoneyHelper.money(r.concessionAmount), tdP, 36f) else "-", x6 + 4f, y + 11.5f, tdP)
+                    drawScaledText(canvas, fitText(PdfTypographyAndMoneyHelper.money(r.amountPaid), tdBoldP, 46f), x7 + 4f, y + 11.5f, tdBoldP)
                     drawScaledText(canvas, r.paymentMode.label, x8 + 4f, y + 11.5f, tdP)
                     y += rowH
                 }
@@ -810,7 +852,7 @@ object FeeAndStudentPdfGenerator {
                 "CANCELLED RECEIPTS (${slice.cancelledRows.size}) — Excluded from Net Collection Totals",
                 left,
                 y + 10f,
-                textPaint(8f, COLOR_DUE, bold = true)
+                textPaint(8f, COLOR_DUE, bold = true, context = context)
             )
             y += 15f
             val x0 = left
@@ -833,9 +875,9 @@ object FeeAndStudentPdfGenerator {
                 canvas.drawRect(x0, y, x5, y + rowH, fillPaint(COLOR_CANCELLED_BG))
                 canvas.drawRect(x0, y, x5, y + rowH, lightStroke)
                 drawScaledText(canvas, fitText(r.receiptNumber, tdBoldP, 90f), x0 + 4f, y + 11.5f, tdBoldP)
-                drawScaledText(canvas, r.receiptDateIso, x1 + 4f, y + 11.5f, tdP)
+                drawScaledText(canvas, fitText(PdfTypographyAndMoneyHelper.istDateFromIso(r.receiptDateIso), tdP, 48f), x1 + 4f, y + 11.5f, tdP)
                 drawScaledText(canvas, fitText("${r.studentName} (${r.className}-${r.section})", tdP, 102f), x2 + 4f, y + 11.5f, tdP)
-                drawScaledText(canvas, "Rs.${r.amountPaid}", x3 + 4f, y + 11.5f, tdP)
+                drawScaledText(canvas, fitText(PdfTypographyAndMoneyHelper.money(r.amountPaid), tdP, 50f), x3 + 4f, y + 11.5f, tdP)
                 drawScaledText(
                     canvas,
                     fitText("${r.cancelReason} [By: ${r.cancelledByName}]", tdP, contentW - 320f),
@@ -847,13 +889,14 @@ object FeeAndStudentPdfGenerator {
             }
         }
 
-        drawA4Footer(canvas, pageNo, totalPages)
+        drawA4Footer(canvas, pageNo, totalPages, context)
     }
 
     // =========================================================================
     // 4. A4 DUES LIST REPORT PDF (595 x 842 pt)
     // =========================================================================
     fun generateDuesListPdf(context: Context, bundle: DuesListPdfBundle): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "phase9_fee_pdfs").apply { mkdirs() }
         val safeTitle = sanitize(bundle.filterTitle, "Dues")
         val outFile = File(dir, "Fee_Dues_List_${safeTitle}.pdf")
@@ -863,7 +906,7 @@ object FeeAndStudentPdfGenerator {
             chunks.forEachIndexed { idx, chunk ->
                 val pageInfo = PdfDocument.PageInfo.Builder(A4_W, A4_H, idx + 1).create()
                 val page = pdf.startPage(pageInfo)
-                drawDuesListPage(page.canvas, bundle, chunk, idx * 28, idx + 1, chunks.size)
+                drawDuesListPage(page.canvas, bundle, chunk, idx * 28, idx + 1, chunks.size, context)
                 pdf.finishPage(page)
             }
             FileOutputStream(outFile).use { pdf.writeTo(it) }
@@ -873,7 +916,12 @@ object FeeAndStudentPdfGenerator {
         return outFile
     }
 
-    fun renderDuesListPreviewBitmaps(bundle: DuesListPdfBundle, scale: Int = 2): List<Bitmap> {
+    fun renderDuesListPreviewBitmaps(
+        bundle: DuesListPdfBundle,
+        scale: Int = 2,
+        context: Context? = null
+    ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val chunks = if (bundle.rows.isEmpty()) listOf(emptyList()) else bundle.rows.chunked(28)
         return chunks.mapIndexed { idx, chunk ->
             val bmp = Bitmap.createBitmap(A4_W * scale, A4_H * scale, Bitmap.Config.ARGB_8888)
@@ -881,7 +929,7 @@ object FeeAndStudentPdfGenerator {
             canvas.drawColor(Color.WHITE)
             canvas.save()
             canvas.scale(scale.toFloat(), scale.toFloat())
-            drawDuesListPage(canvas, bundle, chunk, idx * 28, idx + 1, chunks.size)
+            drawDuesListPage(canvas, bundle, chunk, idx * 28, idx + 1, chunks.size, context)
             canvas.restore()
             bmp
         }
@@ -893,24 +941,27 @@ object FeeAndStudentPdfGenerator {
         rows: List<StudentDuesListRow>,
         startOffset: Int,
         pageNo: Int,
-        totalPages: Int
+        totalPages: Int,
+        context: Context? = null
     ) {
         val left = A4_MARGIN
         val right = A4_W - A4_MARGIN
+        val contentW = right - left
         var y = drawA4SchoolHeader(
             canvas = canvas,
             school = bundle.school,
             title = "STUDENT FEE DUES LIST — ${bundle.filterTitle}",
-            subtitle = "Session ${bundle.session} • As of ${bundle.asOfDateIso} • Page $pageNo of $totalPages"
+            subtitle = "Session ${bundle.session} • As of ${PdfTypographyAndMoneyHelper.istDateFromIso(bundle.asOfDateIso)} • Page $pageNo of $totalPages",
+            context = context
         )
 
         val borderPaint = strokePaint(COLOR_BORDER, 0.9f)
         val lightStroke = strokePaint(COLOR_LIGHT_BORDER, 0.7f)
         val zebraFill = fillPaint(COLOR_ZEBRA)
         val tintFill = fillPaint(COLOR_TINT)
-        val thP = textPaint(7.1f, Color.WHITE, bold = true)
-        val tdP = textPaint(7f, COLOR_TEXT, bold = false)
-        val tdBoldP = textPaint(7.2f, COLOR_TEXT, bold = true)
+        val thP = textPaint(7.1f, Color.WHITE, bold = true, context = context)
+        val tdP = textPaint(7f, COLOR_TEXT, bold = false, context = context)
+        val tdBoldP = textPaint(7.2f, COLOR_TEXT, bold = true, context = context)
 
         val grandTotal = bundle.rows.sumOf { it.totalDueAmount }
         val totalLateFine = bundle.rows.sumOf { it.lateFineAmount }
@@ -926,7 +977,11 @@ object FeeAndStudentPdfGenerator {
         canvas.drawRect(left, y, right, y + barH, borderPaint)
         drawScaledText(
             canvas,
-            "Students with Dues: ${bundle.rows.size}   |   Tuition Due: Rs. $totalTuition   |   Transport Due: Rs. $totalTransport   |   Exam Due: Rs. $totalExam   |   TOTAL DUE: Rs. $grandTotal",
+            fitText(
+                "Students with Dues: ${bundle.rows.size}   |   Tuition Due: ${PdfTypographyAndMoneyHelper.money(totalTuition)}   |   Transport Due: ${PdfTypographyAndMoneyHelper.money(totalTransport)}   |   Exam Due: ${PdfTypographyAndMoneyHelper.money(totalExam)}   |   TOTAL DUE: ${PdfTypographyAndMoneyHelper.money(grandTotal)}",
+                tdBoldP,
+                contentW - 16f
+            ),
             left + 8f,
             y + 14.5f,
             tdBoldP
@@ -934,7 +989,11 @@ object FeeAndStudentPdfGenerator {
         if (totalLateFine > 0) {
             drawScaledText(
                 canvas,
-                "Estimated Accrued Late Fine: Rs. $totalLateFine   |   TOTAL WITH LATE FINE: Rs. $grandWithFine",
+                fitText(
+                    "Estimated Accrued Late Fine: ${PdfTypographyAndMoneyHelper.money(totalLateFine)}   |   TOTAL WITH LATE FINE: ${PdfTypographyAndMoneyHelper.money(grandWithFine)}",
+                    tdP,
+                    contentW - 16f
+                ),
                 left + 8f,
                 y + 26.5f,
                 tdP
@@ -985,25 +1044,26 @@ object FeeAndStudentPdfGenerator {
                 drawScaledText(canvas, "${row.student.className}-${row.student.section}", x3 + 3f, y + 11.5f, tdP)
                 drawScaledText(canvas, fitText(row.student.mobile, tdP, 62f), x4 + 3f, y + 11.5f, tdP)
                 drawScaledText(canvas, fitText(monthsStr, tdP, 82f), x5 + 3f, y + 11.5f, tdP)
-                drawScaledText(canvas, "$tuit", x6 + 3f, y + 11.5f, tdP)
-                drawScaledText(canvas, "$tran", x7 + 3f, y + 11.5f, tdP)
-                drawScaledText(canvas, "$exam", x8 + 3f, y + 11.5f, tdP)
+                drawScaledText(canvas, fitText(PdfTypographyAndMoneyHelper.money(tuit), tdP, 40f), x6 + 3f, y + 11.5f, tdP)
+                drawScaledText(canvas, fitText(PdfTypographyAndMoneyHelper.money(tran), tdP, 40f), x7 + 3f, y + 11.5f, tdP)
+                drawScaledText(canvas, fitText(PdfTypographyAndMoneyHelper.money(exam), tdP, 34f), x8 + 3f, y + 11.5f, tdP)
                 val totalCellStr = if (row.lateFineAmount > 0) {
-                    "Rs.${row.totalDueAmount}+${row.lateFineAmount}"
+                    "${PdfTypographyAndMoneyHelper.money(row.totalDueAmount)}+${PdfTypographyAndMoneyHelper.money(row.lateFineAmount)}"
                 } else {
-                    "Rs.${row.totalDueAmount}"
+                    PdfTypographyAndMoneyHelper.money(row.totalDueAmount)
                 }
                 drawScaledText(canvas, fitText(totalCellStr, tdBoldP, (x10 - x9) - 4f), x9 + 3f, y + 11.5f, tdBoldP)
                 y += rowH
             }
         }
-        drawA4Footer(canvas, pageNo, totalPages)
+        drawA4Footer(canvas, pageNo, totalPages, context)
     }
 
     // =========================================================================
     // 5. A4 CONCESSION REPORT PDF (595 x 842 pt)
     // =========================================================================
     fun generateConcessionReportPdf(context: Context, bundle: ConcessionReportPdfBundle): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "phase9_fee_pdfs").apply { mkdirs() }
         val outFile = File(dir, "Concession_Report_${sanitize(bundle.session, "Session")}.pdf")
         val chunks = if (bundle.rows.isEmpty()) listOf(emptyList()) else bundle.rows.chunked(26)
@@ -1012,7 +1072,7 @@ object FeeAndStudentPdfGenerator {
             chunks.forEachIndexed { idx, chunk ->
                 val pageInfo = PdfDocument.PageInfo.Builder(A4_W, A4_H, idx + 1).create()
                 val page = pdf.startPage(pageInfo)
-                drawConcessionReportPage(page.canvas, bundle, chunk, idx * 26, idx + 1, chunks.size)
+                drawConcessionReportPage(page.canvas, bundle, chunk, idx * 26, idx + 1, chunks.size, context)
                 pdf.finishPage(page)
             }
             FileOutputStream(outFile).use { pdf.writeTo(it) }
@@ -1022,7 +1082,12 @@ object FeeAndStudentPdfGenerator {
         return outFile
     }
 
-    fun renderConcessionReportPreviewBitmaps(bundle: ConcessionReportPdfBundle, scale: Int = 2): List<Bitmap> {
+    fun renderConcessionReportPreviewBitmaps(
+        bundle: ConcessionReportPdfBundle,
+        scale: Int = 2,
+        context: Context? = null
+    ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val chunks = if (bundle.rows.isEmpty()) listOf(emptyList()) else bundle.rows.chunked(26)
         return chunks.mapIndexed { idx, chunk ->
             val bmp = Bitmap.createBitmap(A4_W * scale, A4_H * scale, Bitmap.Config.ARGB_8888)
@@ -1030,7 +1095,7 @@ object FeeAndStudentPdfGenerator {
             canvas.drawColor(Color.WHITE)
             canvas.save()
             canvas.scale(scale.toFloat(), scale.toFloat())
-            drawConcessionReportPage(canvas, bundle, chunk, idx * 26, idx + 1, chunks.size)
+            drawConcessionReportPage(canvas, bundle, chunk, idx * 26, idx + 1, chunks.size, context)
             canvas.restore()
             bmp
         }
@@ -1042,7 +1107,8 @@ object FeeAndStudentPdfGenerator {
         rows: List<ConcessionReportRow>,
         startOffset: Int,
         pageNo: Int,
-        totalPages: Int
+        totalPages: Int,
+        context: Context? = null
     ) {
         val left = A4_MARGIN
         val right = A4_W - A4_MARGIN
@@ -1050,23 +1116,28 @@ object FeeAndStudentPdfGenerator {
             canvas = canvas,
             school = bundle.school,
             title = "FEE CONCESSION REPORT — ${bundle.filterTitle}",
-            subtitle = "Session ${bundle.session} • Page $pageNo of $totalPages"
+            subtitle = "Session ${bundle.session} • Page $pageNo of $totalPages",
+            context = context
         )
 
         val borderPaint = strokePaint(COLOR_BORDER, 0.9f)
         val lightStroke = strokePaint(COLOR_LIGHT_BORDER, 0.7f)
         val zebraFill = fillPaint(COLOR_ZEBRA)
         val tintFill = fillPaint(COLOR_TINT)
-        val thP = textPaint(7.1f, Color.WHITE, bold = true)
-        val tdP = textPaint(7f, COLOR_TEXT, bold = false)
-        val tdBoldP = textPaint(7.2f, COLOR_TEXT, bold = true)
+        val thP = textPaint(7.1f, Color.WHITE, bold = true, context = context)
+        val tdP = textPaint(7f, COLOR_TEXT, bold = false, context = context)
+        val tdBoldP = textPaint(7.2f, COLOR_TEXT, bold = true, context = context)
 
         val totalConc = bundle.rows.sumOf { it.concessionAmount }
         canvas.drawRect(left, y, right, y + 22f, tintFill)
         canvas.drawRect(left, y, right, y + 22f, borderPaint)
         drawScaledText(
             canvas,
-            "Total Concession Receipts: ${bundle.rows.size}   |   TOTAL CONCESSION GRANTED: Rs. $totalConc",
+            fitText(
+                "Total Concession Receipts: ${bundle.rows.size}   |   TOTAL CONCESSION GRANTED: ${PdfTypographyAndMoneyHelper.money(totalConc)}",
+                tdBoldP,
+                right - left - 16f
+            ),
             left + 8f,
             y + 14.5f,
             tdBoldP
@@ -1108,29 +1179,30 @@ object FeeAndStudentPdfGenerator {
                 }
                 drawScaledText(canvas, "${startOffset + idx + 1}", x0 + 3f, y + 11.5f, tdP)
                 drawScaledText(canvas, fitText(row.receiptNumber, tdP, 82f), x1 + 3f, y + 11.5f, tdP)
-                drawScaledText(canvas, row.receiptDateIso, x2 + 3f, y + 11.5f, tdP)
+                drawScaledText(canvas, fitText(PdfTypographyAndMoneyHelper.istDateFromIso(row.receiptDateIso), tdP, 48f), x2 + 3f, y + 11.5f, tdP)
                 drawScaledText(canvas, fitText(row.studentName, tdBoldP, 98f), x3 + 3f, y + 11.5f, tdBoldP)
                 drawScaledText(canvas, "${row.className}-${row.section}", x4 + 3f, y + 11.5f, tdP)
-                drawScaledText(canvas, "Rs.${row.concessionAmount}", x5 + 3f, y + 11.5f, tdBoldP)
+                drawScaledText(canvas, fitText(PdfTypographyAndMoneyHelper.money(row.concessionAmount), tdBoldP, 46f), x5 + 3f, y + 11.5f, tdBoldP)
                 drawScaledText(canvas, fitText(row.remark, tdP, 99f), x6 + 3f, y + 11.5f, tdP)
                 drawScaledText(canvas, fitText(givenStr, tdP, x8 - x7 - 6f), x7 + 3f, y + 11.5f, tdP)
                 y += rowH
             }
         }
-        drawA4Footer(canvas, pageNo, totalPages)
+        drawA4Footer(canvas, pageNo, totalPages, context)
     }
 
     // =========================================================================
     // 6. A4 OPTIONAL-ITEM SALES REPORT PDF (595 x 842 pt)
     // =========================================================================
     fun generateOptionalSalesPdf(context: Context, bundle: OptionalSalesPdfBundle): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "phase9_fee_pdfs").apply { mkdirs() }
         val outFile = File(dir, "Optional_Item_Sales_${sanitize(bundle.session, "Session")}.pdf")
         val pdf = PdfDocument()
         try {
             val pageInfo = PdfDocument.PageInfo.Builder(A4_W, A4_H, 1).create()
             val page = pdf.startPage(pageInfo)
-            drawOptionalSalesPage(page.canvas, bundle)
+            drawOptionalSalesPage(page.canvas, bundle, context)
             pdf.finishPage(page)
             FileOutputStream(outFile).use { pdf.writeTo(it) }
         } finally {
@@ -1139,34 +1211,44 @@ object FeeAndStudentPdfGenerator {
         return outFile
     }
 
-    fun renderOptionalSalesPreviewBitmap(bundle: OptionalSalesPdfBundle, scale: Int = 2): Bitmap {
+    fun renderOptionalSalesPreviewBitmap(
+        bundle: OptionalSalesPdfBundle,
+        scale: Int = 2,
+        context: Context? = null
+    ): Bitmap {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val bmp = Bitmap.createBitmap(A4_W * scale, A4_H * scale, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         canvas.drawColor(Color.WHITE)
         canvas.save()
         canvas.scale(scale.toFloat(), scale.toFloat())
-        drawOptionalSalesPage(canvas, bundle)
+        drawOptionalSalesPage(canvas, bundle, context)
         canvas.restore()
         return bmp
     }
 
-    private fun drawOptionalSalesPage(canvas: Canvas, bundle: OptionalSalesPdfBundle) {
+    private fun drawOptionalSalesPage(
+        canvas: Canvas,
+        bundle: OptionalSalesPdfBundle,
+        context: Context? = null
+    ) {
         val left = A4_MARGIN
         val right = A4_W - A4_MARGIN
         var y = drawA4SchoolHeader(
             canvas = canvas,
             school = bundle.school,
             title = "OPTIONAL ITEMS & OTHER CHARGES SALES REPORT",
-            subtitle = "Session ${bundle.session} • ${bundle.filterTitle}"
+            subtitle = "Session ${bundle.session} • ${bundle.filterTitle}",
+            context = context
         )
 
         val borderPaint = strokePaint(COLOR_BORDER, 0.9f)
         val lightStroke = strokePaint(COLOR_LIGHT_BORDER, 0.7f)
         val zebraFill = fillPaint(COLOR_ZEBRA)
         val tintFill = fillPaint(COLOR_TINT)
-        val thP = textPaint(7.4f, Color.WHITE, bold = true)
-        val tdP = textPaint(7.4f, COLOR_TEXT, bold = false)
-        val tdBoldP = textPaint(7.6f, COLOR_TEXT, bold = true)
+        val thP = textPaint(7.4f, Color.WHITE, bold = true, context = context)
+        val tdP = textPaint(7.4f, COLOR_TEXT, bold = false, context = context)
+        val tdBoldP = textPaint(7.6f, COLOR_TEXT, bold = true, context = context)
 
         val totalQty = bundle.rows.sumOf { it.totalQuantitySold }
         val totalGross = bundle.rows.sumOf { it.totalGrossAmount }
@@ -1176,7 +1258,11 @@ object FeeAndStudentPdfGenerator {
         canvas.drawRect(left, y, right, y + 22f, borderPaint)
         drawScaledText(
             canvas,
-            "Items Sold: ${bundle.rows.size}   |   Total Quantity: $totalQty   |   Gross Sales: Rs. $totalGross   |   Net Collected: Rs. $totalNet",
+            fitText(
+                "Items Sold: ${bundle.rows.size}   |   Total Quantity: $totalQty   |   Gross Sales: ${PdfTypographyAndMoneyHelper.money(totalGross)}   |   Net Collected: ${PdfTypographyAndMoneyHelper.money(totalNet)}",
+                tdBoldP,
+                right - left - 16f
+            ),
             left + 8f,
             y + 14.5f,
             tdBoldP
@@ -1212,12 +1298,12 @@ object FeeAndStudentPdfGenerator {
                 drawScaledText(canvas, fitText(row.itemName, tdBoldP, 210f), x1 + 6f, y + 12.5f, tdBoldP)
                 drawScaledText(canvas, "${row.totalQuantitySold}", x2 + 6f, y + 12.5f, tdP)
                 drawScaledText(canvas, "${row.receiptCount}", x3 + 6f, y + 12.5f, tdP)
-                drawScaledText(canvas, "Rs. ${row.totalGrossAmount}", x4 + 6f, y + 12.5f, tdP)
-                drawScaledText(canvas, "Rs. ${row.totalNetCollected}", x5 + 6f, y + 12.5f, tdBoldP)
+                drawScaledText(canvas, fitText(PdfTypographyAndMoneyHelper.money(row.totalGrossAmount), tdP, 70f), x4 + 6f, y + 12.5f, tdP)
+                drawScaledText(canvas, fitText(PdfTypographyAndMoneyHelper.money(row.totalNetCollected), tdBoldP, (x6 - x5) - 10f), x5 + 6f, y + 12.5f, tdBoldP)
                 y += rowH
             }
         }
-        drawA4Footer(canvas, 1, 1)
+        drawA4Footer(canvas, 1, 1, context)
     }
 
     // =========================================================================
@@ -1226,8 +1312,12 @@ object FeeAndStudentPdfGenerator {
     fun generateAdmissionFormPdf(context: Context, bundle: AdmissionFormPdfBundle): File =
         StudentAdmissionFormPdfGenerator.generateAdmissionFormPdf(context, bundle)
 
-    fun renderAdmissionFormPreviewBitmap(bundle: AdmissionFormPdfBundle, scale: Int = 2): Bitmap =
-        StudentAdmissionFormPdfGenerator.renderAdmissionFormPreviewBitmap(bundle, scale)
+    fun renderAdmissionFormPreviewBitmap(
+        bundle: AdmissionFormPdfBundle,
+        scale: Int = 2,
+        context: Context? = null
+    ): Bitmap =
+        StudentAdmissionFormPdfGenerator.renderAdmissionFormPreviewBitmap(bundle, scale, context)
 
     // =========================================================================
     // 8. STUDENT ID CARDS PDF — Thin delegates to IdCardPdfGenerator (TASK Q1-c)
@@ -1245,7 +1335,8 @@ object FeeAndStudentPdfGenerator {
         canvas: Canvas,
         school: SchoolEntity,
         title: String,
-        subtitle: String
+        subtitle: String,
+        context: Context? = null
     ): Float {
         val left = A4_MARGIN
         val right = A4_W - A4_MARGIN
@@ -1259,8 +1350,8 @@ object FeeAndStudentPdfGenerator {
             canvas.drawBitmap(logoBmp, null, dst, null)
         }
 
-        val schoolP = textPaint(13f, COLOR_TEXT, bold = true, align = Paint.Align.CENTER)
-        val addrP = textPaint(7.8f, COLOR_MUTED, bold = false, align = Paint.Align.CENTER)
+        val schoolP = textPaint(13f, COLOR_TEXT, bold = true, align = Paint.Align.CENTER, context = context)
+        val addrP = textPaint(7.8f, COLOR_MUTED, bold = false, align = Paint.Align.CENTER, context = context)
         drawScaledText(canvas, school.name.ifBlank { "SCHOOL REPORT" }.uppercase(Locale.US), centerX, y + 14f, schoolP)
         val addrLine = listOf(school.address, school.mobile.takeIf { it.isNotBlank() }?.let { "Ph: $it" }.orEmpty())
             .filter { it.isNotBlank() }
@@ -1271,20 +1362,20 @@ object FeeAndStudentPdfGenerator {
         y += 40f
 
         canvas.drawRect(left, y, right, y + 20f, fillPaint(COLOR_BAND))
-        val bandP = textPaint(8.8f, Color.WHITE, bold = true, align = Paint.Align.CENTER)
+        val bandP = textPaint(8.8f, Color.WHITE, bold = true, align = Paint.Align.CENTER, context = context)
         drawScaledText(canvas, fitText(title, bandP, contentW - 16f), centerX, y + 13.5f, bandP)
         y += 24f
 
-        val subP = textPaint(7.6f, COLOR_MUTED, bold = true)
-        drawScaledText(canvas, subtitle, left + 2f, y + 8f, subP)
+        val subP = textPaint(7.6f, COLOR_MUTED, bold = true, context = context)
+        drawScaledText(canvas, fitText(subtitle, subP, contentW - 4f), left + 2f, y + 8f, subP)
         return y + 14f
     }
 
-    private fun drawA4Footer(canvas: Canvas, pageNo: Int, totalPages: Int) {
+    private fun drawA4Footer(canvas: Canvas, pageNo: Int, totalPages: Int, context: Context? = null) {
         val y = A4_H - 12f
-        val p = textPaint(6.8f, COLOR_MUTED, bold = false)
+        val p = textPaint(6.8f, COLOR_MUTED, bold = false, context = context)
         drawScaledText(canvas, "Generated offline • School Fee & Register Module", A4_MARGIN, y, p)
-        val rp = textPaint(6.8f, COLOR_MUTED, bold = true, align = Paint.Align.RIGHT)
+        val rp = textPaint(6.8f, COLOR_MUTED, bold = true, align = Paint.Align.RIGHT, context = context)
         drawScaledText(canvas, "Page $pageNo of $totalPages", A4_W - A4_MARGIN, y, rp)
     }
 
@@ -1292,15 +1383,16 @@ object FeeAndStudentPdfGenerator {
         sizePt: Float,
         color: Int,
         bold: Boolean = false,
-        align: Paint.Align = Paint.Align.LEFT
-    ): Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        this.color = color
-        this.textSize = sizePt * TEXT_SCALE
-        this.typeface = Typeface.create(Typeface.SANS_SERIF, if (bold) Typeface.BOLD else Typeface.NORMAL)
-        this.textAlign = align
-        this.isSubpixelText = true
-        this.letterSpacing = LETTER_SPACING_EM
-    }
+        align: Paint.Align = Paint.Align.LEFT,
+        context: Context? = null
+    ): Paint = PdfTypographyAndMoneyHelper.paint(
+        context = context,
+        sizePx = sizePt * TEXT_SCALE,
+        bold = bold,
+        color = color,
+        align = align,
+        letterSpacingEm = LETTER_SPACING_EM
+    )
 
     internal fun fillPaint(color: Int): Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.style = Paint.Style.FILL
@@ -1313,26 +1405,9 @@ object FeeAndStudentPdfGenerator {
         this.strokeWidth = widthPt
     }
 
-    private fun measureTextPt(paint: Paint, text: String): Float =
-        paint.measureText(text) / TEXT_SCALE
-
     internal fun fitText(text: String, paint: Paint, maxWidthPt: Float): String {
-        val clean = text.trim()
-        if (clean.isEmpty() || maxWidthPt <= 6f) return ""
-        if (measureTextPt(paint, clean) <= maxWidthPt) return clean
-        val ellipsis = "..."
-        var low = 0
-        var high = clean.length
-        while (low < high) {
-            val mid = (low + high + 1) / 2
-            val candidate = clean.substring(0, mid).trimEnd() + ellipsis
-            if (measureTextPt(paint, candidate) <= maxWidthPt) {
-                low = mid
-            } else {
-                high = mid - 1
-            }
-        }
-        return if (low <= 0) ellipsis else clean.substring(0, low).trimEnd() + ellipsis
+        if (maxWidthPt <= 6f) return ""
+        return PdfTypographyAndMoneyHelper.fitText(text, paint, maxWidthPt * TEXT_SCALE)
     }
 
     internal fun drawScaledText(canvas: Canvas, text: String, xPt: Float, yPt: Float, paint: Paint) {

@@ -6,7 +6,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.example.data.SchoolEntity
 import com.example.domain.BulkImportExecutionReport
@@ -16,8 +15,6 @@ import com.example.domain.PromotionDecision
 import com.example.domain.PromotionRecord
 import java.io.File
 import java.io.FileOutputStream
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 data class PromotionRegisterPdfBundle(
@@ -53,6 +50,7 @@ object SessionPromotionAndImportPdfGenerator {
         context: Context,
         bundle: PromotionRegisterPdfBundle
     ): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "reports").apply { mkdirs() }
         val safeCls = bundle.className.replace(Regex("[^A-Za-z0-9_-]"), "_").ifBlank { "All" }
         val safeSes = "${bundle.fromSession}_to_${bundle.toSession}".replace(Regex("[^A-Za-z0-9_-]"), "_")
@@ -77,7 +75,8 @@ object SessionPromotionAndImportPdfGenerator {
                     pageRows = pageRows,
                     pageNumber = pageIndex + 1,
                     totalPages = chunks.size,
-                    startSerial = pageIndex * rowsPerPage + 1
+                    startSerial = pageIndex * rowsPerPage + 1,
+                    context = context
                 )
                 pdf.finishPage(page)
             }
@@ -88,7 +87,11 @@ object SessionPromotionAndImportPdfGenerator {
         return file
     }
 
-    fun renderPromotionRegisterPreviewBitmaps(bundle: PromotionRegisterPdfBundle): List<Bitmap> {
+    fun renderPromotionRegisterPreviewBitmaps(
+        bundle: PromotionRegisterPdfBundle,
+        context: Context? = null
+    ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val rows = bundle.records.sortedWith(
             compareBy<PromotionRecord> { it.fromSection }
                 .thenBy { it.fromRollNo }
@@ -106,7 +109,8 @@ object SessionPromotionAndImportPdfGenerator {
                 pageRows = pageRows,
                 pageNumber = pageIndex + 1,
                 totalPages = chunks.size,
-                startSerial = pageIndex * rowsPerPage + 1
+                startSerial = pageIndex * rowsPerPage + 1,
+                context = context
             )
             bmp
         }
@@ -118,38 +122,23 @@ object SessionPromotionAndImportPdfGenerator {
         pageRows: List<PromotionRecord>,
         pageNumber: Int,
         totalPages: Int,
-        startSerial: Int
+        startSerial: Int,
+        context: Context? = null
     ) {
         val margin = 26f
         val contentWidth = A4_WIDTH - margin * 2
 
-        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_NAVY
-            textSize = 14f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val subtitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_SLATE
-            textSize = 9.5f
-        }
+        val titlePaint = PdfTypographyAndMoneyHelper.paint(context, 14f, bold = true, color = COLOR_NAVY)
+        val sectionTitlePaint = PdfTypographyAndMoneyHelper.paint(context, 10f, bold = true, color = COLOR_NAVY)
+        val subtitlePaint = PdfTypographyAndMoneyHelper.paint(context, 9.5f, bold = false, color = COLOR_SLATE)
+        val fatherPaint = PdfTypographyAndMoneyHelper.paint(context, 7f, bold = false, color = COLOR_SLATE)
         val headerBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_NAVY
             style = Paint.Style.FILL
         }
-        val headerTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textSize = 8.2f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val cellPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.BLACK
-            textSize = 8f
-        }
-        val boldCellPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.BLACK
-            textSize = 8f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
+        val headerTextPaint = PdfTypographyAndMoneyHelper.paint(context, 8.2f, bold = true, color = Color.WHITE)
+        val cellPaint = PdfTypographyAndMoneyHelper.paint(context, 8f, bold = false, color = Color.BLACK)
+        val boldCellPaint = PdfTypographyAndMoneyHelper.paint(context, 8f, bold = true, color = Color.BLACK)
         val stripePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_BG_TINT
             style = Paint.Style.FILL
@@ -161,22 +150,33 @@ object SessionPromotionAndImportPdfGenerator {
         }
 
         var y = margin + 12f
-        canvas.drawText(bundle.school.name.ifBlank { "School" }.uppercase(Locale.US), margin, y, titlePaint)
-        y += 14f
         canvas.drawText(
-            "PROMOTION REGISTER — Class ${bundle.className}  |  Session ${bundle.fromSession} -> ${bundle.toSession}",
+            PdfTypographyAndMoneyHelper.fitText(bundle.school.name.ifBlank { "School" }.uppercase(Locale.US), titlePaint, contentWidth),
             margin,
             y,
-            boldCellPaint.apply { textSize = 10f; color = COLOR_NAVY }
+            titlePaint
         )
-        boldCellPaint.textSize = 8f
-        boldCellPaint.color = Color.BLACK
+        y += 14f
+        canvas.drawText(
+            PdfTypographyAndMoneyHelper.fitText(
+                "PROMOTION REGISTER — Class ${bundle.className}  |  Session ${bundle.fromSession} -> ${bundle.toSession}",
+                sectionTitlePaint,
+                contentWidth
+            ),
+            margin,
+            y,
+            sectionTitlePaint
+        )
         y += 13f
 
-        val dateFmt = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.US)
-        val confDate = if (bundle.confirmedAtMs > 0L) dateFmt.format(Date(bundle.confirmedAtMs)) else dateFmt.format(Date())
+        val confMs = if (bundle.confirmedAtMs > 0L) bundle.confirmedAtMs else System.currentTimeMillis()
+        val confDate = PdfTypographyAndMoneyHelper.istDateTime(confMs)
         canvas.drawText(
-            "Confirmed By: ${bundle.confirmedByName.ifBlank { "Admin" }}   |   Date: $confDate   |   Page $pageNumber of $totalPages",
+            PdfTypographyAndMoneyHelper.fitText(
+                "Confirmed By: ${bundle.confirmedByName.ifBlank { "Admin" }}   |   Date: $confDate   |   Page $pageNumber of $totalPages",
+                subtitlePaint,
+                contentWidth
+            ),
             margin,
             y,
             subtitlePaint
@@ -196,8 +196,9 @@ object SessionPromotionAndImportPdfGenerator {
             val boxRect = RectF(margin, y, margin + contentWidth, y + 24f)
             canvas.drawRect(boxRect, stripePaint)
             canvas.drawRect(boxRect, borderPaint)
+            val summaryText = "Total: ${all.size}  |  Promoted: $promoted  |  Grace: $grace  |  Detained: $detained  |  Left: $left  |  Passed Out: $passedOut  |  Dues C/F: ${PdfTypographyAndMoneyHelper.money(totalDues)}"
             canvas.drawText(
-                "Total: ${all.size}  |  Promoted: $promoted  |  Grace: $grace  |  Detained: $detained  |  Left: $left  |  Passed Out: $passedOut  |  Dues C/F: Rs.$totalDues",
+                PdfTypographyAndMoneyHelper.fitText(summaryText, boldCellPaint, contentWidth - 16f),
                 margin + 8f,
                 y + 15f,
                 boldCellPaint
@@ -206,14 +207,19 @@ object SessionPromotionAndImportPdfGenerator {
         }
 
         // Table Header
-        val colWidths = floatArrayOf(24f, 52f, 108f, 44f, 52f, 84f, 64f, 48f, contentWidth - 476f)
+        val colWidths = floatArrayOf(24f, 52f, 108f, 44f, 52f, 78f, 64f, 54f, contentWidth - 476f)
         val headers = listOf("Sr", "Adm No", "Student / Father", "Old", "Annual%", "Decision", "New Class", "Due C/F", "Remarks / Approver")
         val headerHeight = 20f
         canvas.drawRect(margin, y, margin + contentWidth, y + headerHeight, headerBgPaint)
 
         var x = margin
         headers.forEachIndexed { idx, label ->
-            canvas.drawText(label, x + 3f, y + 13f, headerTextPaint)
+            canvas.drawText(
+                PdfTypographyAndMoneyHelper.fitText(label, headerTextPaint, colWidths[idx] - 6f),
+                x + 3f,
+                y + 13f,
+                headerTextPaint
+            )
             x += colWidths[idx]
         }
         y += headerHeight
@@ -238,8 +244,8 @@ object SessionPromotionAndImportPdfGenerator {
             }
             val remarkLine = buildString {
                 if (rec.graceRemark.isNotBlank()) {
-                    append(rec.graceRemark.take(32))
-                    if (rec.graceApprovedByName.isNotBlank()) append(" (${rec.graceApprovedByName.take(14)})")
+                    append(rec.graceRemark)
+                    if (rec.graceApprovedByName.isNotBlank()) append(" (${rec.graceApprovedByName})")
                 } else {
                     append("—")
                 }
@@ -247,20 +253,25 @@ object SessionPromotionAndImportPdfGenerator {
 
             var cx = margin
             canvas.drawText((startSerial + idx).toString(), cx + 3f, y + 14f, cellPaint); cx += colWidths[0]
-            canvas.drawText(rec.admNo.ifBlank { "—" }.take(10), cx + 3f, y + 14f, cellPaint); cx += colWidths[1]
-            canvas.drawText(rec.studentName.take(20), cx + 3f, y + 11f, boldCellPaint)
-            canvas.drawText(rec.fatherName.take(20), cx + 3f, y + 21f, subtitlePaint.apply { textSize = 7f })
-            subtitlePaint.textSize = 9.5f
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(rec.admNo.ifBlank { "—" }, cellPaint, colWidths[1] - 6f), cx + 3f, y + 14f, cellPaint); cx += colWidths[1]
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(rec.studentName, boldCellPaint, colWidths[2] - 6f), cx + 3f, y + 11f, boldCellPaint)
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(rec.fatherName, fatherPaint, colWidths[2] - 6f), cx + 3f, y + 21f, fatherPaint)
             cx += colWidths[2]
-            canvas.drawText("${rec.fromSection}#${rec.fromRollNo}", cx + 3f, y + 14f, cellPaint); cx += colWidths[3]
-            canvas.drawText("${String.format(Locale.US, "%.1f", rec.annualPercent)}% ${rec.annualResultStatus.name.take(1)}", cx + 3f, y + 14f, cellPaint); cx += colWidths[4]
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText("${rec.fromSection}#${rec.fromRollNo}", cellPaint, colWidths[3] - 6f), cx + 3f, y + 14f, cellPaint); cx += colWidths[3]
+            canvas.drawText(
+                PdfTypographyAndMoneyHelper.fitText("${String.format(Locale.US, "%.1f", rec.annualPercent)}% ${rec.annualResultStatus.name.take(1)}", cellPaint, colWidths[4] - 6f),
+                cx + 3f,
+                y + 14f,
+                cellPaint
+            ); cx += colWidths[4]
             boldCellPaint.color = decisionColor
-            canvas.drawText(rec.decision.labelEn.take(16), cx + 3f, y + 14f, boldCellPaint)
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(rec.decision.labelEn, boldCellPaint, colWidths[5] - 6f), cx + 3f, y + 14f, boldCellPaint)
             boldCellPaint.color = Color.BLACK
             cx += colWidths[5]
-            canvas.drawText(newClassLabel.take(13), cx + 3f, y + 14f, cellPaint); cx += colWidths[6]
-            canvas.drawText(if (rec.carriedForwardDueRs > 0) "Rs.${rec.carriedForwardDueRs}" else "—", cx + 3f, y + 14f, cellPaint); cx += colWidths[7]
-            canvas.drawText(remarkLine.take(22), cx + 3f, y + 14f, cellPaint)
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(newClassLabel, cellPaint, colWidths[6] - 6f), cx + 3f, y + 14f, cellPaint); cx += colWidths[6]
+            val dueText = if (rec.carriedForwardDueRs > 0) PdfTypographyAndMoneyHelper.money(rec.carriedForwardDueRs) else "—"
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(dueText, cellPaint, colWidths[7] - 6f), cx + 3f, y + 14f, cellPaint); cx += colWidths[7]
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(remarkLine, cellPaint, colWidths[8] - 6f), cx + 3f, y + 14f, cellPaint)
 
             y += rowHeight
         }
@@ -279,8 +290,9 @@ object SessionPromotionAndImportPdfGenerator {
         context: Context,
         report: BulkImportExecutionReport
     ): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "reports").apply { mkdirs() }
-        val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date(report.importedAtMs))
+        val stamp = PdfTypographyAndMoneyHelper.istFileStamp(report.importedAtMs)
         val file = File(dir, "Bulk_Import_Report_$stamp.pdf")
 
         val pdf = PdfDocument()
@@ -290,7 +302,7 @@ object SessionPromotionAndImportPdfGenerator {
             chunks.forEachIndexed { pageIndex, pageRows ->
                 val pageInfo = PdfDocument.PageInfo.Builder(A4_WIDTH, A4_HEIGHT, pageIndex + 1).create()
                 val page = pdf.startPage(pageInfo)
-                drawBulkImportReportPage(page.canvas, report, pageRows, pageIndex + 1, chunks.size)
+                drawBulkImportReportPage(page.canvas, report, pageRows, pageIndex + 1, chunks.size, context)
                 pdf.finishPage(page)
             }
             FileOutputStream(file).use { pdf.writeTo(it) }
@@ -300,14 +312,18 @@ object SessionPromotionAndImportPdfGenerator {
         return file
     }
 
-    fun renderBulkImportReportPreviewBitmaps(report: BulkImportExecutionReport): List<Bitmap> {
+    fun renderBulkImportReportPreviewBitmaps(
+        report: BulkImportExecutionReport,
+        context: Context? = null
+    ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val rowsPerPage = 26
         val chunks = if (report.rows.isEmpty()) listOf(emptyList()) else report.rows.chunked(rowsPerPage)
         return chunks.mapIndexed { pageIndex, pageRows ->
             val bmp = Bitmap.createBitmap(A4_WIDTH, A4_HEIGHT, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bmp)
             canvas.drawColor(Color.WHITE)
-            drawBulkImportReportPage(canvas, report, pageRows, pageIndex + 1, chunks.size)
+            drawBulkImportReportPage(canvas, report, pageRows, pageIndex + 1, chunks.size, context)
             bmp
         }
     }
@@ -315,28 +331,19 @@ object SessionPromotionAndImportPdfGenerator {
     private fun drawBulkImportReportPage(
         canvas: Canvas,
         report: BulkImportExecutionReport,
-        pageRows: List<com.example.domain.BulkImportPreviewRow>,
+        pageRows: List<BulkImportPreviewRow>,
         pageNumber: Int,
-        totalPages: Int
+        totalPages: Int,
+        context: Context? = null
     ) {
         val margin = 26f
         val contentWidth = A4_WIDTH - margin * 2
-        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_NAVY
-            textSize = 13.5f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_SLATE
-            textSize = 9f
-        }
+        val titlePaint = PdfTypographyAndMoneyHelper.paint(context, 13.5f, bold = true, color = COLOR_NAVY)
+        val subPaint = PdfTypographyAndMoneyHelper.paint(context, 9f, bold = false, color = COLOR_SLATE)
         val headerBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_NAVY }
-        val headerTxt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textSize = 8.2f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val cellPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; textSize = 8f }
+        val headerTxt = PdfTypographyAndMoneyHelper.paint(context, 8.2f, bold = true, color = Color.WHITE)
+        val cellPaint = PdfTypographyAndMoneyHelper.paint(context, 8f, bold = false, color = Color.BLACK)
+        val summaryBoldPaint = PdfTypographyAndMoneyHelper.paint(context, 8f, bold = true, color = Color.BLACK)
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_BORDER
             style = Paint.Style.STROKE
@@ -345,11 +352,20 @@ object SessionPromotionAndImportPdfGenerator {
         val stripePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_BG_TINT }
 
         var y = margin + 12f
-        canvas.drawText("${report.schoolName.ifBlank { "School" }} — BULK STUDENT IMPORT REPORT", margin, y, titlePaint)
-        y += 14f
-        val dateText = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.US).format(Date(report.importedAtMs))
         canvas.drawText(
-            "Session: ${report.session}  |  File: ${report.fileName.take(40)}  |  By: ${report.actorName}  |  $dateText  |  Page $pageNumber/$totalPages",
+            PdfTypographyAndMoneyHelper.fitText("${report.schoolName.ifBlank { "School" }} — BULK STUDENT IMPORT REPORT", titlePaint, contentWidth),
+            margin,
+            y,
+            titlePaint
+        )
+        y += 14f
+        val dateText = PdfTypographyAndMoneyHelper.istDateTime(if (report.importedAtMs > 0L) report.importedAtMs else System.currentTimeMillis())
+        canvas.drawText(
+            PdfTypographyAndMoneyHelper.fitText(
+                "Session: ${report.session}  |  File: ${report.fileName}  |  By: ${report.actorName}  |  $dateText  |  Page $pageNumber/$totalPages",
+                subPaint,
+                contentWidth
+            ),
             margin,
             y,
             subPaint
@@ -360,10 +376,14 @@ object SessionPromotionAndImportPdfGenerator {
             canvas.drawRect(margin, y, margin + contentWidth, y + 24f, stripePaint)
             canvas.drawRect(margin, y, margin + contentWidth, y + 24f, borderPaint)
             canvas.drawText(
-                "Total Rows: ${report.totalRows}   |   Added: ${report.addedCount}   |   Updated: ${report.updatedCount}   |   Skipped: ${report.skippedCount}   |   Errors: ${report.errorCount}",
+                PdfTypographyAndMoneyHelper.fitText(
+                    "Total Rows: ${report.totalRows}   |   Added: ${report.addedCount}   |   Updated: ${report.updatedCount}   |   Skipped: ${report.skippedCount}   |   Errors: ${report.errorCount}",
+                    summaryBoldPaint,
+                    contentWidth - 16f
+                ),
                 margin + 8f,
                 y + 15f,
-                Paint(cellPaint).apply { typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD) }
+                summaryBoldPaint
             )
             y += 32f
         }
@@ -373,7 +393,7 @@ object SessionPromotionAndImportPdfGenerator {
         canvas.drawRect(margin, y, margin + contentWidth, y + 18f, headerBg)
         var x = margin
         headers.forEachIndexed { idx, h ->
-            canvas.drawText(h, x + 3f, y + 12f, headerTxt)
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(h, headerTxt, colWidths[idx] - 6f), x + 3f, y + 12f, headerTxt)
             x += colWidths[idx]
         }
         y += 18f
@@ -399,11 +419,11 @@ object SessionPromotionAndImportPdfGenerator {
             canvas.drawText(r.action.name, cx + 3f, y + 14f, cellPaint)
             cellPaint.color = Color.BLACK
             cx += colWidths[1]
-            canvas.drawText(r.values.name.take(22), cx + 3f, y + 14f, cellPaint); cx += colWidths[2]
-            canvas.drawText("${r.values.className}-${r.values.section}".take(10), cx + 3f, y + 14f, cellPaint); cx += colWidths[3]
-            canvas.drawText(r.values.admNo.ifBlank { "—" }.take(12), cx + 3f, y + 14f, cellPaint); cx += colWidths[4]
-            canvas.drawText(r.normalizedMobile.ifBlank { r.values.mobile }.take(14), cx + 3f, y + 14f, cellPaint); cx += colWidths[5]
-            canvas.drawText(note.take(36), cx + 3f, y + 14f, cellPaint)
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(r.values.name, cellPaint, colWidths[2] - 6f), cx + 3f, y + 14f, cellPaint); cx += colWidths[2]
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText("${r.values.className}-${r.values.section}", cellPaint, colWidths[3] - 6f), cx + 3f, y + 14f, cellPaint); cx += colWidths[3]
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(r.values.admNo.ifBlank { "—" }, cellPaint, colWidths[4] - 6f), cx + 3f, y + 14f, cellPaint); cx += colWidths[4]
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(r.normalizedMobile.ifBlank { r.values.mobile }, cellPaint, colWidths[5] - 6f), cx + 3f, y + 14f, cellPaint); cx += colWidths[5]
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(note, cellPaint, colWidths[6] - 6f), cx + 3f, y + 14f, cellPaint)
             y += rowHeight
         }
     }
@@ -422,8 +442,9 @@ object SessionPromotionAndImportPdfGenerator {
         fileName: String,
         previewRows: List<BulkImportPreviewRow>
     ): File {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val dir = File(context.cacheDir, "reports").apply { mkdirs() }
-        val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
+        val stamp = PdfTypographyAndMoneyHelper.istFileStamp()
         val file = File(dir, "Bulk_Import_Error_Report_$stamp.pdf")
         val lines = flattenErrorReportLines(previewRows)
         val rowsPerPage = 24
@@ -443,7 +464,8 @@ object SessionPromotionAndImportPdfGenerator {
                     totalWarnings = lines.count { !it.isBlocking },
                     pageLines = pageLines,
                     pageNumber = pageIndex + 1,
-                    totalPages = chunks.size
+                    totalPages = chunks.size,
+                    context = context
                 )
                 pdf.finishPage(page)
             }
@@ -458,8 +480,10 @@ object SessionPromotionAndImportPdfGenerator {
         schoolName: String,
         session: String,
         fileName: String,
-        previewRows: List<BulkImportPreviewRow>
+        previewRows: List<BulkImportPreviewRow>,
+        context: Context? = null
     ): List<Bitmap> {
+        PdfTypographyAndMoneyHelper.warmUp(context)
         val lines = flattenErrorReportLines(previewRows)
         val rowsPerPage = 24
         val chunks = if (lines.isEmpty()) listOf(emptyList()) else lines.chunked(rowsPerPage)
@@ -476,7 +500,8 @@ object SessionPromotionAndImportPdfGenerator {
                 totalWarnings = lines.count { !it.isBlocking },
                 pageLines = pageLines,
                 pageNumber = pageIndex + 1,
-                totalPages = chunks.size
+                totalPages = chunks.size,
+                context = context
             )
             bmp
         }
@@ -503,26 +528,16 @@ object SessionPromotionAndImportPdfGenerator {
         totalWarnings: Int,
         pageLines: List<ErrorReportPdfLine>,
         pageNumber: Int,
-        totalPages: Int
+        totalPages: Int,
+        context: Context? = null
     ) {
         val margin = 26f
         val contentWidth = A4_WIDTH - margin * 2
-        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_NAVY
-            textSize = 13.5f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_SLATE
-            textSize = 9f
-        }
+        val titlePaint = PdfTypographyAndMoneyHelper.paint(context, 13.5f, bold = true, color = COLOR_NAVY)
+        val subPaint = PdfTypographyAndMoneyHelper.paint(context, 9f, bold = false, color = COLOR_SLATE)
         val headerBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_NAVY }
-        val headerTxt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textSize = 8.2f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val cellPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; textSize = 8f }
+        val headerTxt = PdfTypographyAndMoneyHelper.paint(context, 8.2f, bold = true, color = Color.WHITE)
+        val cellPaint = PdfTypographyAndMoneyHelper.paint(context, 8f, bold = false, color = Color.BLACK)
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_BORDER
             style = Paint.Style.STROKE
@@ -531,10 +546,19 @@ object SessionPromotionAndImportPdfGenerator {
         val stripePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_BG_TINT }
 
         var y = margin + 12f
-        canvas.drawText("${schoolName.ifBlank { "School" }} — BULK IMPORT ERROR REPORT", margin, y, titlePaint)
+        canvas.drawText(
+            PdfTypographyAndMoneyHelper.fitText("${schoolName.ifBlank { "School" }} — BULK IMPORT ERROR REPORT", titlePaint, contentWidth),
+            margin,
+            y,
+            titlePaint
+        )
         y += 14f
         canvas.drawText(
-            "Session: $session  |  File: ${fileName.take(36)}  |  Errors: $totalErrors  |  Warnings: $totalWarnings  |  Page $pageNumber/$totalPages",
+            PdfTypographyAndMoneyHelper.fitText(
+                "Session: $session  |  File: $fileName  |  Errors: $totalErrors  |  Warnings: $totalWarnings  |  Page $pageNumber/$totalPages",
+                subPaint,
+                contentWidth
+            ),
             margin,
             y,
             subPaint
@@ -546,7 +570,7 @@ object SessionPromotionAndImportPdfGenerator {
         canvas.drawRect(margin, y, margin + contentWidth, y + 18f, headerBg)
         var x = margin
         headers.forEachIndexed { idx, h ->
-            canvas.drawText(h, x + 3f, y + 12f, headerTxt)
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(h, headerTxt, colWidths[idx] - 6f), x + 3f, y + 12f, headerTxt)
             x += colWidths[idx]
         }
         y += 18f
@@ -567,15 +591,21 @@ object SessionPromotionAndImportPdfGenerator {
             canvas.drawText(if (item.isBlocking) "ERROR" else "WARNING", cx + 4f, y + 16f, cellPaint)
             cellPaint.color = Color.BLACK
             cx += colWidths[1]
-            canvas.drawText(item.field.take(18), cx + 4f, y + 16f, cellPaint); cx += colWidths[2]
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(item.field, cellPaint, colWidths[2] - 8f), cx + 4f, y + 16f, cellPaint); cx += colWidths[2]
 
-            val text = item.problem.trim()
-            if (text.length <= 64) {
-                canvas.drawText(text, cx + 4f, y + 16f, cellPaint)
-            } else {
-                val splitAt = text.lastIndexOf(' ', 64).let { if (it > 24) it else 64 }
-                canvas.drawText(text.substring(0, splitAt), cx + 4f, y + 11f, cellPaint)
-                canvas.drawText(text.substring(splitAt).trim().take(64), cx + 4f, y + 22f, cellPaint)
+            val wrapped = PdfTypographyAndMoneyHelper.wrap(item.problem, cellPaint, colWidths[3] - 8f)
+            when {
+                wrapped.isEmpty() -> Unit
+                wrapped.size == 1 -> canvas.drawText(wrapped[0], cx + 4f, y + 16f, cellPaint)
+                else -> {
+                    canvas.drawText(wrapped[0], cx + 4f, y + 11f, cellPaint)
+                    val second = if (wrapped.size > 2) {
+                        PdfTypographyAndMoneyHelper.fitText(wrapped.drop(1).joinToString(" "), cellPaint, colWidths[3] - 8f)
+                    } else {
+                        wrapped[1]
+                    }
+                    canvas.drawText(second, cx + 4f, y + 22f, cellPaint)
+                }
             }
             y += rowHeight
         }
