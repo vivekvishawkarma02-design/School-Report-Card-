@@ -44,8 +44,11 @@
 </ol>
 <p>रिपोर्ट में नाम, फ़ोन नंबर, ईमेल, फीस विवरण, आधार या PAN नंबर, या स्कूल की पहचान नहीं जाती। साइन-आउट करने पर स्थानीय एरर लॉग भी मिट जाता है।</p>
 
-<h3>School Parent और School Transport</h3>
-<p><span class="placeholder">[OWNER TO CONFIRM: School Parent और School Transport ऐप में "समस्या बताओ / Report a problem" है या नहीं, और हर ऐप में उसका सही ऐप-मार्ग; इस रिपॉज़िटरी में यह सुविधा केवल मुख्य ऐप के लिए लिखी है]</span>। यदि इन ऐप्स में रिपोर्ट टूल नहीं है, तो ऊपर दिए सहायता ईमेल पर लिखें।</p>
+<h3>School Transport</h3>
+<p>Transport ऐप में <strong>Settings → Report a problem</strong> खोलें। ऐप अंतिम 20 एरर का स्थानीय मास्क्ड लॉग फोन पर रखता है। यह लॉग फोन से तभी बाहर जाता है जब ड्राइवर <strong>Report a problem</strong> दबाए। साइन-आउट और खाता हटाने पर यह मिट जाता है।</p>
+
+<h3>School Parent</h3>
+<p><span class="placeholder">[OWNER TO CONFIRM: Report-a-problem is planned for the Parent app (task P21); mention it only after it ships]</span> यदि Parent ऐप में अभी रिपोर्ट टूल नहीं है, तो ऊपर दिए सहायता ईमेल पर लिखें।</p>
 
 <h2>आम सवाल</h2>
 
@@ -59,13 +62,13 @@
 <p><strong>मुख्य ऐप:</strong> पहले साइन-इन के लिए इंटरनेट चाहिए। उसके बाद रोज़ की हाज़िरी, अंक, फीस रसीदें और बैकअप स्थानीय कैश से बिना इंटरनेट चलते हैं और इंटरनेट आने पर सिंक होते हैं। छोटे किए गए मैप लिंक बिना इंटरनेट नहीं खुलते; पूरा मैप लिंक या अक्षांश-देशांतर डालें। <strong>School Parent:</strong> <span class="placeholder">[OWNER TO CONFIRM: School Parent ऐप का बिना इंटरनेट व्यवहार]</span>। <strong>School Transport:</strong> <span class="placeholder">[OWNER TO CONFIRM: School Transport ऐप का बिना इंटरनेट व्यवहार और कतार प्रबंधन]</span>।</p>
 
 <h3>4. विज्ञापन क्यों दिखते हैं, और उन्हें कैसे हटाएँ?</h3>
-<p><strong>मुख्य ऐप:</strong> फ्री संगठनों को इंस्टॉल के पहले 24 घंटे बाद विज्ञापन दिखते हैं। पेड, 7-दिन ट्रायल और ग्रेस अवधि वाले संगठनों को कोई विज्ञापन नहीं दिखता। रिवॉर्ड विज्ञापन स्वैच्छिक हैं और कुछ समय के लिए विज्ञापन-मुक्त समय देते हैं। विज्ञापन सहमति <strong>Settings → Privacy and ad choices</strong> से बदलें। विज्ञापन नेटवर्क को कोई छात्र या स्कूल डेटा नहीं भेजा जाता। <strong>School Transport:</strong> फ्री या ओवर-लिमिट योजना वाले वाहनों पर विज्ञापन दिखते हैं, और पेड वाहन स्लॉट उस वाहन के विज्ञापन हटा देता है। <strong>School Parent:</strong> <span class="placeholder">[OWNER TO CONFIRM: School Parent ऐप में विज्ञापन दिखते हैं या नहीं]</span>।</p>
+<p><strong>मुख्य ऐप:</strong> फ्री संगठनों को इंस्टॉल के पहले 24 घंटे बाद विज्ञापन दिखते हैं। पेड, 7-दिन ट्रायल और ग्रेस अवधि वाले संगठनों को कोई विज्ञापन नहीं दिखता। रिवॉर्ड विज्ञापन स्वैच्छिक हैं और कुछ समय के लिए विज्ञापन-मुक्त समय देते हैं। विज्ञापन सहमति <strong>Settings → Privacy and ad choices</strong> से बदलें। विज्ञापन नेटवर्क को कोई छात्र या स्कूल डेटा नहीं भेजा जाता। <strong>School Transport:</strong> विज्ञापन केवल फ्री या ओवर-लिमिट योजना वाले वाहनों पर और तभी दिखते हैं जब रिमोट फ़्लैग <code>plan_gating_enabled</code> true हो। पेड वाहन स्लॉट उस वाहन के विज्ञापन हटा देता है। <strong>School Parent:</strong> Parent ऐप Google AdMob और Google UMP सहमति उपयोग करता है। यह केवल बैनर, इंटरस्टिशियल और ऐप-ओपन (स्टार्टअप) विज्ञापन दिखाता है; रिवॉर्ड या नेटिव विज्ञापन नहीं हैं। विज्ञापन बंद रहते हैं जब रिमोट फ़्लैग <code>ads_enabled_parent</code> false हो, जब रिलीज़ AdMob ID खाली हों, या जब UMP विज्ञापन अनुरोध की अनुमति न दे। विज्ञापन SDK Android विज्ञापन ID को केवल विज्ञापन के लिए, और जहाँ सहमति ज़रूरी है वहाँ सहमति के बाद ही संसाधित करता है।</p>
 
 <h3>5. क्या सूचना, होमवर्क या फीस के लिए पुश नोटिफ़िकेशन आएगी?</h3>
 <p>प्रोजेक्ट दस्तावेज़ बताते हैं कि Parent ऐप में पुश नोटिफ़िकेशन नहीं हैं (Firebase Cloud Messaging नहीं है)। नई सूचनाएँ, डायरी प्रविष्टियाँ, फीस बदलाव और बस अपडेट देखने के लिए ऐप खोलें।</p>
 
 <h3>6. अपना खाता कैसे हटाएँ?</h3>
-<p><strong>मुख्य ऐप:</strong> <strong>Manage → Settings → Account → Delete My Account</strong>, या <a href="account-deletion.hi.html">अपना खाता और डेटा हटाएँ</a> पृष्ठ पर ईमेल का रास्ता अपनाएँ। <strong>Parent ऐप:</strong> <span class="placeholder">[OWNER TO CONFIRM: School Parent ऐप में खाता हटाने का ऐप-मार्ग]</span>। <strong>Transport ऐप:</strong> <span class="placeholder">[OWNER TO CONFIRM: School Transport ऐप में खाता हटाने का ऐप-मार्ग]</span>। ईमेल से हटाना तीनों ऐप्स के लिए काम करता है।</p>
+<p><strong>मुख्य ऐप:</strong> <strong>Manage → Settings → Account → Delete My Account</strong>, या <a href="account-deletion.hi.html">अपना खाता और डेटा हटाएँ</a> पृष्ठ पर ईमेल का रास्ता अपनाएँ। <strong>Parent ऐप:</strong> <strong>Profile &amp; Settings → Account &amp; Legal → Delete Account &amp; Data</strong>। <strong>Transport ऐप:</strong> <strong>Settings → Delete my account</strong>। ईमेल से हटाना तीनों ऐप्स के लिए काम करता है।</p>
 
 <h3>7. मुझे फीस, परीक्षा, वेतन या दूसरा स्कूल क्यों नहीं दिख रहा?</h3>
 <p>आपकी भूमिका, स्कूल और मॉड्यूल अनुमति आपके स्कूल Owner <strong>Members &amp; Access</strong> में तय करते हैं। शिक्षकों पर कक्षा और विषय की सीमा भी होती है। ड्राइवर और हेल्पर को केवल ट्रांसपोर्ट पहुँच मिलती है। ज़रूरी पहुँच के लिए Owner से कहें।</p>
