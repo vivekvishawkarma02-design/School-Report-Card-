@@ -1185,6 +1185,30 @@ class SchoolViewModel(
             idSelector = { it.id },
             sortKeySelector = { it.issuedAtMs }
         )
+        val mergedCashBookAuditLogs = com.example.data.cloud.CollectionQueryLimits.mergePagedById(
+            liveItems = (admin.phase10.cashBookAuditLogs + admin.phase11.transportCashBookAuditLogs).distinctBy { it.id },
+            pagedItems = paged.pagedCashBookAuditLogs,
+            idSelector = { it.id },
+            sortKeySelector = { it.clientCreatedAtMs }
+        )
+        val mergedBulkImportLogs = com.example.data.cloud.CollectionQueryLimits.mergePagedById(
+            liveItems = admin.phase14.bulkImportLogs,
+            pagedItems = paged.pagedBulkImportLogs,
+            idSelector = { it.id },
+            sortKeySelector = { it.importedAtMs }
+        )
+        val mergedBackupExportLogs = com.example.data.cloud.CollectionQueryLimits.mergePagedById(
+            liveItems = admin.phase14.backupExportLogs,
+            pagedItems = paged.pagedBackupExportLogs,
+            idSelector = { it.id },
+            sortKeySelector = { it.exportedAtMs }
+        )
+        val mergedClassDiaryHistory = com.example.data.cloud.CollectionQueryLimits.mergePagedById(
+            liveItems = admin.phase18.classDiaryHistory,
+            pagedItems = paged.pagedClassDiaryHistory,
+            idSelector = { it.id },
+            sortKeySelector = { it.timestampMs }
+        )
 
         SchoolUiState(
             isInitialized = extras.isInitialized,
@@ -1259,9 +1283,7 @@ class SchoolViewModel(
                 salaryRecords = admin.phase12.salaryMonthlyRecords
             ),
             cashBookDayClosings = admin.phase10.cashBookDayClosings,
-            cashBookAuditLogs = (admin.phase10.cashBookAuditLogs + admin.phase11.transportCashBookAuditLogs)
-                .distinctBy { it.id }
-                .sortedByDescending { it.clientCreatedAtMs },
+            cashBookAuditLogs = mergedCashBookAuditLogs,
             cashBookFeeReceipts = admin.phase10.cashBookFeeReceipts,
             admissionEnquiries = admin.phase10.enquiries,
             enquirySettingsList = admin.phase10.enquirySettings,
@@ -1295,15 +1317,15 @@ class SchoolViewModel(
             schoolClassOrders = admin.phase14.schoolClassOrders,
             sessionTransitions = admin.phase14.sessionTransitions,
             promotionRecords = admin.phase14.promotionRecords,
-            bulkImportLogs = admin.phase14.bulkImportLogs,
-            backupExportLogs = admin.phase14.backupExportLogs,
+            bulkImportLogs = mergedBulkImportLogs,
+            backupExportLogs = mergedBackupExportLogs,
             phase14FeeStructures = admin.phase14.sharedFeeStructures,
             phase14FeeOverrides = admin.phase14.sharedFeeOverrides,
             phase14FeeReceipts = admin.phase14.sharedFeeReceipts,
             phase14SchoolCalendars = admin.phase14.sharedSchoolCalendars,
             deletedUserUids = extras.deletedUserUids,
             classDiaryEntries = admin.phase18.classDiaryEntries,
-            classDiaryHistory = admin.phase18.classDiaryHistory,
+            classDiaryHistory = mergedClassDiaryHistory,
             schoolBirthdayConfigs = admin.phase18.schoolBirthdayConfigs,
             birthdayWishes = admin.phase18.birthdayWishes,
             studentRemarks = admin.phase19.studentRemarks,
@@ -1331,7 +1353,27 @@ class SchoolViewModel(
             marksheetRegisters = mergedMarksheetRegisters,
             hasMoreMarksheetRegisters = !paged.marksheetRegistersExhausted &&
                 extras.marksheetRegister.hasMoreRecords,
-            isLoadingMoreMarksheetRegisters = paged.isLoadingMoreMarksheetRegisters
+            isLoadingMoreMarksheetRegisters = paged.isLoadingMoreMarksheetRegisters,
+            hasMoreCashBookAuditLogs = admin.phase10.hasMoreCashBookAuditLogs,
+            isLoadingMoreCashBookAuditLogs = paged.isLoadingMoreCashBookAuditLogs,
+            cashBookAuditLogsPagesLoaded = paged.cashBookAuditLogsPagesLoaded,
+            cashBookAuditLogsExhausted = paged.cashBookAuditLogsExhausted,
+            stockTransfers = paged.pagedStockTransfers,
+            isLoadingMoreStockTransfers = paged.isLoadingMoreStockTransfers,
+            stockTransfersPagesLoaded = paged.stockTransfersPagesLoaded,
+            stockTransfersExhausted = paged.stockTransfersExhausted,
+            hasMoreBulkImportLogs = admin.phase14.hasMoreBulkImportLogs,
+            isLoadingMoreBulkImportLogs = paged.isLoadingMoreBulkImportLogs,
+            bulkImportLogsPagesLoaded = paged.bulkImportLogsPagesLoaded,
+            bulkImportLogsExhausted = paged.bulkImportLogsExhausted,
+            hasMoreBackupExportLogs = admin.phase14.hasMoreBackupExportLogs,
+            isLoadingMoreBackupExportLogs = paged.isLoadingMoreBackupExportLogs,
+            backupExportLogsPagesLoaded = paged.backupExportLogsPagesLoaded,
+            backupExportLogsExhausted = paged.backupExportLogsExhausted,
+            hasMoreClassDiaryHistory = admin.phase18.hasMoreDiaryHistory,
+            isLoadingMoreClassDiaryHistory = paged.isLoadingMoreClassDiaryHistory,
+            classDiaryHistoryPagesLoaded = paged.classDiaryHistoryPagesLoaded,
+            classDiaryHistoryExhausted = paged.classDiaryHistoryExhausted
         )
     }
 
@@ -1355,7 +1397,13 @@ class SchoolViewModel(
             stockItems = stockSnap.items,
             stockSuppliers = stockSnap.suppliers,
             stockSettingsList = stockSnap.settings,
-            stockTransfers = stockSnap.transfers,
+            stockTransfers = com.example.data.cloud.CollectionQueryLimits.mergePagedById(
+                liveItems = stockSnap.transfers,
+                pagedItems = computed.stockTransfers,
+                idSelector = { it.id },
+                sortKeySelector = { it.createdAtMs }
+            ),
+            hasMoreStockTransfers = stockSnap.hasMoreTransfers,
             documentTypesBySchool = extraSlice.documentTypesBySchool,
             studentDocumentsByDocId = extraSlice.studentDocumentsByDocId,
             studentDocumentsLoadedSchools = extraSlice.studentDocumentsLoadedSchools,

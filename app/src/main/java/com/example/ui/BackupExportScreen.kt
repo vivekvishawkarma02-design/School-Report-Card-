@@ -342,7 +342,7 @@ fun BackupExportScreen(
                             leadingIcon = AppIcons.Backup
                         )
                     }
-                    itemsIndexed(uiState.backupExportLogs.take(8), key = { _, log -> log.id }) { index, log ->
+                    itemsIndexed(uiState.backupExportLogs, key = { _, log -> log.id }) { index, log ->
                         val dt = formatIstDateTime(log.exportedAtMs, hi)
                         val actorLabel = com.example.domain.AuthorDisplayHelper.resolveAuthorName(
                             authorUid = log.actorUid,
@@ -364,6 +364,24 @@ fun BackupExportScreen(
                             modifier = Modifier.calmEnterOnce(index)
                         )
                     }
+                    val backupFooterDecision = com.example.data.cloud.CollectionQueryLimits.evaluateHistoryFooter(
+                        liveItemCount = uiState.backupExportLogs.size,
+                        displayedItemCount = uiState.backupExportLogs.size,
+                        pageSize = com.example.data.cloud.CollectionQueryLimits.BACKUP_EXPORT_LOG_PAGE_SIZE,
+                        hasMoreFromServer = uiState.hasMoreBackupExportLogs,
+                        pagesLoaded = uiState.backupExportLogsPagesLoaded,
+                        exhausted = uiState.backupExportLogsExhausted
+                    )
+                    historyPaginationFooterItem(
+                        key = "backup_export_logs_footer",
+                        shownCount = uiState.backupExportLogs.size,
+                        decision = backupFooterDecision,
+                        isLoadingMore = uiState.isLoadingMoreBackupExportLogs,
+                        isOnline = uiState.isOnline,
+                        isHindi = hi,
+                        onLoadOlder = { viewModel.loadMoreBackupExportLogs() },
+                        testTagPrefix = "backup_export_logs"
+                    )
                 }
             }
         }

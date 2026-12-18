@@ -507,9 +507,27 @@ fun CashBookScreen(
                         )
                     }
                 } else {
-                    items(schoolAuditLogs.take(60), key = { it.id }) { log ->
+                    items(schoolAuditLogs, key = { it.id }) { log ->
                         CashBookAuditRow(log, uiState.deletedUserUids)
                     }
+                    val auditFooterDecision = com.example.data.cloud.CollectionQueryLimits.evaluateHistoryFooter(
+                        liveItemCount = uiState.cashBookAuditLogs.size,
+                        displayedItemCount = schoolAuditLogs.size,
+                        pageSize = com.example.data.cloud.CollectionQueryLimits.CASH_BOOK_AUDIT_LOG_PAGE_SIZE,
+                        hasMoreFromServer = uiState.hasMoreCashBookAuditLogs,
+                        pagesLoaded = uiState.cashBookAuditLogsPagesLoaded,
+                        exhausted = uiState.cashBookAuditLogsExhausted
+                    )
+                    historyPaginationFooterItem(
+                        key = "cashbook_audit_footer",
+                        shownCount = schoolAuditLogs.size,
+                        decision = auditFooterDecision,
+                        isLoadingMore = uiState.isLoadingMoreCashBookAuditLogs,
+                        isOnline = uiState.isOnline,
+                        isHindi = isHindi,
+                        onLoadOlder = { viewModel.loadMoreCashBookAuditLogs() },
+                        testTagPrefix = "cashbook_audit"
+                    )
                 }
             }
         )

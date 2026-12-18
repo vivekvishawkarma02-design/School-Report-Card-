@@ -891,7 +891,14 @@ fun ClassDiaryScreen(
                             selectedClass = selectedClass,
                             selectedSection = selectedSection,
                             deletedUserUids = uiState.deletedUserUids,
-                            hi = hi
+                            hi = hi,
+                            totalLoadedCount = uiState.classDiaryHistory.size,
+                            hasMoreFromServer = uiState.hasMoreClassDiaryHistory,
+                            isLoadingMore = uiState.isLoadingMoreClassDiaryHistory,
+                            pagesLoaded = uiState.classDiaryHistoryPagesLoaded,
+                            exhausted = uiState.classDiaryHistoryExhausted,
+                            isOnline = uiState.isOnline,
+                            onLoadOlder = { viewModel.loadMoreClassDiaryHistory() }
                         )
                     }
                 }

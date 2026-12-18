@@ -456,7 +456,14 @@ internal fun LazyListScope.classDiaryHistorySection(
     selectedClass: String,
     selectedSection: String,
     deletedUserUids: Set<String>,
-    hi: Boolean
+    hi: Boolean,
+    totalLoadedCount: Int = historyForClass.size,
+    hasMoreFromServer: Boolean = false,
+    isLoadingMore: Boolean = false,
+    pagesLoaded: Int = 0,
+    exhausted: Boolean = false,
+    isOnline: Boolean = true,
+    onLoadOlder: () -> Unit = {}
 ) {
     item {
         AdaptiveTitleText(
@@ -549,4 +556,23 @@ internal fun LazyListScope.classDiaryHistorySection(
             )
         }
     }
+
+    val diaryFooterDecision = com.example.data.cloud.CollectionQueryLimits.evaluateHistoryFooter(
+        liveItemCount = totalLoadedCount,
+        displayedItemCount = historyForClass.size,
+        pageSize = com.example.data.cloud.CollectionQueryLimits.CLASS_DIARY_HISTORY_PAGE_SIZE,
+        hasMoreFromServer = hasMoreFromServer,
+        pagesLoaded = pagesLoaded,
+        exhausted = exhausted
+    )
+    historyPaginationFooterItem(
+        key = "class_diary_history_footer",
+        shownCount = historyForClass.size,
+        decision = diaryFooterDecision,
+        isLoadingMore = isLoadingMore,
+        isOnline = isOnline,
+        isHindi = hi,
+        onLoadOlder = onLoadOlder,
+        testTagPrefix = "class_diary_history"
+    )
 }

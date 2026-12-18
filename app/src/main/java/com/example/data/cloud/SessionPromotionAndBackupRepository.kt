@@ -40,6 +40,7 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -53,6 +54,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 data class CloudSessionBackupSnapshot(
     val schoolClassOrders: List<SchoolClassOrderConfig> = emptyList(),
@@ -60,6 +62,8 @@ data class CloudSessionBackupSnapshot(
     val promotionRecords: List<PromotionRecord> = emptyList(),
     val bulkImportLogs: List<BulkImportLogRecord> = emptyList(),
     val backupExportLogs: List<BackupExportLogRecord> = emptyList(),
+    val hasMoreBulkImportLogs: Boolean = false,
+    val hasMoreBackupExportLogs: Boolean = false,
     // Shared fallback slices for delegated sessionPromotion users without Fees/Attendance modules
     val sharedFeeStructures: List<FeeStructureConfig> = emptyList(),
     val sharedFeeOverrides: List<StudentFeeOverride> = emptyList(),
@@ -72,7 +76,8 @@ data class CloudSessionBackupSnapshot(
 private data class SessionBackupSlice<T>(
     val value: T,
     val pendingCount: Int = 0,
-    val isFromCache: Boolean = false
+    val isFromCache: Boolean = false,
+    val hasMore: Boolean = false
 )
 
 private data class SessionBackupCoreBundle(
@@ -112,6 +117,11 @@ class SessionPromotionAndBackupRepository(
 
     @Volatile
     private var lastRetryAction: (() -> Unit)? = null
+
+    private val bulkImportLiveTailByOrg = ConcurrentHashMap<String, DocumentSnapshot>()
+    private val bulkImportPagedCursorByOrg = ConcurrentHashMap<String, DocumentSnapshot>()
+    private val backupExportLiveTailByOrg = ConcurrentHashMap<String, DocumentSnapshot>()
+    private val backupExportPagedCursorByOrg = ConcurrentHashMap<String, DocumentSnapshot>()
 
     private fun orgDoc(orgId: String) = db.collection("organisations").document(orgId)
 
@@ -232,17 +242,34 @@ class SessionPromotionAndBackupRepository(
                 }
         }
 
+        val importSpec = CollectionQueryLimits.BULK_IMPORT_LOG_SPEC
         val importLogsFlow: Flow<SessionBackupSlice<List<BulkImportLogRecord>>> = if (!canViewAdminLogs) {
             flowOf(SessionBackupSlice(emptyList()))
         } else {
-            orgDoc(orgId).collection("bulkImportLogs")
-                .snapshots(MetadataChanges.INCLUDE)
+            SharedCollectionListeners
+                .observeQuery(
+                    orgId = orgId,
+                    collectionPath = "organisations/$orgId/bulkImportLogs",
+                    queryKey = importSpec.queryKey,
+                    includeMetadataChanges = true
+                ) {
+                    orgDoc(orgId).collection("bulkImportLogs")
+                        .orderBy(importSpec.orderByField, Query.Direction.DESCENDING)
+                        .limit(importSpec.limit.toLong())
+                }
                 .map { snap ->
+                    val lastDoc = snap.documents.lastOrNull()
+                    if (lastDoc != null) {
+                        bulkImportLiveTailByOrg[orgId] = lastDoc
+                    } else {
+                        bulkImportLiveTailByOrg.remove(orgId)
+                    }
                     SessionBackupSlice(
                         value = snap.documents.mapNotNull { d -> BulkImportLogRecord.fromMap(d.id, d.data, d.metadata.hasPendingWrites()) }
                             .sortedByDescending { it.importedAtMs },
                         pendingCount = snap.documents.count { it.metadata.hasPendingWrites() },
-                        isFromCache = snap.metadata.isFromCache
+                        isFromCache = snap.metadata.isFromCache,
+                        hasMore = snap.documents.size >= importSpec.limit
                     )
                 }
                 .catch { e ->
@@ -251,17 +278,34 @@ class SessionPromotionAndBackupRepository(
                 }
         }
 
+        val backupSpec = CollectionQueryLimits.BACKUP_EXPORT_LOG_SPEC
         val backupLogsFlow: Flow<SessionBackupSlice<List<BackupExportLogRecord>>> = if (!canViewAdminLogs) {
             flowOf(SessionBackupSlice(emptyList()))
         } else {
-            orgDoc(orgId).collection("backupExportLogs")
-                .snapshots(MetadataChanges.INCLUDE)
+            SharedCollectionListeners
+                .observeQuery(
+                    orgId = orgId,
+                    collectionPath = "organisations/$orgId/backupExportLogs",
+                    queryKey = backupSpec.queryKey,
+                    includeMetadataChanges = true
+                ) {
+                    orgDoc(orgId).collection("backupExportLogs")
+                        .orderBy(backupSpec.orderByField, Query.Direction.DESCENDING)
+                        .limit(backupSpec.limit.toLong())
+                }
                 .map { snap ->
+                    val lastDoc = snap.documents.lastOrNull()
+                    if (lastDoc != null) {
+                        backupExportLiveTailByOrg[orgId] = lastDoc
+                    } else {
+                        backupExportLiveTailByOrg.remove(orgId)
+                    }
                     SessionBackupSlice(
                         value = snap.documents.mapNotNull { d -> BackupExportLogRecord.fromMap(d.id, d.data, d.metadata.hasPendingWrites()) }
                             .sortedByDescending { it.exportedAtMs },
                         pendingCount = snap.documents.count { it.metadata.hasPendingWrites() },
-                        isFromCache = snap.metadata.isFromCache
+                        isFromCache = snap.metadata.isFromCache,
+                        hasMore = snap.documents.size >= backupSpec.limit
                     )
                 }
                 .catch { e ->
@@ -344,6 +388,8 @@ class SessionPromotionAndBackupRepository(
                 promotionRecords = core.promotionRecords.value,
                 bulkImportLogs = core.bulkImportLogs.value,
                 backupExportLogs = core.backupExportLogs.value,
+                hasMoreBulkImportLogs = canViewAdminLogs && core.bulkImportLogs.hasMore,
+                hasMoreBackupExportLogs = canViewAdminLogs && core.backupExportLogs.hasMore,
                 sharedFeeStructures = shared.feeStructures.value,
                 sharedFeeOverrides = shared.feeOverrides.value,
                 sharedFeeReceipts = shared.feeReceipts.value,
@@ -355,6 +401,98 @@ class SessionPromotionAndBackupRepository(
                     core.backupExportLogs.pendingCount,
                 isFromCache = core.transitions.isFromCache
             )
+        }
+    }
+
+    suspend fun fetchNextBulkImportLogsPage(
+        orgId: String,
+        member: MemberAccessProfile,
+        limit: Int = CollectionQueryLimits.BULK_IMPORT_LOG_PAGE_SIZE
+    ): Result<CollectionQueryLimits.CursorPageResult<BulkImportLogRecord>> {
+        if (!SessionBackupAccessEvaluator.canUseBulkStudentImport(member)) {
+            return Result.success(CollectionQueryLimits.CursorPageResult(emptyList(), hasMore = false))
+        }
+        val cursor = bulkImportPagedCursorByOrg[orgId] ?: bulkImportLiveTailByOrg[orgId]
+            ?: return Result.success(CollectionQueryLimits.CursorPageResult(emptyList(), hasMore = false))
+        val path = "organisations/$orgId/bulkImportLogs"
+        val spec = CollectionQueryLimits.BULK_IMPORT_LOG_SPEC
+        return try {
+            val snap = orgDoc(orgId).collection("bulkImportLogs")
+                .orderBy(spec.orderByField, Query.Direction.DESCENDING)
+                .startAfter(cursor)
+                .limit(limit.toLong())
+                .get()
+                .await()
+            ReadMeter.recordOneShotGet(path, snap.size(), spec.queryKey)
+            val docs = snap.documents
+            docs.lastOrNull()?.let { bulkImportPagedCursorByOrg[orgId] = it }
+            val items = docs.mapNotNull { d ->
+                BulkImportLogRecord.fromMap(d.id, d.data, d.metadata.hasPendingWrites())
+            }.sortedByDescending { it.importedAtMs }
+            Result.success(
+                CollectionQueryLimits.CursorPageResult(
+                    items = items,
+                    hasMore = docs.size >= limit
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun fetchNextBackupExportLogsPage(
+        orgId: String,
+        member: MemberAccessProfile,
+        limit: Int = CollectionQueryLimits.BACKUP_EXPORT_LOG_PAGE_SIZE
+    ): Result<CollectionQueryLimits.CursorPageResult<BackupExportLogRecord>> {
+        if (!SessionBackupAccessEvaluator.canUseBulkStudentImport(member)) {
+            return Result.success(CollectionQueryLimits.CursorPageResult(emptyList(), hasMore = false))
+        }
+        val cursor = backupExportPagedCursorByOrg[orgId] ?: backupExportLiveTailByOrg[orgId]
+            ?: return Result.success(CollectionQueryLimits.CursorPageResult(emptyList(), hasMore = false))
+        val path = "organisations/$orgId/backupExportLogs"
+        val spec = CollectionQueryLimits.BACKUP_EXPORT_LOG_SPEC
+        return try {
+            val snap = orgDoc(orgId).collection("backupExportLogs")
+                .orderBy(spec.orderByField, Query.Direction.DESCENDING)
+                .startAfter(cursor)
+                .limit(limit.toLong())
+                .get()
+                .await()
+            ReadMeter.recordOneShotGet(path, snap.size(), spec.queryKey)
+            val docs = snap.documents
+            docs.lastOrNull()?.let { backupExportPagedCursorByOrg[orgId] = it }
+            val items = docs.mapNotNull { d ->
+                BackupExportLogRecord.fromMap(d.id, d.data, d.metadata.hasPendingWrites())
+            }.sortedByDescending { it.exportedAtMs }
+            Result.success(
+                CollectionQueryLimits.CursorPageResult(
+                    items = items,
+                    hasMore = docs.size >= limit
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, path)
+            Result.failure(e)
+        }
+    }
+
+    fun resetHistoryLogPagination(orgId: String? = null) {
+        if (orgId.isNullOrBlank()) {
+            bulkImportLiveTailByOrg.clear()
+            bulkImportPagedCursorByOrg.clear()
+            backupExportLiveTailByOrg.clear()
+            backupExportPagedCursorByOrg.clear()
+        } else {
+            bulkImportLiveTailByOrg.remove(orgId)
+            bulkImportPagedCursorByOrg.remove(orgId)
+            backupExportLiveTailByOrg.remove(orgId)
+            backupExportPagedCursorByOrg.remove(orgId)
         }
     }
 

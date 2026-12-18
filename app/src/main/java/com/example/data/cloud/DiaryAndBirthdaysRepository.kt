@@ -24,6 +24,7 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -34,12 +35,15 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.tasks.await
+import java.util.concurrent.ConcurrentHashMap
 
 data class CloudDiaryBirthdaysSnapshot(
     val diaryEntries: List<ClassDiaryEntry> = emptyList(),
     val diaryHistory: List<ClassDiaryHistoryRecord> = emptyList(),
     val birthdayConfigs: List<SchoolBirthdayConfig> = emptyList(),
     val birthdayWishes: List<BirthdayWishRecord> = emptyList(),
+    val hasMoreDiaryHistory: Boolean = false,
     val pendingWriteCount: Int = 0,
     val isFromCache: Boolean = false
 ) {
@@ -51,7 +55,8 @@ data class CloudDiaryBirthdaysSnapshot(
 private data class DiaryBirthdaysSlice<T>(
     val value: T,
     val pendingCount: Int = 0,
-    val isFromCache: Boolean = false
+    val isFromCache: Boolean = false,
+    val hasMore: Boolean = false
 )
 
 /**
@@ -72,6 +77,9 @@ class DiaryAndBirthdaysRepository(
 
     @Volatile
     private var lastRetryAction: (() -> Unit)? = null
+
+    private val diaryHistoryLiveTailByOrg = ConcurrentHashMap<String, DocumentSnapshot>()
+    private val diaryHistoryPagedCursorByOrg = ConcurrentHashMap<String, DocumentSnapshot>()
 
     private fun orgDoc(orgId: String) = db.collection("organisations").document(orgId)
 
@@ -167,19 +175,36 @@ class DiaryAndBirthdaysRepository(
                 }
         }
 
+        val historySpec = CollectionQueryLimits.CLASS_DIARY_HISTORY_SPEC
         val diaryHistoryFlow: Flow<DiaryBirthdaysSlice<List<ClassDiaryHistoryRecord>>> = if (!canReadDiary || !includeDiaryHistory) {
             flowOf(DiaryBirthdaysSlice(emptyList()))
         } else {
-            orgDoc(orgId).collection("classDiaryHistory")
-                .snapshots(MetadataChanges.INCLUDE)
+            SharedCollectionListeners
+                .observeQuery(
+                    orgId = orgId,
+                    collectionPath = "organisations/$orgId/classDiaryHistory",
+                    queryKey = historySpec.queryKey,
+                    includeMetadataChanges = true
+                ) {
+                    orgDoc(orgId).collection("classDiaryHistory")
+                        .orderBy(historySpec.orderByField, Query.Direction.DESCENDING)
+                        .limit(historySpec.limit.toLong())
+                }
                 .map { snap ->
+                    val lastDoc = snap.documents.lastOrNull()
+                    if (lastDoc != null) {
+                        diaryHistoryLiveTailByOrg[orgId] = lastDoc
+                    } else {
+                        diaryHistoryLiveTailByOrg.remove(orgId)
+                    }
                     val docs = filterSchoolScopedDocs(snap.documents, member)
                     DiaryBirthdaysSlice(
                         value = docs.mapNotNull { d ->
                             ClassDiaryHistoryRecord.fromMap(d.id, d.data, d.metadata.hasPendingWrites())
                         }.sortedByDescending { it.timestampMs },
                         pendingCount = docs.count { it.metadata.hasPendingWrites() },
-                        isFromCache = snap.metadata.isFromCache
+                        isFromCache = snap.metadata.isFromCache,
+                        hasMore = snap.documents.size >= historySpec.limit
                     )
                 }
                 .catch { e ->
@@ -244,9 +269,64 @@ class DiaryAndBirthdaysRepository(
                 diaryHistory = history.value,
                 birthdayConfigs = configs.value,
                 birthdayWishes = wishes.value,
+                hasMoreDiaryHistory = canReadDiary && includeDiaryHistory && history.hasMore,
                 pendingWriteCount = entries.pendingCount + history.pendingCount + configs.pendingCount + wishes.pendingCount,
                 isFromCache = entries.isFromCache || history.isFromCache || configs.isFromCache || wishes.isFromCache
             )
+        }
+    }
+
+    suspend fun fetchNextClassDiaryHistoryPage(
+        orgId: String,
+        member: MemberAccessProfile,
+        teacherScope: TeacherAccessScope?,
+        limit: Int = CollectionQueryLimits.CLASS_DIARY_HISTORY_PAGE_SIZE
+    ): Result<CollectionQueryLimits.CursorPageResult<ClassDiaryHistoryRecord>> {
+        val canReadDiary = OrgAccessEvaluator.isOwner(member) ||
+            OrgAccessEvaluator.canViewModule(member, AppModule.CLASS_DIARY) ||
+            DiaryBirthdayAccessEvaluator.hasAnyTeacherDiaryAssignment(member, teacherScope)
+        if (!canReadDiary) {
+            return Result.success(CollectionQueryLimits.CursorPageResult(emptyList(), hasMore = false))
+        }
+        val cursor = diaryHistoryPagedCursorByOrg[orgId] ?: diaryHistoryLiveTailByOrg[orgId]
+            ?: return Result.success(CollectionQueryLimits.CursorPageResult(emptyList(), hasMore = false))
+        val path = "organisations/$orgId/classDiaryHistory"
+        val spec = CollectionQueryLimits.CLASS_DIARY_HISTORY_SPEC
+        return try {
+            val snap = orgDoc(orgId).collection("classDiaryHistory")
+                .orderBy(spec.orderByField, Query.Direction.DESCENDING)
+                .startAfter(cursor)
+                .limit(limit.toLong())
+                .get()
+                .await()
+            ReadMeter.recordOneShotGet(path, snap.size(), spec.queryKey)
+            val docs = snap.documents
+            docs.lastOrNull()?.let { diaryHistoryPagedCursorByOrg[orgId] = it }
+            val filtered = filterSchoolScopedDocs(docs, member)
+            val items = filtered.mapNotNull { d ->
+                ClassDiaryHistoryRecord.fromMap(d.id, d.data, d.metadata.hasPendingWrites())
+            }.sortedByDescending { it.timestampMs }
+            Result.success(
+                CollectionQueryLimits.CursorPageResult(
+                    items = items,
+                    hasMore = docs.size >= limit
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, path)
+            Result.failure(e)
+        }
+    }
+
+    fun resetClassDiaryHistoryPagination(orgId: String? = null) {
+        if (orgId.isNullOrBlank()) {
+            diaryHistoryLiveTailByOrg.clear()
+            diaryHistoryPagedCursorByOrg.clear()
+        } else {
+            diaryHistoryLiveTailByOrg.remove(orgId)
+            diaryHistoryPagedCursorByOrg.remove(orgId)
         }
     }
 

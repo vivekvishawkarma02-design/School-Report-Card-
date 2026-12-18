@@ -21,6 +21,7 @@ import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -171,8 +172,18 @@ class LeavesAndSubstitutionsRepository(
         val undoFlow: Flow<LeavesSubsSlice<TimetableUndoSnapshot>> = if (!canEditTimetable || !includeUndoSnapshots) {
             flowOf(LeavesSubsSlice())
         } else {
+            val undoSpec = CollectionQueryLimits.TIMETABLE_UNDO_SNAPSHOT_SPEC
             SharedCollectionListeners
-                .observeOrgCollection(db, orgId, "timetableUndoSnapshots")
+                .observeQuery(
+                    orgId = orgId,
+                    collectionPath = "organisations/$orgId/timetableUndoSnapshots",
+                    queryKey = undoSpec.queryKey,
+                    includeMetadataChanges = true
+                ) {
+                    orgRef.collection("timetableUndoSnapshots")
+                        .orderBy(undoSpec.orderByField, Query.Direction.DESCENDING)
+                        .limit(undoSpec.limit.toLong())
+                }
                 .map { snap ->
                     val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                     val hasPending = snap.metadata.hasPendingWrites() || pCount > 0

@@ -4,11 +4,16 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.cloud.CloudAuditLog
 import com.example.data.cloud.CloudMarkEditLog
 import com.example.data.cloud.CollectionQueryLimits
+import com.example.domain.BackupExportLogRecord
+import com.example.domain.BulkImportLogRecord
+import com.example.domain.CashBookAuditLogRecord
+import com.example.domain.ClassDiaryHistoryRecord
 import com.example.domain.FeeAuditLogRecord
 import com.example.domain.FeeMessageSentLog
 import com.example.domain.MarksheetRegisterAccessEvaluator
 import com.example.domain.MarksheetRegisterRecord
 import com.example.domain.OrgAccessEvaluator
+import com.example.domain.StockTransferRecord
 import com.example.domain.StudentAttendanceEditLog
 import com.example.domain.StudentAttendanceSheet
 import com.example.domain.TeacherAttendanceRecord
@@ -49,7 +54,33 @@ internal data class PaginationAndHistoryState(
 
     val pagedMarksheetRegisters: List<MarksheetRegisterRecord> = emptyList(),
     val marksheetRegistersExhausted: Boolean = false,
-    val isLoadingMoreMarksheetRegisters: Boolean = false
+    val isLoadingMoreMarksheetRegisters: Boolean = false,
+
+    // Task D3-A: Cursor-paginated older pages (max 5 pages per session) for bounded history logs
+    val pagedCashBookAuditLogs: List<CashBookAuditLogRecord> = emptyList(),
+    val cashBookAuditLogsPagesLoaded: Int = 0,
+    val cashBookAuditLogsExhausted: Boolean = false,
+    val isLoadingMoreCashBookAuditLogs: Boolean = false,
+
+    val pagedStockTransfers: List<StockTransferRecord> = emptyList(),
+    val stockTransfersPagesLoaded: Int = 0,
+    val stockTransfersExhausted: Boolean = false,
+    val isLoadingMoreStockTransfers: Boolean = false,
+
+    val pagedBulkImportLogs: List<BulkImportLogRecord> = emptyList(),
+    val bulkImportLogsPagesLoaded: Int = 0,
+    val bulkImportLogsExhausted: Boolean = false,
+    val isLoadingMoreBulkImportLogs: Boolean = false,
+
+    val pagedBackupExportLogs: List<BackupExportLogRecord> = emptyList(),
+    val backupExportLogsPagesLoaded: Int = 0,
+    val backupExportLogsExhausted: Boolean = false,
+    val isLoadingMoreBackupExportLogs: Boolean = false,
+
+    val pagedClassDiaryHistory: List<ClassDiaryHistoryRecord> = emptyList(),
+    val classDiaryHistoryPagesLoaded: Int = 0,
+    val classDiaryHistoryExhausted: Boolean = false,
+    val isLoadingMoreClassDiaryHistory: Boolean = false
 )
 
 fun SchoolViewModel.loadMoreAuditLogs() {
@@ -201,6 +232,226 @@ fun SchoolViewModel.loadMoreMarksheetRegisters() {
             .onFailure { err ->
                 _paginationAndHistory.value = _paginationAndHistory.value.copy(isLoadingMoreMarksheetRegisters = false)
                 emitMessage(friendlyFirestoreErrorMessage(err, "Unable to load older marksheet records."))
+            }
+    }
+}
+
+fun SchoolViewModel.loadMoreCashBookAuditLogs() {
+    val state = uiState.value
+    if (!state.isOnline) {
+        feedbackController.showError(
+            p10Label(
+                state.phase10HindiLabels,
+                "आप ऑफ़लाइन हैं — इंटरनेट जुड़ने के बाद पुराने रिकॉर्ड लोड करें।",
+                "You are offline — connect to the internet to load older entries."
+            )
+        )
+        return
+    }
+    val current = _paginationAndHistory.value
+    if (!CollectionQueryLimits.canRequestNextHistoryPage(
+            isOnline = state.isOnline,
+            isLoading = current.isLoadingMoreCashBookAuditLogs,
+            exhausted = current.cashBookAuditLogsExhausted,
+            hasMoreFromServer = state.hasMoreCashBookAuditLogs,
+            pagesLoaded = current.cashBookAuditLogsPagesLoaded
+        )
+    ) return
+    val profile = _ownMember.value?.toAccessProfile() ?: return
+
+    _paginationAndHistory.value = current.copy(isLoadingMoreCashBookAuditLogs = true)
+    viewModelScope.launch {
+        phase10Repo.fetchNextCashBookAuditLogsPage(orgId, profile)
+            .onSuccess { page ->
+                val prev = _paginationAndHistory.value
+                val mergedPaged = (prev.pagedCashBookAuditLogs + page.items).distinctBy { it.id }
+                val nextPages = prev.cashBookAuditLogsPagesLoaded + 1
+                _paginationAndHistory.value = prev.copy(
+                    pagedCashBookAuditLogs = mergedPaged,
+                    cashBookAuditLogsPagesLoaded = nextPages,
+                    cashBookAuditLogsExhausted = !page.hasMore || nextPages >= CollectionQueryLimits.MAX_HISTORY_PAGES_PER_SESSION,
+                    isLoadingMoreCashBookAuditLogs = false
+                )
+            }
+            .onFailure { err ->
+                _paginationAndHistory.value = _paginationAndHistory.value.copy(isLoadingMoreCashBookAuditLogs = false)
+                feedbackController.showError(friendlyFirestoreErrorMessage(err, "Unable to load older Cash Book audit logs."))
+            }
+    }
+}
+
+fun SchoolViewModel.loadMoreStockTransfers() {
+    val state = uiState.value
+    if (!state.isOnline) {
+        feedbackController.showError(
+            p10Label(
+                state.phase10HindiLabels,
+                "आप ऑफ़लाइन हैं — इंटरनेट जुड़ने के बाद पुराने रिकॉर्ड लोड करें।",
+                "You are offline — connect to the internet to load older entries."
+            )
+        )
+        return
+    }
+    val current = _paginationAndHistory.value
+    if (!CollectionQueryLimits.canRequestNextHistoryPage(
+            isOnline = state.isOnline,
+            isLoading = current.isLoadingMoreStockTransfers,
+            exhausted = current.stockTransfersExhausted,
+            hasMoreFromServer = state.hasMoreStockTransfers,
+            pagesLoaded = current.stockTransfersPagesLoaded
+        )
+    ) return
+    val profile = _ownMember.value?.toAccessProfile() ?: return
+
+    _paginationAndHistory.value = current.copy(isLoadingMoreStockTransfers = true)
+    viewModelScope.launch {
+        stockCatalogRepo.fetchNextStockTransfersPage(orgId, profile)
+            .onSuccess { page ->
+                val prev = _paginationAndHistory.value
+                val mergedPaged = (prev.pagedStockTransfers + page.items).distinctBy { it.id }
+                val nextPages = prev.stockTransfersPagesLoaded + 1
+                _paginationAndHistory.value = prev.copy(
+                    pagedStockTransfers = mergedPaged,
+                    stockTransfersPagesLoaded = nextPages,
+                    stockTransfersExhausted = !page.hasMore || nextPages >= CollectionQueryLimits.MAX_HISTORY_PAGES_PER_SESSION,
+                    isLoadingMoreStockTransfers = false
+                )
+            }
+            .onFailure { err ->
+                _paginationAndHistory.value = _paginationAndHistory.value.copy(isLoadingMoreStockTransfers = false)
+                feedbackController.showError(friendlyFirestoreErrorMessage(err, "Unable to load older stock transfers."))
+            }
+    }
+}
+
+fun SchoolViewModel.loadMoreBulkImportLogs() {
+    val state = uiState.value
+    if (!state.isOnline) {
+        feedbackController.showError(
+            p10Label(
+                state.phase10HindiLabels,
+                "आप ऑफ़लाइन हैं — इंटरनेट जुड़ने के बाद पुराने रिकॉर्ड लोड करें।",
+                "You are offline — connect to the internet to load older entries."
+            )
+        )
+        return
+    }
+    val current = _paginationAndHistory.value
+    if (!CollectionQueryLimits.canRequestNextHistoryPage(
+            isOnline = state.isOnline,
+            isLoading = current.isLoadingMoreBulkImportLogs,
+            exhausted = current.bulkImportLogsExhausted,
+            hasMoreFromServer = state.hasMoreBulkImportLogs,
+            pagesLoaded = current.bulkImportLogsPagesLoaded
+        )
+    ) return
+    val profile = _ownMember.value?.toAccessProfile() ?: return
+
+    _paginationAndHistory.value = current.copy(isLoadingMoreBulkImportLogs = true)
+    viewModelScope.launch {
+        phase14Repo.fetchNextBulkImportLogsPage(orgId, profile)
+            .onSuccess { page ->
+                val prev = _paginationAndHistory.value
+                val mergedPaged = (prev.pagedBulkImportLogs + page.items).distinctBy { it.id }
+                val nextPages = prev.bulkImportLogsPagesLoaded + 1
+                _paginationAndHistory.value = prev.copy(
+                    pagedBulkImportLogs = mergedPaged,
+                    bulkImportLogsPagesLoaded = nextPages,
+                    bulkImportLogsExhausted = !page.hasMore || nextPages >= CollectionQueryLimits.MAX_HISTORY_PAGES_PER_SESSION,
+                    isLoadingMoreBulkImportLogs = false
+                )
+            }
+            .onFailure { err ->
+                _paginationAndHistory.value = _paginationAndHistory.value.copy(isLoadingMoreBulkImportLogs = false)
+                feedbackController.showError(friendlyFirestoreErrorMessage(err, "Unable to load older import logs."))
+            }
+    }
+}
+
+fun SchoolViewModel.loadMoreBackupExportLogs() {
+    val state = uiState.value
+    if (!state.isOnline) {
+        feedbackController.showError(
+            p10Label(
+                state.phase10HindiLabels,
+                "आप ऑफ़लाइन हैं — इंटरनेट जुड़ने के बाद पुराने रिकॉर्ड लोड करें।",
+                "You are offline — connect to the internet to load older entries."
+            )
+        )
+        return
+    }
+    val current = _paginationAndHistory.value
+    if (!CollectionQueryLimits.canRequestNextHistoryPage(
+            isOnline = state.isOnline,
+            isLoading = current.isLoadingMoreBackupExportLogs,
+            exhausted = current.backupExportLogsExhausted,
+            hasMoreFromServer = state.hasMoreBackupExportLogs,
+            pagesLoaded = current.backupExportLogsPagesLoaded
+        )
+    ) return
+    val profile = _ownMember.value?.toAccessProfile() ?: return
+
+    _paginationAndHistory.value = current.copy(isLoadingMoreBackupExportLogs = true)
+    viewModelScope.launch {
+        phase14Repo.fetchNextBackupExportLogsPage(orgId, profile)
+            .onSuccess { page ->
+                val prev = _paginationAndHistory.value
+                val mergedPaged = (prev.pagedBackupExportLogs + page.items).distinctBy { it.id }
+                val nextPages = prev.backupExportLogsPagesLoaded + 1
+                _paginationAndHistory.value = prev.copy(
+                    pagedBackupExportLogs = mergedPaged,
+                    backupExportLogsPagesLoaded = nextPages,
+                    backupExportLogsExhausted = !page.hasMore || nextPages >= CollectionQueryLimits.MAX_HISTORY_PAGES_PER_SESSION,
+                    isLoadingMoreBackupExportLogs = false
+                )
+            }
+            .onFailure { err ->
+                _paginationAndHistory.value = _paginationAndHistory.value.copy(isLoadingMoreBackupExportLogs = false)
+                feedbackController.showError(friendlyFirestoreErrorMessage(err, "Unable to load older backup logs."))
+            }
+    }
+}
+
+fun SchoolViewModel.loadMoreClassDiaryHistory() {
+    val state = uiState.value
+    if (!state.isOnline) {
+        feedbackController.showError(
+            p10Label(
+                state.phase10HindiLabels,
+                "आप ऑफ़लाइन हैं — इंटरनेट जुड़ने के बाद पुराने रिकॉर्ड लोड करें।",
+                "You are offline — connect to the internet to load older entries."
+            )
+        )
+        return
+    }
+    val current = _paginationAndHistory.value
+    if (!CollectionQueryLimits.canRequestNextHistoryPage(
+            isOnline = state.isOnline,
+            isLoading = current.isLoadingMoreClassDiaryHistory,
+            exhausted = current.classDiaryHistoryExhausted,
+            hasMoreFromServer = state.hasMoreClassDiaryHistory,
+            pagesLoaded = current.classDiaryHistoryPagesLoaded
+        )
+    ) return
+    val profile = _ownMember.value?.toAccessProfile() ?: return
+
+    _paginationAndHistory.value = current.copy(isLoadingMoreClassDiaryHistory = true)
+    viewModelScope.launch {
+        phase18Repo.fetchNextClassDiaryHistoryPage(orgId, profile, state.ownTeacherScope)
+            .onSuccess { page ->
+                val prev = _paginationAndHistory.value
+                val mergedPaged = (prev.pagedClassDiaryHistory + page.items).distinctBy { it.id }
+                val nextPages = prev.classDiaryHistoryPagesLoaded + 1
+                _paginationAndHistory.value = prev.copy(
+                    pagedClassDiaryHistory = mergedPaged,
+                    classDiaryHistoryPagesLoaded = nextPages,
+                    classDiaryHistoryExhausted = !page.hasMore || nextPages >= CollectionQueryLimits.MAX_HISTORY_PAGES_PER_SESSION,
+                    isLoadingMoreClassDiaryHistory = false
+                )
+            }
+            .onFailure { err ->
+                _paginationAndHistory.value = _paginationAndHistory.value.copy(isLoadingMoreClassDiaryHistory = false)
+                feedbackController.showError(friendlyFirestoreErrorMessage(err, "Unable to load older diary history."))
             }
     }
 }
@@ -368,4 +619,8 @@ internal fun SchoolViewModel.resetPaginationAndHistoryCache() {
     studentAttendanceRepo.resetEditLogPagination(orgId)
     phase9Repo.resetFeePagination(orgId)
     marksheetRepo.resetPagination(orgId)
+    phase10Repo.resetCashBookAuditLogPagination(orgId)
+    stockCatalogRepo.resetStockTransfersPagination(orgId)
+    phase14Repo.resetHistoryLogPagination(orgId)
+    phase18Repo.resetClassDiaryHistoryPagination(orgId)
 }

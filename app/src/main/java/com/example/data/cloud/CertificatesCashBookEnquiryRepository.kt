@@ -24,10 +24,12 @@ import com.google.android.gms.tasks.Task
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -38,7 +40,9 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.tasks.await
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 data class CloudCertificatesCashBookEnquirySnapshot(
     val certificates: List<SchoolCertificateRecord> = emptyList(),
@@ -49,6 +53,7 @@ data class CloudCertificatesCashBookEnquirySnapshot(
     val cashBookFeeReceipts: List<FeeReceiptRecord> = emptyList(),
     val enquiries: List<AdmissionEnquiryRecord> = emptyList(),
     val enquirySettings: List<EnquirySettingsConfig> = emptyList(),
+    val hasMoreCashBookAuditLogs: Boolean = false,
     val pendingWriteCount: Int = 0,
     val isFromCache: Boolean = false
 )
@@ -56,7 +61,8 @@ data class CloudCertificatesCashBookEnquirySnapshot(
 private data class OfficeOpsSlice<T>(
     val value: T,
     val pendingCount: Int = 0,
-    val isFromCache: Boolean = false
+    val isFromCache: Boolean = false,
+    val hasMore: Boolean = false
 )
 
 private data class CashBookSlice(
@@ -87,6 +93,9 @@ class CertificatesCashBookEnquiryRepository(
 
     @Volatile
     private var lastRetryAction: (() -> Unit)? = null
+
+    private val cashBookAuditLiveTailByOrg = ConcurrentHashMap<String, DocumentSnapshot>()
+    private val cashBookAuditPagedCursorByOrg = ConcurrentHashMap<String, DocumentSnapshot>()
 
     private fun attachSyncListeners(
         task: Task<Void>,
@@ -223,16 +232,38 @@ class CertificatesCashBookEnquiryRepository(
                     emit(OfficeOpsSlice(emptyList()))
                 }
 
+            val auditSpec = CollectionQueryLimits.CASH_BOOK_AUDIT_LOG_SPEC
             val cbAuditFlow = if (includeCashBookAuditLogs) {
                 SharedCollectionListeners
-                    .observeOrgCollection(db, orgId, "cashBookAuditLogs")
+                    .observeQuery(
+                        orgId = orgId,
+                        collectionPath = "organisations/$orgId/cashBookAuditLogs",
+                        queryKey = auditSpec.queryKey,
+                        includeMetadataChanges = true
+                    ) {
+                        orgRef.collection("cashBookAuditLogs")
+                            .orderBy(auditSpec.orderByField, Query.Direction.DESCENDING)
+                            .limit(auditSpec.limit.toLong())
+                    }
                     .map { snap ->
                         val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                         val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
+                        val lastDoc = snap.documents.lastOrNull()
+                        if (lastDoc != null) {
+                            cashBookAuditLiveTailByOrg[orgId] = lastDoc
+                        } else {
+                            cashBookAuditLiveTailByOrg.remove(orgId)
+                        }
                         val items = snap.documents.mapNotNull { doc ->
                             CashBookAuditLogRecord.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites())
                         }.filter { OrgAccessEvaluator.canAccessSchool(member, it.schoolId) }
-                        OfficeOpsSlice(items, if (hasPending) pCount.coerceAtLeast(1) else 0, snap.metadata.isFromCache())
+                            .sortedByDescending { it.clientCreatedAtMs }
+                        OfficeOpsSlice(
+                            value = items,
+                            pendingCount = if (hasPending) pCount.coerceAtLeast(1) else 0,
+                            isFromCache = snap.metadata.isFromCache(),
+                            hasMore = snap.documents.size >= auditSpec.limit
+                        )
                     }
                     .catch { e ->
                         handleFlowError(e, "organisations/$orgId/cashBookAuditLogs")
@@ -311,11 +342,63 @@ class CertificatesCashBookEnquiryRepository(
                 cashBookFeeReceipts = cb.feeReceipts.value,
                 enquiries = enqs.value.sortedByDescending { it.createdAtMs },
                 enquirySettings = enqSet.value,
+                hasMoreCashBookAuditLogs = includeCashBookAuditLogs && cb.auditLogs.hasMore,
                 pendingWriteCount = certs.pendingCount +
                     cb.settings.pendingCount + cb.entries.pendingCount + cb.closings.pendingCount + cb.auditLogs.pendingCount +
                     enqs.pendingCount + enqSet.pendingCount,
                 isFromCache = certs.isFromCache || cb.entries.isFromCache || enqs.isFromCache
             )
+        }
+    }
+
+    suspend fun fetchNextCashBookAuditLogsPage(
+        orgId: String,
+        member: MemberAccessProfile,
+        limit: Int = CollectionQueryLimits.CASH_BOOK_AUDIT_LOG_PAGE_SIZE
+    ): Result<CollectionQueryLimits.CursorPageResult<CashBookAuditLogRecord>> {
+        if (!OfficeOpsAccessEvaluator.canViewCashBook(member)) {
+            return Result.success(CollectionQueryLimits.CursorPageResult(emptyList(), hasMore = false))
+        }
+        val cursor = cashBookAuditPagedCursorByOrg[orgId] ?: cashBookAuditLiveTailByOrg[orgId]
+            ?: return Result.success(CollectionQueryLimits.CursorPageResult(emptyList(), hasMore = false))
+        val path = "organisations/$orgId/cashBookAuditLogs"
+        val spec = CollectionQueryLimits.CASH_BOOK_AUDIT_LOG_SPEC
+        return try {
+            val snap = db.collection("organisations").document(orgId)
+                .collection("cashBookAuditLogs")
+                .orderBy(spec.orderByField, Query.Direction.DESCENDING)
+                .startAfter(cursor)
+                .limit(limit.toLong())
+                .get()
+                .await()
+            ReadMeter.recordOneShotGet(path, snap.size(), spec.queryKey)
+            val docs = snap.documents
+            docs.lastOrNull()?.let { cashBookAuditPagedCursorByOrg[orgId] = it }
+            val items = docs.mapNotNull { doc ->
+                CashBookAuditLogRecord.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites())
+            }.filter { OrgAccessEvaluator.canAccessSchool(member, it.schoolId) }
+                .sortedByDescending { it.clientCreatedAtMs }
+            Result.success(
+                CollectionQueryLimits.CursorPageResult(
+                    items = items,
+                    hasMore = docs.size >= limit
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, path)
+            Result.failure(e)
+        }
+    }
+
+    fun resetCashBookAuditLogPagination(orgId: String? = null) {
+        if (orgId.isNullOrBlank()) {
+            cashBookAuditLiveTailByOrg.clear()
+            cashBookAuditPagedCursorByOrg.clear()
+        } else {
+            cashBookAuditLiveTailByOrg.remove(orgId)
+            cashBookAuditPagedCursorByOrg.remove(orgId)
         }
     }
 

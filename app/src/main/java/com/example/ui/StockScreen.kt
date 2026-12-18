@@ -410,7 +410,13 @@ fun StockScreen(
             },
             onResolveTransfer = { xfer, accept ->
                 viewModel?.resolveInterSchoolStockTransfer(xfer, accept)
-            }
+            },
+            hasMoreTransfers = uiState.hasMoreStockTransfers,
+            isLoadingMoreTransfers = uiState.isLoadingMoreStockTransfers,
+            transfersPagesLoaded = uiState.stockTransfersPagesLoaded,
+            transfersExhausted = uiState.stockTransfersExhausted,
+            isOnline = uiState.isOnline,
+            onLoadOlderTransfers = { viewModel?.loadMoreStockTransfers() }
         )
     }
 

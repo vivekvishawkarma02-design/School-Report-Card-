@@ -64,16 +64,26 @@ object ReadMeter {
     private val periodicLoggerStarted = AtomicBoolean(false)
     private var loggerScope: CoroutineScope? = null
 
-    fun recordSnapshot(collectionPath: String, documentCount: Int) {
+    fun recordSnapshot(collectionPath: String, documentCount: Int, queryKey: String = "ALL") {
         if (!BuildConfig.DEBUG) return
-        val label = normalizeCollectionLabel(collectionPath)
+        val baseLabel = normalizeCollectionLabel(collectionPath)
+        val label = if (queryKey.isNotBlank() && queryKey != "ALL") {
+            "$baseLabel[$queryKey]"
+        } else {
+            baseLabel
+        }
         docsPerCollection.getOrPut(label) { AtomicLong(0L) }.addAndGet(documentCount.coerceAtLeast(0).toLong())
         snapshotsPerCollection.getOrPut(label) { AtomicLong(0L) }.incrementAndGet()
         ensurePeriodicLoggerRunning()
     }
 
-    fun recordOneShotGet(collectionPath: String, documentCount: Int) {
-        val label = normalizeCollectionLabel(collectionPath)
+    fun recordOneShotGet(collectionPath: String, documentCount: Int, queryKey: String = "ALL") {
+        val baseLabel = normalizeCollectionLabel(collectionPath)
+        val label = if (queryKey.isNotBlank() && queryKey != "ALL") {
+            "$baseLabel[$queryKey]"
+        } else {
+            baseLabel
+        }
         oneShotDocsPerCollection.getOrPut(label) { AtomicLong(0L) }.addAndGet(documentCount.coerceAtLeast(0).toLong())
         oneShotCallsPerCollection.getOrPut(label) { AtomicLong(0L) }.incrementAndGet()
         if (BuildConfig.DEBUG) {
@@ -201,7 +211,8 @@ object ReadMeter {
 class SharedListenerCache<T>(
     private val parentScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     private val stopTimeoutMillis: Long = 5_000L,
-    private val onSnapshotSize: ((collectionPath: String, size: Int) -> Unit)? = null
+    private val onSnapshotSize: ((collectionPath: String, size: Int) -> Unit)? = null,
+    private val onSnapshotKeySize: ((key: SharedListenerKey, size: Int) -> Unit)? = null
 ) {
     private class Entry<T>(
         val key: SharedListenerKey,
@@ -241,8 +252,10 @@ class SharedListenerCache<T>(
 
             val sharedResultFlow = upstreamFactory(key)
                 .onEach { value ->
-                    if (sizeExtractor != null && onSnapshotSize != null) {
-                        onSnapshotSize.invoke(key.collectionPath, sizeExtractor(value))
+                    if (sizeExtractor != null) {
+                        val size = sizeExtractor(value)
+                        onSnapshotSize?.invoke(key.collectionPath, size)
+                        onSnapshotKeySize?.invoke(key, size)
                     }
                 }
                 .map<T, Result<T>> { Result.success(it) }
@@ -306,9 +319,9 @@ object SharedCollectionListeners {
     private val cache = SharedListenerCache<QuerySnapshot>(
         parentScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
         stopTimeoutMillis = 5_000L,
-        onSnapshotSize = { collectionPath, size ->
+        onSnapshotKeySize = { key, size ->
             if (BuildConfig.DEBUG) {
-                ReadMeter.recordSnapshot(collectionPath, size)
+                ReadMeter.recordSnapshot(key.collectionPath, size, key.queryKey)
             }
         }
     )

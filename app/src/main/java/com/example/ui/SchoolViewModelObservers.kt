@@ -846,7 +846,8 @@ internal fun SchoolViewModel.startObservers() {
                 _phase10Snapshot.value = if (isActiveProfile) {
                     snap.copy(
                         certificates = if (incCerts) snap.certificates else prev.certificates,
-                        cashBookAuditLogs = if (incCbAudit) snap.cashBookAuditLogs else prev.cashBookAuditLogs
+                        cashBookAuditLogs = if (incCbAudit) snap.cashBookAuditLogs else prev.cashBookAuditLogs,
+                        hasMoreCashBookAuditLogs = if (incCbAudit) snap.hasMoreCashBookAuditLogs else prev.hasMoreCashBookAuditLogs
                     )
                 } else {
                     snap
@@ -1109,7 +1110,8 @@ internal fun SchoolViewModel.startObservers() {
                 _phase18Snapshot.value = if (isActiveProfile) {
                     snap.copy(
                         diaryEntries = if (incEntries) snap.diaryEntries else prev.diaryEntries,
-                        diaryHistory = if (incHistory) snap.diaryHistory else prev.diaryHistory
+                        diaryHistory = if (incHistory) snap.diaryHistory else prev.diaryHistory,
+                        hasMoreDiaryHistory = if (incHistory) snap.hasMoreDiaryHistory else prev.hasMoreDiaryHistory
                     )
                 } else {
                     snap

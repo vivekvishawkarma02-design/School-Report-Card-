@@ -26,9 +26,11 @@ import com.google.android.gms.tasks.Task
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Query
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,7 +40,9 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.tasks.await
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 data class CloudStockCatalogSnapshot(
     val categories: List<StockCategory> = emptyList(),
@@ -46,6 +50,7 @@ data class CloudStockCatalogSnapshot(
     val suppliers: List<StockSupplier> = emptyList(),
     val settings: List<StockSettings> = emptyList(),
     val transfers: List<StockTransferRecord> = emptyList(),
+    val hasMoreTransfers: Boolean = false,
     val pendingWriteCount: Int = 0,
     val isFromCache: Boolean = false
 )
@@ -53,7 +58,8 @@ data class CloudStockCatalogSnapshot(
 private data class StockSlice<T>(
     val value: T,
     val pendingCount: Int = 0,
-    val isFromCache: Boolean = false
+    val isFromCache: Boolean = false,
+    val hasMore: Boolean = false
 )
 
 /**
@@ -78,6 +84,9 @@ class StockCatalogRepository(
 
     @Volatile
     private var lastRetryAction: (() -> Unit)? = null
+
+    private val stockTransfersLiveTailByOrg = ConcurrentHashMap<String, DocumentSnapshot>()
+    private val stockTransfersPagedCursorByOrg = ConcurrentHashMap<String, DocumentSnapshot>()
 
     private fun attachSyncListeners(
         task: Task<Void>,
@@ -202,15 +211,37 @@ class StockCatalogRepository(
                     emit(StockSlice(emptyList()))
                 }
 
+        val transfersSpec = CollectionQueryLimits.STOCK_TRANSFER_SPEC
         val transfersFlow: Flow<StockSlice<List<StockTransferRecord>>> = if (isOwner) {
-            SharedCollectionListeners.observeOrgCollection(db, orgId, "stockTransfers")
+            SharedCollectionListeners.observeQuery(
+                orgId = orgId,
+                collectionPath = "organisations/$orgId/stockTransfers",
+                queryKey = transfersSpec.queryKey,
+                includeMetadataChanges = true
+            ) {
+                db.collection("organisations").document(orgId)
+                    .collection("stockTransfers")
+                    .orderBy(transfersSpec.orderByField, Query.Direction.DESCENDING)
+                    .limit(transfersSpec.limit.toLong())
+            }
                 .map { snap ->
                     val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                     val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
+                    val lastDoc = snap.documents.lastOrNull()
+                    if (lastDoc != null) {
+                        stockTransfersLiveTailByOrg[orgId] = lastDoc
+                    } else {
+                        stockTransfersLiveTailByOrg.remove(orgId)
+                    }
                     val items = snap.documents.mapNotNull { doc ->
                         StockTransferRecord.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites())
                     }.sortedByDescending { it.createdAtMs }
-                    StockSlice(items, if (hasPending) pCount.coerceAtLeast(1) else 0, snap.metadata.isFromCache())
+                    StockSlice(
+                        value = items,
+                        pendingCount = if (hasPending) pCount.coerceAtLeast(1) else 0,
+                        isFromCache = snap.metadata.isFromCache(),
+                        hasMore = snap.documents.size >= transfersSpec.limit
+                    )
                 }
                 .catch { e ->
                     handleFlowError(e, "organisations/$orgId/stockTransfers")
@@ -233,10 +264,61 @@ class StockCatalogRepository(
                 suppliers = sups.value,
                 settings = sets.value,
                 transfers = xfers.value,
+                hasMoreTransfers = isOwner && xfers.hasMore,
                 pendingWriteCount = cats.pendingCount + items.pendingCount + sups.pendingCount +
                     sets.pendingCount + xfers.pendingCount,
                 isFromCache = cats.isFromCache || items.isFromCache
             )
+        }
+    }
+
+    suspend fun fetchNextStockTransfersPage(
+        orgId: String,
+        member: MemberAccessProfile,
+        limit: Int = CollectionQueryLimits.STOCK_TRANSFER_PAGE_SIZE
+    ): Result<CollectionQueryLimits.CursorPageResult<StockTransferRecord>> {
+        if (!OrgAccessEvaluator.isOwner(member)) {
+            return Result.success(CollectionQueryLimits.CursorPageResult(emptyList(), hasMore = false))
+        }
+        val cursor = stockTransfersPagedCursorByOrg[orgId] ?: stockTransfersLiveTailByOrg[orgId]
+            ?: return Result.success(CollectionQueryLimits.CursorPageResult(emptyList(), hasMore = false))
+        val path = "organisations/$orgId/stockTransfers"
+        val spec = CollectionQueryLimits.STOCK_TRANSFER_SPEC
+        return try {
+            val snap = db.collection("organisations").document(orgId)
+                .collection("stockTransfers")
+                .orderBy(spec.orderByField, Query.Direction.DESCENDING)
+                .startAfter(cursor)
+                .limit(limit.toLong())
+                .get()
+                .await()
+            ReadMeter.recordOneShotGet(path, snap.size(), spec.queryKey)
+            val docs = snap.documents
+            docs.lastOrNull()?.let { stockTransfersPagedCursorByOrg[orgId] = it }
+            val items = docs.mapNotNull { doc ->
+                StockTransferRecord.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites())
+            }.sortedByDescending { it.createdAtMs }
+            Result.success(
+                CollectionQueryLimits.CursorPageResult(
+                    items = items,
+                    hasMore = docs.size >= limit
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, path)
+            Result.failure(e)
+        }
+    }
+
+    fun resetStockTransfersPagination(orgId: String? = null) {
+        if (orgId.isNullOrBlank()) {
+            stockTransfersLiveTailByOrg.clear()
+            stockTransfersPagedCursorByOrg.clear()
+        } else {
+            stockTransfersLiveTailByOrg.remove(orgId)
+            stockTransfersPagedCursorByOrg.remove(orgId)
         }
     }
 

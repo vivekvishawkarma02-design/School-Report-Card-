@@ -812,7 +812,7 @@ fun BulkStudentImportScreen(
                             leadingIcon = AppIcons.BulkImport
                         )
                     }
-                    itemsIndexed(uiState.bulkImportLogs.take(5), key = { _, log -> log.id }) { index, log ->
+                    itemsIndexed(uiState.bulkImportLogs, key = { _, log -> log.id }) { index, log ->
                         val dt = formatIstDateTime(log.importedAtMs, hi)
                         val actorLabel = com.example.domain.AuthorDisplayHelper.resolveAuthorName(
                             authorUid = log.actorUid,
@@ -831,6 +831,24 @@ fun BulkStudentImportScreen(
                             modifier = Modifier.calmEnterOnce(index)
                         )
                     }
+                    val importFooterDecision = com.example.data.cloud.CollectionQueryLimits.evaluateHistoryFooter(
+                        liveItemCount = uiState.bulkImportLogs.size,
+                        displayedItemCount = uiState.bulkImportLogs.size,
+                        pageSize = com.example.data.cloud.CollectionQueryLimits.BULK_IMPORT_LOG_PAGE_SIZE,
+                        hasMoreFromServer = uiState.hasMoreBulkImportLogs,
+                        pagesLoaded = uiState.bulkImportLogsPagesLoaded,
+                        exhausted = uiState.bulkImportLogsExhausted
+                    )
+                    historyPaginationFooterItem(
+                        key = "bulk_import_logs_footer",
+                        shownCount = uiState.bulkImportLogs.size,
+                        decision = importFooterDecision,
+                        isLoadingMore = uiState.isLoadingMoreBulkImportLogs,
+                        isOnline = uiState.isOnline,
+                        isHindi = hi,
+                        onLoadOlder = { viewModel.loadMoreBulkImportLogs() },
+                        testTagPrefix = "bulk_import_logs"
+                    )
                 }
             }
         }

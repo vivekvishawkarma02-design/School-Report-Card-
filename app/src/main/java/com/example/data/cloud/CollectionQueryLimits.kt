@@ -54,6 +54,104 @@ object CollectionQueryLimits {
     const val STUDENT_INFO_PAGE_SIZE: Int = 50
     const val DEFAULT_PAGE_SIZE: Int = 50
 
+    // Task D3-A: Bounded history/log listeners (single-field DESC order + limit; zero composite indexes)
+    const val CASH_BOOK_AUDIT_LOG_PAGE_SIZE: Int = 200
+    const val TIMETABLE_UNDO_SNAPSHOT_LIMIT: Int = 20
+    const val STOCK_TRANSFER_PAGE_SIZE: Int = 200
+    const val BULK_IMPORT_LOG_PAGE_SIZE: Int = 50
+    const val BACKUP_EXPORT_LOG_PAGE_SIZE: Int = 50
+    const val CLASS_DIARY_HISTORY_PAGE_SIZE: Int = 200
+    const val MAX_HISTORY_PAGES_PER_SESSION: Int = 5
+
+    data class BoundedHistoryQuerySpec(
+        val collectionName: String,
+        val orderByField: String,
+        val limit: Int,
+        val queryKey: String = "limit${limit}_${orderByField}_desc"
+    )
+
+    val CASH_BOOK_AUDIT_LOG_SPEC = BoundedHistoryQuerySpec(
+        collectionName = "cashBookAuditLogs",
+        orderByField = "clientCreatedAtMs",
+        limit = CASH_BOOK_AUDIT_LOG_PAGE_SIZE
+    )
+
+    val TIMETABLE_UNDO_SNAPSHOT_SPEC = BoundedHistoryQuerySpec(
+        collectionName = "timetableUndoSnapshots",
+        orderByField = "createdAtMs",
+        limit = TIMETABLE_UNDO_SNAPSHOT_LIMIT
+    )
+
+    val STOCK_TRANSFER_SPEC = BoundedHistoryQuerySpec(
+        collectionName = "stockTransfers",
+        orderByField = "createdAtMs",
+        limit = STOCK_TRANSFER_PAGE_SIZE
+    )
+
+    val BULK_IMPORT_LOG_SPEC = BoundedHistoryQuerySpec(
+        collectionName = "bulkImportLogs",
+        orderByField = "importedAtMs",
+        limit = BULK_IMPORT_LOG_PAGE_SIZE
+    )
+
+    val BACKUP_EXPORT_LOG_SPEC = BoundedHistoryQuerySpec(
+        collectionName = "backupExportLogs",
+        orderByField = "exportedAtMs",
+        limit = BACKUP_EXPORT_LOG_PAGE_SIZE
+    )
+
+    val CLASS_DIARY_HISTORY_SPEC = BoundedHistoryQuerySpec(
+        collectionName = "classDiaryHistory",
+        orderByField = "timestampMs",
+        limit = CLASS_DIARY_HISTORY_PAGE_SIZE
+    )
+
+    val D3A_BOUNDED_HISTORY_SPECS: List<BoundedHistoryQuerySpec> = listOf(
+        CASH_BOOK_AUDIT_LOG_SPEC,
+        TIMETABLE_UNDO_SNAPSHOT_SPEC,
+        STOCK_TRANSFER_SPEC,
+        BULK_IMPORT_LOG_SPEC,
+        BACKUP_EXPORT_LOG_SPEC,
+        CLASS_DIARY_HISTORY_SPEC
+    )
+
+    /**
+     * Pure-Kotlin session pagination evaluator used by D3-A bounded history lists.
+     */
+    data class HistoryFooterDecision(
+        val showFooter: Boolean,
+        val showLoadOlderButton: Boolean,
+        val reachedSessionCap: Boolean
+    )
+
+    fun evaluateHistoryFooter(
+        liveItemCount: Int,
+        displayedItemCount: Int,
+        pageSize: Int,
+        hasMoreFromServer: Boolean,
+        pagesLoaded: Int,
+        exhausted: Boolean,
+        maxPagesPerSession: Int = MAX_HISTORY_PAGES_PER_SESSION
+    ): HistoryFooterDecision {
+        val reachedCap = pagesLoaded >= maxPagesPerSession
+        val hasFullInitialWindow = liveItemCount >= pageSize || displayedItemCount >= pageSize || pagesLoaded > 0
+        val showLoadOlder = !exhausted && !reachedCap && hasMoreFromServer
+        return HistoryFooterDecision(
+            showFooter = hasFullInitialWindow || showLoadOlder,
+            showLoadOlderButton = showLoadOlder,
+            reachedSessionCap = reachedCap
+        )
+    }
+
+    fun canRequestNextHistoryPage(
+        isOnline: Boolean,
+        isLoading: Boolean,
+        exhausted: Boolean,
+        hasMoreFromServer: Boolean,
+        pagesLoaded: Int,
+        maxPagesPerSession: Int = MAX_HISTORY_PAGES_PER_SESSION
+    ): Boolean = isOnline && !isLoading && !exhausted && hasMoreFromServer && pagesLoaded < maxPagesPerSession
+
     /**
      * Inclusive ISO date range (`YYYY-MM-01` .. `YYYY-MM-lastDay`) for a calendar month.
      */

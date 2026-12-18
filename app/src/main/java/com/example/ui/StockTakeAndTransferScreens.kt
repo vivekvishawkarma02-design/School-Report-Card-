@@ -200,7 +200,13 @@ fun StockTransfersDialog(
     transfers: List<StockTransferRecord>,
     onDismiss: () -> Unit,
     onCreateTransfer: (toSchoolId: String, item: StockItem, variantKey: String, qty: Int, note: String) -> Unit,
-    onResolveTransfer: (StockTransferRecord, Boolean) -> Unit
+    onResolveTransfer: (StockTransferRecord, Boolean) -> Unit,
+    hasMoreTransfers: Boolean = false,
+    isLoadingMoreTransfers: Boolean = false,
+    transfersPagesLoaded: Int = 0,
+    transfersExhausted: Boolean = false,
+    isOnline: Boolean = true,
+    onLoadOlderTransfers: () -> Unit = {}
 ) {
     val otherSchools = remember(schoolNamesByDocId, activeSchoolDocId) {
         schoolNamesByDocId.entries.filter { it.key != activeSchoolDocId }
@@ -342,6 +348,24 @@ fun StockTransfersDialog(
                     }
                 }
             }
+            val transfersFooterDecision = com.example.data.cloud.CollectionQueryLimits.evaluateHistoryFooter(
+                liveItemCount = transfers.size,
+                displayedItemCount = transfers.size,
+                pageSize = com.example.data.cloud.CollectionQueryLimits.STOCK_TRANSFER_PAGE_SIZE,
+                hasMoreFromServer = hasMoreTransfers,
+                pagesLoaded = transfersPagesLoaded,
+                exhausted = transfersExhausted
+            )
+            historyPaginationFooterItem(
+                key = "stock_transfers_footer",
+                shownCount = transfers.size,
+                decision = transfersFooterDecision,
+                isLoadingMore = isLoadingMoreTransfers,
+                isOnline = isOnline,
+                isHindi = isHindi,
+                onLoadOlder = onLoadOlderTransfers,
+                testTagPrefix = "stock_transfers"
+            )
         }
     )
 }

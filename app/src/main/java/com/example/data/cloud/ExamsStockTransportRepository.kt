@@ -33,6 +33,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -468,8 +469,18 @@ class ExamsStockTransportRepository(
         } else flowOf(CampusOpsSlice(emptyList()))
 
         val transportCashAuditFlow: Flow<CampusOpsSlice<List<CashBookAuditLogRecord>>> = if (canTransport && (includeTransportDetail || includeCashBookAuditLogs)) {
+            val auditSpec = CollectionQueryLimits.CASH_BOOK_AUDIT_LOG_SPEC
             val rawFlow = if (canFullCashBook) {
-                SharedCollectionListeners.observeOrgCollection(db, orgId, "cashBookAuditLogs")
+                SharedCollectionListeners.observeQuery(
+                    orgId = orgId,
+                    collectionPath = "organisations/$orgId/cashBookAuditLogs",
+                    queryKey = auditSpec.queryKey,
+                    includeMetadataChanges = true
+                ) {
+                    orgRef.collection("cashBookAuditLogs")
+                        .orderBy(auditSpec.orderByField, Query.Direction.DESCENDING)
+                        .limit(auditSpec.limit.toLong())
+                }
             } else {
                 SharedCollectionListeners.observeQuery(
                     orgId = orgId,
