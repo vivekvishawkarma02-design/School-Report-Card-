@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy (Draft) — School Report Card, School Parent, School Transport</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body id="top">
+<header class="site-header">
+<p class="draft-banner" role="note">ड्राफ़्ट — वकील/CA की समीक्षा लंबित / Draft — pending legal review</p>
+<div class="header-inner">
+<nav class="site-nav" aria-label="Main menu">
+<a href="index.html">Home</a>
+<a href="privacy-policy.html" aria-current="page">Privacy Policy</a>
+<a href="terms.html">Terms of Use</a>
+<a href="account-deletion.html">Delete Account &amp; Data</a>
+<a href="support.html">Support</a>
+</nav>
+<p class="lang-switch"><a href="privacy-policy.hi.html" lang="hi" hreflang="hi">यह नीति हिन्दी में पढ़ें / Read in Hindi</a></p>
+</div>
+</header>
+
+<main>
+<h1>Privacy Policy (Draft)</h1>
+<p class="meta">Applies to: <strong>School Report Card</strong> (<span class="pkg">com.vivek.schoolreportcard</span>), <strong>School Parent</strong> (<span class="pkg">com.vivek.schoolparent</span>) and <strong>School Transport</strong> (<span class="pkg">com.vivek.schooltransport</span>).<br>
+Last updated: 28 November 2026 (<code>LegalConfig.kt</code>). Effective date: <span class="placeholder">[OWNER TO CONFIRM: effective date after legal review]</span>.<br>
+Operator: <span class="placeholder">[OWNER TO CONFIRM: legal name of the operator, proprietor, trust, society or company]</span>, <span class="placeholder">[OWNER TO CONFIRM: registered address, city and state in India]</span>.<br>
+Contact and grievance email: <a href="mailto:vivekvishawkarma10@gmail.com">vivekvishawkarma10@gmail.com</a>. Grievance officer: <span class="placeholder">[OWNER TO CONFIRM: grievance officer name, designation and phone or postal address]</span>.</p>
+
+<div class="notice">
+<p><strong>Draft — pending legal review.</strong> This policy describes the real data flows written in the project documents. It is not legal advice. A lawyer and a Chartered Accountant (CA) must check it before publication.</p>
+</div>
+
+<h2>1. Who we are and who is responsible</h2>
+<p>These three apps are made for schools. The person or company named above operates the apps and the shared Firebase project. Each school or coaching organisation that uses the apps is the <strong>Data Fiduciary</strong> for the student, parent and staff records that its authorised staff enter into its own school workspace. Google Cloud Firebase is the cloud data processor for storage and login.</p>
+<p>Every school organisation is separate. People outside an organisation cannot see its records. Inside an organisation, Firebase security rules limit access by role, school and module permission set by the school Owner.</p>
+<p>The <strong>School Report Card</strong> app is only for adult school owners, principals, office operators and teachers (18 and over). It is not made for direct use by children.</p>
+
+<h2>2. School Report Card (Main app)</h2>
+
+<h3>What it collects and why</h3>
+<ul>
+<li><strong>Account and organisation identity:</strong> name, email address, optional mobile number and Firebase user ID (UID). Used for login, role-based access and audit logging.</li>
+<li><strong>School and student records entered by authorised staff:</strong> admission details, class, section, roll number, date of birth, guardian names and contact numbers, marks, co-scholastic grades, attendance, timetable, certificates, fee receipts and fee structures, cash book entries, library loans, curriculum progress, gate passes, authorised pickup details, visitor register, enquiry details, stock records, transport route and stop assignments, optional photo thumbnails under 150 KB picked with the Android Photo Picker, and staff salary records. These records are used only to run the school's work and to make the PDF report cards, certificates, receipts and exports that the school asks for.</li>
+<li><strong>Extended student information (UDISE+ fields) and document checklists:</strong> stored inside the school workspace. Document checklists keep status and notes only, not file copies. Extended information is not sent to the Parent or Transport app.</li>
+<li><strong>Internal remarks and parent-teacher meeting notes:</strong> kept inside the school workspace and not sent to the Parent app.</li>
+<li><strong>Privacy and consent governance records:</strong> consent records, data requests, retention settings and incident log entries. These are kept inside the school workspace and are not sent to the Parent or Transport app.</li>
+<li><strong>Audit log:</strong> user IDs, staff names, timestamps and short change summaries. Student erasure entries contain counts only, never student names, phone numbers or Aadhaar digits.</li>
+<li><strong>Diagnostics:</strong> see section 6 (Crashlytics, local masked error log, support report).</li>
+</ul>
+<p>Aadhaar: full 12-digit Aadhaar numbers are never stored or accepted. Only the last four digits may appear, shown as XXXX-XXXX-XXXX-1234 style masked text. Raw card, UPI or bank payment details are not stored by the apps; Google Play handles payments.</p>
+
+<h3>Where it is stored</h3>
+<p>Account and school records are stored in <strong>Google Firebase</strong> (Firebase Authentication and Cloud Firestore), in the shared Firebase project and its named Firestore database. All network traffic uses TLS/HTTPS. Android cloud backup is disabled (<code>allowBackup="false"</code>). For offline work, a local cache stays on the staff phone; signing out clears the local cloud cache.</p>
+
+<h3>Who can see it</h3>
+<ul>
+<li><strong>Owner:</strong> full access to all schools and modules in that organisation, and to Owner-only actions.</li>
+<li><strong>Office operator, teacher, fee clerk, librarian and other staff:</strong> only the schools and modules allowed by the Owner. Teachers also have class and subject limits set by teacher scopes. For example, many staff have no access to fees, salary, members or settings.</li>
+<li><strong>Driver and helper roles:</strong> transport-only roles. They have no access to school modules, students, fees, marks or attendance in the Main app. They use only the School Transport app for their linked bus.</li>
+<li><strong>Linked parents and guardians:</strong> can see only the read-only summary of their own linked child (see section 3).</li>
+<li><strong>Nobody outside the organisation</strong> can see the organisation's records. Data is not sold or rented.</li>
+</ul>
+
+<h3>What is not collected by this app</h3>
+<p>The Main app declares only three Android permissions: internet, network state and the advertising ID permission. It does not ask for location, camera, microphone, contacts, SMS or storage permissions. Images are picked only through the Android Photo Picker. The Main app has no Firebase Analytics events and collects no web browsing history, contacts, call logs or SMS inbox. There is no precise GPS location collection in the Main app.</p>
+
+<h2 id="parent-app">3. School Parent app</h2>
+<p>The School Parent app is read-only. A guardian signs in with Firebase Authentication and links to a child with a link code issued by school staff. Linked guardians are stored as Firebase UIDs in the child's summary document (<code>childSummaries</code>).</p>
+
+<h3>The link code flow</h3>
+<ul>
+<li>School staff create the code for one student. The code is shared as a link token in the form <code>&lt;orgId&gt;~&lt;CODE&gt;</code>. The code is eight characters long (ambiguous characters are left out) and is valid for 7 days by default; the rule limit is 31 days.</li>
+<li>A code can be used 1 to 4 times. A child can have at most 4 linked guardians.</li>
+<li>The Parent app checks the code, then adds the guardian's own UID to the child's <code>guardianUids</code> list in one atomic step. A bare 8-character code without the school prefix cannot be redeemed.</li>
+<li>The guardian can unlink a child in the app (<em>Unlink child</em>). The guardian's UID is then removed from that child's list, and the guardian is also removed from the bus viewer list for the child's bus.</li>
+<li>When a student leaves school, unused link codes are revoked. The summary is marked LEFT and kept in read-only form for 30 days after the leaving date; after that, guardian reads are denied.</li>
+</ul>
+
+<h3>What a parent can see (own linked child only)</h3>
+<p>Name, class, section, roll number, optional hosted photo (not shown if photo consent is withdrawn), attendance summary and the last 31 days, fee dues and last 10 receipts, pending months, late fine and installments if the school enables them, up to 5 published exam results with subject marks (up to 12 subjects), up to 10 active notices, up to 60 diary or homework entries, weekly timetable, upcoming calendar items, class curriculum progress, the child's open library loans and fine, transport route and stop details, boarding status, and the current bus trip when live bus access is allowed for that bus.</p>
+
+<h3>What a parent cannot see or change</h3>
+<p>A parent never sees phone numbers, father or mother names, home addresses, caste or category, Aadhaar or PAN, bank details, staff salary, internal remarks, disciplinary notes, medical notes, concession reasons, other students' data, or school-wide records. A parent cannot change fees, attendance, results, notices, diary or status. The only change a parent can make is to add or remove their own UID from <code>guardianUids</code>.</p>
+
+<h3>Parent app account data and ads</h3>
+<p>The Parent app uses the same Firebase project for sign-in and reading child summaries. The Parent app itself collects: <span class="placeholder">[OWNER TO CONFIRM: list of data collected by the School Parent app itself, including account details, diagnostics and any third-party SDKs; the Parent app source is in a separate repository]</span>. Parent app ads: <span class="placeholder">[OWNER TO CONFIRM: whether the School Parent app shows ads; this repository's ads documents cover the Main app only]</span>.</p>
+
+<h2 id="transport-app">4. School Transport app</h2>
+<p>The School Transport app is for drivers and helpers approved by the school Owner. A driver or helper needs an active membership with the role DRIVER or HELPER. The school links the person's account to a bus with a 7-day single-use link code. Up to two accounts can be linked to one bus (for example one driver and one helper). A driver or helper has no access to school data in the Main app.</p>
+
+<h3>What the Transport app can see</h3>
+<p>For the linked active bus only: school display name, bus name and number, up to two route shifts, up to 40 stops with name, planned time and optional stop coordinates, active students on the bus (name, class, section, roll number, optional photo unless photo consent is withdrawn, and the number of linked guardians, never guardian names or phones), vehicle document expiry dates only (insurance, fitness, PUC, permit dates; no document numbers), and plan fields that say whether live GPS and ads apply. The app also sees the student keys needed to record boarding.</p>
+
+<h3>Location data</h3>
+<ul>
+<li><strong>Only during a driver-started trip.</strong> The app writes location only while a trip is in the RUNNING state after the driver starts the trip. A trip has a status of RUNNING or ENDED.</li>
+<li><strong>What is written:</strong> latitude, longitude and accuracy in metres, with optional speed, heading, next stop order, at-stop flag, a status code (normal, delayed, breakdown, arrived) and a reason code (traffic, tyre, engine, other).</li>
+<li><strong>One current record, no history.</strong> There is one <code>busLive</code> document per bus. Each update overwrites it in place. When the trip ends, latitude, longitude, accuracy, telemetry and the reason code are removed. No GPS trail or history is stored. A finished trip summary stores counts, stop timestamps and distance only, with zero coordinates.</li>
+<li><strong>Who can see the live location:</strong> the linked driver, authorised school staff, and linked parents or guardians of active students on that bus (through a UID allowlist kept in <code>busViewers</code>). The school can end a stuck trip and that action is written to the audit log.</li>
+<li><strong>Background location and foreground use:</strong> <span class="placeholder">[OWNER TO CONFIRM: confirm that the School Transport app requests location only while a trip is running in the foreground, has no background-location permission, and shows a visible ongoing notification; this repository's documents cover the Main app manifest only]</span>.</li>
+</ul>
+
+<h3>Boarding marks and trip summaries</h3>
+<p>Boarding records hold an opaque child key (not the student's name), bus key, trip ID, date, shift, status (boarded, dropped, absent, not boarded), stop order and timestamps. They contain no student names, phone numbers or coordinates. Finished trip summaries hold counts, stop timestamps, distance and ping count, with no coordinates and no student names. Both collections carry an expiry time set to about 8 days ahead (capped at 10 days). Automatic deletion by Firestore needs the owner to turn on the time-to-live policy once in the Firebase console; after that, Firestore deletes expired records asynchronously and may lag up to 24 hours.</p>
+
+<h3>Transport app account data, ads and diagnostics</h3>
+<p>The Transport app signs in through the same Firebase project and reads the bus summary from Firestore. The Transport app itself collects: <span class="placeholder">[OWNER TO CONFIRM: list of data collected by the School Transport app itself, including account details, diagnostics and any third-party SDKs; the Transport app source is in a separate repository]</span>. Ads in the Transport app: <strong>yes for vehicles on the free or over-limit plan</strong>, and <strong>no for vehicles on a paid slot</strong> (the <code>adsRequired</code> plan field in the bus summary). Details of the ads SDK in the Transport app: <span class="placeholder">[OWNER TO CONFIRM: confirm the ad SDK and its data collection in the School Transport app]</span>.</p>
+
+<h2>5. Ads and consent in the Main app (AdMob and UMP)</h2>
+<ul>
+<li>Ads appear only for organisations on the FREE plan (or a plan that has lapsed back to FREE) and only after the first 24 hours after install. Paid, trial (7-day) and grace-period organisations see no ads.</li>
+<li>The ads are served by Google Mobile Ads (AdMob). Requests set child-directed treatment to false and restrict the maximum ad content rating to General (G).</li>
+<li>No school, student or staff personal data is sent to AdMob. A rewarded ad request's server check uses a random single-use value only.</li>
+<li>AdMob and the Google User Messaging Platform (UMP) collect the Android advertising ID (on FREE organisations), an approximate region derived from the IP address, ad interaction events and ads SDK diagnostics. UMP asks for consent where required.</li>
+<li>You can review or change ad consent in the app under <strong>Settings → Privacy and ad choices</strong>. You can also reset or delete your advertising ID in Android settings. Rewarded ads are voluntary; watching a full rewarded video earns temporary ad-free time.</li>
+</ul>
+
+<h2>6. Crash reporting, error log, Remote Config and App Check</h2>
+<ul>
+<li><strong>Firebase Crashlytics (Main app):</strong> when the <em>Share crash reports</em> setting is ON (default ON in release builds, OFF in debug builds), it collects scrubbed crash stack traces, basic device and OS information, a Crashlytics installation ID and non-personal context keys (app version, build type, screen, language, theme, plan ID, lock flag, role). These logs pass through a scrubber that strips emails, phone numbers, Aadhaar and PAN patterns, currency amounts and document IDs. You can turn it OFF in <strong>Settings → Share crash reports</strong>; the app then makes no Crashlytics calls. Google Firebase Crashlytics keeps crash data for up to 90 days.</li>
+<li><strong>Local masked error log (Main app):</strong> keeps the last 20 entries in private app storage (time, short error code, scrubbed area and a scrubbed one-line hint). It has no stack traces and no personal data. It is cleared on sign-out and by the <em>Clear diagnostics</em> action.</li>
+<li><strong>Firebase Remote Config:</strong> the Main app reads remote values that control ad switches, numeric limits and App Check. It does not send school or student record data to Remote Config.</li>
+<li><strong>Firebase App Check (Main app):</strong> the client is ready but OFF by default. When the owner turns on the remote flag, release builds use Play Integrity. Firebase App Check enforcement in the console stays off until all three apps are shipped and verified.</li>
+<li><strong>App Lock and screenshot protection:</strong> optional App Lock uses Android's own biometric or screen-lock check. Biometric and PIN data never leave the Android system and are not collected by the app. Optional screenshot protection can be switched on in Settings.</li>
+</ul>
+
+<h2>7. Children's data</h2>
+<ul>
+<li>The Main app is for adults (18 and over) working in a school. Children do not use it directly.</li>
+<li>Each school is the Data Fiduciary for the student records it enters. The school is responsible for taking parent or guardian consent under the Digital Personal Data Protection Act, 2023 and for its fee and tax record keeping.</li>
+<li>The school decides its own consent purposes in the Privacy and Data section. By default the list is empty and the quick-start templates are optional. Consent may be withdrawn, with these effects: parent-app sharing is stopped and unlink guidance is shown; the student's photo is hidden from the profile header, ID card preview and parent summary; the WhatsApp one-tap action is replaced with a warning; and other purposes show an operational warning to staff.</li>
+<li>The Parent app sees only the linked guardian's own child summaries, and the Transport app sees only the active students assigned to the linked active bus, with name, class, section, roll and optional photo only.</li>
+<li>Legal basis and any age or consent checks for children's data at platform level: <span class="placeholder">[OWNER TO CONFIRM: consent and age-check process for children's data under the DPDP Act, 2023, to be confirmed by the lawyer]</span>.</li>
+</ul>
+
+<h2>8. Your rights and how to use them</h2>
+<p>Under the school's privacy process and the DPDP Act, 2023, a person can ask for access, a copy, correction or erasure of personal data, can withdraw consent and can raise a grievance. In the school workspace these requests are tracked as types: access or copy, correction, erasure, withdraw consent, grievance and other, with status open, in progress, done or rejected.</p>
+<ul>
+<li><strong>School records:</strong> contact the school. The school Owner or authorised staff can use the Student Data Copy (PDF or JSON) and the review-and-erase wizard. An erasure keeps fee receipt totals and numbers by replacing the student name with masked text, unless the school chooses otherwise after CA review. Internal staff remarks, other students' data, full Aadhaar and live bus location history are excluded from the copy.</li>
+<li><strong>Staff account:</strong> delete the account in the app under <strong>Manage → Settings → Account → Delete My Account</strong>. See the <a href="account-deletion.html">account deletion page</a>.</li>
+<li><strong>Parent and Transport accounts:</strong> see the <a href="account-deletion.html">account deletion page</a>.</li>
+<li><strong>Questions, rights or grievance:</strong> email <a href="mailto:vivekvishawkarma10@gmail.com">vivekvishawkarma10@gmail.com</a>. Response time set by the school: the field defaults to 0 (not set) and the school fills its own target. Platform response timeline: <span class="placeholder">[OWNER TO CONFIRM: response time for requests and grievances, and the name of the Grievance Officer]</span>.</li>
+</ul>
+
+<h2>9. Data retention</h2>
+<ul>
+<li>School records stay in the school workspace while the organisation uses the app. The school sets its own retention per category. All categories default to KEEP and no student record is deleted automatically. The Owner can review left students and erase them with the review-and-erase wizard, which also needs a backup confirmation.</li>
+<li><strong>Local storage:</strong> <code>childBusStatus</code> and <code>busTrips</code> hold an expiry time of about 8 days (capped at 10 days), with up to 24 hours of deletion lag once the owner enables Firestore time-to-live.</li>
+<li><strong>Live bus location:</strong> one current-trip record per bus; coordinates are removed when the trip ends, and it is overwritten during the trip. No GPS history is kept.</li>
+<li><strong>Parent summaries:</strong> link codes last 7 days by default (max 31 days). A student marked LEFT keeps a read-only summary for 30 days, with fees and guardian links kept during that time; after that, reads are denied. Left-student summaries also clear attendance, results, notices, diary, transport, timetable, calendar, curriculum and library blocks at once.</li>
+<li><strong>Crash reports:</strong> kept by Firebase Crashlytics for up to 90 days.</li>
+<li><strong>Local masked error log:</strong> last 20 entries, kept on the device until sign-out or <em>Clear diagnostics</em>. A support report leaves the phone only when the user taps Share or Copy.</li>
+<li><strong>Other records:</strong> <span class="placeholder">[OWNER TO CONFIRM: retention periods for backups, audit logs, support emails, server logs, and residual copies after account deletion, as advised by the lawyer and CA]</span>.</li>
+</ul>
+
+<h2>10. Account and data deletion</h2>
+<p>You can delete a staff account in the Main app. You can ask for deletion by email if you cannot open the app. The steps, what is deleted, what is kept and why are on the <a href="account-deletion.html">Delete your account and data</a> page.</p>
+
+<h2>11. Changes to this policy</h2>
+<p>This is a draft. When the owner publishes a changed policy, the new version will replace this page and the last-updated date will change. How schools and users are told about big changes: <span class="placeholder">[OWNER TO CONFIRM: notice method and notice period for policy changes]</span>.</p>
+
+<h2>12. Contact</h2>
+<p>Email: <a href="mailto:vivekvishawkarma10@gmail.com">vivekvishawkarma10@gmail.com</a>.<br>
+Operator and address: <span class="placeholder">[OWNER TO CONFIRM: legal name and registered address of the operator]</span>.<br>
+Grievance officer: <span class="placeholder">[OWNER TO CONFIRM: grievance officer name and contact details]</span>.</p>
+<p class="back-top"><a href="#top">Back to top</a></p>
+</main>
+
+<footer class="site-footer">
+<div class="footer-inner">
+<ul class="footer-links">
+<li><a href="index.html">Home</a></li>
+<li><a href="privacy-policy.hi.html" lang="hi" hreflang="hi">हिन्दी</a></li>
+<li><a href="terms.html">Terms of Use</a></li>
+<li><a href="account-deletion.html">Delete Account &amp; Data</a></li>
+<li><a href="support.html">Support</a></li>
+</ul>
+<p>Draft — pending legal review. Last updated: 28 November 2026.</p>
+</div>
+</footer>
+</body>
+</html>

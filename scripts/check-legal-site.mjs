@@ -1,0 +1,173 @@
+#!/usr/bin/env node
+// Zero-dependency checker for legal-site/. Run: node scripts/check-legal-site.mjs
+import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { join, dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const siteDir = join(root, 'legal-site');
+const BANNER = 'ड्राफ़्ट — वकील/CA की समीक्षा लंबित / Draft — pending legal review';
+const DELETE_HEADING = 'Delete your account and data';
+const REQUIRED = [
+  'index.html', 'index.hi.html',
+  'privacy-policy.html', 'privacy-policy.hi.html',
+  'terms.html', 'terms.hi.html',
+  'account-deletion.html', 'account-deletion.hi.html',
+  'support.html', 'support.hi.html',
+  '404.html', '404.hi.html',
+  'style.css', 'robots.txt',
+];
+
+const errors = [];
+const fail = (msg) => errors.push(msg);
+
+if (!existsSync(siteDir)) {
+  console.error('legal-site/ folder not found');
+  process.exit(1);
+}
+
+const files = readdirSync(siteDir).sort();
+const htmlFiles = files.filter((f) => f.endsWith('.html'));
+
+for (const req of REQUIRED) {
+  if (!files.includes(req)) fail(`missing required file: legal-site/${req}`);
+}
+
+function stripPlaceholders(text) {
+  return text.replace(/\[OWNER TO CONFIRM:[^\]]*\]/g, ' ').replace(/<[^>]+>/g, ' ');
+}
+
+function parseAttributes(tag) {
+  const attrs = [];
+  const re = /\b(href|src)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+  let m;
+  while ((m = re.exec(tag))) attrs.push({ name: m[1].toLowerCase(), value: m[2] ?? m[3] ?? '' });
+  return attrs;
+}
+
+for (const file of htmlFiles) {
+  const full = join(siteDir, file);
+  const raw = readFileSync(full, 'utf8');
+  const text = stripPlaceholders(raw);
+  const isHindi = /\.hi\.html$/.test(file);
+
+  if (!/<html\b[^>]*\blang\s*=\s*"(en|hi)"/i.test(raw)) fail(`${file}: missing <html lang="en|hi">`);
+  if (isHindi && !/<html\b[^>]*\blang\s*=\s*"hi"/i.test(raw)) fail(`${file}: Hindi page must have lang="hi"`);
+  if (!isHindi && !/<html\b[^>]*\blang\s*=\s*"en"/i.test(raw)) fail(`${file}: English page must have lang="en"`);
+  if (!/<title>\s*[^<\s][^<]*<\/title>/i.test(raw)) fail(`${file}: missing or empty <title>`);
+
+  const h1Count = (raw.match(/<h1\b/gi) || []).length;
+  if (h1Count !== 1) fail(`${file}: expected exactly one <h1>, found ${h1Count}`);
+
+  if (!raw.includes(BANNER)) fail(`${file}: missing draft banner text`);
+
+  if (/<script\b/i.test(raw)) fail(`${file}: contains <script>`);
+  if (/\son[a-z]+\s*=/i.test(raw)) fail(`${file}: contains inline event handler`);
+  if (/http:\/\//i.test(text)) fail(`${file}: contains http:// link`);
+  if (/https?:\/\//i.test(text)) fail(`${file}: contains absolute URL outside a placeholder`);
+
+  const tagRe = /<[a-z][^>]*\b(?:href|src)\s*=\s*(?:"[^"]*"|'[^']*')[^>]*>/gi;
+  let tagMatch;
+  while ((tagMatch = tagRe.exec(raw))) {
+    for (const attr of parseAttributes(tagMatch[0])) {
+      const v = attr.value.trim();
+      if (v === '' || v.startsWith('#')) continue;
+      if (/^mailto:/i.test(v)) {
+        if (v.toLowerCase() !== 'mailto:vivekvishawkarma10@gmail.com') fail(`${file}: unexpected mailto address: ${v}`);
+        continue;
+      }
+      if (/^[a-z][a-z0-9+.-]*:/i.test(v) || v.startsWith('//')) {
+        fail(`${file}: external resource or non-relative link: ${v}`);
+        continue;
+      }
+      const target = v.split('#')[0].split('?')[0];
+      if (!target) continue;
+      const targetPath = resolve(siteDir, target);
+      if (!existsSync(targetPath)) fail(`${file}: relative link does not resolve: ${v}`);
+      if (v.includes('#') && targetPath.endsWith('.html')) {
+        const id = v.split('#')[1];
+        if (id) {
+          const targetRaw = readFileSync(targetPath, 'utf8');
+          const hasId = new RegExp(`id\\s*=\\s*["']${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']`).test(targetRaw);
+          if (!hasId) fail(`${file}: anchor target not found: ${v}`);
+        }
+      }
+    }
+  }
+
+  const twin = isHindi ? file.replace(/\.hi\.html$/, '.html') : file.replace(/\.html$/, '.hi.html');
+  if (!files.includes(twin)) fail(`${file}: missing language twin ${twin}`);
+
+  if (isHindi) {
+    if (!/[\u0900-\u097F]/.test(raw)) fail(`${file}: Hindi page has no Devanagari text`);
+    const pRe = /<p\b[^>]*>([\s\S]*?)<\/p>/gi;
+    let pm;
+    while ((pm = pRe.exec(raw))) {
+      const plain = pm[1].replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\[OWNER TO CONFIRM:[^\]]*\]/g, ' ').trim();
+      if (plain.length > 200 && !/[\u0900-\u097F]/.test(plain)) {
+        fail(`${file}: Latin-only paragraph longer than 200 chars: "${plain.slice(0, 60)}..."`);
+      }
+    }
+  }
+
+  const scrubbed = stripPlaceholders(raw);
+  if (/\bTODO\b/.test(scrubbed)) fail(`${file}: contains TODO`);
+  if (/\blorem\b/i.test(scrubbed)) fail(`${file}: contains lorem`);
+  if (/example\.com/i.test(scrubbed)) fail(`${file}: contains example.com`);
+  if (/www\./i.test(scrubbed)) fail(`${file}: contains www. URL`);
+  const phone = scrubbed.match(/(?:\+?91[\s-]?)?(?<!\d)[6-9]\d{9}(?!\d)/);
+  if (phone) fail(`${file}: contains a phone-like number outside placeholders: ${phone[0]}`);
+  const emailRe = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+  const emails = scrubbed.match(emailRe) || [];
+  for (const e of emails) {
+    if (e.toLowerCase() !== 'vivekvishawkarma10@gmail.com') fail(`${file}: unexpected email outside placeholders: ${e}`);
+  }
+  const hrefRe = /href\s*=\s*"([^"]*)"/gi;
+  let hm;
+  while ((hm = hrefRe.exec(raw))) {
+    if (/\[OWNER TO CONFIRM/.test(hm[1])) fail(`${file}: placeholder used as a link target`);
+  }
+}
+
+const deletionEn = join(siteDir, 'account-deletion.html');
+if (existsSync(deletionEn)) {
+  const raw = readFileSync(deletionEn, 'utf8');
+  if (!raw.includes(`<h1>${DELETE_HEADING}</h1>`)) {
+    fail(`account-deletion.html: missing exact heading "${DELETE_HEADING}"`);
+  }
+}
+
+if (!htmlFiles.length) fail('no HTML files found in legal-site/');
+
+const counts = new Map();
+let total = 0;
+for (const file of htmlFiles) {
+  const raw = readFileSync(join(siteDir, file), 'utf8');
+  const n = (raw.match(/\[OWNER TO CONFIRM/g) || []).length;
+  counts.set(file, n);
+  total += n;
+}
+
+const pad = Math.max(...htmlFiles.map((f) => f.length), 10);
+console.log('Legal site check — legal-site/\n');
+console.log('Placeholders per file ([OWNER TO CONFIRM):');
+for (const file of htmlFiles) {
+  console.log(`  ${file.padEnd(pad)}  ${counts.get(file)}`);
+}
+console.log(`  ${'TOTAL'.padEnd(pad)}  ${total}\n`);
+
+let pairs = 0;
+for (const file of htmlFiles) {
+  if (!file.endsWith('.hi.html') && files.includes(file.replace(/\.html$/, '.hi.html'))) pairs++;
+}
+const present = REQUIRED.filter((r) => files.includes(r)).length;
+console.log(`Pages: ${htmlFiles.length} (${pairs} language pairs)`);
+console.log(`Required files present: ${present}/${REQUIRED.length}`);
+console.log(`Placeholders: ${total}\n`);
+
+if (errors.length) {
+  console.error(`FAIL — ${errors.length} problem(s):`);
+  for (const e of errors) console.error(`  - ${e}`);
+  process.exit(1);
+}
+console.log('PASS — all checks passed.');
