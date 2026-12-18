@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delete your account and data (Draft) — School Report Card, School Parent, School Transport</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body id="top">
+<header class="site-header">
+<p class="draft-banner" role="note">ड्राफ़्ट — वकील/CA की समीक्षा लंबित / Draft — pending legal review</p>
+<div class="header-inner">
+<nav class="site-nav" aria-label="Main menu">
+<a href="index.html">Home</a>
+<a href="privacy-policy.html">Privacy Policy</a>
+<a href="terms.html">Terms of Use</a>
+<a href="account-deletion.html" aria-current="page">Delete Account &amp; Data</a>
+<a href="support.html">Support</a>
+</nav>
+<p class="lang-switch"><a href="account-deletion.hi.html" lang="hi" hreflang="hi">यह पृष्ठ हिन्दी में पढ़ें / Read in Hindi</a></p>
+</div>
+</header>
+
+<main>
+<h1>Delete your account and data</h1>
+<p class="meta">This page covers <strong>School Report Card</strong> (<span class="pkg">com.vivek.schoolreportcard</span>), <strong>School Parent</strong> (<span class="pkg">com.vivek.schoolparent</span>) and <strong>School Transport</strong> (<span class="pkg">com.vivek.schooltransport</span>).<br>
+Last updated: 28 November 2026. Contact: <a href="mailto:vivekvishawkarma10@gmail.com">vivekvishawkarma10@gmail.com</a>.</p>
+
+<div class="notice">
+<p><strong>Draft — pending legal review.</strong> This page is the web account-deletion page required by Google Play. Final public web address: <span class="placeholder">[OWNER TO CONFIRM: https://&lt;your-host&gt;/account-deletion.html]</span>.</p>
+</div>
+
+<h2>1. School Report Card (Main app)</h2>
+<h3>Delete the account inside the app</h3>
+<ol>
+<li>Sign in to <strong>School Report Card</strong> with the account you want to delete.</li>
+<li>Open <strong>Manage → Settings → Account → Delete My Account</strong>.</li>
+<li>Read the summary and confirm. Firebase may ask you to sign in again for security (<code>FirebaseAuthRecentLoginRequiredException</code>).</li>
+<li>If you are the only active Owner of an organisation that has school data, the app stops the deletion and asks you to transfer ownership to another active member first, or to delete the whole organisation first.</li>
+</ol>
+
+<h3>What is deleted or updated at once</h3>
+<ul>
+<li>Your active membership records in the organisations you joined.</li>
+<li>Your user profile document (<code>users/{uid}</code>).</li>
+<li>Your UID is removed from the linked bus driver list (<code>busSummaries.driverUids</code>) where it applies.</li>
+<li>Your Firebase Authentication account is deleted (<code>user.delete()</code>), after the fresh sign-in check when Firebase asks for it.</li>
+<li>Your login, profile, memberships, teacher scopes, pending join requests and device cache are removed.</li>
+</ul>
+
+<h3>What is kept and why</h3>
+<ul>
+<li>Historical school records you entered (for example marks, attendance, fee receipts, certificates and audit log entries) stay inside the school organisation so the school's records stay complete. The author name is shown as "deleted user".</li>
+<li>Fee receipts and accounting records may need to be kept by the school for its legal and tax duties. Retention periods for these records: <span class="placeholder">[OWNER TO CONFIRM: legal and tax retention period for school fee and accounting records, to be confirmed by the CA]</span>.</li>
+<li>Crash reports in Firebase Crashlytics are kept for up to 90 days and contain no personal data.</li>
+<li>Short-lived transport records (<code>childBusStatus</code> and <code>busTrips</code>) expire in about 8 days (capped at 10 days) once Firestore time-to-live is enabled.</li>
+</ul>
+
+<h3>If you are the only Owner and want the whole organisation deleted</h3>
+<ol>
+<li>Export a full backup first.</li>
+<li>Open the organisation deletion option in the app, confirm that the backup is saved, and type the exact organisation code.</li>
+<li>The app then deletes every organisation subcollection, all school subcollections, the organisation code and the organisation document, non-owner members first and then the Owner member and account. A deleted organisation cannot be recovered.</li>
+</ol>
+
+<h3>How long it takes</h3>
+<p>In-app deletion of the login, profile and memberships is done at once on Firebase servers, and the local cloud cache is cleared on the phone. Time to process an email request: <span class="placeholder">[OWNER TO CONFIRM: number of days needed to verify and complete email deletion requests]</span>. Residual backup or log copies: <span class="placeholder">[OWNER TO CONFIRM: how long backups, audit logs and support emails are kept after deletion, and the deletion schedule for them]</span>.</p>
+
+<h2>2. School Parent app</h2>
+<h3>Unlink a child inside the app</h3>
+<ol>
+<li>Open <strong>School Parent</strong> and sign in with the linked guardian account.</li>
+<li>Use <strong>Unlink child</strong> ("इस बच्चे को हटाएँ / Unlink child") on the child you want to remove.</li>
+</ol>
+<p>Unlinking removes your UID from that child's guardian list (<code>guardianUids</code>) and removes you from the bus viewer list for the child's bus. You then cannot read that child's summary or the bus location. The child's school records stay with the school.</p>
+
+<h3>Delete the Parent account</h3>
+<ul>
+<li>In-app path to delete the Parent app account: <span class="placeholder">[OWNER TO CONFIRM: exact in-app path to delete a School Parent account; the Parent app source is in a separate repository and this repository's documents do not give the path]</span>.</li>
+<li>What happens to the account, sign-in record and any unlinked app data on deletion: <span class="placeholder">[OWNER TO CONFIRM: what the School Parent app deletes and keeps when its account is deleted]</span>.</li>
+<li>What is not deleted: the child's school records, which belong to the school. Records kept after a student leaves are kept as described in the <a href="privacy-policy.html#parent-app">Privacy Policy</a>.</li>
+<li>How long it takes: <span class="placeholder">[OWNER TO CONFIRM: time needed to process School Parent account deletion and email requests]</span>.</li>
+</ul>
+
+<h2>3. School Transport app</h2>
+<h3>Unlink from a bus inside the app</h3>
+<ol>
+<li>Open <strong>School Transport</strong> and sign in with the linked driver or helper account.</li>
+<li>Use the self-unlink action to remove your UID from the bus driver list (<code>busSummaries.driverUids</code>).</li>
+</ol>
+<p>After self-unlink you can no longer read the bus summary, write live location, mark boarding or write trip summaries for that bus. The school can also remove a driver or helper from <strong>Members &amp; Access</strong> in the Main app; access stops at once. Bus summaries, boarding marks and trip summaries belong to the school and stay with it. Boarding marks and trip summaries expire in about 8 days (capped at 10 days) once Firestore time-to-live is enabled.</p>
+
+<h3>Delete the Transport account</h3>
+<ul>
+<li>In-app path to delete the Transport app account: <span class="placeholder">[OWNER TO CONFIRM: exact in-app path to delete a School Transport account; the Transport app source is in a separate repository and this repository's documents do not give the path]</span>.</li>
+<li>What happens to the login record, profile and any other data on deletion: <span class="placeholder">[OWNER TO CONFIRM: what the School Transport app deletes and keeps when its account is deleted]</span>.</li>
+<li>How long it takes: <span class="placeholder">[OWNER TO CONFIRM: time needed to process School Transport account deletion and email requests]</span>.</li>
+</ul>
+
+<h2>4. Request deletion by email (all three apps)</h2>
+<p>If you cannot open the app or no longer have it installed, send an email from your <strong>registered account email address</strong> to <a href="mailto:vivekvishawkarma10@gmail.com">vivekvishawkarma10@gmail.com</a>.</p>
+<ul>
+<li><strong>Subject:</strong> Delete Account Request — School Report Card / School Parent / School Transport (choose the app).</li>
+<li><strong>Write in the email:</strong> the app name; your registered email address; your role (staff, Owner, parent or guardian, driver, helper); the Organisation Code if you know it; and what you want: remove only my login, remove my parent link for a child, or (if you are the only Owner) delete the whole organisation.</li>
+<li><strong>Do not send:</strong> Aadhaar or PAN numbers, ID card or address photos, passwords, OTPs, card or bank details, or any other sensitive document. Details needed to find the account are enough.</li>
+<li>We verify ownership by replying to the registered email address. Time to verify and complete the request: <span class="placeholder">[OWNER TO CONFIRM: time needed to verify and complete email deletion requests]</span>.</li>
+</ul>
+
+<h2>5. What deletion does not remove</h2>
+<ul>
+<li>School records that belong to the school organisation, such as marks, attendance and fee records, stay with the school. Contact the school to ask for correction or erasure of a student record.</li>
+<li>Some records may be kept where the law requires it. Retention limits for those records: <span class="placeholder">[OWNER TO CONFIRM: legal retention limits for records that must be kept after deletion, to be confirmed by the lawyer and CA]</span>.</li>
+</ul>
+
+<p>See also: <a href="privacy-policy.html">Privacy Policy</a> and <a href="support.html">Support</a>.</p>
+<p class="back-top"><a href="#top">Back to top</a></p>
+</main>
+
+<footer class="site-footer">
+<div class="footer-inner">
+<ul class="footer-links">
+<li><a href="index.html">Home</a></li>
+<li><a href="account-deletion.hi.html" lang="hi" hreflang="hi">हिन्दी</a></li>
+<li><a href="privacy-policy.html">Privacy Policy</a></li>
+<li><a href="terms.html">Terms of Use</a></li>
+<li><a href="support.html">Support</a></li>
+</ul>
+<p>Draft — pending legal review. Last updated: 28 November 2026.</p>
+</div>
+</footer>
+</body>
+</html>

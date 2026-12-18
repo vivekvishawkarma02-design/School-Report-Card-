@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>अपना खाता और डेटा हटाएँ (ड्राफ़्ट) — School Report Card, School Parent, School Transport</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body id="top">
+<header class="site-header">
+<p class="draft-banner" role="note">ड्राफ़्ट — वकील/CA की समीक्षा लंबित / Draft — pending legal review</p>
+<div class="header-inner">
+<nav class="site-nav" aria-label="मुख्य मेन्यू">
+<a href="index.hi.html">होम</a>
+<a href="privacy-policy.hi.html">गोपनीयता नीति</a>
+<a href="terms.hi.html">उपयोग की शर्तें</a>
+<a href="account-deletion.hi.html" aria-current="page">खाता और डेटा हटाएँ</a>
+<a href="support.hi.html">सहायता</a>
+</nav>
+<p class="lang-switch"><a href="account-deletion.html" lang="en" hreflang="en">Read in English / अंग्रेज़ी में पढ़ें</a></p>
+</div>
+</header>
+
+<main>
+<h1>अपना खाता और डेटा हटाएँ</h1>
+<p class="meta">यह पृष्ठ इन ऐप्स पर लागू है: <strong>School Report Card</strong> (<span class="pkg">com.vivek.schoolreportcard</span>), <strong>School Parent</strong> (<span class="pkg">com.vivek.schoolparent</span>) और <strong>School Transport</strong> (<span class="pkg">com.vivek.schooltransport</span>)।<br>
+अंतिम अपडेट: 28 नवंबर 2026। संपर्क: <a href="mailto:vivekvishawkarma10@gmail.com">vivekvishawkarma10@gmail.com</a>।</p>
+
+<div class="notice">
+<p><strong>ड्राफ़्ट — कानूनी समीक्षा लंबित।</strong> यह पृष्ठ Google Play द्वारा माँगा गया वेब खाता-हटाने वाला पृष्ठ है। अंतिम सार्वजनिक वेब पता: <span class="placeholder">[OWNER TO CONFIRM: https://&lt;your-host&gt;/account-deletion.html]</span>।</p>
+</div>
+
+<h2>1. School Report Card (मुख्य ऐप)</h2>
+<h3>ऐप के अंदर से खाता हटाएँ</h3>
+<ol>
+<li><strong>School Report Card</strong> में उसी खाते से साइन-इन करें जिसे हटाना है।</li>
+<li><strong>Manage → Settings → Account → Delete My Account</strong> खोलें।</li>
+<li>सारांश पढ़कर पुष्टि करें। सुरक्षा के लिए Firebase आपसे दोबारा साइन-इन माँग सकता है (<code>FirebaseAuthRecentLoginRequiredException</code>)।</li>
+<li>यदि आप स्कूल डेटा वाले संगठन के एकमात्र सक्रिय Owner हैं, तो ऐप हटाना रोककर पहले मालिकाना हक किसी अन्य सक्रिय सदस्य को देने या पहले पूरा संगठन हटाने को कहता है।</li>
+</ol>
+
+<h3>तुरंत क्या हटता या बदलता है</h3>
+<ul>
+<li>आपके जुड़े संगठनों में आपकी सक्रिय सदस्यता रिकॉर्ड।</li>
+<li>आपका यूज़र प्रोफ़ाइल दस्तावेज़ (<code>users/{uid}</code>)।</li>
+<li>जहाँ लागू हो, बस की ड्राइवर सूची (<code>busSummaries.driverUids</code>) से आपका UID हटता है।</li>
+<li>Firebase Authentication खाता हटता है (<code>user.delete()</code>), और Firebase द्वारा माँगे जाने पर दोबारा साइन-इन जाँच के बाद।</li>
+<li>आपका लॉगिन, प्रोफ़ाइल, सदस्यताएँ, शिक्षक स्कोप, लंबित जॉइन अनुरोध और फोन का कैश हट जाते हैं।</li>
+</ul>
+
+<h3>क्या बचता है और क्यों</h3>
+<ul>
+<li>आपके द्वारा दर्ज स्कूल के पुराने रिकॉर्ड (जैसे अंक, हाज़िरी, फीस रसीदें, प्रमाण पत्र और ऑडिट लॉग) स्कूल संगठन के अंदर रहते हैं ताकि स्कूल का रिकॉर्ड पूरा रहे। लेखक का नाम "deleted user" दिखता है।</li>
+<li>फीस रसीदें और लेखा रिकॉर्ड स्कूल को अपने कानूनी और टैक्स कर्तव्यों के लिए रखने पड़ सकते हैं। इन रिकॉर्ड का रिटेंशन समय: <span class="placeholder">[OWNER TO CONFIRM: स्कूल फीस और लेखा रिकॉर्ड का कानूनी व टैक्स रिटेंशन समय, CA की पुष्टि के बाद]</span>।</li>
+<li>Firebase Crashlytics की क्रैश रिपोर्ट अधिकतम 90 दिन रहती हैं और उनमें कोई निजी डेटा नहीं होता।</li>
+<li>कम समय वाले ट्रांसपोर्ट रिकॉर्ड (<code>childBusStatus</code> और <code>busTrips</code>) Firestore टाइम-टू-लाइव चालू होने पर लगभग 8 दिन (अधिकतम 10 दिन) में समाप्त हो जाते हैं।</li>
+</ul>
+
+<h3>यदि आप एकमात्र Owner हैं और पूरा संगठन हटाना चाहते हैं</h3>
+<ol>
+<li>पहले पूरा बैकअप एक्सपोर्ट करें।</li>
+<li>ऐप में संगठन हटाने का विकल्प खोलें, बैकअप सेव होने की पुष्टि करें, और सही संगठन कोड टाइप करें।</li>
+<li>ऐप फिर संगठन के सभी उप-संग्रह, स्कूलों के सभी उप-संग्रह, संगठन कोड और संगठन दस्तावेज़ हटाता है; पहले गैर-Owner सदस्य, फिर Owner सदस्य और खाता। हटाया गया संगठन वापस नहीं आता।</li>
+</ol>
+
+<h3>कितना समय लगता है</h3>
+<p>ऐप के अंदर लॉगिन, प्रोफ़ाइल और सदस्यताएँ Firebase सर्वर पर तुरंत हट जाती हैं, और फोन का स्थानीय क्लाउड कैश मिट जाता है। ईमेल अनुरोध पूरा करने का समय: <span class="placeholder">[OWNER TO CONFIRM: ईमेल हटाने के अनुरोध की जाँच और पूर्ति में लगने वाले दिन]</span>। बची हुई बैकअप या लॉग प्रतियाँ: <span class="placeholder">[OWNER TO CONFIRM: हटाने के बाद बैकअप, ऑडिट लॉग और सहायता ईमेल कितने समय रहते हैं और उनके हटाने का समय]</span>।</p>
+
+<h2>2. School Parent ऐप</h2>
+<h3>ऐप के अंदर से बच्चा अनलिंक करें</h3>
+<ol>
+<li><strong>School Parent</strong> खोलें और जुड़े अभिभावक खाते से साइन-इन करें।</li>
+<li>जिस बच्चे को हटाना है उस पर <strong>Unlink child</strong> ("इस बच्चे को हटाएँ / Unlink child") दबाएँ।</li>
+</ol>
+<p>अनलिंक करने पर आपका UID उस बच्चे की अभिभावक सूची (<code>guardianUids</code>) से और बच्चे की बस की व्यूअर सूची से हट जाता है। उसके बाद आप उस बच्चे का सारांश या बस लोकेशन नहीं पढ़ सकते। बच्चे के स्कूल रिकॉर्ड स्कूल के पास ही रहते हैं।</p>
+
+<h3>Parent खाता हटाएँ</h3>
+<ul>
+<li>Parent ऐप खाता हटाने का ऐप के अंदर का रास्ता: <span class="placeholder">[OWNER TO CONFIRM: School Parent खाता हटाने का सही ऐप-मार्ग; Parent ऐप का सोर्स अलग रिपॉज़िटरी में है और इस रिपॉज़िटरी के दस्तावेज़ यह रास्ता नहीं बताते]</span>।</li>
+<li>खाता हटाने पर साइन-इन रिकॉर्ड और ऐप का बाकी डेटा क्या हटता है: <span class="placeholder">[OWNER TO CONFIRM: School Parent ऐप अपना खाता हटाने पर क्या हटाता है और क्या रखता है]</span>।</li>
+<li>क्या नहीं हटता: बच्चे के स्कूल रिकॉर्ड, जो स्कूल के हैं। छात्र के स्कूल छोड़ने के बाद रखे जाने वाले रिकॉर्ड <a href="privacy-policy.hi.html#parent-app">गोपनीयता नीति</a> में बताए अनुसार रहते हैं।</li>
+<li>कितना समय लगता है: <span class="placeholder">[OWNER TO CONFIRM: School Parent खाता हटाने और ईमेल अनुरोध पूरा करने में लगने वाला समय]</span>।</li>
+</ul>
+
+<h2>3. School Transport ऐप</h2>
+<h3>ऐप के अंदर से बस से अनलिंक करें</h3>
+<ol>
+<li><strong>School Transport</strong> खोलें और जुड़े ड्राइवर या हेल्पर खाते से साइन-इन करें।</li>
+<li>सेल्फ-अनलिंक विकल्प से अपना UID बस की ड्राइवर सूची (<code>busSummaries.driverUids</code>) से हटाएँ।</li>
+</ol>
+<p>सेल्फ-अनलिंक के बाद आप उस बस का सारांश नहीं पढ़ सकते, लाइव लोकेशन नहीं लिख सकते, बोर्डिंग मार्क या यात्रा सारांश नहीं लिख सकते। स्कूल मुख्य ऐप में <strong>Members &amp; Access</strong> से भी ड्राइवर या हेल्पर हटा सकता है; पहुँच तुरंत बंद हो जाती है। बस सारांश, बोर्डिंग मार्क और यात्रा सारांश स्कूल के होते हैं और स्कूल के पास रहते हैं। Firestore टाइम-टू-लाइव चालू होने पर बोर्डिंग मार्क और यात्रा सारांश लगभग 8 दिन (अधिकतम 10 दिन) में समाप्त हो जाते हैं।</p>
+
+<h3>Transport खाता हटाएँ</h3>
+<ul>
+<li>Transport ऐप खाता हटाने का ऐप के अंदर का रास्ता: <span class="placeholder">[OWNER TO CONFIRM: School Transport खाता हटाने का सही ऐप-मार्ग; Transport ऐप का सोर्स अलग रिपॉज़िटरी में है और इस रिपॉज़िटरी के दस्तावेज़ यह रास्ता नहीं बताते]</span>।</li>
+<li>खाता हटाने पर लॉगिन रिकॉर्ड, प्रोफ़ाइल और बाकी डेटा का क्या होता है: <span class="placeholder">[OWNER TO CONFIRM: School Transport ऐप अपना खाता हटाने पर क्या हटाता है और क्या रखता है]</span>।</li>
+<li>कितना समय लगता है: <span class="placeholder">[OWNER TO CONFIRM: School Transport खाता हटाने और ईमेल अनुरोध पूरा करने में लगने वाला समय]</span>।</li>
+</ul>
+
+<h2>4. ईमेल से हटाने का अनुरोध (तीनों ऐप्स)</h2>
+<p>यदि आप ऐप नहीं खोल सकते या ऐप इंस्टॉल नहीं है, तो अपने <strong>रजिस्टर्ड खाता ईमेल पते</strong> से <a href="mailto:vivekvishawkarma10@gmail.com">vivekvishawkarma10@gmail.com</a> पर ईमेल भेजें।</p>
+<ul>
+<li><strong>विषय:</strong> Delete Account Request — School Report Card / School Parent / School Transport (ऐप चुनें)।</li>
+<li><strong>ईमेल में लिखें:</strong> ऐप का नाम; आपका रजिस्टर्ड ईमेल पता; आपकी भूमिका (स्टाफ, Owner, माता-पिता या अभिभावक, ड्राइवर, हेल्पर); संगठन कोड यदि पता हो; और आप क्या चाहते हैं: केवल मेरा लॉगिन हटाएँ, किसी बच्चे का मेरा अभिभावक लिंक हटाएँ, या (यदि आप एकमात्र Owner हैं) पूरा संगठन हटाएँ।</li>
+<li><strong>क्या न भेजें:</strong> आधार या PAN नंबर, ID कार्ड या पते की फोटो, पासवर्ड, OTP, कार्ड या बैंक विवरण, या कोई अन्य संवेदनशील दस्तावेज़। खाता खोजने के लिए ज़रूरी विवरण ही काफी हैं।</li>
+<li>हम रजिस्टर्ड ईमेल पते पर जवाब भेजकर मालिकाना हक की पुष्टि करते हैं। अनुरोध की जाँच और पूर्ति का समय: <span class="placeholder">[OWNER TO CONFIRM: ईमेल हटाने के अनुरोध की जाँच और पूर्ति में लगने वाला समय]</span>।</li>
+</ul>
+
+<h2>5. हटाने से क्या नहीं हटता</h2>
+<ul>
+<li>स्कूल संगठन के रिकॉर्ड, जैसे अंक, हाज़िरी और फीस रिकॉर्ड, स्कूल के पास रहते हैं। छात्र रिकॉर्ड में सुधार या उसे मिटाने के लिए स्कूल से संपर्क करें।</li>
+<li>कानून जिन रिकॉर्ड को रखने के लिए कहता है, वे रखे जा सकते हैं। उन रिकॉर्ड की रिटेंशन सीमा: <span class="placeholder">[OWNER TO CONFIRM: हटाने के बाद अनिवार्य रूप से रखे जाने वाले रिकॉर्ड की कानूनी रिटेंशन सीमा, वकील और CA की पुष्टि के बाद]</span>।</li>
+</ul>
+
+<p>यह भी देखें: <a href="privacy-policy.hi.html">गोपनीयता नीति</a> और <a href="support.hi.html">सहायता</a>।</p>
+<p class="back-top"><a href="#top">ऊपर जाएँ</a></p>
+</main>
+
+<footer class="site-footer">
+<div class="footer-inner">
+<ul class="footer-links">
+<li><a href="index.hi.html">होम</a></li>
+<li><a href="account-deletion.html" lang="en" hreflang="en">English</a></li>
+<li><a href="privacy-policy.hi.html">गोपनीयता नीति</a></li>
+<li><a href="terms.hi.html">उपयोग की शर्तें</a></li>
+<li><a href="support.hi.html">सहायता</a></li>
+</ul>
+<p>ड्राफ़्ट — कानूनी समीक्षा लंबित। अंतिम अपडेट: 28 नवंबर 2026।</p>
+</div>
+</footer>
+</body>
+</html>
