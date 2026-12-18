@@ -342,6 +342,17 @@ fun ResultAnalysisScreen(
                     collapseToOverflowWhenTight = false,
                     testTagPrefix = "phase17_header"
                 )
+                ResultAnalysisBroadsheetSection(
+                    uiState = uiState,
+                    viewModel = viewModel,
+                    selectedSession = selectedSession,
+                    selectedClass = selectedClass,
+                    selectedSection = selectedSection,
+                    selectedExam = selectedExam,
+                    bundle = bundle,
+                    scopedData = scopedData,
+                    tieRule = tieRule
+                )
             }
 
             val tabSpecs = ResultAnalysisTab.entries.map { tab ->

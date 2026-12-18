@@ -738,13 +738,14 @@ internal fun SchoolViewModel.launchDocumentPdfJob(
     printSignaturesEnabled: Boolean = true,
     signatureSummaryLine: String = "",
     onTogglePrintSignatures: ((Boolean) -> Unit)? = null,
+    isLandscape: Boolean = false,
     generator: () -> File
 ) {
     _timetablePdfState.value = TimetablePdfPreviewState(
         isGenerating = true,
         title = title,
         statusLabel = "Generating $sizeLabel PDF…",
-        isLandscape = false,
+        isLandscape = isLandscape,
         supportsSignatureToggle = supportsSignatureToggle,
         printSignaturesEnabled = printSignaturesEnabled,
         signatureSummaryLine = signatureSummaryLine,
