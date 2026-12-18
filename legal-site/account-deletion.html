@@ -75,12 +75,21 @@ Last updated: 28 November 2026. Contact: <a href="mailto:vivekvishawkarma10@gmai
 <p>Unlinking removes your UID from that child's guardian list (<code>guardianUids</code>) and removes you from the bus viewer list for the child's bus. You then cannot read that child's summary or the bus location. The child's school records stay with the school.</p>
 
 <h3>Delete the Parent account</h3>
+<ol>
+<li>Open <strong>Profile &amp; Settings</strong>.</li>
+<li>Open <strong>Account &amp; Legal</strong>.</li>
+<li>Tap <strong>Delete Account &amp; Data</strong>.</li>
+<li>Tick the confirmation checkbox and confirm in the dialog.</li>
+</ol>
+<p>What happens next, in order:</p>
 <ul>
-<li>In-app path to delete the Parent app account: <span class="placeholder">[OWNER TO CONFIRM: exact in-app path to delete a School Parent account; the Parent app source is in a separate repository and this repository's documents do not give the path]</span>.</li>
-<li>What happens to the account, sign-in record and any unlinked app data on deletion: <span class="placeholder">[OWNER TO CONFIRM: what the School Parent app deletes and keeps when its account is deleted]</span>.</li>
-<li>What is not deleted: the child's school records, which belong to the school. Records kept after a student leaves are kept as described in the <a href="privacy-policy.html#parent-app">Privacy Policy</a>.</li>
-<li>How long it takes: <span class="placeholder">[OWNER TO CONFIRM: time needed to process School Parent account deletion and email requests]</span>.</li>
+<li>The app removes your UID from <code>guardianUids</code> on every linked child summary.</li>
+<li>The app deletes your Firebase Authentication user. If Firebase requires a recent sign-in, the app asks you to sign in with Google again.</li>
+<li>The app clears all local data on the device.</li>
+<li>If unlinking fails or the phone is offline, deletion stops without deleting the login, so you can try again.</li>
 </ul>
+<p><strong>What is kept and why:</strong> the school's own records are not removed. Enrolment, attendance, fee ledger and receipts, marks, notices and homework belong to the school. To correct or remove them, contact the school office. Records kept after a student leaves school are described in the <a href="privacy-policy.html#parent-app">Privacy Policy</a>.</p>
+<p><strong>How long it takes:</strong> in-app deletion removes the guardian link, the login and the local data at once when the phone is online. Email request processing time: <span class="placeholder">[OWNER TO CONFIRM: processing time (SLA) for School Parent email deletion requests, to be confirmed by lawyer/CA]</span>.</p>
 
 <h2>3. School Transport app</h2>
 <h3>Unlink from a bus inside the app</h3>
@@ -91,16 +100,25 @@ Last updated: 28 November 2026. Contact: <a href="mailto:vivekvishawkarma10@gmai
 <p>After self-unlink you can no longer read the bus summary, write live location, mark boarding or write trip summaries for that bus. The school can also remove a driver or helper from <strong>Members &amp; Access</strong> in the Main app; access stops at once. Bus summaries, boarding marks and trip summaries belong to the school and stay with it. Boarding marks and trip summaries expire in about 8 days (capped at 10 days) once Firestore time-to-live is enabled.</p>
 
 <h3>Delete the Transport account</h3>
+<ol>
+<li>Open <strong>Settings → Delete my account</strong> in <strong>School Transport</strong>.</li>
+<li>Confirm the deletion.</li>
+</ol>
+<p>What the app does:</p>
 <ul>
-<li>In-app path to delete the Transport app account: <span class="placeholder">[OWNER TO CONFIRM: exact in-app path to delete a School Transport account; the Transport app source is in a separate repository and this repository's documents do not give the path]</span>.</li>
-<li>What happens to the login record, profile and any other data on deletion: <span class="placeholder">[OWNER TO CONFIRM: what the School Transport app deletes and keeps when its account is deleted]</span>.</li>
-<li>How long it takes: <span class="placeholder">[OWNER TO CONFIRM: time needed to process School Transport account deletion and email requests]</span>.</li>
+<li>Ends any running trip (the foreground service and the "Trip running — Stop" notification stop).</li>
+<li>Cancels pending school join requests.</li>
+<li>Unlinks the assigned buses.</li>
+<li>Deletes the Firebase Authentication user. If Firebase requires a recent sign-in, the app asks you to sign in with Google again.</li>
+<li>Wipes all local data on the phone, including the local masked error log.</li>
 </ul>
+<p><strong>What is kept and why:</strong> school membership records are managed by the school. To leave, ask your school. Bus summaries, boarding marks and trip summaries belong to the school and stay with it. Boarding marks (<code>childBusStatus</code>) and trip summaries (<code>busTrips</code>) expire after about 8 days (capped at 10 days) once Firestore time-to-live is enabled.</p>
+<p><strong>How long it takes:</strong> in-app deletion is done at once when the phone is online. Email request processing time is in section 4.</p>
 
 <h2>4. Request deletion by email (all three apps)</h2>
 <p>If you cannot open the app or no longer have it installed, send an email from your <strong>registered account email address</strong> to <a href="mailto:vivekvishawkarma10@gmail.com">vivekvishawkarma10@gmail.com</a>.</p>
 <ul>
-<li><strong>Subject:</strong> Delete Account Request — School Report Card / School Parent / School Transport (choose the app).</li>
+<li><strong>Subject:</strong> Delete Account Request — School Report Card / School Parent / School Transport (choose the app). For <strong>School Parent</strong>, send the email from the registered Google email address with the subject "Delete School Parent Account".</li>
 <li><strong>Write in the email:</strong> the app name; your registered email address; your role (staff, Owner, parent or guardian, driver, helper); the Organisation Code if you know it; and what you want: remove only my login, remove my parent link for a child, or (if you are the only Owner) delete the whole organisation.</li>
 <li><strong>Do not send:</strong> Aadhaar or PAN numbers, ID card or address photos, passwords, OTPs, card or bank details, or any other sensitive document. Details needed to find the account are enough.</li>
 <li>We verify ownership by replying to the registered email address. Time to verify and complete the request: <span class="placeholder">[OWNER TO CONFIRM: time needed to verify and complete email deletion requests]</span>.</li>
