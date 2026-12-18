@@ -1,58 +1,106 @@
 # Play Console answers — School Transport
 
 App: `com.vivek.schooltransport` · Draft — pending legal review.
-Sources: `docs/DRIVER_DATA_CONTRACT_V1.md`, `docs/TRANSPORT_PLAN.md`, `docs/PRIVACY_AND_DPDP.md`,
-`docs/ADS_POLICY_AND_PLACEMENTS.md`, `docs/ROLE_PERMISSION_MATRIX.md`, `docs/KNOWN_LIMITATIONS.md`.
-**The School Transport source and manifest are in a separate repository.** App-specific facts are
-marked `[OWNER TO CONFIRM: ...]`.
+Sources: FACTS block for School Transport (T1–T12) verified by the owner's assistant from the
+School Transport repository docs and manifest on 18 Dec 2026, plus Main repo documents
+(`docs/DRIVER_DATA_CONTRACT_V1.md`, `docs/TRANSPORT_PLAN.md`, `docs/PRIVACY_AND_DPDP.md`,
+`docs/ROLE_PERMISSION_MATRIX.md`, `docs/KNOWN_LIMITATIONS.md`).
+Every `[OWNER TO CONFIRM: ...]` needs the owner's answer before publishing.
+
+Note (T12): the Transport app is not yet registered in Firebase with its SHA fingerprints (owner action). Do not put fingerprints or any key in any document.
 
 ## 1. Data Safety form
 
+Use the Play categories exactly as listed in Play Console.
+
 | Play category | Collected? | Shared? | Optional? | Purpose / notes |
 |---|---|---|---|---|
-| Location | Yes — precise location, only during a driver-started RUNNING trip | Yes — with the school and linked parents of active students on that bus | No | Live bus location (`busLive`: lat, lng, accuracy, optional speed, heading, next stop, status, reason). One current record per bus, overwritten; coordinates removed when trip ends; no history. `[OWNER TO CONFIRM: confirm foreground-only, no background location permission, visible ongoing notification; this repo documents Main app manifest only]` |
-| Personal info | Yes | No | No | Driver/helper account (Firebase Auth email, UID, name), plus read access to student names, class, section, roll on linked bus. |
-| Financial info | No | No | n/a | No fee or payment data in Transport app. Plan status fields only. |
-| Health & fitness | No | No | n/a | No health data. |
-| Messages | No | No | n/a | No messaging; no push notifications in docs. |
-| Photos & videos | Yes (read-only) | No | No | Sees student photo on linked bus unless photo consent is withdrawn. `[OWNER TO CONFIRM: confirm no camera/gallery upload permission in Transport app]` |
-| Audio | No | No | n/a | No audio feature in docs. |
-| Files & docs | No | No | n/a | Vehicle document expiry dates only (insurance, fitness, PUC, permit); no document numbers or files. |
+| Location — Precise location | Yes | Yes — with the school and the parents of students on that bus (viewer allow-list) | No on GPS-enabled trips; the driver starts each trip | Collected only on GPS-enabled trips, only after the driver taps Start, through a foreground service of type "location" (`BusTripForegroundService`) with a persistent notification "Trip running — Stop". Purpose: App functionality. User-initiated. Not stored as history: one live record per bus (`busLive/{busKey}`) is overwritten, and coordinates are removed when the trip ends. Manual-mode (free) vehicles do not write live location. `[OWNER TO CONFIRM: Play Data Safety treatment of IP-derived approximate location processed by the ads SDK — lawyer]` |
+| Location — Approximate location | No (by the app) | No (by the app) | n/a | The ads SDK can process approximate location derived from the IP address (see Device or other IDs). |
+| Personal info — Name | Yes | No | No | Name from Google Sign-In (Firebase Auth). |
+| Personal info — Email address | Yes | No | No | Email address from Google Sign-In (Firebase Auth). |
+| Personal info — User IDs | Yes | No | No | Firebase UID. |
+| Personal info — Phone number | Yes | Yes — with the school administrator the driver asks to join | Yes | Optional phone number in the driver join form, entered by the driver. |
+| Financial info | No | No | n/a | No fee or payment data in the Transport app. Plan status fields only. |
+| Health and fitness | No | No | n/a | No health data. |
+| Messages | No | No | n/a | No messaging. No SMS or email sending. No push notifications in docs (POST_NOTIFICATIONS is only for the ongoing trip notification). |
+| Photos and videos | Yes (read-only) | No | No | The app reads the optional child photo URL from the school-published bus roster, unless photo consent is withdrawn. No camera, microphone or storage permission in the manifest. |
+| Audio | No | No | n/a | No microphone permission and no audio feature. |
+| Files and docs | No | No | n/a | Reads driver-document expiry dates only (insurance, fitness, PUC, permit); no document numbers and no files. |
 | Calendar | No | No | n/a | No calendar access. |
-| Contacts | No | No | n/a | `[OWNER TO CONFIRM: confirm Transport app does not use contacts]` |
-| App activity | Yes | No | No | Boarding marks (opaque child key, status, timestamps) and trip summaries (counts, stop times, distance, ping count; no coordinates, no names). Expire about 8 days (cap 10 days). |
-| Web browsing | No | No | n/a | Not described. |
-| App info & performance | `[OWNER TO CONFIRM: whether the Transport app includes Crashlytics, Analytics or other SDKs; not documented in this repository]` | `[OWNER TO CONFIRM]` | `[OWNER TO CONFIRM]` | — |
-| Device or other IDs | Yes (Firebase installation ID); ads ID `[OWNER TO CONFIRM: whether AdMob is in the Transport app]` | No | No | Ads shown for free/over-limit vehicles; no ads on paid slot (`adsRequired` field). |
-| Data encrypted in transit | Yes | — | — | Firebase TLS/HTTPS. `[OWNER TO CONFIRM: confirm all Transport traffic is HTTPS]` |
-| Users can request deletion | Yes | — | — | Self-unlink from bus in app (removes UID from `busSummaries.driverUids`); email `vivekvishawkarma10@gmail.com`; in-app account delete path `[OWNER TO CONFIRM: in-app account deletion path for School Transport]`. |
+| Contacts | No | No | n/a | No contacts permission. |
+| App activity | Yes | Yes — with the school; boarding status also with that child's authorised guardians | No | Driver-marked boarding/drop/absent status with timestamps and stop order (`childBusStatus`, expires after 8 days). One trip summary per finished trip (`busTrips`: start/end time, distance, stop arrival times, attendance counts; expires after 8 days). Live bus status and optional fixed status code with a fixed reason code (no free text). |
+| Web browsing | No | No | n/a | No browsing history collected. |
+| App info and performance — Crash logs | Yes | No | Yes | Firebase Crashlytics in release builds; the driver can switch it OFF in Settings → Crash reports. Automatic crash traces. Kept up to 90 days. Processed by Google Firebase Crashlytics as processor. |
+| App info and performance — Diagnostics | Yes | No | Yes | Crashlytics diagnostics: device information and an installation identifier, under the same Settings → Crash reports switch. A local masked log of the last 20 errors stays only on the phone; it is shared only if the driver taps "Report a problem"; it is cleared on sign-out and account deletion. |
+| Device or other IDs | Yes | Yes — with Google (AdMob/UMP) for ads | No while ads are on; Crashlytics can be switched OFF | 1) Android advertising ID processed by Google AdMob + Google UMP, only for vehicles on the free or over-limit plan and only when remote flag `plan_gating_enabled` is true; never for paid vehicles; never on sign-in, join, trip consent, running trip, boarding during an active trip or the deletion screen; child-safe ad request configuration. 2) Crashlytics installation identifier. The ads SDK also processes approximate location derived from the IP address, ad interaction events and ads SDK diagnostics. |
+| Data encrypted in transit | Yes | — | — | HTTPS only. Android Auto Backup is disabled. |
+| Data deletion | Yes | — | — | In-app: Settings → Delete my account. Web: `legal-site/account-deletion.html`. Email: `vivekvishawkarma10@gmail.com`. School membership records are managed by the school ("To leave, ask your school"). |
+
+### Ads note (AdMob + UMP)
+- Only for vehicles on the free or over-limit plan, and only when remote flag `plan_gating_enabled` is true. Never for paid vehicles.
+- Never on sign-in, the join screen, the trip consent screen, a running trip, boarding during an active trip, or the deletion screen.
+- Child-safe ad request configuration.
+- Device or other IDs (advertising ID) shared with Google for ads only, and only after consent where consent is required. Approximate location (IP-derived) is processed by the ads SDK.
+- Remote flag `ads_enabled_transport` is also read for transport ads.
+
+### Crash reporting note (Crashlytics)
+- Release builds only; the driver can switch it off in Settings → Crash reports.
+- Declare "Crash logs", "Diagnostics" and "Device or other IDs" in Data Safety.
+- Also collects automatic crash traces, device information and an installation identifier.
+- Local masked log of the last 20 errors: on the phone only; shared only if the driver taps "Report a problem"; cleared on sign-out and account deletion.
+
+### Deletion note
+1. Settings → Delete my account.
+2. Ends any running trip, cancels pending school join requests, unlinks assigned buses.
+3. Deletes the Firebase Auth user (asks for Google re-auth if Firebase requires it).
+4. Wipes all local data on the phone, including the local masked error log.
+5. School membership records are managed by the school ("To leave, ask your school"). Bus summaries, boarding marks and trip summaries belong to the school; `childBusStatus` and `busTrips` expire after about 8 days (capped at 10 days) once Firestore time-to-live is enabled.
 
 ## 2. App content
 
 ### Target audience and children
 - Audience: drivers and helpers approved by the school Owner (adults).
-- App shows children's names, class, section, roll and optional photo for the linked bus. `[OWNER TO CONFIRM: Families policy review needed; adults use the app but it displays student data]`.
+- The app reads the school-published bus roster (child name, class, section, optional roll number, optional photo URL). It never includes parent phone numbers or home addresses.
+- `[OWNER TO CONFIRM: Families Policy applicability — lawyer]`
 
 ### Ads declaration
-- Ads: **Yes** for vehicles on free or over-limit plan; **No** for vehicles with a paid slot. `[OWNER TO CONFIRM: confirm ad SDK and consent flow in the Transport app]`.
+- Ads: **Yes** for vehicles on the free or over-limit plan, and only when remote flag `plan_gating_enabled` is true; **No** for vehicles with a paid slot.
+- Google AdMob with Google UMP consent; child-safe ad request configuration.
 
 ### Foreground-service-location declaration text
-> School Transport uses the device's precise location only while the driver has started a trip and the trip is running. The app writes the bus's current position (latitude, longitude, accuracy) to the school's database so the school and linked parents of students on that bus can see the live bus status. Location is collected in the foreground only; there is no background location access. An ongoing visible notification tells the driver that location sharing is active, and sharing stops when the driver ends the trip.
+> School Transport uses the device's precise location only on GPS-enabled trips, and only after the driver taps Start. The trip runs through a foreground service of type "location" (`BusTripForegroundService`) with a persistent notification: "Trip running — Stop". The app writes the bus's current position (latitude, longitude, accuracy) to the school's database (`busLive/{busKey}`) so the school and the parents of students on that bus (viewer allow-list) can see the live bus status. Location is collected only while the trip is running in the foreground; there is no background location permission and no background location collection. Sharing stops when the driver taps End trip or uses the notification action. No GPS history or trail is stored: one live record per bus is overwritten, and coordinates are removed when the trip ends. Before the location and notification permissions are asked, and before every trip start, the app shows a consent screen (`TripConsentScreen`).
 
-`[OWNER TO CONFIRM: paste exact wording requirements from Play Console; confirm the ongoing notification text and that no background-location permission is requested]`.
+`[OWNER TO CONFIRM: paste text exactly as Play Console requires; confirm the notification text "Trip running — Stop"]`.
 
-### Permissions table
+### Permissions table (8 permissions, T1)
 
 | Permission | Source | Justification |
 |---|---|---|
-| `INTERNET` | expected for Firebase `[OWNER TO CONFIRM: confirm from Transport manifest]` | Sign-in, read bus summary, write location and boarding marks. |
-| `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` | expected for live bus location `[OWNER TO CONFIRM: confirm from Transport manifest]` | Bus location during a driver-started trip for the linked bus only. |
-| `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_LOCATION` | `[OWNER TO CONFIRM: confirm from Transport manifest]` | Run location updates while a trip is running with a visible notification. |
-| `POST_NOTIFICATIONS` | `[OWNER TO CONFIRM: confirm from Transport manifest]` | Show the ongoing trip notification. |
-| `[OWNER TO CONFIRM: full Transport manifest permission list]` | Transport repo | — |
+| `android.permission.INTERNET` | Transport manifest (T1) | Sign-in, read bus roster, write live location, boarding marks and trip summaries. |
+| `android.permission.ACCESS_NETWORK_STATE` | Transport manifest (T1) | Check whether internet is available. |
+| `android.permission.ACCESS_FINE_LOCATION` | Transport manifest (T1) | Precise bus location only during a driver-started GPS-enabled trip. |
+| `android.permission.ACCESS_COARSE_LOCATION` | Transport manifest (T1) | Approximate location paired with fine location for the live bus position. |
+| `android.permission.FOREGROUND_SERVICE` | Transport manifest (T1) | Run the trip service while a trip is running. |
+| `android.permission.FOREGROUND_SERVICE_LOCATION` | Transport manifest (T1) | Foreground service of type "location" for trip tracking. |
+| `android.permission.POST_NOTIFICATIONS` | Transport manifest (T1) | Show the persistent trip notification "Trip running — Stop". |
+| `com.google.android.gms.permission.AD_ID` | Transport manifest (T1) | AdMob advertising ID for ads, after consent where required. |
+
+Not declared: `ACCESS_BACKGROUND_LOCATION`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, and any contacts, SMS, call-log, camera, microphone or storage permission.
+
+### 5-step review-video script (foreground service location)
+Record on a test device with a test school, test bus and test driver account. Show the whole screen.
+
+1. **Prominent disclosure and consent.** Open the app, show the `TripConsentScreen` that appears before location and notification permissions and before every trip start. Show its text: what is shared (live bus location during a trip), what is not shared (no background tracking between trips, no contacts, photos or files), and how to stop.
+2. **Permission grant.** Accept the consent, then grant the location and notification permissions in the Android system dialogs.
+3. **Start a GPS-enabled trip.** Tap Start. The persistent notification "Trip running — Stop" appears. Show the school's live view or the Firestore `busLive` record updating with the bus position.
+4. **Move and show foreground-only behaviour.** Move the device (walk or drive) and show the live position updating while the app is in the foreground with the trip notification visible. If possible, show that closing the app does not keep tracking without the trip service.
+5. **Stop the trip.** Tap End trip (and show the notification action as well). The notification disappears, sharing stops, and the coordinates are removed from the live record. Show that no GPS history is kept and that the finished trip summary has no coordinates.
+
+`[OWNER TO CONFIRM: confirm Play Console accepts this script and the demo school/bus setup for review]`.
 
 ## 3. Store listing checklist
-- Short/long description: source text `[OWNER TO CONFIRM: provide Transport listing text]`.
+- Short/long description: `[OWNER TO CONFIRM: provide Transport store listing text]`.
 - Icon 512 × 512 px, feature graphic 1024 × 500 px, phone screenshots min 2 — list only.
 - `[OWNER TO CONFIRM: confirm whether a demo login or video is needed for Play review of the driver app]`.
 
@@ -62,12 +110,19 @@ marked `[OWNER TO CONFIRM: ...]`.
 - Support URL: `[OWNER TO CONFIRM: https://<your-host>/support.html]` — email vivekvishawkarma10@gmail.com
 
 ## 5. Pre-launch checklist
-- [ ] `bus_contract_v11_enabled*` must stay `false` at launch. `[OWNER TO CONFIRM: exact flag names and value; not found in the repository]`.
-- [ ] `bus_live_enabled_parent` stays `false` at launch. `[OWNER TO CONFIRM: exact name]`.
-- [ ] App Check state for Transport app `[OWNER TO CONFIRM: OFF at launch per Main app docs; confirm Transport app]`.
-- [ ] Firestore TTL enabled for `childBusStatus` and `busTrips`; rules deployed.
-- [ ] Transport plan document activation is manual today (Firebase Console/admin tools); `[OWNER TO CONFIRM: when transport slots move to Google Play Billing]`.
+- [ ] `plan_gating_enabled` must stay `false` until billing is ready.
+- [ ] `bus_contract_v11_enabled` stays `false` at launch (default is `false`).
+- [ ] `ads_enabled_transport` checked before release.
+- [ ] App Check: enforcement stays OFF in the Firebase console until all three apps ship App Check.
+- [ ] Transport app registered in Firebase with its SHA fingerprints (owner action; keep fingerprints out of every document and page).
+- [ ] Firestore rules deployed; time-to-live enabled for `childBusStatus` and `busTrips`.
+- [ ] Transport plan activation is manual today (Firebase Console/admin tools); `[OWNER TO CONFIRM: when transport slots move to Google Play Billing]`.
 - [ ] Legal pages hosted and Play Console filled from this file.
 
 ## हिंदी सारांश
-School Transport ऐप का Play Console जवाबों का ड्राफ़्ट। ड्राइवर द्वारा शुरू की गई यात्रा के दौरान ही सटीक लोकेशन ली जाती है और स्कूल तथा उस बस के जुड़े छात्रों के अभिभावकों को दिखती है; कोई बैकग्राउंड लोकेशन नहीं और कोई GPS इतिहास नहीं। बोर्डिंग मार्क और यात्रा सारांश लगभग 8 दिन (अधिकतम 10 दिन) में समाप्त होते हैं। फ्री वाहन पर विज्ञापन, पेड स्लॉट पर नहीं। अनुमतियाँ, विज्ञापन SDK और खाता हटाने का ऐप-मार्ग `[OWNER TO CONFIRM]` हैं क्योंकि Transport ऐप का सोर्स अलग रिपॉज़िटरी में है।
+School Transport ऐप का Play Console जवाबों का ड्राफ़्ट (18 दिसंबर 2026 को दिए गए तथ्यों पर)।
+सटीक लोकेशन केवल GPS-चालू यात्रा में ड्राइवर के Start दबाने के बाद, "location" प्रकार की फ़ोरग्राउंड सेवा (`BusTripForegroundService`) से ली जाती है; लगातार सूचना "Trip running — Stop" दिखती है। कोई बैकग्राउंड लोकेशन अनुमति नहीं और कोई GPS इतिहास नहीं। लोकेशन स्कूल और उस बस के छात्रों के अभिभावकों से साझा होती है।
+आठ अनुमतियाँ: INTERNET, ACCESS_NETWORK_STATE, ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION, FOREGROUND_SERVICE, FOREGROUND_SERVICE_LOCATION, POST_NOTIFICATIONS, AD_ID।
+वैकल्पिक फ़ोन नंबर ड्राइवर जॉइन फ़ॉर्म में, केवल उस स्कूल एडमिनिस्ट्रेटर से साझा जिससे ड्राइवर जुड़ना चाहता है।
+विज्ञापन केवल फ्री/ओवर-लिमिट वाहनों पर, `plan_gating_enabled` true होने पर, कभी पेड वाहनों पर नहीं और कभी साइन-इन, जॉइन, सहमति, चलती यात्रा, बोर्डिंग या खाता हटाने की स्क्रीन पर नहीं।
+Crashlytics Settings → Crash reports से बंद। खाता हटाना: Settings → Delete my account। Data Safety में Crash logs, Diagnostics और Device or other IDs भरें। Families Policy `[OWNER TO CONFIRM — lawyer]`।

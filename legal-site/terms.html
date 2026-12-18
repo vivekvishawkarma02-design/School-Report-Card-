@@ -34,7 +34,7 @@ Operator: <span class="placeholder">[OWNER TO CONFIRM: legal name of the operato
 <h2>1. Who these terms cover</h2>
 <ul>
 <li><strong>School Report Card (Main app)</strong> is only for authorised adults (18 and over) acting for a school or educational organisation: owners, principals, office operators, fee staff, librarians and teachers. Drivers and helpers do not use its school modules.</li>
-<li><strong>School Parent</strong> is for parents and guardians linked to a child by a code issued by the school. It shows only the linked child's summary.</li>
+<li><strong>School Parent</strong> is for parents and guardians linked to a child by a code issued by the school. It shows only the linked child's summary. The Parent app has no online fee payment feature ("No Online Payments"); it shows a read-only fee receipt summary supplied by the school.</li>
 <li><strong>School Transport</strong> is for drivers and helpers approved by the school Owner and linked to a bus.</li>
 <li>The school Owner is responsible for choosing who joins the organisation, which role and permissions they get, and for removing staff, drivers or helpers who leave.</li>
 </ul>
@@ -44,7 +44,7 @@ Operator: <span class="placeholder">[OWNER TO CONFIRM: legal name of the operato
 <ul>
 <li>Up to 200 active students.</li>
 <li>Workplace-safe ads are shown after the first 24 hours from install.</li>
-<li>Includes 1 free bus and 1 free van transport slot. On a free slot the Transport app works by manual stop ticks and shows ads; live GPS is not included.</li>
+<li>Includes 1 free bus and 1 free van transport slot. On a free slot the Transport app works by manual stop ticks and shows ads (only when the plan-gating remote flag is on); live GPS is not included.</li>
 </ul>
 
 <h3>Paid school subscription</h3>
@@ -60,6 +60,7 @@ Operator: <span class="placeholder">[OWNER TO CONFIRM: legal name of the operato
 <li>Display prices are labels: bus slot Rs 99 per month and van slot Rs 59 per month (the docs call these GST-inclusive display labels). The owner can change these display values remotely. Request durations are 1, 3, 6 or 12 months.</li>
 <li>A paid slot turns on live GPS updates every 2 minutes in the Transport app and removes ads for that vehicle. A free slot has no live GPS and shows ads. A vehicle over the limit works like a free vehicle and shows "not in plan" or "plan expired".</li>
 <li>Validity ends at the plan end time plus a grace period (default 24 hours, allowed 0 to 72 hours). During grace, paid features keep working. After grace, the vehicles fall back to free or over-limit status.</li>
+<li><strong>Ads in the Transport app:</strong> Google AdMob with Google UMP consent, only for vehicles on the free or over-limit plan and only when the remote flag <code>plan_gating_enabled</code> is true. Paid vehicles see no ads. Ads never appear on sign-in, the join screen, the trip consent screen, a running trip, boarding during an active trip, or the deletion screen. The app uses a child-safe ad request configuration.</li>
 <li>Today the transport plan document can only be written from the Firebase Console or admin tools. The school Owner sends a request from the app (Transport, Choose Plan), and app support activates the plan manually. <span class="placeholder">[OWNER TO CONFIRM: when transport slots will move to Google Play Billing, and the final billing terms]</span>.</li>
 </ul>
 
@@ -70,7 +71,7 @@ Operator: <span class="placeholder">[OWNER TO CONFIRM: legal name of the operato
 <ul>
 <li>Keep your login safe. Do not share passwords, invite codes or link codes with people who should not have them.</li>
 <li>The Owner manages invite codes, approve or reject join requests, assigns roles (Owner, Office Operator, Teacher, Other custom roles, Driver, Helper) and removes members. A removed member loses backend access immediately.</li>
-<li>You can turn on the optional App Lock and screenshot protection in the Main app. Account deletion needs a fresh sign-in check when Firebase asks for it.</li>
+<li>You can turn on the optional App Lock and screenshot protection in the Main app. In the School Parent app, an optional App Lock uses the phone's biometric or device credential and blocks screenshots while it is on. In the School Transport app, the biometric app lock is optional, and optional Screen protection is off by default. Account deletion needs a fresh sign-in check when Firebase asks for it.</li>
 </ul>
 
 <h2>4. The school is responsible for the data it enters</h2>

@@ -44,8 +44,11 @@
 </ol>
 <p>The report does not include names, phone numbers, emails, fee details, Aadhaar or PAN numbers, or school identifiers. The local error log is also cleared when you sign out.</p>
 
-<h3>School Parent and School Transport</h3>
-<p><span class="placeholder">[OWNER TO CONFIRM: whether the School Parent and School Transport apps include "समस्या बताओ / Report a problem", and its exact in-app path in each app; this repository documents this feature for the Main app only]</span>. If one of these apps has no report tool, email the support address above.</p>
+<h3>School Transport</h3>
+<p>In the Transport app, open <strong>Settings → Report a problem</strong>. The app keeps a local masked log of the last 20 errors on the phone. This log leaves the phone only when the driver taps <strong>Report a problem</strong>. It is cleared on sign-out and on account deletion.</p>
+
+<h3>School Parent</h3>
+<p><span class="placeholder">[OWNER TO CONFIRM: Report-a-problem is planned for the Parent app (task P21); mention it only after it ships]</span> If the Parent app has no report tool yet, email the support address above.</p>
 
 <h2>Common questions</h2>
 
@@ -59,13 +62,13 @@
 <p><strong>Main app:</strong> the first sign-in needs internet. After that, day-to-day attendance, marks, fee receipts and backups work offline through the local cache and sync when internet returns. Shortened map links cannot be opened offline; paste the full map link or the latitude and longitude instead. <strong>School Parent:</strong> <span class="placeholder">[OWNER TO CONFIRM: offline behaviour of the School Parent app]</span>. <strong>School Transport:</strong> <span class="placeholder">[OWNER TO CONFIRM: offline behaviour and queue handling of the School Transport app]</span>.</p>
 
 <h3>4. Why do I see ads, and how can they be removed?</h3>
-<p><strong>Main app:</strong> free organisations see ads after the first 24 hours from install. Paid, 7-day trial and grace-period organisations see no ads. Rewarded ads are voluntary and give temporary ad-free time. Change ad consent under <strong>Settings → Privacy and ad choices</strong>. No student or school data is sent to the ad network. <strong>School Transport:</strong> ads show for vehicles on the free or over-limit plan, and a paid vehicle slot removes ads for that vehicle. <strong>School Parent:</strong> <span class="placeholder">[OWNER TO CONFIRM: whether the School Parent app shows ads]</span>.</p>
+<p><strong>Main app:</strong> free organisations see ads after the first 24 hours from install. Paid, 7-day trial and grace-period organisations see no ads. Rewarded ads are voluntary and give temporary ad-free time. Change ad consent under <strong>Settings → Privacy and ad choices</strong>. No student or school data is sent to the ad network. <strong>School Transport:</strong> ads show only for vehicles on the free or over-limit plan and only when the remote flag <code>plan_gating_enabled</code> is true. A paid vehicle slot removes ads for that vehicle. <strong>School Parent:</strong> the Parent app uses Google AdMob with Google UMP consent. It shows banner, interstitial and app-open (startup) ads only; there are no rewarded or native ads. Ads are off when the remote flag <code>ads_enabled_parent</code> is false, when the release AdMob IDs are empty, or when UMP does not allow ad requests. The ads SDK processes the Android advertising ID for ads only, and only after consent where consent is required.</p>
 
 <h3>5. Will I get push notifications for notices, homework or fees?</h3>
 <p>The project documents state that the Parent app has no push notifications (no Firebase Cloud Messaging). Open the app to see new notices, diary entries, fee changes and bus updates.</p>
 
 <h3>6. How do I delete my account?</h3>
-<p><strong>Main app:</strong> <strong>Manage → Settings → Account → Delete My Account</strong>, or use the email route on the <a href="account-deletion.html">Delete your account and data</a> page. <strong>Parent app:</strong> <span class="placeholder">[OWNER TO CONFIRM: in-app account deletion path for the School Parent app]</span>. <strong>Transport app:</strong> <span class="placeholder">[OWNER TO CONFIRM: in-app account deletion path for the School Transport app]</span>. Email deletion works for all three apps.</p>
+<p><strong>Main app:</strong> <strong>Manage → Settings → Account → Delete My Account</strong>, or use the email route on the <a href="account-deletion.html">Delete your account and data</a> page. <strong>Parent app:</strong> <strong>Profile &amp; Settings → Account &amp; Legal → Delete Account &amp; Data</strong>. <strong>Transport app:</strong> <strong>Settings → Delete my account</strong>. Email deletion works for all three apps.</p>
 
 <h3>7. Why can't I see fees, exams, salary or another school?</h3>
 <p>Your school Owner sets your role, schools and module permissions in <strong>Members &amp; Access</strong>. Teachers also have class and subject limits. Drivers and helpers have transport-only access. Ask the Owner to grant the access you need.</p>

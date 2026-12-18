@@ -137,6 +137,44 @@ if (existsSync(deletionEn)) {
   }
 }
 
+// LEGAL-2 checks: app names, in-app deletion strings, Transport foreground wording, no secrets or fingerprints.
+const APP_NAMES = ['School Report Card', 'School Parent', 'School Transport'];
+for (const f of ['privacy-policy.html', 'privacy-policy.hi.html', 'account-deletion.html', 'account-deletion.hi.html']) {
+  if (!files.includes(f)) continue;
+  const decoded = readFileSync(join(siteDir, f), 'utf8').replace(/&amp;/g, '&');
+  for (const name of APP_NAMES) {
+    if (!decoded.includes(name)) fail(`${f}: missing app name "${name}"`);
+  }
+}
+
+if (existsSync(deletionEn)) {
+  const decoded = readFileSync(deletionEn, 'utf8').replace(/&amp;/g, '&');
+  for (const s of ['Profile & Settings', 'Delete Account & Data', 'Delete my account']) {
+    if (!decoded.includes(s)) fail(`account-deletion.html: missing required string "${s}"`);
+  }
+}
+
+// Pages that describe Transport location handling must say "foreground".
+const TRANSPORT_PAGES = ['privacy-policy.html', 'privacy-policy.hi.html', 'account-deletion.html', 'account-deletion.hi.html'];
+for (const f of TRANSPORT_PAGES) {
+  if (!files.includes(f)) continue;
+  const raw = readFileSync(join(siteDir, f), 'utf8');
+  if (!/\bforeground\b/i.test(raw)) fail(`${f}: Transport location text must contain the word "foreground"`);
+}
+
+const SHA_COLON = /(?:\b[0-9a-fA-F]{2}:){19,}[0-9a-fA-F]{2}\b/;
+const SECRET_PATTERNS = [/google-services/i, /api_key/i, /AIza/];
+for (const file of htmlFiles) {
+  const raw = readFileSync(join(siteDir, file), 'utf8');
+  if (SHA_COLON.test(raw)) fail(`${file}: contains a SHA fingerprint pattern`);
+  for (const re of SECRET_PATTERNS) {
+    if (re.test(raw)) fail(`${file}: contains forbidden string ${re}`);
+  }
+  // "background location" is allowed only in the phrase "no background location" / "no background-location".
+  const withoutNo = raw.replace(/no background[- ]location/gi, '');
+  if (/background[- ]location/i.test(withoutNo)) fail(`${file}: mentions background location without "no"`);
+}
+
 if (!htmlFiles.length) fail('no HTML files found in legal-site/');
 
 const counts = new Map();
