@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terms of Use (Draft) — School Report Card, School Parent, School Transport</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body id="top">
+<header class="site-header">
+<p class="draft-banner" role="note">ड्राफ़्ट — वकील/CA की समीक्षा लंबित / Draft — pending legal review</p>
+<div class="header-inner">
+<nav class="site-nav" aria-label="Main menu">
+<a href="index.html">Home</a>
+<a href="privacy-policy.html">Privacy Policy</a>
+<a href="terms.html" aria-current="page">Terms of Use</a>
+<a href="account-deletion.html">Delete Account &amp; Data</a>
+<a href="support.html">Support</a>
+</nav>
+<p class="lang-switch"><a href="terms.hi.html" lang="hi" hreflang="hi">ये शर्तें हिन्दी में पढ़ें / Read in Hindi</a></p>
+</div>
+</header>
+
+<main>
+<h1>Terms of Use (Draft)</h1>
+<p class="meta">Applies to: <strong>School Report Card</strong> (<span class="pkg">com.vivek.schoolreportcard</span>), <strong>School Parent</strong> (<span class="pkg">com.vivek.schoolparent</span>) and <strong>School Transport</strong> (<span class="pkg">com.vivek.schooltransport</span>).<br>
+Last updated: 28 November 2026. Effective date: <span class="placeholder">[OWNER TO CONFIRM: effective date after legal review]</span>.<br>
+Operator: <span class="placeholder">[OWNER TO CONFIRM: legal name of the operator]</span>, <span class="placeholder">[OWNER TO CONFIRM: registered address, city and state in India]</span>. Contact: <a href="mailto:vivekvishawkarma10@gmail.com">vivekvishawkarma10@gmail.com</a>.</p>
+
+<div class="notice">
+<p><strong>Draft — pending legal review.</strong> These are plain-language terms that match the software controls in the apps. A qualified lawyer and Chartered Accountant (CA) must review the liability, GST, billing and jurisdiction parts before use. This is not legal advice.</p>
+</div>
+
+<h2>1. Who these terms cover</h2>
+<ul>
+<li><strong>School Report Card (Main app)</strong> is only for authorised adults (18 and over) acting for a school or educational organisation: owners, principals, office operators, fee staff, librarians and teachers. Drivers and helpers do not use its school modules.</li>
+<li><strong>School Parent</strong> is for parents and guardians linked to a child by a code issued by the school. It shows only the linked child's summary.</li>
+<li><strong>School Transport</strong> is for drivers and helpers approved by the school Owner and linked to a bus.</li>
+<li>The school Owner is responsible for choosing who joins the organisation, which role and permissions they get, and for removing staff, drivers or helpers who leave.</li>
+</ul>
+
+<h2>2. School plans and payments</h2>
+<h3>Free plan (Aarambh)</h3>
+<ul>
+<li>Up to 200 active students.</li>
+<li>Workplace-safe ads are shown after the first 24 hours from install.</li>
+<li>Includes 1 free bus and 1 free van transport slot. On a free slot the Transport app works by manual stop ticks and shows ads; live GPS is not included.</li>
+</ul>
+
+<h3>Paid school subscription</h3>
+<ul>
+<li>Optional paid school plans are sold through Google Play Billing subscriptions. They remove all in-app ads for the organisation and allow more active students.</li>
+<li>A 7-day full trial is available. Auto-renewal, cancellation, grace period and refund eligibility follow Google Play's billing terms and the Play Console grace rules.</li>
+<li>Plans in the trial, active paid and grace states show no ads. Prices are shown in the app and in Google Play at the time of purchase.</li>
+</ul>
+
+<h3>Transport paid vehicle slots</h3>
+<ul>
+<li>Paid slots are counted per vehicle class. Up to 10 bus slots and 10 van slots can be active for one organisation.</li>
+<li>Display prices are labels: bus slot Rs 99 per month and van slot Rs 59 per month (the docs call these GST-inclusive display labels). The owner can change these display values remotely. Request durations are 1, 3, 6 or 12 months.</li>
+<li>A paid slot turns on live GPS updates every 2 minutes in the Transport app and removes ads for that vehicle. A free slot has no live GPS and shows ads. A vehicle over the limit works like a free vehicle and shows "not in plan" or "plan expired".</li>
+<li>Validity ends at the plan end time plus a grace period (default 24 hours, allowed 0 to 72 hours). During grace, paid features keep working. After grace, the vehicles fall back to free or over-limit status.</li>
+<li>Today the transport plan document can only be written from the Firebase Console or admin tools. The school Owner sends a request from the app (Transport, Choose Plan), and app support activates the plan manually. <span class="placeholder">[OWNER TO CONFIRM: when transport slots will move to Google Play Billing, and the final billing terms]</span>.</li>
+</ul>
+
+<h3>Tax, invoices and Play fees</h3>
+<p><span class="placeholder">[OWNER TO CONFIRM: CA review of GST, tax invoice, refund, cancellation and Google Play fee wording for school subscriptions and transport slots]</span>.</p>
+
+<h2>3. Accounts and security</h2>
+<ul>
+<li>Keep your login safe. Do not share passwords, invite codes or link codes with people who should not have them.</li>
+<li>The Owner manages invite codes, approve or reject join requests, assigns roles (Owner, Office Operator, Teacher, Other custom roles, Driver, Helper) and removes members. A removed member loses backend access immediately.</li>
+<li>You can turn on the optional App Lock and screenshot protection in the Main app. Account deletion needs a fresh sign-in check when Firebase asks for it.</li>
+</ul>
+
+<h2>4. The school is responsible for the data it enters</h2>
+<ul>
+<li>Each school owns its data and is responsible for its lawful use, including parent consent under the Digital Personal Data Protection Act, 2023, and for fee and tax record keeping.</li>
+<li>The school sets its own privacy notice, consent purposes, response-time target and retention settings in the Privacy and Data section. No retention is applied automatically unless the school sets it.</li>
+<li>Export a full backup before deleting an organisation. A deleted organisation cannot be recovered. Organisation deletion is Owner-only, needs a backup confirmation, and removes the organisation's subcollections, schools, school data, members and organisation code.</li>
+<li>Always check generated PDFs, report cards, mark sheets, fee totals and statutory exports (UDISE+, Transfer Certificates) before you issue them.</li>
+</ul>
+
+<h2>5. Acceptable use</h2>
+<p>You must not try to bypass the Firestore tenant rules, tamper with timestamps or ad limits, scrape data automatically, inject spreadsheet formulas or upload malicious archives, or share login credentials without permission. Breaking these rules can lead to suspension or removal.</p>
+
+<h2>6. Linking codes for the companion apps</h2>
+<ul>
+<li>A parent link code is valid for 7 days by default and can be used 1 to 4 times, with up to 4 linked guardians per child. A code can be revoked by the school at any time.</li>
+<li>A bus link code is valid for 7 days and is single-use, with up to 2 linked accounts per bus (for example one driver and one helper).</li>
+<li>Anyone who gets a valid link code can use it. Share codes only with the right person. A parent can unlink a child in the app; a driver or helper can unlink from the bus. The school can remove a linked account at any time.</li>
+</ul>
+
+<h2>7. Service availability and disclaimer</h2>
+<ul>
+<li>The apps are provided on an "AS IS" basis. Features depend on your phone, internet connection and third-party services such as Google Play, Firebase and AdMob, which follow their own terms.</li>
+<li>The Main app needs internet for the first sign-in. After that, day-to-day attendance, marks, fee receipts and backups work offline and sync when internet returns. Shortened map links cannot be resolved offline; staff must paste the full map link or coordinates.</li>
+<li>We do not promise that the service will always be available or free from errors.</li>
+</ul>
+
+<h2>8. Limitation of liability</h2>
+<p><span class="placeholder">[OWNER TO CONFIRM: limitation of liability and exclusions clause, including any amount cap, to be drafted by the lawyer]</span>.</p>
+
+<h2>9. Suspension and ending use</h2>
+<p>The school can remove members at any time. An Owner can delete the organisation and the account. Platform-level suspension or termination process and notice: <span class="placeholder">[OWNER TO CONFIRM: process and notice period for platform suspension or termination]</span>.</p>
+
+<h2>10. Changes to these terms</h2>
+<p>This is a draft. A changed version will replace this page and show a new last-updated date. Notifying users about material changes: <span class="placeholder">[OWNER TO CONFIRM: notice method and notice period for changes to these terms]</span>.</p>
+
+<h2>11. Governing law and jurisdiction</h2>
+<p>These terms are governed by the laws of India. Courts and dispute resolution: <span class="placeholder">[OWNER TO CONFIRM: governing city and state in India and the dispute-resolution or arbitration clause, to be confirmed by the lawyer]</span>.</p>
+
+<h2>12. Contact</h2>
+<p>Email: <a href="mailto:vivekvishawkarma10@gmail.com">vivekvishawkarma10@gmail.com</a>. Support hours and response time: <span class="placeholder">[OWNER TO CONFIRM: support hours and response time]</span>.</p>
+<p class="back-top"><a href="#top">Back to top</a></p>
+</main>
+
+<footer class="site-footer">
+<div class="footer-inner">
+<ul class="footer-links">
+<li><a href="index.html">Home</a></li>
+<li><a href="terms.hi.html" lang="hi" hreflang="hi">हिन्दी</a></li>
+<li><a href="privacy-policy.html">Privacy Policy</a></li>
+<li><a href="account-deletion.html">Delete Account &amp; Data</a></li>
+<li><a href="support.html">Support</a></li>
+</ul>
+<p>Draft — pending legal review. Last updated: 28 November 2026.</p>
+</div>
+</footer>
+</body>
+</html>
