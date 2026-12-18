@@ -74,6 +74,15 @@ object CrashLogScrubber {
     private val quotedValueRegex =
         Regex("(?:'[^'\\r\\n]{2,80}'|\"[^\"\\r\\n]{2,80}\")")
 
+    private val longIdTokenRegex =
+        Regex("(?<!\\[)\\b[A-Za-z0-9_-]{20,}\\b(?!\\])")
+
+    private val standardExceptionNameRegex =
+        Regex("^[A-Z][A-Za-z]{4,35}(?:Exception|Error)$")
+
+    private val orgPrefixRegex =
+        Regex("\\borganisations/", RegexOption.IGNORE_CASE)
+
     private val sixPlusDigitsRegex =
         Regex("\\d{6,}")
 
@@ -83,11 +92,14 @@ object CrashLogScrubber {
 
         // 1. Strip Firestore collection/docId pairs first so docIds containing digits/emails are masked cleanly
         text = firestoreDocIdRegex.replace(text) { match ->
-            "${match.groupValues[1]}/[ID]"
+            val col = match.groupValues[1]
+            if (col.equals("organisations", ignoreCase = true)) "[ORG]/[ID]" else "$col/[ID]"
         }
+        text = orgPrefixRegex.replace(text, "[ORG]/")
 
-        // 2. Strip emails, PAN, Aadhaar, phone numbers, and currency amounts
+        // 2. Strip emails, residual '@', PAN, Aadhaar, phone numbers, and currency amounts
         text = emailRegex.replace(text, "[REDACTED_EMAIL]")
+        text = text.replace("@", "[AT]")
         text = panRegex.replace(text, "[REDACTED_PAN]")
         text = aadhaarRegex.replace(text, "[REDACTED_AADHAAR]")
         text = phoneRegex.replace(text, "[REDACTED_PHONE]")
@@ -99,7 +111,13 @@ object CrashLogScrubber {
         // 4. Mask quoted user/school strings (e.g. "Created school 'St. Xavier'" -> "Created school '[REDACTED]'")
         text = quotedValueRegex.replace(text, "'[REDACTED]'")
 
-        // 5. Strip any remaining 6+ digit runs (admission numbers, roll codes, pin codes, account numbers)
+        // 5. Mask 20+ char opaque IDs/tokens before digit compression
+        text = longIdTokenRegex.replace(text) { match ->
+            val token = match.value
+            if (standardExceptionNameRegex.matches(token)) token else "[REDACTED_ID]"
+        }
+
+        // 6. Strip any remaining 6+ digit runs (admission numbers, roll codes, pin codes, account numbers)
         text = sixPlusDigitsRegex.replace(text, "[REDACTED_NUM]")
 
         return text.take(400)
@@ -247,6 +265,9 @@ object CrashReporter {
     @Volatile
     private var backend: CrashReportingBackend? = null
 
+    private val cachedStringKeys = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val cachedBooleanKeys = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
     fun defaultCollectionForBuild(isDebugBuild: Boolean = BuildConfig.DEBUG): Boolean =
         !isDebugBuild
 
@@ -256,7 +277,9 @@ object CrashReporter {
         isDebugBuild: Boolean = BuildConfig.DEBUG,
         backendOverride: CrashReportingBackend? = null
     ) {
-        val activeBackend = backendOverride ?: FirebaseCrashlyticsBackend(context.applicationContext)
+        val appContext = context.applicationContext ?: context
+        MaskedErrorLog.init(appContext)
+        val activeBackend = backendOverride ?: FirebaseCrashlyticsBackend(appContext)
         backend = activeBackend
 
         val defaultEnabled = defaultCollectionForBuild(isDebugBuild)
@@ -264,7 +287,7 @@ object CrashReporter {
         _isCollectionEnabled.value = enabled
         activeBackend.setCollectionEnabled(enabled)
 
-        // Set static build metadata immediately (whitelisted keys only)
+        // Set static build metadata immediately (whitelisted keys only; pushed only when enabled)
         setCustomKey(AllowedCrashKey.APP_VERSION, "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
         setCustomKey(AllowedCrashKey.BUILD_TYPE, if (isDebugBuild) "debug" else "release")
         setCustomKey(AllowedCrashKey.LOCK_ENABLED, prefsStore.isAppLockEnabled())
@@ -276,6 +299,8 @@ object CrashReporter {
 
     fun installBackendForTest(testBackend: CrashReportingBackend, initialEnabled: Boolean = true) {
         backend = testBackend
+        cachedStringKeys.clear()
+        cachedBooleanKeys.clear()
         _isCollectionEnabled.value = initialEnabled
         testBackend.setCollectionEnabled(initialEnabled)
     }
@@ -286,7 +311,12 @@ object CrashReporter {
     ) {
         prefsStore?.setCrashReportingEnabled(enabled)
         _isCollectionEnabled.value = enabled
-        backend?.setCollectionEnabled(enabled)
+        val activeBackend = backend ?: return
+        activeBackend.setCollectionEnabled(enabled)
+        if (enabled) {
+            cachedStringKeys.forEach { (k, v) -> activeBackend.setCustomKey(k, v) }
+            cachedBooleanKeys.forEach { (k, v) -> activeBackend.setCustomKey(k, v) }
+        }
     }
 
     fun setCustomKey(key: AllowedCrashKey, value: String) {
@@ -300,11 +330,17 @@ object CrashReporter {
             AllowedCrashKey.APP_VERSION -> value.trim().take(48)
             AllowedCrashKey.LOCK_ENABLED -> (value.equals("true", ignoreCase = true)).toString()
         }
-        backend?.setCustomKey(key.wireKey, cleanValue)
+        cachedStringKeys[key.wireKey] = cleanValue
+        if (_isCollectionEnabled.value) {
+            backend?.setCustomKey(key.wireKey, cleanValue)
+        }
     }
 
     fun setCustomKey(key: AllowedCrashKey, value: Boolean) {
-        backend?.setCustomKey(key.wireKey, value)
+        cachedBooleanKeys[key.wireKey] = value
+        if (_isCollectionEnabled.value) {
+            backend?.setCustomKey(key.wireKey, value)
+        }
     }
 
     /**
@@ -336,18 +372,32 @@ object CrashReporter {
         role?.let { setCustomKey(AllowedCrashKey.ROLE, it) }
     }
 
+    fun logBreadcrumb(tag: String) {
+        if (!_isCollectionEnabled.value) return
+        val activeBackend = backend ?: return
+        val cleanTag = CrashLogScrubber.scrubAreaTag(tag)
+        activeBackend.logBreadcrumb(cleanTag)
+    }
+
     /**
      * Records a privacy-scrubbed non-fatal error for high-level failure areas
      * (Firestore operation failures, PDF generation failures, Play Billing verification errors,
      * backup/restore errors, startup safety fallback).
      *
+     * Always logs locally into [MaskedErrorLog], even when Crashlytics reporting is disabled.
      * Never call inside per-student loops.
      */
     fun recordNonFatal(throwable: Throwable, area: String) {
         if (throwable is CancellationException) return
+        val cleanArea = CrashLogScrubber.scrubAreaTag(area)
+        runCatching {
+            MaskedErrorLog.record(
+                throwable = throwable,
+                area = cleanArea
+            )
+        }
         if (!_isCollectionEnabled.value) return
         val activeBackend = backend ?: return
-        val cleanArea = CrashLogScrubber.scrubAreaTag(area)
         val scrubbedException = CrashLogScrubber.scrubThrowable(throwable, cleanArea)
         activeBackend.logBreadcrumb("non_fatal:$cleanArea")
         activeBackend.recordException(scrubbedException)

@@ -100,6 +100,11 @@ object StartupSafetyManager {
         override fun uncaughtException(thread: Thread, throwable: Throwable) {
             try {
                 saveCrashStackTrace(appContext, thread.name, throwable)
+                MaskedErrorLog.record(
+                    throwable = throwable,
+                    area = "uncaught_crash",
+                    context = appContext
+                )
             } catch (_: Throwable) {
                 // Ignore secondary failures while writing crash report
             } finally {

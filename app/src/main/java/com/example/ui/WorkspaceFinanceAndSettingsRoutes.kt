@@ -605,10 +605,24 @@ internal fun NavGraphBuilder.addWorkspaceFinanceAndSettingsRoutes(
 
     composable(ROUTE_HELP_AND_LEGAL) {
         val uiState = uiStateState.value
+        val appearanceState = com.example.ui.theme.LocalAppearanceController.current
+            ?.settings?.collectAsStateWithLifecycle()?.value
+        val appLockState = com.example.LocalAppLockController.current
+            ?.uiState?.collectAsStateWithLifecycle()?.value
+        val resolvedRole = uiState.currentMember?.role
+            ?: if (uiState.isOwner) "OWNER" else "NONE"
         HelpAndLegalScreen(
             isHindi = uiState.phase10HindiLabels,
             onBack = { navController.popBackStack() },
-            onOpenLegalDoc = onOpenLegalDoc
+            onOpenLegalDoc = onOpenLegalDoc,
+            diagnosticsContext = SupportDiagnosticsContext(
+                planId = uiState.orgPlanStatus.currentPlan.id,
+                role = resolvedRole,
+                isOnline = uiState.isOnline,
+                pendingWriteCount = uiState.syncUiState.pendingCount,
+                lockEnabled = appLockState?.isEnabled ?: false,
+                isDarkTheme = appearanceState?.darkMode ?: false
+            )
         )
     }
 }

@@ -570,6 +570,7 @@ object GoogleAuthHelper {
                 Firebase.auth.signOut()
                 SharedCollectionListeners.clearAll()
                 ChildSummaryPublisher.clearSessionCaches()
+                com.example.util.MaskedErrorLog.clear(context.applicationContext)
                 OfflinePrefsStore(context.applicationContext).clearAll()
                 FirestoreProvider.clearLocalAccountCache(dbId)
                 onSignOutComplete()

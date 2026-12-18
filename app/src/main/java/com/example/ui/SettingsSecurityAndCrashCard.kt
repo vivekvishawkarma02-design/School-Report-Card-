@@ -236,9 +236,9 @@ internal fun SettingsSecurityAndCrashDiagnosticsCard(
             // 2. Privacy-Safe Crashlytics Toggle
             val crashTitle = if (isHindi) "क्रैश रिपोर्ट भेजें" else "Share crash reports"
             val crashHelper = if (isHindi) {
-                "ऐप की त्रुटियाँ सुधारने के लिए गोपनीयता-सुरक्षित क्रैश लॉग भेजें। कोई भी छात्र, अभिभावक, स्टाफ़, स्कूल का नाम, फ़ोन नंबर, ईमेल या राशि कभी नहीं भेजी जाती।"
+                "त्रुटियाँ सुधारने के लिए क्रैश ट्रेस, डिवाइस जानकारी और इंस्टॉलेशन आईडी भेजी जाती है (कोई स्कूल या व्यक्तिगत डेटा नहीं)।"
             } else {
-                "Send privacy-safe crash logs to help fix bugs. Never sends student, parent, staff, or school names, phones, emails, admission numbers, or fee/salary amounts."
+                "Sends crash traces, device info, and an installation ID to fix bugs (no school or personal data)."
             }
             val crashSemanticsDesc = if (isHindi) {
                 "क्रैश रिपोर्ट भेजें स्विच, वर्तमान स्थिति: ${if (crashReportingEnabled) "चालू" else "बंद"}"

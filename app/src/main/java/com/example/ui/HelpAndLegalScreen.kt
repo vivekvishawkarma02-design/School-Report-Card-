@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.PrivacyTip
@@ -21,6 +21,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
@@ -36,16 +41,18 @@ import com.example.domain.LegalConfig
 import com.example.ui.design.AppTopBar
 import com.example.ui.design.DesignTokens
 import com.example.ui.design.InfoCard
+import com.example.ui.design.PrimaryButton
 import com.example.ui.design.ScreenScaffold
 import com.example.ui.design.SectionHeader
 import com.example.ui.designsystem.GlassListItem
 import com.example.ui.designsystem.rememberScrollBottomPadding
+import com.example.ui.feedback.LocalFeedbackController
 import com.example.ui.theme.AppTheme
 
 /**
  * Consolidated Help & Legal screen opened from the single "सहायता" / "Help" entry on Management.
- * Houses Help & Contact (support email appears here only), Privacy Policy, Terms of Service,
- * Account Deletion info, and App name + version.
+ * Houses Help & Contact (support email appears here only), Report a problem diagnostics sheet,
+ * Privacy Policy, Terms of Service, Account Deletion info, and App name + version.
  */
 internal const val ROUTE_HELP_AND_LEGAL = "help_and_legal"
 
@@ -54,12 +61,15 @@ fun HelpAndLegalScreen(
     isHindi: Boolean,
     onBack: () -> Unit,
     onOpenLegalDoc: (LegalDocType) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    diagnosticsContext: SupportDiagnosticsContext = SupportDiagnosticsContext()
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
     val uriHandler = LocalUriHandler.current
+    val feedbackController = LocalFeedbackController.current
     val scrollBottomPadding = rememberScrollBottomPadding()
+    var showSupportReportSheet by rememberSaveable { mutableStateOf(false) }
 
     ScreenScaffold(
         modifier = modifier
@@ -136,6 +146,44 @@ fun HelpAndLegalScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                }
+            }
+
+            item(key = "help_report_problem_card") {
+                InfoCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("help_report_problem_card")
+                ) {
+                    Text(
+                        text = p10Label(isHindi, "समस्या बताओ", "Report a problem"),
+                        style = DesignTokens.Type.scaledTextStyle(
+                            MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            isHindi = isHindi
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = p10Label(
+                            isHindi,
+                            "तकनीकी जाँच रिपोर्ट बनाएँ। इसमें कोई नाम, फ़ोन या फ़ीस की जानकारी नहीं जाती।",
+                            "Create a safe diagnostics summary. No names, phone numbers, or fee details are included."
+                        ),
+                        style = DesignTokens.Type.scaledTextStyle(
+                            MaterialTheme.typography.bodyMedium,
+                            isHindi = isHindi
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    PrimaryButton(
+                        text = p10Label(isHindi, "समस्या बताओ", "Report a problem"),
+                        onClick = { showSupportReportSheet = true },
+                        leadingIcon = Icons.Default.BugReport,
+                        isHindi = isHindi,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("help_report_problem_button")
+                    )
                 }
             }
 
@@ -263,5 +311,14 @@ fun HelpAndLegalScreen(
                 }
             }
         }
+    }
+
+    if (showSupportReportSheet) {
+        SupportReportBottomSheet(
+            isHindi = isHindi,
+            diagnosticsContext = diagnosticsContext,
+            feedbackController = feedbackController,
+            onDismissRequest = { showSupportReportSheet = false }
+        )
     }
 }
