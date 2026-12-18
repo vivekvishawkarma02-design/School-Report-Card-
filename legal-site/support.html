@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support (Draft) — School Report Card, School Parent, School Transport</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body id="top">
+<header class="site-header">
+<p class="draft-banner" role="note">ड्राफ़्ट — वकील/CA की समीक्षा लंबित / Draft — pending legal review</p>
+<div class="header-inner">
+<nav class="site-nav" aria-label="Main menu">
+<a href="index.html">Home</a>
+<a href="privacy-policy.html">Privacy Policy</a>
+<a href="terms.html">Terms of Use</a>
+<a href="account-deletion.html">Delete Account &amp; Data</a>
+<a href="support.html" aria-current="page">Support</a>
+</nav>
+<p class="lang-switch"><a href="support.hi.html" lang="hi" hreflang="hi">यह पृष्ठ हिन्दी में पढ़ें / Read in Hindi</a></p>
+</div>
+</header>
+
+<main>
+<h1>Support and Help (Draft)</h1>
+<p class="meta">Apps: <strong>School Report Card</strong> (<span class="pkg">com.vivek.schoolreportcard</span>), <strong>School Parent</strong> (<span class="pkg">com.vivek.schoolparent</span>), <strong>School Transport</strong> (<span class="pkg">com.vivek.schooltransport</span>). Last updated: 28 November 2026.</p>
+
+<div class="card">
+<h2>Contact support</h2>
+<p>Email: <a href="mailto:vivekvishawkarma10@gmail.com">vivekvishawkarma10@gmail.com</a> (the support email set in <code>LegalConfig.kt</code>).</p>
+<p>Support hours and response time: <span class="placeholder">[OWNER TO CONFIRM: support hours and expected response time]</span>.</p>
+<p>For account deletion, follow the steps on the <a href="account-deletion.html">Delete your account and data</a> page.</p>
+</div>
+
+<h2>Report a problem in the apps</h2>
+
+<h3>School Report Card (Main app)</h3>
+<p>The Main app has a support report tool called <strong>"समस्या बताओ / Report a problem"</strong> in the Help screen.</p>
+<ol>
+<li>Open <strong>Manage → Help</strong> ("सहायता").</li>
+<li>Find the <strong>Report a problem</strong> ("समस्या बताओ") card and tap its button.</li>
+<li>The app prepares a safe diagnostics summary. It holds app and device metadata, the last 20 masked error entries (short error code, scrubbed area and a one-line hint, no stack traces) and an optional note of up to 280 characters that is scrubbed before it is shown.</li>
+<li>Check the summary on screen, then tap <strong>Share</strong> or <strong>Copy</strong>. Nothing leaves the phone until you do this. Tap <strong>Clear diagnostics</strong> to erase the local error entries.</li>
+</ol>
+<p>The report does not include names, phone numbers, emails, fee details, Aadhaar or PAN numbers, or school identifiers. The local error log is also cleared when you sign out.</p>
+
+<h3>School Parent and School Transport</h3>
+<p><span class="placeholder">[OWNER TO CONFIRM: whether the School Parent and School Transport apps include "समस्या बताओ / Report a problem", and its exact in-app path in each app; this repository documents this feature for the Main app only]</span>. If one of these apps has no report tool, email the support address above.</p>
+
+<h2>Common questions</h2>
+
+<h3>1. How do I link my child in the School Parent app?</h3>
+<p>Ask the school for the link code for your child. Share the full code in the form <code>&lt;orgId&gt;~&lt;CODE&gt;</code>; a short 8-character code without the school prefix will not work. The code is valid for 7 days by default and can be used 1 to 4 times; up to 4 guardians can link to one child. If the school cancels the code, it is already used up, or it has expired, ask the school for a new code. To remove a child, use <strong>Unlink child</strong> in the app.</p>
+
+<h3>2. How does a driver or helper join and link a bus?</h3>
+<p>The school Owner approves the person with the Driver or Helper role (through a join request or an invite code). Then the Owner opens <strong>Manage → Transport → Routes / Buses</strong>, taps <strong>Driver link</strong> on the bus, and shares the single-use bus link code, which is valid for 7 days. Up to 2 accounts can be linked to one bus (for example one driver and one helper). A driver or helper cannot use the Main app's school modules. The school can remove the person at any time, and the person can self-unlink in the Transport app.</p>
+
+<h3>3. Does the app work offline?</h3>
+<p><strong>Main app:</strong> the first sign-in needs internet. After that, day-to-day attendance, marks, fee receipts and backups work offline through the local cache and sync when internet returns. Shortened map links cannot be opened offline; paste the full map link or the latitude and longitude instead. <strong>School Parent:</strong> <span class="placeholder">[OWNER TO CONFIRM: offline behaviour of the School Parent app]</span>. <strong>School Transport:</strong> <span class="placeholder">[OWNER TO CONFIRM: offline behaviour and queue handling of the School Transport app]</span>.</p>
+
+<h3>4. Why do I see ads, and how can they be removed?</h3>
+<p><strong>Main app:</strong> free organisations see ads after the first 24 hours from install. Paid, 7-day trial and grace-period organisations see no ads. Rewarded ads are voluntary and give temporary ad-free time. Change ad consent under <strong>Settings → Privacy and ad choices</strong>. No student or school data is sent to the ad network. <strong>School Transport:</strong> ads show for vehicles on the free or over-limit plan, and a paid vehicle slot removes ads for that vehicle. <strong>School Parent:</strong> <span class="placeholder">[OWNER TO CONFIRM: whether the School Parent app shows ads]</span>.</p>
+
+<h3>5. Will I get push notifications for notices, homework or fees?</h3>
+<p>The project documents state that the Parent app has no push notifications (no Firebase Cloud Messaging). Open the app to see new notices, diary entries, fee changes and bus updates.</p>
+
+<h3>6. How do I delete my account?</h3>
+<p><strong>Main app:</strong> <strong>Manage → Settings → Account → Delete My Account</strong>, or use the email route on the <a href="account-deletion.html">Delete your account and data</a> page. <strong>Parent app:</strong> <span class="placeholder">[OWNER TO CONFIRM: in-app account deletion path for the School Parent app]</span>. <strong>Transport app:</strong> <span class="placeholder">[OWNER TO CONFIRM: in-app account deletion path for the School Transport app]</span>. Email deletion works for all three apps.</p>
+
+<h3>7. Why can't I see fees, exams, salary or another school?</h3>
+<p>Your school Owner sets your role, schools and module permissions in <strong>Members &amp; Access</strong>. Teachers also have class and subject limits. Drivers and helpers have transport-only access. Ask the Owner to grant the access you need.</p>
+
+<h3>8. A report card, fee total or export looks wrong. What should we do?</h3>
+<p>Always check generated PDFs, mark sheets, fee totals and statutory exports (UDISE+, Transfer Certificates) before issuing them. The school is responsible for the data it enters and for correcting it. Report a suspected software bug through <strong>Report a problem</strong> or by email.</p>
+
+<p class="back-top"><a href="#top">Back to top</a></p>
+</main>
+
+<footer class="site-footer">
+<div class="footer-inner">
+<ul class="footer-links">
+<li><a href="index.html">Home</a></li>
+<li><a href="support.hi.html" lang="hi" hreflang="hi">हिन्दी</a></li>
+<li><a href="privacy-policy.html">Privacy Policy</a></li>
+<li><a href="terms.html">Terms of Use</a></li>
+<li><a href="account-deletion.html">Delete Account &amp; Data</a></li>
+</ul>
+<p>Draft — pending legal review. Last updated: 28 November 2026.</p>
+</div>
+</footer>
+</body>
+</html>
