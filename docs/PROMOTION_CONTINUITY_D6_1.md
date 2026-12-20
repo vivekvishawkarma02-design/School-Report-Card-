@@ -107,3 +107,22 @@ carried links automatically when flags are enabled.
   3. Notification / FCM token subscriptions (if any) re-bind cleanly to `newDocId` or `studentRootId`.
 - **Git branch note:** Workspace has no `.git` directory; branch `d6-1-promotion-continuity`, commit, and push could not be executed locally.
 - **Deferred to D6-2 / D6-3 (intentionally untouched in D6-1):** fee concessions, authorised pickups, DPDP consent records, library loans, QR slips, and Transport/Parent repos.
+
+## 7. सत्यापन (D6-1b — असली Firestore Emulator v1.22.0)
+
+> **स्थिति: BLOCKED — Deploy न करें।** `firestore.rules` और `tests/rules-decisions.snapshot.json` इस task में **नहीं बदले गए**।
+
+- **Test env:** `/tmp/d6-verify` में अस्थायी `@firebase/rules-unit-testing` + `firebase` install कर `cloud-firestore-emulator-v1.22.0.jar` पर चलाया गया (repo साफ़ रखा गया)। `.git` न होने से branch `d6-1b-rules-verify` नहीं बनी।
+- **Static checks (PASS):** `source=134,399 B`, `totalFunctions=357`, `databaseScope=88`, `organisations/{O}=99/100`, `childSummaries/{I}=12`, `strippedAst=206,487 B` (`guard=215,000 B`, `errors=0`)।
+- **अप्रत्याशित Blocking Bug (Category c):** `match /childSummaries/{I}` में `L1971` (`allow create, update`) और `L1973` (`allow update`) Firestore की **1,000-expression सीमा** पार कर गए (`Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached`)।
+  - `tests/firestore.d6-promotion-continuity.test.js`: **7 pass, 2 fail** (`P0 ALLOWS valid carry and P1 ALLOWS detach...`, `P1 ALLOWS undo restore...` दोनों `L1971`/`L1973` 1,000-expression error से fail)।
+  - अतिरिक्त जांच (`/tmp/d6_extra_verify.test.js`): duplicate uid, guardian carry, guardian detach और बिना undo repopulate deny पास हुए; **atomic batch carry+detach fail** हुआ (1,000-expression error)।
+  - **P0 कमज़ोरी प्रमाणित (Step 6):** `P0` ने `childName: 12345` (int), `schoolDisplayName` (500 chars), अमान्य `fees`, 20 `results`, 25 `notices`, 80 `diary` items, `status: "BOGUS_STATUS"` और `readOnlyUntilMs: -1` को **ALLOW** कर दिया।
+  - `firestore.parent-link-contract.test.js`: **5 pass, 4 fail** (Contracts 1, 7, 8, 9 — 1,000-expression error)।
+  - `firestore.m17-parent-data.test.js`: **4 pass, 2 fail** (tests #4 व #5 — 1,000-expression ceiling)।
+  - `firestore.m16-security-audit.test.js`: **6/6 pass**। `firestore.d7a-bus-contract.test.js`: **4/4 pass**।
+- **Differential (`firestore.differential.test.js`, snapshot बिना बदले):** **22 / 2,689** mismatches:
+  - **Category (a) — 21 probes** (`x8` create पर `guardianUids.size()==0` की सख्ती और उनके downstream docs न बनने से `ALLOW -> DENY`): 12 create (`childSummaries.m8_rich_create.S1_EDIT`, `ext.childSummaries.create_caps_ok.OWNER`, `ext.childSummaries.create_forbid.{FEE_CLERK_ok,LIBRARIAN}`, `ext.childSummaries.create_m9_rich.{ACADEMIC_MGR,OWNER}`, `ext.m11.childSummaries.busKey_ok.OWNER`, `ext.m17.childSummaries.create_rich.{ACADEMIC_MGR,LIBRARIAN,OWNER,S1_EDIT,TCHR_S}`) + 9 dependent get/update (`childSummaries.m8_rich_get.GUARDIAN`, `ext.childSummaries.get_m9_rich.GUARDIAN`, `ext.childSummaries.update_m9_rich.LIBRARIAN`, `ext.m17.childSummaries.get_rich.GUARDIAN`, `ext.m17.childSummaries.update_rich.{ACADEMIC_MGR,LIBRARIAN,OWNER,S1_EDIT,TCHR_S}`)।
+  - **Category (c) — 1 probe (`DENY -> ALLOW`):** `ext.m17.childSummaries.get_rich.M13_DRV` (`ch_m17_OWNER` न बनने से `allow get` में `F() ? e4(O)` लागू हुआ और driver को गैर-मौजूद doc पर `ALLOW` मिला)।
+- **Snapshot:** Category (c) मिलने के कारण `ext.d6.*` नहीं जोड़े गए और `tests/rules-decisions.snapshot.json` **regenerate नहीं किया गया**।
+
