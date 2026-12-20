@@ -42,7 +42,15 @@ fun SchoolViewModel.buildBusSummarySnapshot(
     val school = state.schools.firstOrNull { state.schoolDocIdByLongId[it.id] == schoolDocId }
         ?: state.activeSchool
     val schoolLongId = school.id
-    val schoolStudents = state.allStudents.filter { it.schoolId == schoolLongId }
+    val v2SessionFilterEnabled = com.example.data.cloud.PromotionContinuityFlags.isV2Enabled()
+    val activeSession = state.activeOrg?.settings?.currentSession?.ifBlank { state.settings.currentSession }
+        ?: state.settings.currentSession
+    val schoolStudents = state.allStudents.filter { st ->
+        st.schoolId == schoolLongId && (
+            !v2SessionFilterEnabled || activeSession.isBlank() ||
+                st.session.trim().equals(activeSession.trim(), ignoreCase = true)
+            )
+    }
 
     val privacyProfile = state.privacyProfileForSchool(schoolDocId)
     val purposes = privacyProfile.consentPurposes
@@ -90,7 +98,9 @@ fun SchoolViewModel.buildBusSummarySnapshot(
             guardianCountByChildKey = guardianCountByChildKey,
             forceInactive = forceInactive,
             nowMs = nowMs,
-            vehicleEntitlement = vehicleEntitlement
+            vehicleEntitlement = vehicleEntitlement,
+            activeSession = activeSession,
+            filterByActiveSession = v2SessionFilterEnabled && activeSession.isNotBlank()
         )
     )
 }
@@ -439,7 +449,15 @@ fun SchoolViewModel.buildBusViewersSnapshot(
     val school = state.schools.firstOrNull { state.schoolDocIdByLongId[it.id] == schoolDocId }
         ?: state.activeSchool
     val schoolLongId = school.id
-    val schoolStudents = state.allStudents.filter { it.schoolId == schoolLongId }
+    val v2SessionFilterEnabled = com.example.data.cloud.PromotionContinuityFlags.isV2Enabled()
+    val activeSession = state.activeOrg?.settings?.currentSession?.ifBlank { state.settings.currentSession }
+        ?: state.settings.currentSession
+    val schoolStudents = state.allStudents.filter { st ->
+        st.schoolId == schoolLongId && (
+            !v2SessionFilterEnabled || activeSession.isBlank() ||
+                st.session.trim().equals(activeSession.trim(), ignoreCase = true)
+            )
+    }
     val mergedGuardians = LinkedHashMap<String, List<String>>()
     mergedGuardians.putAll(busViewerPublisher.snapshotCachedGuardianUids())
     childLinkStates.value.forEach { (childKey, linkState) ->
@@ -457,7 +475,9 @@ fun SchoolViewModel.buildBusViewersSnapshot(
             studentDocIdByLongId = state.studentDocIdByLongId,
             certificates = state.schoolCertificates,
             guardianUidsByChildKey = mergedGuardians,
-            nowMs = nowMs
+            nowMs = nowMs,
+            activeSession = activeSession,
+            filterByActiveSession = v2SessionFilterEnabled && activeSession.isNotBlank()
         )
     )
 }
@@ -471,7 +491,15 @@ private suspend fun SchoolViewModel.buildBusViewersWithLookup(
     val school = state.schools.firstOrNull { state.schoolDocIdByLongId[it.id] == schoolDocId }
         ?: state.activeSchool
     val schoolLongId = school.id
-    val schoolStudents = state.allStudents.filter { it.schoolId == schoolLongId }
+    val v2SessionFilterEnabled = com.example.data.cloud.PromotionContinuityFlags.isV2Enabled()
+    val activeSession = state.activeOrg?.settings?.currentSession?.ifBlank { state.settings.currentSession }
+        ?: state.settings.currentSession
+    val schoolStudents = state.allStudents.filter { st ->
+        st.schoolId == schoolLongId && (
+            !v2SessionFilterEnabled || activeSession.isBlank() ||
+                st.session.trim().equals(activeSession.trim(), ignoreCase = true)
+            )
+    }
     val cached = busViewerPublisher.snapshotCachedGuardianUids()
     val linked = childLinkStates.value
 

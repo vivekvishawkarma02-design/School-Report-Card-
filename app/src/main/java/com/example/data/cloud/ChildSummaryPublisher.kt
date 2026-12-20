@@ -201,7 +201,12 @@ class FirestoreChildSummaryBatchWriter(
         fun buildPreservingGuardiansMergePayload(payload: Map<String, Any>): Map<String, Any> {
             val map = LinkedHashMap<String, Any>()
             for ((k, v) in payload) {
-                if (k != "guardianUids" && k != "lastLinkCode") {
+                if (k != "guardianUids" &&
+                    k != "lastLinkCode" &&
+                    k != "studentRootId" &&
+                    k != "promotedFromChildKey" &&
+                    k != "promotedToChildKey"
+                ) {
                     map[k] = v
                 }
             }

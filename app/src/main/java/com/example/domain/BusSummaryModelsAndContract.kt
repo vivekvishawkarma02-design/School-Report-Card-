@@ -279,7 +279,9 @@ data class BusSummaryBuildInput(
     val forceInactive: Boolean = false,
     val nowMs: Long = System.currentTimeMillis(),
     val maxDocumentBytes: Int = BusSummaryContract.MAX_DOCUMENT_BYTES,
-    val vehicleEntitlement: VehiclePlanEntitlement? = null
+    val vehicleEntitlement: VehiclePlanEntitlement? = null,
+    val activeSession: String = "",
+    val filterByActiveSession: Boolean = false
 )
 
 data class BuiltBusSummary(

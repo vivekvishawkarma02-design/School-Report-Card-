@@ -635,7 +635,8 @@ class SessionPromotionAndBackupRepository(
                     val stuPayload = buildStudentCreatePayload(
                         schoolDocId = schoolId,
                         classDocId = classDocId,
-                        student = item.student
+                        student = item.student,
+                        oldStudentDocId = item.oldStudentDocId
                     )
                     batch.set(studentsCol.document(item.newStudentDocId), stuPayload)
 
@@ -1284,7 +1285,8 @@ class SessionPromotionAndBackupRepository(
     private fun buildStudentCreatePayload(
         schoolDocId: String,
         classDocId: String,
-        student: StudentEntity
+        student: StudentEntity,
+        oldStudentDocId: String = ""
     ): Map<String, Any> {
         val normalizedStatus = if (StudentLifecycle.isLeftStatus(student.status)) {
             StudentLifecycle.STATUS_LEFT
@@ -1292,7 +1294,7 @@ class SessionPromotionAndBackupRepository(
             StudentLifecycle.STATUS_ACTIVE
         }
         val isLeft = StudentLifecycle.isLeftStatus(normalizedStatus)
-        return mapOf(
+        val base = linkedMapOf<String, Any>(
             "schoolId" to schoolDocId,
             "classId" to classDocId.take(128),
             "session" to student.session.trim().take(30),
@@ -1331,6 +1333,13 @@ class SessionPromotionAndBackupRepository(
             "createdAt" to FieldValue.serverTimestamp(),
             "updatedAt" to FieldValue.serverTimestamp()
         )
+        if (PromotionContinuityFlags.isV2Enabled() && oldStudentDocId.isNotBlank()) {
+            base["studentRootId"] = com.example.domain.PromotionContinuityPlanner.resolveStudentRootId(
+                existingOldRootId = null,
+                oldChildKey = oldStudentDocId
+            )
+        }
+        return base
     }
 
     private fun buildStudentUpdatePayload(

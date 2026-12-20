@@ -118,7 +118,9 @@ data class BusViewerBuildInput(
     val studentDocIdByLongId: Map<Long, String> = emptyMap(),
     val certificates: List<SchoolCertificateRecord> = emptyList(),
     val guardianUidsByChildKey: Map<String, List<String>> = emptyMap(),
-    val nowMs: Long = System.currentTimeMillis()
+    val nowMs: Long = System.currentTimeMillis(),
+    val activeSession: String = "",
+    val filterByActiveSession: Boolean = false
 )
 
 data class BuiltBusViewers(
@@ -253,8 +255,12 @@ object BusViewerEngine {
         val tcIndex = StudentLifecycle.buildTcIssuedIndex(input.certificates)
         val collectedUids = LinkedHashSet<String>()
 
+        val sessionFilter = if (input.filterByActiveSession) input.activeSession.trim() else ""
         for (student in input.allSchoolStudents) {
             if (!student.usesTransport) continue
+            if (sessionFilter.isNotEmpty() && !student.session.trim().equals(sessionFilter, ignoreCase = true)) {
+                continue
+            }
             val childKey = (input.studentDocIdByLongId[student.id] ?: student.id.toString()).trim()
             if (childKey.isEmpty()) continue
             val isActive = StudentLifecycle.isActive(

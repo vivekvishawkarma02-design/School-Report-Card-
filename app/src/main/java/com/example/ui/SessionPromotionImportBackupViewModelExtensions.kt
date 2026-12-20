@@ -239,6 +239,37 @@ fun SchoolViewModel.applyNewSessionAndPromotion(
             schoolDocId = schoolDocId,
             trigger = com.example.domain.BusSummaryTrigger.STUDENT_PROFILE_EDIT
         )
+        if (com.example.data.cloud.PromotionContinuityFlags.isCarryParentLinksActive()) {
+            val continuityRows = plan.chunks.flatMap { chunk ->
+                chunk.items.map { item ->
+                    com.example.domain.PromotionContinuityInputRow(
+                        oldChildKey = item.oldStudentDocId,
+                        newChildKey = item.newStudentDocId,
+                        decision = item.promotionRecord.decision,
+                        toClassName = item.student.className,
+                        toSection = item.student.section,
+                        toRollNo = item.student.rollNo,
+                        childName = item.student.name,
+                        schoolDisplayName = state.activeSchool.name
+                    )
+                }
+            }
+            viewModelScope.launch(Dispatchers.IO) {
+                val carryRes = com.example.data.cloud.PromotionContinuityRepository()
+                    .carryParentLinksForPromotion(
+                        orgId = orgId,
+                        schoolId = schoolDocId,
+                        rows = continuityRows
+                    )
+                carryRes.onSuccess { summary ->
+                    if (!summary.skippedFlagOff && (summary.carriedCount > 0 || summary.detachedCount > 0)) {
+                        emitMessage("Parent links carried: ${summary.carriedCount}, old cards detached: ${summary.detachedCount}.")
+                    }
+                }.onFailure { err ->
+                    emitMessage("Promotion saved; parent link carry can be retried safely (${err.message ?: "error"}). ")
+                }
+            }
+        }
         emitMessage("Session $toSession started! ${rec.promotedCount + rec.gracePromotedCount} promoted, ${rec.detainedCount} detained, ${rec.passedOutCount} alumni.")
     }.onFailure { err ->
         emitMessage(err.message ?: "Failed to apply new session.")
@@ -298,22 +329,37 @@ fun SchoolViewModel.undoSessionStartAsOwner(
     }
     val currentSettings = state.activeOrg?.settings ?: CloudOrgSettings.fromEntity(state.settings)
     val actorName = state.currentMember?.name?.ifBlank { "Owner" } ?: "Owner"
-    val res = sessionBackupRepo.undoOrRollbackTransition(
-        orgId = orgId,
-        transition = transition,
-        isOwnerUndo = true,
-        currentSettings = currentSettings,
-        actorName = actorName
-    )
-    res.onSuccess {
-        val restored = transition.previousCurrentSession.ifBlank { transition.fromSession }
-        _filter.value = _filter.value.copy(session = restored, selectedStudentId = null)
-        emitMessage("Session ${transition.toSession} undone. Restored $restored.")
-        onResult(true, "Undone")
-    }.onFailure { err ->
-        val msg = err.message ?: "Could not undo session start."
-        emitMessage(msg)
-        onResult(false, msg)
+    val undoAction: () -> Unit = {
+        val res = sessionBackupRepo.undoOrRollbackTransition(
+            orgId = orgId,
+            transition = transition,
+            isOwnerUndo = true,
+            currentSettings = currentSettings,
+            actorName = actorName
+        )
+        res.onSuccess {
+            val restored = transition.previousCurrentSession.ifBlank { transition.fromSession }
+            _filter.value = _filter.value.copy(session = restored, selectedStudentId = null)
+            emitMessage("Session ${transition.toSession} undone. Restored $restored.")
+            onResult(true, "Undone")
+        }.onFailure { err ->
+            val msg = err.message ?: "Could not undo session start."
+            emitMessage(msg)
+            onResult(false, msg)
+        }
+    }
+    if (com.example.data.cloud.PromotionContinuityFlags.isCarryParentLinksActive()) {
+        viewModelScope.launch(Dispatchers.IO) {
+            com.example.data.cloud.PromotionContinuityRepository()
+                .undoCarriedLinksForTransition(
+                    orgId = orgId,
+                    schoolId = transition.schoolId,
+                    transitionId = transition.id
+                )
+            withContext(Dispatchers.Main) { undoAction() }
+        }
+    } else {
+        undoAction()
     }
 }
 
@@ -329,19 +375,34 @@ fun SchoolViewModel.rollbackIncompleteTransition(
     }
     val currentSettings = state.activeOrg?.settings ?: CloudOrgSettings.fromEntity(state.settings)
     val actorName = state.currentMember?.name?.ifBlank { "Owner" } ?: "Owner"
-    val res = sessionBackupRepo.undoOrRollbackTransition(
-        orgId = orgId,
-        transition = transition,
-        isOwnerUndo = false,
-        currentSettings = currentSettings,
-        actorName = actorName
-    )
-    res.onSuccess {
-        emitMessage("Incomplete session start rolled back cleanly.")
-        onResult(true, "Rolled back")
-    }.onFailure { err ->
-        emitMessage(err.message ?: "Rollback failed.")
-        onResult(false, err.message ?: "Rollback failed")
+    val rollbackAction: () -> Unit = {
+        val res = sessionBackupRepo.undoOrRollbackTransition(
+            orgId = orgId,
+            transition = transition,
+            isOwnerUndo = false,
+            currentSettings = currentSettings,
+            actorName = actorName
+        )
+        res.onSuccess {
+            emitMessage("Incomplete session start rolled back cleanly.")
+            onResult(true, "Rolled back")
+        }.onFailure { err ->
+            emitMessage(err.message ?: "Rollback failed.")
+            onResult(false, err.message ?: "Rollback failed")
+        }
+    }
+    if (com.example.data.cloud.PromotionContinuityFlags.isCarryParentLinksActive()) {
+        viewModelScope.launch(Dispatchers.IO) {
+            com.example.data.cloud.PromotionContinuityRepository()
+                .undoCarriedLinksForTransition(
+                    orgId = orgId,
+                    schoolId = transition.schoolId,
+                    transitionId = transition.id
+                )
+            withContext(Dispatchers.Main) { rollbackAction() }
+        }
+    } else {
+        rollbackAction()
     }
 }
 

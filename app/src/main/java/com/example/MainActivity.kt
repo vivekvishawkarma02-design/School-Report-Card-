@@ -93,6 +93,7 @@ class MainActivity : FragmentActivity() {
             prefsStore = initialOfflinePrefs
         )
         AppCheckManager.initializeIfEnabled(applicationContext)
+        com.example.data.cloud.PromotionContinuityFlags.initialize(applicationContext)
         super.onCreate(savedInstanceState)
 
         val initialAppearanceStore = AppearancePrefsStore(applicationContext)

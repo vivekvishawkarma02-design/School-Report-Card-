@@ -772,7 +772,7 @@ service cloud.firestore {
         'transportFeeOverridden', 'transportOverrideRemark', 'transportPriorMonthlyAmount',
         'transportFeeEffectiveFromMonth',
         'status', 'leftDate', 'leftReason', 'leftTcNumber', 'leftTcIssuedAtMs', 'leftBy', 'leavingInProgress',
-        'transportHistorySnapshot', 'leavingHistoryJson'
+        'transportHistorySnapshot', 'leavingHistoryJson', 'studentRootId'
       ];
     }
           function y3(a, b) {
@@ -798,7 +798,9 @@ service cloud.firestore {
         ((!l && !e.hasAny(['dob', 'mobile', 'secondMobile', 'address', 'photoBase64'])) || w1(c)) &&
         ((!l && !e.hasAny(['className', 'section', 'rollNo', 'admissionDate', 'previousSchool', 'siblingGroupId', 'sample'])) || w2(c)) &&
         ((!l && !e.hasAny(v0())) || w3(c)) &&
-        ((!l && !e.hasAny(['status'].concat(v1()))) || w4(c));
+        ((!l && !e.hasAny(['status'].concat(v1()))) || w4(c)) &&
+        (!('studentRootId' in c) || (c.studentRootId is string && c.studentRootId.size() <= 128)) &&
+        (!('studentRootId' in d) || c.get('studentRootId', '') == d.studentRootId);
     }
           function y9(a, b) {
       let c = K(a);
@@ -858,7 +860,8 @@ service cloud.firestore {
           function A6(a, b) {
       return a.keys().hasOnly(['schoolId', 'createdAt'].concat(v2())) &&
         a.schoolId == b && c0(a) &&
-        w0(a) && w1(a) && w2(a) && w3(a) && w4(a);
+        w0(a) && w1(a) && w2(a) && w3(a) && w4(a) &&
+        (!('studentRootId' in a) || (a.studentRootId is string && a.studentRootId.size() <= 128));
     }
 
           allow get, list: if y9(O, S);
@@ -1878,16 +1881,20 @@ service cloud.firestore {
       return cal.size() <= 20 && (cal.size() == 0 ? cal is list : M9(cal[0]));
     }
         function x8(a, f, b, c, m) {
-      return a.keys().removeAll(['photoUrl', 'lastLinkCode', 'publishedAtMs', 'nextEvent', 'transport', 'curriculum', 'library', 'timetable', 'calendar']).size() == 20 &&
+      return a.keys().removeAll(['photoUrl', 'lastLinkCode', 'publishedAtMs', 'nextEvent', 'transport', 'curriculum', 'library', 'timetable', 'calendar', 'studentRootId', 'promotedFromChildKey', 'promotedToChildKey']).size() == 20 &&
         a.schemaVersion == 1 && a.orgId == b && a.childKey == c &&
         (c + '|' + a.schoolId).matches('^[a-zA-Z0-9_\\-]{1,128}\\|[a-zA-Z0-9_\\-]{1,128}$') &&
         a.schoolDisplayName != '' && a.schoolDisplayName.size() <= 120 &&
         a.childName != '' && a.childName.size() <= 100 &&
         a.className.size() <= 40 && a.section.size() <= 12 && a.rollNo >= 0 &&
         a.get('photoUrl', '').size() <= 512 && a.get('lastLinkCode', '').size() <= 8 &&
+        (!('studentRootId' in a) || (a.studentRootId is string && a.studentRootId.size() <= 128)) &&
+        (!('promotedFromChildKey' in a) || (a.promotedFromChildKey is string && a.promotedFromChildKey.size() <= 128)) &&
+        (!('promotedToChildKey' in a) || (a.promotedToChildKey is string && a.promotedToChildKey.size() <= 128)) &&
+        (resource == null || !('studentRootId' in resource.data) || a.get('studentRootId', '') == resource.data.studentRootId) &&
         ((a.status == 'ACTIVE' && a.readOnlyUntilMs == 0) || (a.status == 'LEFT' && a.readOnlyUntilMs >= 1)) &&
         (resource == null
-          ? (a.guardianUids.size() <= 4 && (a.guardianUids.size() == 0 ? a.guardianUids is list : a.guardianUids[0] is string))
+          ? a.guardianUids.size() == 0
           : (a.schoolId == resource.data.schoolId && a.guardianUids == resource.data.guardianUids)) &&
         a.updatedAtMs >= 1577836800000 && a.updatedAtMs <= m &&
         a.get('publishedAtMs', m) >= 1577836800000 && a.get('publishedAtMs', m) <= m &&
@@ -1907,13 +1914,63 @@ service cloud.firestore {
         (!('curriculum' in a) || H6(a.curriculum)) && (!('library' in a) || H8(a.library)) &&
         (!('timetable' in a) || N7(a.timetable, m)) && (!('calendar' in a) || N8(a.calendar));
     }
+        function P0(o, c, m) {
+      let a = A();
+      let oldPath = /databases/$(database)/documents/organisations/$(o)/childSummaries/$(a.promotedFromChildKey);
+      let oldD = get(oldPath).data;
+      return Z(o, 'sessionPromotion', a.schoolId) &&
+        a.orgId == o && a.childKey == c && a.schemaVersion == 1 &&
+        (c + '|' + a.schoolId).matches('^[a-zA-Z0-9_\\-]{1,128}\\|[a-zA-Z0-9_\\-]{1,128}$') &&
+        a.get('studentRootId', '') is string && a.get('studentRootId', '').size() >= 1 && a.get('studentRootId', '').size() <= 128 &&
+        a.get('promotedFromChildKey', '') is string && a.get('promotedFromChildKey', '').size() >= 1 && a.get('promotedFromChildKey', '').size() <= 128 &&
+        a.promotedFromChildKey != c &&
+        (resource == null || (a.schoolId == resource.data.schoolId && (!('studentRootId' in resource.data) || a.studentRootId == resource.data.studentRootId))) &&
+        a.guardianUids is list && a.guardianUids.size() >= 1 && a.guardianUids.size() <= 4 &&
+        a.guardianUids.toSet().size() == a.guardianUids.size() &&
+        a.updatedAtMs >= 1577836800000 && a.updatedAtMs <= m &&
+        a.keys().removeAll(['photoUrl', 'lastLinkCode', 'publishedAtMs', 'nextEvent', 'transport', 'curriculum', 'library', 'timetable', 'calendar', 'studentRootId', 'promotedFromChildKey', 'promotedToChildKey']).size() == 20 &&
+        exists(oldPath) &&
+        oldD.orgId == o && oldD.schoolId == a.schoolId &&
+        (!('studentRootId' in oldD) || oldD.studentRootId == a.studentRootId) &&
+        oldD.guardianUids.hasAll(a.guardianUids);
+    }
+        function P1(o, c, m) {
+      let a = A();
+      let d = E();
+      let pTo = a.get('promotedToChildKey', '');
+      let pToOld = d.get('promotedToChildKey', '');
+      let pFromOld = d.get('promotedFromChildKey', '');
+      let targetKey = pTo != '' ? pTo : (pToOld != '' ? pToOld : pFromOld);
+      let tPath = /databases/$(database)/documents/organisations/$(o)/childSummaries/$(targetKey);
+      let tAfter = getAfter(tPath).data;
+      let tNow = get(tPath).data;
+      return Z(o, 'sessionPromotion', d.schoolId) &&
+        a.diff(d).affectedKeys().hasOnly(['guardianUids', 'promotedToChildKey', 'studentRootId', 'updatedAtMs']) &&
+        (!('studentRootId' in d) || a.get('studentRootId', '') == d.studentRootId) &&
+        a.updatedAtMs >= 1577836800000 && a.updatedAtMs <= m &&
+        targetKey is string && targetKey.size() >= 1 && targetKey.size() <= 128 && targetKey != c &&
+        (
+          (d.guardianUids.size() >= 1 && a.guardianUids is list && a.guardianUids.size() == 0 &&
+            existsAfter(tPath) && tAfter.orgId == o && tAfter.schoolId == d.schoolId &&
+            ((pTo != '' && tAfter.get('promotedFromChildKey', '') == c) ||
+              (pTo == '' && pFromOld != '' && targetKey == pFromOld)) &&
+            tAfter.guardianUids.hasAll(d.guardianUids) && d.guardianUids.hasAll(tAfter.guardianUids)) ||
+          (d.guardianUids.size() == 0 && pToOld != '' && pTo == '' &&
+            a.guardianUids is list && a.guardianUids.size() >= 1 && a.guardianUids.size() <= 4 &&
+            a.guardianUids.toSet().size() == a.guardianUids.size() &&
+            exists(tPath) && tNow.orgId == o && tNow.schoolId == d.schoolId &&
+            tNow.get('promotedFromChildKey', '') == c &&
+            tNow.guardianUids.hasAll(a.guardianUids) && a.guardianUids.hasAll(tNow.guardianUids))
+        );
+    }
 
         allow get: if F()
           ? e4(O)
           : (r9(E()) || e6(O));
         allow list: if r9(E()) || e6(O);
-        allow create, update: if x6(O, request.resource.data.schoolId) && x8(request.resource.data, request.resource.data.fees, O, I, request.time.toMillis() + 300000);
-        allow update: if B(I) && ((I7(A(), E(), 'guardianUids', 4) && d1(O, J())) || G1('guardianUids') || G0(O, I, 'guardianUids', 4, 'parentLinkCodes', 'childKey'));
+        allow create, update: if (x6(O, request.resource.data.schoolId) && x8(request.resource.data, request.resource.data.fees, O, I, request.time.toMillis() + 300000)) ||
+          P0(O, I, request.time.toMillis() + 300000);
+        allow update: if B(I) && ((I7(A(), E(), 'guardianUids', 4) && d1(O, J())) || G1('guardianUids') || G0(O, I, 'guardianUids', 4, 'parentLinkCodes', 'childKey') || P1(O, I, request.time.toMillis() + 300000));
         allow delete: if c4(O, I);
       }
 

@@ -202,9 +202,15 @@ object BusSummaryEngine {
             .distinct()
             .take(BusSummaryContract.MAX_DRIVERS_PER_BUS)
 
-        // Filter to active students eligible for this bus (NEVER LEFT / ARCHIVED / TC-issued)
+        // Filter to active students eligible for this bus (NEVER LEFT / ARCHIVED / TC-issued).
+        // When D6-1 flag `promotion_continuity_v2_enabled` is ON, callers set filterByActiveSession=true
+        // so promoted students (old ACTIVE + new ACTIVE) are not double-counted across sessions.
+        val sessionFilter = if (input.filterByActiveSession) input.activeSession.trim() else ""
         val activeTransportStudents = input.allSchoolStudents.filter { st ->
             if (!st.usesTransport) return@filter false
+            if (sessionFilter.isNotEmpty() && !st.session.trim().equals(sessionFilter, ignoreCase = true)) {
+                return@filter false
+            }
             val docId = input.studentDocIdByLongId[st.id] ?: st.id.toString()
             StudentLifecycle.isActive(
                 student = st,
@@ -215,7 +221,17 @@ object BusSummaryEngine {
         }
 
         val routeSpecs: List<BusSummaryRouteSpec> = if (input.explicitRouteSpecs.isNotEmpty()) {
-            input.explicitRouteSpecs
+            if (sessionFilter.isNotEmpty()) {
+                input.explicitRouteSpecs.map { spec ->
+                    spec.copy(
+                        assignedStudents = spec.assignedStudents.filter { st ->
+                            st.session.trim().equals(sessionFilter, ignoreCase = true)
+                        }
+                    )
+                }
+            } else {
+                input.explicitRouteSpecs
+            }
         } else {
             val matchedStudents = activeTransportStudents.filter { st ->
                 studentBelongsToRoute(st, input.route)

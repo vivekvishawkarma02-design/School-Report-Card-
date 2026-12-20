@@ -83,7 +83,10 @@ object ChildSummaryContract {
         "library",
         "timetable",
         "calendar",
-        "lastLinkCode"
+        "lastLinkCode",
+        "studentRootId",
+        "promotedFromChildKey",
+        "promotedToChildKey"
     )
 
     val ALLOWED_ATTENDANCE_KEYS: Set<String> = setOf("monthIso", "present", "absent", "leave", "recentDays")
