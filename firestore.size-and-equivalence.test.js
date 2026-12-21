@@ -1781,7 +1781,7 @@ test("8. RULES-SLIM-3: Worst-case expression budgets (students, feeReceipts, chi
     lastLinkCode: "ABCD1234",
     status: "ACTIVE",
     readOnlyUntilMs: 0,
-    guardianUids: ["parent_1", "parent_2", "parent_3", "parent_4"],
+    guardianUids: [],
     updatedAtMs: nowMs,
     publishedAtMs: nowMs,
     summaryHash: "0123456789abcdef0123456789abcdef",

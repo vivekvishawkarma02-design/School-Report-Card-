@@ -794,13 +794,19 @@ service cloud.firestore {
           (h && (g || (!(c.get('status', '') in ['LEFT', 'ARCHIVED']) && !(d.get('status', '') in ['LEFT', 'ARCHIVED']) && !e.hasAny(v1()))) && e.hasOnly(v2())) ||
           (!h && q(f, 'transport') && e.hasOnly(v0().concat(['updatedAt'])))
         ) && d2(c.updatedAt) &&
-        ((!l && !e.hasAny(['classId', 'session', 'admNo', 'name', 'fatherName', 'motherName'])) || w0(c)) &&
-        ((!l && !e.hasAny(['dob', 'mobile', 'secondMobile', 'address', 'photoBase64'])) || w1(c)) &&
-        ((!l && !e.hasAny(['className', 'section', 'rollNo', 'admissionDate', 'previousSchool', 'siblingGroupId', 'sample'])) || w2(c)) &&
-        ((!l && !e.hasAny(v0())) || w3(c)) &&
-        ((!l && !e.hasAny(['status'].concat(v1()))) || w4(c)) &&
-        (!('studentRootId' in c) || (c.studentRootId is string && c.studentRootId.size() <= 128)) &&
-        (!('studentRootId' in d) || c.get('studentRootId', '') == d.studentRootId);
+        (l
+          ? (w0(c) && w1(c) && w2(c) && w3(c) && w4(c))
+          : (
+            (!e.hasAny(['classId', 'session', 'admNo', 'name', 'fatherName', 'motherName']) || w0(c)) &&
+            (!e.hasAny(['dob', 'mobile', 'secondMobile', 'address', 'photoBase64']) || w1(c)) &&
+            (!e.hasAny(['className', 'section', 'rollNo', 'admissionDate', 'previousSchool', 'siblingGroupId', 'sample']) || w2(c)) &&
+            (!e.hasAny(v0()) || w3(c)) &&
+            (!e.hasAny(['status'].concat(v1())) || w4(c))
+          )) &&
+        (!('studentRootId' in e) || (
+          (!('studentRootId' in c) || (c.studentRootId is string && c.studentRootId.size() <= 128)) &&
+          (!('studentRootId' in d) || c.get('studentRootId', '') == d.studentRootId)
+        ));
     }
           function y9(a, b) {
       let c = K(a);
@@ -1840,97 +1846,59 @@ service cloud.firestore {
       ));
     }
         function H6(a) {
+      let x = a[0];
       return a.size() <= 12 && (a.size() == 0 ? a is list : (
-        a[0].keys().hasOnly(['subject', 'completedChapters', 'totalChapters', 'percentDone', 'nextChapterTitle', 'nextPlannedEnd']) &&
-        a[0].percentDone >= 0 && a[0].percentDone <= 100
+        x.keys().hasOnly(['subject', 'completedChapters', 'totalChapters', 'percentDone', 'nextChapterTitle', 'nextPlannedEnd']) &&
+        x.percentDone >= 0 && x.percentDone <= 100
       ));
     }
         function H8(a) {
+      let ol = a.openLoans;
       return (a.size() == 3 || (a.size() == 4 && a.pendingFinePaise >= 0 && a.pendingFinePaise <= 1000000000)) &&
-        a.openLoans.size() <= 5 &&
+        ol.size() <= 5 &&
         a.overdueCount >= 0 && a.overdueCount <= a.openCount &&
-        (a.openLoans.size() == 0 ? a.openLoans is list : a.openLoans[0].keys().hasOnly(['title', 'dueDate', 'overdue']));
+        (ol.size() == 0 ? ol is list : ol[0].keys().hasOnly(['title', 'dueDate', 'overdue']));
     }
         function N6(tr) {
+      let po = tr.get('pickupOrder', 0);
+      let dr = tr.get('dropOrder', 0);
       return tr.keys().hasOnly(['busName', 'busNumber', 'stopName', 'busKey', 'route', 'stop', 'mode', 'timing', 'stopId', 'pickupOrder', 'dropOrder', 'shift', 'pickupTime', 'dropTime']) &&
         tr.get('busKey', '').size() <= 64 && tr.get('stopId', '').size() <= 64 &&
-        tr.get('pickupOrder', 0) >= 0 && tr.get('pickupOrder', 0) <= 99 &&
-        tr.get('dropOrder', 0) >= 0 && tr.get('dropOrder', 0) <= 99 &&
+        po >= 0 && po <= 99 && dr >= 0 && dr <= 99 &&
         (tr.get('shift', 'BOTH') + '|' + tr.get('pickupTime', '') + '|' + tr.get('dropTime', '')).matches('^(MORNING|EVENING|BOTH)\\|(([01][0-9]|2[0-3]):[0-5][0-9])?\\|(([01][0-9]|2[0-3]):[0-5][0-9])?$');
     }
         function N9(x) {
       return (x.size() == 3 || (x.size() == 4 && 'breakAfter' in x && x.breakAfter is bool)) &&
-        x.n is int && x.n >= 1 && x.n <= 12 &&
-        x.subject is string && x.subject.size() <= 40 && x.time is string && x.time.size() <= 11;
+        x.n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] &&
+        x.subject.size() <= 40 && x.time.size() <= 11;
     }
         function M8(d) {
+      let ps = d.periods;
       return d.size() == 2 && d.day in [1, 2, 3, 4, 5, 6, 7] &&
-        d.periods.size() <= 10 && (d.periods.size() == 0 ? d.periods is list : N9(d.periods[0]));
+        ps.size() <= 10 && (ps.size() == 0 ? ps is list : N9(ps[0]));
     }
         function N7(tt, m) {
+      let ds = tt.days;
       return tt.size() == 2 &&
         tt.updatedAtMs >= 1577836800000 && tt.updatedAtMs <= m &&
-        tt.days.size() <= 7 && (tt.days.size() == 0 ? tt.days is list : M8(tt.days[0]));
+        ds.size() <= 7 && (ds.size() == 0 ? ds is list : M8(ds[0]));
     }
         function M9(x) {
       return (x.kind + '|' + x.dateIso).matches('^(HOLIDAY|EVENT|EXAM|PTM|OTHER)\\|20[0-9]{2}-[0-1][0-9]-[0-3][0-9]$') &&
         (x.size() == 3 || (x.size() == 4 && 'endDateIso' in x && x.endDateIso.matches('^20[0-9]{2}-[0-1][0-9]-[0-3][0-9]$') && x.endDateIso >= x.dateIso)) &&
-        x.title is string && x.title != '' && x.title.size() <= 60;
+        x.title != '' && x.title.size() <= 60;
     }
         function N8(cal) {
       return cal.size() <= 20 && (cal.size() == 0 ? cal is list : M9(cal[0]));
     }
-        function x8(a, f, b, c, m) {
-      return a.keys().removeAll(['photoUrl', 'lastLinkCode', 'publishedAtMs', 'nextEvent', 'transport', 'curriculum', 'library', 'timetable', 'calendar', 'studentRootId', 'promotedFromChildKey', 'promotedToChildKey']).size() == 20 &&
-        a.schemaVersion == 1 && a.orgId == b && a.childKey == c &&
-        (c + '|' + a.schoolId).matches('^[a-zA-Z0-9_\\-]{1,128}\\|[a-zA-Z0-9_\\-]{1,128}$') &&
-        a.schoolDisplayName != '' && a.schoolDisplayName.size() <= 120 &&
-        a.childName != '' && a.childName.size() <= 100 &&
-        a.className.size() <= 40 && a.section.size() <= 12 && a.rollNo >= 0 &&
-        a.get('photoUrl', '').size() <= 512 && a.get('lastLinkCode', '').size() <= 8 &&
-        (!('studentRootId' in a) || (a.studentRootId is string && a.studentRootId.size() <= 128)) &&
-        (!('promotedFromChildKey' in a) || (a.promotedFromChildKey is string && a.promotedFromChildKey.size() <= 128)) &&
-        (!('promotedToChildKey' in a) || (a.promotedToChildKey is string && a.promotedToChildKey.size() <= 128)) &&
-        (resource == null || !('studentRootId' in resource.data) || a.get('studentRootId', '') == resource.data.studentRootId) &&
-        ((a.status == 'ACTIVE' && a.readOnlyUntilMs == 0) || (a.status == 'LEFT' && a.readOnlyUntilMs >= 1)) &&
-        (resource == null
-          ? a.guardianUids.size() == 0
-          : (a.schoolId == resource.data.schoolId && a.guardianUids == resource.data.guardianUids)) &&
-        a.updatedAtMs >= 1577836800000 && a.updatedAtMs <= m &&
-        a.get('publishedAtMs', m) >= 1577836800000 && a.get('publishedAtMs', m) <= m &&
-        a.summaryHash.size() >= 16 && a.summaryHash.size() <= 128 && a.truncated is bool &&
-        a.attendance.keys().hasOnly(['monthIso', 'present', 'absent', 'leave', 'recentDays']) &&
-        a.attendance.get('recentDays', []).size() <= 31 &&
-        f.keys().hasOnly(['totalDue', 'nextDueDate', 'lastReceipts', 'pendingMonths', 'lateFinePaise', 'nextInstallmentDueDate', 'nextInstallmentAmountPaise', 'installments', 'policyNote']) &&
-        f.get('lastReceipts', []).size() <= 10 && f.get('pendingMonths', []).size() <= 18 &&
-        f.get('lateFinePaise', 0) >= 0 && f.get('lateFinePaise', 0) <= 1000000000 &&
-        f.get('nextInstallmentAmountPaise', 0) >= 0 && f.get('nextInstallmentAmountPaise', 0) <= 1000000000 &&
-        f.get('nextInstallmentDueDate', '').size() <= 20 && f.get('policyNote', '').size() <= 120 &&
-        f.get('installments', []).size() <= 12 &&
-        a.results.size() <= 5 && a.notices.size() <= 10 &&
-        a.diary.size() <= 60 && (a.diary.size() == 0 || 'subject' in a.diary[0]) &&
-        a.get('nextEvent', {}).size() <= 3 &&
-        (!('transport' in a) || N6(a.transport)) &&
-        (!('curriculum' in a) || H6(a.curriculum)) && (!('library' in a) || H8(a.library)) &&
-        (!('timetable' in a) || N7(a.timetable, m)) && (!('calendar' in a) || N8(a.calendar));
-    }
-        function P0(o, c, m) {
-      let a = A();
+        function P0(o, c, a) {
       let oldPath = /databases/$(database)/documents/organisations/$(o)/childSummaries/$(a.promotedFromChildKey);
       let oldD = get(oldPath).data;
-      return Z(o, 'sessionPromotion', a.schoolId) &&
-        a.orgId == o && a.childKey == c && a.schemaVersion == 1 &&
-        (c + '|' + a.schoolId).matches('^[a-zA-Z0-9_\\-]{1,128}\\|[a-zA-Z0-9_\\-]{1,128}$') &&
-        a.get('studentRootId', '') is string && a.get('studentRootId', '').size() >= 1 && a.get('studentRootId', '').size() <= 128 &&
-        a.get('promotedFromChildKey', '') is string && a.get('promotedFromChildKey', '').size() >= 1 && a.get('promotedFromChildKey', '').size() <= 128 &&
-        a.promotedFromChildKey != c &&
-        (resource == null || (a.schoolId == resource.data.schoolId && (!('studentRootId' in resource.data) || a.studentRootId == resource.data.studentRootId))) &&
-        a.guardianUids is list && a.guardianUids.size() >= 1 && a.guardianUids.size() <= 4 &&
+      return 'studentRootId' in a && a.studentRootId != '' &&
+        a.promotedFromChildKey != '' && a.promotedFromChildKey != c &&
+        a.guardianUids is list && a.guardianUids.size() <= 4 &&
         a.guardianUids.toSet().size() == a.guardianUids.size() &&
-        a.updatedAtMs >= 1577836800000 && a.updatedAtMs <= m &&
-        a.keys().removeAll(['photoUrl', 'lastLinkCode', 'publishedAtMs', 'nextEvent', 'transport', 'curriculum', 'library', 'timetable', 'calendar', 'studentRootId', 'promotedFromChildKey', 'promotedToChildKey']).size() == 20 &&
-        exists(oldPath) &&
-        oldD.orgId == o && oldD.schoolId == a.schoolId &&
+        exists(oldPath) && oldD.orgId == o && oldD.schoolId == a.schoolId &&
         (!('studentRootId' in oldD) || oldD.studentRootId == a.studentRootId) &&
         oldD.guardianUids.hasAll(a.guardianUids);
     }
@@ -1942,8 +1910,6 @@ service cloud.firestore {
       let pFromOld = d.get('promotedFromChildKey', '');
       let targetKey = pTo != '' ? pTo : (pToOld != '' ? pToOld : pFromOld);
       let tPath = /databases/$(database)/documents/organisations/$(o)/childSummaries/$(targetKey);
-      let tAfter = getAfter(tPath).data;
-      let tNow = get(tPath).data;
       return Z(o, 'sessionPromotion', d.schoolId) &&
         a.diff(d).affectedKeys().hasOnly(['guardianUids', 'promotedToChildKey', 'studentRootId', 'updatedAtMs']) &&
         (!('studentRootId' in d) || a.get('studentRootId', '') == d.studentRootId) &&
@@ -1951,26 +1917,65 @@ service cloud.firestore {
         targetKey is string && targetKey.size() >= 1 && targetKey.size() <= 128 && targetKey != c &&
         (
           (d.guardianUids.size() >= 1 && a.guardianUids is list && a.guardianUids.size() == 0 &&
-            existsAfter(tPath) && tAfter.orgId == o && tAfter.schoolId == d.schoolId &&
-            ((pTo != '' && tAfter.get('promotedFromChildKey', '') == c) ||
+            existsAfter(tPath) && getAfter(tPath).data.orgId == o && getAfter(tPath).data.schoolId == d.schoolId &&
+            ((pTo != '' && getAfter(tPath).data.get('promotedFromChildKey', '') == c) ||
               (pTo == '' && pFromOld != '' && targetKey == pFromOld)) &&
-            tAfter.guardianUids.hasAll(d.guardianUids) && d.guardianUids.hasAll(tAfter.guardianUids)) ||
+            getAfter(tPath).data.guardianUids.hasAll(d.guardianUids) && d.guardianUids.hasAll(getAfter(tPath).data.guardianUids)) ||
           (d.guardianUids.size() == 0 && pToOld != '' && pTo == '' &&
             a.guardianUids is list && a.guardianUids.size() >= 1 && a.guardianUids.size() <= 4 &&
             a.guardianUids.toSet().size() == a.guardianUids.size() &&
-            exists(tPath) && tNow.orgId == o && tNow.schoolId == d.schoolId &&
-            tNow.get('promotedFromChildKey', '') == c &&
-            tNow.guardianUids.hasAll(a.guardianUids) && a.guardianUids.hasAll(tNow.guardianUids))
+            exists(tPath) && get(tPath).data.orgId == o && get(tPath).data.schoolId == d.schoolId &&
+            get(tPath).data.get('promotedFromChildKey', '') == c &&
+            get(tPath).data.guardianUids.hasAll(a.guardianUids) && a.guardianUids.hasAll(get(tPath).data.guardianUids))
         );
     }
-
+        function x8(a, f, b, c, m, isPromo) {
+      let pa = a.get('publishedAtMs', m);
+      let lf = f.get('lateFinePaise', 0);
+      let na = f.get('nextInstallmentAmountPaise', 0);
+      return a.keys().removeAll(['photoUrl', 'lastLinkCode', 'publishedAtMs', 'nextEvent', 'transport', 'curriculum', 'library', 'timetable', 'calendar', 'studentRootId', 'promotedFromChildKey', 'promotedToChildKey']).size() == 20 &&
+        a.schemaVersion == 1 && a.orgId == b && a.childKey == c &&
+        (c + '|' + a.schoolId).matches('^[a-zA-Z0-9_\\-]{1,128}\\|[a-zA-Z0-9_\\-]{1,128}$') &&
+        a.schoolDisplayName != '' && a.schoolDisplayName.size() <= 120 &&
+        a.childName != '' && a.childName.size() <= 100 &&
+        a.className.size() <= 40 && a.section.size() <= 12 && a.rollNo >= 0 &&
+        a.get('photoUrl', '').size() <= 512 && a.get('lastLinkCode', '').size() <= 8 &&
+        (!a.keys().hasAny(['studentRootId', 'promotedFromChildKey', 'promotedToChildKey']) || (
+          (!('studentRootId' in a) || (a.studentRootId is string && a.studentRootId.size() <= 128)) &&
+          (!('promotedFromChildKey' in a) || (a.promotedFromChildKey is string && a.promotedFromChildKey.size() <= 128)) &&
+          (!('promotedToChildKey' in a) || (a.promotedToChildKey is string && a.promotedToChildKey.size() <= 128))
+        )) &&
+        (resource == null || (a.schoolId == resource.data.schoolId && (!('studentRootId' in resource.data) || a.get('studentRootId', '') == resource.data.studentRootId))) &&
+        ((a.status == 'ACTIVE' && a.readOnlyUntilMs == 0) || (a.status == 'LEFT' && a.readOnlyUntilMs >= 1)) &&
+        (isPromo
+          ? P0(b, c, a)
+          : (resource == null ? a.guardianUids.size() == 0 : a.guardianUids == resource.data.guardianUids)) &&
+        a.updatedAtMs >= 1577836800000 && a.updatedAtMs <= m &&
+        pa >= 1577836800000 && pa <= m &&
+        a.summaryHash.size() >= 16 && a.summaryHash.size() <= 128 && a.truncated is bool &&
+        a.attendance.keys().hasOnly(['monthIso', 'present', 'absent', 'leave', 'recentDays']) &&
+        a.attendance.get('recentDays', []).size() <= 31 &&
+        f.keys().hasOnly(['totalDue', 'nextDueDate', 'lastReceipts', 'pendingMonths', 'lateFinePaise', 'nextInstallmentDueDate', 'nextInstallmentAmountPaise', 'installments', 'policyNote']) &&
+        f.get('lastReceipts', []).size() <= 10 && f.get('pendingMonths', []).size() <= 18 &&
+        lf >= 0 && lf <= 1000000000 &&
+        na >= 0 && na <= 1000000000 &&
+        f.get('nextInstallmentDueDate', '').size() <= 20 && f.get('policyNote', '').size() <= 120 &&
+        f.get('installments', []).size() <= 12 &&
+        a.results.size() <= 5 && a.notices.size() <= 10 &&
+        a.diary.size() <= 60 && (a.diary.size() == 0 || 'subject' in a.diary[0]) &&
+        a.get('nextEvent', {}).size() <= 3 &&
+        (!('transport' in a) || N6(a.transport)) &&
+        (!('curriculum' in a) || H6(a.curriculum)) && (!('library' in a) || H8(a.library)) &&
+        (!('timetable' in a) || N7(a.timetable, m)) && (!('calendar' in a) || N8(a.calendar));
+    }
         allow get: if F()
           ? e4(O)
           : (r9(E()) || e6(O));
         allow list: if r9(E()) || e6(O);
-        allow create, update: if (x6(O, request.resource.data.schoolId) && x8(request.resource.data, request.resource.data.fees, O, I, request.time.toMillis() + 300000)) ||
-          P0(O, I, request.time.toMillis() + 300000);
-        allow update: if B(I) && ((I7(A(), E(), 'guardianUids', 4) && d1(O, J())) || G1('guardianUids') || G0(O, I, 'guardianUids', 4, 'parentLinkCodes', 'childKey') || P1(O, I, request.time.toMillis() + 300000));
+        allow create, update: if ('promotedFromChildKey' in request.resource.data && request.resource.data.guardianUids.size() > 0 && (resource == null || request.resource.data.guardianUids != resource.data.guardianUids))
+          ? (Z(O, 'sessionPromotion', request.resource.data.schoolId) && x8(request.resource.data, request.resource.data.fees, O, I, request.time.toMillis() + 300000, true))
+          : (x6(O, request.resource.data.schoolId) && x8(request.resource.data, request.resource.data.fees, O, I, request.time.toMillis() + 300000, false));
+        allow update: if B(I) && ((('promotedToChildKey' in A() || 'promotedToChildKey' in E() || ('promotedFromChildKey' in E() && A().guardianUids.size() == 0 && E().guardianUids.size() > 0)) && P1(O, I, request.time.toMillis() + 300000)) || (I7(A(), E(), 'guardianUids', 4) && d1(O, J())) || G1('guardianUids') || G0(O, I, 'guardianUids', 4, 'parentLinkCodes', 'childKey'));
         allow delete: if c4(O, I);
       }
 

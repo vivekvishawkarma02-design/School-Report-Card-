@@ -479,7 +479,10 @@ test("childSummaries: golden v1-rich-m17.json passes schema & size < 90KB; guard
 
   const docPath = `organisations/${ORG_1}/childSummaries/${CHILD_KEY}`;
   const doc = makeM17ChildSummary();
-  await assertSucceeds(dbFor(OWNER_UID).doc(docPath).set(doc));
+  await assertSucceeds(dbFor(OWNER_UID).doc(docPath).set({ ...doc, guardianUids: [] }));
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(docPath).set(doc);
+  });
   await assertSucceeds(dbFor(GUARDIAN_1_UID).doc(docPath).get());
   await assertFails(dbFor(GUARDIAN_UNLISTED_UID).doc(docPath).get());
   await assertFails(dbFor(GUARDIAN_1_UID).doc(docPath).update({ calendar: [] }));
@@ -496,7 +499,7 @@ test("childSummaries: worst-case M8+M9+M11+M17 CREATE and UPDATE pass under 1,00
   for (const [label, uid] of roles) {
     const childKey = `stu_worst_${label}`;
     const docRef = dbFor(uid).doc(`organisations/${ORG_1}/childSummaries/${childKey}`);
-    const payload = makeWorstCaseM17Summary(childKey);
+    const payload = makeWorstCaseM17Summary(childKey, { guardianUids: [] });
     await assertSucceeds(docRef.set(payload), `${label} CREATE worst-case M17 must succeed`);
     await assertSucceeds(
       docRef.set({ ...payload, summaryHash: "b".repeat(64), updatedAtMs: Date.now() - 500 }),

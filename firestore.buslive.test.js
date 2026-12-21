@@ -649,7 +649,7 @@ test("M11.3 busViewers permissions & 240-UID cap; busSummaries stop coords; chil
 
   // childSummaries.transport.busKey: valid <= 64 allowed; > 64 or >4 transport keys denied
   await assertSucceeds(
-    owner.doc(`organisations/${ORG_ID}/childSummaries/stu_m11_ok`).set(makeChildSummary("stu_m11_ok"))
+    owner.doc(`organisations/${ORG_ID}/childSummaries/stu_m11_ok`).set(makeChildSummary("stu_m11_ok", { guardianUids: [] }))
   );
   await assertFails(
     owner.doc(`organisations/${ORG_ID}/childSummaries/stu_m11_long`).set(

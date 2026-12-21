@@ -298,3 +298,202 @@ test("P1 ALLOWS undo restore of old doc when new doc still holds exact UIDs", as
     })
   );
 });
+
+test("P0 DENIES closed D6-1b schema weaknesses on promotion carry", async () => {
+  const db = testEnv.authenticatedContext(PROMOTER_UID).firestore();
+  const baseCarry = {
+    studentRootId: "sroot_stu_old_s1",
+    promotedFromChildKey: "stu_old_s1",
+    guardianUids: [PARENT_1, PARENT_2],
+  };
+  const badCases = [
+    ["childName_int", { childName: 12345 }],
+    ["schoolDisplayName_500", { schoolDisplayName: "S".repeat(500) }],
+    ["fees_unknown_key", { fees: { totalDue: 0, nextDueDate: "", lastReceipts: [], pendingMonths: [], phone: "9876543210" } }],
+    ["fees_over_receipts", { fees: { totalDue: 0, nextDueDate: "", lastReceipts: Array.from({ length: 11 }, (_, i) => ({ receiptNo: `R${i}` })), pendingMonths: [] } }],
+    ["results_20", { results: Array.from({ length: 20 }, (_, i) => ({ examTitle: `E${i}` })) }],
+    ["notices_25", { notices: Array.from({ length: 25 }, (_, i) => ({ id: `n${i}`, title: `T${i}` })) }],
+    ["diary_80", { diary: Array.from({ length: 80 }, (_, i) => ({ id: `d${i}`, subject: "M", shortText: "H" })) }],
+    ["status_bogus", { status: "BOGUS_STATUS" }],
+    ["readOnlyUntilMs_neg", { readOnlyUntilMs: -1 }],
+  ];
+  for (const [label, override] of badCases) {
+    await assertFails(
+      db.doc(`organisations/${ORG_ID}/childSummaries/stu_bad_${label}`).set(
+        makeSummary(`stu_bad_${label}`, { ...baseCarry, ...override })
+      ),
+      `P0 must reject ${label}`
+    );
+  }
+});
+
+test("P0 DENIES duplicate guardianUids and self-promotion", async () => {
+  const db = testEnv.authenticatedContext(PROMOTER_UID).firestore();
+  await assertFails(
+    db.doc(`organisations/${ORG_ID}/childSummaries/stu_dup_uid`).set(
+      makeSummary("stu_dup_uid", {
+        studentRootId: "sroot_stu_old_s1",
+        promotedFromChildKey: "stu_old_s1",
+        guardianUids: [PARENT_1, PARENT_1],
+      })
+    )
+  );
+  await assertFails(
+    db.doc(`organisations/${ORG_ID}/childSummaries/stu_old_s1`).set(
+      makeSummary("stu_old_s1", {
+        studentRootId: "sroot_stu_old_s1",
+        promotedFromChildKey: "stu_old_s1",
+        guardianUids: [PARENT_1],
+      })
+    )
+  );
+});
+
+test("P0/P1 DENY guardian and staff without sessionPromotion permission from carry or detach", async () => {
+  const guardianDb = testEnv.authenticatedContext(PARENT_1).firestore();
+  const noPermDb = testEnv.authenticatedContext(NO_PERM_STAFF_UID).firestore();
+  const now = Date.now() - 1000;
+
+  // Guardian cannot carry
+  await assertFails(
+    guardianDb.doc(`organisations/${ORG_ID}/childSummaries/stu_gd_carry`).set(
+      makeSummary("stu_gd_carry", {
+        studentRootId: "sroot_stu_old_s1",
+        promotedFromChildKey: "stu_old_s1",
+        guardianUids: [PARENT_1],
+      })
+    )
+  );
+
+  // Seed valid new doc for detach checks
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(`organisations/${ORG_ID}/childSummaries/stu_new_perm`).set(
+      makeSummary("stu_new_perm", {
+        studentRootId: "sroot_stu_old_s1",
+        promotedFromChildKey: "stu_old_s1",
+        guardianUids: [PARENT_1, PARENT_2],
+      })
+    );
+  });
+
+  // Guardian cannot detach
+  await assertFails(
+    guardianDb.doc(`organisations/${ORG_ID}/childSummaries/stu_old_s1`).update({
+      guardianUids: [],
+      promotedToChildKey: "stu_new_perm",
+      updatedAtMs: now,
+    })
+  );
+
+  // Staff without sessionPromotion:edit cannot detach
+  await assertFails(
+    noPermDb.doc(`organisations/${ORG_ID}/childSummaries/stu_old_s1`).update({
+      guardianUids: [],
+      promotedToChildKey: "stu_new_perm",
+      updatedAtMs: now,
+    })
+  );
+});
+
+test("P0+P1 ALLOW atomic writeBatch carry+detach in BOTH orders", async () => {
+  const db = testEnv.authenticatedContext(PROMOTER_UID).firestore();
+  const now = Date.now() - 1000;
+
+  // Order 1: carry new doc first, then detach old doc
+  const b1 = db.batch();
+  b1.set(
+    db.doc(`organisations/${ORG_ID}/childSummaries/stu_batch_1`),
+    makeSummary("stu_batch_1", {
+      studentRootId: "sroot_stu_old_s1",
+      promotedFromChildKey: "stu_old_s1",
+      guardianUids: [PARENT_1, PARENT_2],
+      updatedAtMs: now,
+    })
+  );
+  b1.update(db.doc(`organisations/${ORG_ID}/childSummaries/stu_old_s1`), {
+    guardianUids: [],
+    promotedToChildKey: "stu_batch_1",
+    updatedAtMs: now,
+  });
+  await assertSucceeds(b1.commit());
+
+  // Order 2: detach old doc first, then carry new doc (on stu_old_4)
+  const b2 = db.batch();
+  b2.update(db.doc(`organisations/${ORG_ID}/childSummaries/stu_old_4`), {
+    guardianUids: [],
+    promotedToChildKey: "stu_batch_2",
+    updatedAtMs: now,
+  });
+  b2.set(
+    db.doc(`organisations/${ORG_ID}/childSummaries/stu_batch_2`),
+    makeSummary("stu_batch_2", {
+      studentRootId: "sroot_stu_old_4",
+      promotedFromChildKey: "stu_old_4",
+      guardianUids: [PARENT_1, PARENT_2, PARENT_3, PARENT_4],
+      updatedAtMs: now,
+    })
+  );
+  await assertSucceeds(b2.commit());
+});
+
+test("P1 DENIES repopulating old doc guardianUids after detach without undo", async () => {
+  const db = testEnv.authenticatedContext(PROMOTER_UID).firestore();
+  const now = Date.now() - 1000;
+
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const adb = ctx.firestore();
+    await adb.doc(`organisations/${ORG_ID}/childSummaries/stu_new_gone`).set(
+      makeSummary("stu_new_gone", {
+        studentRootId: "sroot_stu_old_s1",
+        promotedFromChildKey: "stu_old_s1",
+        guardianUids: [], // already cleared
+      })
+    );
+    await adb.doc(`organisations/${ORG_ID}/childSummaries/stu_old_s1`).update({
+      guardianUids: [],
+      promotedToChildKey: "stu_new_gone",
+    });
+  });
+
+  // Keeping promotedToChildKey set while repopulating guardianUids -> DENY
+  await assertFails(
+    db.doc(`organisations/${ORG_ID}/childSummaries/stu_old_s1`).update({
+      guardianUids: [PARENT_1, PARENT_2],
+      updatedAtMs: now,
+    })
+  );
+
+  // Clearing promotedToChildKey while new doc no longer holds exact UIDs -> DENY
+  await assertFails(
+    db.doc(`organisations/${ORG_ID}/childSummaries/stu_old_s1`).update({
+      guardianUids: [PARENT_1, PARENT_2],
+      promotedToChildKey: "",
+      updatedAtMs: now,
+    })
+  );
+});
+
+test("studentRootId is immutable on childSummaries once set and on P0 carry mismatch", async () => {
+  const db = testEnv.authenticatedContext(PROMOTER_UID).firestore();
+  const now = Date.now() - 1000;
+
+  // Carry with mismatched studentRootId -> DENY
+  await assertFails(
+    db.doc(`organisations/${ORG_ID}/childSummaries/stu_bad_root`).set(
+      makeSummary("stu_bad_root", {
+        studentRootId: "sroot_wrong",
+        promotedFromChildKey: "stu_old_s1",
+        guardianUids: [PARENT_1, PARENT_2],
+      })
+    )
+  );
+
+  // Update trying to mutate studentRootId on existing doc -> DENY
+  await assertFails(
+    db.doc(`organisations/${ORG_ID}/childSummaries/stu_old_s1`).update({
+      studentRootId: "sroot_mutated",
+      updatedAtMs: now,
+    })
+  );
+});
+

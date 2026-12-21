@@ -326,15 +326,18 @@ test("Contract 1: All 5 Kotlin-generated childSummary JSON fixtures pass real fi
     });
 
     const payload = loadFixture(fixtureName);
-    // 1. Create from raw Kotlin-generated JSON fixture
-    await assertSucceeds(childSummaryRef(ownerDb).set(payload));
+    // 1. Create from raw Kotlin-generated JSON fixture (regular create requires empty guardianUids under D6-1)
+    await assertSucceeds(childSummaryRef(ownerDb).set({ ...payload, guardianUids: [] }));
     const snap = await assertSucceeds(childSummaryRef(ownerDb).get());
     assert.equal(snap.exists, true, `Document for ${fixtureName} must exist`);
     assert.equal(snap.data().childKey, CHILD_KEY);
     assert.equal(snap.data().orgId, ORG_ID);
     assert.equal(snap.data().schoolId, SCHOOL_1);
 
-    // 2. Update preserving guardianUids with the same fixture shape
+    // 2. Update preserving guardianUids with the same fixture shape (including non-empty seeded guardianUids)
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await childSummaryRef(ctx.firestore()).set(payload);
+    });
     await assertSucceeds(
       childSummaryRef(ownerDb).set({
         ...payload,
@@ -819,10 +822,17 @@ test("Contract 7: LEFT student read-only window enforcement (k0) and Parent self
   await assertSucceeds(
     childSummaryRef(ownerDb).set({
       ...leftSummary,
-      guardianUids: [PARENT_1_UID, PARENT_2_UID],
+      guardianUids: [],
       readOnlyUntilMs: Math.max(leftSummary.readOnlyUntilMs, nowMs + 86_400_000),
     })
   );
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await childSummaryRef(ctx.firestore()).set({
+      ...leftSummary,
+      guardianUids: [PARENT_1_UID, PARENT_2_UID],
+      readOnlyUntilMs: Math.max(leftSummary.readOnlyUntilMs, nowMs + 86_400_000),
+    });
+  });
 
   const parent1Db = testEnv.authenticatedContext(PARENT_1_UID).firestore();
   const parent2Db = testEnv.authenticatedContext(PARENT_2_UID).firestore();
@@ -877,11 +887,19 @@ test("Contract 8 (M8): v1-rich.json additive fields accepted, unknown/forbidden 
   await assertSucceeds(
     childSummaryRef(ownerDb).set({
       ...richM8,
-      guardianUids: [PARENT_1_UID],
+      guardianUids: [],
       updatedAtMs: nowMs,
       publishedAtMs: nowMs,
     })
   );
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await childSummaryRef(ctx.firestore()).set({
+      ...richM8,
+      guardianUids: [PARENT_1_UID],
+      updatedAtMs: nowMs,
+      publishedAtMs: nowMs,
+    });
+  });
   const richSnap = await assertSucceeds(childSummaryRef(parent1Db).get());
   assert.equal(richSnap.exists, true);
   assert.equal(richSnap.data().schemaVersion, 1);
@@ -1071,8 +1089,11 @@ test("Contract 9 (M9): v1-rich-m9.json curriculum + library additive fields acce
     publishedAtMs: nowMs,
   };
 
-  // 1. v1-rich-m9.json create succeeds for OWNER and is readable by linked guardian
-  await assertSucceeds(childSummaryRef(ownerDb).set(m9Payload));
+  // 1. v1-rich-m9.json create succeeds for OWNER (empty guardianUids) and is readable by linked guardian once seeded
+  await assertSucceeds(childSummaryRef(ownerDb).set({ ...m9Payload, guardianUids: [] }));
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await childSummaryRef(ctx.firestore()).set(m9Payload);
+  });
   const snap = await assertSucceeds(childSummaryRef(parent1Db).get());
   assert.equal(snap.exists, true);
   assert.equal(snap.data().schemaVersion, 1);
@@ -1099,6 +1120,7 @@ test("Contract 9 (M9): v1-rich-m9.json curriculum + library additive fields acce
     childSummaryRef(acadMgrDb, "stu_m9_acad").set({
       ...m9Payload,
       childKey: "stu_m9_acad",
+      guardianUids: [],
       updatedAtMs: nowMs + 2000,
       publishedAtMs: nowMs + 2000,
     })

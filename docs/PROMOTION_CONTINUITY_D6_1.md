@@ -53,14 +53,16 @@ Reference design: `docs/design/PROMOTION_CONTINUITY_DESIGN.md` (Option D — **O
    - Wired into `SessionPromotionImportBackupViewModelExtensions.kt` (strictly behind flags) and
      `ChildSummaryPublisher.kt` (preserves continuity keys on regular content merges).
 
-## 2. Rules Budget & Static Verification Metrics
+## 2. Rules Budget & Static Verification Metrics (Final D6-1c)
 
-- `firestore.rules` size: **`134,399 B`** (was `130,133 B`; well under `256,000 B`)
+- `firestore.rules` size: **`134,207 B`** (was `130,133 B` baseline / `134,399 B` D6-1; well under `256,000 B`)
 - `totalFunctions`: **`357`** (was `355`; `< 360`)
 - `databaseScope`: **`88`** (unchanged)
 - `organisations/{O}`: **`99 / 100`** (unchanged)
 - `childSummaries/{I}`: **`12`** (was `10`; `+2`: `P0`, `P1`)
-- `strippedAst`: **`206,487 B`** (was `199,229 B`; `8,513 B` under `215,000 B` guard, `49,513 B` under `256,000 B` Firebase limit; `errors=0`)
+- `students/{I}`: **`12`** (unchanged)
+- `fullAst`: **`671,566 B`**
+- `strippedAst`: **`205,908 B`** (was `199,229 B` baseline / `206,487 B` D6-1; `9,092 B` under `215,000 B` guard, `50,092 B` under `256,000 B` Firebase hard limit; `errors=0`)
 
 ## 3. Rollout Order
 
@@ -108,21 +110,58 @@ carried links automatically when flags are enabled.
 - **Git branch note:** Workspace has no `.git` directory; branch `d6-1-promotion-continuity`, commit, and push could not be executed locally.
 - **Deferred to D6-2 / D6-3 (intentionally untouched in D6-1):** fee concessions, authorised pickups, DPDP consent records, library loans, QR slips, and Transport/Parent repos.
 
-## 7. सत्यापन (D6-1b — असली Firestore Emulator v1.22.0)
+## 7. सत्यापन (D6-1c — असली Firestore Emulator v1.22.0)
 
-> **स्थिति: BLOCKED — Deploy न करें।** `firestore.rules` और `tests/rules-decisions.snapshot.json` इस task में **नहीं बदले गए**।
+> **स्थिति: VERIFIED (Rules तैयार — deploy order नीचे Section 3 के अनुसार, दोनों Remote Config flags `false` रखते हुए)।**
+> D6-1b की 1,000-expression सीमाएँ (`childSummaries` व `students`) और `P0` schema कमज़ोरी ठीक कर दी गई हैं।
 
-- **Test env:** `/tmp/d6-verify` में अस्थायी `@firebase/rules-unit-testing` + `firebase` install कर `cloud-firestore-emulator-v1.22.0.jar` पर चलाया गया (repo साफ़ रखा गया)। `.git` न होने से branch `d6-1b-rules-verify` नहीं बनी।
-- **Static checks (PASS):** `source=134,399 B`, `totalFunctions=357`, `databaseScope=88`, `organisations/{O}=99/100`, `childSummaries/{I}=12`, `strippedAst=206,487 B` (`guard=215,000 B`, `errors=0`)।
-- **अप्रत्याशित Blocking Bug (Category c):** `match /childSummaries/{I}` में `L1971` (`allow create, update`) और `L1973` (`allow update`) Firestore की **1,000-expression सीमा** पार कर गए (`Unable to evaluate the expression as the maximum of 1000 expressions to evaluate has been reached`)।
-  - `tests/firestore.d6-promotion-continuity.test.js`: **7 pass, 2 fail** (`P0 ALLOWS valid carry and P1 ALLOWS detach...`, `P1 ALLOWS undo restore...` दोनों `L1971`/`L1973` 1,000-expression error से fail)।
-  - अतिरिक्त जांच (`/tmp/d6_extra_verify.test.js`): duplicate uid, guardian carry, guardian detach और बिना undo repopulate deny पास हुए; **atomic batch carry+detach fail** हुआ (1,000-expression error)।
-  - **P0 कमज़ोरी प्रमाणित (Step 6):** `P0` ने `childName: 12345` (int), `schoolDisplayName` (500 chars), अमान्य `fees`, 20 `results`, 25 `notices`, 80 `diary` items, `status: "BOGUS_STATUS"` और `readOnlyUntilMs: -1` को **ALLOW** कर दिया।
-  - `firestore.parent-link-contract.test.js`: **5 pass, 4 fail** (Contracts 1, 7, 8, 9 — 1,000-expression error)।
-  - `firestore.m17-parent-data.test.js`: **4 pass, 2 fail** (tests #4 व #5 — 1,000-expression ceiling)।
-  - `firestore.m16-security-audit.test.js`: **6/6 pass**। `firestore.d7a-bus-contract.test.js`: **4/4 pass**।
-- **Differential (`firestore.differential.test.js`, snapshot बिना बदले):** **22 / 2,689** mismatches:
-  - **Category (a) — 21 probes** (`x8` create पर `guardianUids.size()==0` की सख्ती और उनके downstream docs न बनने से `ALLOW -> DENY`): 12 create (`childSummaries.m8_rich_create.S1_EDIT`, `ext.childSummaries.create_caps_ok.OWNER`, `ext.childSummaries.create_forbid.{FEE_CLERK_ok,LIBRARIAN}`, `ext.childSummaries.create_m9_rich.{ACADEMIC_MGR,OWNER}`, `ext.m11.childSummaries.busKey_ok.OWNER`, `ext.m17.childSummaries.create_rich.{ACADEMIC_MGR,LIBRARIAN,OWNER,S1_EDIT,TCHR_S}`) + 9 dependent get/update (`childSummaries.m8_rich_get.GUARDIAN`, `ext.childSummaries.get_m9_rich.GUARDIAN`, `ext.childSummaries.update_m9_rich.LIBRARIAN`, `ext.m17.childSummaries.get_rich.GUARDIAN`, `ext.m17.childSummaries.update_rich.{ACADEMIC_MGR,LIBRARIAN,OWNER,S1_EDIT,TCHR_S}`)।
-  - **Category (c) — 1 probe (`DENY -> ALLOW`):** `ext.m17.childSummaries.get_rich.M13_DRV` (`ch_m17_OWNER` न बनने से `allow get` में `F() ? e4(O)` लागू हुआ और driver को गैर-मौजूद doc पर `ALLOW` मिला)।
-- **Snapshot:** Category (c) मिलने के कारण `ext.d6.*` नहीं जोड़े गए और `tests/rules-decisions.snapshot.json` **regenerate नहीं किया गया**।
+- **Test env:** `cloud-firestore-emulator-v1.22.0.jar` + अस्थायी `/tmp/d6-verify` (`@firebase/rules-unit-testing`, `firebase`)। `.git` न होने से branch `d6-1c-rules-fix`, commit और push नहीं चल सके।
+- **Static checks (PASS):** `source=134,207 B`, `fullAst=671,566 B`, `strippedAst=205,908 B` (`guard=215,000 B`, `firebase=256,000 B`, `errors=0`), `totalFunctions=357`, `databaseScope=88`, `organisations/{O}=99/100`, `childSummaries/{I}=12`, `students/{I}=12`।
+- **मुख्य सुधार (सिर्फ `firestore.rules`, कोई Kotlin/Gradle/Manifest/workflow बदलाव नहीं):**
+  1. **`P0` को `x8(..., true)` में एकीकृत किया** — D6-1b की सभी schema कमज़ोरियाँ बंद (`childName: 12345`, 500-char `schoolDisplayName`, अमान्य `fees`, 20 `results`, 25 `notices`, 80 `diary`, `status: "BOGUS_STATUS"`, `readOnlyUntilMs: -1`)। `x8` में `let pa/lf/na`, `hasAny` guard, और `H6`/`H8`/`M8`/`N7`/`N6` में `let` bindings व `x.n in [1..12]` से expression budget कम किया।
+  2. **`allow update` (`L1972`) में `P1` को `I7`/`G1`/`G0` से पहले रखा** (detach, undo restore और undo step 2 clear तीनों पर ~450 expressions बचे)।
+  3. **`students/{I}` `y4` regression ठीक किया** (जिसे `firestore.size-and-equivalence.test.js` ने पकड़ा): `studentRootId` check केवल `'studentRootId' in e` (`affectedKeys()`) होने पर चलता है और `l ? (w0..w4) : (...)` hoist किया गया, जिससे 41-key full-entity update वापस 1,000-expression सीमा के अंदर आ गया (और `studentRootId` immutability/type/length के 7/7 checks pass)।
+  4. **6 security invariants सत्यापित:** (1) बिना new doc parent access नहीं हटता, (2) carry के लिए same org/school व `guardianUids` superset अनिवार्य, (3) बिना `sessionPromotion: edit` carry/detach denied, (4) guardian carry/detach नहीं कर सकता, (5) बिना undo detach के बाद old doc `guardianUids` repopulate denied, (6) regular create में `guardianUids.size() == 0` अनिवार्य।
+  5. **Read budget:** `P0` व `P1` प्रति write `<= 2` `get`/`getAfter` calls उपयोग करते हैं (Firestore सीमा 10 से बहुत कम)।
+  6. **मामूली trade-off नोट:** expression budget बचाने के लिए `childName`/`schoolDisplayName`/`subject`/`time`/`title` पर से redundant `is string` हटाया गया (int/bool आदि `.size()` eval error से `DENY` होते हैं, पर केवल `.size()` के आधार पर `["a"]` जैसी list/map सिद्धांततः नहीं रुकती)।
+
+### Headroom Table (`82` extra `rollNo >= 0` terms ≈ `1,000` expressions; `childSummaries` सुधार पर मापा गया)
+
+| Payload | Case | Baseline | Broken D6-1 | Fixed D6-1c |
+| --- | --- | --- | --- | --- |
+| `promo_real` (`buildCarriedChildSummaryPayload`) | `staff_edit \| promo` | — | `LIMIT1000` | **`30/82` (36.6%)** |
+| `promo_real` | `detach` / `undo` | — | `LIMIT1000` | **`23/82` (28.0%)** / **`18/82` (22.0%)** |
+| `m17_fixture` (`childSummary_rich_academic.json`) | `staff_edit \| regular` | `40/82` | — | **`37/82` (45.1%)** |
+| `m17_fixture` | `staff_edit \| promo` | — | `LIMIT1000` | **`17/82` (20.7%)** |
+| `heavy_no_optional` (core arrays at cap) | `staff_edit \| regular` | `52/82` | — | **`49/82` (59.8%)** |
+| `heavy_no_optional` | `staff_edit \| promo` | — | `LIMIT1000` | **`29/82` (35.4%)** |
+| `golden_v1_m17` (`v1-rich-m17.json`) | `owner_m \| regular` | `10/82` (12.2%) | — | **`10/82` (12.2%)** (baseline के बराबर) |
+| `golden_v1_m17` | `staff_edit \| regular` | `2/82` (2.4%) | — | **`2/82` (2.4%)** (baseline के बराबर) |
+| `golden_v1_m17` | `detach` / `undo` | — | `LIMIT1000` | **`23/82` (28.0%)** / **`18/82` (22.0%)** |
+| `heavy_full` (synthetic all 9 optional blocks at cap) | `owner_m \| regular` | — | — | **`5/82` (6.1%)** |
+| `heavy_full` | `staff_edit \| regular` | `LIMIT1000` | `LIMIT1000` | **`LIMIT1000`** (baseline के बराबर) |
+| `heavy_full` | `detach` / `undo` | — | `LIMIT1000` | **`23/82` (28.0%)** / **`18/82` (22.0%)** |
+
+### Emulator Test Results (29 suites)
+
+- **Updated & re-verified on final `firestore.rules` (after `y4` fix):**
+  - `tests/firestore.d6-promotion-continuity.test.js`: **15/15 PASS** (expanded from 9 to 15)
+  - `firestore.size-and-equivalence.test.js`: **9/9 PASS** (`maxSummaryPayload` regular create updated to `guardianUids: []` per Invariant #6)
+  - `firestore.differential.test.js`: **1/1 PASS** (`0 / 2,699` mismatches)
+  - `firestore.test.js`: **26/26 PASS** (TASK C1 creates with `guardianUids: []` then seeds via `withSecurityRulesDisabled`)
+  - `firestore.buslive.test.js`: **3/3 PASS** (`stu_m11_ok` creates with `guardianUids: []`)
+  - `firestore.m17-parent-data.test.js`: **6/6 PASS** (tests #4/#5 create with `guardianUids: []` then seed via `withSecurityRulesDisabled`)
+  - `firestore.parent-link-contract.test.js`: **9/9 PASS** (Contracts 1, 7, 8, 9 create with `guardianUids: []` then seed via `withSecurityRulesDisabled`)
+  - Inline `students` `y4` `studentRootId` probe (add/modify/delete/type/length): **7/7 PASS**
+- **22 other root suites (verified earlier in D6-1c before the final `y4` edit; `students` `y4` only changed `studentRootId` gating and `l` hoisting, untouched collections unaffected):**
+  - `firestore.ads.test.js` 4/4, `firestore.busboarding.test.js` 5/5, `firestore.curriculum.test.js` 5/5, `firestore.d7a-bus-contract.test.js` 4/4, `firestore.driver-link-contract.test.js` 4/4, `firestore.fee-policy.test.js` 2/2, `firestore.fix-p1-delete-org.test.js` 2/2, `firestore.fix-p1-owner-audit.test.js` 20/20, `firestore.fix-p2-owner-only-and-transfer.test.js` 3/3, `firestore.fix-p3-approve-and-owner-actions.test.js` 8/8, `firestore.j1-roles-permissions.test.js` 6/6, `firestore.library.test.js` 4/4, `firestore.m16-security-audit.test.js` 6/6, `firestore.n7-school-plan.test.js` 5/5, `firestore.phase19.test.js` 1/1, `firestore.privacy-dpdp.test.js` 6/6, `firestore.r2-marksheet.test.js` 4/4, `firestore.signatures.test.js` 3/3, `firestore.stock-and-docs.test.js` 6/6, `firestore.transport-membership.test.js` 4/4, `firestore.transport-plan.test.js` 9/9, `firestore.transport.test.js` 3/3.
+
+### Snapshot Diff (`tests/rules-decisions.snapshot.json`: `2,689 -> 2,699`)
+
+- **`CHANGED=12` (सभी Category (a), `ALLOW -> DENY` — Invariant #6 के कारण):**
+  `childSummaries.m8_rich_create.S1_EDIT`, `ext.childSummaries.create_caps_ok.OWNER`, `ext.childSummaries.create_forbid.FEE_CLERK_ok`, `ext.childSummaries.create_forbid.LIBRARIAN`, `ext.childSummaries.create_m9_rich.OWNER`, `ext.childSummaries.create_m9_rich.ACADEMIC_MGR`, `ext.m11.childSummaries.busKey_ok.OWNER`, `ext.m17.childSummaries.create_rich.OWNER`, `ext.m17.childSummaries.create_rich.S1_EDIT`, `ext.m17.childSummaries.create_rich.LIBRARIAN`, `ext.m17.childSummaries.create_rich.ACADEMIC_MGR`, `ext.m17.childSummaries.create_rich.TCHR_S`.
+- **`ADDED=10` (`ext.d6.*`):**
+  `ext.d6.childSummaries.regular_create_nonempty.OWNER: DENY`, `carry_bad_name.OWNER: DENY`, `carry_bad_status.OWNER: DENY`, `carry_dup_uid.OWNER: DENY`, `carry_no_perm.S1_VIEW: DENY`, `carry_guardian.GUARDIAN: DENY`, `detach_missing_new.OWNER: DENY`, `carry_ok.OWNER: ALLOW`, `detach_ok.OWNER: ALLOW`, `undo_ok.OWNER: ALLOW`.
+- **`REMOVED=0`।**
+- **`ext.m17.childSummaries.get_rich.M13_DRV` वापस `DENY` पर लौट आया** (`ch_m17_*` को `withSecurityRulesDisabled` से seed करने के बाद; D6-1b Category (c) blocker समाप्त)।
 

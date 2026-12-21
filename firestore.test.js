@@ -5439,9 +5439,14 @@ test("TASK C1: staff write childSummaries, reject forbidden PII keys, guardian r
   const stu1Ref = ownerDb.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_1");
   const stu2Ref = ownerDb.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_2");
 
-  // 1. Staff (Owner) can create valid summary; forbidden PII keys rejected
-  await assertSucceeds(stu1Ref.set(makeSummary("stu_1")));
-  await assertSucceeds(stu2Ref.set(makeSummary("stu_2", { childName: "Riya", guardianUids: [PARENT_B] })));
+  // 1. Staff (Owner) can create valid summary (empty guardianUids per D6-1); forbidden PII keys rejected
+  await assertSucceeds(stu1Ref.set(makeSummary("stu_1", { guardianUids: [] })));
+  await assertSucceeds(stu2Ref.set(makeSummary("stu_2", { childName: "Riya", guardianUids: [] })));
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_1").update({ guardianUids: [PARENT_A] });
+    await db.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_2").update({ guardianUids: [PARENT_B] });
+  });
 
   await assertFails(
     ownerDb.collection("organisations").doc(ORG_ID).collection("childSummaries").doc("stu_bad_pii").set(

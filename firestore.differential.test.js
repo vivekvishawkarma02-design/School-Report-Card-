@@ -1511,6 +1511,9 @@ test("Differential matrix across all collections and roles", async () => {
       diary: [{ date: "2026-12-09", subject: "Maths", shortText: "Ex 4.1", kind: "HOMEWORK", dueDate: "2026-12-10" }],
     };
     await probe("childSummaries.m8_rich_create.S1_EDIT", () => c.S1_EDIT.doc(`${orgP}/childSummaries/ch_m8_rich`).set(m8Rich));
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc(`${orgP}/childSummaries/ch_m8_rich`).set(m8Rich);
+    });
     await probe("childSummaries.m8_rich_get.GUARDIAN", () => c.GUARDIAN.doc(`${orgP}/childSummaries/ch_m8_rich`).get());
     await probe("childSummaries.m8_unknown_fees_key.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_m8_bad1`).set({
       ...m8Rich, childKey: "ch_m8_bad1", fees: { ...m8Rich.fees, phone: "9876543210" },
@@ -1971,6 +1974,9 @@ test("Differential matrix across all collections and roles", async () => {
     },
   };
   await probe("ext.childSummaries.create_m9_rich.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_m9_ok`).set(makeM8AtCaps("ch_m9_ok", m9ValidBlocks)));
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(`${orgP}/childSummaries/ch_m9_ok`).set(makeM8AtCaps("ch_m9_ok", m9ValidBlocks));
+  });
   await probe("ext.childSummaries.update_m9_rich.LIBRARIAN", () => c.LIBRARIAN.doc(`${orgP}/childSummaries/ch_m9_ok`).set(makeM8AtCaps("ch_m9_ok", { ...m9ValidBlocks, summaryHash: "112233445566778899" })));
   await probe("ext.childSummaries.create_m9_rich.ACADEMIC_MGR", () => c.ACADEMIC_MGR.doc(`${orgP}/childSummaries/ch_m9_am`).set(makeM8AtCaps("ch_m9_am", m9ValidBlocks)));
   await probe("ext.childSummaries.create_m9_rich.S1_VIEW", () => c.S1_VIEW.doc(`${orgP}/childSummaries/ch_m9_vw`).set(makeM8AtCaps("ch_m9_vw", m9ValidBlocks)));
@@ -3349,6 +3355,9 @@ test("Differential matrix across all collections and roles", async () => {
   ]) {
     const ck = `ch_m17_${tag}`;
     await probe(`ext.m17.childSummaries.create_rich.${tag}`, () => db.doc(`${orgP}/childSummaries/${ck}`).set(makeM17Child(ck)));
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc(`${orgP}/childSummaries/${ck}`).set(makeM17Child(ck));
+    });
     await probe(`ext.m17.childSummaries.update_rich.${tag}`, () => db.doc(`${orgP}/childSummaries/${ck}`).set(
       makeM17Child(ck, { summaryHash: "f0e1d2c3b4a59687", updatedAtMs: m17Now + 100 })
     ));
@@ -3615,6 +3624,55 @@ test("Differential matrix across all collections and roles", async () => {
   await probe("ext.d7a.busLive.end_v1_10keys.DRV", () => m13c.DRV.doc(`${orgP}/busLive/bus_m13_ok`).update({
     status: "ENDED", updatedAtMs: d7aNow + 500, serverTime: svTs,
     lat: delF, lng: delF, accuracyM: delF, speedKmh: delF, headingDeg: delF, nextStopOrder: delF, atStop: delF,
+  }));
+
+  // D6-1c: Session promotion continuity probes (P0 + P1 + tightened x8)
+  const d6Now = Date.now() - 2000;
+  const makeD6Child = (childKey, ov = {}) => ({
+    schemaVersion: 1, orgId: ORG_ID, schoolId: SCHOOL_1, schoolDisplayName: "Main Campus",
+    childKey, childName: "Aarav Sharma", className: "5", section: "A", rollNo: 1,
+    status: "ACTIVE", readOnlyUntilMs: 0, guardianUids: [],
+    updatedAtMs: d6Now, publishedAtMs: d6Now, summaryHash: "0123456789abcdef0123456789abcdef", truncated: false,
+    attendance: { monthIso: "2026-12", present: 0, absent: 0, leave: 0, recentDays: [] },
+    fees: { totalDue: 0, nextDueDate: "", lastReceipts: [], pendingMonths: [] },
+    results: [], notices: [], diary: [],
+    ...ov,
+  });
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(`${orgP}/childSummaries/ch_d6_old`).set(makeD6Child("ch_d6_old", {
+      studentRootId: "sroot_d6_1",
+      guardianUids: [UID_GUARDIAN],
+    }));
+  });
+  await probe("ext.d6.childSummaries.regular_create_nonempty.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_d6_reg_bad`).set(
+    makeD6Child("ch_d6_reg_bad", { guardianUids: [UID_GUARDIAN] })
+  ));
+  await probe("ext.d6.childSummaries.carry_bad_name.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_d6_bad_name`).set(
+    makeD6Child("ch_d6_bad_name", { studentRootId: "sroot_d6_1", promotedFromChildKey: "ch_d6_old", guardianUids: [UID_GUARDIAN], childName: 12345 })
+  ));
+  await probe("ext.d6.childSummaries.carry_bad_status.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_d6_bad_status`).set(
+    makeD6Child("ch_d6_bad_status", { studentRootId: "sroot_d6_1", promotedFromChildKey: "ch_d6_old", guardianUids: [UID_GUARDIAN], status: "BOGUS_STATUS" })
+  ));
+  await probe("ext.d6.childSummaries.carry_dup_uid.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_d6_dup_uid`).set(
+    makeD6Child("ch_d6_dup_uid", { studentRootId: "sroot_d6_1", promotedFromChildKey: "ch_d6_old", guardianUids: [UID_GUARDIAN, UID_GUARDIAN] })
+  ));
+  await probe("ext.d6.childSummaries.carry_no_perm.S1_VIEW", () => c.S1_VIEW.doc(`${orgP}/childSummaries/ch_d6_noperm`).set(
+    makeD6Child("ch_d6_noperm", { studentRootId: "sroot_d6_1", promotedFromChildKey: "ch_d6_old", guardianUids: [UID_GUARDIAN] })
+  ));
+  await probe("ext.d6.childSummaries.carry_guardian.GUARDIAN", () => c.GUARDIAN.doc(`${orgP}/childSummaries/ch_d6_gd`).set(
+    makeD6Child("ch_d6_gd", { studentRootId: "sroot_d6_1", promotedFromChildKey: "ch_d6_old", guardianUids: [UID_GUARDIAN] })
+  ));
+  await probe("ext.d6.childSummaries.detach_missing_new.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_d6_old`).update({
+    guardianUids: [], promotedToChildKey: "ch_d6_missing", updatedAtMs: d6Now + 100,
+  }));
+  await probe("ext.d6.childSummaries.carry_ok.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_d6_new`).set(
+    makeD6Child("ch_d6_new", { studentRootId: "sroot_d6_1", promotedFromChildKey: "ch_d6_old", guardianUids: [UID_GUARDIAN] })
+  ));
+  await probe("ext.d6.childSummaries.detach_ok.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_d6_old`).update({
+    guardianUids: [], promotedToChildKey: "ch_d6_new", updatedAtMs: d6Now + 200,
+  }));
+  await probe("ext.d6.childSummaries.undo_ok.OWNER", () => c.OWNER.doc(`${orgP}/childSummaries/ch_d6_old`).update({
+    guardianUids: [UID_GUARDIAN], promotedToChildKey: "", updatedAtMs: d6Now + 300,
   }));
 
   if (WRITE_SNAPSHOT) {
