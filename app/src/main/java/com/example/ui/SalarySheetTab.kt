@@ -82,7 +82,9 @@ internal fun MonthlySalarySheetTab(
     onMarkPaidRecord: (SalaryMonthlyRecord) -> Unit,
     onPrintSlip: (SalaryMonthlyRecord, SalarySlipPageSize) -> Unit,
     onPrintMonthSummary: () -> Unit,
-    onExportCsv: () -> Unit
+    onExportCsv: () -> Unit,
+    canExportBankPayout: Boolean = false,
+    onExportBankPayoutCsv: () -> Unit = {}
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
@@ -371,6 +373,17 @@ internal fun MonthlySalarySheetTab(
                                             .testTag("salary_export_csv_button")
                                     )
                                 }
+                                if (canExportBankPayout) {
+                                    GlassButton(
+                                        text = p10Label(isHindi, "बैंक NEFT CSV (A/C नहीं)", "NEFT CSV (No A/C)"),
+                                        onClick = onExportBankPayoutCsv,
+                                        leadingIcon = Icons.Filled.Share,
+                                        variant = GlassButtonVariant.Secondary,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("salary_bank_payout_csv_button")
+                                    )
+                                }
                             }
                         }
                     } else {
@@ -407,6 +420,15 @@ internal fun MonthlySalarySheetTab(
                                     variant = GlassButtonVariant.Secondary,
                                     modifier = Modifier.testTag("salary_export_csv_button")
                                 )
+                                if (canExportBankPayout) {
+                                    GlassButton(
+                                        text = p10Label(isHindi, "बैंक NEFT CSV (A/C नहीं)", "NEFT CSV (No A/C)"),
+                                        onClick = onExportBankPayoutCsv,
+                                        leadingIcon = Icons.Filled.Share,
+                                        variant = GlassButtonVariant.Secondary,
+                                        modifier = Modifier.testTag("salary_bank_payout_csv_button")
+                                    )
+                                }
                             }
                         }
                     }

@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Icon
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import com.example.domain.CashBookDaySummary
 import com.example.domain.CashBookEntryRecord
 import com.example.domain.CashBookMonthSummary
+import com.example.domain.CashBookReconciliationReport
 import com.example.domain.LeaveSubDateUtils
 import com.example.ui.design.DesignTokens
 import com.example.ui.design.InfoCard
@@ -91,7 +93,10 @@ internal fun CashBookTodayTab(
     onAddOtherIncome: () -> Unit,
     onEditEntry: (CashBookEntryRecord) -> Unit,
     onCancelEntry: (CashBookEntryRecord) -> Unit,
-    onViewPhoto: (String) -> Unit
+    onViewPhoto: (String) -> Unit,
+    reconciliationReport: CashBookReconciliationReport? = null,
+    canPrintVoucher: Boolean = false,
+    onPrintVoucher: (CashBookEntryRecord) -> Unit = {}
 ) {
     val spacing = AppTheme.spacing
     val colors = AppTheme.colors
@@ -248,6 +253,16 @@ internal fun CashBookTodayTab(
                 )
             }
 
+            // D4-A Read-only Reconciliation Check Card ("हिसाब की जाँच")
+            if (reconciliationReport != null) {
+                item {
+                    CashBookReconciliationCard(
+                        report = reconciliationReport,
+                        isHindi = isHindi
+                    )
+                }
+            }
+
             // Section 1: Auto Fee Receipts
             item {
                 AdaptiveTitleText(
@@ -378,7 +393,9 @@ internal fun CashBookTodayTab(
                         modifier = Modifier.staggerEnterOnce(index = idx),
                         onEdit = { onEditEntry(entry) },
                         onCancel = { onCancelEntry(entry) },
-                        onViewPhoto = { onViewPhoto(entry.billPhotoBase64) }
+                        onViewPhoto = { onViewPhoto(entry.billPhotoBase64) },
+                        canPrintVoucher = canPrintVoucher,
+                        onPrintVoucher = { onPrintVoucher(entry) }
                     )
                 }
             }
@@ -639,7 +656,9 @@ internal fun CashBookEntryCard(
     modifier: Modifier = Modifier,
     onEdit: () -> Unit,
     onCancel: () -> Unit,
-    onViewPhoto: () -> Unit
+    onViewPhoto: () -> Unit,
+    canPrintVoucher: Boolean = false,
+    onPrintVoucher: () -> Unit = {}
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
@@ -766,11 +785,20 @@ internal fun CashBookEntryCard(
             )
         }
 
-        if (entry.billPhotoBase64.isNotBlank() || (canEdit && !entry.isCancelled)) {
+        if (entry.billPhotoBase64.isNotBlank() || (canEdit && !entry.isCancelled) || (canPrintVoucher && entry.isExpense && !entry.isCancelled)) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(spacing.xs)
             ) {
+                if (canPrintVoucher && entry.isExpense && !entry.isCancelled) {
+                    GlassButton(
+                        text = p10Label(isHindi, "वाउचर PDF", "Voucher PDF"),
+                        onClick = onPrintVoucher,
+                        variant = GlassButtonVariant.Secondary,
+                        leadingIcon = Icons.Default.PictureAsPdf,
+                        modifier = Modifier.testTag("cashbook_voucher_pdf_${entry.id}")
+                    )
+                }
                 if (entry.billPhotoBase64.isNotBlank()) {
                     GlassButton(
                         text = p10Label(isHindi, "बिल फोटो", "Bill Photo"),

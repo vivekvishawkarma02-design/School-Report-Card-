@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.domain.CashBookEngine
 import com.example.domain.CashBookEntryRecord
 import com.example.domain.CashBookEntryType
+import com.example.domain.CashBookReconciliationEngine
 import com.example.domain.LeaveSubDateUtils
 import com.example.domain.MemberStatus
 import com.example.domain.OfficeOpsAccessEvaluator
@@ -169,6 +170,28 @@ fun CashBookScreen(
         )
     }
 
+    val reconciliationReport = remember(
+        activeSchoolDocId,
+        selectedDateIso,
+        daySummary,
+        uiState.effectiveCashBookFeeReceipts,
+        uiState.cashBookEntries,
+        uiState.cashBookDayClosings,
+        uiState.salaryMonthlyRecords,
+        uiState.canViewSalary
+    ) {
+        CashBookReconciliationEngine.evaluate(
+            schoolId = activeSchoolDocId,
+            dateIso = selectedDateIso,
+            daySummary = daySummary,
+            feeReceipts = uiState.effectiveCashBookFeeReceipts,
+            cashBookEntries = uiState.cashBookEntries,
+            dayClosings = uiState.cashBookDayClosings,
+            salaryMonthlyRecords = uiState.salaryMonthlyRecords,
+            canViewSalaryData = uiState.canViewSalary
+        )
+    }
+
     val schoolAuditLogs = remember(uiState.cashBookAuditLogs, activeSchoolDocId) {
         uiState.cashBookAuditLogs
             .filter { it.schoolId == activeSchoolDocId }
@@ -284,7 +307,10 @@ fun CashBookScreen(
                             cancelReasonInput = ""
                             cancelError = null
                         },
-                        onViewPhoto = { photo -> previewPhotoBase64 = photo }
+                        onViewPhoto = { photo -> previewPhotoBase64 = photo },
+                        reconciliationReport = reconciliationReport,
+                        canPrintVoucher = uiState.canViewCashBook,
+                        onPrintVoucher = { entry -> viewModel.generateCashBookPaymentVoucherPdfPreview(entry) }
                     )
 
                     1 -> CashBookMonthTab(

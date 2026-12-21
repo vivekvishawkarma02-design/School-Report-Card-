@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.domain.FeeHandoverReportEngine
 import com.example.domain.FeeHeadType
 import com.example.domain.FeeReportsAndQueueEngine
 import com.example.domain.LeaveSubDateUtils
@@ -174,6 +175,32 @@ fun FeeReportsTab(
                 sectionFilter = duesSectionFilter,
                 monthCodeFilter = duesMonthFilter,
                 headTypeFilter = duesHeadFilter
+            )
+        }
+    }
+    val exportHandoverCsvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportFeeHandoverCsvToUri(
+                destinationUri = uri,
+                schoolDocId = schoolDocId,
+                startDateIso = startDateIso,
+                endDateIso = endDateIso,
+                tallyFormat = false
+            )
+        }
+    }
+    val exportTallyCsvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportFeeHandoverCsvToUri(
+                destinationUri = uri,
+                schoolDocId = schoolDocId,
+                startDateIso = startDateIso,
+                endDateIso = endDateIso,
+                tallyFormat = true
             )
         }
     }
@@ -323,6 +350,37 @@ fun FeeReportsTab(
                             )
                         }
                     )
+                }
+
+                if (uiState.canViewFees) {
+                    item {
+                        val handoverReport = remember(uiState.feeReceipts, schoolDocId, session, startDateIso, endDateIso) {
+                            FeeHandoverReportEngine.buildReport(
+                                receipts = uiState.feeReceipts,
+                                schoolId = schoolDocId,
+                                session = session,
+                                startDateIso = startDateIso,
+                                endDateIso = endDateIso
+                            )
+                        }
+                        FeeHandoverCard(
+                            report = handoverReport,
+                            isHindi = isHindi,
+                            onExportPdf = {
+                                viewModel.generateFeeHandoverPdfPreview(
+                                    schoolDocId = schoolDocId,
+                                    startDateIso = startDateIso,
+                                    endDateIso = endDateIso
+                                )
+                            },
+                            onExportStandardCsv = {
+                                exportHandoverCsvLauncher.launch("fee_handover_${startDateIso}_${endDateIso}.csv")
+                            },
+                            onExportTallyCsv = {
+                                exportTallyCsvLauncher.launch("fee_tally_vouchers_${startDateIso}_${endDateIso}.csv")
+                            }
+                        )
+                    }
                 }
 
                 item {
@@ -481,6 +539,24 @@ fun FeeReportsTab(
                                     },
                                     modifier = Modifier.testTag("fee_report_dues_pdf_button")
                                 )
+                                if (uiState.canViewFees) {
+                                    SecondaryButton(
+                                        text = p10Label(isHindi, "4-अप डिमांड स्लिप", "4-up Demand Slips"),
+                                        leadingIcon = Icons.Default.PictureAsPdf,
+                                        isHindi = isHindi,
+                                        onClick = {
+                                            viewModel.generateFeeDemandSlips4UpPdfPreview(
+                                                schoolDocId = schoolDocId,
+                                                classNameFilter = duesClassFilter,
+                                                sectionFilter = duesSectionFilter,
+                                                monthCodeFilter = duesMonthFilter,
+                                                headTypeFilter = duesHeadFilter,
+                                                withLateFineOnly = duesWithLateFineOnly
+                                            )
+                                        },
+                                        modifier = Modifier.testTag("fee_report_demand_slips_4up_button")
+                                    )
+                                }
                             }
                         }
                     )

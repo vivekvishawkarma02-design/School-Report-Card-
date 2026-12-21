@@ -304,6 +304,17 @@ fun SalaryScreen(
                                         chooserTitle = "Share Salary CSV"
                                     )
                                 }
+                            },
+                            canExportBankPayout = canView,
+                            onExportBankPayoutCsv = {
+                                viewModel.exportSalaryBankPayoutCsvFile(selectedYearMonth) { csvFile ->
+                                    com.example.util.WhatsAppIntentLauncher.shareViaOtherApps(
+                                        context = context,
+                                        file = csvFile,
+                                        mimeType = "text/csv",
+                                        chooserTitle = "Share Bank Payout CSV"
+                                    )
+                                }
                             }
                         )
 
