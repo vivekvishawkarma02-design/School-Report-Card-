@@ -755,6 +755,17 @@ fun SessionPromotionScreen(
                                                 style = MaterialTheme.typography.bodySmall
                                             )
                                         }
+                                        PromotionAuxPreviewSection(
+                                            viewModel = viewModel,
+                                            fromSession = fromSession,
+                                            toSession = newSessionName,
+                                            drafts = drafts,
+                                            copyConcessionsAndInstallments = copyOptions.copyConcessionsAndInstallments,
+                                            onToggleCopyConcessions = { enabled ->
+                                                copyOptions = copyOptions.copy(copyConcessionsAndInstallments = enabled)
+                                            },
+                                            hi = hi
+                                        )
                                         AdaptiveActionRow(
                                             actions = listOf(
                                                 AdaptiveActionItem(

@@ -270,6 +270,29 @@ fun SchoolViewModel.applyNewSessionAndPromotion(
                 }
             }
         }
+        if (com.example.data.cloud.PromotionContinuityFlags.isCarryAuxActive()) {
+            val auxRows = plan.chunks.flatMap { chunk ->
+                chunk.items.map { item ->
+                    com.example.domain.AuxCarryInputRow(
+                        oldStudentDocId = item.oldStudentDocId,
+                        newStudentDocId = item.newStudentDocId,
+                        decision = item.promotionRecord.decision,
+                        newStudentName = item.student.name,
+                        newAdmNo = item.student.admNo,
+                        newClassName = item.student.className,
+                        newSection = item.student.section
+                    )
+                }
+            }
+            launchAuxCarryAfterPromotion(
+                schoolDocId = schoolDocId,
+                fromSession = fromSession,
+                toSession = toSession,
+                rows = auxRows,
+                copyConcessionsAndInstallments = copyOptions.copyConcessionsAndInstallments,
+                actorName = actorName
+            )
+        }
         emitMessage("Session $toSession started! ${rec.promotedCount + rec.gracePromotedCount} promoted, ${rec.detainedCount} detained, ${rec.passedOutCount} alumni.")
     }.onFailure { err ->
         emitMessage(err.message ?: "Failed to apply new session.")
@@ -348,14 +371,21 @@ fun SchoolViewModel.undoSessionStartAsOwner(
             onResult(false, msg)
         }
     }
-    if (com.example.data.cloud.PromotionContinuityFlags.isCarryParentLinksActive()) {
+    if (com.example.data.cloud.PromotionContinuityFlags.isCarryParentLinksActive() ||
+        com.example.data.cloud.PromotionContinuityFlags.isCarryAuxActive()
+    ) {
         viewModelScope.launch(Dispatchers.IO) {
-            com.example.data.cloud.PromotionContinuityRepository()
-                .undoCarriedLinksForTransition(
-                    orgId = orgId,
-                    schoolId = transition.schoolId,
-                    transitionId = transition.id
-                )
+            if (com.example.data.cloud.PromotionContinuityFlags.isCarryParentLinksActive()) {
+                com.example.data.cloud.PromotionContinuityRepository()
+                    .undoCarriedLinksForTransition(
+                        orgId = orgId,
+                        schoolId = transition.schoolId,
+                        transitionId = transition.id
+                    )
+            }
+            if (com.example.data.cloud.PromotionContinuityFlags.isCarryAuxActive()) {
+                undoAuxCarrySuspend(transition = transition, actorName = actorName)
+            }
             withContext(Dispatchers.Main) { undoAction() }
         }
     } else {
@@ -391,14 +421,21 @@ fun SchoolViewModel.rollbackIncompleteTransition(
             onResult(false, err.message ?: "Rollback failed")
         }
     }
-    if (com.example.data.cloud.PromotionContinuityFlags.isCarryParentLinksActive()) {
+    if (com.example.data.cloud.PromotionContinuityFlags.isCarryParentLinksActive() ||
+        com.example.data.cloud.PromotionContinuityFlags.isCarryAuxActive()
+    ) {
         viewModelScope.launch(Dispatchers.IO) {
-            com.example.data.cloud.PromotionContinuityRepository()
-                .undoCarriedLinksForTransition(
-                    orgId = orgId,
-                    schoolId = transition.schoolId,
-                    transitionId = transition.id
-                )
+            if (com.example.data.cloud.PromotionContinuityFlags.isCarryParentLinksActive()) {
+                com.example.data.cloud.PromotionContinuityRepository()
+                    .undoCarriedLinksForTransition(
+                        orgId = orgId,
+                        schoolId = transition.schoolId,
+                        transitionId = transition.id
+                    )
+            }
+            if (com.example.data.cloud.PromotionContinuityFlags.isCarryAuxActive()) {
+                undoAuxCarrySuspend(transition = transition, actorName = actorName)
+            }
             withContext(Dispatchers.Main) { rollbackAction() }
         }
     } else {

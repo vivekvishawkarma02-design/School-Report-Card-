@@ -89,7 +89,8 @@ data class SessionCopyOptions(
     val copyPeriodAndTimetableSettings: Boolean = true,
     val copySchoolCalendar: Boolean = true,
     val copyTransportRoutes: Boolean = true,
-    val copyStaffList: Boolean = true
+    val copyStaffList: Boolean = true,
+    val copyConcessionsAndInstallments: Boolean = true
 ) {
     fun toMap(): Map<String, Any> = mapOf(
         "copyClassAndSections" to copyClassAndSections,
@@ -98,7 +99,8 @@ data class SessionCopyOptions(
         "copyPeriodAndTimetableSettings" to copyPeriodAndTimetableSettings,
         "copySchoolCalendar" to copySchoolCalendar,
         "copyTransportRoutes" to copyTransportRoutes,
-        "copyStaffList" to copyStaffList
+        "copyStaffList" to copyStaffList,
+        "copyConcessionsAndInstallments" to copyConcessionsAndInstallments
     )
 
     companion object {
@@ -111,7 +113,8 @@ data class SessionCopyOptions(
                 copyPeriodAndTimetableSettings = (raw["copyPeriodAndTimetableSettings"] as? Boolean) ?: true,
                 copySchoolCalendar = (raw["copySchoolCalendar"] as? Boolean) ?: true,
                 copyTransportRoutes = (raw["copyTransportRoutes"] as? Boolean) ?: true,
-                copyStaffList = (raw["copyStaffList"] as? Boolean) ?: true
+                copyStaffList = (raw["copyStaffList"] as? Boolean) ?: true,
+                copyConcessionsAndInstallments = (raw["copyConcessionsAndInstallments"] as? Boolean) ?: true
             )
         }
     }

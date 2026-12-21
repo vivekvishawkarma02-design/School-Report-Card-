@@ -91,7 +91,14 @@ fun SchoolViewModel.buildChildSummarySnapshot(
             aliasSet = state.aliasSetForSchool(schoolDocId),
             timetableCells = state.timetableCells,
             periodStructure = state.periodStructureForSchool(schoolDocId),
-            parentMeetings = state.parentMeetings
+            parentMeetings = state.parentMeetings,
+            lineageStudentDocIds = if (com.example.data.cloud.PromotionContinuityFlags.isCarryAuxActive()) {
+                com.example.domain.StudentLineageHelper.resolveLineageIds(
+                    schoolId = schoolDocId,
+                    studentDocId = studentDocId,
+                    promotionRecords = state.promotionRecords
+                )
+            } else emptySet()
         )
     )
 }

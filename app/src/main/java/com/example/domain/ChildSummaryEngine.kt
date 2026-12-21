@@ -465,7 +465,8 @@ data class ChildSummaryBuildInput(
     val aliasSet: NameAliasSet = NameAliasSet.EMPTY,
     val timetableCells: List<TimetableCell> = emptyList(),
     val periodStructure: SchoolPeriodStructure? = null,
-    val parentMeetings: List<ParentMeetingRecord> = emptyList()
+    val parentMeetings: List<ParentMeetingRecord> = emptyList(),
+    val lineageStudentDocIds: Set<String> = emptySet()
 )
 
 data class BuiltChildSummary(
@@ -942,7 +943,8 @@ object ChildSummaryEngine {
                 studentDocId = input.studentDocId,
                 books = input.libraryBooks,
                 loans = input.libraryLoans,
-                todayIso = input.todayIso
+                todayIso = input.todayIso,
+                lineageStudentDocIds = input.lineageStudentDocIds
             )
         } else {
             null to false
@@ -1786,17 +1788,26 @@ object ChildSummaryEngine {
         studentDocId: String,
         books: List<LibraryBookRecord>,
         loans: List<LibraryLoanRecord>,
-        todayIso: String
+        todayIso: String,
+        lineageStudentDocIds: Set<String> = emptySet()
     ): Pair<ChildSummaryLibraryBlock?, Boolean> {
         if (studentDocId.isBlank() || loans.isEmpty()) return null to false
 
         val schoolLoans = loans.filter { it.schoolId == schoolDocId }
         if (schoolLoans.isEmpty()) return null to false
 
-        val clearance = LibraryPolicyEngine.computeStudentClearance(
-            studentDocId = studentDocId,
-            loans = schoolLoans
-        )
+        val clearance = if (lineageStudentDocIds.isNotEmpty()) {
+            LibraryPolicyEngine.computeStudentClearanceForLineage(
+                studentDocIds = lineageStudentDocIds + studentDocId,
+                loans = schoolLoans,
+                primaryStudentDocId = studentDocId
+            )
+        } else {
+            LibraryPolicyEngine.computeStudentClearance(
+                studentDocId = studentDocId,
+                loans = schoolLoans
+            )
+        }
         val openCount = clearance.heldLoans.size
         val pendingFinePaise = clearance.totalPendingFinePaise.coerceIn(0L, 1_000_000_000L)
         if (openCount == 0 && pendingFinePaise <= 0L) return null to false

@@ -434,7 +434,7 @@ object PromotionContinuityPlanner {
      * allowed top-level keys (zero sensitive PII). Starts fresh for the new session (no stale
      * attendance/marks/diary from the previous session) while preserving parent links and identity.
      */
-    private fun buildCarriedChildSummaryPayload(
+    internal fun buildCarriedChildSummaryPayload(
         orgId: String,
         schoolId: String,
         oldSnap: ExistingChildSummarySnapshot,

@@ -813,9 +813,11 @@ data class ConsentEntry(
     val withdrawalDateIso: String = "",
     val withdrawalReason: String = "",
     val recordedByUid: String = "",
-    val updatedAtMs: Long = 0L
+    val updatedAtMs: Long = 0L,
+    val carriedFromSession: String = "",
+    val carriedFromStudentId: String = ""
 ) {
-    fun toMap(): Map<String, Any> = linkedMapOf(
+    fun toMap(): Map<String, Any> = linkedMapOf<String, Any>(
         "purposeKey" to purposeKey.trim().take(48),
         "status" to status.wireValue,
         "givenByName" to givenByName.trim().take(100),
@@ -827,7 +829,14 @@ data class ConsentEntry(
         "withdrawalReason" to withdrawalReason.trim().take(240),
         "recordedByUid" to recordedByUid.trim().take(128),
         "updatedAtMs" to updatedAtMs.coerceAtLeast(0L)
-    )
+    ).apply {
+        if (carriedFromSession.isNotBlank()) {
+            put("carriedFromSession", carriedFromSession.trim().take(30))
+        }
+        if (carriedFromStudentId.isNotBlank()) {
+            put("carriedFromStudentId", carriedFromStudentId.trim().take(128))
+        }
+    }
 
     companion object {
         fun fromMap(purposeKey: String, map: Map<*, *>?): ConsentEntry {
@@ -843,7 +852,9 @@ data class ConsentEntry(
                 withdrawalDateIso = (map["withdrawalDateIso"] as? String)?.trim().orEmpty(),
                 withdrawalReason = (map["withdrawalReason"] as? String)?.trim().orEmpty(),
                 recordedByUid = (map["recordedByUid"] as? String)?.trim().orEmpty(),
-                updatedAtMs = (map["updatedAtMs"] as? Number)?.toLong() ?: 0L
+                updatedAtMs = (map["updatedAtMs"] as? Number)?.toLong() ?: 0L,
+                carriedFromSession = (map["carriedFromSession"] as? String)?.trim().orEmpty(),
+                carriedFromStudentId = (map["carriedFromStudentId"] as? String)?.trim().orEmpty()
             )
         }
     }

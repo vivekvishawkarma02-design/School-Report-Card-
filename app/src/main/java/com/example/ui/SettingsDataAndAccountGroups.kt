@@ -246,6 +246,12 @@ internal fun SettingsDataBackupAccountGroupContent(
         } else null
     )
 
+    PromotionParentRepairCard(
+        uiState = uiState,
+        viewModel = viewModel,
+        hi = isHindi
+    )
+
     if (uiState.canManagePrivacyHub) {
         GlassCard(
             modifier = Modifier

@@ -452,11 +452,25 @@ data class SchoolUiState(
     fun libraryClearanceForStudent(
         studentDocId: String,
         schoolDocId: String = activeSchoolDocId
-    ): com.example.domain.StudentLibraryClearanceSummary =
-        com.example.domain.LibraryPolicyEngine.computeStudentClearance(
+    ): com.example.domain.StudentLibraryClearanceSummary {
+        val loans = libraryLoansForSchool(schoolDocId)
+        if (com.example.data.cloud.PromotionContinuityFlags.isCarryAuxActive()) {
+            val lineage = com.example.domain.StudentLineageHelper.resolveLineageIds(
+                schoolId = schoolDocId,
+                studentDocId = studentDocId,
+                promotionRecords = promotionRecords
+            )
+            return com.example.domain.LibraryPolicyEngine.computeStudentClearanceForLineage(
+                studentDocIds = lineage,
+                loans = loans,
+                primaryStudentDocId = studentDocId
+            )
+        }
+        return com.example.domain.LibraryPolicyEngine.computeStudentClearance(
             studentDocId = studentDocId,
-            loans = libraryLoansForSchool(schoolDocId)
+            loans = loans
         )
+    }
 
     fun curriculumPlansForSchool(schoolDocId: String = activeSchoolDocId): List<com.example.domain.CurriculumPlanRecord> =
         curriculumPlansBySchool[schoolDocId].orEmpty()

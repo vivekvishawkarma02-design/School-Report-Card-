@@ -934,7 +934,8 @@ object LibraryPolicyEngine {
         borrowerId: String,
         studentStatus: String?,
         existingSchoolLoans: List<LibraryLoanRecord>,
-        settings: LibrarySettingsRecord
+        settings: LibrarySettingsRecord,
+        lineageBorrowerIds: Set<String> = emptySet()
     ): LibraryActionCheck {
         if (book == null) {
             return LibraryActionCheck(false, "Book not found in catalog.", "पुस्तक सूची में नहीं मिली।")
@@ -972,8 +973,13 @@ object LibraryPolicyEngine {
                 "विद्यालय छोड़ चुके (LEFT) या संग्रहीत छात्र पुस्तक उधार नहीं ले सकते।"
             )
         }
+        val matchIds = if (borrowerType == LibraryBorrowerType.STUDENT && lineageBorrowerIds.isNotEmpty()) {
+            lineageBorrowerIds + borrowerId
+        } else {
+            setOf(borrowerId)
+        }
         val activeBorrowerLoans = existingSchoolLoans.count {
-            it.isOpen && it.borrowerType == borrowerType && it.borrowerId == borrowerId
+            it.isOpen && it.borrowerType == borrowerType && it.borrowerId in matchIds
         }
         val limit = maxBooksFor(borrowerType, settings)
         if (activeBorrowerLoans >= limit) {
@@ -1217,13 +1223,33 @@ object LibraryPolicyEngine {
         if (studentDocId.isBlank()) {
             return StudentLibraryClearanceSummary("", emptyList(), emptyList(), 0L)
         }
-        val studentLoans = loans.filter {
-            it.borrowerType == LibraryBorrowerType.STUDENT && it.borrowerId == studentDocId
+        return computeStudentClearanceForLineage(
+            studentDocIds = setOf(studentDocId),
+            loans = loans,
+            primaryStudentDocId = studentDocId
+        )
+    }
+
+    /**
+     * D6-2 Q9: Resolves open books and pending fines across a student's promoted lineage IDs
+     * without duplicating `libraryLoans` documents across sessions.
+     */
+    fun computeStudentClearanceForLineage(
+        studentDocIds: Set<String>,
+        loans: List<LibraryLoanRecord>,
+        primaryStudentDocId: String = studentDocIds.firstOrNull().orEmpty()
+    ): StudentLibraryClearanceSummary {
+        val cleanIds = studentDocIds.map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        if (cleanIds.isEmpty()) {
+            return StudentLibraryClearanceSummary("", emptyList(), emptyList(), 0L)
         }
+        val studentLoans = loans.filter {
+            it.borrowerType == LibraryBorrowerType.STUDENT && it.borrowerId.trim() in cleanIds
+        }.distinctBy { it.id.ifBlank { "${it.borrowerId}|${it.accessionNumber}|${it.issueDateIso}" } }
         val held = studentLoans.filter { it.isOpen }
         val pendingFines = studentLoans.filter { it.hasPendingFine }
         return StudentLibraryClearanceSummary(
-            studentDocId = studentDocId,
+            studentDocId = primaryStudentDocId.ifBlank { cleanIds.first() },
             heldLoans = held,
             pendingFineLoans = pendingFines,
             totalPendingFinePaise = pendingFines.sumOf { it.fineDuePaise }
