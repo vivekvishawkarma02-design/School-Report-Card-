@@ -153,7 +153,7 @@ internal fun CashBookReconciliationCard(
             Text(
                 text = p10Label(
                     isHindi,
-                    "वेतन अंतर जाँच (RC-1): केवल वेतन अनुमति वाले Owner/स्टाफ को दिखती है। रोकड़ बही वेतन खर्च: ${formatIndianRupees(report.cashBookSalaryOutflowPaise / 100L)}",
+                    "वेतन अंतर जाँच: केवल वेतन अनुमति वाले स्वामी या स्टाफ को दिखती है। रोकड़ बही वेतन खर्च: ${formatIndianRupees(report.cashBookSalaryOutflowPaise / 100L)}",
                     "Salary gap check (RC-1): Visible only to roles with salary permission. Cash Book salary entries: ${formatIndianRupees(report.cashBookSalaryOutflowPaise / 100L)}"
                 ),
                 style = MaterialTheme.typography.labelSmall,

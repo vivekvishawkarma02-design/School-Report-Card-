@@ -5,7 +5,7 @@
 
 ## 1. Goal
 
-Allow an **existing** organisation with a long legacy code (for example `vivekvishwakarma0050gmailcom`, 28 characters) to optionally receive **one** short system-generated 8-character alias code (`orgCodes/{aliasCode}` → same `orgId`) so staff can type or share a short code **without** breaking:
+Allow an **existing** organisation with a long legacy code (for example `samplelegacyschool001orgcode`, 28 characters) to optionally receive **one** short system-generated 8-character alias code (`orgCodes/{aliasCode}` → same `orgId`) so staff can type or share a short code **without** breaking:
 - The primary `organisations/{O}.code` field (immutable via `c2('code')` at `firestore.rules:385`),
 - Existing `orgCodes/{primaryCode}`,
 - Any Parent/Transport references or bookmarks using the legacy code.

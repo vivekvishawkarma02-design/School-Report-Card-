@@ -79,7 +79,7 @@ fun PromotionParentRepairCard(
                 Text(
                     text = p10Label(
                         hi,
-                        "promotion के बाद parent-link मरम्मत (Owner)",
+                        "प्रमोशन के बाद अभिभावक-लिंक मरम्मत — स्वामी",
                         "Post-Promotion Parent-Link Repair (Owner)"
                     ),
                     style = MaterialTheme.typography.titleSmall,

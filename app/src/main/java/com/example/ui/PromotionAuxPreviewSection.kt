@@ -109,7 +109,7 @@ fun PromotionAuxPreviewSection(
                 Text(
                     text = p10Label(
                         hi,
-                        "फीस रियायत (concession) और किश्त योजना आगे बढ़ाएँ",
+                        "फीस रियायत और किश्त योजना आगे बढ़ाएँ",
                         "Carry forward fee concession and installment plan"
                     ),
                     style = MaterialTheme.typography.bodySmall,
@@ -196,7 +196,7 @@ fun PromotionAuxPreviewSection(
                     Text(
                         text = p10Label(
                             hi,
-                            "नोट: DPDP सहमति में 'वापस ली गई (WITHDRAWN)' स्थिति हमेशा सुरक्षित रहती है। केवल सक्रिय पिकअप व्यक्ति कॉपी होते हैं।",
+                            "नोट: DPDP सहमति में 'वापस ली गई' स्थिति हमेशा सुरक्षित रहती है। केवल सक्रिय पिकअप व्यक्ति कॉपी होते हैं।",
                             "Note: WITHDRAWN consent entries are always preserved across sessions. Only active authorized pickups are carried forward."
                         ),
                         style = MaterialTheme.typography.labelSmall,

@@ -88,7 +88,7 @@ class OrgCodeGeneratorTest {
 
     @Test
     fun isNewStyleOrgCode_andDisplayCode_handleNewAndLegacyCodesCorrectly() {
-        val legacy = "vivekvishwakarma0050gmailcom"
+        val legacy = "samplelegacyschool001orgcode"
         assertFalse(OrgCodeGenerator.isNewStyleOrgCode(legacy))
         assertEquals(legacy, OrgCodeGenerator.storageId(legacy))
         assertEquals(legacy, OrgCodeGenerator.displayCode(legacy))
@@ -149,13 +149,13 @@ class OrgCodeGeneratorTest {
         assertEquals("ab1234567", (nine as OrgCodeValidation.Valid).normalized)
         assertFalse(OrgCodeGenerator.isNewStyleOrgCode("AB1234567"))
 
-        // 28-char legacy code remains valid and untouched.
-        val legacy28 = "vivekvishwakarma0050gmailcom"
+        // 28-char legacy code remains valid and untouched (synthetic example).
+        val legacy28 = "samplelegacyschool001orgcode"
         assertEquals(28, legacy28.length)
         val legacyVal = OrgAccessEvaluator.validateOrgCode(legacy28)
         assertTrue(legacyVal is OrgCodeValidation.Valid)
         assertEquals(legacy28, (legacyVal as OrgCodeValidation.Valid).normalized)
-        assertTrue(FIRESTORE_N2_REGEX.matches((legacyVal as OrgCodeValidation.Valid).normalized))
+        assertTrue(FIRESTORE_N2_REGEX.matches(legacyVal.normalized))
     }
 
     @Test

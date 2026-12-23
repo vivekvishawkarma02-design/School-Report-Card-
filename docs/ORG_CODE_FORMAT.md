@@ -10,7 +10,7 @@ This document describes the system-generated 8-character organisation code intro
 | Length | Exactly **8** characters | **4–30** characters |
 | Allowed letters | 1 or 2 leading letters from `A–Z` excluding `I` and `O` (`[A-HJ-NP-Z]`, 24 letters) | `a–z`, `0–9`, `-` (no leading/trailing `-`, no `--`) |
 | Digits | Remaining 7 or 6 characters (`0–9`) | Allowed anywhere |
-| Examples | `AB123456`, `K1234567` | `vivekvishwakarma0050gmailcom` (28 chars) |
+| Examples | `AB123456`, `K1234567` | `samplelegacyschool001orgcode` (28 chars) |
 | Firestore storage (`orgCodes/{id}`, `organisations/{O}.code`) | **lowercase** (`ab123456`, `k1234567`) | **lowercase** as originally stored |
 | UI display, copy, and share text | **UPPERCASE**, plain 8 chars (no hyphen) | **As-is** (lowercase, unchanged) |
 | Editable on create? | **No** (read-only + "Generate Another Code" button) | N/A (existing orgs immutable) |
