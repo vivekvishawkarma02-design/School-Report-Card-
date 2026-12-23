@@ -94,3 +94,31 @@ When implementing `ORG-CODE-2`, update/add emulator tests covering:
 1. **Client rollback:** Hide the "Generate short alias code" button behind a feature flag (`false`); existing primary codes and already-created alias codes continue working for lookup/join because `orgCodes/{aliasCode}` has the exact standard 4-field schema.
 2. **Rules rollback:** Revert the `orgCodes` and `F4` alias branches via `scripts/release-firestore-rules.mjs` (or previous deployed ruleset). Existing `orgCodes/{aliasCode}` documents remain readable (`allow get`) and deletable by Owner (`allow delete` checks `G(E().ownerUid)`).
 3. **Cleanup (if abandoned):** Owner deletes `orgCodes/{aliasCode}` via existing `delete` rule and clears `aliasCode`.
+
+## 8. rules slot बजट (M-REL-1 विश्लेषण — कोई बदलाव नहीं किया गया)
+
+`firestore.rules` अभी `organisations/{O}` scope में **`99 / 100`** functions पर है (केवल **1** स्लॉट शेष)। नीचे **केवल 2 call sites** वाले छोटे helpers की सत्यापित सूची है जिन्हें **बिना किसी अर्थ-परिवर्तन (zero semantic change)** के inline/merge करके आसानी से **3 से 8 स्लॉट** मुक्त किए जा सकते हैं — ताकि `ORG-CODE-2` या किसी अगले सुरक्षा नियम के लिए साफ़ जगह बने।
+
+> **महत्त्वपूर्ण:** यह केवल विश्लेषण है। M-REL-1 में `firestore.rules` का एक भी अक्षर नहीं बदला गया है। कोई भी merge करने से पहले असली Firestore emulator पर differential tests व `tests/rules-decisions.snapshot.json` जाँचें।
+
+### प्राथमिकता वाले सुरक्षित उम्मीदवारों की सूची (प्रत्येक = 1 स्लॉट मुक्त)
+
+| Function | लाइन | कॉल संख्या | कॉल स्थान (`firestore.rules`) | प्रस्तावित क्रिया (अर्थ अपरिवर्तित) | अनुमानित Expression प्रभाव |
+|---|---:|---:|---|---|---|
+| `ym(a)` | `197` | `2` | `1124` (`salaryMonthLocks`), `1515` (`salaryMonthlyRecords`) | दोनों जगह `a.yearMonth is string && a.yearMonth.matches('^\\d{4}-\\d{2}$')` inline करें। | **+0** (2-node leaf, hot path नहीं) |
+| `s2(a)` | `199` | `2` | `1402`, `1443` (`cashBookEntries`) | दोनों जगह `!('sourceModule' in a) || a.sourceModule in ['', 'TRANSPORT']` inline करें। | **+0** (2-node leaf, hot path नहीं) |
+| `s5(a)` | `200` | `2` | `1258`, `1278` (`studentAttendance` `allow list`) | दोनों जगह `r(a, 'attendance') || (d5(a, J()) && o5(a, E()))` inline करें। | **+0** (अलग `allow list` rules; `childSummaries`/`students` से बाहर) |
+| `t0(a)` | `206` | `2` | `1432`, `1446` (`cashBookEntries` `allow get, list`) | दोनों जगह `r(a, 'cashBook') || (r(a, 'transport') && E().sourceModule == 'TRANSPORT')` inline करें। | **+0** (अलग `allow get, list` rules) |
+| `q5(a)` | `252` | `2` | `205` (`s8`), `985` (`tm0`) | या `s8` व `tm0` में `let b = K(a); d7(a, b) && b.role == 'TEACHER'` inline करें। | **+0** (`s8` और `tm0` hot path नहीं हैं) |
+| `s8(a, b)` | `205` | `2` | `2475`, `2500` (`allow get`) | दोनों जगह body inline करें। (यदि `q5` भी हटाया जाए तो दोनों मिलाकर `2` स्लॉट।) | **+0** (केवल `allow get` के 2 स्थान) |
+| `O4(a, b)` | `470` | `2` | `2126`, `2185` (`busSummaries`/`busViewers` `allow get`) | दोनों जगह `exists(f0(a, 'busViewers', b)) && p() in a7(f0(a, 'busViewers', b)).guardianUids` या छोटा `let` inline करें। | **लगभग +0 से +2** (दोनों `allow get` पर `let` से बचा जा सकता है) |
+| `I6()` | `435` | `2` | `1989` (`parentLinkCodes`), `2069` (`busLinkCodes`) | दोनों जगह `c8(['revoked', 'usesLeft']) && d0(A().revoked) && c6(A().usesLeft)` inline करें। | **+0** (केवल 3 सरल जाँचें, दोनों update paths छोटे हैं) |
+
+### संस्तुत न्यूनतम योजना (3 से 4 स्लॉट मुक्त करने के लिए)
+
+- **स्टेप 1 (सबसे सुरक्षित, शून्य जोखिम):** `ym`, `s2`, `s5`, `t0` inline करें → **`99 → 95` (`4` स्लॉट मुक्त)**।
+  - इनमें से **कोई भी** `childSummaries/{I}` या `schools/{S}/students/{I}` (`y4`) के hot 1,000-expression path में नहीं है।
+  - अनुमानित `strippedAst` परिवर्तन: **लगभग `0 B` से `+150 B` के बीच** (4 function declarations हटने से बल्कि थोड़ा घट भी सकता है)।
+- **अतिरिक्त विकल्प (यदि और जगह चाहिए):** `q5`, `s8`, `I6`, `O4` को भी inline किया जा सकता है → **`95 → 91` (कुल `8` स्लॉट मुक्त)**।
+- **क्या न छुएँ:** `r`, `q`, `a0`, `K`, `L`, `Q`, `W`, `V`, `J`, `d7`, `F3`, `F4`, `P0`, `P1`, `x8`, `y4` को मत छुएँ क्योंकि इनके call counts उच्च हैं या ये 1,000-expression सीमा के पास हैं।
+
