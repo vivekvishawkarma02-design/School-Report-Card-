@@ -891,3 +891,34 @@ fun SchoolViewModel.uploadLocalRoomDataToCloud() {
 fun SchoolViewModel.resetMigrationProgress() {
     _migrationProgress.value = MigrationProgress()
 }
+
+fun SchoolViewModel.createOrgAliasCode(
+    onDone: (Result<String>) -> Unit = {}
+) {
+    val state = uiState.value
+    val isHindi = state.phase10HindiLabels
+    val org = state.activeOrg
+    if (org == null) {
+        val err = IllegalStateException(if (isHindi) "सक्रिय संस्थान नहीं मिला।" else "Active organisation not found.")
+        onDone(Result.failure(err))
+        return
+    }
+    viewModelScope.launch {
+        val result = orgRepo.createOrgAliasCode(org)
+        result.onSuccess { displayAlias ->
+            emitMessage(
+                if (isHindi) "नया छोटा स्कूल कोड तैयार: $displayAlias"
+                else "Short school code created: $displayAlias"
+            )
+        }.onFailure { err ->
+            val msg = friendlyFirestoreErrorMessage(
+                err,
+                if (isHindi) "छोटा स्कूल कोड नहीं बन सका। कृपया पुनः प्रयास करें।"
+                else "Could not create a short school code. Please try again."
+            )
+            emitMessage(msg)
+        }
+        onDone(result)
+    }
+}
+

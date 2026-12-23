@@ -208,6 +208,7 @@ fun SchoolViewModel.previewParentInviteSlips(
 
         val schoolName = SchoolIdentityLabels.schoolDisplayName(activeSchool, state.phase10HindiLabels)
         val orgCode = state.activeOrg?.code.orEmpty()
+        val orgAliasCode = state.activeOrg?.aliasCode.orEmpty()
         val plan = ParentInviteSlipPlanner.buildPlan(
             featureEnabled = PromotionContinuityFlags.isInviteSlipsEnabled(),
             accessProfile = state.accessProfile,
@@ -224,7 +225,8 @@ fun SchoolViewModel.previewParentInviteSlips(
             schoolAddress = activeSchool.address,
             nowMs = nowMs,
             maxSlipsPerBatch = ParentInviteSlipPlanner.MAX_SLIPS_PER_BATCH,
-            maxUsesForNewCodes = ParentLinkCodeEngine.MAX_USES_PER_CODE
+            maxUsesForNewCodes = ParentLinkCodeEngine.MAX_USES_PER_CODE,
+            aliasCode = orgAliasCode
         )
         onResult(plan)
     }
@@ -276,7 +278,10 @@ fun SchoolViewModel.generateParentInviteSlipsPdf(
     val creatorUid = currentUserId.ifBlank { state.currentMember?.uid.orEmpty() }
     val activeSchool = state.activeSchool
     val schoolName = SchoolIdentityLabels.schoolDisplayName(activeSchool, isHi)
-    val orgCodeDisplay = ParentInviteSlipPlanner.formatSchoolCodeForSlip(state.activeOrg?.code.orEmpty())
+    val orgCodeDisplay = ParentInviteSlipPlanner.formatSchoolCodeForSlip(
+        state.activeOrg?.code.orEmpty(),
+        state.activeOrg?.aliasCode.orEmpty()
+    )
 
     viewModelScope.launch {
         val batchRes = runParentInviteSlipBatch(

@@ -263,4 +263,16 @@
     <string name="crash_reporting_subtitle_hi">ऐप की त्रुटियाँ सुधारने के लिए गोपनीयता-सुरक्षित क्रैश लॉग भेजें। कोई भी छात्र, अभिभावक, स्टाफ़ या स्कूल का निजी डेटा कभी नहीं भेजा जाता।</string>
     <string name="crash_reporting_subtitle_en">Send privacy-safe crash logs to help fix bugs. Never sends student, parent, staff, school, or financial personal data.</string>
     <string name="crash_reporting_debug_test_crash">Test crash</string>
+    <string name="org_alias_create_title">Create Short School Code</string>
+    <string name="org_alias_create_subtitle">Add a short 8-character code alongside your legacy code. Your legacy code will keep working.</string>
+    <string name="org_alias_create_action">Create Short School Code</string>
+    <string name="org_alias_creating_action">Creating code…</string>
+    <string name="org_alias_confirm_title">Create a short school code?</string>
+    <string name="org_alias_confirm_body">A new 8-character alias code can be set only once and cannot be changed later. Your legacy code keeps working in Parent and Transport apps.</string>
+    <string name="org_alias_confirm_action">Create Code</string>
+    <string name="org_alias_cancel_action">Cancel</string>
+    <string name="org_alias_share_heading">Short School Code to Share</string>
+    <string name="org_alias_copy_action">Copy</string>
+    <string name="org_alias_legacy_heading">Legacy Code</string>
+    <string name="org_alias_both_work_note">Share the short code; your legacy code also keeps working.</string>
 </resources>

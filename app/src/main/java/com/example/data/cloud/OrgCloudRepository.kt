@@ -67,6 +67,9 @@ class OrgCloudRepository(
     suspend fun lookupOrgCode(rawCode: String): Result<CloudOrgCodeLookup?> =
         authRepo.lookupOrgCode(rawCode)
 
+    suspend fun createOrgAliasCode(org: CloudOrganisation): Result<String> =
+        authRepo.createOrgAliasCode(org)
+
     // =========================================================================
     // 3. CREATE ORGANISATION
     // =========================================================================

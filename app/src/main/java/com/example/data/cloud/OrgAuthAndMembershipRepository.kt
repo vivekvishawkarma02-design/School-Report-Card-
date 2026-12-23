@@ -3,6 +3,9 @@ package com.example.data.cloud
 import com.example.domain.MemberPermissions
 import com.example.domain.MemberStatus
 import com.example.domain.OrgAccessEvaluator
+import com.example.domain.OrgCodeAliasEligibility
+import com.example.domain.OrgCodeAliasPlanner
+import com.example.domain.OrgCodeReservationResult
 import com.example.domain.OrgCodeValidation
 import com.example.domain.OrgRole
 import com.example.domain.OrgSubscription
@@ -199,6 +202,90 @@ internal class OrgAuthAndMembershipRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.GET, path)
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * ORG-CODE-2 — Reserves a unique 8-character alias code (up to 5 attempts via [lookupOrgCode])
+     * and commits `organisations/{orgId}.aliasCode` + `orgCodes/{aliasCode}` atomically in one batch.
+     * Returns the uppercase display alias code on success.
+     */
+    suspend fun createOrgAliasCode(org: CloudOrganisation): Result<String> {
+        val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Not signed in"))
+        val isOwner = uid == org.ownerUid
+        val initialEligibility = OrgCodeAliasPlanner.evaluateEligibility(
+            featureEnabled = OrgCodeAliasFlags.isAliasCodeEnabled(),
+            isOwner = isOwner,
+            primaryCode = org.code,
+            existingAliasCode = org.aliasCode
+        )
+        if (initialEligibility != OrgCodeAliasEligibility.Eligible) {
+            return Result.failure(IllegalStateException("ALIAS_INELIGIBLE:${initialEligibility::class.simpleName}"))
+        }
+        var currentPath = "organisations/${org.id}"
+        return try {
+            requireOnline("create a short school code")
+            var lastError: Throwable? = null
+            repeat(OrgCodeAliasPlanner.MAX_RESERVATION_ATTEMPTS) {
+                val reserved = OrgCodeAliasPlanner.reserveAliasCode(
+                    featureEnabled = OrgCodeAliasFlags.isAliasCodeEnabled(),
+                    isOwner = isOwner,
+                    primaryCode = org.code,
+                    existingAliasCode = org.aliasCode,
+                    maxAttempts = OrgCodeAliasPlanner.MAX_RESERVATION_ATTEMPTS,
+                    isAvailable = { candidateStorageId ->
+                        lookupOrgCode(candidateStorageId).map { it == null }
+                    }
+                )
+                val available = when (reserved) {
+                    is OrgCodeReservationResult.Available -> reserved
+                    OrgCodeReservationResult.Exhausted -> {
+                        return Result.failure(IllegalStateException("Could not reserve a unique short school code. Please try again."))
+                    }
+                    is OrgCodeReservationResult.Error -> return Result.failure(reserved.cause)
+                }
+
+                currentPath = "orgCodes/${available.storageId}"
+                val orgRef = db.collection("organisations").document(org.id)
+                val aliasRef = db.collection("orgCodes").document(available.storageId)
+                val batch = db.batch()
+                batch.set(
+                    aliasRef,
+                    OrgCodeAliasPlanner.buildOrgCodeDocFields(
+                        orgId = org.id,
+                        orgName = org.name,
+                        ownerUid = uid,
+                        createdAtValue = FieldValue.serverTimestamp()
+                    )
+                )
+                batch.update(
+                    orgRef,
+                    OrgCodeAliasPlanner.buildOrgAliasUpdateFields(
+                        aliasStorageId = available.storageId,
+                        updatedAtValue = FieldValue.serverTimestamp()
+                    )
+                )
+                try {
+                    batch.commit().await()
+                    return Result.success(available.displayCode)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    lastError = e
+                    val msg = e.message.orEmpty().lowercase()
+                    val isCollision = msg.contains("already") || msg.contains("exists")
+                    if (!isCollision) {
+                        handleFirestoreError(e, OperationType.WRITE, currentPath)
+                        return Result.failure(e)
+                    }
+                }
+            }
+            Result.failure(lastError ?: IllegalStateException("Could not reserve a unique short school code. Please try again."))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, currentPath)
             Result.failure(e)
         }
     }
@@ -791,6 +878,7 @@ internal class OrgAuthAndMembershipRepository(
                     id = snap.id,
                     name = snap.getString("name").orEmpty(),
                     code = snap.getString("code").orEmpty(),
+                    aliasCode = snap.getString("aliasCode").orEmpty(),
                     ownerUid = snap.getString("ownerUid").orEmpty(),
                     contactMobile = snap.getString("contactMobile").orEmpty(),
                     contactEmail = snap.getString("contactEmail").orEmpty(),

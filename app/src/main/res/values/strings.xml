@@ -263,4 +263,16 @@
     <string name="crash_reporting_subtitle_hi">ऐप की त्रुटियाँ सुधारने के लिए गोपनीयता-सुरक्षित क्रैश लॉग भेजें। कोई भी छात्र, अभिभावक, स्टाफ़ या स्कूल का निजी डेटा कभी नहीं भेजा जाता।</string>
     <string name="crash_reporting_subtitle_en">Send privacy-safe crash logs to help fix bugs. Never sends student, parent, staff, school, or financial personal data.</string>
     <string name="crash_reporting_debug_test_crash">टेस्ट क्रैश</string>
+    <string name="org_alias_create_title">छोटा स्कूल कोड बनाएँ</string>
+    <string name="org_alias_create_subtitle">आपके पुराने लंबे कोड के साथ एक छोटा 8-अक्षर कोड जोड़ें। पुराना कोड भी हमेशा काम करता रहेगा।</string>
+    <string name="org_alias_create_action">छोटा स्कूल कोड बनाएँ</string>
+    <string name="org_alias_creating_action">कोड बन रहा है…</string>
+    <string name="org_alias_confirm_title">छोटा स्कूल कोड बनाना चाहते हैं?</string>
+    <string name="org_alias_confirm_body">एक नया 8-अक्षर कोड केवल एक बार सेट होगा और बाद में बदला नहीं जा सकता। आपका पुराना कोड भी Parent और Transport ऐप में काम करता रहेगा।</string>
+    <string name="org_alias_confirm_action">कोड बनाएँ</string>
+    <string name="org_alias_cancel_action">रद्द करें</string>
+    <string name="org_alias_share_heading">साझा करने के लिए छोटा स्कूल कोड</string>
+    <string name="org_alias_copy_action">कॉपी करें</string>
+    <string name="org_alias_legacy_heading">पुराना कोड</string>
+    <string name="org_alias_both_work_note">नया छोटा कोड साझा करें; पुराना कोड भी काम करता रहता है।</string>
 </resources>

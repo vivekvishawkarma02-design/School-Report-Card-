@@ -217,7 +217,10 @@ fun MembersScreen(
                 ) {
                     val isTight = AdaptiveLayoutRules.isTightLayout(maxWidth, fontScale)
                     val orgCode = uiState.activeOrg?.code.orEmpty()
-                    val displayOrgCode = com.example.domain.OrgCodeGenerator.displayCode(orgCode)
+                    val displayOrgCode = com.example.domain.OrgCodeAliasPlanner.effectiveDisplayCode(
+                        orgCode,
+                        uiState.activeOrg?.aliasCode.orEmpty()
+                    )
                     Column {
                         Column(
                             modifier = Modifier
@@ -329,6 +332,16 @@ fun MembersScreen(
                             ),
                             verticalArrangement = Arrangement.spacedBy(spacing.md)
                         ) {
+                            if (isOwner) {
+                                item(key = "org_code_alias_card_item") {
+                                    OrgCodeAliasCard(
+                                        org = uiState.activeOrg,
+                                        isOwner = isOwner,
+                                        isHindi = isHindi,
+                                        onCreateAlias = { onDone -> viewModel.createOrgAliasCode(onDone) }
+                                    )
+                                }
+                            }
                             item(key = "members_search_bar") {
                                 GlassTextField(
                                     value = memberSearchQuery,
@@ -424,7 +437,7 @@ fun MembersScreen(
                             EmptyStatePanel(
                                 icon = Icons.Default.PersonAdd,
                                 title = "No pending join requests",
-                                message = "When a teacher or staff member requests to join using '@${com.example.domain.OrgCodeGenerator.displayCode(uiState.activeOrg?.code.orEmpty())}', their request and message will appear here."
+                                message = "When a teacher or staff member requests to join using '@${com.example.domain.OrgCodeAliasPlanner.effectiveDisplayCode(uiState.activeOrg?.code.orEmpty(), uiState.activeOrg?.aliasCode.orEmpty())}', their request and message will appear here."
                             )
                         }
                     } else {
@@ -518,7 +531,10 @@ fun MembersScreen(
                             }
                         } else {
                             itemsIndexed(uiState.inviteCodes, key = { _, it -> it.code }) { idx, inv ->
-                                val inviteOrgDisplay = com.example.domain.OrgCodeGenerator.displayCode(uiState.activeOrg?.code.orEmpty())
+                                val inviteOrgDisplay = com.example.domain.OrgCodeAliasPlanner.effectiveDisplayCode(
+                                    uiState.activeOrg?.code.orEmpty(),
+                                    uiState.activeOrg?.aliasCode.orEmpty()
+                                )
                                 InviteCodeCard(
                                     invite = inv,
                                     orgCode = inviteOrgDisplay,

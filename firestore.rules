@@ -179,7 +179,11 @@ service cloud.firestore {
         F()
           ? (G(A().ownerUid) && existsAfter(d3(A().orgId)) &&
               f3(d3(A().orgId)).ownerUid == p() &&
-              f3(d3(A().orgId)).code == I)
+              (f3(d3(A().orgId)).code == I ||
+                (exists(d3(A().orgId)) &&
+                  get(d3(A().orgId)).data.ownerUid == p() &&
+                  R(get(d3(A().orgId)).data, 'aliasCode') &&
+                  f3(d3(A().orgId)).get('aliasCode', '') == I)))
           : (G(E().ownerUid) && c2('orgId') && c3() && c8(['name', 'ownerUid']) &&
               (c2('ownerUid') || (existsAfter(d3(E().orgId)) && f3(d3(E().orgId)).ownerUid == A().ownerUid)))
       );
@@ -357,8 +361,9 @@ service cloud.firestore {
       let c = b.settings;
       let d = f8(a, p());
       let s0 = b.subscription;
-      return B(a) && (b4(b, 8, 'subscription') &&
+      return B(a) && (b.size() == 8 + g7(b, 'subscription', 'aliasCode') &&
         d9(b, 'name', 2, 120, 'ownerUid', 1, 128) && n2(b.code) &&
+        (R(b, 'aliasCode') || (b.aliasCode is string && b.aliasCode.matches('^[a-hj-np-z]([0-9]|[a-hj-np-z])[0-9]{6}$') && b.aliasCode != b.code)) &&
         v(b, 'contactMobile', 40, 'contactEmail', 160) && ((c is map) && U(c, 6) &&
         d9(c, 'currentSession', 4, 30, 'sessionsCsv', 4, 500) &&
         T(c.passPercent, 1, 100) && g5(c, 'showPhotoAndAdmOnAnnual', 'showClassRank') && N(c.lastBackupEpochMs)) &&
@@ -368,7 +373,7 @@ service cloud.firestore {
           (R(s0, 'expiresAt') || s0.expiresAt == null || (s0.expiresAt is timestamp)) && c7(s0, 'autoRenewing') &&
           (R(s0, 'updatedAt') || s0.updatedAt == null || (s0.updatedAt is timestamp)))) && c0(b)) && (
         F()
-          ? (R(b, 'subscription') && G(b.ownerUid) &&
+          ? (R(b, 'subscription') && R(b, 'aliasCode') && G(b.ownerUid) &&
               existsAfter((/databases/$(database)/documents/orgCodes/$(b.code))) && existsAfter(d) &&
               f3(d).role == 'OWNER' && f3(d).status == 'active')
           : F4(a, b)
@@ -384,14 +389,27 @@ service cloud.firestore {
       let i = f8(a, e);
       return R(b.diff(c).affectedKeys(), 'subscription') && c2('code') && c3() && (
         (e == f && (
-          (a6(a, 'settings') && y(['name', 'contactMobile', 'contactEmail', 'settings'])) ||
-          (a6(a, 'sessionPromotion') && y(['settings']) &&
-            g.passPercent == h.passPercent && g.showPhotoAndAdmOnAnnual == h.showPhotoAndAdmOnAnnual &&
-            g.showClassRank == h.showClassRank && g.lastBackupEpochMs == h.lastBackupEpochMs)
+          (b.get('aliasCode', '') == c.get('aliasCode', '') && (
+            (a6(a, 'settings') && y(['name', 'contactMobile', 'contactEmail', 'settings'])) ||
+            (a6(a, 'sessionPromotion') && y(['settings']) &&
+              g.passPercent == h.passPercent && g.showPhotoAndAdmOnAnnual == h.showPhotoAndAdmOnAnnual &&
+              g.showClassRank == h.showClassRank && g.lastBackupEpochMs == h.lastBackupEpochMs)
+          )) ||
+          (G(f) && Q(a) && R(c, 'aliasCode') && ('aliasCode' in b) && c.code.size() > 8 &&
+            y(['aliasCode']) &&
+            !exists((/databases/$(database)/documents/orgCodes/$(b.aliasCode))) &&
+            existsAfter((/databases/$(database)/documents/orgCodes/$(b.aliasCode))) &&
+            f3((/databases/$(database)/documents/orgCodes/$(b.aliasCode))).orgId == a &&
+            f3((/databases/$(database)/documents/orgCodes/$(b.aliasCode))).ownerUid == p())
         )) ||
-        (G(f) && Q(a) && e != f && exists(i) && a7(i).status == 'active' &&
+        (G(f) && Q(a) && e != f && b.get('aliasCode', '') == c.get('aliasCode', '') &&
+          exists(i) && a7(i).status == 'active' &&
           f3(i).role == 'OWNER' && f3(f8(a, p())).role == 'OTHER' &&
-          existsAfter(d) && f3(d).ownerUid == e && y(['ownerUid']))
+          existsAfter(d) && f3(d).ownerUid == e &&
+          (R(c, 'aliasCode') ||
+            (existsAfter((/databases/$(database)/documents/orgCodes/$(c.aliasCode))) &&
+              f3((/databases/$(database)/documents/orgCodes/$(c.aliasCode))).ownerUid == e)) &&
+          y(['ownerUid']))
       );
     }
       function o5(a, b) {

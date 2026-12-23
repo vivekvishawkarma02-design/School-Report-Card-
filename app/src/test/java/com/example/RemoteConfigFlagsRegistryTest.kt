@@ -1,6 +1,8 @@
 package com.example
 
 import com.example.data.cloud.AppCheckPolicy
+import com.example.data.cloud.OrgCodeAliasFlagPolicy
+import com.example.data.cloud.OrgCodeAliasFlags
 import com.example.data.cloud.PromotionContinuityFlagPolicy
 import com.example.data.cloud.PromotionContinuityFlags
 import org.junit.After
@@ -33,6 +35,7 @@ class RemoteConfigFlagsRegistryTest {
     @After
     fun tearDown() {
         PromotionContinuityFlags.resetForTest()
+        OrgCodeAliasFlags.resetForTest()
     }
 
     @Test
@@ -57,6 +60,14 @@ class RemoteConfigFlagsRegistryTest {
         assertFalse(current.inviteSlipsEnabled)
         assertFalse(current.isCarryActive)
         assertFalse(current.isCarryAuxActive)
+
+        assertFalse(OrgCodeAliasFlagPolicy.DEFAULT_ALIAS_CODE_ENABLED)
+        val aliasDefaults = OrgCodeAliasFlagPolicy.defaultsMap()
+        assertEquals(1, aliasDefaults.size)
+        assertEquals(false, aliasDefaults[OrgCodeAliasFlagPolicy.KEY_ALIAS_CODE_ENABLED])
+        OrgCodeAliasFlags.resetForTest()
+        assertFalse(OrgCodeAliasFlags.current().aliasCodeEnabled)
+        assertFalse(OrgCodeAliasFlags.isAliasCodeEnabled())
     }
 
     @Test
@@ -102,9 +113,10 @@ class RemoteConfigFlagsRegistryTest {
         }
 
         assertEquals(
-            "Expected the 5 verified Remote Config keys in Main app",
+            "Expected the 6 verified Remote Config keys in Main app",
             setOf(
                 "app_check_enabled",
+                "org_alias_code_enabled",
                 "promotion_continuity_v2_enabled",
                 "promotion_carry_parent_links_enabled",
                 "promotion_carry_aux_enabled",

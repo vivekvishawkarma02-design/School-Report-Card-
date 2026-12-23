@@ -2,28 +2,28 @@
 
 > **चेतावनी:** इस दस्तावेज़ में कोई असली Project ID, URL, ईमेल, SHA, keystore या secret नहीं रखा गया है। सभी मान अपने GitHub Secrets और Firebase Console से लें।
 
-## 1. वर्तमान सत्यापित बेसलाइन (D6-1c के बाद)
+## 1. वर्तमान सत्यापित बेसलाइन (`ORG-CODE-2` branch के बाद — अभी deploy नहीं)
 
 `scripts/check-firestore-rules-functions.mjs` और `scripts/check-firestore-rules-size.mjs` (compiler `cloud-firestore-emulator-v1.22.0.jar`) के अनुसार:
 
 | मीट्रिक | वर्तमान मान | सीमा | शेष जगह (Headroom) |
 |---|---:|---:|---:|
-| `firestore.rules` स्रोत आकार | `134,207 B` | — | — |
-| कुल functions | `357` | `360` (soft target) | `3` |
-| `database` scope functions | `88` | `100` | `12` |
-| `organisations/{O}` scope functions | **`99`** | **`100`** | **`1` (अत्यंत कम)** |
-| `childSummaries/{I}` functions | `12` | `100` | `88` *(1,000-expr सीमा पर संवेदनशील)* |
-| `schools/{S}/students/{I}` functions | `12` | `100` | `88` *(1,000-expr सीमा पर संवेदनशील)* |
-| Compiled `fullAst` | `671,566 B` | — | — |
-| Compiled `strippedAst` | `205,908 B` | `230,000 B` CI guard / `215,000 B` ORG-CODE target / `256,000 B` Firebase hard | `24,092 B` (CI guard) / `9,092 B` (215 KB) / `50,092 B` (hard) |
+| `firestore.rules` स्रोत आकार | `135,487 B` (`+1,280 B` vs D6-1c `134,207 B`) | — | — |
+| कुल functions | `357` (अपरिवर्तित) | `360` (soft target) | `3` |
+| `database` scope functions | `88` (अपरिवर्तित) | `100` | `12` |
+| `organisations/{O}` scope functions | **`99`** (अपरिवर्तित) | **`100`** | **`1` (अत्यंत कम)** |
+| `childSummaries/{I}` functions | `12` (अछूता) | `100` | `88` *(1,000-expr सीमा पर संवेदनशील)* |
+| `schools/{S}/students/{I}` functions | `12` (अछूता) | `100` | `88` *(1,000-expr सीमा पर संवेदनशील)* |
+| Compiled `fullAst` | `678,225 B` | — | — |
+| Compiled `strippedAst` | `208,010 B` (`+2,102 B` vs D6-1c `205,908 B`) | `230,000 B` CI guard / `215,000 B` ORG-CODE target / `256,000 B` Firebase hard | `21,990 B` (CI guard) / `6,990 B` (215 KB) / `47,990 B` (hard) |
 
 ## 2. Deploy से पहले अनिवार्य जाँचें (Pre-Deploy Checks)
 
-1. पुष्टि करें कि सभी Remote Config flags (देखें `docs/REMOTE_CONFIG_FLAGS.md`) deploy के समय **`false`** हैं।
+1. पुष्टि करें कि सभी Remote Config flags (देखें `docs/REMOTE_CONFIG_FLAGS.md`, जिसमें `org_alias_code_enabled` भी शामिल है) deploy के समय **`false`** हैं।
 2. स्थानीय या CI में ये चारों जाँचें पास करें:
    ```bash
    wc -c firestore.rules
-   # अपेक्षित वर्तमान मान: 134207 (यदि जानबूझकर rules नहीं बदली हों)
+   # अपेक्षित वर्तमान मान (ORG-CODE-2 branch): 135487 (D6-1c base: 134207)
 
    node scripts/check-firestore-rules-functions.mjs firestore.rules 100
    node scripts/check-firestore-rules-size.mjs firestore.rules 230000
@@ -60,6 +60,10 @@
 5. **Bus:** बस सूची/रूट और (यदि सेट हो) बस roster खोलें; कोई crash या permission-denied न हो।
 6. **Promotion Dry-Run:** Session Promotion खोलकर केवल **पूर्वावलोकन / dry-run** चलाएँ (apply मत करें) और पुष्टि करें कि कोई rule denial नहीं है।
 
+### `ORG-CODE-2` के बाद 2 अतिरिक्त Alias Smoke Tests
+7. **(क) Alias से खोज:** Owner एक पुराने (`> 8` अक्षर) स्कूल के लिए alias बनाता है; फिर **Parent और Transport** ऐप्स में उसी 8-अक्षर alias कोड से खोजने पर वही स्कूल (`orgId`) खुलता है।
+8. **(ख) पुराने कोड से खोज:** उसी स्कूल का **पुराना लंबा कोड** डालने पर भी वही स्कूल (`orgId`) खुलता है (कोई पुराना लिंक या बुकमार्क नहीं टूटता)।
+
 ## 5. Rollback (पिछली Ruleset पर वापसी)
 
 यदि किसी smoke test में `permission-denied`, 1,000-expression त्रुटि, या अनपेक्षित अस्वीकृति दिखे:
@@ -74,7 +78,7 @@
 ## 6. भविष्य के किसी भी Rules बदलाव में सबसे पहले क्या जाँचें
 
 1. **`organisations/{O}` का 99/100 स्लॉट बजट:** वहाँ केवल **1** function स्लॉट शेष है — नया helper जोड़ने से पहले `docs/ORG_CODE_ALIAS_PROPOSAL.md` के Section 8 (`rules slot बजट`) के अनुसार सुरक्षित inline/merge करें।
-2. **`strippedAst` आकार:** अभी `205,908 B` है; `215,000 B` conservative लक्ष्य से केवल `9,092 B` नीचे और `230,000 B` CI guard से `24,092 B` नीचे।
+2. **`strippedAst` आकार:** अभी `208,010 B` है (`ORG-CODE-2` branch); `215,000 B` conservative लक्ष्य से `6,990 B` नीचे और `230,000 B` CI guard से `21,990 B` नीचे।
 3. **1,000-expression सीमा वाले संवेदनशील स्थान (D6-1c सबक़):**
    - `match /childSummaries/{I}` (`P0`, `P1`, `x8` — `create`/`update`)
    - `match /schools/{S}/students/{I}` (`y4`)

@@ -255,6 +255,7 @@ data class CloudOrganisation(
     @DocumentId val id: String = "",
     val name: String = "",
     val code: String = "",
+    val aliasCode: String = "",
     val ownerUid: String = "",
     val contactMobile: String = "",
     val contactEmail: String = "",
@@ -262,7 +263,11 @@ data class CloudOrganisation(
     val subscription: CloudOrgSubscription = CloudOrgSubscription(),
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
-)
+) {
+    val hasAliasCode: Boolean get() = aliasCode.isNotBlank()
+    val effectiveCode: String get() = com.example.domain.OrgCodeAliasPlanner.effectiveCode(code, aliasCode)
+    val effectiveDisplayCode: String get() = com.example.domain.OrgCodeAliasPlanner.effectiveDisplayCode(code, aliasCode)
+}
 
 @Keep
 @IgnoreExtraProperties

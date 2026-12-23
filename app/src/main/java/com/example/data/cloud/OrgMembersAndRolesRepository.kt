@@ -763,7 +763,10 @@ internal class OrgMembersAndRolesRepository(
             }
 
             val orgRef = db.collection("organisations").document(org.id)
-            val codeRef = db.collection("orgCodes").document(org.code)
+            val orgCodesCol = db.collection("orgCodes")
+            val codeRef = orgCodesCol.document(org.code)
+            val aliasCodeClean = org.aliasCode.trim()
+            val aliasRef = if (aliasCodeClean.isNotEmpty()) orgCodesCol.document(aliasCodeClean) else null
             val targetRef = orgRef.collection("members").document(targetMember.uid)
             val selfRef = orgRef.collection("members").document(currentOwnerUid)
             val userRef = db.collection("users").document(currentOwnerUid)
@@ -792,6 +795,9 @@ internal class OrgMembersAndRolesRepository(
                 )
             )
             batch.update(codeRef, mapOf("ownerUid" to targetMember.uid))
+            if (aliasRef != null) {
+                batch.update(aliasRef, mapOf("ownerUid" to targetMember.uid))
+            }
             batch.update(
                 targetRef,
                 mapOf(

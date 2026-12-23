@@ -1,7 +1,7 @@
 # ORG-CODE-2 Proposal: Alias 8-Character Code for Existing Legacy Organisations
 
-> **Status:** Proposal ONLY (no code, no `firestore.rules` edits in `ORG-CODE-1`).
-> **Sequencing:** Do NOT start `ORG-CODE-2` until **after** `D6-1c` `firestore.rules` are deployed and Parent-link continuity is verified end-to-end.
+> **Status:** `ORG-CODE-2` implemented on branch `org-code-2`, **not deployed** (Remote Config flag `org_alias_code_enabled` defaults to `false`).
+> **Sequencing:** Merge to `main` and deploy ONLY after real Firestore emulator verification passes and `D6-1c` `firestore.rules` / Parent-link continuity are verified end-to-end.
 
 ## 1. Goal
 
@@ -44,7 +44,7 @@ Key constraints verified in `firestore.rules`:
 ## 3. Proposed Data Model & Rules Design (ORG-CODE-2)
 
 ### Data Model
-1. Add optional field on `organisations/{O}`: `aliasCode: string` (lowercase 8-char matching `n2` and new-style regex, immutable once set OR replaceable only by Owner).
+1. Add optional field on `organisations/{O}`: `aliasCode: string` (lowercase 8-char matching `^[a-hj-np-z]([0-9]|[a-hj-np-z])[0-9]{6}$`, `!= code`). **Immutability decision (ORG-CODE-2):** **Set once** by the Owner only (`R(c, 'aliasCode') && ('aliasCode' in b) && c.code.size() > 8`); cannot be changed or removed afterwards so printed Parent/Transport slips remain permanently valid, keyspace hoarding is prevented, and orphaned `orgCodes/{oldAlias}` documents are avoided.
 2. Create `orgCodes/{aliasCode}` with the **exact same 4 fields** (`orgId`, `name`, `ownerUid`, `createdAt`) — keeping `A2(a)` unchanged and maintaining full read compatibility with Parent/Transport apps that already perform `orgCodes/{code}.get()`.
 
 ### Required `firestore.rules` Changes
@@ -59,13 +59,14 @@ Key constraints verified in `firestore.rules`:
 
 Measured with `scripts/check-firestore-rules-functions.mjs` and `scripts/check-firestore-rules-size.mjs`:
 
-| Metric | Current | Limit | Headroom |
+| Metric | Current (`ORG-CODE-2`) | Limit | Headroom |
 |---|---:|---:|---:|
-| Total functions | `357` | `360` (soft target) | `3` |
-| Database-scope functions | `88` | `100` | `12` |
-| Largest scope (`organisations/{O}`) | `99` | `100` | **`1`** |
-| Compiled `strippedAst` | `205,908 B` | `230,000 B` guard / `256,000 B` Firebase hard (`215,000 B` conservative ORG-CODE target) | `9,092 B` vs 215 KB / `24,092 B` vs guard / `50,092 B` vs Firebase |
-| Source size | `134,207 B` | — | — |
+| Total functions | `357` (unchanged) | `360` (soft target) | `3` |
+| Database-scope functions | `88` (unchanged) | `100` | `12` |
+| Largest scope (`organisations/{O}`) | `99` (unchanged) | `100` | **`1`** |
+| Compiled `strippedAst` | `208,010 B` (`+2,102 B` from `205,908 B`) | `230,000 B` CI guard / `256,000 B` Firebase hard (`215,000 B` conservative ORG-CODE target) | `6,990 B` vs 215 KB / `21,990 B` vs guard / `47,990 B` vs Firebase |
+| Compiled `fullAst` | `678,225 B` | — | — |
+| Source size | `135,487 B` (`+1,280 B` from `134,207 B`) | — | — |
 
 Because `organisations/{O}` is at **99 / 100** functions, `ORG-CODE-2` **must NOT** add any new helper function inside `organisations/{O}` — it must express alias checks inline inside `F4` and `orgCodes/{I}` (and stay within the `~215,000 B` conservative AST ceiling).
 

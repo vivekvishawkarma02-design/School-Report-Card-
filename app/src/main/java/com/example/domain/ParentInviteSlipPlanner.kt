@@ -97,11 +97,11 @@ object ParentInviteSlipPlanner {
     private val IST_EXPIRY_FMT: DateTimeFormatter =
         DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH)
 
-    fun formatSchoolCodeForSlip(rawOrgCode: String): String =
-        OrgCodeGenerator.displayCode(rawOrgCode)
+    fun formatSchoolCodeForSlip(rawOrgCode: String, aliasCode: String = ""): String =
+        OrgCodeAliasPlanner.effectiveDisplayCode(rawOrgCode, aliasCode)
 
-    fun isLegacyLongSchoolCode(rawOrgCode: String): Boolean =
-        rawOrgCode.trim().length > LEGACY_LONG_CODE_WARN_THRESHOLD
+    fun isLegacyLongSchoolCode(rawOrgCode: String, aliasCode: String = ""): Boolean =
+        OrgCodeAliasPlanner.shouldWarnLegacyLongCode(rawOrgCode, aliasCode)
 
     /**
      * Formats an alphanumeric child link code in 4-4 groups (`XXXX XXXX`) for easy reading/typing.
@@ -198,7 +198,8 @@ object ParentInviteSlipPlanner {
         schoolAddress: String,
         nowMs: Long,
         maxSlipsPerBatch: Int = MAX_SLIPS_PER_BATCH,
-        maxUsesForNewCodes: Int = DEFAULT_MAX_USES_PER_SLIP
+        maxUsesForNewCodes: Int = DEFAULT_MAX_USES_PER_SLIP,
+        aliasCode: String = ""
     ): ParentInviteSlipPlanResult {
         if (!featureEnabled) return ParentInviteSlipPlanResult.FlagDisabled()
         if (!ParentBridgeAccessPolicy.canGenerateOrRevokeLinkCode(accessProfile, schoolDocId)) {
@@ -271,8 +272,8 @@ object ParentInviteSlipPlanner {
             classSectionLabel = formatClassSection(cleanClass, cleanSection),
             schoolName = schoolDisplayName.trim(),
             schoolAddress = schoolAddress.trim(),
-            schoolCodeDisplay = formatSchoolCodeForSlip(orgCode),
-            legacyLongSchoolCodeWarning = isLegacyLongSchoolCode(orgCode),
+            schoolCodeDisplay = formatSchoolCodeForSlip(orgCode, aliasCode),
+            legacyLongSchoolCodeWarning = isLegacyLongSchoolCode(orgCode, aliasCode),
             totalActiveStudentsInSelection = matchingActiveStudents.size,
             alreadyLinkedCount = alreadyLinkedCount,
             skippedUnsyncedCount = skippedUnsyncedCount,

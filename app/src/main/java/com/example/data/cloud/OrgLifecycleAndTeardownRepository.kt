@@ -30,7 +30,10 @@ internal class OrgLifecycleAndTeardownRepository(
         return try {
             authHelper.requireOnline("delete an organisation")
             val orgRef = db.collection("organisations").document(org.id)
-            val codeRef = db.collection("orgCodes").document(org.code)
+            val orgCodesCol = db.collection("orgCodes")
+            val codeRef = orgCodesCol.document(org.code)
+            val aliasCodeClean = org.aliasCode.trim()
+            val aliasRef = if (aliasCodeClean.isNotEmpty()) orgCodesCol.document(aliasCodeClean) else null
 
             onProgress(
                 DeleteOrganisationProgress(
@@ -50,11 +53,22 @@ internal class OrgLifecycleAndTeardownRepository(
             } else {
                 false
             }
-            if (orgSnap.exists() || codeExists) {
+            val aliasExists = if (aliasRef != null && aliasCodeClean != org.code.trim()) {
+                currentPath = "orgCodes/$aliasCodeClean"
+                currentOp = OperationType.GET
+                aliasRef.get().await().exists()
+            } else {
+                false
+            }
+            if (orgSnap.exists() || codeExists || aliasExists) {
                 val startBatch = db.batch()
                 if (codeExists) {
                     currentPath = "orgCodes/${org.code}"
                     startBatch.delete(codeRef)
+                }
+                if (aliasExists && aliasRef != null) {
+                    currentPath = "orgCodes/$aliasCodeClean"
+                    startBatch.delete(aliasRef)
                 }
                 if (orgSnap.exists()) {
                     currentPath = "organisations/${org.id}"
@@ -220,6 +234,7 @@ internal class OrgLifecycleAndTeardownRepository(
                         id = owned.orgId,
                         name = resolvedName,
                         code = resolvedCode,
+                        aliasCode = orgSnap?.getString("aliasCode").orEmpty(),
                         ownerUid = uid
                     )
                 ).getOrThrow()

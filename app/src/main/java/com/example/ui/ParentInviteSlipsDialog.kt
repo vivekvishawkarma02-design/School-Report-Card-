@@ -108,8 +108,11 @@ fun ParentInviteSlipsDialog(
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     val readyPlan = previewResult as? ParentInviteSlipPlanResult.Ready
-    val legacyLongCodeWarning = remember(uiState.activeOrg?.code) {
-        ParentInviteSlipPlanner.isLegacyLongSchoolCode(uiState.activeOrg?.code.orEmpty())
+    val legacyLongCodeWarning = remember(uiState.activeOrg?.code, uiState.activeOrg?.aliasCode) {
+        ParentInviteSlipPlanner.isLegacyLongSchoolCode(
+            uiState.activeOrg?.code.orEmpty(),
+            uiState.activeOrg?.aliasCode.orEmpty()
+        )
     }
 
     val confirmLabel = when {

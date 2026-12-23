@@ -85,6 +85,16 @@ All sites use `OrgCodeGenerator.displayCode(raw)`:
 
 ## 7. Open Items
 
-1. Giving existing legacy organisations a second 8-character alias code requires `firestore.rules` changes and is scoped separately as **ORG-CODE-2** (`docs/ORG_CODE_ALIAS_PROPOSAL.md`).
+1. Giving existing legacy organisations a second 8-character alias code is implemented on branch `org-code-2` (not deployed; gated by `org_alias_code_enabled = false`) — see `docs/ORG_CODE_ALIAS_PROPOSAL.md`.
 2. Confirm whether `JoinOrganisationScreen` should also visually uppercase new-style 8-char codes while typing (currently displays lowercase during typing while matching both cases cleanly).
 3. Localisation: `CreateOrganisationScreen` and `OrgSessionViewModel` error strings follow the screen's existing single-language English convention; adding a Hindi toggle to onboarding screens is a separate UI task.
+
+## 8. `ORG-CODE-2` Alias Code & Smoke Tests
+
+When `org-code-2` rules are deployed and `org_alias_code_enabled` is enabled:
+- An Owner of a legacy organisation (`code.length > 8`) may generate **one** immutable 8-character lowercase alias code stored at `organisations/{O}.aliasCode` and `orgCodes/{aliasCode}` (exact 4-field schema: `orgId`, `name`, `ownerUid`, `createdAt`).
+- Parent and Transport apps require **zero code changes** because they already resolve codes via `orgCodes/{code}.get()`.
+- Ownership transfer updates `orgCodes/{aliasCode}.ownerUid` atomically alongside `orgCodes/{code}.ownerUid`; organisation deletion deletes both documents.
+- **Required Post-Deploy Alias Smoke Tests:**
+  - **(क)** Owner एक पुराने (`> 8` अक्षर) स्कूल के लिए alias बनाता है; फिर **Parent और Transport** दोनों ऐप्स में उसी नए 8-अक्षर alias कोड से खोजने पर वही स्कूल (`orgId`) खुलता है।
+  - **(ख)** उसी स्कूल का **पुराना लंबा कोड** डालकर खोजने पर भी वही स्कूल (`orgId`) खुलता है (कोई पुराना लिंक या बुकमार्क नहीं टूटता)।
