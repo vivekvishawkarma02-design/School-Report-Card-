@@ -66,6 +66,15 @@ import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.calmEnterOnce
 import com.example.util.ImageUtils
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.example.domain.OrgCodeGenerator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -90,7 +99,8 @@ fun CreateOrganisationScreen(
         schoolLogoBase64: String
     ) -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onGenerateCode: (() -> Unit)? = null
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -98,7 +108,7 @@ fun CreateOrganisationScreen(
     val colors = AppTheme.colors
 
     var orgName by remember { mutableStateOf("") }
-    var orgCode by remember { mutableStateOf("") }
+    var fallbackGeneratedCode by remember { mutableStateOf("") }
     var contactMobile by remember { mutableStateOf("") }
     var contactEmail by remember { mutableStateOf(defaultEmail) }
 
@@ -108,6 +118,16 @@ fun CreateOrganisationScreen(
     var schoolEmail by remember { mutableStateOf(defaultEmail) }
     var schoolLogoBase64 by remember { mutableStateOf("") }
     var logoInfoText by remember { mutableStateOf("No logo chosen (optional, auto-resized under 150 KB)") }
+
+    LaunchedEffect(Unit) {
+        if (onGenerateCode != null) {
+            onGenerateCode()
+        } else if (fallbackGeneratedCode.isBlank()) {
+            val generated = OrgCodeGenerator.generateOrgCode()
+            fallbackGeneratedCode = generated
+            onCheckCode(OrgCodeGenerator.storageId(generated))
+        }
+    }
 
     val logoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -128,6 +148,17 @@ fun CreateOrganisationScreen(
         }
     }
 
+    val reservedStorageId = when (val c = state.codeCheckState) {
+        is OrgCodeCheckState.Available -> c.normalized
+        else -> ""
+    }
+    val displayedOrgCode = when (val c = state.codeCheckState) {
+        is OrgCodeCheckState.Available -> OrgCodeGenerator.displayCode(c.normalized)
+        is OrgCodeCheckState.Checking -> OrgCodeGenerator.displayCode(c.normalized)
+        is OrgCodeCheckState.Taken -> OrgCodeGenerator.displayCode(c.normalized)
+        else -> fallbackGeneratedCode.ifBlank { "--------" }
+    }
+    val isCheckingCode = state.codeCheckState is OrgCodeCheckState.Checking
     val isCodeAvailable = state.codeCheckState is OrgCodeCheckState.Available
     val canSubmit = !state.isSubmitting &&
         orgName.trim().length >= 2 &&
@@ -135,10 +166,10 @@ fun CreateOrganisationScreen(
         schoolName.trim().isNotEmpty()
 
     val codeCheckSupportText = when (val c = state.codeCheckState) {
-        OrgCodeCheckState.Idle -> "4–30 chars: lowercase letters, digits, hyphens"
-        is OrgCodeCheckState.Checking -> "Checking availability for '${c.normalized}'…"
-        is OrgCodeCheckState.Available -> "✓ '${c.normalized}' is available!"
-        is OrgCodeCheckState.Taken -> "✗ '${c.normalized}' is already taken. Try another code."
+        OrgCodeCheckState.Idle -> "System-generated 8-character code (cannot be edited manually)."
+        is OrgCodeCheckState.Checking -> "Checking availability for ${OrgCodeGenerator.displayCode(c.normalized)}…"
+        is OrgCodeCheckState.Available -> "Available — ready to share with staff after creation."
+        is OrgCodeCheckState.Taken -> "Code already in use. Generating another…"
         is OrgCodeCheckState.Invalid -> c.reason
         is OrgCodeCheckState.Error -> c.message
     }
@@ -229,20 +260,60 @@ fun CreateOrganisationScreen(
                             singleLine = true,
                             modifier = Modifier.testTag("create_org_name_input")
                         )
-                        GlassTextField(
-                            value = orgCode,
-                            onValueChange = { raw ->
-                                val cleaned = raw.lowercase().filter { it in 'a'..'z' || it in '0'..'9' || it == '-' }.take(30)
-                                orgCode = cleaned
-                                onCheckCode(cleaned)
-                            },
-                            label = "Unique Organisation Code *",
-                            placeholder = "e.g. your-school-code",
-                            supportingText = codeCheckSupportText,
-                            isError = codeCheckIsError,
-                            singleLine = true,
-                            modifier = Modifier.testTag("create_org_code_input")
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(AppTheme.radii.md),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = if (codeCheckIsError) colors.negativeAmount else MaterialTheme.colorScheme.outlineVariant
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "Organisation Code (auto-generated)",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = colors.textSecondary
+                                )
+                                Text(
+                                    text = displayedOrgCode,
+                                    style = MaterialTheme.typography.headlineMedium.copy(
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 2.sp
+                                    ),
+                                    color = colors.primaryAccent,
+                                    modifier = Modifier.testTag("create_org_code_display")
+                                )
+                                Text(
+                                    text = codeCheckSupportText,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (codeCheckIsError) colors.negativeAmount else if (isCodeAvailable) colors.positiveAmount else colors.textSecondary
+                                )
+                                GlassButton(
+                                    text = "Generate Another Code",
+                                    onClick = {
+                                        if (onGenerateCode != null) {
+                                            onGenerateCode()
+                                        } else {
+                                            val generated = OrgCodeGenerator.generateOrgCode()
+                                            fallbackGeneratedCode = generated
+                                            onCheckCode(OrgCodeGenerator.storageId(generated))
+                                        }
+                                    },
+                                    enabled = !state.isSubmitting && !isCheckingCode,
+                                    variant = GlassButtonVariant.Secondary,
+                                    leadingIcon = Icons.Default.Refresh,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .testTag("create_org_regenerate_code_button")
+                                )
+                            }
+                        }
                         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                             if (maxWidth >= 460.dp) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -394,7 +465,7 @@ fun CreateOrganisationScreen(
                     onClick = {
                         onSubmit(
                             orgName,
-                            orgCode,
+                            reservedStorageId,
                             contactMobile,
                             contactEmail,
                             schoolName,
@@ -548,7 +619,7 @@ fun JoinOrganisationScreen(
                                             if (state.joinLookupState !is JoinOrgLookupState.Idle) onResetLookup()
                                         },
                                         label = "Organisation Code",
-                                        placeholder = "e.g. your-school-code",
+                                        placeholder = "e.g. AB123456 or your-school-code",
                                         singleLine = true,
                                         modifier = Modifier.testTag("join_org_code_input")
                                     )
@@ -698,7 +769,7 @@ fun JoinOrganisationScreen(
                                     inviteOrgCode = raw.lowercase().filter { it in 'a'..'z' || it in '0'..'9' || it == '-' }.take(30)
                                 },
                                 label = "Organisation Code *",
-                                placeholder = "e.g. your-school-code",
+                                placeholder = "e.g. AB123456 or your-school-code",
                                 singleLine = true,
                                 modifier = Modifier.testTag("invite_org_code_input")
                             )

@@ -211,7 +211,7 @@ internal fun InviteCodeCard(
                         maxLines = 1
                     )
                     Text(
-                        text = "Org: @$orgCode • Preset: ${invite.roleEnum.label}",
+                        text = "Org: @${com.example.domain.OrgCodeGenerator.displayCode(orgCode)} • Preset: ${invite.roleEnum.label}",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )
@@ -518,7 +518,7 @@ fun TransferOwnershipDialog(
             modifier = Modifier.testTag("transfer_ownership_summary_former_owner")
         )
         Text(
-            text = "To confirm, type the exact school code: ${checklist.expectedOrgCode}",
+            text = "To confirm, type the exact school code: ${com.example.domain.OrgCodeGenerator.displayCode(checklist.expectedOrgCode)}",
             style = MaterialTheme.typography.labelLarge,
             color = colors.primaryAccent,
             fontWeight = FontWeight.SemiBold

@@ -14,6 +14,8 @@ import com.example.data.cloud.OfflinePrefsStore
 import com.example.data.cloud.OrgCloudRepository
 import com.example.domain.MarkComponent
 import com.example.domain.OrgAccessEvaluator
+import com.example.domain.OrgCodeGenerator
+import com.example.domain.OrgCodeReservationResult
 import com.example.domain.OrgCodeValidation
 import com.example.domain.OrgRole
 import com.example.util.OperationType
@@ -399,6 +401,42 @@ class OrgSessionViewModel(
         }
     }
 
+    fun generateAndCheckOrgCode() {
+        codeCheckJob?.cancel()
+        codeCheckJob = viewModelScope.launch {
+            val result = OrgCodeGenerator.generateAvailableCode(
+                maxAttempts = OrgCodeGenerator.DEFAULT_MAX_RESERVATION_ATTEMPTS,
+                isAvailable = { storageId ->
+                    _state.update { it.copy(codeCheckState = OrgCodeCheckState.Checking(storageId), errorMessage = null) }
+                    orgRepo.lookupOrgCode(storageId).map { existing -> existing == null }
+                }
+            )
+            when (result) {
+                is OrgCodeReservationResult.Available -> {
+                    _state.update { it.copy(codeCheckState = OrgCodeCheckState.Available(result.storageId)) }
+                }
+                OrgCodeReservationResult.Exhausted -> {
+                    _state.update {
+                        it.copy(
+                            codeCheckState = OrgCodeCheckState.Error(
+                                "Could not reserve a unique code. Please try again."
+                            )
+                        )
+                    }
+                }
+                is OrgCodeReservationResult.Error -> {
+                    _state.update {
+                        it.copy(
+                            codeCheckState = OrgCodeCheckState.Error(
+                                friendlyFirestoreErrorMessage(result.cause, "Could not verify code availability.")
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     fun resetOrgCodeCheck() {
         codeCheckJob?.cancel()
         _state.update { it.copy(codeCheckState = OrgCodeCheckState.Idle) }
@@ -418,35 +456,69 @@ class OrgSessionViewModel(
     ) {
         viewModelScope.launch {
             _state.update { it.copy(isSubmitting = true, errorMessage = null) }
-            val result = orgRepo.createOrganisation(
-                orgName = orgName,
-                rawCode = rawCode,
-                contactMobile = contactMobile,
-                contactEmail = contactEmail,
-                firstSchoolName = firstSchoolName,
-                firstSchoolAddress = firstSchoolAddress,
-                firstSchoolMobile = firstSchoolMobile,
-                firstSchoolEmail = firstSchoolEmail,
-                firstSchoolLogoBase64 = firstSchoolLogoBase64
-            )
-            result.onSuccess { membership ->
-                offlinePrefs.setLastSelectedOrgId(currentUserId, membership.orgId)
+            val maxAttempts = OrgCodeGenerator.DEFAULT_MAX_RESERVATION_ATTEMPTS
+            var attemptCode = OrgCodeGenerator.storageId(rawCode)
+            var lastError: Throwable? = null
+            var createdMembership: com.example.data.cloud.CloudMembershipEntry? = null
+            var collidedCount = 0
+
+            for (attempt in 1..maxAttempts) {
+                val result = orgRepo.createOrganisation(
+                    orgName = orgName,
+                    rawCode = attemptCode,
+                    contactMobile = contactMobile,
+                    contactEmail = contactEmail,
+                    firstSchoolName = firstSchoolName,
+                    firstSchoolAddress = firstSchoolAddress,
+                    firstSchoolMobile = firstSchoolMobile,
+                    firstSchoolEmail = firstSchoolEmail,
+                    firstSchoolLogoBase64 = firstSchoolLogoBase64
+                )
+                if (result.isSuccess) {
+                    createdMembership = result.getOrNull()
+                    break
+                }
+                val err = result.exceptionOrNull()
+                lastError = err
+                val isCodeTaken = err?.message?.contains("already taken", ignoreCase = true) == true
+                if (!isCodeTaken) break
+                collidedCount++
+                if (attempt < maxAttempts) {
+                    attemptCode = OrgCodeGenerator.storageId(OrgCodeGenerator.generateOrgCode())
+                    _state.update { it.copy(codeCheckState = OrgCodeCheckState.Checking(attemptCode)) }
+                }
+            }
+
+            if (createdMembership != null) {
+                offlinePrefs.setLastSelectedOrgId(currentUserId, createdMembership.orgId)
                 val shouldPromptUpload = _state.value.localMigrationSummary.hasDataToUpload
                 _state.update {
                     it.copy(
                         isSubmitting = false,
-                        selectedOrgId = membership.orgId,
-                        promptLocalMigrationForOrgId = if (shouldPromptUpload) membership.orgId else null,
+                        selectedOrgId = createdMembership.orgId,
+                        promptLocalMigrationForOrgId = if (shouldPromptUpload) createdMembership.orgId else null,
                         codeCheckState = OrgCodeCheckState.Idle
                     )
                 }
-                _snackbar.tryEmit("Created '${membership.orgName}' (${membership.orgCode})")
+                val display = OrgCodeGenerator.displayCode(createdMembership.orgCode)
+                _snackbar.tryEmit("Created '${createdMembership.orgName}' ($display)")
                 onCreated()
-            }.onFailure { err ->
+            } else {
+                val exhaustedMsg = "Could not reserve a unique code. Please try again."
+                val msg = if (collidedCount >= maxAttempts) {
+                    exhaustedMsg
+                } else {
+                    friendlyFirestoreErrorMessage(lastError ?: IllegalStateException(exhaustedMsg), "Could not create organisation.")
+                }
                 _state.update {
                     it.copy(
                         isSubmitting = false,
-                        errorMessage = friendlyFirestoreErrorMessage(err, "Could not create organisation.")
+                        errorMessage = msg,
+                        codeCheckState = if (collidedCount >= maxAttempts) {
+                            OrgCodeCheckState.Error(exhaustedMsg)
+                        } else {
+                            it.codeCheckState
+                        }
                     )
                 }
             }

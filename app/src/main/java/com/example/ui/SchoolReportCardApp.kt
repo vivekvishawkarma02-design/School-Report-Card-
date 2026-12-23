@@ -414,6 +414,7 @@ private fun AuthenticatedSessionHost(
                             state = sessionState,
                             defaultEmail = user.email.orEmpty(),
                             onCheckCode = sessionViewModel::checkOrgCodeAvailability,
+                            onGenerateCode = sessionViewModel::generateAndCheckOrgCode,
                             onSubmit = { orgName, orgCode, contactMobile, contactEmail, schName, schAddr, schMob, schEmail, schLogo ->
                                 sessionViewModel.createOrganisation(
                                     orgName = orgName,

@@ -217,6 +217,7 @@ fun MembersScreen(
                 ) {
                     val isTight = AdaptiveLayoutRules.isTightLayout(maxWidth, fontScale)
                     val orgCode = uiState.activeOrg?.code.orEmpty()
+                    val displayOrgCode = com.example.domain.OrgCodeGenerator.displayCode(orgCode)
                     Column {
                         Column(
                             modifier = Modifier
@@ -255,32 +256,32 @@ fun MembersScreen(
                                         if (isHindi) " • $transportMemberCount ट्रांसपोर्ट" else " • $transportMemberCount transport"
                                     } else ""
                                     Text(
-                                        text = "${com.example.ui.designsystem.SchoolIdentityLabels.labelledOrganisationName(uiState.activeOrg, isHindi)} • @$orgCode • ${uiState.orgMembers.size} ${if (isHindi) "सक्रिय सदस्य" else "active member(s)"}$transportSummary",
+                                        text = "${com.example.ui.designsystem.SchoolIdentityLabels.labelledOrganisationName(uiState.activeOrg, isHindi)} • @$displayOrgCode • ${uiState.orgMembers.size} ${if (isHindi) "सक्रिय सदस्य" else "active member(s)"}$transportSummary",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colors.textSecondary,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                if (orgCode.isNotBlank() && !isTight) {
+                                if (displayOrgCode.isNotBlank() && !isTight) {
                                     AdaptiveLabel(
                                         fullText = "Copy Code",
                                         shortText = "Copy",
                                         icon = Icons.Default.ContentCopy,
                                         onClick = {
                                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                            cm.setPrimaryClip(ClipData.newPlainText("Org Code", orgCode))
+                                            cm.setPrimaryClip(ClipData.newPlainText("Org Code", displayOrgCode))
                                         },
                                         modifier = Modifier.testTag("copy_org_code_button")
                                     )
                                 }
                             }
-                            if (orgCode.isNotBlank() && isTight) {
+                            if (displayOrgCode.isNotBlank() && isTight) {
                                 GlassButton(
-                                    text = "Copy Code (@$orgCode)",
+                                    text = "Copy Code (@$displayOrgCode)",
                                     onClick = {
                                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                        cm.setPrimaryClip(ClipData.newPlainText("Org Code", orgCode))
+                                        cm.setPrimaryClip(ClipData.newPlainText("Org Code", displayOrgCode))
                                     },
                                     variant = GlassButtonVariant.Secondary,
                                     leadingIcon = Icons.Default.ContentCopy,
@@ -423,7 +424,7 @@ fun MembersScreen(
                             EmptyStatePanel(
                                 icon = Icons.Default.PersonAdd,
                                 title = "No pending join requests",
-                                message = "When a teacher or staff member requests to join using '@${uiState.activeOrg?.code.orEmpty()}', their request and message will appear here."
+                                message = "When a teacher or staff member requests to join using '@${com.example.domain.OrgCodeGenerator.displayCode(uiState.activeOrg?.code.orEmpty())}', their request and message will appear here."
                             )
                         }
                     } else {
@@ -517,13 +518,14 @@ fun MembersScreen(
                             }
                         } else {
                             itemsIndexed(uiState.inviteCodes, key = { _, it -> it.code }) { idx, inv ->
+                                val inviteOrgDisplay = com.example.domain.OrgCodeGenerator.displayCode(uiState.activeOrg?.code.orEmpty())
                                 InviteCodeCard(
                                     invite = inv,
-                                    orgCode = uiState.activeOrg?.code.orEmpty(),
+                                    orgCode = inviteOrgDisplay,
                                     canRevoke = isAdmin,
                                     onCopy = {
                                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                        val text = "Org Code: ${uiState.activeOrg?.code.orEmpty()} | Invite Code: ${inv.code}"
+                                        val text = "Org Code: $inviteOrgDisplay | Invite Code: ${inv.code}"
                                         cm.setPrimaryClip(ClipData.newPlainText("School Invite", text))
                                     },
                                     onRevoke = { viewModel.deleteInviteCode(inv.code) },

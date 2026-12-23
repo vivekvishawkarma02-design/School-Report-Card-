@@ -413,8 +413,9 @@ private fun OrganisationPickerCard(
                 }
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                val displayOrgCode = com.example.domain.OrgCodeGenerator.displayCode(entry.orgCode)
                 AdaptiveTitleText(
-                    text = entry.orgName.ifBlank { entry.orgCode },
+                    text = entry.orgName.ifBlank { displayOrgCode },
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.textPrimary
                 )
@@ -423,7 +424,7 @@ private fun OrganisationPickerCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "@${entry.orgCode}",
+                        text = "@$displayOrgCode",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )

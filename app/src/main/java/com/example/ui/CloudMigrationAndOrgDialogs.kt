@@ -633,6 +633,7 @@ fun DeleteOrganisationDialog(
         if (uri != null) onExportBackupToUri(uri)
     }
 
+    val displayOrgCode = com.example.domain.OrgCodeGenerator.displayCode(orgCode)
     val codeMatches = OrgAccessEvaluator.normalizeOrgCode(orgCode).isNotBlank() &&
         OrgAccessEvaluator.normalizeOrgCode(typedCode) == OrgAccessEvaluator.normalizeOrgCode(orgCode)
     val bothConditionsMet = isOwner && backupExported && codeMatches
@@ -662,9 +663,9 @@ fun DeleteOrganisationDialog(
                 "Warning: This action cannot be undone!"
             },
             message = if (isHindi) {
-                "'$orgName' को डिलीट करने से इसके सभी स्कूल, छात्र, अंक, रिपोर्ट कार्ड, उपस्थिति, फ़ीस रसीदें, कैश बुक, सैलरी, प्रमाण-पत्र, हस्ताक्षर व स्कूल मुहर, रजिस्टर, स्टाफ़ सदस्य और '@$orgCode' कोड हमेशा के लिए मिट जाएंगे।"
+                "'$orgName' को डिलीट करने से इसके सभी स्कूल, छात्र, अंक, रिपोर्ट कार्ड, उपस्थिति, फ़ीस रसीदें, कैश बुक, सैलरी, प्रमाण-पत्र, हस्ताक्षर व स्कूल मुहर, रजिस्टर, स्टाफ़ सदस्य और '@$displayOrgCode' कोड हमेशा के लिए मिट जाएंगे।"
             } else {
-                "Deleting '$orgName' will permanently erase all its schools, students, marks, report cards, attendance, fee receipts, cash book, salary records, certificates, signatures & school seal, registers, staff memberships, and release '@$orgCode' forever."
+                "Deleting '$orgName' will permanently erase all its schools, students, marks, report cards, attendance, fee receipts, cash book, salary records, certificates, signatures & school seal, registers, staff memberships, and release '@$displayOrgCode' forever."
             },
             modifier = Modifier.testTag("delete_org_warning_card")
         )
@@ -809,9 +810,9 @@ fun DeleteOrganisationDialog(
                             )
                             Text(
                                 text = if (codeMatches) {
-                                    if (isHindi) "2. संस्थान कोड '$orgCode' सही टाइप किया गया" else "2. Code '$orgCode' typed correctly"
+                                    if (isHindi) "2. संस्थान कोड '$displayOrgCode' सही टाइप किया गया" else "2. Code '$displayOrgCode' typed correctly"
                                 } else {
-                                    if (isHindi) "2. पुष्टि के लिए संस्थान कोड '$orgCode' टाइप करें" else "2. Type organisation code '$orgCode' to confirm"
+                                    if (isHindi) "2. पुष्टि के लिए संस्थान कोड '$displayOrgCode' टाइप करें" else "2. Type organisation code '$displayOrgCode' to confirm"
                                 },
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
@@ -821,7 +822,7 @@ fun DeleteOrganisationDialog(
                         GlassTextField(
                             value = typedCode,
                             onValueChange = { typedCode = it },
-                            label = if (isHindi) "संस्थान कोड ($orgCode)" else "Organisation code ($orgCode)",
+                            label = if (isHindi) "संस्थान कोड ($displayOrgCode)" else "Organisation code ($displayOrgCode)",
                             singleLine = true,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -985,9 +986,9 @@ fun DeleteAccountDialog(
             StatusMessageBox(
                 tone = StatusMessageTone.WARNING,
                 title = if (isHindi) {
-                    "आप इनके स्वामी हैं: ${ownedOrgs.joinToString(", ") { "${it.orgName} (@${it.orgCode})" }}"
+                    "आप इनके स्वामी हैं: ${ownedOrgs.joinToString(", ") { "${it.orgName} (@${com.example.domain.OrgCodeGenerator.displayCode(it.orgCode)})" }}"
                 } else {
-                    "You are the Owner of: ${ownedOrgs.joinToString(", ") { "${it.orgName} (@${it.orgCode})" }}"
+                    "You are the Owner of: ${ownedOrgs.joinToString(", ") { "${it.orgName} (@${com.example.domain.OrgCodeGenerator.displayCode(it.orgCode)})" }}"
                 },
                 modifier = Modifier.testTag("delete_account_owner_warning_box")
             ) { warningPalette ->
@@ -1084,9 +1085,9 @@ fun DeleteAccountDialog(
                     )
                     val expectedPrompt = if (ownedOrgs.size == 1) {
                         if (isHindi) {
-                            "पुष्टि के लिए '${ownedOrgs.first().orgCode}' टाइप करें"
+                            "पुष्टि के लिए '${com.example.domain.OrgCodeGenerator.displayCode(ownedOrgs.first().orgCode)}' टाइप करें"
                         } else {
-                            "Type '${ownedOrgs.first().orgCode}' to confirm"
+                            "Type '${com.example.domain.OrgCodeGenerator.displayCode(ownedOrgs.first().orgCode)}' to confirm"
                         }
                     } else {
                         if (isHindi) {
