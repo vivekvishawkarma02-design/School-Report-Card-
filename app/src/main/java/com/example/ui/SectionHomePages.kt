@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.EventNote
 import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -63,8 +65,17 @@ fun SectionHomePage(
     val spacing = AppTheme.spacing
     val colors = AppTheme.colors
     var showParentLinkSelfTestDialog by remember { mutableStateOf(false) }
+    var showParentInviteSlipsDialog by remember { mutableStateOf(false) }
+    val promotionFlags by com.example.data.cloud.PromotionContinuityFlags.state.collectAsStateWithLifecycle()
     val isOwnerOrAdminForParentCheck = remember(uiState.accessProfile) {
         com.example.domain.ParentBridgeAccessPolicy.isOwnerOrAdmin(uiState.accessProfile)
+    }
+    val canPrintInviteSlips = remember(promotionFlags.inviteSlipsEnabled, uiState.accessProfile, uiState.activeSchoolDocId) {
+        shouldShowParentInviteSlipsEntry(
+            flagEnabled = promotionFlags.inviteSlipsEnabled,
+            accessProfile = uiState.accessProfile,
+            schoolDocId = uiState.activeSchoolDocId
+        )
     }
 
     val cards = remember(section, uiState) {
@@ -192,7 +203,7 @@ fun SectionHomePage(
                     }
 
                     if (section == NavSection.MANAGE) {
-                        if (isOwnerOrAdminForParentCheck) {
+                        if (isOwnerOrAdminForParentCheck || canPrintInviteSlips) {
                             item(key = "manage_checks_tools_header") {
                                 SectionHeader(
                                     title = p10Label(isHindi, "जाँच और औज़ार", "Checks & Tools"),
@@ -201,7 +212,36 @@ fun SectionHomePage(
                                         .testTag("manage_checks_tools_header")
                                 )
                             }
+                        }
 
+                        if (canPrintInviteSlips) {
+                            item(key = "manage_print_parent_invite_slips") {
+                                GlassListItem(
+                                    headline = p10Label(
+                                        isHindi,
+                                        "कक्षा की लिंक-पर्चियाँ छापें",
+                                        "Print Class Link Slips"
+                                    ),
+                                    supportingText = p10Label(
+                                        isHindi,
+                                        "अनलिंक्ड अभिभावकों के लिए 4-पर्ची PDF",
+                                        "4-up printable code slips for unlinked parents"
+                                    ),
+                                    leadingIcon = Icons.Default.PictureAsPdf,
+                                    trailingContent = {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                            contentDescription = null,
+                                            tint = colors.textSecondary
+                                        )
+                                    },
+                                    onClick = { showParentInviteSlipsDialog = true },
+                                    modifier = Modifier.testTag("print_parent_invite_slips_button")
+                                )
+                            }
+                        }
+
+                        if (isOwnerOrAdminForParentCheck) {
                             item(key = "manage_about_parent_link_check") {
                                 GlassListItem(
                                     headline = p10Label(
@@ -263,6 +303,13 @@ fun SectionHomePage(
                 uiState = uiState,
                 viewModel = viewModel,
                 onDismiss = { showParentLinkSelfTestDialog = false }
+            )
+        }
+        if (showParentInviteSlipsDialog && canPrintInviteSlips) {
+            ParentInviteSlipsDialog(
+                uiState = uiState,
+                viewModel = viewModel,
+                onDismiss = { showParentInviteSlipsDialog = false }
             )
         }
     }

@@ -25,7 +25,8 @@ import kotlinx.coroutines.flow.asStateFlow
 data class PromotionContinuityFlagValues(
     val v2Enabled: Boolean = PromotionContinuityFlagPolicy.DEFAULT_V2_ENABLED,
     val carryParentLinksEnabled: Boolean = PromotionContinuityFlagPolicy.DEFAULT_CARRY_PARENT_LINKS_ENABLED,
-    val carryAuxEnabled: Boolean = PromotionContinuityFlagPolicy.DEFAULT_CARRY_AUX_ENABLED
+    val carryAuxEnabled: Boolean = PromotionContinuityFlagPolicy.DEFAULT_CARRY_AUX_ENABLED,
+    val inviteSlipsEnabled: Boolean = PromotionContinuityFlagPolicy.DEFAULT_INVITE_SLIPS_ENABLED
 ) {
     /** Carry-forward + detach only runs when BOTH flags are explicitly enabled. */
     val isCarryActive: Boolean
@@ -37,36 +38,45 @@ data class PromotionContinuityFlagValues(
 }
 
 /**
- * Pure JVM-testable Remote Config policy for D6-1/D6-2 Promotion Continuity flags.
+ * Pure JVM-testable Remote Config policy for D6-1/D6-2/D6-3 Promotion Continuity flags.
  */
 object PromotionContinuityFlagPolicy {
     const val KEY_V2_ENABLED: String = "promotion_continuity_v2_enabled"
     const val KEY_CARRY_PARENT_LINKS_ENABLED: String = "promotion_carry_parent_links_enabled"
     const val KEY_CARRY_AUX_ENABLED: String = "promotion_carry_aux_enabled"
+    /**
+     * D6-3 flag for printable class link-code slips (text-only PDF, NO QR).
+     * Renamed from design doc draft `promotion_qr_fallback_slips_enabled` because no QR is generated.
+     */
+    const val KEY_INVITE_SLIPS_ENABLED: String = "promotion_invite_slips_enabled"
 
     const val DEFAULT_V2_ENABLED: Boolean = false
     const val DEFAULT_CARRY_PARENT_LINKS_ENABLED: Boolean = false
     const val DEFAULT_CARRY_AUX_ENABLED: Boolean = false
+    const val DEFAULT_INVITE_SLIPS_ENABLED: Boolean = false
 
     fun defaultsMap(): Map<String, Any> = mapOf(
         KEY_V2_ENABLED to DEFAULT_V2_ENABLED,
         KEY_CARRY_PARENT_LINKS_ENABLED to DEFAULT_CARRY_PARENT_LINKS_ENABLED,
-        KEY_CARRY_AUX_ENABLED to DEFAULT_CARRY_AUX_ENABLED
+        KEY_CARRY_AUX_ENABLED to DEFAULT_CARRY_AUX_ENABLED,
+        KEY_INVITE_SLIPS_ENABLED to DEFAULT_INVITE_SLIPS_ENABLED
     )
 
     fun resolve(
         v2Enabled: Boolean,
         carryParentLinksEnabled: Boolean,
-        carryAuxEnabled: Boolean = DEFAULT_CARRY_AUX_ENABLED
+        carryAuxEnabled: Boolean = DEFAULT_CARRY_AUX_ENABLED,
+        inviteSlipsEnabled: Boolean = DEFAULT_INVITE_SLIPS_ENABLED
     ): PromotionContinuityFlagValues = PromotionContinuityFlagValues(
         v2Enabled = v2Enabled,
         carryParentLinksEnabled = carryParentLinksEnabled,
-        carryAuxEnabled = carryAuxEnabled
+        carryAuxEnabled = carryAuxEnabled,
+        inviteSlipsEnabled = inviteSlipsEnabled
     )
 }
 
 /**
- * Offline-safe Remote Config reader for D6-1/D6-2 promotion continuity flags.
+ * Offline-safe Remote Config reader for D6-1/D6-2/D6-3 promotion continuity flags.
  * Mirrors [AppCheckManager] conventions: never crashes when Firebase is uninitialized or offline.
  */
 object PromotionContinuityFlags {
@@ -85,6 +95,8 @@ object PromotionContinuityFlags {
     fun isCarryParentLinksActive(): Boolean = _state.value.isCarryActive
 
     fun isCarryAuxActive(): Boolean = _state.value.isCarryAuxActive
+
+    fun isInviteSlipsEnabled(): Boolean = _state.value.inviteSlipsEnabled
 
     fun initialize(context: Context) {
         if (initialized) return
@@ -107,7 +119,8 @@ object PromotionContinuityFlags {
             applyValues(
                 v2 = remoteConfig.getBoolean(PromotionContinuityFlagPolicy.KEY_V2_ENABLED),
                 carry = remoteConfig.getBoolean(PromotionContinuityFlagPolicy.KEY_CARRY_PARENT_LINKS_ENABLED),
-                aux = remoteConfig.getBoolean(PromotionContinuityFlagPolicy.KEY_CARRY_AUX_ENABLED)
+                aux = remoteConfig.getBoolean(PromotionContinuityFlagPolicy.KEY_CARRY_AUX_ENABLED),
+                slips = remoteConfig.getBoolean(PromotionContinuityFlagPolicy.KEY_INVITE_SLIPS_ENABLED)
             )
 
             // Best-effort async fetch
@@ -122,10 +135,13 @@ object PromotionContinuityFlags {
                     val auxNow = runCatching {
                         remoteConfig.getBoolean(PromotionContinuityFlagPolicy.KEY_CARRY_AUX_ENABLED)
                     }.getOrDefault(PromotionContinuityFlagPolicy.DEFAULT_CARRY_AUX_ENABLED)
+                    val slipsNow = runCatching {
+                        remoteConfig.getBoolean(PromotionContinuityFlagPolicy.KEY_INVITE_SLIPS_ENABLED)
+                    }.getOrDefault(PromotionContinuityFlagPolicy.DEFAULT_INVITE_SLIPS_ENABLED)
                     if (!task.isSuccessful) {
-                        Log.w(TAG, "Remote Config fetch skipped/failed; keeping v2=$v2Now carry=$carryNow aux=$auxNow")
+                        Log.w(TAG, "Remote Config fetch skipped/failed; keeping v2=$v2Now carry=$carryNow aux=$auxNow slips=$slipsNow")
                     }
-                    applyValues(v2 = v2Now, carry = carryNow, aux = auxNow)
+                    applyValues(v2 = v2Now, carry = carryNow, aux = auxNow, slips = slipsNow)
                 }
         } catch (t: Throwable) {
             val safeMsg = t.message?.takeIf { it.isNotBlank() } ?: t::class.java.simpleName
@@ -134,11 +150,12 @@ object PromotionContinuityFlags {
         }
     }
 
-    private fun applyValues(v2: Boolean, carry: Boolean, aux: Boolean) {
+    private fun applyValues(v2: Boolean, carry: Boolean, aux: Boolean, slips: Boolean) {
         _state.value = PromotionContinuityFlagPolicy.resolve(
             v2Enabled = v2,
             carryParentLinksEnabled = carry,
-            carryAuxEnabled = aux
+            carryAuxEnabled = aux,
+            inviteSlipsEnabled = slips
         )
     }
 
@@ -147,7 +164,7 @@ object PromotionContinuityFlags {
         _state.value = values
     }
 
-    /** Test-only reset helper restoring defaults (`false`, `false`, `false`). */
+    /** Test-only reset helper restoring defaults (`false`, `false`, `false`, `false`). */
     fun resetForTest() {
         initialized = false
         _state.value = PromotionContinuityFlagValues()

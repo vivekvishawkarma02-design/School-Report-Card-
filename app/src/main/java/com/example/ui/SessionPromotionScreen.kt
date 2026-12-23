@@ -45,6 +45,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -113,6 +114,15 @@ fun SessionPromotionScreen(
     val activeSchool = uiState.activeSchool
     val schoolDocId = uiState.activeSchoolDocId
     val fromSession = uiState.filter.session
+    val promotionFlags by com.example.data.cloud.PromotionContinuityFlags.state.collectAsStateWithLifecycle()
+    val canPrintInviteSlips = remember(promotionFlags.inviteSlipsEnabled, uiState.accessProfile, schoolDocId) {
+        shouldShowParentInviteSlipsEntry(
+            flagEnabled = promotionFlags.inviteSlipsEnabled,
+            accessProfile = uiState.accessProfile,
+            schoolDocId = schoolDocId
+        )
+    }
+    var showInviteSlipsDialog by remember { mutableStateOf(false) }
 
     var selectedTab by remember {
         mutableStateOf(
@@ -342,6 +352,42 @@ fun SessionPromotionScreen(
                                         )
                                     }
                                 )
+                            }
+                        }
+
+                        if (canPrintInviteSlips) {
+                            item(key = "promotion_unlinked_slips_hint") {
+                                GlassCard(
+                                    intensity = GlassIntensity.Subtle,
+                                    tintOverride = colors.secondaryContainer.copy(alpha = 0.55f),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("promotion_unlinked_slips_hint")
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(spacing.sm)
+                                    ) {
+                                        Text(
+                                            text = p10Label(
+                                                hi,
+                                                "कुछ अभिभावक अनलिंक्ड हो सकते हैं: पर्चियाँ छापें",
+                                                "Some parents may be unlinked: Print slips"
+                                            ),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = colors.textPrimary,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        GlassButton(
+                                            text = p10Label(hi, "पर्चियाँ छापें", "Print slips"),
+                                            onClick = { showInviteSlipsDialog = true },
+                                            variant = GlassButtonVariant.Secondary,
+                                            leadingIcon = Icons.Default.PictureAsPdf,
+                                            modifier = Modifier.testTag("promotion_unlinked_slips_hint_btn")
+                                        )
+                                    }
+                                }
                             }
                         }
 
@@ -1176,6 +1222,14 @@ fun SessionPromotionScreen(
                 undoDialogTransition = null
             },
             onDismiss = { undoDialogTransition = null }
+        )
+    }
+
+    if (showInviteSlipsDialog && canPrintInviteSlips) {
+        ParentInviteSlipsDialog(
+            uiState = uiState,
+            viewModel = viewModel,
+            onDismiss = { showInviteSlipsDialog = false }
         )
     }
 }

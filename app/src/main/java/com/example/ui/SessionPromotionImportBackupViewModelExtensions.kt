@@ -239,6 +239,20 @@ fun SchoolViewModel.applyNewSessionAndPromotion(
             schoolDocId = schoolDocId,
             trigger = com.example.domain.BusSummaryTrigger.STUDENT_PROFILE_EDIT
         )
+        if (com.example.data.cloud.PromotionContinuityFlags.isV2Enabled()) {
+            val oldDocIds = plan.chunks.flatMap { chunk ->
+                chunk.items.map { it.oldStudentDocId }
+            }
+            applyPromotionBusViewerCacheCleanup(
+                publisher = busViewerPublisher,
+                oldChildKeys = oldDocIds,
+                v2Enabled = true
+            )
+            scheduleBusViewersSyncForSchool(
+                schoolDocId = schoolDocId,
+                trigger = com.example.domain.BusViewerTrigger.STUDENT_LEFT_OR_ARCHIVE
+            )
+        }
         if (com.example.data.cloud.PromotionContinuityFlags.isCarryParentLinksActive()) {
             val continuityRows = plan.chunks.flatMap { chunk ->
                 chunk.items.map { item ->
@@ -263,6 +277,11 @@ fun SchoolViewModel.applyNewSessionAndPromotion(
                     )
                 carryRes.onSuccess { summary ->
                     if (!summary.skippedFlagOff && (summary.carriedCount > 0 || summary.detachedCount > 0)) {
+                        scheduleBusViewersSyncForSchool(
+                            schoolDocId = schoolDocId,
+                            trigger = com.example.domain.BusViewerTrigger.STUDENT_TRANSPORT_CHANGE,
+                            forceLookup = true
+                        )
                         emitMessage("Parent links carried: ${summary.carriedCount}, old cards detached: ${summary.detachedCount}.")
                     }
                 }.onFailure { err ->

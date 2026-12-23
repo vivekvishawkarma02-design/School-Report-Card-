@@ -569,6 +569,57 @@ private fun SchoolViewModel.scheduleBusViewersSyncForRoutes(
 }
 
 /**
+ * TASK D6-3 (Part 4) — Clears stale old-session `childKey` entries from [BusViewerPublisher]'s
+ * guardian cache after session promotion, strictly gated behind `promotion_continuity_v2_enabled`.
+ */
+fun applyPromotionBusViewerCacheCleanup(
+    publisher: com.example.data.cloud.BusViewerPublisher,
+    oldChildKeys: Collection<String>,
+    v2Enabled: Boolean = com.example.data.cloud.PromotionContinuityFlags.isV2Enabled()
+): Int {
+    if (!v2Enabled || oldChildKeys.isEmpty()) return 0
+    val uniqueKeys = oldChildKeys.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+    uniqueKeys.forEach { publisher.clearChildGuardianCache(it) }
+    return uniqueKeys.size
+}
+
+/**
+ * TASK D6-3 (Part 4) — Rebuilds and enqueues `busViewers/{busKey}` for every route in [schoolDocId]
+ * after promotion (and after parent-link carry-forward), strictly gated behind
+ * `promotion_continuity_v2_enabled` and [DriverBridgeAccessPolicy.canWriteBusSummary].
+ * Reuses existing [buildBusViewersWithLookup] and [busViewerPublisher] with zero new Firestore call sites.
+ */
+fun SchoolViewModel.scheduleBusViewersSyncForSchool(
+    schoolDocId: String = uiState.value.activeSchoolDocId,
+    trigger: BusViewerTrigger = BusViewerTrigger.STUDENT_LEFT_OR_ARCHIVE,
+    forceLookup: Boolean = false
+) {
+    if (!com.example.data.cloud.PromotionContinuityFlags.isV2Enabled()) return
+    if (orgId.isBlank() || schoolDocId.isBlank()) return
+    val state = uiState.value
+    if (!DriverBridgeAccessPolicy.canWriteBusSummary(state.accessProfile, schoolDocId)) return
+    val schoolRoutes = state.transportRoutes.filter { it.schoolId == schoolDocId && it.id.isNotBlank() }
+    if (schoolRoutes.isEmpty()) return
+    viewModelScope.launch {
+        for (route in schoolRoutes) {
+            val viewers = buildBusViewersWithLookup(
+                route = route,
+                schoolDocId = schoolDocId,
+                state = state,
+                forceLookup = forceLookup
+            )
+            busViewerPublisher.enqueueIfPermitted(
+                orgId = orgId,
+                schoolDocId = schoolDocId,
+                accessProfile = state.accessProfile,
+                viewers = viewers,
+                trigger = trigger
+            )
+        }
+    }
+}
+
+/**
  * Immediate non-debounced `busViewers/{busKey}` update for student leaving / archive / erasure
  * or guardian unlinking, ensuring live location read access is revoked without debounce delay.
  */
