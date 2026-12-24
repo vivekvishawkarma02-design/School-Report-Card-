@@ -123,3 +123,37 @@ When implementing `ORG-CODE-2`, update/add emulator tests covering:
 - **अतिरिक्त विकल्प (यदि और जगह चाहिए):** `q5`, `s8`, `I6`, `O4` को भी inline किया जा सकता है → **`95 → 91` (कुल `8` स्लॉट मुक्त)**।
 - **क्या न छुएँ:** `r`, `q`, `a0`, `K`, `L`, `Q`, `W`, `V`, `J`, `d7`, `F3`, `F4`, `P0`, `P1`, `x8`, `y4` को मत छुएँ क्योंकि इनके call counts उच्च हैं या ये 1,000-expression सीमा के पास हैं।
 
+## 9. `ORG-CODE-2b` जाँच (स्वतंत्र Emulator Audit — कोई rule नहीं बदला)
+
+- **वातावरण:** `cloud-firestore-emulator-v1.22.0.jar` + अस्थायी `/tmp/org-code-2b-emu` (`@firebase/rules-unit-testing`, `firebase`), `GIT=no` (इसलिए `4cc0193` आधार को केवल `/tmp/baseline-4cc0193.rules` में `ORG-CODE-2` diff उलटकर पुनर्निर्मित किया गया: `134,207 B` exact match, `strippedAst = 205,946 B` बनाम दस्तावेज़ित `205,908 B`)।
+- **मौजूदा Emulator Suites:** **`30/30` फ़ाइलें PASS (`0` fail)** — `firestore.ads`, `busboarding`, `buslive`, `curriculum`, `d7a-bus-contract`, `differential`, `driver-link-contract`, `fee-policy`, `fix-p1-delete-org`, `fix-p1-owner-audit`, `fix-p2-owner-only-and-transfer`, `fix-p3-approve-and-owner-actions`, `j1-roles-permissions`, `library`, `m16-security-audit`, `m17-parent-data`, `n7-school-plan`, `parent-link-contract`, `phase19`, `privacy-dpdp`, `r2-marksheet`, `signatures`, `size-and-equivalence` (`9/9`), `stock-and-docs`, `test` (`26/26`), `transport-membership`, `transport-plan`, `transport`, `tests/firestore.d6-promotion-continuity` (`15/15`), `tests/firestore.org-code-alias` (`8/8`)।
+- **Differential Snapshot (`firestore.differential.test.js`):** **`2699/2699` identical decisions (`0` बदलाव, `0` अनपेक्षित flip)**।
+- **Adversarial Probes (`tests/firestore.org-code-alias-adversarial.test.js`):** **`13/13` PASS (`0` fail)** — सभी DENY/ALLOW अपेक्षाएँ सही।
+- **Rules आकार / फ़ंक्शन:** `135,487 B`, `totalFunctions = 357`, `databaseScope = 88`, `organisations/{O} = 99/100`, `fullAst = 678,225 B`, **`strippedAst = 208,010 B`** (`215,000 B` से `6,990 B` नीचे, `errors = 0`)।
+
+### 1,000-Expression माप (Calibration: `calib` = `199` balanced runtime terms ≈ `1,000` expressions; `~5.03` expr/term)
+
+| कार्रवाई | `4cc0193` (reconstructed) headroom | `4cc0193` ~expr | `bb7da3c` headroom | `bb7da3c` ~expr | `1,000` से दूरी | बदलाव | स्थिति |
+|---|---|---|---|---|---|---|---|
+| (क-1) org settings (Owner) | `90/199` | `~548` | `84/199` | `~578` | `~422` | `+30` | सुरक्षित |
+| (क-2) org settings (`settings:edit` staff) | `88/199` | `~558` | `82/199` | `~588` | `~412` | `+30` | सुरक्षित |
+| (ख) `sessionPromotion` staff settings | `66/199` | `~668` | `61/199` | `~693` | `~307` | `+25` | सुरक्षित |
+| (ग-1) ownership transfer (बिना alias) | `74/199` | `~628` | `68/199` | `~658` | `~342` | `+30` | सुरक्षित |
+| (ग-2) ownership transfer (alias के साथ) | N/A | N/A | `60/199` | `~698` | `~302` | नया | सुरक्षित |
+| (घ-1) alias सेट (`organisations/{O}` update) | N/A | N/A | `65/199` | `~673` | `~327` | नया | सुरक्षित |
+| (घ-2) alias सेट (`orgCodes/{alias}` create) | N/A | N/A | `138/199` | `~307` | `~693` | नया | सुरक्षित |
+| (ङ-1) org create (`organisations/{O}`) | `115/199` | `~422` | `109/199` | `~452` | `~548` | `+30` | सुरक्षित |
+| (ङ-2) org create (`orgCodes/{code}`) | `154/199` | `~226` | `154/199` | `~226` | `~774` | `0` | सुरक्षित |
+| (च-1) org delete (`organisations/{O}`) | `177/199` | `~111` | `177/199` | `~111` | `~889` | `0` | सुरक्षित |
+| (च-2) org delete (`orgCodes/{alias}`) | `190/199` | `~45` | `190/199` | `~45` | `~955` | `0` | सुरक्षित |
+| (छ-1) `orgCodes/{primary}` `get` | `193/199` | `~30` | `193/199` | `~30` | `~970` | `0` | सुरक्षित |
+| (छ-2) `orgCodes/{alias}` `get` | N/A | N/A | `193/199` | `~30` | `~970` | नया | सुरक्षित |
+
+*(कोई भी कार्रवाई `900` ख़तरे की रेखा के क़रीब नहीं है — सबसे भारी `transfer_with_alias` `~698/1,000` पर है।)*
+
+### Client Audit (`FIRESTORE_CALL_SITES`: `850 → 857`, `+7` पंक्तियाँ)
+- `OrgAuthAndMembershipRepository.kt:250` (`orgRef`), `:251` (`aliasRef`), `:252` (`db.batch()`) — एक ही atomic batch (`batch.commit().await()`); बीच में फ़ेल होने पर आधा नहीं रहता।
+- `OrgMembersAndRolesRepository.kt:766` (`orgCodesCol`), `:769` (`aliasRef`) — `transferOwnership` में उसी existing `db.batch()` में `orgCodes/{aliasCode}.ownerUid` अपडेट होता है (कोई अतिरिक्त round-trip नहीं)।
+- `OrgLifecycleAndTeardownRepository.kt:33` (`orgCodesCol`), `:36` (`aliasRef`) — `deleteOrganisation` में `orgCodes/{aliasCode}` उसी step-1 `startBatch` में हटता है; केवल alias वाले स्कूलों के लिए line `59` पर 1 सशर्त `aliasRef.get().await().exists()` read जुड़ता है ताकि यदि alias पहले से मिटा हो तो पूरा batch न टूटे (उसी तर्ज़ पर जैसे line `52` पर `codeRef.get()`)।
+
+
