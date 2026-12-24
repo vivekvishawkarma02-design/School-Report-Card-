@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- Debug-only crash capture installed before Application.onCreate and SDK init providers -->
+        <provider
+            android:name="com.example.debug.DebugCrashInitProvider"
+            android:authorities="${applicationId}.debugcrashinitprovider"
+            android:exported="false"
+            android:initOrder="999" />
+
+        <activity
+            android:name="com.example.debug.DebugCrashActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+    </application>
+
+</manifest>

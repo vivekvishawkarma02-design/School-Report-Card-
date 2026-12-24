@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="debug_crash_title">पिछली बार ऐप बंद हुआ था</string>
+    <string name="debug_crash_subtitle">यह केवल डीबग बिल्ड की क्रैश रिपोर्ट है। कोई स्कूल कोड, ईमेल या छात्र का नाम इसमें सहेजा नहीं गया है।</string>
+    <string name="debug_crash_share">शेयर करें</string>
+    <string name="debug_crash_share_cd">क्रैश रिपोर्ट शेयर करें</string>
+    <string name="debug_crash_delete">हटाएँ</string>
+    <string name="debug_crash_delete_cd">क्रैश रिपोर्ट हटाएँ और आगे बढ़ें</string>
+    <string name="debug_crash_share_subject">School Report Card (Debug) क्रैश रिपोर्ट</string>
+    <string name="debug_crash_share_chooser">क्रैश रिपोर्ट शेयर करें</string>
+    <string name="debug_crash_empty">कोई क्रैश रिपोर्ट उपलब्ध नहीं है।</string>
+</resources>

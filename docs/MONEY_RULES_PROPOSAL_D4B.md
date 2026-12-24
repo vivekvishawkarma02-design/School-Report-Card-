@@ -81,3 +81,49 @@
 3. Ship **RC-7 (behind `enforceDayCloseLock` flag, default off)** + **RC-2 (Contra)** first — lowest cross-module blast radius.
 4. Ship **RC-1 (Summary salary voucher)** + **RC-3 (Month closings)** + **RC-4 (Stock/Library auto-post)**.
 5. Ship **Cheque lifecycle + split `paymentLegs`** last, with full emulator 1,000-expression tests.
+
+---
+
+## 4. `rules बजट` — `M-REL-2` वास्तविक Emulator माप (कोई नियम नहीं बदला गया)
+
+> **माप का तरीका:** `cloud-firestore-emulator-v1.22.0.jar` + वर्तमान `firestore.rules` (`135,487 B`, `ORG-CODE-2` / `ORG-CODE-2b` आधार — कोई अक्षर नहीं बदला गया) पर संतुलित runtime-term probe (`(request.time != null)` का binary tree) चलाया गया।
+> **Calibration:** `d4bCalib/{X}` (`allow get`) पर `maxPass = 166`, `firstFail = 167` (**`~6.0241` expressions प्रति term**)।
+> *(नोट: यह `ORG-CODE-2b` के `calib=199` से अलग term लागत है, पर `1,000` सीमा के अनुपात में परिणाम पूरी तरह तुलनात्मक व सटीक हैं।)*
+
+### 4.1 वर्तमान Expression माप बनाम D4-B अनुमान
+
+| कार्रवाई | मापा गया `headroom` | `firstFail` | वर्तमान `~expr / 1,000` | `1,000` से शेष | Emulator `1000` cap पुष्टि | D4-B अतिरिक्त अनुमान | अनुमानित post-D4-B `~expr` | स्थिति |
+|---|---:|---:|---:|---:|---|---:|---:|---|
+| **`feeReceipts create`** (staff, conc=100, **WITH `policySnapshot`**) | **`11 / 166`** | `12` | **`~934`** | **`~66`** | `evaluation error` *(non-string)* | **`+120` से `+280`** *(closed-day + cheque + split `paymentLegs`)* | **`~1,054–1,214`** | **🔴 लाल — सीमा पार (`> 1,000` तय!)** |
+| **`feeReceipts create`** (staff, conc=100, **no `policySnapshot`**) | **`13 / 166`** | `14` | **`~922`** | **`~78`** | `true` (`cap`) | **`+120` से `+280`** | **`~1,042–1,202`** | **🔴 लाल — सीमा पार (`> 1,000` तय!)** |
+| **`cashBookEntries create`** (staff, `EXPENSE <= limit`) | **`30 / 166`** | `31` | **`~819`** | **`~181`** | `true` (`cap`) | **`+90` से `+180`** *(payeeName + closed-day + contra + auto-post)* | **`~909–999`** | **🔴 लाल — `> 900` ख़तरा क्षेत्र** |
+| **`cashBookEntries update`** (staff edit) | **`45 / 166`** | `46` | **`~729`** | **`~271`** | `true` (`cap`) | `+70` से `+150` | `~799–879` | 🟡 सावधानी (`~880` तक) |
+| **`salaryMonthlyRecords update`** (staff, locked override) | **`62 / 166`** | `63` | **`~627`** | **`~373`** | `true` (`cap`) | `+20` से `+50` | `~647–677` | 🟢 सुरक्षित |
+| **`salaryMonthlyRecords create`** (staff, locked override) | **`64 / 166`** | `65` | **`~614`** | **`~386`** | `true` (`cap`) | `+20` से `+50` | `~634–664` | 🟢 सुरक्षित |
+| **`feeReceipts update`** (staff cancel) | **`104 / 166`** | `105` | **`~373`** | **`~627`** | `true` (`cap`) | `+50` से `+110` *(closed-day + cheque status)* | `~423–483` | 🟢 सुरक्षित |
+
+*(नोट: `feeReceipts create` का `WITH policySnapshot` मामला पहले से `1,000` के बेहद करीब होने के कारण `cap` जांच स्ट्रिंग में न होकर सामान्य evaluation error के रूप में लौटा; `no policySnapshot` व `cashBookEntries create/update` तथा `salaryMonthlyRecords create/update` सभी ने स्पष्ट रूप से `maximum of 1000 expressions` दिखाया।)*
+
+### 4.2 `organisations/{O}` Function Slot व AST बजट
+
+| संसाधन | वर्तमान मान (`ORG-CODE-2b`) | सीमा | अभी शेष | D4-B ज़रूरत (अनुमानित) | समाधान (`ORG_CODE_ALIAS_PROPOSAL.md` §8 से तुलना) |
+|---|---:|---:|---:|---:|---|
+| **`organisations/{O}` scope functions** | **`99 / 100`** | `100` | **`1` स्लॉट** | `0` (यदि सभी helpers local रहें) से **`2–3` स्लॉट** (यदि `closed-day` / `cheque` साझा helpers चाहिए) | §8 के **8** सुरक्षित inline उम्मीदवारों में से स्टेप 1 (`ym`, `s2`, `s5`, `t0`) से **`4` स्लॉट (`99 → 95`)** और स्टेप 2 (`q5`, `s8`, `I6`, `O4`) से कुल **`8` स्लॉट (`99 → 91`)** वापस मिल सकते हैं। *(`s2`, `t0` सीधे `cashBookEntries` में उपयोग होते हैं, इसलिए उन्हें inline करने पर अतिरिक्त स्लॉट व स्पष्टता दोनों मिलेंगी।)* |
+| **कुल functions** | `357` | `360` soft | `3` | `0–2` (local helpers मिलाकर) | ऊपर की 4 inline क्रियाओं से `357 → 353` होकर आरामदायक जगह बनेगी। |
+| **Compiled `strippedAst`** | `208,010 B` | `215,000 B` लक्ष्य / `230,000 B` CI guard / `256,000 B` Firebase hard | `6,990 B` (vs 215 KB) / `21,990 B` (vs CI) | **`~+4,600 B`** (`RC-1 +450`, `RC-2/3/4 +1,800`, `RC-7 +950`, `cheque+split +1,400`) | कुल `~212,610 B` — `215 KB` के ठीक नीचे, पर `230 KB` CI guard के भीतर। **एक भी extra `hasAll`/list-unroll `~215 KB` पार कर सकता है।** |
+| **Distinct doc reads (`feeReceipts` / `cashBookEntries`)** | `<= 5` | `10` | `>= 5` | `+1` (`cashBookDayClosings`) | `<= 6/10` — सुरक्षित। |
+
+### 4.3 मुख्य सिफ़ारिश: **1-Shot नहीं — 2-चरण (2-Phase) बाँटना अनिवार्य है**
+
+1. **क्यों 1-shot सुरक्षित नहीं है:**
+   - **`feeReceipts create` पहले से `~922–934 / 1,000` (लाल ख़तरा!)** पर है — केवल **`~66–78`** expressions की जगह बची है। इस पर closed-day check + cheque lifecycle + split `paymentLegs` (sum check) एक साथ डालने पर असली Firestore emulator पर **`1,000`-expression त्रुटि आना लगभग तय है**।
+   - **`cashBookEntries create` पहले से `~819 / 1,000`** पर है — केवल **`~181`** expressions बचे हैं। `payeeName` + closed-day + `CONTRA` + auto-post (`SALARY` / `STOCK_PURCHASE` / `LIBRARY_FINE`) एक साथ डालने पर यह भी **`> 900` (संभवतः `~999`)** पहुँच जाएगा।
+2. **संस्तुत 2-Phase योजना (D4-B शुरू करने से पहले):**
+   - **D4-B Phase 1 (पहले स्लॉट व expression की सफ़ाई + हल्के नियम):**
+     1. `ORG_CODE_ALIAS_PROPOSAL.md` §8 का स्टेप 1 (`ym`, `s2`, `s5`, `t0`) inline करें → `organisations/{O}` **`99 → 95`**।
+     2. **`feeReceipts.C0` और `cashBookEntries.C7` से redundant expressions घटाएँ** (जैसे `hasAll` सूची को मर्ज/छोटा करना, एक बार `let` में `member`/`settings` रखना, और `create` बनाम `update` की शर्तें अलग `allow create:` / `allow update:` में तोड़ना ताकि D6-1c जैसा `~200–300` expressions का अतिरिक्त मार्जिन खुले!)।
+     3. पहले केवल **`RC-2` (`CONTRA`) + `RC-7` (Closed-day lock, डिफ़ॉल्ट बंद फ़्लैग के साथ) + `payeeName`** जोड़कर असली emulator पर probe दोबारा चलाएँ (लक्ष्य: हर मार्ग **`<= 850/1,000`**)।
+   - **D4-B Phase 2 (केवल Phase 1 `<= 850/1,000` सत्यापन के बाद):**
+     1. `RC-1` (Salary summary voucher), `RC-3` (`cashBookMonthClosings`), `RC-4` (`STOCK_PURCHASE` / `LIBRARY_FINE` auto-post)।
+     2. **Cheque lifecycle + split `paymentLegs` सबसे अंत में** — और `sum(paymentLegs) == amountPaid` को `feeReceipts` में तभी रखें जब `C0` को पुनर्गठित कर `create` headroom कम से कम **`>= 250` expressions** हो; वरना client-side invariant + `paymentLegs.size() <= 4` टाइप-चेक तक सीमित रखें।
+

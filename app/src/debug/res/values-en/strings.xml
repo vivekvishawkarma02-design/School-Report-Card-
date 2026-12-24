@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="debug_crash_title">App closed unexpectedly last time</string>
+    <string name="debug_crash_subtitle">Debug-only crash report. School codes, emails, and student names are scrubbed before saving.</string>
+    <string name="debug_crash_share">Share</string>
+    <string name="debug_crash_share_cd">Share crash report</string>
+    <string name="debug_crash_delete">Delete</string>
+    <string name="debug_crash_delete_cd">Delete crash report and continue</string>
+    <string name="debug_crash_share_subject">School Report Card (Debug) Crash Report</string>
+    <string name="debug_crash_share_chooser">Share Crash Report</string>
+    <string name="debug_crash_empty">No crash report available.</string>
+</resources>
