@@ -1,0 +1,222 @@
+name: Verify Tests (Unit & Firestore Rules)
+
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    name: Kotlin Import Check & Unit/Robolectric Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Temurin Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.3.1
+
+      - name: Ensure Android SDK 36.1 and build-tools 36.0.0 are installed
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="${SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "${SDKMANAGER}" ]]; then
+            SDKMANAGER="$(command -v sdkmanager || true)"
+          fi
+          if [[ -n "${SDKMANAGER}" && -x "${SDKMANAGER}" ]]; then
+            yes | "${SDKMANAGER}" --sdk_root="${SDK_ROOT}" --licenses >/dev/null 2>&1 || true
+            if [[ ! -d "${SDK_ROOT}/platforms/android-36.1" || ! -d "${SDK_ROOT}/build-tools/36.0.0" ]]; then
+              "${SDKMANAGER}" --sdk_root="${SDK_ROOT}" "platforms;android-36.1" "build-tools;36.0.0"
+            else
+              echo "Android SDK platform android-36.1 and build-tools 36.0.0 already present."
+            fi
+          fi
+
+      - name: Run Kotlin import check
+        shell: bash
+        run: node scripts/check-kotlin-imports.mjs
+
+      - name: Run JVM & Robolectric unit tests (testDebugUnitTest)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # gradle.properties has googleServices.missing.passthrough=true, so no secret or
+          # google-services.json is needed to run unit/Robolectric tests.
+          gradle :app:testDebugUnitTest \
+            --no-daemon \
+            --console=plain \
+            -Dorg.gradle.jvmargs=-Xmx4g \
+            -Dorg.gradle.workers.max=2
+
+      - name: Summarize unit test results
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob, os, xml.etree.ElementTree as ET
+          files = sorted(glob.glob("app/build/test-results/testDebugUnitTest/TEST-*.xml"))
+          tests = failures = errors = skipped = 0
+          failed_suites = []
+          for path in files:
+              try:
+                  root = ET.parse(path).getroot()
+                  t = int(root.attrib.get("tests", 0))
+                  f = int(root.attrib.get("failures", 0))
+                  e = int(root.attrib.get("errors", 0))
+                  s = int(root.attrib.get("skipped", 0))
+                  tests += t; failures += f; errors += e; skipped += s
+                  if f or e:
+                      failed_suites.append((os.path.basename(path), t, f, e))
+              except Exception as exc:
+                  failed_suites.append((os.path.basename(path), 0, 0, 1))
+                  print(f"::warning::Could not parse {path}: {exc}")
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          lines = [
+              "## Unit & Robolectric Tests Summary",
+              f"- **Suites:** {len(files)}",
+              f"- **Tests:** {tests} (failures={failures}, errors={errors}, skipped={skipped})",
+          ]
+          if failed_suites:
+              lines.append("\n### Failed Suites")
+              for name, t, f, e in failed_suites:
+                  lines.append(f"- `{name}` (tests={t}, failures={f}, errors={e})")
+          print("\n".join(lines))
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as sf:
+                  sf.write("\n".join(lines) + "\n")
+          PY
+
+      - name: Upload unit test reports and XML results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testDebugUnitTest/
+          if-no-files-found: ignore
+
+  rules-tests:
+    name: Firestore Rules Guards & Emulator Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Temurin Java 17 (required by Firestore emulator)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download Firestore emulator & run static rules guards
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes firebase-tools@latest setup:emulators:firestore
+          node scripts/check-firestore-rules-size.mjs firestore.rules 230000
+          node scripts/check-firestore-rules-functions.mjs firestore.rules 100
+          node scripts/test-check-firestore-rules-functions.mjs
+
+      - name: Install @firebase/rules-unit-testing in runner temp directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          EMU_DIR="${RUNNER_TEMP}/rules-emu"
+          mkdir -p "${EMU_DIR}"
+          cd "${EMU_DIR}"
+          npm init -y >/dev/null 2>&1
+          npm install --no-audit --no-fund @firebase/rules-unit-testing firebase
+
+      - name: Run all Firestore rules emulator tests sequentially
+        shell: bash
+        run: |
+          set -euo pipefail
+          export NODE_PATH="${RUNNER_TEMP}/rules-emu/node_modules"
+          EMU_SCRIPT="${RUNNER_TEMP}/run-rules-suites.sh"
+          cat > "${EMU_SCRIPT}" <<'EOS'
+          #!/usr/bin/env bash
+          set -uo pipefail
+          mapfile -t TEST_FILES < <(find . -maxdepth 2 \( -name 'firestore*.test.js' -o -path './tests/firestore*.test.js' \) -type f | sort -u)
+          if [[ "${#TEST_FILES[@]}" -eq 0 ]]; then
+            echo "::error::No Firestore rules test files found."
+            exit 1
+          fi
+          echo "Discovered ${#TEST_FILES[@]} Firestore rules test files."
+          PASSED=0
+          FAILED=0
+          FAILED_LIST=()
+          for f in "${TEST_FILES[@]}"; do
+            echo ""
+            echo "===== RUN: ${f} ====="
+            if node --test --test-concurrency=1 "${f}"; then
+              PASSED=$((PASSED + 1))
+            else
+              FAILED=$((FAILED + 1))
+              FAILED_LIST+=("${f}")
+            fi
+          done
+          echo ""
+          echo "===== SUMMARY: total=${#TEST_FILES[@]} passed=${PASSED} failed=${FAILED} ====="
+          if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+            {
+              echo "## Firestore Rules Emulator Tests Summary"
+              echo "- **Total files:** ${#TEST_FILES[@]}"
+              echo "- **Passed:** ${PASSED}"
+              echo "- **Failed:** ${FAILED}"
+              if (( FAILED > 0 )); then
+                echo ""
+                echo "### Failed Files"
+                for ff in "${FAILED_LIST[@]}"; do
+                  echo "- \`${ff}\`"
+                done
+              fi
+            } >> "${GITHUB_STEP_SUMMARY}"
+          fi
+          if (( FAILED > 0 )); then
+            echo "::error::${FAILED} Firestore rules test file(s) failed: ${FAILED_LIST[*]}"
+            exit 1
+          fi
+          EOS
+          chmod +x "${EMU_SCRIPT}"
+          npx --yes firebase-tools@latest emulators:exec --only firestore --project demo-no-project "bash '${EMU_SCRIPT}'"
+
+      - name: Upload Firestore emulator debug log (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: firestore-rules-emulator-log
+          path: firestore-debug.log
+          if-no-files-found: ignore

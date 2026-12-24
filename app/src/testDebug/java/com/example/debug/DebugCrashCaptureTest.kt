@@ -122,6 +122,7 @@ class DebugCrashCaptureTest {
             throwable = RuntimeException("Previous run synthetic crash")
         )
         DebugCrashInitProvider.resetSessionForTest()
+        Robolectric.setupContentProvider(DebugCrashInitProvider::class.java)
 
         val controller = Robolectric.buildActivity(android.app.Activity::class.java).create()
         val launched: Intent? = shadowOf(controller.get()).nextStartedActivity

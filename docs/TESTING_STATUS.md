@@ -1,6 +1,63 @@
-# Testing Status (`TASK TESTFIX-1`)
+# Testing Status
 
-- **Date:** 2026-12-22
+## `TASK M-CI-1` — नवीनतम सत्यापन (2026-12-24)
+
+- **Git status:** `GIT=no` (workspace में `.git` नहीं है; push नहीं हुआ — मालिक को स्वयं commit/push करना होगा)।
+- **App identity:** `com.vivek.schoolreportcard` (`app/build.gradle.kts:21`)।
+- **कुल JVM/Robolectric suites चलाए गए:** **155 / 155** (`missing=0`, `extra=0`)।
+- **कुल tests चलाए गए:** **1,004** — **1,004 passed, 0 failed, 0 errors, 0 skipped** (पहली बार `DebugCrashCaptureTest` में 1 test-setup विफलता मिली, जिसे 1 पंक्ति से ठीक कर पुनः चलाया गया)।
+- **Release (R8) build जाँच:** `:app:compileReleaseKotlin` (`430s`, `RC=0`, `145` compiler warnings) और `:app:assembleRelease` (`669s`, `RC=0`, `lintVitalRelease: No issues found`, `0` R8 warnings/missing classes) सफल।
+  - `app-release.apk`: `11,147,136` bytes (~10.63 MiB), `2` DEX files (`classes.dex`: `60,413` methods, `classes2.dex`: `44,814` methods, कुल `105,227` methods)।
+  - `mapping.txt`: `253,323,232` bytes (~241.6 MiB)।
+  - Merged release manifest व mapping जाँच: `DebugCrash*` = `0`, `firebase-appcheck-debug` = `0`, `android:debuggable` अनुपस्थित, `android:usesCleartextTraffic="false"`।
+  - अस्थायी keystore `/tmp/mci1-temp-upload.jks` build समाप्त होते ही `trap` द्वारा हटा दिया गया।
+- **Static guards:** `firestore.rules` = `135,487 B` (अपरिवर्तित), `totalFunctions=357`, `databaseScope=88`, `organisations/{O}=99/100`, `strippedAst=208,010B / 230,000B` (`errors=0`), `test-check-firestore-rules-functions.mjs` `3/3` पास, `check-kotlin-imports.mjs` `files=597 symbols=16190 importsChecked=9644 broken=0`, `AlertDialog(=0`, `*Phase*.kt=0`, सबसे बड़ी `.kt` फ़ाइल `AutoGenLeaveAndSubEngine.kt` (`1,976` पंक्तियाँ), `strings.xml` मुख्य `hi=262 / en=262` (`dups=0`, `fmt_mismatch=0`) व debug `hi=9 / en=9` (`dups=0`, `fmt_mismatch=0`)।
+- **नए/अद्यतन CI दस्तावेज़:** `docs/CI_REVIEW_MAIN.md` (केवल-पठन समीक्षा) और `.github/workflows/verify-tests.yml` (शून्य secrets, 2 jobs: `unit-tests` व `rules-tests`)।
+- **नोट:** Robolectric SDK उपयोग — `58` annotations SDK `34` पर और `41` annotations SDK `36` पर (`MainActivityStartupRobolectricTest` और `DebugCrashCaptureTest` दोनों SDK `36` पर)।
+
+### `M-CI-1` में चले सभी चरण व वास्तविक परिणाम
+
+| चरण | कमांड / Scope | परिणाम | समय |
+|---|---|---|---|
+| `compileDebugKotlin` | `:app:compileDebugKotlin` (`-Xmx5g`, `workers.max=2`) | **PASS** (`UP-TO-DATE`) | `27s` |
+| `compileDebugUnitTestKotlin` | `:app:compileDebugUnitTestKotlin` | **PASS** (1 पूर्व-मौजूदा deprecation warning: `AdsDomainAndPolicyTest.kt:584`) | `155s` |
+| नए tests (पहला प्रयास) | `MainActivityStartupRobolectricTest` (`3/3` PASS) + `DebugCrashCaptureTest` (`3/4` PASS, `1` FAIL: `initProvider_launchesDebugCrashActivity_whenPendingCrashExists`) | **FIXED** (test में `Robolectric.setupContentProvider(...)` नहीं था) | `59s` |
+| `DebugCrashCaptureTest` (पुनः प्रयास) | 1-पंक्ति test fix के बाद `4/4` PASS | **PASS** | `61s` |
+| `compileReleaseKotlin` | `:app:compileReleaseKotlin` | **PASS** (`0` errors, `145` warnings) | `430s` |
+| `assembleRelease` | `:app:assembleRelease` + अस्थायी `/tmp` keystore + R8 + `lintVitalRelease` | **PASS** (`app-release.apk` `11.15 MB`, `mapping.txt` `253.32 MB`) | `669s` |
+| Batch `p00` | `33` pure JVM suites (`244` tests) | **PASS** (`0` fail/err/skip) | `41s` |
+| Batch `p01` | `30` pure JVM suites (`180` tests) | **PASS** (`0` fail/err/skip) | `32s` |
+| Batch `r00` | `19` Robolectric suites (`126` tests) | **PASS** (`0` fail/err/skip) | `92s` |
+| Batch `r01` | `18` Robolectric suites (`107` tests) | **PASS** (`0` fail/err/skip) | `96s` |
+| Batch `r02` | `18` Robolectric suites (`96` tests) | **PASS** (`0` fail/err/skip) | `74s` |
+| Batch `r03` | `17` Robolectric suites (`106` tests) | **PASS** (`0` fail/err/skip) | `87s` |
+| Batch `r04` | `18` Robolectric suites (`138` tests) | **PASS** (`0` fail/err/skip) | `135s` |
+| **कुल यूनिट + Robolectric** | **155 unique suites** | **1,004 / 1,004 PASS** | — |
+
+### कौन-सी जाँच कहाँ चलती है
+
+| जाँच का प्रकार | (क) एजेंट का sandbox | (ख) GitHub Actions (`verify-tests.yml`) | (ग) असली फ़ोन (`QA_MAIN_REAL_PHONE.md`) | सीमा / नोट |
+|---|---|---|---|---|
+| Kotlin import, `strings.xml`, static guards | हाँ ✅ | हाँ ✅ (`unit-tests` में import check; `rules-tests` में size/fn guards) | नहीं | तेज़ static जाँच; runtime व्यवहार नहीं पकड़ती |
+| JVM + Robolectric tests (`155` suites, SDK `34`/`36`) | हाँ ✅ (एक-एक छोटे batch में, `-Xmx5g`, `workers.max=2`) | हाँ ✅ (पूरा `:app:testDebugUnitTest` एक बार में) | नहीं | असली Google Play Services, FCM, AdMob, camera या GPU rendering नहीं होता |
+| Release R8 build + APK/manifest निरीक्षण | हाँ ✅ (अस्थायी `/tmp` keystore से) | `release-aab.yml` में (असली upload keystore व secrets के साथ AAB) | नहीं (केवल install के बाद व्यवहार दिखता है) | sandbox में असली `google-services.json` व Crashlytics upload नहीं होता |
+| Firestore rules emulator tests (`31` `.test.js` फ़ाइलें) | **इस `M-CI-1` में नहीं चले** (सिर्फ़ static size/fn guards चले) | हाँ ✅ (`rules-tests` job, `node --test --test-concurrency=1`) | नहीं | `verify-tests.yml` बिना किसी secret के emulator चलाकर 31 फ़ाइलें क्रमिक रूप से जाँचता है |
+| `verify-tests.yml` YAML schema validation | आंशिक (`bash -n` सभी `6` shell blocks व heredoc पर PASS; PyYAML/Ruby/`actionlint` अनुपलब्ध) | हाँ ✅ (GitHub स्वयं workflow parse/validate करता है) | नहीं | पहली बार push के बाद Actions में run करके पुष्टि करें |
+| Google Sign-In, App Check, FCM, Play Billing, वास्तविक AdMob, Print/PDF शेयर, Offline sync, Crash-free UX | नहीं | नहीं | हाँ ✅ | असली Android डिवाइस + Play Internal Testing पर अनिवार्य |
+
+### `verify-tests.yml` चलाने का तरीका (मालिक के लिए)
+
+1. कोड को GitHub पर **PR (target: `main`)** में खोलें या सीधे **GitHub → Actions → "Verify Tests (Unit & Firestore Rules)" → Run workflow** दबाएँ।
+2. कोई भी GitHub Secret जोड़ने की **आवश्यकता नहीं** है (केवल `contents: read` permission)।
+3. अपेक्षित समय: `unit-tests` लगभग `10–20` मिनट (`timeout-minutes: 60`), `rules-tests` लगभग `8–15` मिनट (`timeout-minutes: 40`) — दोनों समानांतर चलते हैं।
+4. **हरा (PASS) कब माना जाएगा:**
+   - `unit-tests`: `check-kotlin-imports.mjs` पास हो, `:app:testDebugUnitTest` `0` विफलता के साथ समाप्त हो, और Summary में `failures=0, errors=0` दिखे (reports `unit-test-reports` artifact में मिलेंगी)।
+   - `rules-tests`: `check-firestore-rules-size.mjs` (<= `230,000 B`), `check-firestore-rules-functions.mjs` (<= `100`), और सभी `31` `firestore*.test.js` फ़ाइलें `failed=0` के साथ पास हों।
+
+---
+
+## पुराना रिकॉर्ड — `TASK TESTFIX-1` (2026-12-22)
+
 - **Git status:** `GIT=no` (no `.git` directory in workspace; cannot run `git pull`, report base commit `289ced1`, commit, or push).
 - **Total test suites executed:** **144** (all `@Test`-bearing files under `app/src/test/`)
 - **Total tests executed:** **954**
