@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-and-publish-debug-apk:
     name: Build & Publish Debug APK
@@ -17,8 +21,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Set up Temurin Java 17
         uses: actions/setup-java@v4
@@ -122,6 +124,7 @@ jobs:
           fi
 
       - name: Write google-services.json from secret
+        id: google_services
         shell: bash
         env:
           GOOGLE_SERVICES_JSON_SECRET: ${{ secrets.GOOGLE_SERVICES_JSON }}
@@ -130,6 +133,7 @@ jobs:
           if [[ -n "${GOOGLE_SERVICES_JSON_SECRET:-}" ]]; then
             mkdir -p app
             printf '%s\n' "${GOOGLE_SERVICES_JSON_SECRET}" > app/google-services.json
+            echo "wrote_gs=true" >> "${GITHUB_OUTPUT}"
             echo "Wrote app/google-services.json from GOOGLE_SERVICES_JSON secret."
             python3 - <<'PY'
           import json, sys
@@ -175,7 +179,7 @@ jobs:
         run: |
           set -o pipefail
           set +e
-          gradle :app:assembleDebug --stacktrace --no-daemon --console=plain 2>&1 | tee build.log
+          ./gradlew :app:assembleDebug --stacktrace --no-daemon --console=plain 2>&1 | tee build.log
           BUILD_EXIT_CODE=$?
           set -e
 
@@ -300,7 +304,7 @@ jobs:
 
           KEYTOOL_OUT="$("${KEYTOOL_BIN}" -list -v -keystore "${KEYSTORE_PATH}" -storepass android -alias androiddebugkey)"
           echo "=== Debug Keystore Fingerprints (source: ${KEYSTORE_SOURCE}) ==="
-          printf '%s\n' "${KEYTOOL_OUT}"
+          printf '%s\n' "${KEYTOOL_OUT}" | grep -E '^[[:space:]]*(SHA1|SHA256):' || true
 
           SHA1_VALUE="$(printf '%s\n' "${KEYTOOL_OUT}" | sed -n 's/^[[:space:]]*SHA1:[[:space:]]*//p' | head -n 1)"
           SHA256_VALUE="$(printf '%s\n' "${KEYTOOL_OUT}" | sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' | head -n 1)"
@@ -322,14 +326,6 @@ jobs:
             echo "- **Alias:** \`androiddebugkey\`"
             echo "- **SHA-1:** \`${SHA1_VALUE}\`"
             echo "- **SHA-256:** \`${SHA256_VALUE}\`"
-            echo ""
-            echo "<details>"
-            echo "<summary>Full <code>keytool -list -v</code> output</summary>"
-            echo ""
-            echo '```text'
-            printf '%s\n' "${KEYTOOL_OUT}"
-            echo '```'
-            echo "</details>"
             echo ""
           } >> "${GITHUB_STEP_SUMMARY}"
 
@@ -482,3 +478,8 @@ jobs:
             echo "- **APK Build:** Succeeded"
             echo "- **Actions Artifact Backup:** \`app-debug-apk\` remains available for download from this workflow run's **Artifacts** section."
           } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Cleanup temporary google-services.json
+        if: ${{ always() && steps.google_services.outputs.wrote_gs == 'true' }}
+        shell: bash
+        run: rm -f app/google-services.json || true

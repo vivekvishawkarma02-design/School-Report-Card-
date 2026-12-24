@@ -53,6 +53,7 @@
 4. **हरा (PASS) कब माना जाएगा:**
    - `unit-tests`: `check-kotlin-imports.mjs` पास हो, `:app:testDebugUnitTest` `0` विफलता के साथ समाप्त हो, और Summary में `failures=0, errors=0` दिखे (reports `unit-test-reports` artifact में मिलेंगी)।
    - `rules-tests`: `check-firestore-rules-size.mjs` (<= `230,000 B`), `check-firestore-rules-functions.mjs` (<= `100`), और सभी `31` `firestore*.test.js` फ़ाइलें `failed=0` के साथ पास हों।
+5. **CI workflows की जाँच (`M-CI-2`):** `build-apk.yml` को branch से **`workflow_dispatch`** चलाकर जाँचें, और `release-aab.yml` को केवल मालिक के कहने पर ही चलाएँ (विवरण: `docs/CI_REVIEW_MAIN.md`)।
 
 ---
 

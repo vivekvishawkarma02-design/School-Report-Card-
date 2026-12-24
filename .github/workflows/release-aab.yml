@@ -20,6 +20,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: release-aab-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build-signed-release-aab:
     name: Build Signed Release AAB
@@ -166,17 +170,34 @@ jobs:
           set -euo pipefail
           EXTRA_ARGS=()
           if [[ -n "${INPUT_VERSION_CODE}" ]]; then
-            if [[ ! "${INPUT_VERSION_CODE}" =~ ^[0-9]+$ ]]; then
-              echo "::error::version_code must be a positive integer."
+            if [[ ! "${INPUT_VERSION_CODE}" =~ ^[1-9][0-9]*$ ]]; then
+              echo "::error::version_code must be a positive integer (>= 1)."
               exit 1
             fi
             EXTRA_ARGS+=("-PAPP_VERSION_CODE=${INPUT_VERSION_CODE}")
           fi
           if [[ -n "${INPUT_VERSION_NAME}" ]]; then
+            if [[ ! "${INPUT_VERSION_NAME}" =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?$ ]]; then
+              echo "::error::version_name must follow semver format (e.g. 1.0.1 or 1.0.1-beta.1)."
+              exit 1
+            fi
             EXTRA_ARGS+=("-PAPP_VERSION_NAME=${INPUT_VERSION_NAME}")
           fi
 
-          gradle :app:bundleRelease "${EXTRA_ARGS[@]}" --stacktrace --no-daemon --console=plain
+          if [[ -z "${ADMOB_APP_ID:-}" ]]; then
+            echo "::warning::ADMOB_APP_ID secret is empty; ads will remain disabled in this release build (inert dummy ID used)."
+          fi
+          MISSING_ADMOB=()
+          [[ -n "${ADMOB_BANNER_ID:-}" ]] || MISSING_ADMOB+=("ADMOB_BANNER_ID")
+          [[ -n "${ADMOB_INTERSTITIAL_ID:-}" ]] || MISSING_ADMOB+=("ADMOB_INTERSTITIAL_ID")
+          [[ -n "${ADMOB_REWARDED_ID:-}" ]] || MISSING_ADMOB+=("ADMOB_REWARDED_ID")
+          [[ -n "${ADMOB_APP_OPEN_ID:-}" ]] || MISSING_ADMOB+=("ADMOB_APP_OPEN_ID")
+          [[ -n "${ADMOB_NATIVE_ID:-}" ]] || MISSING_ADMOB+=("ADMOB_NATIVE_ID")
+          if (( ${#MISSING_ADMOB[@]} > 0 )); then
+            echo "::warning::Optional AdMob secret(s) not set: ${MISSING_ADMOB[*]}. Corresponding ad placements will stay disabled."
+          fi
+
+          ./gradlew :app:bundleRelease "${EXTRA_ARGS[@]}" --stacktrace --no-daemon --console=plain
 
       - name: Verify release AAB
         shell: bash
@@ -197,6 +218,31 @@ jobs:
             echo "- Download \`school-report-card-release-aab\` below and upload manually to Google Play Console."
           } >> "${GITHUB_STEP_SUMMARY}"
 
+      - name: Verify release AAB signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAB_PATH="app/build/outputs/bundle/release/app-release.aab"
+          JARSIGNER_BIN="${JAVA_HOME}/bin/jarsigner"
+          if [[ ! -x "${JARSIGNER_BIN}" ]]; then
+            JARSIGNER_BIN="$(command -v jarsigner || true)"
+          fi
+          if [[ -z "${JARSIGNER_BIN}" ]]; then
+            echo "::error::jarsigner not found; cannot verify release AAB signature."
+            exit 1
+          fi
+          VERIFY_OUT="$("${JARSIGNER_BIN}" -verify "${AAB_PATH}" 2>&1)" || {
+            echo "::error::Release AAB signature verification failed."
+            printf '%s\n' "${VERIFY_OUT}"
+            exit 1
+          }
+          if ! printf '%s\n' "${VERIFY_OUT}" | grep -q "jar verified\."; then
+            echo "::error::Release AAB is unsigned or failed jarsigner verification."
+            printf '%s\n' "${VERIFY_OUT}"
+            exit 1
+          fi
+          echo "Verified release AAB signature with jarsigner (self-signed upload key warning is expected)."
+
       - name: Upload Release AAB artifact
         uses: actions/upload-artifact@v4
         with:
@@ -205,7 +251,7 @@ jobs:
           if-no-files-found: error
 
       - name: Verify R8 mapping and upload Crashlytics symbols (when credentials present)
-        if: always()
+        if: success()
         shell: bash
         env:
           GOOGLE_APPLICATION_CREDENTIALS_JSON: ${{ secrets.FIREBASE_CRASHLYTICS_SERVICE_ACCOUNT_JSON }}
@@ -213,7 +259,12 @@ jobs:
           set -euo pipefail
           MAPPING_PATH="app/build/outputs/mapping/release/mapping.txt"
           if [[ -s "${MAPPING_PATH}" ]]; then
-            echo "Verified R8 deobfuscation mapping file at ${MAPPING_PATH} ($(wc -c < "${MAPPING_PATH}") bytes)."
+            MAPPING_BYTES="$(wc -c < "${MAPPING_PATH}")"
+            MAPPING_MB="$(awk -v b="${MAPPING_BYTES}" 'BEGIN { printf "%.1f", b / 1048576 }')"
+            echo "Verified R8 deobfuscation mapping file at ${MAPPING_PATH} (${MAPPING_BYTES} bytes, ${MAPPING_MB} MiB)."
+            if (( MAPPING_BYTES > 209715200 )); then
+              echo "::warning::R8 mapping.txt is ${MAPPING_MB} MiB (> 200 MiB); check upload size limits if Crashlytics/Play upload rejects it."
+            fi
           else
             echo "::warning::R8 mapping file not found at ${MAPPING_PATH}."
           fi
@@ -222,7 +273,7 @@ jobs:
             printf '%s\n' "${GOOGLE_APPLICATION_CREDENTIALS_JSON}" > "${SA_PATH}"
             chmod 600 "${SA_PATH}"
             export GOOGLE_APPLICATION_CREDENTIALS="${SA_PATH}"
-            gradle :app:uploadCrashlyticsMappingFileRelease --no-daemon --console=plain || echo "::warning::Crashlytics mapping upload skipped or deferred to Play Console symbol bundle."
+            ./gradlew :app:uploadCrashlyticsMappingFileRelease --no-daemon --console=plain || echo "::warning::Crashlytics mapping upload skipped or deferred to Play Console symbol bundle."
             rm -f "${SA_PATH}" || true
           else
             echo "Crashlytics mapping file generated and bundled in release artifacts (upload to Play Console App Bundle Explorer or configure FIREBASE_CRASHLYTICS_SERVICE_ACCOUNT_JSON)."

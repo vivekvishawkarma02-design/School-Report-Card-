@@ -81,3 +81,56 @@
 2. दोनों workflows में `concurrency:` ब्लॉक जोड़ें और `build-apk.yml` से `fetch-depth: 0` हटाएँ।
 3. `release-aab.yml` में `version_code` regex `^[1-9][0-9]*$` करें, Crashlytics upload step पर `if: success()` लगाएँ, और `v*` tag protection चालू करें।
 4. `release-aab.yml` में `ADMOB_APP_ID` खाली होने पर साफ़ `::warning::` और AAB के लिए `jarsigner -verify` जाँच जोड़ें।
+
+---
+
+## 6. `M-CI-2` में क्या बदला (branch: `ci-hardening`)
+
+> **ध्यान दें:** इस workspace में `.git` नहीं है (`GIT=no`)। ये बदलाव केवल **`ci-hardening` branch** पर push किए जाएँ, सीधे `main` पर नहीं।Reviewer diff देखने के बाद ही मालिक merge करे।
+
+| फ़ाइल:पंक्ति (लगभग) | पहले | बाद |
+|---|---|---|
+| `build-apk.yml:12–14` | कोई `concurrency:` ब्लॉक नहीं | `concurrency: { group: build-apk-${{ github.ref }}, cancel-in-progress: true }` जोड़ा |
+| `build-apk.yml:21–22` | `with: fetch-depth: 0` | हटाया (build/scripts/Gradle में कहीं git इतिहास निर्भरता नहीं मिली; default `1`) |
+| `build-apk.yml:127, 134` | `app/google-services.json` लिखने के बाद कोई tracking/cleanup नहीं | `id: google_services` व `wrote_gs=true` output जोड़ा |
+| `build-apk.yml:179` | `gradle :app:assembleDebug` | `./gradlew :app:assembleDebug` (`gradlew` व `gradle-wrapper.properties` = `9.3.1` सत्यापित) |
+| `build-apk.yml:307` | पूरा `keytool -list -v` stdout में छपता था | केवल `SHA1:` / `SHA256:` पंक्तियाँ (`grep -E '^[[:space:]]*(SHA1\|SHA256):'`) |
+| `build-apk.yml:330–337` | `GITHUB_STEP_SUMMARY` में पूरा `<details>keytool -list -v</details>` | हटाया; केवल `SHA-1` और `SHA-256` पंक्तियाँ रखीं |
+| `build-apk.yml:482–485` | कोई cleanup step नहीं | अंत में `Cleanup temporary google-services.json` (`if: ${{ always() && steps.google_services.outputs.wrote_gs == 'true' }}`) |
+| `release-aab.yml:23–25` | कोई `concurrency:` ब्लॉक नहीं | `concurrency: { group: release-aab-${{ github.ref }}, cancel-in-progress: false }` जोड़ा |
+| `release-aab.yml:173–174` | `version_code` regex `^[0-9]+$` (`0` भी पास होता था) | `^[1-9][0-9]*$` किया (खाली रहने पर `gradle.properties` का मान चलता रहेगा) |
+| `release-aab.yml:179–183` | `version_name` पर कोई format जाँच नहीं | `^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?$` जाँच जोड़ी (खाली होने पर `gradle.properties` का मान चलता रहेगा) |
+| `release-aab.yml:186–197` | `ADMOB_*` secrets खाली होने पर कोई चेतावनी नहीं | खाली होने पर केवल `::warning::` (error नहीं; विज्ञापन बंद रहने का स्पष्ट संदेश; कोई secret मान नहीं छपता) |
+| `release-aab.yml:199` | `gradle :app:bundleRelease` | `./gradlew :app:bundleRelease` |
+| `release-aab.yml:221–244` | बने AAB पर signature जाँच नहीं | नया `Verify release AAB signature` step (`jarsigner -verify` + `jar verified.` जाँच; self-signed upload key के लिए सुरक्षित — `-strict` जानबूझकर नहीं लगाया) |
+| `release-aab.yml:254` | Crashlytics step पर `if: always()` | `if: success()` किया |
+| `release-aab.yml:262–267` | `mapping.txt` का आकार केवल bytes में | bytes व MiB दोनों print + `> 200 MiB` होने पर `::warning::` (Main का mapping ~253 MB / ~241.6 MiB है) |
+| `release-aab.yml:276` | `gradle :app:uploadCrashlyticsMappingFileRelease` | `./gradlew :app:uploadCrashlyticsMappingFileRelease` |
+
+### जो जानबूझकर नहीं बदला गया और क्यों
+1. **`build-apk.yml` — हर `main` push पर APK + GitHub Release (`--latest`):** यह मालिक के फ़ोन पर debug APK पाने का मुख्य रास्ता है; नीचे विकल्प खंड देखें।
+2. **`build-apk.yml` — workflow-स्तर `permissions: contents: write`:** इसे केवल release step तक सीमित करने के लिए workflow को 2 अलग jobs (artifact upload/download सहित) में तोड़ना पड़ता, जिससे YAML संरचना काफी बदल जाती। इसलिए सुरक्षित रहने के लिए अभी नहीं बदला गया। *(सुझाव: भविष्य में अलग PR से 2-job विभाजन करें।)*
+3. **`release-aab.yml` — `GITHUB_STEP_SUMMARY` में `SHA-1` और `SHA-256`:** ये सार्वजनिक certificate fingerprints हैं (Play/Firebase मिलाने में सहायक); रखना या हटाना मालिक तय करे।
+4. **अन्य तीनों workflows व `app/` / `firestore.rules` / `gradle*` / `scripts/`:** नियमों के अनुसार बिल्कुल नहीं छुए गए।
+
+### Secrets / `set -x` ऑडिट
+- `build-apk.yml` और `release-aab.yml` — **दोनों** में कोई `set -x` नहीं है और किसी भी secret का मान `echo`/`printf` से logs में नहीं छपता (अन्य `echo` पंक्तियाँ केवल स्थिर स्थिति संदेश या अनुपस्थित secret का नाम बताती हैं)।
+
+---
+
+## 7. `build-apk.yml` के लिए Release विकल्प (भाग 1.6 — निर्णय मालिक का)
+
+| विकल्प | Actions मिनट | "Latest release" बैज | फ़ोन पर APK ढूँढना | असर / सिफ़ारिश |
+|---|---|---|---|---|
+| **(क) `--latest` की जगह `--prerelease`** | वही रहते हैं (हर `main` push पर चलता है) | debug APK को "Latest" बैज नहीं मिलता; साफ़ "Pre-release" दिखता है | GitHub Releases सूची में सबसे ऊपर फिर भी मिल जाता है | **सिफ़ारिश (यदि हर push पर APK चाहिए):** बिना कार्यप्रवाह तोड़े भ्रम ख़त्म होता है। |
+| **(ख) `push: [main]` हटाकर केवल `workflow_dispatch`** | सबसे ज़्यादा बचत (सिर्फ़ ज़रूरत पर चलता है) | केवल manual run पर नई release बनती है | हर बार GitHub → Actions → Run workflow दबाना पड़ता है | **सबसे ज़्यादा मिनट बचत:** जब रोज़ हर commit पर APK की ज़रूरत न हो। |
+| **(ग) जैसा है वैसा रहे (`push: [main]` + `--latest`)** | ज़्यादा खर्च (हर push पर build) | debug APK "Latest release" दिखता है | सबसे आसान — Releases पेज पर सीधे सबसे ऊपर | **अभी यही रखा गया है** ताकि मालिक के फ़ोन पर APK आना किसी हाल में न टूटे। |
+
+---
+
+## 8. Rollback (फ़ोन से करने लायक छोटे चरण)
+
+अगर `ci-hardening` branch को `main` में merge करने के बाद कोई workflow टूटे:
+1. फ़ोन पर GitHub ऐप/ब्राउज़र में repo खोलें → **Commits** (`main`) पर जाएँ।
+2. `ci-hardening` वाला merge commit चुनें → ऊपर **⋯ (Menu)** → **Revert** दबाएँ (या कंप्यूटर पर: `git revert -m 1 <merge-commit-sha> && git push origin main`)।
+3. **Actions → Build and Publish Debug APK → Run workflow** चलाकर पुष्टि करें कि पुराना व्यवहार वापस आ गया।
