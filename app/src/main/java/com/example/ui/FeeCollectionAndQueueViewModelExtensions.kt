@@ -7,6 +7,7 @@ import com.example.data.cloud.StableDocId
 import com.example.domain.ConcessionMode
 import com.example.domain.ConcessionScope
 import com.example.domain.CustomFeeChargeDraft
+import com.example.domain.DocumentVerifyEngine
 import com.example.domain.FeeAccessEvaluator
 import com.example.domain.FeeCollectionEngine
 import com.example.domain.FeeHeadType
@@ -22,6 +23,7 @@ import com.example.domain.PaymentMode
 import com.example.domain.ReceiptPolicySnapshot
 import com.example.domain.SignatureDocumentType
 import com.example.domain.StudentDueCellBreakdown
+import com.example.domain.VerifyDocType
 import com.example.domain.WhatsAppMessageType
 import com.example.domain.WhatsAppPhoneNormalizer
 import com.example.domain.WhatsAppPrivacySanitizer
@@ -31,6 +33,8 @@ import com.example.util.DayCollectionPdfBundle
 import com.example.util.DuesListPdfBundle
 import com.example.util.FeeAndStudentPdfGenerator
 import com.example.util.FeeReceiptPdfBundle
+import com.example.util.OfficialCircularPdfBundle
+import com.example.util.OfficialCircularPdfGenerator
 import com.example.util.OptionalSalesPdfBundle
 import com.example.util.PdfExportHelper
 import com.example.util.StudentDuesSlipPdfBundle
@@ -288,10 +292,19 @@ fun SchoolViewModel.generateFeeReceiptPdfPreview(
             printEnabledOverride = printSignaturesOverride,
             decodeBitmaps = true
         )
+        val rcpVerifyCode = DocumentVerifyEngine.computeVerifyCode(
+            orgId = state.activeOrg.id,
+            schoolDocId = schoolDocId,
+            docType = VerifyDocType.FEE_RECEIPT,
+            referenceNumber = receipt.receiptNumber,
+            admNo = receipt.studentAdmNo,
+            amountRupees = receipt.amountPaid
+        )
         val bundle = FeeReceiptPdfBundle(
             school = school,
             receipt = receipt,
-            signatures = resolvedSigs
+            signatures = resolvedSigs,
+            verifyCode = rcpVerifyCode
         )
         FeeAndStudentPdfGenerator.generateFeeReceiptPdf(appContext, bundle)
     }
@@ -299,6 +312,7 @@ fun SchoolViewModel.generateFeeReceiptPdfPreview(
 
 fun SchoolViewModel.generateStudentDuesSlipPdfPreview(student: StudentEntity) {
     val state = uiState.value
+    val schoolDocId = state.activeSchoolDocId
     val school = state.schoolById(student.schoolId) ?: state.activeSchool
     val account = state.computeStudentFeeAccount(student)
     val breakdowns = account.allCells
@@ -312,20 +326,74 @@ fun SchoolViewModel.generateStudentDuesSlipPdfPreview(student: StudentEntity) {
             )
         }
     val uname = state.currentMember?.name?.ifBlank { state.currentMember.email }.orEmpty()
+    val upiCfg = offlinePrefs.loadUpiPaymentConfig(state.activeOrg.id, schoolDocId).takeIf { it.isValidForQr }
+    val slipDate = LeaveSubDateUtils.todayIso()
+    val duesVerifyCode = DocumentVerifyEngine.computeVerifyCode(
+        orgId = state.activeOrg.id,
+        schoolDocId = schoolDocId,
+        docType = VerifyDocType.DUES_SLIP,
+        referenceNumber = "${student.session}-${student.admNo}",
+        admNo = student.admNo,
+        amountRupees = account.totalRemainingDue
+    )
     val bundle = StudentDuesSlipPdfBundle(
         school = school,
         session = student.session,
-        slipDateIso = LeaveSubDateUtils.todayIso(),
+        slipDateIso = slipDate,
         student = student,
         dueBreakdowns = breakdowns,
         totalDueAmount = account.totalRemainingDue,
-        preparedByName = uname
+        preparedByName = uname,
+        upiConfig = upiCfg,
+        verifyCode = duesVerifyCode
     )
     launchDocumentPdfJob(
         title = "Dues Slip • ${student.name}",
         sizeLabel = "A5 Portrait"
     ) {
         FeeAndStudentPdfGenerator.generateStudentDuesSlipPdf(appContext, bundle)
+    }
+}
+
+fun SchoolViewModel.generateOfficialCircularPdfPreview(
+    schoolDocId: String,
+    title: String,
+    body: String,
+    noticeDateIso: String,
+    meetingUrl: String = ""
+) {
+    val state = uiState.value
+    val school = state.schoolRecordsByDocId[schoolDocId]?.toSchoolEntity() ?: state.activeSchool
+    val docDate = noticeDateIso.trim().ifBlank { LeaveSubDateUtils.todayIso() }
+    val isHi = state.phase10HindiLabels
+    launchDocumentPdfJob(
+        title = title.trim().ifBlank { if (isHi) "विद्यालय सूचना" else "School Circular" },
+        sizeLabel = "A4 Portrait",
+        supportSignatures = true,
+        onToggleSignaturesAndRegenerate = {
+            generateOfficialCircularPdfPreview(schoolDocId, title, body, docDate, meetingUrl)
+        }
+    ) { currentState ->
+        val resolvedSigs = currentState.resolveDocumentSignaturesForPrint(
+            documentType = SignatureDocumentType.CERTIFICATE_GENERAL,
+            documentDateIso = docDate,
+            schoolDocId = schoolDocId,
+            className = "",
+            section = "",
+            decodeBitmaps = true
+        )
+        OfficialCircularPdfGenerator.generate(
+            context = appContext,
+            bundle = OfficialCircularPdfBundle(
+                school = school,
+                title = title,
+                body = body,
+                noticeDateIso = docDate,
+                meetingUrl = meetingUrl,
+                isHindi = isHi,
+                signatures = resolvedSigs
+            )
+        )
     }
 }
 

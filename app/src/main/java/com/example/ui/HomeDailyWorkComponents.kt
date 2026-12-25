@@ -49,6 +49,7 @@ import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -207,7 +208,8 @@ fun HomeStudentSearchCard(
     onOpenStudentProfile: (StudentEntity, String) -> Unit,
     onQuickCollectFee: ((StudentEntity, String) -> Unit)? = null,
     onClearRecentSearches: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenQuickDesk: ((StudentEntity?) -> Unit)? = null
 ) {
     val colors = AppTheme.colors
     var rawQuery by remember { mutableStateOf("") }
@@ -292,6 +294,22 @@ fun HomeStudentSearchCard(
                 .fillMaxWidth()
                 .testTag(if (isFeeClerk) "fee_clerk_student_search" else "home_student_search_input")
         )
+
+        if (onOpenQuickDesk != null) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                GlassButton(
+                    text = if (isHindi) "वन-टैप छात्र डेस्क व रसीद सत्यापन" else "1-Tap Student Desk & Verify",
+                    leadingIcon = Icons.Default.VerifiedUser,
+                    variant = GlassButtonVariant.Secondary,
+                    onClick = { onOpenQuickDesk(searchResults.firstOrNull()?.student) },
+                    modifier = Modifier.testTag("home_quick_desk_button")
+                )
+            }
+        }
 
         if (rawQuery.isBlank()) {
             if (recentStudents.isNotEmpty()) {

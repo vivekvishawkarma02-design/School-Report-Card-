@@ -18,6 +18,8 @@ import com.example.domain.LocalPendingTimetableEdit
 import com.example.domain.OrgPlanDocument
 import com.example.domain.SchoolPlanState
 import com.example.domain.SchoolPlanTier
+import com.example.domain.StudentGroupingRecord
+import com.example.domain.UpiPaymentConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -970,6 +972,96 @@ class OfflinePrefsStore(context: Context) {
         prefs.edit().putBoolean(KEY_SCREENSHOT_PROTECTION_ENABLED, enabled).apply()
         _screenshotProtectionState.value = enabled
     }
+
+    fun loadUpiPaymentConfig(orgId: String, schoolDocId: String): UpiPaymentConfig {
+        val raw = prefs.getString(keyUpiConfig(orgId, schoolDocId), null) ?: return UpiPaymentConfig()
+        return try {
+            val obj = JSONObject(raw)
+            UpiPaymentConfig(
+                enabled = obj.optBoolean("enabled", false),
+                vpa = obj.optString("vpa", ""),
+                payeeName = obj.optString("payeeName", ""),
+                bankAccountHint = obj.optString("bankAccountHint", ""),
+                ifscCode = obj.optString("ifscCode", ""),
+                includeAmountInQr = obj.optBoolean("includeAmountInQr", true),
+                updatedAtMs = obj.optLong("updatedAtMs", 0L)
+            )
+        } catch (_: Exception) {
+            UpiPaymentConfig()
+        }
+    }
+
+    fun saveUpiPaymentConfig(orgId: String, schoolDocId: String, config: UpiPaymentConfig) {
+        val obj = JSONObject().apply {
+            put("enabled", config.enabled)
+            put("vpa", config.normalizedVpa)
+            put("payeeName", config.payeeName.trim())
+            put("bankAccountHint", config.bankAccountHint.trim())
+            put("ifscCode", config.ifscCode.trim().uppercase())
+            put("includeAmountInQr", config.includeAmountInQr)
+            put("updatedAtMs", System.currentTimeMillis())
+        }
+        prefs.edit().putString(keyUpiConfig(orgId, schoolDocId), obj.toString()).apply()
+    }
+
+    fun loadStudentGroupings(orgId: String, schoolDocId: String): Map<String, StudentGroupingRecord> {
+        val raw = prefs.getString(keyStudentGroupings(orgId, schoolDocId), null) ?: return emptyMap()
+        return try {
+            val arr = JSONArray(raw)
+            buildMap {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val key = obj.optString("studentKey").trim()
+                    if (key.isEmpty()) continue
+                    val clubsArr = obj.optJSONArray("clubIds")
+                    val clubs = buildList {
+                        if (clubsArr != null) {
+                            for (j in 0 until clubsArr.length()) {
+                                val c = clubsArr.optString(j).trim()
+                                if (c.isNotEmpty()) add(c)
+                            }
+                        }
+                    }
+                    put(
+                        key,
+                        StudentGroupingRecord(
+                            studentKey = key,
+                            houseId = obj.optString("houseId", "none"),
+                            clubIds = clubs,
+                            updatedAtMs = obj.optLong("updatedAtMs", 0L)
+                        )
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
+    fun saveStudentGrouping(orgId: String, schoolDocId: String, record: StudentGroupingRecord) {
+        val cleanKey = record.studentKey.trim()
+        if (cleanKey.isEmpty()) return
+        val existing = loadStudentGroupings(orgId, schoolDocId).toMutableMap()
+        existing[cleanKey] = record.copy(studentKey = cleanKey, updatedAtMs = System.currentTimeMillis())
+        val arr = JSONArray()
+        existing.values.forEach { rec ->
+            arr.put(
+                JSONObject().apply {
+                    put("studentKey", rec.studentKey)
+                    put("houseId", rec.houseId)
+                    put("clubIds", JSONArray(rec.clubIds))
+                    put("updatedAtMs", rec.updatedAtMs)
+                }
+            )
+        }
+        prefs.edit().putString(keyStudentGroupings(orgId, schoolDocId), arr.toString()).apply()
+    }
+
+    private fun keyUpiConfig(orgId: String, schoolDocId: String) =
+        "upi_pay_cfg_${orgId.ifBlank { "default" }}_${schoolDocId.ifBlank { "default" }}"
+
+    private fun keyStudentGroupings(orgId: String, schoolDocId: String) =
+        "student_groupings_${orgId.ifBlank { "default" }}_${schoolDocId.ifBlank { "default" }}"
 
     private fun keyLastOrg(uid: String) = "last_org_$uid"
     private fun keyIdCardPrintSettings(schoolKey: String) = "q1c_id_card_settings_$schoolKey"

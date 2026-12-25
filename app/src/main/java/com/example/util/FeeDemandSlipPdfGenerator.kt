@@ -8,6 +8,9 @@ import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
 import com.example.data.SchoolEntity
 import com.example.domain.StudentDuesListRow
+import com.example.domain.UpiPaymentConfig
+import com.example.domain.UpiPaymentEngine
+import com.example.domain.VerifyDocType
 import java.io.File
 import java.io.FileOutputStream
 
@@ -43,7 +46,10 @@ object FeeDemandSlipPdfGenerator {
         val asOfDateIso: String,
         val dueDateIso: String = "",
         val rows: List<StudentDuesListRow>,
-        val isHindi: Boolean = false
+        val isHindi: Boolean = false,
+        val upiConfig: UpiPaymentConfig? = null,
+        val orgId: String = "",
+        val schoolDocId: String = ""
     )
 
     fun generate(
@@ -61,6 +67,9 @@ object FeeDemandSlipPdfGenerator {
         val file = File(targetDir, "Fee_Demand_Slips_4up_${request.session}_$stamp.pdf")
 
         // Pre-allocate paints once and reuse across all 1,500–3,000 slips to avoid GC pressure.
+        val upiConfig = request.upiConfig?.takeIf { it.isValidForQr }
+        val verifyOrgId = request.orgId
+        val verifySchoolDocId = request.schoolDocId
         val schoolPaint = PdfTypographyAndMoneyHelper.paint(context, 9.5f, bold = true, color = INK_PRIMARY, align = Paint.Align.CENTER)
         val addrPaint = PdfTypographyAndMoneyHelper.paint(context, 6.6f, bold = false, color = INK_SECONDARY, align = Paint.Align.CENTER)
         val titlePaint = PdfTypographyAndMoneyHelper.paint(context, 8.0f, bold = true, color = INK_PRIMARY, align = Paint.Align.CENTER)
@@ -141,7 +150,10 @@ object FeeDemandSlipPdfGenerator {
                             metaPaint = metaPaint,
                             borderPaint = borderPaint,
                             tintPaint = tintPaint,
-                            dividerPaint = dividerPaint
+                            dividerPaint = dividerPaint,
+                            upiConfig = upiConfig,
+                            orgId = verifyOrgId,
+                            schoolDocId = verifySchoolDocId
                         )
                         rowIndex++
                     }
@@ -178,7 +190,10 @@ object FeeDemandSlipPdfGenerator {
         metaPaint: Paint,
         borderPaint: Paint,
         tintPaint: Paint,
-        dividerPaint: Paint
+        dividerPaint: Paint,
+        upiConfig: UpiPaymentConfig? = null,
+        orgId: String = "",
+        schoolDocId: String = ""
     ) {
         val right = left + SLIP_W
         val bottom = top + SLIP_H
@@ -285,13 +300,58 @@ object FeeDemandSlipPdfGenerator {
         canvas.drawText(if (isHindi) "कुल देय राशि" else "TOTAL DUE", left + pad + 4f, totalY + 12.5f, labelBoldPaint)
         canvas.drawText(PdfTypographyAndMoneyHelper.money(totalPayable), right - pad - 4f, totalY + 12.5f, numBoldPaint)
 
-        // Note + signature line
-        val note = if (isHindi) {
-            "कृपया समय पर कार्यालय में शुल्क जमा कर रसीद प्राप्त करें।"
+        // Footer: Scannable UPI QR (when enabled & payable > 0) + Verification Code + Accountant signature
+        val qrUri = if (totalPayable > 0 && upiConfig != null) {
+            UpiPaymentEngine.buildUpiPayUri(
+                config = upiConfig,
+                amountRupees = totalPayable,
+                schoolNameFallback = schoolName,
+                studentAdmNo = row.student.admNo
+            )
+        } else null
+        val qrMatrix = qrUri?.let { CompactQrEncoder.encodeText(it) }
+        val verifyCode = if (orgId.isNotBlank()) {
+            DocumentVerifyEngine.computeVerifyCode(
+                orgId = orgId,
+                schoolDocId = schoolDocId,
+                docType = VerifyDocType.DEMAND_SLIP,
+                referenceNumber = "$session-${row.student.admNo}",
+                admNo = row.student.admNo,
+                amountRupees = totalPayable
+            )
+        } else ""
+
+        if (qrMatrix != null && upiConfig != null) {
+            val qrSize = 33f
+            val qrLeft = left + pad
+            val qrTop = bottom - 36f
+            CompactQrEncoder.drawOnCanvas(canvas, qrMatrix, qrLeft, qrTop, qrSize, quietModules = 1)
+            val textX = qrLeft + qrSize + 5f
+            val maxTxtW = (right - pad - 92f - textX).coerceAtLeast(52f)
+            canvas.drawText(
+                PdfTypographyAndMoneyHelper.fitText(
+                    if (isHindi) "UPI भुगतान: ${upiConfig.normalizedVpa}" else "UPI: ${upiConfig.normalizedVpa}",
+                    metaPaint, maxTxtW
+                ),
+                textX, bottom - 26f, metaPaint
+            )
+            if (verifyCode.isNotBlank()) {
+                canvas.drawText(
+                    PdfTypographyAndMoneyHelper.fitText(verifyCode, metaPaint, maxTxtW),
+                    textX, bottom - 16f, metaPaint
+                )
+            }
         } else {
-            "Please deposit at school office & collect official receipt."
+            val note = if (isHindi) {
+                "कृपया समय पर कार्यालय में शुल्क जमा कर रसीद प्राप्त करें।"
+            } else {
+                "Please deposit at school office & collect official receipt."
+            }
+            canvas.drawText(PdfTypographyAndMoneyHelper.fitText(note, metaPaint, innerW), left + pad, bottom - 28f, metaPaint)
+            if (verifyCode.isNotBlank()) {
+                canvas.drawText(verifyCode, left + pad, bottom - 14f, metaPaint)
+            }
         }
-        canvas.drawText(PdfTypographyAndMoneyHelper.fitText(note, metaPaint, innerW), left + pad, bottom - 28f, metaPaint)
         canvas.drawLine(right - pad - 90f, bottom - 13f, right - pad, bottom - 13f, dividerPaint)
         canvas.drawText(if (isHindi) "लेखापाल हस्ताक्षर" else "Accountant", right - pad - 68f, bottom - 5f, metaPaint)
     }

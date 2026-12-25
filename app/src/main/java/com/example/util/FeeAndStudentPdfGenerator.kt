@@ -23,6 +23,8 @@ import com.example.domain.SessionMonthCode
 import com.example.domain.SignatureSlot
 import com.example.domain.StudentDueCellBreakdown
 import com.example.domain.StudentDuesListRow
+import com.example.domain.UpiPaymentConfig
+import com.example.domain.UpiPaymentEngine
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Locale
@@ -31,7 +33,8 @@ data class FeeReceiptPdfBundle(
     val school: SchoolEntity,
     val receipt: FeeReceiptRecord,
     val totalStudentRemainingDueAfterReceipt: Int? = null,
-    val signatures: ResolvedDocumentSignatures? = null
+    val signatures: ResolvedDocumentSignatures? = null,
+    val verifyCode: String = ""
 )
 
 data class StudentDuesSlipPdfBundle(
@@ -41,7 +44,9 @@ data class StudentDuesSlipPdfBundle(
     val student: StudentEntity,
     val dueBreakdowns: List<StudentDueCellBreakdown>,
     val totalDueAmount: Int,
-    val preparedByName: String = ""
+    val preparedByName: String = "",
+    val upiConfig: UpiPaymentConfig? = null,
+    val verifyCode: String = ""
 )
 
 data class DayCollectionPdfBundle(
@@ -433,7 +438,12 @@ object FeeAndStudentPdfGenerator {
         // Footer Signatures
         val sigY = (A5_H - A5_MARGIN - 12f).coerceAtLeast(sumTop + sumH + 22f)
         drawScaledText(canvas, "Received By: ${r.receivedByName.ifBlank { "Authorized Clerk" }}", tLeft + 4f, sigY - 10f, tdBoldP)
-        drawScaledText(canvas, "Computer generated fee receipt • Offline-First Sync", tLeft + 4f, sigY, footP)
+        val offlineFooter = if (bundle.verifyCode.isNotBlank()) {
+            "Offline-First Sync • Verify: ${bundle.verifyCode}"
+        } else {
+            "Computer generated fee receipt • Offline-First Sync"
+        }
+        drawScaledText(canvas, offlineFooter, tLeft + 4f, sigY, footP)
         val sigRightP = textPaint(7.2f, COLOR_TEXT, bold = true, align = Paint.Align.RIGHT, context = context)
         drawScaledText(canvas, "Cashier / Authorized Signatory", tRight - 4f, sigY, sigRightP)
 
@@ -629,13 +639,44 @@ object FeeAndStudentPdfGenerator {
         drawScaledText(canvas, PdfTypographyAndMoneyHelper.money(bundle.totalDueAmount), tRight - 10f, y + 18f, rightDueP)
         y += 38f
 
-        drawScaledText(
-            canvas,
-            "Dear Parent/Guardian, kindly clear the above pending fee dues at the school office at the earliest.",
-            tLeft + 4f,
-            y,
-            footP
-        )
+        val validUpi = bundle.upiConfig?.takeIf { it.isValidForQr && bundle.totalDueAmount > 0 }
+        val qrMatrix = validUpi?.let { cfg ->
+            UpiPaymentEngine.buildUpiPayUri(
+                config = cfg,
+                amountRupees = bundle.totalDueAmount,
+                schoolNameFallback = bundle.school.name,
+                studentAdmNo = st.admNo
+            )
+        }?.let { uri -> CompactQrEncoder.encodeText(uri) }
+
+        if (qrMatrix != null && validUpi != null) {
+            val qrSize = 44f
+            val qrTop = (y - 6f).coerceAtMost(A5_H - A5_MARGIN - qrSize - 24f)
+            CompactQrEncoder.drawOnCanvas(canvas, qrMatrix, tLeft + 4f, qrTop, qrSize, quietModules = 2)
+            val txtX = tLeft + qrSize + 12f
+            drawScaledText(canvas, "Scan to Pay via UPI (INR ${bundle.totalDueAmount})", txtX, qrTop + 12f, tdBoldP)
+            drawScaledText(canvas, fitText("UPI ID: ${validUpi.normalizedVpa}", footP, contentW - qrSize - 20f), txtX, qrTop + 23f, footP)
+            val bankHint = listOfNotNull(
+                validUpi.bankAccountHint.takeIf { it.isNotBlank() },
+                validUpi.ifscCode.takeIf { it.isNotBlank() }?.let { "IFSC $it" }
+            ).joinToString(" • ")
+            if (bankHint.isNotBlank()) {
+                drawScaledText(canvas, fitText(bankHint, footP, contentW - qrSize - 20f), txtX, qrTop + 34f, footP)
+            } else if (bundle.verifyCode.isNotBlank()) {
+                drawScaledText(canvas, "Verify: ${bundle.verifyCode}", txtX, qrTop + 34f, footP)
+            }
+        } else {
+            drawScaledText(
+                canvas,
+                "Dear Parent/Guardian, kindly clear the above pending fee dues at the school office at the earliest.",
+                tLeft + 4f,
+                y,
+                footP
+            )
+            if (bundle.verifyCode.isNotBlank()) {
+                drawScaledText(canvas, "Verify: ${bundle.verifyCode}", tLeft + 4f, y + 11f, footP)
+            }
+        }
 
         val sigY = A5_H - A5_MARGIN - 12f
         drawScaledText(canvas, "Prepared By: ${bundle.preparedByName.ifBlank { "Fee Clerk" }}", tLeft + 4f, sigY, tdBoldP)

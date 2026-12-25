@@ -161,6 +161,8 @@ fun SchoolViewModel.generateFeeDemandSlips4UpPdfPreview(
         sectionFilter?.takeIf { it.isNotBlank() }?.let { "Sec $it" }
     ).joinToString(" • ").ifBlank { if (isHindi) "सभी कक्षाएँ" else "All Classes" }
 
+    val orgId = state.activeOrg.id
+    val savedUpiCfg = offlinePrefs.loadUpiPaymentConfig(orgId, schoolDocId).takeIf { it.isValidForQr }
     launchDocumentPdfJob(
         title = if (isHindi) "4-अप डिमांड स्लिप • $filterTitle (${rows.size})" else "4-up Demand Slips • $filterTitle (${rows.size})",
         sizeLabel = "A4 4-up"
@@ -173,7 +175,10 @@ fun SchoolViewModel.generateFeeDemandSlips4UpPdfPreview(
                 asOfDateIso = todayIso,
                 dueDateIso = dueDateIso,
                 rows = rows,
-                isHindi = isHindi
+                isHindi = isHindi,
+                upiConfig = savedUpiCfg,
+                orgId = orgId,
+                schoolDocId = schoolDocId
             ),
             canExport = true
         ) ?: error("Demand slip PDF export failed")
