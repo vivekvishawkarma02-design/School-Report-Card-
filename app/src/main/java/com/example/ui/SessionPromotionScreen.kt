@@ -667,9 +667,9 @@ fun SessionPromotionScreen(
                                                 .fillMaxWidth()
                                                 .testTag("phase14_bulk_promote_passed_btn")
                                         )
-                                        if (bulkExceptionsBanner != null) {
+                                        bulkExceptionsBanner?.let { banner ->
                                             Text(
-                                                text = bulkExceptionsBanner!!,
+                                                text = banner,
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = colors.primaryAccent,
                                                 fontWeight = FontWeight.SemiBold

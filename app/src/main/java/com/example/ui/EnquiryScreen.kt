@@ -566,8 +566,8 @@ fun EnquiryScreen(
                 isHindi = isHindi,
                 fieldTestTag = "enquiry_convert_adm_date_field"
             )
-            if (convErr != null) {
-                Text(convErr!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+            convErr?.let { err ->
+                Text(err, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -965,8 +965,8 @@ internal fun EnquiryAddEditDialog(
             singleLine = false
         )
 
-        if (errorMsg != null) {
-            Text(errorMsg!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+        errorMsg?.let { err ->
+            Text(err, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

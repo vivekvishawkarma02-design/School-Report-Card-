@@ -417,16 +417,18 @@ fun BulkStudentImportScreen(
 
                 if (parseError != null) {
                     item(key = "parse_error") {
-                        GlassCard(
-                            intensity = GlassIntensity.Regular,
-                            tintOverride = colors.negativeAmountContainer,
-                            borderOverride = BorderStroke(1.dp, colors.negativeAmount.copy(alpha = 0.45f))
-                        ) {
-                            Text(
-                                text = parseError!!,
-                                color = colors.negativeAmount,
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                        parseError?.let { err ->
+                            GlassCard(
+                                intensity = GlassIntensity.Regular,
+                                tintOverride = colors.negativeAmountContainer,
+                                borderOverride = BorderStroke(1.dp, colors.negativeAmount.copy(alpha = 0.45f))
+                            ) {
+                                Text(
+                                    text = err,
+                                    color = colors.negativeAmount,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
                         }
                     }
                 }

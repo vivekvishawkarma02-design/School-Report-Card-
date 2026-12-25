@@ -743,8 +743,8 @@ internal fun BlockedOrConfirmDeleteRouteDialog(
                     .testTag("blocked_delete_deactivate_button")
             )
         }
-        if (errMsg != null) {
-            Text(errMsg!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+        errMsg?.let { err ->
+            Text(err, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -872,7 +872,7 @@ internal fun ApplyRouteFeePreviewDialog(
                 HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.4f))
             }
         }
-        if (errMsg != null) Text(errMsg!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+        errMsg?.let { Text(it, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall) }
     }
 }
 
@@ -928,6 +928,6 @@ internal fun LegacyTransportMigrationDialog(
             }
             HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.4f))
         }
-        if (errMsg != null) Text(errMsg!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+        errMsg?.let { Text(it, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall) }
     }
 }

@@ -281,9 +281,9 @@ internal fun DayClosingTabContent(
                     )
                 }
 
-                if (saveErr != null) {
+                saveErr?.let { err ->
                     Text(
-                        text = saveErr!!,
+                        text = err,
                         color = colors.negativeAmount,
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold

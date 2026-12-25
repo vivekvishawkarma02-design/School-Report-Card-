@@ -403,11 +403,11 @@ fun LibraryBookEditorDialog(
                 }
             }
 
-            if (errorMsg != null) {
+            errorMsg?.let { err ->
                 StatusMessageBox(
                     tone = StatusMessageTone.DANGER,
                     title = if (isHindi) "त्रुटि" else "Check Input",
-                    message = errorMsg!!
+                    message = err
                 )
             }
         }
@@ -534,11 +534,11 @@ fun LibraryCsvImportDialog(
                 )
             }
 
-            if (statusMsg != null) {
+            statusMsg?.let { err ->
                 StatusMessageBox(
                     tone = StatusMessageTone.DANGER,
                     title = if (isHindi) "त्रुटि" else "Error",
-                    message = statusMsg!!
+                    message = err
                 )
             }
         }

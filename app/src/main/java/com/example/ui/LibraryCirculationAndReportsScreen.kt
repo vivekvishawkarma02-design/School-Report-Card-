@@ -261,11 +261,11 @@ fun LibraryCirculationTab(
                             color = colors.textSecondary
                         )
 
-                        if (issueError != null) {
+                        issueError?.let { err ->
                             StatusMessageBox(
                                 tone = StatusMessageTone.DANGER,
                                 title = if (isHindi) "जारी नहीं हो सका" else "Cannot Issue",
-                                message = issueError!!
+                                message = err
                             )
                         }
 

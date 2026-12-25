@@ -443,8 +443,8 @@ internal fun MarkConsentReceivedDialog(
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold
         )
-        if (errorMsg != null && guardianName.isNotBlank()) {
-            StatusMessageBox(tone = StatusMessageTone.DANGER, message = errorMsg!!)
+        errorMsg?.takeIf { guardianName.isNotBlank() }?.let { err ->
+            StatusMessageBox(tone = StatusMessageTone.DANGER, message = err)
         }
         FormField(
             value = guardianName,
@@ -553,8 +553,8 @@ internal fun WithdrawConsentDialog(
             fontWeight = FontWeight.Bold
         )
         StatusMessageBox(tone = StatusMessageTone.WARNING, message = effectPreview)
-        if (errorMsg != null) {
-            StatusMessageBox(tone = StatusMessageTone.DANGER, message = errorMsg!!)
+        errorMsg?.let { err ->
+            StatusMessageBox(tone = StatusMessageTone.DANGER, message = err)
         }
         FormField(
             value = reason,
