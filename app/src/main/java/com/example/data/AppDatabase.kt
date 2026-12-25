@@ -47,6 +47,20 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Safely wipes all 9 local Room tables if the legacy local database file exists,
+         * preventing stale school/student records from leaking across sign-out or account deletion
+         * without touching the Room v7 schema.
+         */
+        fun clearAllTablesIfDatabaseExists(context: Context): Boolean {
+            val appContext = context.applicationContext
+            if (!appContext.getDatabasePath(DB_NAME).exists()) return false
+            return runCatching {
+                getInstance(appContext).clearAllTables()
+                true
+            }.getOrDefault(false)
+        }
+
         suspend fun ensureSeeded(dao: ReportCardDao) {
             if (dao.getSettings() == null) {
                 dao.upsertSettings(
@@ -87,10 +101,32 @@ abstract class AppDatabase : RoomDatabase() {
         suspend fun seedDefaultTemplateForSchool(
             dao: ReportCardDao,
             schoolId: Long
+        ): Map<String, Long> = seedTemplateForSchool(
+            dao = dao,
+            schoolId = schoolId,
+            templates = DefaultSchoolTemplate.groups
+        )
+
+        /**
+         * Seeds a school with the K–12 complete template (Nursery–8th plus 9th–10th and 11th–12th).
+         */
+        suspend fun seedK12TemplateForSchool(
+            dao: ReportCardDao,
+            schoolId: Long
+        ): Map<String, Long> = seedTemplateForSchool(
+            dao = dao,
+            schoolId = schoolId,
+            templates = DefaultSchoolTemplate.k12Groups
+        )
+
+        private suspend fun seedTemplateForSchool(
+            dao: ReportCardDao,
+            schoolId: Long,
+            templates: List<com.example.domain.DefaultGroupTemplate>
         ): Map<String, Long> {
             val groupIdsByKey = mutableMapOf<String, Long>()
             var classOrder = 0
-            DefaultSchoolTemplate.groups.forEachIndexed { grpIdx, template ->
+            templates.forEachIndexed { grpIdx, template ->
                 val groupId = dao.insertClassGroup(
                     ClassGroupEntity(
                         schoolId = schoolId,

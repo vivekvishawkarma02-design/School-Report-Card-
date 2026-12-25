@@ -1435,10 +1435,26 @@ object ResultAnalysisEngine {
         return sb.toString()
     }
 
-    private fun classSortIndex(className: String, classOrder: List<String>): Int {
-        val idx = classOrder.indexOfFirst { it.equals(className.trim(), ignoreCase = true) }
+    internal fun classSortIndex(className: String, classOrder: List<String>): Int {
+        val trimmed = className.trim()
+        val idx = classOrder.indexOfFirst { it.equals(trimmed, ignoreCase = true) }
         if (idx >= 0) return idx
-        val defIdx = DefaultSchoolTemplate.allDefaultClasses.indexOfFirst { it.equals(className.trim(), ignoreCase = true) }
-        return if (defIdx >= 0) defIdx + 100 else 1000
+        val canonical = DefaultSchoolTemplate.normalizeClassName(trimmed, classOrder)
+        val canonOrderIdx = classOrder.indexOfFirst { it.equals(canonical, ignoreCase = true) }
+        if (canonOrderIdx >= 0) return canonOrderIdx
+        if (trimmed.equals("Playgroup", ignoreCase = true) ||
+            trimmed.equals("Pre-Nursery", ignoreCase = true) ||
+            trimmed.equals("PG", ignoreCase = true)
+        ) {
+            return 99
+        }
+        val k12Idx = DefaultSchoolTemplate.allK12Classes.indexOfFirst {
+            it.equals(trimmed, ignoreCase = true) || it.equals(canonical, ignoreCase = true)
+        }
+        if (k12Idx >= 0) return k12Idx + 100
+        val numMatch = Regex("^(\\d+)(st|nd|rd|th)?$", RegexOption.IGNORE_CASE).matchEntire(canonical)
+        val num = numMatch?.groupValues?.getOrNull(1)?.toIntOrNull()
+        if (num != null && num >= 1) return 102 + num
+        return 1000
     }
 }

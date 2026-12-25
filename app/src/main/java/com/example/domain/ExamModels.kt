@@ -44,10 +44,30 @@ object DefaultSubjects {
         "SANSKRIT"
     )
 
+    val group4Secondary: List<String> = listOf(
+        "ENGLISH",
+        "HINDI",
+        "MATHEMATICS",
+        "SCIENCE",
+        "SOCIAL SCIENCE",
+        "INFORMATION TECH."
+    )
+
+    val group5SeniorSecondary: List<String> = listOf(
+        "ENGLISH CORE",
+        "HINDI / OPTIONAL",
+        "MATHEMATICS / BIOLOGY",
+        "PHYSICS / ACCOUNTANCY",
+        "CHEMISTRY / BUSINESS ST.",
+        "COMPUTER / ECONOMICS"
+    )
+
     fun forTemplateKey(key: String): List<String> = when (key) {
         DefaultSchoolTemplate.KEY_PRE_PRIMARY -> group1PrePrimary
         DefaultSchoolTemplate.KEY_PRIMARY -> group2Primary
         DefaultSchoolTemplate.KEY_MIDDLE -> group3Middle
+        DefaultSchoolTemplate.KEY_SECONDARY -> group4Secondary
+        DefaultSchoolTemplate.KEY_SENIOR_SECONDARY -> group5SeniorSecondary
         else -> emptyList()
     }
 
@@ -63,6 +83,8 @@ object DefaultSchoolTemplate {
     const val KEY_PRE_PRIMARY = "PRE_PRIMARY"
     const val KEY_PRIMARY = "PRIMARY"
     const val KEY_MIDDLE = "MIDDLE"
+    const val KEY_SECONDARY = "SECONDARY"
+    const val KEY_SENIOR_SECONDARY = "SENIOR_SECONDARY"
 
     val defaultSections: List<String> = listOf("A", "B", "C")
 
@@ -90,7 +112,25 @@ object DefaultSchoolTemplate {
         )
     )
 
+    val k12Groups: List<DefaultGroupTemplate> = groups + listOf(
+        DefaultGroupTemplate(
+            key = KEY_SECONDARY,
+            name = "9th – 10th",
+            shortLabel = "9th – 10th",
+            defaultClasses = listOf("9th", "10th"),
+            defaultSubjects = DefaultSubjects.group4Secondary
+        ),
+        DefaultGroupTemplate(
+            key = KEY_SENIOR_SECONDARY,
+            name = "11th – 12th",
+            shortLabel = "11th – 12th",
+            defaultClasses = listOf("11th", "12th"),
+            defaultSubjects = DefaultSubjects.group5SeniorSecondary
+        )
+    )
+
     val allDefaultClasses: List<String> = groups.flatMap { it.defaultClasses }
+    val allK12Classes: List<String> = k12Groups.flatMap { it.defaultClasses }
 
     private val commonAliases: Map<String, String> = mapOf(
         "nur" to "Nursery",
@@ -181,7 +221,7 @@ object DefaultSchoolTemplate {
 
     fun inferDefaultGroupKeyForClass(className: String): String {
         val normalized = normalizeClassName(className)
-        return groups.firstOrNull { grp ->
+        return k12Groups.firstOrNull { grp ->
             grp.defaultClasses.any { it.equals(normalized, ignoreCase = true) }
         }?.key ?: KEY_MIDDLE
     }

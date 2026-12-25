@@ -86,7 +86,8 @@ class OrgSessionViewModel(
     private val orgRepo: OrgCloudRepository,
     private val localRepo: ReportCardRepository,
     private val connectivityMonitor: NetworkConnectivityMonitor,
-    private val offlinePrefs: OfflinePrefsStore
+    private val offlinePrefs: OfflinePrefsStore,
+    private val onClearFirestoreCache: suspend () -> Unit = {}
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -336,6 +337,11 @@ class OrgSessionViewModel(
         if (!prevOrgId.isNullOrBlank() && prevOrgId != orgId) {
             com.example.data.cloud.SharedCollectionListeners.clearOrg(prevOrgId)
             com.example.data.cloud.ChildSummaryPublisher.clearSessionCaches()
+            offlinePrefs.clearOrgTransientCaches(
+                uid = currentUserId,
+                orgId = prevOrgId,
+                clearPendingEdits = false
+            )
         }
         offlinePrefs.setLastSelectedOrgId(currentUserId, orgId)
         _state.update { it.copy(selectedOrgId = orgId, errorMessage = null) }
@@ -345,6 +351,11 @@ class OrgSessionViewModel(
         val prevOrgId = _state.value.selectedOrgId
         if (!prevOrgId.isNullOrBlank()) {
             com.example.data.cloud.SharedCollectionListeners.clearOrg(prevOrgId)
+            offlinePrefs.clearOrgTransientCaches(
+                uid = currentUserId,
+                orgId = prevOrgId,
+                clearPendingEdits = !notice.isNullOrBlank()
+            )
         }
         com.example.data.cloud.ChildSummaryPublisher.clearSessionCaches()
         offlinePrefs.setLastSelectedOrgId(currentUserId, null)
@@ -670,7 +681,13 @@ class OrgSessionViewModel(
                 )
             }
             res.onSuccess {
+                com.example.data.cloud.SharedCollectionListeners.clearAll()
+                com.example.data.cloud.ChildSummaryPublisher.clearSessionCaches()
                 offlinePrefs.clearAll()
+                withContext(Dispatchers.IO) {
+                    localRepo.clearLocalTablesIfPresent()
+                }
+                onClearFirestoreCache()
                 _state.update { it.copy(isSubmitting = false, selectedOrgId = null) }
                 onResult(true, null)
             }.onFailure { err ->
@@ -692,7 +709,8 @@ class OrgSessionViewModel(
             orgRepo: OrgCloudRepository,
             localRepo: ReportCardRepository,
             connectivityMonitor: NetworkConnectivityMonitor,
-            offlinePrefs: OfflinePrefsStore
+            offlinePrefs: OfflinePrefsStore,
+            onClearFirestoreCache: suspend () -> Unit = {}
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 OrgSessionViewModel(
@@ -700,7 +718,8 @@ class OrgSessionViewModel(
                     orgRepo = orgRepo,
                     localRepo = localRepo,
                     connectivityMonitor = connectivityMonitor,
-                    offlinePrefs = offlinePrefs
+                    offlinePrefs = offlinePrefs,
+                    onClearFirestoreCache = onClearFirestoreCache
                 )
             }
         }

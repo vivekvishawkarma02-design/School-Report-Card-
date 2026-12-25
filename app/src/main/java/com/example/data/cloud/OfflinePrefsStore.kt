@@ -694,6 +694,49 @@ class OfflinePrefsStore(context: Context) {
         _screenshotProtectionState.value = false
     }
 
+    /**
+     * Clears transient organisation-scoped subscription/plan/navigation preferences when switching
+     * or leaving an organisation. When [clearPendingEdits] is true (e.g. membership revoked),
+     * pending offline edit buffers and per-org workspace restore keys are also removed.
+     */
+    fun clearOrgTransientCaches(
+        uid: String,
+        orgId: String,
+        clearPendingEdits: Boolean = false
+    ) {
+        val cleanOrg = orgId.trim()
+        val cleanUid = uid.trim()
+        val editor = prefs.edit()
+        val lastGlobalOrg = prefs.getString(KEY_LAST_ACTIVE_ORG_ID_GLOBAL, null)
+        if (cleanOrg.isEmpty() || lastGlobalOrg == cleanOrg) {
+            editor.remove(KEY_LAST_ACTIVE_ORG_ID_GLOBAL)
+        }
+        if (cleanOrg.isNotEmpty()) {
+            editor.remove(keyOrgSubStatus(cleanOrg))
+            editor.remove(keyOrgSubPlan(cleanOrg))
+            editor.remove(keyOrgSubExpiresAt(cleanOrg))
+            editor.remove("org_sub_autorenew_$cleanOrg")
+            editor.remove("org_sub_updated_$cleanOrg")
+            editor.remove("org_sub_token_hash_$cleanOrg")
+            editor.remove(keyOrgPlanDoc(cleanOrg))
+            editor.remove("dismissed_lapsed_sub_notice_$cleanOrg")
+            if (cleanUid.isNotEmpty() && prefs.getString(keyLastOrg(cleanUid), null) == cleanOrg) {
+                editor.remove(keyLastOrg(cleanUid))
+            }
+            if (clearPendingEdits && cleanUid.isNotEmpty()) {
+                editor.remove(keyLastSchoolDocId(cleanUid, cleanOrg))
+                editor.remove(keyLastSession(cleanUid, cleanOrg))
+                editor.remove(keyLastTopRoute(cleanUid, cleanOrg))
+            }
+        }
+        editor.apply()
+        if (clearPendingEdits && cleanUid.isNotEmpty() && cleanOrg.isNotEmpty()) {
+            clearPendingMarkEditsForOrg(cleanUid, cleanOrg)
+            clearPendingTimetableEditsForOrg(cleanUid, cleanOrg)
+            clearPendingLeaveSubEditsForOrg(cleanUid, cleanOrg)
+        }
+    }
+
     private fun loadAllPendingMarkEdits(uid: String): List<LocalPendingMarkEdit> {
         val raw = prefs.getString(keyPendingMarks(uid), null) ?: return emptyList()
         return try {

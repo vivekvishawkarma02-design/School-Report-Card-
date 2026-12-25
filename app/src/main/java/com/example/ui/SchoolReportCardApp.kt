@@ -237,7 +237,8 @@ private fun AuthenticatedSessionHost(
     val localRepo = remember(appContext) {
         ReportCardRepository(
             daoProvider = { AppDatabase.getInstance(appContext).reportCardDao() },
-            hasLocalDatabaseProvider = { appContext.getDatabasePath(AppDatabase.DB_NAME).exists() }
+            hasLocalDatabaseProvider = { appContext.getDatabasePath(AppDatabase.DB_NAME).exists() },
+            clearLocalTablesAction = { AppDatabase.clearAllTablesIfDatabaseExists(appContext) }
         )
     }
 
@@ -248,7 +249,11 @@ private fun AuthenticatedSessionHost(
             orgRepo = orgRepo,
             localRepo = localRepo,
             connectivityMonitor = connectivityMonitor,
-            offlinePrefs = offlinePrefs
+            offlinePrefs = offlinePrefs,
+            onClearFirestoreCache = {
+                val dbId = appContext.getString(com.example.R.string.firestore_database_id)
+                FirestoreProvider.clearLocalAccountCache(dbId)
+            }
         )
     )
     val sessionState by sessionViewModel.state.collectAsStateWithLifecycle()
