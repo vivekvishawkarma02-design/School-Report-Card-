@@ -1005,7 +1005,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.adaptiveScheduleAndAc
                     recentReceipts = recentReceipts,
                     recentStudents = recentStudents,
                     isHindi = isHindi,
-                    onOpenReceipt = onOpenFeeReceipt,
+                    onOpenReceipt = onOpenReceipt,
                     onOpenStudentProfile = onOpenStudentProfile,
                     onOpenFeeRegister = onOpenFeeRegister
                 )

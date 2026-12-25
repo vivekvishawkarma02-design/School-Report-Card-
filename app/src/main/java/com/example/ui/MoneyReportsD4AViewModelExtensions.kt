@@ -161,7 +161,7 @@ fun SchoolViewModel.generateFeeDemandSlips4UpPdfPreview(
         sectionFilter?.takeIf { it.isNotBlank() }?.let { "Sec $it" }
     ).joinToString(" • ").ifBlank { if (isHindi) "सभी कक्षाएँ" else "All Classes" }
 
-    val orgId = state.activeOrg.id
+    val orgId = state.activeOrg?.id.orEmpty()
     val savedUpiCfg = offlinePrefs.loadUpiPaymentConfig(orgId, schoolDocId).takeIf { it.isValidForQr }
     launchDocumentPdfJob(
         title = if (isHindi) "4-अप डिमांड स्लिप • $filterTitle (${rows.size})" else "4-up Demand Slips • $filterTitle (${rows.size})",

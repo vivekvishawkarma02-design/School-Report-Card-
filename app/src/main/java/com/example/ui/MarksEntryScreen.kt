@@ -821,7 +821,7 @@ private fun ClassMarkStudentCard(
             testTagFor = { "mark_cell_${student.id}_${it.key}" },
             invalidDrafts = invalidDrafts,
             cellErrors = cellErrors,
-            isHindi = isHindi,
+            isHindi = uiState.phase10HindiLabels,
             onCommit = onSaveCell
         )
 

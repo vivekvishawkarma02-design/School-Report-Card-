@@ -315,7 +315,7 @@ object IdCardPdfGenerator {
                     if (subj == null) {
                         drawEmptySheetMessage(frontCanvas, pageW.toFloat(), pageH.toFloat())
                     } else {
-                        drawSingleCardFrontInBox(
+                        IdCardPdfCardFaceRenderer.drawSingleCardFrontInBox(
                             canvas = frontCanvas,
                             targetBox = PdfBoxPt(0f, 0f, pageW.toFloat(), pageH.toFloat()),
                             school = request.school,
@@ -338,7 +338,7 @@ object IdCardPdfGenerator {
                         backCanvas.drawColor(Color.WHITE)
                         backCanvas.save()
                         backCanvas.scale(safeScale.toFloat(), safeScale.toFloat())
-                        drawSingleCardBackInBox(
+                        IdCardPdfCardFaceRenderer.drawSingleCardBackInBox(
                             canvas = backCanvas,
                             targetBox = PdfBoxPt(0f, 0f, pageW.toFloat(), pageH.toFloat()),
                             school = request.school,

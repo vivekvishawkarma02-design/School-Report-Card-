@@ -352,7 +352,7 @@ fun StudentQuickDeskDialog(
     val colors = AppTheme.colors
     val radii = AppTheme.radii
     val spacing = AppTheme.spacing
-    val orgId = uiState.activeOrg.id
+    val orgId = uiState.activeOrg?.id.orEmpty()
     val schoolDocId = uiState.activeSchoolDocId
     val session = uiState.filter.session
     val students = uiState.sessionStudents

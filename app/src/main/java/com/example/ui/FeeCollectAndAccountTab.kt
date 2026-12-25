@@ -1178,7 +1178,7 @@ internal fun FeeCollectAndAccountContent(
             netPayable.takeIf { it > 0 } ?: (account?.totalRemainingDue ?: 0)
         }
         SchoolUpiPaymentDialog(
-            orgId = uiState.activeOrg.id,
+            orgId = uiState.activeOrg?.id.orEmpty(),
             schoolDocId = schoolDocId,
             schoolName = uiState.activeSchool.name,
             offlinePrefs = offlinePrefs,

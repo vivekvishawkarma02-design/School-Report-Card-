@@ -293,7 +293,7 @@ fun SchoolViewModel.generateFeeReceiptPdfPreview(
             decodeBitmaps = true
         )
         val rcpVerifyCode = DocumentVerifyEngine.computeVerifyCode(
-            orgId = state.activeOrg.id,
+            orgId = state.activeOrg?.id.orEmpty(),
             schoolDocId = schoolDocId,
             docType = VerifyDocType.FEE_RECEIPT,
             referenceNumber = receipt.receiptNumber,
@@ -326,10 +326,11 @@ fun SchoolViewModel.generateStudentDuesSlipPdfPreview(student: StudentEntity) {
             )
         }
     val uname = state.currentMember?.name?.ifBlank { state.currentMember.email }.orEmpty()
-    val upiCfg = offlinePrefs.loadUpiPaymentConfig(state.activeOrg.id, schoolDocId).takeIf { it.isValidForQr }
+    val orgId = state.activeOrg?.id.orEmpty()
+    val upiCfg = offlinePrefs.loadUpiPaymentConfig(orgId, schoolDocId).takeIf { it.isValidForQr }
     val slipDate = LeaveSubDateUtils.todayIso()
     val duesVerifyCode = DocumentVerifyEngine.computeVerifyCode(
-        orgId = state.activeOrg.id,
+        orgId = orgId,
         schoolDocId = schoolDocId,
         docType = VerifyDocType.DUES_SLIP,
         referenceNumber = "${student.session}-${student.admNo}",
@@ -360,26 +361,45 @@ fun SchoolViewModel.generateOfficialCircularPdfPreview(
     title: String,
     body: String,
     noticeDateIso: String,
-    meetingUrl: String = ""
+    meetingUrl: String = "",
+    printSignaturesOverride: Boolean? = null
 ) {
-    val state = uiState.value
-    val school = state.schoolRecordsByDocId[schoolDocId]?.toSchoolEntity() ?: state.activeSchool
     val docDate = noticeDateIso.trim().ifBlank { LeaveSubDateUtils.todayIso() }
-    val isHi = state.phase10HindiLabels
-    launchDocumentPdfJob(
+    val isHi = uiState.value.phase10HindiLabels
+    launchSignedDocumentPdfJob(
+        requiredModules = arrayOf(ModuleKey.SIGNATURE),
         title = title.trim().ifBlank { if (isHi) "विद्यालय सूचना" else "School Circular" },
         sizeLabel = "A4 Portrait",
-        supportSignatures = true,
-        onToggleSignaturesAndRegenerate = {
-            generateOfficialCircularPdfPreview(schoolDocId, title, body, docDate, meetingUrl)
+        onTogglePrintSignatures = { enabled ->
+            generateOfficialCircularPdfPreview(
+                schoolDocId = schoolDocId,
+                title = title,
+                body = body,
+                noticeDateIso = noticeDateIso,
+                meetingUrl = meetingUrl,
+                printSignaturesOverride = enabled
+            )
+        },
+        resolveSignatureSummary = { currentState ->
+            currentState.resolveDocumentSignaturesForPrint(
+                documentType = SignatureDocumentType.CERTIFICATE_GENERAL,
+                documentDateIso = docDate,
+                schoolDocId = schoolDocId,
+                className = "",
+                section = "",
+                printEnabledOverride = printSignaturesOverride,
+                decodeBitmaps = false
+            )
         }
     ) { currentState ->
+        val school = currentState.schoolRecordsByDocId[schoolDocId]?.toSchoolEntity() ?: currentState.activeSchool
         val resolvedSigs = currentState.resolveDocumentSignaturesForPrint(
             documentType = SignatureDocumentType.CERTIFICATE_GENERAL,
             documentDateIso = docDate,
             schoolDocId = schoolDocId,
             className = "",
             section = "",
+            printEnabledOverride = printSignaturesOverride,
             decodeBitmaps = true
         )
         OfficialCircularPdfGenerator.generate(
@@ -390,7 +410,7 @@ fun SchoolViewModel.generateOfficialCircularPdfPreview(
                 body = body,
                 noticeDateIso = docDate,
                 meetingUrl = meetingUrl,
-                isHindi = isHi,
+                isHindi = currentState.phase10HindiLabels,
                 signatures = resolvedSigs
             )
         )

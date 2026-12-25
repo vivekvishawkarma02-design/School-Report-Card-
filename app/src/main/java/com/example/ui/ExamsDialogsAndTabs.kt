@@ -736,7 +736,8 @@ internal fun AddExamPaperDialog(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth()
             )
-            if (errorText != null) {
+            val errMsg = errorText
+            if (errMsg != null) {
                 val errorColors = semanticColorsFor(StatusTone.ERROR)
                 Surface(
                     color = errorColors.container,
