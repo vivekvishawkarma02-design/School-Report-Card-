@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AssignmentInd
 import androidx.compose.material.icons.filled.EventNote
 import androidx.compose.material.icons.filled.FactCheck
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PictureAsPdf
@@ -66,13 +67,22 @@ fun SectionHomePage(
     val colors = AppTheme.colors
     var showParentLinkSelfTestDialog by remember { mutableStateOf(false) }
     var showParentInviteSlipsDialog by remember { mutableStateOf(false) }
+    var showParentAdoptionHubDialog by remember { mutableStateOf(false) }
     val promotionFlags by com.example.data.cloud.PromotionContinuityFlags.state.collectAsStateWithLifecycle()
+    val adoptionFlags by com.example.data.cloud.ParentAdoptionFlags.state.collectAsStateWithLifecycle()
     val isOwnerOrAdminForParentCheck = remember(uiState.accessProfile) {
         com.example.domain.ParentBridgeAccessPolicy.isOwnerOrAdmin(uiState.accessProfile)
     }
     val canPrintInviteSlips = remember(promotionFlags.inviteSlipsEnabled, uiState.accessProfile, uiState.activeSchoolDocId) {
         shouldShowParentInviteSlipsEntry(
             flagEnabled = promotionFlags.inviteSlipsEnabled,
+            accessProfile = uiState.accessProfile,
+            schoolDocId = uiState.activeSchoolDocId
+        )
+    }
+    val canOpenAdoptionHub = remember(adoptionFlags.hubEnabled, uiState.accessProfile, uiState.activeSchoolDocId) {
+        com.example.domain.ParentAdoptionHubPlanner.shouldShowEntry(
+            flagEnabled = adoptionFlags.hubEnabled,
             accessProfile = uiState.accessProfile,
             schoolDocId = uiState.activeSchoolDocId
         )
@@ -203,13 +213,32 @@ fun SectionHomePage(
                     }
 
                     if (section == NavSection.MANAGE) {
-                        if (isOwnerOrAdminForParentCheck || canPrintInviteSlips) {
+                        if (isOwnerOrAdminForParentCheck || canPrintInviteSlips || canOpenAdoptionHub) {
                             item(key = "manage_checks_tools_header") {
                                 SectionHeader(
                                     title = p10Label(isHindi, "जाँच और औज़ार", "Checks & Tools"),
                                     modifier = Modifier
                                         .padding(top = spacing.xs)
                                         .testTag("manage_checks_tools_header")
+                                )
+                            }
+                        }
+
+                        if (canOpenAdoptionHub) {
+                            item(key = "manage_parent_adoption_hub") {
+                                GlassListItem(
+                                    headline = stringResource(R.string.parent_adoption_entry_title),
+                                    supportingText = stringResource(R.string.parent_adoption_entry_subtitle),
+                                    leadingIcon = Icons.Default.Groups,
+                                    trailingContent = {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                            contentDescription = null,
+                                            tint = colors.textSecondary
+                                        )
+                                    },
+                                    onClick = { showParentAdoptionHubDialog = true },
+                                    modifier = Modifier.testTag("manage_parent_adoption_hub_button")
                                 )
                             }
                         }
@@ -303,6 +332,19 @@ fun SectionHomePage(
                 uiState = uiState,
                 viewModel = viewModel,
                 onDismiss = { showParentLinkSelfTestDialog = false }
+            )
+        }
+        if (showParentAdoptionHubDialog && canOpenAdoptionHub) {
+            ParentAdoptionHubDialog(
+                uiState = uiState,
+                viewModel = viewModel,
+                onOpenInviteSlips = {
+                    showParentAdoptionHubDialog = false
+                    if (canPrintInviteSlips) {
+                        showParentInviteSlipsDialog = true
+                    }
+                },
+                onDismiss = { showParentAdoptionHubDialog = false }
             )
         }
         if (showParentInviteSlipsDialog && canPrintInviteSlips) {

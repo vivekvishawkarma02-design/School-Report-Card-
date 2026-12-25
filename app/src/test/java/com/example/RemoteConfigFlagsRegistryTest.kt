@@ -3,6 +3,8 @@ package com.example
 import com.example.data.cloud.AppCheckPolicy
 import com.example.data.cloud.OrgCodeAliasFlagPolicy
 import com.example.data.cloud.OrgCodeAliasFlags
+import com.example.data.cloud.ParentAdoptionFlagPolicy
+import com.example.data.cloud.ParentAdoptionFlags
 import com.example.data.cloud.PromotionContinuityFlagPolicy
 import com.example.data.cloud.PromotionContinuityFlags
 import org.junit.After
@@ -36,6 +38,7 @@ class RemoteConfigFlagsRegistryTest {
     fun tearDown() {
         PromotionContinuityFlags.resetForTest()
         OrgCodeAliasFlags.resetForTest()
+        ParentAdoptionFlags.resetForTest()
     }
 
     @Test
@@ -68,6 +71,14 @@ class RemoteConfigFlagsRegistryTest {
         OrgCodeAliasFlags.resetForTest()
         assertFalse(OrgCodeAliasFlags.current().aliasCodeEnabled)
         assertFalse(OrgCodeAliasFlags.isAliasCodeEnabled())
+
+        assertFalse(ParentAdoptionFlagPolicy.DEFAULT_HUB_ENABLED)
+        val adoptionDefaults = ParentAdoptionFlagPolicy.defaultsMap()
+        assertEquals(1, adoptionDefaults.size)
+        assertEquals(false, adoptionDefaults[ParentAdoptionFlagPolicy.KEY_HUB_ENABLED])
+        ParentAdoptionFlags.resetForTest()
+        assertFalse(ParentAdoptionFlags.current().hubEnabled)
+        assertFalse(ParentAdoptionFlags.isHubEnabled())
     }
 
     @Test
@@ -113,10 +124,11 @@ class RemoteConfigFlagsRegistryTest {
         }
 
         assertEquals(
-            "Expected the 6 verified Remote Config keys in Main app",
+            "Expected the 7 verified Remote Config keys in Main app",
             setOf(
                 "app_check_enabled",
                 "org_alias_code_enabled",
+                "parent_adoption_hub_enabled",
                 "promotion_continuity_v2_enabled",
                 "promotion_carry_parent_links_enabled",
                 "promotion_carry_aux_enabled",

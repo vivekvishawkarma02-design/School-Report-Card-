@@ -95,6 +95,7 @@ class MainActivity : FragmentActivity() {
         AppCheckManager.initializeIfEnabled(applicationContext)
         com.example.data.cloud.PromotionContinuityFlags.initialize(applicationContext)
         com.example.data.cloud.OrgCodeAliasFlags.initialize(applicationContext)
+        com.example.data.cloud.ParentAdoptionFlags.initialize(applicationContext)
         super.onCreate(savedInstanceState)
 
         val initialAppearanceStore = AppearancePrefsStore(applicationContext)
