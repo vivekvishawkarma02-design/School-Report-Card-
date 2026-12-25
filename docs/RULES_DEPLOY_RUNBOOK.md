@@ -88,3 +88,5 @@
    - `organisations/{O}` के सबसे भारी नए/बदले रास्ते (`transfer_with_alias` `~698/1,000`, `session_promo_settings` `~693/1,000`, `alias_set_org` `~673/1,000`) अभी सुरक्षित हैं, पर `F4` में आगे कोई शर्त जोड़ते समय दोबारा expression headroom नापें।
    - एक ही emulator प्रोजेक्ट (`demo-no-project`) पर कई `*.test.js` फ़ाइलें चलाते समय **`node --test --test-concurrency=1`** (क्रमिक) अनिवार्य है, वरना समानांतर `clearFirestore()` झूठी विफलताएँ पैदा करता है।
    - `tests/firestore.org-code-alias-adversarial.test.js` को भी हर भविष्य के `orgCodes`/`organisations` rules बदलाव के बाद चलाएँ।
+6. **D4B-0 सिर्फ़ तभी deploy करें जब पिछला deploy फ़ोन पर परखा जा चुका हो।**
+

@@ -198,16 +198,12 @@ service cloud.firestore {
       function b12(a, b, c, d, e) { return b1(a[b], c) && b1(a[d], e); }
       function t2(a, b, c, d, e) { return t(a[b], c) && t(a[d], e); }
       function i8a(a) { return i8(a) && a2(a); }
-      function ym(a) { return a.yearMonth is string && a.yearMonth.matches('^\\d{4}-\\d{2}$'); }
       function c9(a, b) { return a.schoolId == b; }
-      function s2(a) { return !('sourceModule' in a) || a.sourceModule in ['', 'TRANSPORT']; }
-      function s5(a) { return r(a, 'attendance') || (d5(a, J()) && o5(a, E())); }
       function e6(a) { return d5(a, J()); }
       function W(a, d, b) { return h2(a) && q4(d, b); }
       function d7(a, d) { return h2(a) && d.status == 'active'; }
       function l8(a) { return 'sourceModule' in a && a.sourceModule == 'TRANSPORT'; }
       function s8(a, b) { return B(b) && (F() ? (r(a, 'settings') || d4(a, 'stock', 'students', 'fees') || q5(a)) : k8(a, J())); }
-      function t0(a) { return r(a, 'cashBook') || (r(a, 'transport') && E().sourceModule == 'TRANSPORT'); }
       function d1(a, b) { return Z(a, 'settings', b); }
       function a8() { return F() || e3(); }
       function e0(a) { return a.role != 'TEACHER'; }
@@ -216,7 +212,7 @@ service cloud.firestore {
       function J() { return E().schoolId; }
       function f7() { return V() == J(); }
       function Y(a) { return z(a.schoolId); }
-      function p7(a) { return (/databases/$(database)/documents/organisations/$(a)/teacherScopes/$(p())); }
+      function p7(a) { return f0(a, 'teacherScopes', p()); }
       function i7(a) { return a in ['OFFICE_OPERATOR', 'TEACHER', 'DRIVER', 'HELPER', 'OTHER']; }
       function h0(a, b) { return U(a, b) && (n4(a) && a2(a)) && Y(a); }
       function n7(a, b) { return U(a, b) && n5(a) && b2(a); }
@@ -387,6 +383,8 @@ service cloud.firestore {
       let g = b.settings;
       let h = c.settings;
       let i = f8(a, e);
+      let j = (/databases/$(database)/documents/orgCodes/$(b.aliasCode));
+      let k = (/databases/$(database)/documents/orgCodes/$(c.aliasCode));
       return R(b.diff(c).affectedKeys(), 'subscription') && c2('code') && c3() && (
         (e == f && (
           (b.get('aliasCode', '') == c.get('aliasCode', '') && (
@@ -397,18 +395,13 @@ service cloud.firestore {
           )) ||
           (G(f) && Q(a) && R(c, 'aliasCode') && ('aliasCode' in b) && c.code.size() > 8 &&
             y(['aliasCode']) &&
-            !exists((/databases/$(database)/documents/orgCodes/$(b.aliasCode))) &&
-            existsAfter((/databases/$(database)/documents/orgCodes/$(b.aliasCode))) &&
-            f3((/databases/$(database)/documents/orgCodes/$(b.aliasCode))).orgId == a &&
-            f3((/databases/$(database)/documents/orgCodes/$(b.aliasCode))).ownerUid == p())
+            !exists(j) && existsAfter(j) && f3(j).orgId == a && f3(j).ownerUid == p())
         )) ||
         (G(f) && Q(a) && e != f && b.get('aliasCode', '') == c.get('aliasCode', '') &&
           exists(i) && a7(i).status == 'active' &&
           f3(i).role == 'OWNER' && f3(f8(a, p())).role == 'OTHER' &&
           existsAfter(d) && f3(d).ownerUid == e &&
-          (R(c, 'aliasCode') ||
-            (existsAfter((/databases/$(database)/documents/orgCodes/$(c.aliasCode))) &&
-              f3((/databases/$(database)/documents/orgCodes/$(c.aliasCode))).ownerUid == e)) &&
+          (R(c, 'aliasCode') || (existsAfter(k) && f3(k).ownerUid == e)) &&
           y(['ownerUid']))
       );
     }
@@ -1139,7 +1132,7 @@ service cloud.firestore {
           (b == 'feeMessageSentLogs' && e2(d, 17) && bz(d, 'studentId') && d.messageType in ['FEE_DUE_REMINDER', 'FEE_RECEIPT', 'GENERAL', 'TRANSPORT_DUE_REMINDER'] && d.channel in ['WHATSAPP', 'SMS'] && e9(d, 'sentByUid', 'sentByName', 'sentAtMs') && t1()) ||
           (b == 'admissionEnquiries' && h0(d, 23) && H(d.session, 4, 30) && a32(d, 'enquiryDateIso', 'nextFollowUpDateIso') && d.status in ['NEW', 'CONTACTED', 'VISIT_PLANNED', 'ADMITTED', 'LOST'] && (d.status != 'LOST' || c5(d.lostReason)) && j4(d, 'createdByUid', 'createdByName') && (F() ? G(d.createdByUid) : (e3() && c2('createdByUid')))) ||
           (b == 'staffSalaryAdvances' && b4(d, 17, 'createdAt') && e8(d, 'schoolId', 'staffId') && a3(d, 'advanceDateIso') && T(d.principalAmountRs, 1, 50000000) && b3(d, 'monthlyInstalmentRs', 'repaidAmountRs', 0, d.principalAmountRs) && d.status in ['ACTIVE', 'CLOSED'] && j5(d, 'createdByUid', 'createdByName') && i3(d, 'createdAt') && k1(d)) ||
-          (b == 'salaryMonthLocks' && U(d, 10) && k1(d) && Y(d) && ym(d) && s(d.locked) && G(d.lockedByUid) && N(d.lockedAtMs)) ||
+          (b == 'salaryMonthLocks' && U(d, 10) && k1(d) && Y(d) && (d.yearMonth is string && d.yearMonth.matches('^\\d{4}-\\d{2}$')) && s(d.locked) && G(d.lockedByUid) && N(d.lockedAtMs)) ||
           (b == 'promotionRecords' && U(d, 28) && Y(d) && e8(d, 'transitionId', 'oldStudentDocId') && d9(d, 'fromSession', 4, 30, 'toSession', 4, 30) && d.annualResultStatus in ['PASS', 'FAIL', 'PENDING'] && d.decision in ['PROMOTED', 'PROMOTED_BY_GRACE', 'DETAINED', 'LEFT', 'PASSED_OUT'] && s(d.isAlumni) && (d.decision != 'PROMOTED_BY_GRACE' || c5(d.graceRemark)) && N(d.carriedForwardDueRs) && e9(d, 'confirmedByUid', 'confirmedByName', 'confirmedAtMs') && b6(d)) ||
           (b == 'transportSettings' && p9(d, 6) && e1(d.expenseCategories, 30)) ||
           (b == 'cashBookSettings' && ha(d, 10) && e1(d.expenseCategories, 40) && e1(d.otherIncomeCategories, 30) && g6(d, 'expenseApprovalLimitRs', 0, 10000000, 'defaultOpeningBalanceRs', -10000000, 100000000)) ||
@@ -1273,7 +1266,7 @@ service cloud.firestore {
         allow get: if e6(O) && (
           d4(O, 'attendance', 'reports', 'coScholastic') || o5(O, E())
         );
-        allow list: if s5(O);
+        allow list: if r(O, 'attendance') || (d5(O, J()) && o5(O, E()));
         allow create, update: if B(I) && B6(A()) &&
           z3(O, V(), A().className, A().section, A().dateEpochDay) && (
             F() || (h1() && a52('className', 'section', 'date', 'dateEpochDay') &&
@@ -1293,7 +1286,7 @@ service cloud.firestore {
         allow get: if e6(O) && (
           r(O, 'attendance') || o5(O, E())
         );
-        allow list: if s5(O);
+        allow list: if r(O, 'attendance') || (d5(O, J()) && o5(O, E()));
         allow create: if B(I) && B7(A()) && (
           Q(O) || ((d5(O, V())) && (
             a6(O, 'attendance') || o5(O, A())
@@ -1345,29 +1338,31 @@ service cloud.firestore {
       }
 
       match /feeReceipts/{I} {
-        function C0(a) {
+        function C0(oId, a) {
+      let tb = a.totalBeforeConcession;
+      let ca = a.concessionAmount;
+      let np = a.netPayableAmount;
+      let ap = a.amountPaid;
+      let mp = f8(oId, request.auth.uid);
+      let d = get(mp).data;
+      let sc = a.schoolId;
+      let fc = f0(oId, 'feeStructures', 'fstr_' + sc + '_' + a.session);
       return b4(a, 40, 'policySnapshot') && a.keys().hasAll(['studentAdmNo', 'fatherName', 'deviceNodeCode', 'concessionTargetLineId', 'concessionInputValue', 'concessionGivenByUid', 'concessionGivenByName', 'concessionApprovedByAdminName', 'paymentNote']) &&
         r4(a) && H(a.receiptNumber, 3, 60) && a3(a, 'receiptDateIso') &&
-        z(a.studentId) && (a.lineItems is list && a.lineItems.size() >= 1 && a.lineItems.size() <= 80) && f5(a.totalBeforeConcession) &&
+        z(a.studentId) && (a.lineItems is list && a.lineItems.size() >= 1 && a.lineItems.size() <= 80) && f5(tb) &&
         a.concessionMode in ['NONE', 'RUPEES', 'PERCENTAGE'] &&
         a.concessionScope in ['WHOLE_RECEIPT', 'SINGLE_LINE'] &&
-        T(a.concessionAmount, 0, a.totalBeforeConcession) &&
-        v(a, 'concessionRemark', 300, 'concessionApprovedByAdminUid', 128) && (a.concessionAmount == 0 || a.concessionRemark.size() >= 1) &&
-        i1(a, 'netPayableAmount', 'balanceDueOnReceipt') && a.netPayableAmount == (a.totalBeforeConcession - a.concessionAmount) && f5(a.amountPaid) && a.amountPaid <= a.netPayableAmount && a.balanceDueOnReceipt == (a.netPayableAmount - a.amountPaid) &&
-        (!('policySnapshot' in a) || (a['policySnapshot'] is map && a['policySnapshot'].size() <= 20)) &&
-        n3(a.paymentMode) && e9(a, 'receivedByUid', 'receivedByName', 'issuedAtMs');
-    }
-        function C1c(a, b) {
-      let c = /databases/$(database)/documents/organisations/$(a)/feeStructures/$(('fstr_' + b.schoolId + '_' + b.session));
-      return (b.concessionAmount * 100) <= (b.totalBeforeConcession * (exists(c) ? get(c).data.get('maxConcessionPercentWithoutAdminApproval', 20) : 20));
-    }
-        function C1(a, b) {
-      let d = K(a);
-      return W(a, d, b.schoolId) && (L(d) || (q(d, 'fees') && (b.concessionAmount == 0 || u6(a, b.concessionApprovedByAdminUid) || C1c(a, b))));
+        T(ca, 0, tb) &&
+        v(a, 'concessionRemark', 300, 'concessionApprovedByAdminUid', 128) && (ca == 0 || a.concessionRemark.size() >= 1) &&
+        np is int && np == tb - ca && ap is int && ap >= 1 && ap <= np && a.balanceDueOnReceipt is int && a.balanceDueOnReceipt == np - ap &&
+        (!('policySnapshot' in a) || (a.policySnapshot is map && a.policySnapshot.size() <= 20)) &&
+        n3(a.paymentMode) && e9(a, 'receivedByUid', 'receivedByName', 'issuedAtMs') &&
+        exists(mp) && q4(d, sc) && (L(d) || (q(d, 'fees') && (ca == 0 || u6(oId, a.concessionApprovedByAdminUid) || (ca * 100) <= (tb * (exists(fc) ? get(fc).data.get('maxConcessionPercentWithoutAdminApproval', 20) : 20)))));
     }
 
         allow get, list: if q6(O, 'fees', 'cashBook', 'stock', 'exams', 'transport') || r(O, 'sessionPromotion');
-        allow create, update: if B(I) && (F() ? (C0(A()) && C1(O, A())) : ((Z(O, 'fees', J()) && r3(A(), E())) || (Q(O) && c8(['studentName', 'fatherName']) && H(A().studentName, 1, 120) && o(A().fatherName))));
+        allow create: if B(I) && C0(O, A());
+        allow update: if B(I) && ((Z(O, 'fees', J()) && r3(A(), E())) || (Q(O) && c8(['studentName', 'fatherName']) && H(A().studentName, 1, 120) && o(A().fatherName)));
         allow delete: if u(O);
       }
 
@@ -1397,9 +1392,8 @@ service cloud.firestore {
       match /cashBookEntries/{I} {
         function C6(a, b) {
       let c = f0(a, 'cashBookSettings', 'cbset_' + b);
-      let d = exists(c);
-      let e = d ? a7(c) : {};
-      return (d && 'expenseApprovalLimitRs' in e && b7(e.expenseApprovalLimitRs)) ? e.expenseApprovalLimitRs : 5000;
+      let lim = exists(c) ? get(c).data.get('expenseApprovalLimitRs', 5000) : 5000;
+      return lim is int ? lim : 5000;
     }
         function w5(a, b) {
       let c = C6(a, b.schoolId);
@@ -1411,13 +1405,21 @@ service cloud.firestore {
         v(a, 'note', 300, 'billPhotoBase64', 260000) &&
         X3(a, 'transportRouteId', 128, 'vehicleNumber', 40, 'transportCategory', 80);
     }
-        function C7(a) {
+        function C7(oId, a) {
+      let mp = f8(oId, request.auth.uid);
+      let c = get(mp).data;
+      let lim = a.entryType == 'EXPENSE' ? C6(oId, a.schoolId) : 0;
       return a.size() == 25 + ('sourceModule' in a ? 1 : 0) + j8(a, 'transportRouteId', 'vehicleNumber', 'transportCategory') &&
         Y(a) && a3(a, 'dateIso') &&
         a.entryType in ['EXPENSE', 'OTHER_INCOME'] && w6(a) && f2(a.status) &&
         e7(a, 'approvedByAdminUid', 'approvedByAdminName') && M(a.approvalNote, 200) &&
         k4(a) && o(a.lastEditReason) && (u1(a) && o(a.cancelReason)) &&
-        s2(a) && (n4(a) && a2(a));
+        (!('sourceModule' in a) || a.sourceModule in ['', 'TRANSPORT']) && (n4(a) && a2(a)) &&
+        exists(mp) && q4(c, a.schoolId) && (L(c) || q(c, 'cashBook') || (
+          q(c, 'transport') && l8(a) && a.entryType == 'EXPENSE' &&
+          'transportCategory' in a && a.transportCategory is string && a.transportCategory.size() >= 1
+        )) &&
+        (a.entryType != 'EXPENSE' || lim <= 0 || a.amount <= lim || L(c) || u6(oId, a.approvedByAdminUid));
     }
         function E7(a, b) {
       let c = A();
@@ -1439,16 +1441,10 @@ service cloud.firestore {
             e.hasOnly(q0().concat(['status']).concat(n6())))
         );
     }
-        function H5(a, b) {
-      let c = K(a);
-      return h2(a) && q4(c, b.schoolId) && (L(c) || q(c, 'cashBook') || (
-        q(c, 'transport') && l8(b) && b.entryType == 'EXPENSE' &&
-        'transportCategory' in b && b.transportCategory is string && b.transportCategory.size() >= 1
-      ));
-    }
 
-        allow get, list: if t0(O);
-        allow create, update: if F() ? (B(I) && C7(A()) && H5(O, A()) && w5(O, A())) : E7(O, I);
+        allow get, list: if r(O, 'cashBook') || (r(O, 'transport') && E().sourceModule == 'TRANSPORT');
+        allow create: if B(I) && C7(O, A());
+        allow update: if E7(O, I);
         allow delete: if u(O);
       }
 
@@ -1458,10 +1454,10 @@ service cloud.firestore {
         Y(a) && (x(a, 'action', 60, 'targetId', 128) && H(a['summary'], 1, 400)) &&
         a3(a, 'dateIso') && b7(a.amount) && M(a.reason, 300) &&
         i8(a) && N(a.clientCreatedAtMs) &&
-        s2(a) && a2(a);
+        (!('sourceModule' in a) || a.sourceModule in ['', 'TRANSPORT']) && a2(a);
     }
 
-        allow get, list: if t0(O);
+        allow get, list: if r(O, 'cashBook') || (r(O, 'transport') && E().sourceModule == 'TRANSPORT');
         allow create: if B(I) && C8(A()) && (
           Z(O, 'cashBook', V()) || (Z(O, 'transport', V()) && l8(A()))
         );
@@ -1530,7 +1526,7 @@ service cloud.firestore {
           'totalAllowancesRs', 'fixedDeductions', 'totalFixedDeductionsRs', 'linkedAdvanceIds', 'paidDateIso',
           'paymentReference', 'updatedByName'
         ]) &&
-        e8(a, 'schoolId', 'staffId') && ym(a) &&
+        e8(a, 'schoolId', 'staffId') && (a.yearMonth is string && a.yearMonth.matches('^\\d{4}-\\d{2}$')) &&
         b8(a.staffName) && b9(a.staffUid) &&
         i2(a, 'basicSalaryRs', 'grossEarningsRs', 'attendanceDeductionRs', 'advanceDeductionRs') &&
         b7(a.manualAdjustmentRs) && (a.adjustmentRemark is string) &&
@@ -1910,7 +1906,7 @@ service cloud.firestore {
       return cal.size() <= 20 && (cal.size() == 0 ? cal is list : M9(cal[0]));
     }
         function P0(o, c, a) {
-      let oldPath = /databases/$(database)/documents/organisations/$(o)/childSummaries/$(a.promotedFromChildKey);
+      let oldPath = f0(o, 'childSummaries', a.promotedFromChildKey);
       let oldD = get(oldPath).data;
       return 'studentRootId' in a && a.studentRootId != '' &&
         a.promotedFromChildKey != '' && a.promotedFromChildKey != c &&
@@ -1927,7 +1923,7 @@ service cloud.firestore {
       let pToOld = d.get('promotedToChildKey', '');
       let pFromOld = d.get('promotedFromChildKey', '');
       let targetKey = pTo != '' ? pTo : (pToOld != '' ? pToOld : pFromOld);
-      let tPath = /databases/$(database)/documents/organisations/$(o)/childSummaries/$(targetKey);
+      let tPath = f0(o, 'childSummaries', targetKey);
       return Z(o, 'sessionPromotion', d.schoolId) &&
         a.diff(d).affectedKeys().hasOnly(['guardianUids', 'promotedToChildKey', 'studentRootId', 'updatedAtMs']) &&
         (!('studentRootId' in d) || a.get('studentRootId', '') == d.studentRootId) &&

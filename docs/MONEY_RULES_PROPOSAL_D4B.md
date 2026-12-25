@@ -127,3 +127,38 @@
      1. `RC-1` (Salary summary voucher), `RC-3` (`cashBookMonthClosings`), `RC-4` (`STOCK_PURCHASE` / `LIBRARY_FINE` auto-post)।
      2. **Cheque lifecycle + split `paymentLegs` सबसे अंत में** — और `sum(paymentLegs) == amountPaid` को `feeReceipts` में तभी रखें जब `C0` को पुनर्गठित कर `create` headroom कम से कम **`>= 250` expressions** हो; वरना client-side invariant + `paymentLegs.size() <= 4` टाइप-चेक तक सीमित रखें।
 
+---
+
+## 5. Phase 0 परिणाम (`D4B-0` — केवल refactor, कोई नियम-अर्थ नहीं बदला)
+
+> **Branch:** `d4b-phase0` *(अभी deploy नहीं हुआ; `GIT=no` — मालिक इसे केवल branch पर push करें, `main` पर नहीं।)*
+> **सत्यापन:** `cloud-firestore-emulator-v1.22.0.jar`, `calib maxPass=167, firstFail=168` (`~5.988 expr/term`, `cap=true`)।
+> **समतुल्यता:** `firestore.differential.test.js` = **`2,699/2,699` अपरिवर्तित**; नया `tests/firestore.d4b-phase0-equivalence.test.js` = **`208/208` (`ALLOW=51, DENY=157`, `diffs=0`, `snapDiffs=0`)**; सभी **`32/32`** Firestore emulator test suites पास।
+
+### 5.1 Before / After माप तालिका
+
+| मीट्रिक / कार्रवाई | पहले (`orig`) | बाद (`D4B-0`) | बदलाव | लक्ष्य / सीमा | स्थिति |
+|---|---:|---:|---:|---|---|
+| `firestore.rules` आकार | `135,487 B` | **`135,151 B`** | **`-336 B`** | कम रहे | ✅ पास |
+| कुल functions | `357` | **`350`** | **`-7`** | `<= 357` | ✅ पास |
+| `organisations/{O}` स्लॉट | `99 / 100` | **`95 / 100`** | **`-4`** | `<= 95` | ✅ पास |
+| Compiled `fullAst` | `678,225 B` | **`678,960 B`** | `+735 B` | — | — |
+| Compiled `strippedAst` | `208,010 B` | **`207,932 B`** | **`-78 B`** | **`<= 208,010 B`** *(hard cap)* | ✅ पास |
+| **`feeReceipts create`** (`conc=100`, **WITH `ps`**) | `~934` (`rem=66`) | **`~868`** (`rem=132`) | **`-66`** *(headroom `2×`)* | आदर्श `<= 800`\* | 🟡 `strippedAst` सीमा से रुका\* |
+| **`feeReceipts create`** (`conc=100`, **NO `ps`**) | `~922` (`rem=78`) | **`~856`** (`rem=144`) | **`-66`** | आदर्श `<= 800`\* | 🟡 `strippedAst` सीमा से रुका\* |
+| **`feeReceipts create`** (`conc=0`, NO `ps`) | `~850` (`rem=150`) | **`~814`** (`rem=186`) | **`-36`** | — | ✅ सुधार |
+| `feeReceipts update` (staff cancel) | `~377` (`rem=623`) | **`~371`** (`rem=629`) | **`-6`** | कोई गिरावट नहीं | ✅ पास |
+| **`cashBookEntries create`** (`EXPENSE <= limit`) | `~820` (`rem=180`) | **`~766`** (`rem=234`) | **`-54`** *(headroom `+30%`)* | आदर्श `<= 700`\* | 🟡 `strippedAst` सीमा से रुका\* |
+| `cashBookEntries update` (staff edit) | `~731` (`rem=269`) | **`~713`** (`rem=287`) | **`-18`** | कोई गिरावट नहीं | ✅ पास |
+| `salaryMonthlyRecords create` (locked override) | `~629` (`rem=371`) | **`~629`** (`rem=371`) | `0` | कोई गिरावट नहीं | ✅ पास |
+| `salaryMonthlyRecords update` (locked override) | `~617` (`rem=383`) | **`~617`** (`rem=383`) | `0` | कोई गिरावट नहीं | ✅ पास |
+
+> **\*`strippedAst <= 208,010 B` बनाम `<= 800` / `<= 700` ट्रेडऑफ़ (वास्तविक emulator माप):**
+> `C0` और `C7` के सभी DB-scope helper calls को पूरी तरह inline करने पर **`feeReceipts create` `~719`** और **`cashBookEntries create` `~587`** तक पहुँच जाता है (`-215` और `-233` expr!), लेकिन उससे `strippedAst` बढ़कर **`215,615 B`** (`+7,605 B`, `230 KB` CI guard के `14,385 B` अंदर / `256 KB` hard limit के `40,385 B` अंदर) हो जाता है। चूँकि `D4B-0` की कड़ी शर्त **`strippedAst <= 208,010 B`** थी, इसलिए इस branch में संतुलित अधिकतम सुरक्षित सुधार (`strippedAst = 207,932 B`, **`-78 B`**) रखा गया है।
+
+### 5.2 D4-B Phase 1 के लिए शेष बजट व सिफ़ारिश
+- **`organisations/{O}` स्लॉट:** अब **`5` स्लॉट खाली (`95/100`)** — Phase 1 के लिए पर्याप्त।
+- **`strippedAst`:** **`207,932 B`** (`215 KB` लक्ष्य से `7,068 B` नीचे, `230 KB` CI guard से `22,068 B` नीचे, `256 KB` Firebase hard से `48,068 B` नीचे)।
+- **`feeReceipts create` (WITH `ps`):** अभी **`~868 / 1,000` (`rem=132`)** — केवल `closed-day` check (`~+30–45` expr) जोड़ा जा सकता है (`~900–913`), पर **cheque + split `paymentLegs` (`+120–280`)** अभी भी सुरक्षित नहीं। इन्हें जोड़ने से पहले मालिक निर्णय लें कि क्या Phase 1 में `strippedAst` को `~215.6 KB` (`<= 230 KB` CI guard के अंदर) तक जाने की अनुमति देकर `C0`/`C7` को पूरी तरह inline किया जाए (जिससे `fee_create_ps ~719` और `cb_create ~587` मिल जाएगा)।
+- **`cashBookEntries create`:** अभी **`~766 / 1,000` (`rem=234`)** — `payeeName` + `CONTRA` + `closed-day` हल्के रूप में जोड़े जा सकते हैं (`~856–900`)।
+- **विशेष सावधानी:** `childSummaries.x6` (`K(a)` के बजाय मूल `get(/databases/.../members/...).data`) को **न छुएँ** — `m17-parent-data.test.js` का worst-case test बिल्कुल `1,000`-expression सीमा के पास है।
