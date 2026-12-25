@@ -446,14 +446,15 @@ fun StickyGlassActionBar(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(AppTheme.spacing.sm)
                 ) {
                     if (!summaryText.isNullOrBlank()) {
                         Text(
                             text = summaryText,
                             style = MaterialTheme.typography.labelMedium,
                             color = colors.textSecondary,
-                            maxLines = 1,
+                            maxLines = 2,
+                            softWrap = true,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
