@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -677,22 +678,32 @@ internal fun OrganisationWorkspace(
                                                 .weight(1f)
                                                 .fillMaxWidth()
                                         ) {
-                                            WorkspaceNavHost(
-                                                viewModel = viewModel,
-                                                navState = navState,
-                                                uiStateState = uiStateState,
-                                                homePdfStateState = homePdfStateState,
-                                                workspaceAdsUiStateState = workspaceAdsUiStateState,
-                                                workspaceBillingStateState = workspaceBillingStateState,
-                                                dismissedLapsedNoticeMarkerState = dismissedLapsedNoticeMarkerState,
-                                                workspaceActivity = workspaceActivity,
-                                                appScope = appScope,
-                                                localMigrationSummary = localMigrationSummary,
-                                                onSwitchOrganisation = onSwitchOrganisation,
-                                                onSignOut = onSignOut,
-                                                onOpenLegalDoc = onOpenLegalDoc,
-                                                onDeleteAccountClick = onDeleteAccountClick
-                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .align(Alignment.TopCenter)
+                                                    .fillMaxHeight()
+                                                    .fillMaxWidth()
+                                                    .widthIn(
+                                                        max = com.example.ui.designsystem.AdaptiveContainerWidths.WorkspaceContentMaxWidth
+                                                    )
+                                            ) {
+                                                WorkspaceNavHost(
+                                                    viewModel = viewModel,
+                                                    navState = navState,
+                                                    uiStateState = uiStateState,
+                                                    homePdfStateState = homePdfStateState,
+                                                    workspaceAdsUiStateState = workspaceAdsUiStateState,
+                                                    workspaceBillingStateState = workspaceBillingStateState,
+                                                    dismissedLapsedNoticeMarkerState = dismissedLapsedNoticeMarkerState,
+                                                    workspaceActivity = workspaceActivity,
+                                                    appScope = appScope,
+                                                    localMigrationSummary = localMigrationSummary,
+                                                    onSwitchOrganisation = onSwitchOrganisation,
+                                                    onSignOut = onSignOut,
+                                                    onOpenLegalDoc = onOpenLegalDoc,
+                                                    onDeleteAccountClick = onDeleteAccountClick
+                                                )
+                                            }
 
                                             if (bannerSurface != null && bannerEligibility != null) {
                                                 AdaptiveAdBannerSlot(

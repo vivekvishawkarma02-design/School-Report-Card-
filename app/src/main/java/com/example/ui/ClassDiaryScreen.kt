@@ -699,6 +699,16 @@ fun ClassDiaryScreen(
                                         }
                                     }
 
+                                    Text(
+                                        text = p10Label(
+                                            hi,
+                                            "सेव करने पर यह डायरी और गृहकार्य जुड़े हुए अभिभावकों के Parent App में भी स्वतः दिखता है।",
+                                            "Once saved, homework & diary entries automatically sync to linked parents in the Parent App."
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.textSecondary
+                                    )
+
                                     val appFeedback = com.example.ui.design.LocalAppFeedbackHost.current
                                     PrimaryButton(
                                         text = if (editingEntryId != null) {

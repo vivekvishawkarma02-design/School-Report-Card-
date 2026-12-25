@@ -67,6 +67,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -83,15 +84,43 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.calmPressFeedback
 
+enum class AppWindowWidthClass {
+    Compact,
+    Medium,
+    Expanded
+}
+
+object AdaptiveContainerWidths {
+    val FormMaxWidth: Dp = 600.dp
+    val WorkspaceContentMaxWidth: Dp = 920.dp
+    val DashboardMaxWidth: Dp = 960.dp
+    val TabletTwoColumnMinWidth: Dp = 640.dp
+}
+
+@Composable
+fun rememberAppWindowWidthClass(): AppWindowWidthClass =
+    AdaptiveLayoutRules.windowWidthClassFor(LocalConfiguration.current.screenWidthDp.dp)
+
 /**
  * Width / fontScale thresholds for responsive headers and action rows across the app.
  */
 object AdaptiveLayoutRules {
     val NARROW_WIDTH_THRESHOLD: Dp = 360.dp
     const val LARGE_FONT_SCALE_THRESHOLD: Float = 1.15f
+    val TABLET_MEDIUM_BREAKPOINT: Dp = 600.dp
+    val TABLET_EXPANDED_BREAKPOINT: Dp = 840.dp
 
     fun isTightLayout(maxWidth: Dp, fontScale: Float): Boolean =
         maxWidth < NARROW_WIDTH_THRESHOLD || fontScale > LARGE_FONT_SCALE_THRESHOLD
+
+    fun windowWidthClassFor(widthDp: Dp): AppWindowWidthClass = when {
+        widthDp >= TABLET_EXPANDED_BREAKPOINT -> AppWindowWidthClass.Expanded
+        widthDp >= TABLET_MEDIUM_BREAKPOINT -> AppWindowWidthClass.Medium
+        else -> AppWindowWidthClass.Compact
+    }
+
+    fun shouldUseTwoColumns(maxWidth: Dp, fontScale: Float): Boolean =
+        maxWidth >= AdaptiveContainerWidths.TabletTwoColumnMinWidth && fontScale < 1.6f
 }
 
 /**
