@@ -494,7 +494,7 @@ internal fun SchoolFormDialog(
     var email by remember { mutableStateOf(existing?.email ?: "") }
     var logoBase64 by remember { mutableStateOf(existing?.logoBase64 ?: "") }
     var active by remember { mutableStateOf(existing?.active ?: true) }
-    var useCopyTemplate by remember { mutableStateOf(false) }
+    var templateChoice by remember { mutableStateOf(0) } // 0 = Default (Nur–8th), 1 = K–12 (Nur–12th), 2 = Copy
     var copySourceSchoolId by remember {
         mutableLongStateOf(existingSchools.firstOrNull()?.id ?: 0L)
     }
@@ -533,10 +533,13 @@ internal fun SchoolFormDialog(
                 return@GlassDialog
             }
             if (existing == null) {
-                val templateSource = if (useCopyTemplate && copySourceSchoolId > 0L) {
-                    SchoolTemplateSource.CopyFromSchool(copySourceSchoolId)
-                } else {
-                    SchoolTemplateSource.DefaultTemplate
+                val templateSource = when {
+                    templateChoice == 2 && copySourceSchoolId > 0L ->
+                        SchoolTemplateSource.CopyFromSchool(copySourceSchoolId)
+                    templateChoice == 1 ->
+                        SchoolTemplateSource.K12Template
+                    else ->
+                        SchoolTemplateSource.DefaultTemplate
                 }
                 onSaveNew(name, address, mobile, email, logoBase64, active, templateSource) { ok, err ->
                     if (ok) onDismiss() else errorMessage = err
@@ -667,14 +670,32 @@ internal fun SchoolFormDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .clickable { useCopyTemplate = false },
+                    .clickable { templateChoice = 0 },
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                RadioButton(selected = !useCopyTemplate, onClick = { useCopyTemplate = false })
+                RadioButton(selected = templateChoice == 0, onClick = { templateChoice = 0 })
                 Column {
-                    Text("Built-in Default Template", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Built-in Default (Nursery – 8th)", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                     Text(
                         "Nursery–UKG (7), 1st–5th (6), 6th–8th (8 subjects)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textSecondary
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable { templateChoice = 1 },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(selected = templateChoice == 1, onClick = { templateChoice = 1 })
+                Column {
+                    Text("K–12 Complete (Nursery – 12th)", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Adds 9th–10th & 11th–12th class groups and base subjects",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary
                     )
@@ -686,10 +707,10 @@ internal fun SchoolFormDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
-                        .clickable { useCopyTemplate = true },
+                        .clickable { templateChoice = 2 },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    RadioButton(selected = useCopyTemplate, onClick = { useCopyTemplate = true })
+                    RadioButton(selected = templateChoice == 2, onClick = { templateChoice = 2 })
                     Column {
                         Text("Copy from Existing School", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                         Text(
@@ -700,7 +721,7 @@ internal fun SchoolFormDialog(
                     }
                 }
 
-                if (useCopyTemplate) {
+                if (templateChoice == 2) {
                     val selectedSourceName = existingSchools
                         .firstOrNull { it.id == copySourceSchoolId }?.name
                         ?: existingSchools.first().name

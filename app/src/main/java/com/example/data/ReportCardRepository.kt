@@ -16,6 +16,7 @@ data class MarkUndoSnapshot(
 
 sealed class SchoolTemplateSource {
     data object DefaultTemplate : SchoolTemplateSource()
+    data object K12Template : SchoolTemplateSource()
     data class CopyFromSchool(val sourceSchoolId: Long) : SchoolTemplateSource()
 }
 
@@ -144,6 +145,7 @@ class ReportCardRepository(
         )
         when (templateSource) {
             is SchoolTemplateSource.DefaultTemplate -> AppDatabase.seedDefaultTemplateForSchool(dao, newId)
+            is SchoolTemplateSource.K12Template -> AppDatabase.seedK12TemplateForSchool(dao, newId)
             is SchoolTemplateSource.CopyFromSchool -> AppDatabase.copyStructureFromSchool(dao, templateSource.sourceSchoolId, newId)
         }
         return Result.success(newId)

@@ -87,10 +87,32 @@ abstract class AppDatabase : RoomDatabase() {
         suspend fun seedDefaultTemplateForSchool(
             dao: ReportCardDao,
             schoolId: Long
+        ): Map<String, Long> = seedTemplateForSchool(
+            dao = dao,
+            schoolId = schoolId,
+            templates = DefaultSchoolTemplate.groups
+        )
+
+        /**
+         * Seeds a school with the K–12 complete template (Nursery–8th plus 9th–10th and 11th–12th).
+         */
+        suspend fun seedK12TemplateForSchool(
+            dao: ReportCardDao,
+            schoolId: Long
+        ): Map<String, Long> = seedTemplateForSchool(
+            dao = dao,
+            schoolId = schoolId,
+            templates = DefaultSchoolTemplate.k12Groups
+        )
+
+        private suspend fun seedTemplateForSchool(
+            dao: ReportCardDao,
+            schoolId: Long,
+            templates: List<com.example.domain.DefaultGroupTemplate>
         ): Map<String, Long> {
             val groupIdsByKey = mutableMapOf<String, Long>()
             var classOrder = 0
-            DefaultSchoolTemplate.groups.forEachIndexed { grpIdx, template ->
+            templates.forEachIndexed { grpIdx, template ->
                 val groupId = dao.insertClassGroup(
                     ClassGroupEntity(
                         schoolId = schoolId,
