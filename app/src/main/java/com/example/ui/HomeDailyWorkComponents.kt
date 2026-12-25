@@ -84,6 +84,7 @@ import com.example.domain.HomeTodayKpiMetrics
 import com.example.domain.OrgPlanStatusSnapshot
 import com.example.domain.SyncStatus
 import com.example.ui.design.DesignTokens
+import com.example.ui.design.SkeletonBlock
 import com.example.ui.designsystem.AdaptiveLabel
 import com.example.ui.designsystem.AppDateFormatter
 import com.example.ui.designsystem.GlassButton
@@ -406,14 +407,14 @@ private fun HomeStudentSearchResultRow(
                 )
                 val meta = buildList {
                     if (item.resolvedClassSection.isNotBlank()) add(item.resolvedClassSection)
-                    if (item.admNo.isNotBlank()) add("Adm ${item.admNo}")
+                    if (item.admNo.isNotBlank()) add(if (isHindi) "प्रवेश ${item.admNo}" else "Adm ${item.admNo}")
                     if (item.mobile.isNotBlank()) add(item.mobile)
                 }.joinToString(" • ")
                 Text(
                     text = meta,
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -466,7 +467,7 @@ fun OwnerTodayKpiGrid(
         )
 
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val useSingleColumn = maxWidth < 340.dp && density.fontScale >= 1.35f
+            val useSingleColumn = maxWidth < 340.dp || density.fontScale >= 1.75f
             val cards: List<@Composable (Modifier) -> Unit> = listOf(
                 { mod ->
                     HomeKpiCard(
@@ -655,20 +656,17 @@ private fun HomeKpiCard(
         }
 
         if (isLoading) {
-            Box(
+            SkeletonBlock(
                 modifier = Modifier
                     .fillMaxWidth(0.65f)
-                    .height(24.dp)
-                    .clip(RoundedCornerShape(DesignTokens.Spacing.xs))
-                    .background(colors.solidSubtleSurface)
-                    .testTag(skeletonTag)
+                    .testTag(skeletonTag),
+                height = 24.dp,
+                cornerRadius = DesignTokens.Spacing.xs
             )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.85f)
-                    .height(14.dp)
-                    .clip(RoundedCornerShape(DesignTokens.Spacing.xs))
-                    .background(colors.solidSubtleSurface)
+            SkeletonBlock(
+                modifier = Modifier.fillMaxWidth(0.85f),
+                height = 14.dp,
+                cornerRadius = DesignTokens.Spacing.xs
             )
         } else {
             if (!hasPermission) {
@@ -713,7 +711,7 @@ private fun HomeKpiCard(
                 text = subtitle,
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.textSecondary,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -787,7 +785,7 @@ fun HomeShortcutsGridCard(
                 val containerWidth = maxWidth
                 val columns = when {
                     containerWidth >= 540.dp && density.fontScale <= 1.25f -> 4
-                    containerWidth < 260.dp -> 1
+                    containerWidth < 260.dp || (density.fontScale >= 1.75f && containerWidth < 380.dp) -> 1
                     else -> 2
                 }
                 val rows = shortcuts.chunked(columns)
@@ -873,7 +871,7 @@ private fun HomeShortcutTile(
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textPrimary,
                 textAlign = TextAlign.Center,
-                maxLines = 2,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -956,7 +954,7 @@ fun EditHomeShortcutsDialog(
                         text = if (isHindi) shortcut.titleHi else shortcut.titleEn,
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.textPrimary,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
@@ -1038,7 +1036,7 @@ fun EditHomeShortcutsDialog(
                         text = if (isHindi) shortcut.titleHi else shortcut.titleEn,
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (canPinMore) colors.textPrimary else colors.textSecondary,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )

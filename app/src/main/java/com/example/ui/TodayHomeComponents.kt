@@ -70,7 +70,6 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.theme.AppTheme
-import com.example.ui.theme.NavyPrimary
 import com.example.ui.theme.calmEnterOnce
 import com.example.ui.theme.rememberCountUpOnce
 import java.text.NumberFormat
@@ -157,15 +156,18 @@ fun TodayHeroHeaderCard(
         SyncStatus.ERROR -> Triple(colors.negativeAmountContainer, colors.onDangerContainer, Icons.Filled.ErrorOutline)
     }
 
-    Box(
+    Surface(
+        shape = RoundedCornerShape(radii.xl),
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(radii.xl))
-            .background(NavyPrimary)
-            .padding(16.dp)
             .testTag("today_hero_header_card")
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -178,7 +180,7 @@ fun TodayHeroHeaderCard(
                     Text(
                         text = personaLabel,
                         style = MaterialTheme.typography.labelMedium,
-                        color = Color.White.copy(alpha = 0.85f),
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -187,12 +189,12 @@ fun TodayHeroHeaderCard(
                         text = com.example.ui.designsystem.SchoolIdentityLabels.schoolDisplayName(activeSchool, isHindi),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                     Text(
                         text = "${formatReadableDate(dateIso, isHindi)}  •  $session",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.88f),
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.88f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -242,12 +244,12 @@ fun TodayHeroHeaderCard(
                 if (activeClassLabel.isNotBlank()) {
                     Surface(
                         shape = CircleShape,
-                        color = Color.White.copy(alpha = 0.14f)
+                        color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         Text(
                             text = activeClassLabel,
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
                             maxLines = 1,
                             softWrap = false,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
@@ -475,7 +477,7 @@ private fun FirstTimeGuideStepRow(
                             text = step.stepNumber.toString(),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = if (isNextHighlighted) Color.White else colors.textPrimary
+                            color = if (isNextHighlighted) MaterialTheme.colorScheme.onPrimary else colors.textPrimary
                         )
                     }
                 }
