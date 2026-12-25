@@ -16,6 +16,7 @@ data class MarkUndoSnapshot(
 
 sealed class SchoolTemplateSource {
     data object DefaultTemplate : SchoolTemplateSource()
+    data object K12Template : SchoolTemplateSource()
     data class CopyFromSchool(val sourceSchoolId: Long) : SchoolTemplateSource()
 }
 
@@ -86,13 +87,20 @@ data class FullBackupData(
 
 class ReportCardRepository(
     private val daoProvider: () -> ReportCardDao,
-    private val hasLocalDatabaseProvider: () -> Boolean = { true }
+    private val hasLocalDatabaseProvider: () -> Boolean = { true },
+    private val clearAllTablesProvider: () -> Unit = {}
 ) {
-    constructor(dao: ReportCardDao) : this({ dao }, { true })
+    constructor(dao: ReportCardDao) : this({ dao }, { true }, {})
 
     private val dao: ReportCardDao by lazy(daoProvider)
 
     fun hasLocalDatabaseFile(): Boolean = hasLocalDatabaseProvider()
+
+    fun clearAllLocalTablesIfPresent(): Boolean {
+        if (!hasLocalDatabaseProvider()) return false
+        clearAllTablesProvider()
+        return true
+    }
 
     val schoolsFlow: Flow<List<SchoolEntity>> by lazy { dao.observeAllSchools() }
     val classGroupsFlow: Flow<List<ClassGroupEntity>> by lazy { dao.observeAllClassGroups() }
@@ -144,6 +152,7 @@ class ReportCardRepository(
         )
         when (templateSource) {
             is SchoolTemplateSource.DefaultTemplate -> AppDatabase.seedDefaultTemplateForSchool(dao, newId)
+            is SchoolTemplateSource.K12Template -> AppDatabase.seedK12TemplateForSchool(dao, newId)
             is SchoolTemplateSource.CopyFromSchool -> AppDatabase.copyStructureFromSchool(dao, templateSource.sourceSchoolId, newId)
         }
         return Result.success(newId)

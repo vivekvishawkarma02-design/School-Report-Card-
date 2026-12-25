@@ -336,6 +336,7 @@ class OrgSessionViewModel(
         if (!prevOrgId.isNullOrBlank() && prevOrgId != orgId) {
             com.example.data.cloud.SharedCollectionListeners.clearOrg(prevOrgId)
             com.example.data.cloud.ChildSummaryPublisher.clearSessionCaches()
+            offlinePrefs.clearOrgTransientCaches(prevOrgId)
         }
         offlinePrefs.setLastSelectedOrgId(currentUserId, orgId)
         _state.update { it.copy(selectedOrgId = orgId, errorMessage = null) }
@@ -345,6 +346,7 @@ class OrgSessionViewModel(
         val prevOrgId = _state.value.selectedOrgId
         if (!prevOrgId.isNullOrBlank()) {
             com.example.data.cloud.SharedCollectionListeners.clearOrg(prevOrgId)
+            offlinePrefs.clearOrgTransientCaches(prevOrgId)
         }
         com.example.data.cloud.ChildSummaryPublisher.clearSessionCaches()
         offlinePrefs.setLastSelectedOrgId(currentUserId, null)
@@ -670,6 +672,9 @@ class OrgSessionViewModel(
                 )
             }
             res.onSuccess {
+                withContext(Dispatchers.IO) {
+                    localRepo.clearAllLocalTablesIfPresent()
+                }
                 offlinePrefs.clearAll()
                 _state.update { it.copy(isSubmitting = false, selectedOrgId = null) }
                 onResult(true, null)

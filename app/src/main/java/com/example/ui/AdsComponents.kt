@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -303,10 +304,14 @@ fun AdaptiveAdBannerSlot(
 
     val bannerShape = RoundedCornerShape(ADAPTIVE_BANNER_CORNER_RADIUS)
 
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+    BoxWithConstraints(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        val effectiveMaxWidth = maxWidth.coerceAtMost(com.example.ui.designsystem.AdaptiveLayoutRules.TABLET_CONTENT_MAX_WIDTH)
         val resolvedHorizontalMargin =
-            com.example.ui.designsystem.GlassBottomBarDefaults.resolveHorizontalMargin(maxWidth)
-        val rawSlotWidthDp = (maxWidth - resolvedHorizontalMargin * 2).value.toInt().coerceAtLeast(1)
+            com.example.ui.designsystem.GlassBottomBarDefaults.resolveHorizontalMargin(effectiveMaxWidth)
+        val rawSlotWidthDp = (effectiveMaxWidth - resolvedHorizontalMargin * 2).value.toInt().coerceAtLeast(1)
 
         // Recreate AdView ONLY when width changes meaningfully (> 8dp)
         var stableSlotWidthDp by remember(bannerUnitId) { mutableIntStateOf(rawSlotWidthDp) }
@@ -340,6 +345,7 @@ fun AdaptiveAdBannerSlot(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .widthIn(max = com.example.ui.designsystem.AdaptiveLayoutRules.TABLET_CONTENT_MAX_WIDTH)
                 .padding(
                     start = resolvedHorizontalMargin,
                     end = resolvedHorizontalMargin,

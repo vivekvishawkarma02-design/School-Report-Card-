@@ -177,6 +177,7 @@ internal class SchoolsCloudRepository(
                     }
                 }
                 SchoolTemplateSource.DefaultTemplate -> OrgCloudRepository.buildDefaultTemplateStructures()
+                SchoolTemplateSource.K12Template -> OrgCloudRepository.buildK12TemplateStructures()
             }
             val payload = mapOf(
                 "schoolKey" to schoolDocId,

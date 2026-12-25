@@ -1436,9 +1436,13 @@ object ResultAnalysisEngine {
     }
 
     private fun classSortIndex(className: String, classOrder: List<String>): Int {
-        val idx = classOrder.indexOfFirst { it.equals(className.trim(), ignoreCase = true) }
-        if (idx >= 0) return idx
-        val defIdx = DefaultSchoolTemplate.allDefaultClasses.indexOfFirst { it.equals(className.trim(), ignoreCase = true) }
+        val trimmed = className.trim()
+        val normalized = DefaultSchoolTemplate.normalizeClassName(trimmed)
+        val exactIdx = classOrder.indexOfFirst { it.equals(trimmed, ignoreCase = true) }
+        if (exactIdx >= 0) return exactIdx
+        val normIdx = classOrder.indexOfFirst { DefaultSchoolTemplate.normalizeClassName(it).equals(normalized, ignoreCase = true) }
+        if (normIdx >= 0) return normIdx
+        val defIdx = K12Template.allNurseryTo12Classes.indexOfFirst { it.equals(normalized, ignoreCase = true) }
         return if (defIdx >= 0) defIdx + 100 else 1000
     }
 }

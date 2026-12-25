@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -168,56 +169,75 @@ fun SchoolsScreen(
                     )
 
                     if (uiState.schools.isEmpty()) {
-                        Box(modifier = Modifier.padding(spacing.lg)) {
-                            EmptyStatePanel(
-                                icon = Icons.Default.Apartment,
-                                title = "No schools added yet",
-                                message = if (canEditSchools)
-                                    "Tap + to add your first school with its own logo, address, classes, and subjects."
-                                else
-                                    "No schools assigned to your account yet.",
-                                actionLabel = if (canEditSchools) "Add School" else null,
-                                onAction = if (canEditSchools) {
-                                    {
-                                        editingSchool = null
-                                        showAddEditDialog = true
-                                    }
-                                } else null
-                            )
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.TopCenter
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .widthIn(max = com.example.ui.designsystem.AdaptiveLayoutRules.TABLET_CONTENT_MAX_WIDTH)
+                                    .padding(spacing.lg)
+                            ) {
+                                EmptyStatePanel(
+                                    icon = Icons.Default.Apartment,
+                                    title = "No schools added yet",
+                                    message = if (canEditSchools)
+                                        "Tap + to add your first school with its own logo, address, classes, and subjects."
+                                    else
+                                        "No schools assigned to your account yet.",
+                                    actionLabel = if (canEditSchools) "Add School" else null,
+                                    onAction = if (canEditSchools) {
+                                        {
+                                            editingSchool = null
+                                            showAddEditDialog = true
+                                        }
+                                    } else null
+                                )
+                            }
                         }
                     } else {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                start = spacing.lg,
-                                end = spacing.lg,
-                                top = spacing.md,
-                                bottom = scrollBottomPadding
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(spacing.md)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            contentAlignment = Alignment.TopCenter
                         ) {
-                            itemsIndexed(uiState.schools, key = { _, it -> it.id }) { idx, school ->
-                                val studentCount = uiState.studentCountForSchool(school.id)
-                                val classCount = uiState.classCountForSchool(school.id)
-                                val isCurrent = uiState.activeSchool.id == school.id
+                            LazyColumn(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .widthIn(max = com.example.ui.designsystem.AdaptiveLayoutRules.TABLET_CONTENT_MAX_WIDTH),
+                                contentPadding = PaddingValues(
+                                    start = spacing.lg,
+                                    end = spacing.lg,
+                                    top = spacing.md,
+                                    bottom = scrollBottomPadding
+                                ),
+                                verticalArrangement = Arrangement.spacedBy(spacing.md)
+                            ) {
+                                itemsIndexed(uiState.schools, key = { _, it -> it.id }) { idx, school ->
+                                    val studentCount = uiState.studentCountForSchool(school.id)
+                                    val classCount = uiState.classCountForSchool(school.id)
+                                    val isCurrent = uiState.activeSchool.id == school.id
 
-                                SchoolListCard(
-                                    school = school,
-                                    studentCount = studentCount,
-                                    classCount = classCount,
-                                    isCurrent = isCurrent,
-                                    isHindi = isHindi,
-                                    canEdit = canEditSchools,
-                                    onSelect = { viewModel.selectSchool(school.id) },
-                                    onEdit = {
-                                        editingSchool = school
-                                        showAddEditDialog = true
-                                    },
-                                    onManageClasses = { managingClassesSchoolId = school.id },
-                                    onToggleActive = { viewModel.setSchoolActive(school, !school.active) },
-                                    onDelete = { deletingSchool = school },
-                                    modifier = Modifier.calmEnterOnce(index = idx)
-                                )
+                                    SchoolListCard(
+                                        school = school,
+                                        studentCount = studentCount,
+                                        classCount = classCount,
+                                        isCurrent = isCurrent,
+                                        isHindi = isHindi,
+                                        canEdit = canEditSchools,
+                                        onSelect = { viewModel.selectSchool(school.id) },
+                                        onEdit = {
+                                            editingSchool = school
+                                            showAddEditDialog = true
+                                        },
+                                        onManageClasses = { managingClassesSchoolId = school.id },
+                                        onToggleActive = { viewModel.setSchoolActive(school, !school.active) },
+                                        onDelete = { deletingSchool = school },
+                                        modifier = Modifier.calmEnterOnce(index = idx)
+                                    )
+                                }
                             }
                         }
                     }
@@ -477,6 +497,12 @@ private fun SchoolListCard(
     }
 }
 
+private enum class SchoolTemplateChoice {
+    DEFAULT,
+    K12,
+    COPY
+}
+
 @Composable
 internal fun SchoolFormDialog(
     existing: SchoolEntity?,
@@ -494,7 +520,7 @@ internal fun SchoolFormDialog(
     var email by remember { mutableStateOf(existing?.email ?: "") }
     var logoBase64 by remember { mutableStateOf(existing?.logoBase64 ?: "") }
     var active by remember { mutableStateOf(existing?.active ?: true) }
-    var useCopyTemplate by remember { mutableStateOf(false) }
+    var templateChoice by remember { mutableStateOf(SchoolTemplateChoice.DEFAULT) }
     var copySourceSchoolId by remember {
         mutableLongStateOf(existingSchools.firstOrNull()?.id ?: 0L)
     }
@@ -533,10 +559,14 @@ internal fun SchoolFormDialog(
                 return@GlassDialog
             }
             if (existing == null) {
-                val templateSource = if (useCopyTemplate && copySourceSchoolId > 0L) {
-                    SchoolTemplateSource.CopyFromSchool(copySourceSchoolId)
-                } else {
-                    SchoolTemplateSource.DefaultTemplate
+                val templateSource = when (templateChoice) {
+                    SchoolTemplateChoice.K12 -> SchoolTemplateSource.K12Template
+                    SchoolTemplateChoice.COPY -> if (copySourceSchoolId > 0L) {
+                        SchoolTemplateSource.CopyFromSchool(copySourceSchoolId)
+                    } else {
+                        SchoolTemplateSource.DefaultTemplate
+                    }
+                    SchoolTemplateChoice.DEFAULT -> SchoolTemplateSource.DefaultTemplate
                 }
                 onSaveNew(name, address, mobile, email, logoBase64, active, templateSource) { ok, err ->
                     if (ok) onDismiss() else errorMessage = err
@@ -667,14 +697,50 @@ internal fun SchoolFormDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .clickable { useCopyTemplate = false },
+                    .clickable { templateChoice = SchoolTemplateChoice.DEFAULT }
+                    .testTag("school_template_default_option"),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                RadioButton(selected = !useCopyTemplate, onClick = { useCopyTemplate = false })
+                RadioButton(
+                    selected = templateChoice == SchoolTemplateChoice.DEFAULT,
+                    onClick = { templateChoice = SchoolTemplateChoice.DEFAULT }
+                )
                 Column {
-                    Text("Built-in Default Template", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Built-in Default Template",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.textPrimary
+                    )
                     Text(
                         "Nursery–UKG (7), 1st–5th (6), 6th–8th (8 subjects)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textSecondary
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable { templateChoice = SchoolTemplateChoice.K12 }
+                    .testTag("school_template_k12_option"),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(
+                    selected = templateChoice == SchoolTemplateChoice.K12,
+                    onClick = { templateChoice = SchoolTemplateChoice.K12 }
+                )
+                Column {
+                    Text(
+                        "K–12 Full Template (Nursery–12th)",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.textPrimary
+                    )
+                    Text(
+                        "Adds 9th–10th (6) & 11th–12th (6 subjects)",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary
                     )
@@ -686,12 +752,21 @@ internal fun SchoolFormDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
-                        .clickable { useCopyTemplate = true },
+                        .clickable { templateChoice = SchoolTemplateChoice.COPY }
+                        .testTag("school_template_copy_option"),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    RadioButton(selected = useCopyTemplate, onClick = { useCopyTemplate = true })
+                    RadioButton(
+                        selected = templateChoice == SchoolTemplateChoice.COPY,
+                        onClick = { templateChoice = SchoolTemplateChoice.COPY }
+                    )
                     Column {
-                        Text("Copy from Existing School", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "Copy from Existing School",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.textPrimary
+                        )
                         Text(
                             "Copies class list, class groups, and subject lists",
                             style = MaterialTheme.typography.labelSmall,
@@ -700,7 +775,7 @@ internal fun SchoolFormDialog(
                     }
                 }
 
-                if (useCopyTemplate) {
+                if (templateChoice == SchoolTemplateChoice.COPY) {
                     val selectedSourceName = existingSchools
                         .firstOrNull { it.id == copySourceSchoolId }?.name
                         ?: existingSchools.first().name

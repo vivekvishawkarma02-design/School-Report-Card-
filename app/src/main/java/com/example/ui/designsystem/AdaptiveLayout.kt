@@ -88,10 +88,24 @@ import com.example.ui.theme.calmPressFeedback
  */
 object AdaptiveLayoutRules {
     val NARROW_WIDTH_THRESHOLD: Dp = 360.dp
+    val TABLET_WIDTH_THRESHOLD: Dp = 600.dp
+    val EXPANDED_WIDTH_THRESHOLD: Dp = 840.dp
+    val TABLET_CONTENT_MAX_WIDTH: Dp = 840.dp
+    val TABLET_FORM_MAX_WIDTH: Dp = 640.dp
+    val TABLET_BOTTOM_BAR_MAX_WIDTH: Dp = 680.dp
     const val LARGE_FONT_SCALE_THRESHOLD: Float = 1.15f
 
     fun isTightLayout(maxWidth: Dp, fontScale: Float): Boolean =
         maxWidth < NARROW_WIDTH_THRESHOLD || fontScale > LARGE_FONT_SCALE_THRESHOLD
+
+    fun isTabletWidth(maxWidth: Dp): Boolean =
+        maxWidth >= TABLET_WIDTH_THRESHOLD
+
+    fun isExpandedWidth(maxWidth: Dp): Boolean =
+        maxWidth >= EXPANDED_WIDTH_THRESHOLD
+
+    fun maxColumnsForWidth(maxWidth: Dp, fontScale: Float): Int =
+        if (maxWidth >= TABLET_WIDTH_THRESHOLD && fontScale < 1.6f) 2 else 1
 }
 
 /**

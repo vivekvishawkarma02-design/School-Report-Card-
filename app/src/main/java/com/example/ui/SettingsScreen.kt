@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -186,18 +187,25 @@ fun SettingsScreen(
             )
 
             val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
-            Column(
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(
-                        start = 16.dp,
-                        top = 12.dp,
-                        end = 16.dp,
-                        bottom = scrollBottomPadding
-                    ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.TopCenter
             ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = com.example.ui.designsystem.AdaptiveLayoutRules.TABLET_CONTENT_MAX_WIDTH)
+                        .verticalScroll(rememberScrollState())
+                        .padding(
+                            start = 16.dp,
+                            top = 12.dp,
+                            end = 16.dp,
+                            bottom = scrollBottomPadding
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                 GlassTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
@@ -408,6 +416,7 @@ fun SettingsScreen(
                         )
                     }
                 }
+            }
             }
         }
     }

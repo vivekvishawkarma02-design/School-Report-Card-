@@ -237,7 +237,8 @@ private fun AuthenticatedSessionHost(
     val localRepo = remember(appContext) {
         ReportCardRepository(
             daoProvider = { AppDatabase.getInstance(appContext).reportCardDao() },
-            hasLocalDatabaseProvider = { appContext.getDatabasePath(AppDatabase.DB_NAME).exists() }
+            hasLocalDatabaseProvider = { appContext.getDatabasePath(AppDatabase.DB_NAME).exists() },
+            clearAllTablesProvider = { AppDatabase.clearAllTablesIfPresent(appContext) }
         )
     }
 

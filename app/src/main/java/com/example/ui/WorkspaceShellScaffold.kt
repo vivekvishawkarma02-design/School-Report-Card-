@@ -15,12 +15,15 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextOverflow
 import com.example.ui.feedback.AppFeedbackHost
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -593,29 +596,41 @@ internal fun OrganisationWorkspace(
                                             )
                                         )
                                 ) {
-                                    navItems.forEach { item ->
-                                        val selected = activeSection.route == item.id
-                                        NavigationRailItem(
-                                            selected = selected,
-                                            onClick = { navState.navigateTopLevel(item.id, uiState) },
-                                            icon = {
-                                                if (item.badgeCount > 0) {
-                                                    BadgedBox(badge = { Badge { Text("${item.badgeCount}") } }) {
+                                    Column(
+                                        modifier = Modifier
+                                            .verticalScroll(rememberScrollState()),
+                                        horizontalAlignment = Alignment.CenterHorizontally
+                                    ) {
+                                        navItems.forEach { item ->
+                                            val selected = activeSection.route == item.id
+                                            NavigationRailItem(
+                                                selected = selected,
+                                                onClick = { navState.navigateTopLevel(item.id, uiState) },
+                                                icon = {
+                                                    if (item.badgeCount > 0) {
+                                                        BadgedBox(badge = { Badge { Text("${item.badgeCount}") } }) {
+                                                            Icon(
+                                                                imageVector = if (selected) item.selectedIcon else item.icon,
+                                                                contentDescription = item.contentDescription
+                                                            )
+                                                        }
+                                                    } else {
                                                         Icon(
                                                             imageVector = if (selected) item.selectedIcon else item.icon,
                                                             contentDescription = item.contentDescription
                                                         )
                                                     }
-                                                } else {
-                                                    Icon(
-                                                        imageVector = if (selected) item.selectedIcon else item.icon,
-                                                        contentDescription = item.contentDescription
+                                                },
+                                                label = {
+                                                    Text(
+                                                        text = item.label,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
                                                     )
-                                                }
-                                            },
-                                            label = { Text(item.label, maxLines = 1) },
-                                            modifier = if (item.testTag != null) Modifier.testTag(item.testTag) else Modifier
-                                        )
+                                                },
+                                                modifier = if (item.testTag != null) Modifier.testTag(item.testTag) else Modifier
+                                            )
+                                        }
                                     }
                                 }
                             }

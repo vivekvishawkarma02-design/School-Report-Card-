@@ -486,8 +486,16 @@ class OrgCloudRepository(
         fun generateShortInviteCode(length: Int = 8): String =
             (1..length).map { INVITE_ALPHABET[SECURE_RANDOM.nextInt(INVITE_ALPHABET.length)] }.joinToString("")
 
-        fun buildDefaultTemplateStructures(): Pair<List<CloudClassGroupItem>, List<CloudSchoolClassItem>> {
-            val groups = DefaultSchoolTemplate.groups.mapIndexed { idx, spec ->
+        fun buildDefaultTemplateStructures(): Pair<List<CloudClassGroupItem>, List<CloudSchoolClassItem>> =
+            buildTemplateStructures(DefaultSchoolTemplate.groups)
+
+        fun buildK12TemplateStructures(): Pair<List<CloudClassGroupItem>, List<CloudSchoolClassItem>> =
+            buildTemplateStructures(com.example.domain.K12Template.allNurseryTo12Groups)
+
+        private fun buildTemplateStructures(
+            templateGroups: List<com.example.domain.DefaultGroupTemplate>
+        ): Pair<List<CloudClassGroupItem>, List<CloudSchoolClassItem>> {
+            val groups = templateGroups.mapIndexed { idx, spec ->
                 CloudClassGroupItem(
                     id = "grp_${spec.key}",
                     name = spec.name,
@@ -498,7 +506,7 @@ class OrgCloudRepository(
                 )
             }
             var classOrder = 1
-            val classes = DefaultSchoolTemplate.groups.flatMap { spec ->
+            val classes = templateGroups.flatMap { spec ->
                 spec.defaultClasses.map { clsName ->
                     CloudSchoolClassItem(
                         id = "cls_${StableDocId.sanitizeSegment(clsName).lowercase()}",

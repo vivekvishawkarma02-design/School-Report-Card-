@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -521,6 +522,7 @@ fun GlassBottomBar(
     val transitionMs = if (motion.reduceMotion) 0 else GlassBottomBarDefaults.SLIDING_PILL_DURATION_MS
 
     Box(
+        contentAlignment = Alignment.Center,
         modifier = Modifier
             .fillMaxWidth()
             .onSizeChanged { size ->
@@ -546,6 +548,7 @@ fun GlassBottomBar(
             borderOverride = BorderStroke(width = 1.dp, color = pillBorderColor),
             modifier = Modifier
                 .fillMaxWidth()
+                .widthIn(max = AdaptiveLayoutRules.TABLET_BOTTOM_BAR_MAX_WIDTH)
                 .then(
                     if (pillElevation > 0.dp) {
                         Modifier.shadow(elevation = pillElevation, shape = barShape, clip = false)

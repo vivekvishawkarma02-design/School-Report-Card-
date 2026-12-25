@@ -44,10 +44,30 @@ object DefaultSubjects {
         "SANSKRIT"
     )
 
+    val group4Secondary: List<String> = listOf(
+        "ENGLISH",
+        "HINDI",
+        "MATHS",
+        "SCIENCE",
+        "S.ST.",
+        "COMPUTER"
+    )
+
+    val group5SeniorSecondary: List<String> = listOf(
+        "ENGLISH",
+        "HINDI",
+        "MATHS / BIOLOGY",
+        "PHYSICS / ACCOUNTS",
+        "CHEMISTRY / BUSINESS STUDIES",
+        "COMPUTER / ECONOMICS"
+    )
+
     fun forTemplateKey(key: String): List<String> = when (key) {
         DefaultSchoolTemplate.KEY_PRE_PRIMARY -> group1PrePrimary
         DefaultSchoolTemplate.KEY_PRIMARY -> group2Primary
         DefaultSchoolTemplate.KEY_MIDDLE -> group3Middle
+        K12Template.KEY_SECONDARY -> group4Secondary
+        K12Template.KEY_SENIOR_SECONDARY -> group5SeniorSecondary
         else -> emptyList()
     }
 
@@ -56,6 +76,43 @@ object DefaultSubjects {
         2 -> group2Primary
         3 -> group3Middle
         else -> group2Primary
+    }
+}
+
+/**
+ * Optional K–12 senior-school class-group preset (9th–10th & 11th–12th).
+ * Kept separate from [DefaultSchoolTemplate] so existing Nursery–8th default behavior is unchanged.
+ */
+object K12Template {
+    const val KEY_SECONDARY = "SECONDARY"
+    const val KEY_SENIOR_SECONDARY = "SENIOR_SECONDARY"
+
+    val groups: List<DefaultGroupTemplate> = listOf(
+        DefaultGroupTemplate(
+            key = KEY_SECONDARY,
+            name = "9th – 10th",
+            shortLabel = "9th – 10th",
+            defaultClasses = listOf("9th", "10th"),
+            defaultSubjects = DefaultSubjects.group4Secondary
+        ),
+        DefaultGroupTemplate(
+            key = KEY_SENIOR_SECONDARY,
+            name = "11th – 12th",
+            shortLabel = "11th – 12th",
+            defaultClasses = listOf("11th", "12th"),
+            defaultSubjects = DefaultSubjects.group5SeniorSecondary
+        )
+    )
+
+    val allK12Classes: List<String> = groups.flatMap { it.defaultClasses }
+    val allNurseryTo12Groups: List<DefaultGroupTemplate> = DefaultSchoolTemplate.groups + groups
+    val allNurseryTo12Classes: List<String> = DefaultSchoolTemplate.allDefaultClasses + allK12Classes
+
+    fun inferK12GroupKeyForClass(className: String): String? {
+        val normalized = DefaultSchoolTemplate.normalizeClassName(className)
+        return groups.firstOrNull { grp ->
+            grp.defaultClasses.any { it.equals(normalized, ignoreCase = true) }
+        }?.key
     }
 }
 

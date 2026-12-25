@@ -495,11 +495,28 @@ fun UniversalSchoolHeader(
                     }
 
                     // TOP-RIGHT corner: subtle compact Plan Badge (language toggle is exclusively in Settings)
-                    if (showPlanChip) {
+                    if (showPlanChip && !isVeryTight) {
                         OwnerHeaderPlanChip(
-                            planStatus = planStatus!!,
+                            planStatus = planStatus,
                             isHindi = isHindi,
-                            onClick = onOpenSubscriptionScreen!!,
+                            onClick = onOpenSubscriptionScreen,
+                            testTag = planChipTestTag
+                        )
+                    }
+                }
+
+                if (showPlanChip && isVeryTight) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("universal_header_plan_chip_stacked_row"),
+                        horizontalArrangement = Arrangement.Start,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OwnerHeaderPlanChip(
+                            planStatus = planStatus,
+                            isHindi = isHindi,
+                            onClick = onOpenSubscriptionScreen,
                             testTag = planChipTestTag
                         )
                     }

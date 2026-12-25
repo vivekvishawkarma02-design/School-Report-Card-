@@ -674,6 +674,25 @@ class OfflinePrefsStore(context: Context) {
         editor.apply()
     }
 
+    /**
+     * Clears transient cached subscription/plan/lapsed-notice state for [orgId] when switching
+     * away from or exiting an organisation. Never touches other organisations' keys or the
+     * Play Billing pending verification queue.
+     */
+    fun clearOrgTransientCaches(orgId: String) {
+        if (orgId.isBlank()) return
+        val editor = prefs.edit()
+        editor.remove(keyOrgSubStatus(orgId))
+        editor.remove(keyOrgSubPlan(orgId))
+        editor.remove(keyOrgSubExpiresAt(orgId))
+        editor.remove(keyOrgPlanDoc(orgId))
+        editor.remove("dismissed_lapsed_sub_notice_$orgId")
+        if (prefs.getString(KEY_LAST_ACTIVE_ORG_ID_GLOBAL, null) == orgId) {
+            editor.remove(KEY_LAST_ACTIVE_ORG_ID_GLOBAL)
+        }
+        editor.apply()
+    }
+
     fun clearAll() {
         val preservedInstallMs = prefs.getLong(KEY_FIRST_INSTALL_MS, 0L)
         val preservedHighWaterMs = prefs.getLong(KEY_LAST_KNOWN_SERVER_NOW_MS, 0L)
