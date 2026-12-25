@@ -715,6 +715,9 @@ class OfflinePrefsStore(context: Context) {
             editor.remove(keyOrgSubStatus(cleanOrg))
             editor.remove(keyOrgSubPlan(cleanOrg))
             editor.remove(keyOrgSubExpiresAt(cleanOrg))
+            editor.remove("org_sub_autorenew_$cleanOrg")
+            editor.remove("org_sub_updated_$cleanOrg")
+            editor.remove("org_sub_token_hash_$cleanOrg")
             editor.remove(keyOrgPlanDoc(cleanOrg))
             editor.remove("dismissed_lapsed_sub_notice_$cleanOrg")
             if (cleanUid.isNotEmpty() && prefs.getString(keyLastOrg(cleanUid), null) == cleanOrg) {
