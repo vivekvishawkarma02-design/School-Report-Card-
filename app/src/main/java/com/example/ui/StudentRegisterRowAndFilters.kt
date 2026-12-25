@@ -416,7 +416,7 @@ internal fun StudentRegisterCard(
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.primaryAccent,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -431,7 +431,7 @@ internal fun StudentRegisterCard(
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textPrimary,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 val mobilesText = buildList {
@@ -442,7 +442,7 @@ internal fun StudentRegisterCard(
                     text = mobilesText,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -515,14 +515,25 @@ internal fun StudentRegisterCard(
                     }
                 }
                 if (student.usesTransport && trDisplay != null && trDisplay.attentionFlags.isNotEmpty()) {
-                    Text(
-                        text = "⚠ ${trDisplay.attentionFlags.joinToString(" • ") { if (isHindi) it.labelHi else it.labelEn }}",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.negativeAmount,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.WarningAmber,
+                            contentDescription = null,
+                            tint = colors.negativeAmount,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = trDisplay.attentionFlags.joinToString(" • ") { if (isHindi) it.labelHi else it.labelEn },
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.negativeAmount,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
 
@@ -656,7 +667,8 @@ internal fun StudentRegisterCard(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     modifier = Modifier
-                                        .heightIn(min = 36.dp)
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
                                         .clickable {
                                             if (student.siblingGroupId.isNotBlank()) {
                                                 onFilterBySiblingGroup(student.siblingGroupId)
@@ -671,9 +683,11 @@ internal fun StudentRegisterCard(
                                     )
                                     Text(
                                         text = if (siblings.isNotEmpty()) {
-                                            "Siblings: ${siblings.joinToString(", ") { "${it.name} (${it.className}-${it.section})" }}"
+                                            val prefix = if (isHindi) "भाई-बहन" else "Siblings"
+                                            "$prefix: ${siblings.joinToString(", ") { "${it.name} (${it.className}-${it.section})" }}"
                                         } else {
-                                            "Family Group: ${student.siblingGroupId}"
+                                            val prefix = if (isHindi) "परिवार समूह" else "Family Group"
+                                            "$prefix: ${student.siblingGroupId}"
                                         },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colors.primaryAccent
