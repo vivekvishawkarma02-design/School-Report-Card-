@@ -11,6 +11,7 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.example.BuildConfig
 import com.example.R
+import com.example.data.AppDatabase
 import com.example.domain.AuthAccountPolicy
 import com.example.domain.AuthMethod
 import com.example.domain.OfflineSyncEngine
@@ -32,6 +33,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreSettings
 import com.google.firebase.firestore.PersistentCacheSettings
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -572,6 +574,9 @@ object GoogleAuthHelper {
                 ChildSummaryPublisher.clearSessionCaches()
                 com.example.util.MaskedErrorLog.clear(context.applicationContext)
                 OfflinePrefsStore(context.applicationContext).clearAll()
+                withContext(Dispatchers.IO) {
+                    AppDatabase.clearAllTablesIfDatabaseExists(context.applicationContext)
+                }
                 FirestoreProvider.clearLocalAccountCache(dbId)
                 onSignOutComplete()
             }

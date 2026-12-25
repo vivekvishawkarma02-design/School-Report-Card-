@@ -86,13 +86,16 @@ data class FullBackupData(
 
 class ReportCardRepository(
     private val daoProvider: () -> ReportCardDao,
-    private val hasLocalDatabaseProvider: () -> Boolean = { true }
+    private val hasLocalDatabaseProvider: () -> Boolean = { true },
+    private val clearLocalTablesAction: () -> Boolean = { false }
 ) {
-    constructor(dao: ReportCardDao) : this({ dao }, { true })
+    constructor(dao: ReportCardDao) : this({ dao }, { true }, { false })
 
     private val dao: ReportCardDao by lazy(daoProvider)
 
     fun hasLocalDatabaseFile(): Boolean = hasLocalDatabaseProvider()
+
+    fun clearLocalTablesIfPresent(): Boolean = clearLocalTablesAction()
 
     val schoolsFlow: Flow<List<SchoolEntity>> by lazy { dao.observeAllSchools() }
     val classGroupsFlow: Flow<List<ClassGroupEntity>> by lazy { dao.observeAllClassGroups() }

@@ -47,6 +47,20 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Safely wipes all 9 local Room tables if the legacy local database file exists,
+         * preventing stale school/student records from leaking across sign-out or account deletion
+         * without touching the Room v7 schema.
+         */
+        fun clearAllTablesIfDatabaseExists(context: Context): Boolean {
+            val appContext = context.applicationContext
+            if (!appContext.getDatabasePath(DB_NAME).exists()) return false
+            return runCatching {
+                getInstance(appContext).clearAllTables()
+                true
+            }.getOrDefault(false)
+        }
+
         suspend fun ensureSeeded(dao: ReportCardDao) {
             if (dao.getSettings() == null) {
                 dao.upsertSettings(
