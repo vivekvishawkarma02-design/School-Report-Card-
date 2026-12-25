@@ -263,12 +263,20 @@ fun HomeTodayScheduleCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = badgeLabel,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(radii.sm),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier.size(34.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = badgeLabel,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = if (isHindi) item.titleHi else item.titleEn,
@@ -390,12 +398,20 @@ fun HomeRecentActivityCard(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.ReceiptLong,
-                                contentDescription = null,
-                                tint = colors.positiveAmount,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(AppTheme.radii.sm),
+                                color = colors.positiveAmountContainer,
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.ReceiptLong,
+                                        contentDescription = null,
+                                        tint = colors.positiveAmount,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
                             Column(
                                 modifier = Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -479,12 +495,20 @@ fun HomeRecentActivityCard(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.PersonAdd,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(AppTheme.radii.sm),
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                modifier = Modifier.size(34.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.PersonAdd,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = st.name,
@@ -496,7 +520,7 @@ fun HomeRecentActivityCard(
                                 )
                                 val sub = buildList {
                                     if (item.resolvedClassSection.isNotBlank()) add(item.resolvedClassSection)
-                                    if (st.admNo.isNotBlank()) add("Adm ${st.admNo}")
+                                    if (st.admNo.isNotBlank()) add(if (isHindi) "प्रवेश ${st.admNo}" else "Adm ${st.admNo}")
                                 }.joinToString(" • ")
                                 Text(
                                     text = sub,
