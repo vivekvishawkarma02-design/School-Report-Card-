@@ -95,10 +95,14 @@ fun LibraryBookEditorDialog(
     var category by remember(existingBook) { mutableStateOf(existingBook?.category.orEmpty()) }
     var shelfLocation by remember(existingBook) { mutableStateOf(existingBook?.shelfLocation.orEmpty()) }
     var priceRupeesText by remember(existingBook) {
+        val pricePaise = existingBook?.pricePaise ?: 0L
         mutableStateOf(
-            if ((existingBook?.pricePaise ?: 0L) > 0L) {
-                val p = existingBook!!.pricePaise
-                if (p % 100L == 0L) (p / 100L).toString() else "${p / 100L}.${(p % 100L).toString().padStart(2, '0')}"
+            if (pricePaise > 0L) {
+                if (pricePaise % 100L == 0L) {
+                    (pricePaise / 100L).toString()
+                } else {
+                    "${pricePaise / 100L}.${(pricePaise % 100L).toString().padStart(2, '0')}"
+                }
             } else ""
         )
     }

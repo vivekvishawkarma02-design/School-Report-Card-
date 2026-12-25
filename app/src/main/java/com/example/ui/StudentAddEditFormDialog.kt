@@ -704,7 +704,7 @@ internal fun StudentRegisterAddEditDialog(
                                         transportStopId = firstStop?.stopId.orEmpty()
                                         transportStopName = firstStop?.stopName.orEmpty()
                                         transportRouteName = if (!firstStop?.stopName.isNullOrBlank()) {
-                                            "${rt.routeName} - ${firstStop!!.stopName}"
+                                            "${rt.routeName} - ${firstStop?.stopName.orEmpty()}"
                                         } else {
                                             rt.routeName
                                         }

@@ -495,11 +495,13 @@ fun UniversalSchoolHeader(
                     }
 
                     // TOP-RIGHT corner: subtle compact Plan Badge (language toggle is exclusively in Settings)
-                    if (showPlanChip) {
+                    val safePlanStatus = planStatus
+                    val safePlanClick = onOpenSubscriptionScreen
+                    if (showPlanChip && safePlanStatus != null && safePlanClick != null) {
                         OwnerHeaderPlanChip(
-                            planStatus = planStatus!!,
+                            planStatus = safePlanStatus,
                             isHindi = isHindi,
-                            onClick = onOpenSubscriptionScreen!!,
+                            onClick = safePlanClick,
                             testTag = planChipTestTag
                         )
                     }

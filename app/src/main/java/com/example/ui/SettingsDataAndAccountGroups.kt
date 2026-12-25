@@ -709,9 +709,9 @@ internal fun SettingsDataBackupAccountGroupContent(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (!privacyFeedback.isNullOrBlank()) {
+            privacyFeedback?.takeIf { it.isNotBlank() }?.let { fb ->
                 Text(
-                    text = privacyFeedback!!,
+                    text = fb,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.secondary,
                     fontWeight = FontWeight.Medium

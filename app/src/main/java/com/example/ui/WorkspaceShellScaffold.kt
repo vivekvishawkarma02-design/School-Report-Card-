@@ -443,14 +443,15 @@ internal fun OrganisationWorkspace(
     }
 
     // Teacher first-login profile onboarding gate
-    if (uiState.needsTeacherProfile && uiState.currentMember != null) {
+    val onboardingMember = uiState.currentMember
+    if (uiState.needsTeacherProfile && onboardingMember != null) {
         AppFeedbackHost(
             controller = viewModel.feedbackController,
             isHindi = uiState.phase10HindiLabels
         ) {
             TeacherProfileOnboardingScreen(
                 orgName = uiState.activeOrg?.name.orEmpty(),
-                member = uiState.currentMember!!,
+                member = onboardingMember,
                 availableClasses = uiState.schoolClasses.map { it.name }.distinct(),
                 availableSubjects = uiState.subjects.map { it.name }.distinct(),
                 onSaveProfile = { name, mobile, photo, subjects, classes ->
