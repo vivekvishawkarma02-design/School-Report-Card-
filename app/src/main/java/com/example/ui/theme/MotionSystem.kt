@@ -8,7 +8,9 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -45,6 +47,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -151,14 +154,21 @@ fun rememberMotionConfig(
  * Calm NavHost screen transitions (fade + slight horizontal slide).
  * Returns [EnterTransition.None] / [ExitTransition.None] when reduce-motion is active.
  */
+fun <T> appleSpringSpec(
+    stiffness: Float = Spring.StiffnessMediumLow
+) = spring<T>(
+    dampingRatio = Spring.DampingRatioNoBouncy,
+    stiffness = stiffness
+)
+
 fun calmScreenEnterTransition(motion: MotionConfig): EnterTransition {
     if (motion.reduceMotion) return EnterTransition.None
     val duration = motion.screenTransitionDurationMs()
     return fadeIn(
         animationSpec = tween(durationMillis = duration, easing = FastOutSlowInEasing)
     ) + slideInHorizontally(
-        animationSpec = tween(durationMillis = duration, easing = FastOutSlowInEasing),
-        initialOffsetX = { fullWidth -> (fullWidth * 0.04f).roundToInt() }
+        animationSpec = appleSpringSpec<IntOffset>(Spring.StiffnessMediumLow),
+        initialOffsetX = { fullWidth -> (fullWidth * 0.05f).roundToInt() }
     )
 }
 
@@ -168,7 +178,7 @@ fun calmScreenExitTransition(motion: MotionConfig): ExitTransition {
     return fadeOut(
         animationSpec = tween(durationMillis = duration, easing = FastOutSlowInEasing)
     ) + slideOutHorizontally(
-        animationSpec = tween(durationMillis = duration, easing = FastOutSlowInEasing),
+        animationSpec = appleSpringSpec<IntOffset>(Spring.StiffnessMediumLow),
         targetOffsetX = { fullWidth -> -(fullWidth * 0.03f).roundToInt() }
     )
 }
@@ -179,8 +189,8 @@ fun calmScreenPopEnterTransition(motion: MotionConfig): EnterTransition {
     return fadeIn(
         animationSpec = tween(durationMillis = duration, easing = FastOutSlowInEasing)
     ) + slideInHorizontally(
-        animationSpec = tween(durationMillis = duration, easing = FastOutSlowInEasing),
-        initialOffsetX = { fullWidth -> -(fullWidth * 0.04f).roundToInt() }
+        animationSpec = appleSpringSpec<IntOffset>(Spring.StiffnessMediumLow),
+        initialOffsetX = { fullWidth -> -(fullWidth * 0.05f).roundToInt() }
     )
 }
 
@@ -190,8 +200,8 @@ fun calmScreenPopExitTransition(motion: MotionConfig): ExitTransition {
     return fadeOut(
         animationSpec = tween(durationMillis = duration, easing = FastOutSlowInEasing)
     ) + slideOutHorizontally(
-        animationSpec = tween(durationMillis = duration, easing = FastOutSlowInEasing),
-        targetOffsetX = { fullWidth -> (fullWidth * 0.04f).roundToInt() }
+        animationSpec = appleSpringSpec<IntOffset>(Spring.StiffnessMediumLow),
+        targetOffsetX = { fullWidth -> (fullWidth * 0.05f).roundToInt() }
     )
 }
 
@@ -267,9 +277,9 @@ fun Modifier.calmPressFeedback(
     val isPressed by interactionSource.collectIsPressedAsState()
     val scaleState = animateFloatAsState(
         targetValue = if (isPressed) pressedScale else 1f,
-        animationSpec = tween(
-            durationMillis = motion.pressFeedbackDurationMs(),
-            easing = FastOutSlowInEasing
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMedium
         ),
         label = "calm_press_scale"
     )
@@ -296,12 +306,14 @@ fun Modifier.calmEnterOnce(
     }
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
+        if (motion.listItemStaggerDelayMs(index) > 0) {
+            kotlinx.coroutines.delay(motion.listItemStaggerDelayMs(index).toLong())
+        }
         progress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(
-                durationMillis = motion.listItemEnterDurationMs(),
-                delayMillis = motion.listItemStaggerDelayMs(index),
-                easing = FastOutSlowInEasing
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMediumLow
             )
         )
     }

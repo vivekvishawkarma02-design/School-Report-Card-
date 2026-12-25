@@ -3,6 +3,7 @@ package com.example.ui
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -29,6 +31,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
@@ -49,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -58,9 +62,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.SchoolEntity
 import com.example.data.cloud.OfflinePrefsStore
+import com.example.domain.IdCardAccentPreset
 import com.example.domain.IdCardLayoutEngine
 import com.example.domain.IdCardOrientation
 import com.example.domain.IdCardPaperMode
+import com.example.domain.IdCardPhotoShape
 import com.example.domain.IdCardPrintSettings
 import com.example.domain.IdCardSideMode
 import com.example.domain.IdCardSubjectData
@@ -124,6 +130,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
     var isRenderingPreview by remember { mutableStateOf(false) }
 
     var isGeneratingPdf by remember { mutableStateOf(false) }
+    var showQuickCustomize by remember { mutableStateOf(false) }
     var progressCompleted by remember { mutableIntStateOf(0) }
     var progressTotal by remember { mutableIntStateOf(subjects.size) }
     var generationJob by remember { mutableStateOf<Job?>(null) }
@@ -232,7 +239,7 @@ fun IdCardBatchPreviewAndGenerateDialog(
                     IdCardPdfGenerator.generateIdCardsBatchPdf(
                         context = context,
                         request = request,
-                        isCancelled = { !coroutineContext[Job]!!.isActive },
+                        isCancelled = { coroutineContext[Job]?.isActive == false },
                         onProgress = { done, total ->
                             progressCompleted = done
                             progressTotal = total
@@ -394,6 +401,150 @@ fun IdCardBatchPreviewAndGenerateDialog(
                     },
                     modifier = Modifier.testTag("preview_toggle_duplex_chip")
                 )
+                GlassChip(
+                    label = if (isHindi) "रंग व फ़ील्ड बदलें" else "Style & Fields",
+                    selected = showQuickCustomize,
+                    leadingIcon = Icons.Default.Tune,
+                    onClick = { showQuickCustomize = !showQuickCustomize },
+                    modifier = Modifier.testTag("preview_toggle_customize_chip")
+                )
+            }
+
+            AnimatedVisibility(visible = showQuickCustomize) {
+                Surface(
+                    shape = RoundedCornerShape(radii.md),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("preview_quick_customize_panel")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(AppTheme.spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val fallbackAccent = MaterialTheme.colorScheme.primary
+                        Text(
+                            text = if (isHindi) "ब्रांड रंग व फ़ोटो आकार:" else "Brand Colour & Photo Shape:",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            IdCardAccentPreset.entries.forEach { preset ->
+                                val isSel = settings.accentColorHex.equals(preset.hex, ignoreCase = true)
+                                val swatchColor = remember(preset.hex, fallbackAccent) {
+                                    runCatching { Color(android.graphics.Color.parseColor(preset.hex)) }
+                                        .getOrDefault(fallbackAccent)
+                                }
+                                Surface(
+                                    shape = CircleShape,
+                                    color = if (isSel) MaterialTheme.colorScheme.primaryContainer
+                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .clip(CircleShape)
+                                        .clickable(enabled = isOwner) {
+                                            generationResult = null
+                                            updateSettings(settings.copy(accentColorHex = preset.hex))
+                                        }
+                                        .testTag("preview_accent_${preset.name}")
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(14.dp)
+                                                .clip(CircleShape)
+                                                .background(swatchColor)
+                                                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                                        )
+                                        Text(
+                                            text = if (isHindi) preset.labelHi else preset.labelEn,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            GlassChip(
+                                label = if (isHindi) "गोल फ़ोटो" else "Rounded Photo",
+                                selected = settings.photoShape == IdCardPhotoShape.ROUNDED,
+                                onClick = {
+                                    if (isOwner) {
+                                        generationResult = null
+                                        updateSettings(settings.copy(photoShape = IdCardPhotoShape.ROUNDED))
+                                    }
+                                },
+                                modifier = Modifier.testTag("preview_photo_rounded_chip")
+                            )
+                            GlassChip(
+                                label = if (isHindi) "चौकोर फ़ोटो" else "Square Photo",
+                                selected = settings.photoShape == IdCardPhotoShape.SQUARE,
+                                onClick = {
+                                    if (isOwner) {
+                                        generationResult = null
+                                        updateSettings(settings.copy(photoShape = IdCardPhotoShape.SQUARE))
+                                    }
+                                },
+                                modifier = Modifier.testTag("preview_photo_square_chip")
+                            )
+                            GlassChip(
+                                label = if (isHindi) "पिता/अभिभावक" else "Guardian",
+                                selected = settings.showFatherGuardianName,
+                                onClick = {
+                                    if (isOwner) {
+                                        generationResult = null
+                                        updateSettings(settings.copy(showFatherGuardianName = !settings.showFatherGuardianName))
+                                    }
+                                },
+                                modifier = Modifier.testTag("preview_field_guardian_chip")
+                            )
+                            GlassChip(
+                                label = if (isHindi) "जन्म तिथि" else "DOB",
+                                selected = settings.showDob,
+                                onClick = {
+                                    if (isOwner) {
+                                        generationResult = null
+                                        updateSettings(settings.copy(showDob = !settings.showDob))
+                                    }
+                                },
+                                modifier = Modifier.testTag("preview_field_dob_chip")
+                            )
+                            GlassChip(
+                                label = if (isHindi) "ब्लड ग्रुप" else "Blood Grp",
+                                selected = settings.showBloodGroupIfPresent,
+                                onClick = {
+                                    if (isOwner) {
+                                        generationResult = null
+                                        updateSettings(settings.copy(showBloodGroupIfPresent = !settings.showBloodGroupIfPresent))
+                                    }
+                                },
+                                modifier = Modifier.testTag("preview_field_blood_chip")
+                            )
+                            GlassChip(
+                                label = if (isHindi) "हस्ताक्षर" else "Signature",
+                                selected = settings.showPrincipalSignature,
+                                onClick = {
+                                    if (isOwner) {
+                                        generationResult = null
+                                        updateSettings(settings.copy(showPrincipalSignature = !settings.showPrincipalSignature))
+                                    }
+                                },
+                                modifier = Modifier.testTag("preview_field_sig_chip")
+                            )
+                        }
+                    }
+                }
             }
 
             if (missingPhotoSubjects.isNotEmpty()) {

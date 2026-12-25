@@ -39,6 +39,13 @@ enum class IdCardTemplate(
         labelHi = "मिनिमल (Minimal)",
         descEn = "Clean ink-saving white layout with crisp accent divider and high contrast.",
         descHi = "स्याही बचाने वाला साफ़ सफेद डिज़ाइन और स्पष्ट अक्षर।"
+    ),
+    ROYAL_CREST_SPLIT(
+        wireValue = "ROYAL_CREST_SPLIT",
+        labelEn = "Crest Split",
+        labelHi = "क्रेस्ट स्प्लिट",
+        descEn = "Light tinted crest header with side ribbon strip and high-contrast solid footer band.",
+        descHi = "हल्का टिंटेड शीर्ष हेडर, साइड रिबन पट्टी और गहरी आधार पट्टी।"
     );
 
     companion object {
@@ -216,6 +223,8 @@ data class IdCardPrintSettings(
     val showCropMarksOnA4: Boolean = true,
     val validityTextOverride: String = "",
     val backInstructionsText: String = "",
+    val schoolTagline: String = "",
+    val showBackSchoolEmail: Boolean = false,
     val showQrZone: Boolean = false
 ) {
     /**
@@ -228,6 +237,7 @@ data class IdCardPrintSettings(
         accentColorHex = IdCardAccentPreset.normalizeHex(accentColorHex),
         validityTextOverride = IdCardPrivacyGuard.scrubSensitiveIdPatterns(validityTextOverride).take(60),
         backInstructionsText = IdCardPrivacyGuard.scrubSensitiveIdPatterns(backInstructionsText).take(160),
+        schoolTagline = IdCardPrivacyGuard.scrubSensitiveIdPatterns(schoolTagline).take(80),
         showQrZone = false
     )
 

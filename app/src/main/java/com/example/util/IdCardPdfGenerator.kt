@@ -6,7 +6,6 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
@@ -14,21 +13,17 @@ import android.util.Base64
 import com.example.data.SchoolEntity
 import com.example.domain.A4CardSlotPlacement
 import com.example.domain.IdCardAccentPreset
-import com.example.domain.IdCardCanonicalLayout
 import com.example.domain.IdCardDuplexFlipEdge
 import com.example.domain.IdCardLayoutEngine
 import com.example.domain.IdCardOrientation
 import com.example.domain.IdCardPaperMode
-import com.example.domain.IdCardPhotoShape
 import com.example.domain.IdCardPrintSettings
 import com.example.domain.IdCardPrivacyGuard
 import com.example.domain.IdCardSideMode
 import com.example.domain.IdCardSubjectData
 import com.example.domain.IdCardSubjectKind
-import com.example.domain.IdCardTemplate
 import com.example.domain.PdfBoxPt
 import com.example.domain.ResolvedDocumentSignatures
-import com.example.domain.SignatureSlot
 import java.io.File
 import java.io.FileOutputStream
 import java.text.BreakIterator
@@ -215,12 +210,12 @@ object IdCardPdfGenerator {
     private const val TEXT_SCALE = 4f
     private const val LETTER_SPACING_EM = 0.01f
 
-    private val COLOR_TEXT_DARK = Color.parseColor("#0F172A")
-    private val COLOR_TEXT_MUTED = Color.parseColor("#475569")
-    private val COLOR_BORDER_MUTED = Color.parseColor("#CBD5E1")
+    internal val COLOR_TEXT_DARK = Color.parseColor("#0F172A")
+    internal val COLOR_TEXT_MUTED = Color.parseColor("#475569")
+    internal val COLOR_BORDER_MUTED = Color.parseColor("#CBD5E1")
     private val COLOR_CROP_MARK = Color.parseColor("#64748B")
-    private val COLOR_GOLD_ACCENT = Color.parseColor("#F59E0B")
-    private val COLOR_GOLD_LIGHT = Color.parseColor("#FEF3C7")
+    internal val COLOR_GOLD_ACCENT = Color.parseColor("#F59E0B")
+    internal val COLOR_GOLD_LIGHT = Color.parseColor("#FEF3C7")
 
     // =========================================================================
     // 1. PUBLIC ENTRY POINTS & DELEGATES FOR BACKWARD COMPATIBILITY
@@ -490,7 +485,7 @@ object IdCardPdfGenerator {
                         chunk.forEach { subj ->
                             if (isCancelled()) throw CancellationException("ID card generation cancelled.")
                             val frontCanvas = pdfSink.beginPage(pageW, pageH, pdfPageNo++)
-                            drawSingleCardFrontInBox(
+                            IdCardPdfCardFaceRenderer.drawSingleCardFrontInBox(
                                 canvas = frontCanvas,
                                 targetBox = PdfBoxPt(0f, 0f, pageW.toFloat(), pageH.toFloat()),
                                 school = request.school,
@@ -507,7 +502,7 @@ object IdCardPdfGenerator {
 
                             if (cleanSettings.sideMode.includesBackSide) {
                                 val backCanvas = pdfSink.beginPage(pageW, pageH, pdfPageNo++)
-                                drawSingleCardBackInBox(
+                                IdCardPdfCardFaceRenderer.drawSingleCardBackInBox(
                                     canvas = backCanvas,
                                     targetBox = PdfBoxPt(0f, 0f, pageW.toFloat(), pageH.toFloat()),
                                     school = request.school,
@@ -646,7 +641,7 @@ object IdCardPdfGenerator {
             if (settings.showCropMarksOnA4) {
                 drawCropMarks(canvas, slot)
             }
-            drawSingleCardFrontInBox(
+            IdCardPdfCardFaceRenderer.drawSingleCardFrontInBox(
                 canvas = canvas,
                 targetBox = slot.cardBox,
                 school = school,
@@ -701,7 +696,7 @@ object IdCardPdfGenerator {
             if (settings.showCropMarksOnA4) {
                 drawCropMarks(canvas, backSlot)
             }
-            drawSingleCardBackInBox(
+            IdCardPdfCardFaceRenderer.drawSingleCardBackInBox(
                 canvas = canvas,
                 targetBox = backSlot.cardBox,
                 school = school,
@@ -752,530 +747,6 @@ object IdCardPdfGenerator {
     private fun drawEmptySheetMessage(canvas: Canvas, pageW: Float, pageH: Float) {
         val p = textPaint(9.5f, COLOR_TEXT_MUTED, bold = true, align = Paint.Align.CENTER)
         drawScaledText(canvas, "No students or staff selected for ID Cards.", pageW / 2f, pageH / 2f, p)
-    }
-
-    // =========================================================================
-    // 3. SINGLE CARD FRONT & BACK RENDERING IN CANONICAL CR80 SPACE
-    // =========================================================================
-
-    private fun drawSingleCardFrontInBox(
-        canvas: Canvas,
-        targetBox: PdfBoxPt,
-        school: SchoolEntity,
-        session: String,
-        subject: IdCardSubjectData,
-        settings: IdCardPrintSettings,
-        logoBmp: Bitmap?,
-        signatures: ResolvedDocumentSignatures?,
-        photoSource: IdCardPhotoSource,
-        onPhotoRecycled: () -> Unit,
-        onPhotoWarning: (String) -> Unit
-    ) {
-        val canonicalW = IdCardLayoutEngine.canonicalCardWidthPt(settings.orientation)
-        val canonicalH = IdCardLayoutEngine.canonicalCardHeightPt(settings.orientation)
-        val scaleX = targetBox.width / canonicalW
-        val scaleY = targetBox.height / canonicalH
-        val uniformScale = min(scaleX, scaleY)
-
-        val detailRows = buildFrontDetailRows(subject, settings)
-        val layout = IdCardLayoutEngine.buildCanonicalFrontLayout(
-            orientation = settings.orientation,
-            detailRowCount = detailRows.size.coerceAtLeast(1)
-        )
-
-        val accentColor = parseColorSafe(settings.accentColorHex, Color.parseColor("#1E3A5F"))
-        val accentLightColor = blendWithWhite(accentColor, 0.88f)
-        val accentMidColor = blendWithWhite(accentColor, 0.25f)
-
-        canvas.save()
-        canvas.translate(targetBox.left, targetBox.top)
-        canvas.scale(uniformScale, uniformScale)
-
-        // 1. Card Base & Template Background
-        val cardRect = RectF(0f, 0f, canonicalW, canonicalH)
-        canvas.drawRoundRect(cardRect, 6f, 6f, fillPaint(Color.WHITE))
-
-        when (settings.template) {
-            IdCardTemplate.CLASSIC -> {
-                val hdrRect = RectF(0f, 0f, canonicalW, layout.headerBox.bottom)
-                canvas.drawRoundRect(hdrRect, 6f, 6f, fillPaint(accentColor))
-                canvas.drawRect(0f, layout.headerBox.bottom - 6f, canonicalW, layout.headerBox.bottom, fillPaint(accentColor))
-                canvas.drawRect(0f, layout.headerBox.bottom - 1.8f, canonicalW, layout.headerBox.bottom, fillPaint(COLOR_GOLD_ACCENT))
-                canvas.drawRect(0f, layout.footerBox.top, canonicalW, canonicalH, fillPaint(accentLightColor))
-            }
-            IdCardTemplate.MODERN_BAND -> {
-                val hdrRect = RectF(0f, 0f, canonicalW, layout.headerBox.bottom)
-                canvas.drawRoundRect(hdrRect, 6f, 6f, fillPaint(accentColor))
-                canvas.drawRect(0f, layout.headerBox.bottom - 6f, canonicalW, layout.headerBox.bottom, fillPaint(accentColor))
-                // Left accent stripe
-                canvas.drawRect(0f, layout.headerBox.bottom, 3.5f, canonicalH - 4f, fillPaint(accentMidColor))
-                canvas.drawRect(0f, layout.footerBox.top, canonicalW, canonicalH, fillPaint(accentLightColor))
-            }
-            IdCardTemplate.MINIMAL -> {
-                // Clean white header with crisp accent bottom rule
-                canvas.drawRect(0f, layout.headerBox.bottom - 1.5f, canonicalW, layout.headerBox.bottom, fillPaint(accentColor))
-                canvas.drawLine(6f, layout.footerBox.top, canonicalW - 6f, layout.footerBox.top, strokePaint(COLOR_BORDER_MUTED, 0.7f))
-            }
-        }
-
-        // Card outer border
-        canvas.drawRoundRect(cardRect, 6f, 6f, strokePaint(accentColor, 1.1f))
-
-        // 2. School Logo & Header Text
-        val isDarkHeader = settings.template != IdCardTemplate.MINIMAL
-        val headerTitleColor = if (isDarkHeader) Color.WHITE else accentColor
-        val headerSubColor = if (isDarkHeader) Color.parseColor("#E2E8F0") else COLOR_TEXT_MUTED
-        val headerTagColor = if (isDarkHeader) COLOR_GOLD_LIGHT else accentColor
-
-        val hasLogo = logoBmp != null && !logoBmp.isRecycled
-        if (hasLogo) {
-            val logoDst = RectF(
-                layout.logoBox.left,
-                layout.logoBox.top,
-                layout.logoBox.right,
-                layout.logoBox.bottom
-            )
-            if (isDarkHeader) {
-                canvas.drawRoundRect(logoDst, 4f, 4f, fillPaint(Color.WHITE))
-            }
-            val insetLogo = RectF(logoDst.left + 1.5f, logoDst.top + 1.5f, logoDst.right - 1.5f, logoDst.bottom - 1.5f)
-            canvas.drawBitmap(logoBmp, null, insetLogo, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
-        }
-
-        val headerTextLeft = if (hasLogo) layout.headerTextBox.left else 7f
-        val headerTextMaxW = (canonicalW - headerTextLeft - 6f).coerceAtLeast(40f)
-        val rawSchoolName = IdCardPrivacyGuard.scrubSensitiveIdPatterns(school.name).ifBlank { "SCHOOL IDENTITY CARD" }
-
-        val schoolFit = shrinkAndFitText(
-            text = rawSchoolName,
-            initialSizePt = if (settings.orientation == IdCardOrientation.PORTRAIT) 7.8f else 8.4f,
-            minSizePt = 5.6f,
-            maxWidthPt = headerTextMaxW,
-            bold = true
-        )
-        val schoolPaint = textPaint(schoolFit.resolvedFontSizePt, headerTitleColor, bold = true)
-        drawScaledText(canvas, schoolFit.fittedText, headerTextLeft, layout.headerBox.top + 12f, schoolPaint)
-
-        val schoolMetaLine = listOf(
-            IdCardPrivacyGuard.scrubSensitiveIdPatterns(school.address),
-            IdCardPrivacyGuard.scrubNonPhoneSecretPatterns(school.mobile).takeIf { it.isNotBlank() }?.let { "Ph: $it" }.orEmpty()
-        ).filter { it.isNotBlank() }.joinToString(" • ")
-
-        if (schoolMetaLine.isNotBlank()) {
-            val subFit = shrinkAndFitText(
-                text = schoolMetaLine,
-                initialSizePt = 5.4f,
-                minSizePt = 4.6f,
-                maxWidthPt = headerTextMaxW,
-                bold = false
-            )
-            drawScaledText(
-                canvas,
-                subFit.fittedText,
-                headerTextLeft,
-                layout.headerBox.top + 22f,
-                textPaint(subFit.resolvedFontSizePt, headerSubColor, bold = false)
-            )
-        }
-
-        val kindTag = if (subject.kind == IdCardSubjectKind.STAFF) {
-            "STAFF ID • ${settings.resolvedValidityLine(subject.session.ifBlank { session })}"
-        } else {
-            "STUDENT ID • ${settings.resolvedValidityLine(subject.session.ifBlank { session })}"
-        }
-        val tagFit = shrinkAndFitText(
-            text = kindTag,
-            initialSizePt = 5.4f,
-            minSizePt = 4.5f,
-            maxWidthPt = headerTextMaxW,
-            bold = true
-        )
-        drawScaledText(
-            canvas,
-            tagFit.fittedText,
-            headerTextLeft,
-            layout.headerBox.bottom - 5f,
-            textPaint(tagFit.resolvedFontSizePt, headerTagColor, bold = true)
-        )
-
-        // 3. Photo Box (One photo decoded at a time, immediately recycled after draw)
-        val photoRect = RectF(
-            layout.photoBox.left,
-            layout.photoBox.top,
-            layout.photoBox.right,
-            layout.photoBox.bottom
-        )
-        val cornerRadius = if (settings.photoShape == IdCardPhotoShape.ROUNDED) 7f else 1.5f
-        canvas.drawRoundRect(photoRect, cornerRadius, cornerRadius, fillPaint(accentLightColor))
-
-        val decodeOutcome = photoSource.decodePhotoForCard(
-            subject = subject,
-            targetWidthPx = PRINT_PHOTO_TARGET_W_PX,
-            targetHeightPx = PRINT_PHOTO_TARGET_H_PX
-        )
-
-        when (decodeOutcome) {
-            is IdCardPhotoDecodeOutcome.Decoded -> {
-                val bmp = decodeOutcome.bitmap
-                try {
-                    val inset = RectF(
-                        photoRect.left + 1.2f,
-                        photoRect.top + 1.2f,
-                        photoRect.right - 1.2f,
-                        photoRect.bottom - 1.2f
-                    )
-                    canvas.save()
-                    val clipPath = Path().apply {
-                        addRoundRect(inset, cornerRadius, cornerRadius, Path.Direction.CW)
-                    }
-                    canvas.clipPath(clipPath)
-                    canvas.drawBitmap(
-                        bmp,
-                        null,
-                        inset,
-                        Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-                    )
-                    canvas.restore()
-                } finally {
-                    if (!bmp.isRecycled) {
-                        bmp.recycle()
-                        onPhotoRecycled()
-                    }
-                }
-            }
-            is IdCardPhotoDecodeOutcome.CorruptOrUnreadable -> {
-                onPhotoWarning("Skipped unreadable photo for ${subject.fullName} (${decodeOutcome.reason})")
-                drawVectorSilhouettePlaceholder(canvas, photoRect, subject.fullName, accentColor)
-            }
-            is IdCardPhotoDecodeOutcome.NoPhotoProvided -> {
-                drawVectorSilhouettePlaceholder(canvas, photoRect, subject.fullName, accentColor)
-            }
-        }
-        canvas.drawRoundRect(photoRect, cornerRadius, cornerRadius, strokePaint(accentColor, 0.9f))
-
-        // 4. Admission / Staff Code Pill Badge
-        val badgeRect = RectF(
-            layout.badgePillBox.left,
-            layout.badgePillBox.top,
-            layout.badgePillBox.right,
-            layout.badgePillBox.bottom
-        )
-        val badgeBg = if (settings.template == IdCardTemplate.MODERN_BAND) accentColor else accentLightColor
-        val badgeTextCol = if (settings.template == IdCardTemplate.MODERN_BAND) Color.WHITE else accentColor
-        canvas.drawRoundRect(badgeRect, 4f, 4f, fillPaint(badgeBg))
-        val badgeFit = shrinkAndFitText(
-            text = subject.badgeCodeLabel,
-            initialSizePt = 5.8f,
-            minSizePt = 4.6f,
-            maxWidthPt = badgeRect.width() - 6f,
-            bold = true
-        )
-        drawScaledText(
-            canvas,
-            badgeFit.fittedText,
-            badgeRect.centerX(),
-            badgeRect.centerY() + 2.1f,
-            textPaint(badgeFit.resolvedFontSizePt, badgeTextCol, bold = true, align = Paint.Align.CENTER)
-        )
-
-        // 5. Auto-Shrink Subject Full Name (Hindi + English Conjunct/Matra Safe)
-        val nameBox = layout.nameBox
-        val isPortrait = settings.orientation == IdCardOrientation.PORTRAIT
-        val nameFit = shrinkAndFitText(
-            text = subject.fullName,
-            initialSizePt = if (isPortrait) 8.6f else 8.8f,
-            minSizePt = 5.6f,
-            maxWidthPt = nameBox.width - 4f,
-            bold = true
-        )
-        val nameAlign = if (isPortrait) Paint.Align.CENTER else Paint.Align.LEFT
-        val nameX = if (isPortrait) nameBox.centerX else nameBox.left
-        drawScaledText(
-            canvas,
-            nameFit.fittedText,
-            nameX,
-            nameBox.top + 10.5f,
-            textPaint(nameFit.resolvedFontSizePt, accentColor, bold = true, align = nameAlign)
-        )
-
-        // 6. Structured Detail Rows (Strictly within layout.detailRowBoxes)
-        val labelWidthPt = if (isPortrait) 38f else 44f
-        detailRows.forEachIndexed { idx, (label, value) ->
-            val rowBox = layout.detailRowBoxes.getOrNull(idx) ?: return@forEachIndexed
-            val baselineY = rowBox.top + min(rowBox.height * 0.78f, 8.8f)
-
-            val labelFit = shrinkAndFitText(
-                text = label,
-                initialSizePt = 5.8f,
-                minSizePt = 4.6f,
-                maxWidthPt = labelWidthPt - 2f,
-                bold = true
-            )
-            drawScaledText(
-                canvas,
-                labelFit.fittedText,
-                rowBox.left,
-                baselineY,
-                textPaint(labelFit.resolvedFontSizePt, COLOR_TEXT_MUTED, bold = true)
-            )
-
-            val valueLeft = rowBox.left + labelWidthPt
-            val valueMaxW = (rowBox.right - valueLeft - 2f).coerceAtLeast(24f)
-            val valueFit = shrinkAndFitText(
-                text = value.ifBlank { "-" },
-                initialSizePt = 6.2f,
-                minSizePt = 4.8f,
-                maxWidthPt = valueMaxW,
-                bold = true
-            )
-            drawScaledText(
-                canvas,
-                valueFit.fittedText,
-                valueLeft,
-                baselineY,
-                textPaint(valueFit.resolvedFontSizePt, COLOR_TEXT_DARK, bold = true)
-            )
-        }
-
-        // 7. Footer Bar + Optional Principal Signatory
-        val footerTop = layout.footerBox.top
-        val footerBaseY = canonicalH - 5.5f
-        val leftBadgeText = when {
-            subject.transportBadge.isNotBlank() -> "BUS: ${subject.transportBadge}"
-            subject.kind == IdCardSubjectKind.STAFF -> "AUTHORIZED STAFF"
-            else -> "REGULAR STUDENT"
-        }
-        val leftFooterMaxW = (layout.signatureBox.left - 10f).coerceAtLeast(36f)
-        val leftFootFit = shrinkAndFitText(
-            text = leftBadgeText,
-            initialSizePt = 5.4f,
-            minSizePt = 4.4f,
-            maxWidthPt = leftFooterMaxW,
-            bold = true
-        )
-        drawScaledText(
-            canvas,
-            leftFootFit.fittedText,
-            6f,
-            footerBaseY,
-            textPaint(leftFootFit.resolvedFontSizePt, COLOR_TEXT_MUTED, bold = true)
-        )
-
-        if (settings.showPrincipalSignature) {
-            drawScaledText(
-                canvas,
-                "Principal Signatory",
-                canonicalW - 6f,
-                footerBaseY,
-                textPaint(5.4f, accentColor, bold = true, align = Paint.Align.RIGHT)
-            )
-            if (signatures != null && signatures.printEnabled) {
-                val idSlot = signatures.configuredSlots.firstOrNull { !it.isSeal } ?: SignatureSlot.PRINCIPAL
-                SignaturePdfDrawHelper.drawSignatureAboveLine(
-                    canvas = canvas,
-                    signatures = signatures,
-                    slot = idSlot,
-                    anchorX = layout.signatureBox.centerX,
-                    lineY = footerBaseY - 6.5f,
-                    maxWidthPt = 44f,
-                    maxHeightPt = 13f,
-                    centerAroundX = true,
-                    verticalGapAboveLinePt = 0.5f
-                )
-                SignaturePdfDrawHelper.drawSchoolSeal(
-                    canvas = canvas,
-                    signatures = signatures,
-                    centerX = layout.signatureBox.left - 12f,
-                    centerY = footerTop + 10f,
-                    diameterPt = 17f
-                )
-            }
-        }
-
-        canvas.restore()
-    }
-
-    private fun drawSingleCardBackInBox(
-        canvas: Canvas,
-        targetBox: PdfBoxPt,
-        school: SchoolEntity,
-        session: String,
-        subject: IdCardSubjectData,
-        settings: IdCardPrintSettings,
-        logoBmp: Bitmap?,
-        signatures: ResolvedDocumentSignatures?
-    ) {
-        val canonicalW = IdCardLayoutEngine.canonicalCardWidthPt(settings.orientation)
-        val canonicalH = IdCardLayoutEngine.canonicalCardHeightPt(settings.orientation)
-        val uniformScale = min(targetBox.width / canonicalW, targetBox.height / canonicalH)
-
-        val accentColor = parseColorSafe(settings.accentColorHex, Color.parseColor("#1E3A5F"))
-        val accentLightColor = blendWithWhite(accentColor, 0.90f)
-
-        canvas.save()
-        canvas.translate(targetBox.left, targetBox.top)
-        canvas.scale(uniformScale, uniformScale)
-
-        val cardRect = RectF(0f, 0f, canonicalW, canonicalH)
-        canvas.drawRoundRect(cardRect, 6f, 6f, fillPaint(Color.WHITE))
-
-        // Top header bar on back
-        val backHeaderH = 22f
-        canvas.drawRoundRect(RectF(0f, 0f, canonicalW, backHeaderH), 6f, 6f, fillPaint(accentColor))
-        canvas.drawRect(0f, backHeaderH - 6f, canonicalW, backHeaderH, fillPaint(accentColor))
-        canvas.drawRoundRect(cardRect, 6f, 6f, strokePaint(accentColor, 1.1f))
-
-        val backHdrFit = shrinkAndFitText(
-            text = "महत्वपूर्ण विवरण • IMPORTANT INFORMATION",
-            initialSizePt = 6.0f,
-            minSizePt = 4.8f,
-            maxWidthPt = canonicalW - 12f,
-            bold = true
-        )
-        drawScaledText(
-            canvas,
-            backHdrFit.fittedText,
-            canonicalW / 2f,
-            14f,
-            textPaint(backHdrFit.resolvedFontSizePt, Color.WHITE, bold = true, align = Paint.Align.CENTER)
-        )
-
-        var y = backHeaderH + 11f
-        val contentLeft = 8f
-        val contentW = canonicalW - 16f
-        val lineStep = if (settings.orientation == IdCardOrientation.PORTRAIT) 11.5f else 9.8f
-
-        fun drawBackSection(title: String, body: String) {
-            if (body.isBlank() || y > canonicalH - 36f) return
-            val titleFit = shrinkAndFitText(title, 5.5f, 4.6f, contentW, bold = true)
-            drawScaledText(
-                canvas,
-                titleFit.fittedText,
-                contentLeft,
-                y,
-                textPaint(titleFit.resolvedFontSizePt, accentColor, bold = true)
-            )
-            y += lineStep * 0.82f
-
-            val lines = wrapTextIntoLines(
-                text = body,
-                fontSizePt = 5.6f,
-                maxWidthPt = contentW,
-                maxLines = 2
-            )
-            lines.forEach { ln ->
-                if (y <= canonicalH - 32f) {
-                    drawScaledText(
-                        canvas,
-                        ln,
-                        contentLeft,
-                        y,
-                        textPaint(5.6f, COLOR_TEXT_DARK, bold = false)
-                    )
-                    y += lineStep * 0.82f
-                }
-            }
-            y += 2.5f
-        }
-
-        // 1. Optional Student/Holder Residential Address on Back
-        if (settings.showBackStudentAddress && subject.residentialAddress.isNotBlank()) {
-            drawBackSection(
-                title = "Address / पता:",
-                body = subject.residentialAddress
-            )
-        }
-
-        // 2. Emergency Contact Phone(s)
-        if (settings.showBackEmergencyPhones) {
-            val emergencyLine = listOfNotNull(
-                subject.emergencyPhone.takeIf { it.isNotBlank() }?.let { "Guardian/Staff: $it" },
-                IdCardPrivacyGuard.scrubNonPhoneSecretPatterns(school.mobile).takeIf { it.isNotBlank() }?.let { "School Office: $it" }
-            ).joinToString("  |  ")
-            if (emergencyLine.isNotBlank()) {
-                drawBackSection(
-                    title = "Emergency Contact / आपातकालीन संपर्क:",
-                    body = emergencyLine
-                )
-            }
-        }
-
-        // 3. School Campus Address & Return Line
-        val schoolReturnAddr = listOf(
-            IdCardPrivacyGuard.scrubSensitiveIdPatterns(school.name),
-            IdCardPrivacyGuard.scrubSensitiveIdPatterns(school.address),
-            IdCardPrivacyGuard.scrubNonPhoneSecretPatterns(school.mobile).takeIf { it.isNotBlank() }?.let { "Ph: $it" }.orEmpty()
-        ).filter { it.isNotBlank() }.joinToString(", ")
-
-        if (settings.showBackReturnLine) {
-            drawBackSection(
-                title = settings.resolvedBackReturnLine(),
-                body = schoolReturnAddr
-            )
-        } else if (schoolReturnAddr.isNotBlank()) {
-            drawBackSection(
-                title = "School Address / विद्यालय पता:",
-                body = schoolReturnAddr
-            )
-        }
-
-        // 4. Owner-editable Short Instructions + Validity
-        drawBackSection(
-            title = "Instructions / निर्देश (${settings.resolvedValidityLine(subject.session.ifBlank { session })}):",
-            body = settings.resolvedBackInstructionsLine()
-        )
-
-        // 5. Back Bottom Bar with School Logo watermark / Principal Signature
-        val footerTop = canonicalH - 26f
-        canvas.drawRect(1f, footerTop, canonicalW - 1f, canonicalH - 1f, fillPaint(accentLightColor))
-        canvas.drawLine(6f, footerTop, canonicalW - 6f, footerTop, strokePaint(COLOR_BORDER_MUTED, 0.6f))
-
-        if (logoBmp != null && !logoBmp.isRecycled) {
-            val smLogo = RectF(8f, footerTop + 4f, 24f, canonicalH - 4f)
-            canvas.drawBitmap(logoBmp, null, smLogo, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
-        }
-        val validityFoot = settings.resolvedValidityLine(subject.session.ifBlank { session })
-        val valX = if (logoBmp != null && !logoBmp.isRecycled) 28f else 8f
-        val valFit = shrinkAndFitText(
-            text = "Valid: $validityFoot",
-            initialSizePt = 5.3f,
-            minSizePt = 4.4f,
-            maxWidthPt = (canonicalW - valX - 68f).coerceAtLeast(36f),
-            bold = true
-        )
-        drawScaledText(
-            canvas,
-            valFit.fittedText,
-            valX,
-            canonicalH - 8f,
-            textPaint(valFit.resolvedFontSizePt, COLOR_TEXT_MUTED, bold = true)
-        )
-
-        if (settings.showPrincipalSignature) {
-            drawScaledText(
-                canvas,
-                "Issuing Authority",
-                canonicalW - 8f,
-                canonicalH - 5f,
-                textPaint(5.2f, accentColor, bold = true, align = Paint.Align.RIGHT)
-            )
-            if (signatures != null && signatures.printEnabled) {
-                val idSlot = signatures.configuredSlots.firstOrNull { !it.isSeal } ?: SignatureSlot.PRINCIPAL
-                SignaturePdfDrawHelper.drawSignatureAboveLine(
-                    canvas = canvas,
-                    signatures = signatures,
-                    slot = idSlot,
-                    anchorX = canonicalW - 34f,
-                    lineY = canonicalH - 11f,
-                    maxWidthPt = 42f,
-                    maxHeightPt = 12f,
-                    centerAroundX = true,
-                    verticalGapAboveLinePt = 0.5f
-                )
-            }
-        }
-
-        canvas.restore()
     }
 
     /**
@@ -1336,41 +807,8 @@ object IdCardPdfGenerator {
     }
 
     // =========================================================================
-    // 4. PHOTO SILHOUETTE, DOWNSCALING & HINDI / SHRINK-TO-FIT TEXT ENGINE
+    // 4. PHOTO DOWNSCALING & HINDI / SHRINK-TO-FIT TEXT ENGINE
     // =========================================================================
-
-    private fun drawVectorSilhouettePlaceholder(
-        canvas: Canvas,
-        photoRect: RectF,
-        fullName: String,
-        accentColor: Int
-    ) {
-        val silhouetteColor = blendWithWhite(accentColor, 0.45f)
-        val cx = photoRect.centerX()
-        val cy = photoRect.centerY()
-        val rHead = min(photoRect.width(), photoRect.height()) * 0.17f
-
-        // Head circle
-        canvas.drawCircle(cx, cy - rHead * 0.85f, rHead, fillPaint(silhouetteColor))
-
-        // Shoulders arc
-        val shoulderW = photoRect.width() * 0.56f
-        val shoulderH = photoRect.height() * 0.30f
-        val shoulderRect = RectF(
-            cx - shoulderW / 2f,
-            cy + rHead * 0.35f,
-            cx + shoulderW / 2f,
-            cy + rHead * 0.35f + shoulderH
-        )
-        canvas.drawRoundRect(shoulderRect, shoulderW * 0.35f, shoulderW * 0.35f, fillPaint(silhouetteColor))
-
-        // Initials pill at bottom of photo frame
-        val initials = extractInitials(fullName)
-        if (initials.isNotEmpty()) {
-            val initP = textPaint(6.2f, accentColor, bold = true, align = Paint.Align.CENTER)
-            drawScaledText(canvas, initials, cx, photoRect.bottom - 4.5f, initP)
-        }
-    }
 
     fun extractInitials(fullName: String): String {
         val cleaned = fullName.trim()
@@ -1565,7 +1003,7 @@ object IdCardPdfGenerator {
         )
     }
 
-    private fun wrapTextIntoLines(
+    internal fun wrapTextIntoLines(
         text: String,
         fontSizePt: Float,
         maxWidthPt: Float,
@@ -1583,7 +1021,7 @@ object IdCardPdfGenerator {
         return head + fittedTail
     }
 
-    private fun textPaint(
+    internal fun textPaint(
         sizePt: Float,
         color: Int,
         bold: Boolean = false,
@@ -1597,21 +1035,21 @@ object IdCardPdfGenerator {
         letterSpacingEm = LETTER_SPACING_EM
     )
 
-    private fun fillPaint(color: Int): Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    internal fun fillPaint(color: Int): Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.style = Paint.Style.FILL
         this.color = color
     }
 
-    private fun strokePaint(color: Int, widthPt: Float): Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    internal fun strokePaint(color: Int, widthPt: Float): Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.style = Paint.Style.STROKE
         this.color = color
         this.strokeWidth = widthPt
     }
 
-    private fun measureTextPt(paint: Paint, text: String): Float =
+    internal fun measureTextPt(paint: Paint, text: String): Float =
         paint.measureText(text) / TEXT_SCALE
 
-    private fun drawScaledText(canvas: Canvas, text: String, xPt: Float, yPt: Float, paint: Paint) {
+    internal fun drawScaledText(canvas: Canvas, text: String, xPt: Float, yPt: Float, paint: Paint) {
         if (text.isEmpty()) return
         canvas.save()
         canvas.translate(xPt, yPt)
@@ -1620,14 +1058,14 @@ object IdCardPdfGenerator {
         canvas.restore()
     }
 
-    private fun parseColorSafe(hex: String, fallback: Int): Int =
+    internal fun parseColorSafe(hex: String, fallback: Int): Int =
         try {
             Color.parseColor(IdCardAccentPreset.normalizeHex(hex))
         } catch (_: Exception) {
             fallback
         }
 
-    private fun blendWithWhite(color: Int, whiteRatio: Float): Int {
+    internal fun blendWithWhite(color: Int, whiteRatio: Float): Int {
         val ratio = whiteRatio.coerceIn(0f, 1f)
         val r = (Color.red(color) * (1f - ratio) + 255f * ratio).roundToInt().coerceIn(0, 255)
         val g = (Color.green(color) * (1f - ratio) + 255f * ratio).roundToInt().coerceIn(0, 255)
