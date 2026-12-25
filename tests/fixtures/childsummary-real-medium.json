@@ -1,0 +1,659 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_demo_audit_01",
+  "schoolId": "sch_demo_01",
+  "schoolDisplayName": "आदर्श पब्लिक स्कूल (Adarsh Public School)",
+  "childKey": "stu_demo_med",
+  "childName": "अदिति वर्मा (Aditi Verma)",
+  "className": "5th",
+  "section": "A",
+  "rollNo": 12,
+  "photoUrl": "https://cdn.school.example/photos/demo-med.jpg",
+  "status": "ACTIVE",
+  "readOnlyUntilMs": 0,
+  "guardianUids": [
+    "uid_demo_parent_1",
+    "uid_demo_parent_2"
+  ],
+  "updatedAtMs": 1797724800000,
+  "publishedAtMs": 1797724800000,
+  "summaryHash": "bc03f24405a82bbc1b807dbc7ddbaf53e3c86208043f318b9d7886da547915d9",
+  "truncated": false,
+  "attendance": {
+    "monthIso": "2026-12",
+    "present": 11,
+    "absent": 3,
+    "leave": 3,
+    "recentDays": [
+      {
+        "date": "2026-12-19",
+        "status": "P"
+      },
+      {
+        "date": "2026-12-18",
+        "status": "P"
+      },
+      {
+        "date": "2026-12-17",
+        "status": "P"
+      },
+      {
+        "date": "2026-12-16",
+        "status": "A"
+      },
+      {
+        "date": "2026-12-15",
+        "status": "L"
+      },
+      {
+        "date": "2026-12-14",
+        "status": "Lt"
+      },
+      {
+        "date": "2026-12-12",
+        "status": "P"
+      },
+      {
+        "date": "2026-12-11",
+        "status": "P"
+      },
+      {
+        "date": "2026-12-10",
+        "status": "P"
+      },
+      {
+        "date": "2026-12-09",
+        "status": "A"
+      },
+      {
+        "date": "2026-12-08",
+        "status": "L"
+      },
+      {
+        "date": "2026-12-07",
+        "status": "Lt"
+      },
+      {
+        "date": "2026-12-05",
+        "status": "P"
+      },
+      {
+        "date": "2026-12-04",
+        "status": "P"
+      },
+      {
+        "date": "2026-12-03",
+        "status": "P"
+      },
+      {
+        "date": "2026-12-02",
+        "status": "A"
+      },
+      {
+        "date": "2026-12-01",
+        "status": "L"
+      },
+      {
+        "date": "2026-11-30",
+        "status": "Lt"
+      }
+    ]
+  },
+  "fees": {
+    "totalDue": 6300,
+    "nextDueDate": "2027-01-10",
+    "lastReceipts": [
+      {
+        "receiptNo": "RCPT-2026-DEMO-0004",
+        "date": "2026-11-08",
+        "amount": 1500,
+        "mode": "UPI"
+      },
+      {
+        "receiptNo": "RCPT-2026-DEMO-0003",
+        "date": "2026-11-06",
+        "amount": 1500,
+        "mode": "CASH"
+      },
+      {
+        "receiptNo": "RCPT-2026-DEMO-0002",
+        "date": "2026-11-04",
+        "amount": 1500,
+        "mode": "UPI"
+      },
+      {
+        "receiptNo": "RCPT-2026-DEMO-0001",
+        "date": "2026-11-02",
+        "amount": 1500,
+        "mode": "CASH"
+      }
+    ],
+    "pendingMonths": [
+      "OCT",
+      "NOV",
+      "DEC"
+    ]
+  },
+  "results": [
+    {
+      "examName": "Annual",
+      "date": "",
+      "totalObtained": 415.0,
+      "totalMax": 1000,
+      "percent": 41.5,
+      "grade": "C2",
+      "subjects": [
+        {
+          "name": "गणित (Mathematics)",
+          "obtained": 83.0,
+          "max": 200
+        },
+        {
+          "name": "विज्ञान (Science)",
+          "obtained": 83.0,
+          "max": 200
+        },
+        {
+          "name": "हिन्दी (Hindi)",
+          "obtained": 83.0,
+          "max": 200
+        },
+        {
+          "name": "English",
+          "obtained": 83.0,
+          "max": 200
+        },
+        {
+          "name": "Social Studies",
+          "obtained": 83.0,
+          "max": 200
+        }
+      ]
+    },
+    {
+      "examName": "Half-Yearly",
+      "date": "",
+      "totalObtained": 415.0,
+      "totalMax": 500,
+      "percent": 83.0,
+      "grade": "A2",
+      "subjects": [
+        {
+          "name": "गणित (Mathematics)",
+          "obtained": 83.0,
+          "max": 100
+        },
+        {
+          "name": "विज्ञान (Science)",
+          "obtained": 83.0,
+          "max": 100
+        },
+        {
+          "name": "हिन्दी (Hindi)",
+          "obtained": 83.0,
+          "max": 100
+        },
+        {
+          "name": "English",
+          "obtained": 83.0,
+          "max": 100
+        },
+        {
+          "name": "Social Studies",
+          "obtained": 83.0,
+          "max": 100
+        }
+      ]
+    },
+    {
+      "examName": "UT1",
+      "date": "",
+      "totalObtained": 125.0,
+      "totalMax": 150,
+      "percent": 83.33,
+      "grade": "A2",
+      "subjects": [
+        {
+          "name": "गणित (Mathematics)",
+          "obtained": 25.0,
+          "max": 30
+        },
+        {
+          "name": "विज्ञान (Science)",
+          "obtained": 25.0,
+          "max": 30
+        },
+        {
+          "name": "हिन्दी (Hindi)",
+          "obtained": 25.0,
+          "max": 30
+        },
+        {
+          "name": "English",
+          "obtained": 25.0,
+          "max": 30
+        },
+        {
+          "name": "Social Studies",
+          "obtained": 25.0,
+          "max": 30
+        }
+      ]
+    }
+  ],
+  "notices": [
+    {
+      "id": "n_med_1",
+      "title": "विद्यालय सूचना #1 — अभिभावक बैठक व परीक्षा",
+      "shortBody": "सभी अभिभावकों से अनुरोध है कि छात्र डायरी नियमित रूप से देखें और समय पर हस्ताक्षर करें।",
+      "date": "2026-12-11",
+      "pinned": true
+    },
+    {
+      "id": "n_med_4",
+      "title": "विद्यालय सूचना #4 — अभिभावक बैठक व परीक्षा",
+      "shortBody": "सभी अभिभावकों से अनुरोध है कि छात्र डायरी नियमित रूप से देखें और समय पर हस्ताक्षर करें।",
+      "date": "2026-12-14"
+    },
+    {
+      "id": "n_med_3",
+      "title": "विद्यालय सूचना #3 — अभिभावक बैठक व परीक्षा",
+      "shortBody": "सभी अभिभावकों से अनुरोध है कि छात्र डायरी नियमित रूप से देखें और समय पर हस्ताक्षर करें।",
+      "date": "2026-12-13"
+    },
+    {
+      "id": "n_med_2",
+      "title": "विद्यालय सूचना #2 — अभिभावक बैठक व परीक्षा",
+      "shortBody": "सभी अभिभावकों से अनुरोध है कि छात्र डायरी नियमित रूप से देखें और समय पर हस्ताक्षर करें।",
+      "date": "2026-12-12"
+    }
+  ],
+  "diary": [
+    {
+      "id": "d_med_8",
+      "date": "2026-12-18",
+      "subject": "हिन्दी (Hindi)",
+      "shortText": "HW: प्रश्न 1 से 8 तक कॉपी में हल करके लाएं। • CW: अध्याय 8 का मुख्य अभ्यास व उदाहरण पूर्ण किए।",
+      "kind": "HOMEWORK",
+      "dueDate": "2026-12-21"
+    },
+    {
+      "id": "d_med_7",
+      "date": "2026-12-17",
+      "subject": "विज्ञान (Science)",
+      "shortText": "HW: प्रश्न 1 से 8 तक कॉपी में हल करके लाएं। • CW: अध्याय 7 का मुख्य अभ्यास व उदाहरण पूर्ण किए।",
+      "kind": "HOMEWORK",
+      "dueDate": "2026-12-21"
+    },
+    {
+      "id": "d_med_6",
+      "date": "2026-12-16",
+      "subject": "गणित (Mathematics)",
+      "shortText": "HW: प्रश्न 1 से 8 तक कॉपी में हल करके लाएं। • CW: अध्याय 6 का मुख्य अभ्यास व उदाहरण पूर्ण किए।",
+      "kind": "HOMEWORK",
+      "dueDate": "2026-12-21"
+    },
+    {
+      "id": "d_med_5",
+      "date": "2026-12-15",
+      "subject": "Social Studies",
+      "shortText": "HW: प्रश्न 1 से 8 तक कॉपी में हल करके लाएं। • CW: अध्याय 5 का मुख्य अभ्यास व उदाहरण पूर्ण किए।",
+      "kind": "HOMEWORK",
+      "dueDate": "2026-12-21"
+    },
+    {
+      "id": "d_med_4",
+      "date": "2026-12-14",
+      "subject": "English",
+      "shortText": "HW: प्रश्न 1 से 8 तक कॉपी में हल करके लाएं। • CW: अध्याय 4 का मुख्य अभ्यास व उदाहरण पूर्ण किए।",
+      "kind": "HOMEWORK",
+      "dueDate": "2026-12-21"
+    },
+    {
+      "id": "d_med_3",
+      "date": "2026-12-13",
+      "subject": "हिन्दी (Hindi)",
+      "shortText": "HW: प्रश्न 1 से 8 तक कॉपी में हल करके लाएं। • CW: अध्याय 3 का मुख्य अभ्यास व उदाहरण पूर्ण किए।",
+      "kind": "HOMEWORK",
+      "dueDate": "2026-12-21"
+    },
+    {
+      "id": "d_med_2",
+      "date": "2026-12-12",
+      "subject": "विज्ञान (Science)",
+      "shortText": "HW: प्रश्न 1 से 8 तक कॉपी में हल करके लाएं। • CW: अध्याय 2 का मुख्य अभ्यास व उदाहरण पूर्ण किए।",
+      "kind": "HOMEWORK",
+      "dueDate": "2026-12-21"
+    },
+    {
+      "id": "d_med_1",
+      "date": "2026-12-11",
+      "subject": "गणित (Mathematics)",
+      "shortText": "HW: प्रश्न 1 से 8 तक कॉपी में हल करके लाएं। • CW: अध्याय 1 का मुख्य अभ्यास व उदाहरण पूर्ण किए।",
+      "kind": "HOMEWORK",
+      "dueDate": "2026-12-21"
+    },
+    {
+      "id": "d_med_10",
+      "date": "2026-12-11",
+      "subject": "Social Studies",
+      "shortText": "HW: प्रश्न 1 से 8 तक कॉपी में हल करके लाएं। • CW: अध्याय 10 का मुख्य अभ्यास व उदाहरण पूर्ण किए।",
+      "kind": "HOMEWORK",
+      "dueDate": "2026-12-21"
+    },
+    {
+      "id": "d_med_9",
+      "date": "2026-12-10",
+      "subject": "English",
+      "shortText": "HW: प्रश्न 1 से 8 तक कॉपी में हल करके लाएं। • CW: अध्याय 9 का मुख्य अभ्यास व उदाहरण पूर्ण किए।",
+      "kind": "HOMEWORK",
+      "dueDate": "2026-12-21"
+    }
+  ],
+  "nextEvent": {
+    "title": "वार्षिक खेल दिवस (Sports Day)",
+    "date": "2026-12-22",
+    "kind": "HALF_DAY"
+  },
+  "transport": {
+    "busName": "उत्तर मार्ग 1 (North Route 1)",
+    "busNumber": "XX00AA0001",
+    "stopName": "स्टेशन चौक (Station Chowk)",
+    "busKey": "bus_north_1",
+    "stopId": "st_2",
+    "pickupOrder": 2,
+    "dropOrder": 2,
+    "shift": "BOTH",
+    "pickupTime": "07:25"
+  },
+  "curriculum": [
+    {
+      "subject": "गणित (Mathematics)",
+      "completedChapters": 1,
+      "totalChapters": 2,
+      "percentDone": 50,
+      "nextChapterTitle": "अध्याय 2: अभ्यास कार्य",
+      "nextPlannedEnd": "2026-12-28"
+    },
+    {
+      "subject": "विज्ञान (Science)",
+      "completedChapters": 1,
+      "totalChapters": 2,
+      "percentDone": 50,
+      "nextChapterTitle": "अध्याय 2: अभ्यास कार्य",
+      "nextPlannedEnd": "2026-12-28"
+    },
+    {
+      "subject": "हिन्दी (Hindi)",
+      "completedChapters": 1,
+      "totalChapters": 2,
+      "percentDone": 50,
+      "nextChapterTitle": "अध्याय 2: अभ्यास कार्य",
+      "nextPlannedEnd": "2026-12-28"
+    },
+    {
+      "subject": "English",
+      "completedChapters": 1,
+      "totalChapters": 2,
+      "percentDone": 50,
+      "nextChapterTitle": "अध्याय 2: अभ्यास कार्य",
+      "nextPlannedEnd": "2026-12-28"
+    }
+  ],
+  "library": {
+    "openLoans": [
+      {
+        "title": "पंचतंत्र की कहानियाँ (Panchatantra)",
+        "dueDate": "2026-12-22",
+        "overdue": false
+      }
+    ],
+    "openCount": 1,
+    "overdueCount": 0
+  },
+  "timetable": {
+    "updatedAtMs": 1797724790000,
+    "days": [
+      {
+        "day": 1,
+        "periods": [
+          {
+            "n": 1,
+            "subject": "गणित (Mathematics)",
+            "time": "08:00-08:40"
+          },
+          {
+            "n": 2,
+            "subject": "विज्ञान (Science)",
+            "time": "08:40-09:20"
+          },
+          {
+            "n": 3,
+            "subject": "हिन्दी (Hindi)",
+            "time": "09:20-10:00",
+            "breakAfter": true
+          },
+          {
+            "n": 4,
+            "subject": "English",
+            "time": "10:15-10:55"
+          },
+          {
+            "n": 5,
+            "subject": "Social Studies",
+            "time": "10:55-11:35"
+          },
+          {
+            "n": 6,
+            "subject": "गणित (Mathematics)",
+            "time": "11:35-12:15",
+            "breakAfter": true
+          }
+        ]
+      },
+      {
+        "day": 2,
+        "periods": [
+          {
+            "n": 1,
+            "subject": "गणित (Mathematics)",
+            "time": "08:00-08:40"
+          },
+          {
+            "n": 2,
+            "subject": "विज्ञान (Science)",
+            "time": "08:40-09:20"
+          },
+          {
+            "n": 3,
+            "subject": "हिन्दी (Hindi)",
+            "time": "09:20-10:00",
+            "breakAfter": true
+          },
+          {
+            "n": 4,
+            "subject": "English",
+            "time": "10:15-10:55"
+          },
+          {
+            "n": 5,
+            "subject": "Social Studies",
+            "time": "10:55-11:35"
+          },
+          {
+            "n": 6,
+            "subject": "गणित (Mathematics)",
+            "time": "11:35-12:15",
+            "breakAfter": true
+          }
+        ]
+      },
+      {
+        "day": 3,
+        "periods": [
+          {
+            "n": 1,
+            "subject": "गणित (Mathematics)",
+            "time": "08:00-08:40"
+          },
+          {
+            "n": 2,
+            "subject": "विज्ञान (Science)",
+            "time": "08:40-09:20"
+          },
+          {
+            "n": 3,
+            "subject": "हिन्दी (Hindi)",
+            "time": "09:20-10:00",
+            "breakAfter": true
+          },
+          {
+            "n": 4,
+            "subject": "English",
+            "time": "10:15-10:55"
+          },
+          {
+            "n": 5,
+            "subject": "Social Studies",
+            "time": "10:55-11:35"
+          },
+          {
+            "n": 6,
+            "subject": "गणित (Mathematics)",
+            "time": "11:35-12:15",
+            "breakAfter": true
+          }
+        ]
+      },
+      {
+        "day": 4,
+        "periods": [
+          {
+            "n": 1,
+            "subject": "गणित (Mathematics)",
+            "time": "08:00-08:40"
+          },
+          {
+            "n": 2,
+            "subject": "विज्ञान (Science)",
+            "time": "08:40-09:20"
+          },
+          {
+            "n": 3,
+            "subject": "हिन्दी (Hindi)",
+            "time": "09:20-10:00",
+            "breakAfter": true
+          },
+          {
+            "n": 4,
+            "subject": "English",
+            "time": "10:15-10:55"
+          },
+          {
+            "n": 5,
+            "subject": "Social Studies",
+            "time": "10:55-11:35"
+          },
+          {
+            "n": 6,
+            "subject": "गणित (Mathematics)",
+            "time": "11:35-12:15",
+            "breakAfter": true
+          }
+        ]
+      },
+      {
+        "day": 5,
+        "periods": [
+          {
+            "n": 1,
+            "subject": "गणित (Mathematics)",
+            "time": "08:00-08:40"
+          },
+          {
+            "n": 2,
+            "subject": "विज्ञान (Science)",
+            "time": "08:40-09:20"
+          },
+          {
+            "n": 3,
+            "subject": "हिन्दी (Hindi)",
+            "time": "09:20-10:00",
+            "breakAfter": true
+          },
+          {
+            "n": 4,
+            "subject": "English",
+            "time": "10:15-10:55"
+          },
+          {
+            "n": 5,
+            "subject": "Social Studies",
+            "time": "10:55-11:35"
+          },
+          {
+            "n": 6,
+            "subject": "गणित (Mathematics)",
+            "time": "11:35-12:15",
+            "breakAfter": true
+          }
+        ]
+      },
+      {
+        "day": 6,
+        "periods": [
+          {
+            "n": 1,
+            "subject": "गणित (Mathematics)",
+            "time": "08:00-08:40"
+          },
+          {
+            "n": 2,
+            "subject": "विज्ञान (Science)",
+            "time": "08:40-09:20"
+          },
+          {
+            "n": 3,
+            "subject": "हिन्दी (Hindi)",
+            "time": "09:20-10:00",
+            "breakAfter": true
+          },
+          {
+            "n": 4,
+            "subject": "English",
+            "time": "10:15-10:55"
+          },
+          {
+            "n": 5,
+            "subject": "Social Studies",
+            "time": "10:55-11:35"
+          },
+          {
+            "n": 6,
+            "subject": "गणित (Mathematics)",
+            "time": "11:35-12:15",
+            "breakAfter": true
+          }
+        ]
+      }
+    ]
+  },
+  "calendar": [
+    {
+      "dateIso": "2026-12-22",
+      "title": "वार्षिक खेल दिवस (Sports Day)",
+      "kind": "EVENT"
+    },
+    {
+      "dateIso": "2026-12-25",
+      "title": "शीतकालीन अवकाश (Winter Break)",
+      "kind": "HOLIDAY",
+      "endDateIso": "2027-01-03"
+    },
+    {
+      "dateIso": "2027-01-26",
+      "title": "गणतंत्र दिवस (Republic Day)",
+      "kind": "HOLIDAY"
+    }
+  ]
+}

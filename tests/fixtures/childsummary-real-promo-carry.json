@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_demo_audit_01",
+  "schoolId": "sch_demo_01",
+  "schoolDisplayName": "आदर्श पब्लिक स्कूल (Adarsh Public School)",
+  "childKey": "stu_demo_promoted_2027",
+  "childName": "आरव कुमार शर्मा — दीर्घ नाम परीक्षण (Aarav Kumar Sharma Extended Name Test)",
+  "className": "6th",
+  "section": "A",
+  "rollNo": 1,
+  "status": "ACTIVE",
+  "readOnlyUntilMs": 0,
+  "guardianUids": [
+    "uid_demo_g1",
+    "uid_demo_g2",
+    "uid_demo_g3",
+    "uid_demo_g4"
+  ],
+  "updatedAtMs": 1797724800000,
+  "publishedAtMs": 1797724800000,
+  "summaryHash": "8a39f7e05a4b73e93dfe89518e4b13046f9ad2c9e57ece0ffb4a1a910dcd3f8a",
+  "truncated": false,
+  "attendance": {
+    "monthIso": "",
+    "present": 0,
+    "absent": 0,
+    "leave": 0,
+    "recentDays": []
+  },
+  "fees": {
+    "totalDue": 0,
+    "nextDueDate": "",
+    "lastReceipts": [],
+    "pendingMonths": []
+  },
+  "results": [],
+  "notices": [],
+  "diary": [],
+  "studentRootId": "sroot_stu_demo_max",
+  "promotedFromChildKey": "stu_demo_max",
+  "photoUrl": "https://cdn.school.example/photos/demo-max-student-avatar.jpg"
+}

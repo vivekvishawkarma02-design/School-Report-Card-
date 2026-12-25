@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "orgId": "org_demo_audit_01",
+  "schoolId": "sch_demo_01",
+  "schoolDisplayName": "आदर्श पब्लिक स्कूल (Adarsh Public School)",
+  "childKey": "stu_demo_small",
+  "childName": "आरव शर्मा (Aarav Sharma)",
+  "className": "5th",
+  "section": "A",
+  "rollNo": 7,
+  "status": "ACTIVE",
+  "readOnlyUntilMs": 0,
+  "guardianUids": [
+    "uid_demo_parent_1"
+  ],
+  "updatedAtMs": 1797724800000,
+  "publishedAtMs": 1797724800000,
+  "summaryHash": "a776b32ddca98edb915e8e32d533023162db9cc4584b70868cd0b554a33ec828",
+  "truncated": false,
+  "attendance": {
+    "monthIso": "2026-12",
+    "present": 3,
+    "absent": 1,
+    "leave": 1,
+    "recentDays": [
+      {
+        "date": "2026-12-19",
+        "status": "P"
+      },
+      {
+        "date": "2026-12-18",
+        "status": "P"
+      },
+      {
+        "date": "2026-12-17",
+        "status": "P"
+      },
+      {
+        "date": "2026-12-16",
+        "status": "A"
+      },
+      {
+        "date": "2026-12-15",
+        "status": "L"
+      }
+    ]
+  },
+  "fees": {
+    "totalDue": 1500,
+    "nextDueDate": "2027-01-10",
+    "lastReceipts": [
+      {
+        "receiptNo": "RCPT-2026-DEMO-0001",
+        "date": "2026-11-02",
+        "amount": 1500,
+        "mode": "CASH"
+      }
+    ],
+    "pendingMonths": [
+      "DEC"
+    ]
+  },
+  "results": [],
+  "notices": [
+    {
+      "id": "n_small_1",
+      "title": "शीतकालीन अवकाश सूचना (Winter Break)",
+      "shortBody": "विद्यालय 25 दिसम्बर से 3 जनवरी तक बंद रहेगा।",
+      "date": "2026-12-18"
+    }
+  ],
+  "diary": []
+}
