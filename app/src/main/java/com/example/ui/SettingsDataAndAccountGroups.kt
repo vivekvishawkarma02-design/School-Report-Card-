@@ -252,6 +252,7 @@ internal fun SettingsDataBackupAccountGroupContent(
     val adsUiState by (viewModel?.adsUiState ?: fallbackAdsFlow).collectAsStateWithLifecycle()
     val pendingImport by (viewModel?.pendingImportBackup ?: fallbackImportFlow).collectAsStateWithLifecycle()
     val pendingLegacyImport by (viewModel?.pendingLegacyBackup ?: fallbackLegacyFlow).collectAsStateWithLifecycle()
+    var confirmLocalWipeOnSignOut by remember { mutableStateOf(false) }
     val isHindi = uiState.phase10HindiLabels
     val settings = uiState.settings
     val activeSchool = uiState.activeSchool
@@ -637,11 +638,48 @@ internal fun SettingsDataBackupAccountGroupContent(
                 )
                 GlassButton(
                     text = "Sign Out",
-                    onClick = onSignOut,
+                    onClick = {
+                        if (localMigrationSummary.hasDataToUpload) {
+                            confirmLocalWipeOnSignOut = true
+                        } else {
+                            onSignOut()
+                        }
+                    },
                     variant = GlassButtonVariant.Secondary,
                     leadingIcon = Icons.AutoMirrored.Filled.Logout,
                     modifier = Modifier.testTag("settings_sign_out_button")
                 )
+            }
+
+            if (confirmLocalWipeOnSignOut) {
+                GlassDialog(
+                    onDismissRequest = { confirmLocalWipeOnSignOut = false },
+                    title = if (isHindi) "लोकल डेटा मिटने की चेतावनी" else "Local Phone Data Will Be Cleared",
+                    subtitle = if (isHindi) {
+                        "इस फ़ोन पर अभी ${localMigrationSummary.studentCount} अपलोड न हुए छात्र रिकॉर्ड हैं। साइन आउट करने पर स्थानीय ऑफ़लाइन डेटा साफ़ हो जाएगा।"
+                    } else {
+                        "This phone still has ${localMigrationSummary.studentCount} un-uploaded local student record(s). Signing out clears local offline tables on this device."
+                    },
+                    confirmLabel = if (isHindi) "फिर भी साइन आउट करें" else "Sign Out & Clear",
+                    isDestructiveConfirm = true,
+                    confirmTestTag = "confirm_sign_out_wipe_button",
+                    onConfirm = {
+                        confirmLocalWipeOnSignOut = false
+                        onSignOut()
+                    },
+                    dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
+                    onDismiss = { confirmLocalWipeOnSignOut = false }
+                ) {
+                    Text(
+                        text = if (isHindi) {
+                            "सलाह: पहले 'Upload This Phone's Data' या बैकअप एक्सपोर्ट पूरा करें।"
+                        } else {
+                            "Tip: Cancel and run 'Upload This Phone's Data' or export a backup first if you still need this local data."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
 
             FlowRow(
