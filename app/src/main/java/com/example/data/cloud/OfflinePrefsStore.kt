@@ -18,6 +18,7 @@ import com.example.domain.LocalPendingTimetableEdit
 import com.example.domain.OrgPlanDocument
 import com.example.domain.SchoolPlanState
 import com.example.domain.SchoolPlanTier
+import com.example.domain.UpiPaymentConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -946,6 +947,40 @@ class OfflinePrefsStore(context: Context) {
         prefs.edit().putBoolean(KEY_SCREENSHOT_PROTECTION_ENABLED, enabled).apply()
         _screenshotProtectionState.value = enabled
     }
+
+    fun loadUpiPaymentConfig(orgId: String, schoolDocId: String): UpiPaymentConfig {
+        val raw = prefs.getString(keyUpiConfig(orgId, schoolDocId), null) ?: return UpiPaymentConfig()
+        return try {
+            val obj = JSONObject(raw)
+            UpiPaymentConfig(
+                enabled = obj.optBoolean("enabled", false),
+                vpa = obj.optString("vpa", ""),
+                payeeName = obj.optString("payeeName", ""),
+                bankAccountHint = obj.optString("bankAccountHint", ""),
+                ifscCode = obj.optString("ifscCode", ""),
+                includeAmountInQr = obj.optBoolean("includeAmountInQr", true),
+                updatedAtMs = obj.optLong("updatedAtMs", 0L)
+            )
+        } catch (_: Exception) {
+            UpiPaymentConfig()
+        }
+    }
+
+    fun saveUpiPaymentConfig(orgId: String, schoolDocId: String, config: UpiPaymentConfig) {
+        val obj = JSONObject().apply {
+            put("enabled", config.enabled)
+            put("vpa", config.normalizedVpa)
+            put("payeeName", config.payeeName.trim())
+            put("bankAccountHint", config.bankAccountHint.trim())
+            put("ifscCode", config.ifscCode.trim().uppercase())
+            put("includeAmountInQr", config.includeAmountInQr)
+            put("updatedAtMs", System.currentTimeMillis())
+        }
+        prefs.edit().putString(keyUpiConfig(orgId, schoolDocId), obj.toString()).apply()
+    }
+
+    private fun keyUpiConfig(orgId: String, schoolDocId: String) =
+        "upi_pay_cfg_${orgId.ifBlank { "default" }}_${schoolDocId.ifBlank { "default" }}"
 
     private fun keyLastOrg(uid: String) = "last_org_$uid"
     private fun keyIdCardPrintSettings(schoolKey: String) = "q1c_id_card_settings_$schoolKey"

@@ -244,6 +244,20 @@ internal fun OptionalItemsAndCustomChargesSection(
             fontWeight = FontWeight.SemiBold,
             color = colors.textPrimary
         )
+        if (onOpenUpiQrDialog != null && (paymentMode == PaymentMode.UPI || isAdmin)) {
+            GlassButton(
+                text = if (paymentMode == PaymentMode.UPI) {
+                    p10Label(isHindi, "स्कूल UPI QR दिखाएँ / सेटअप करें", "Show / Setup School UPI QR")
+                } else {
+                    p10Label(isHindi, "स्कूल UPI QR सेटअप", "School UPI QR Setup")
+                },
+                leadingIcon = Icons.Default.QrCode2,
+                variant = GlassButtonVariant.Secondary,
+                onClick = onOpenUpiQrDialog,
+                modifier = Modifier.testTag("fee_show_upi_qr_button")
+            )
+        }
+
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
             if (tight) {
@@ -411,7 +425,8 @@ internal fun ConcessionAndCheckoutCard(
     receiptNote: String,
     onReceiptNoteChange: (String) -> Unit,
     policyCalculation: FeePolicyCalculationResult? = null,
-    isHindi: Boolean = false
+    isHindi: Boolean = false,
+    onOpenUpiQrDialog: (() -> Unit)? = null
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
@@ -467,7 +482,21 @@ internal fun ConcessionAndCheckoutCard(
         }
 
         if (concessionMode != ConcessionMode.NONE) {
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            if (onOpenUpiQrDialog != null && (paymentMode == PaymentMode.UPI || isAdmin)) {
+            GlassButton(
+                text = if (paymentMode == PaymentMode.UPI) {
+                    p10Label(isHindi, "स्कूल UPI QR दिखाएँ / सेटअप करें", "Show / Setup School UPI QR")
+                } else {
+                    p10Label(isHindi, "स्कूल UPI QR सेटअप", "School UPI QR Setup")
+                },
+                leadingIcon = Icons.Default.QrCode2,
+                variant = GlassButtonVariant.Secondary,
+                onClick = onOpenUpiQrDialog,
+                modifier = Modifier.testTag("fee_show_upi_qr_button")
+            )
+        }
+
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
                 if (tight) {
                     Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
@@ -743,6 +772,20 @@ internal fun ConcessionAndCheckoutCard(
                     modifier = Modifier.testTag("fee_payment_mode_${mode.wireValue.lowercase()}")
                 )
             }
+        }
+
+        if (onOpenUpiQrDialog != null && (paymentMode == PaymentMode.UPI || isAdmin)) {
+            GlassButton(
+                text = if (paymentMode == PaymentMode.UPI) {
+                    p10Label(isHindi, "स्कूल UPI QR दिखाएँ / सेटअप करें", "Show / Setup School UPI QR")
+                } else {
+                    p10Label(isHindi, "स्कूल UPI QR सेटअप", "School UPI QR Setup")
+                },
+                leadingIcon = Icons.Default.QrCode2,
+                variant = GlassButtonVariant.Secondary,
+                onClick = onOpenUpiQrDialog,
+                modifier = Modifier.testTag("fee_show_upi_qr_button")
+            )
         }
 
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {

@@ -392,6 +392,10 @@ internal fun FeeCollectAndAccountContent(
     var cancelingReceiptTarget by remember { mutableStateOf<FeeReceiptRecord?>(null) }
     var previewReceiptTarget by remember { mutableStateOf<FeeReceiptRecord?>(null) }
     var pendingWhatsAppSentPrompt by remember { mutableStateOf<Triple<String, FeeMessageType, String>?>(null) }
+    var showUpiQrDialog by remember { mutableStateOf(false) }
+    val launchFlags by com.example.data.cloud.LaunchSuiteFeatureFlags.state.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val offlinePrefs = remember(context) { com.example.data.cloud.OfflinePrefsStore(context.applicationContext) }
 
     val oneTimeStatuses = remember(currentStudent, currentStudentDocId, feePolicy, uiState.feeReceipts, policyEffective) {
         if (currentStudent == null || !policyEffective || !feePolicy.oneTimeAdmissionPolicy.enabled) emptyList()
@@ -864,7 +868,12 @@ internal fun FeeCollectAndAccountContent(
                             receiptNote = receiptNote,
                             onReceiptNoteChange = { receiptNote = it },
                             policyCalculation = policyCalc,
-                            isHindi = uiState.phase10HindiLabels
+                            isHindi = uiState.phase10HindiLabels,
+                            onOpenUpiQrDialog = if (launchFlags.upiSlipQrEnabled) {
+                                { showUpiQrDialog = true }
+                            } else {
+                                null
+                            }
                         )
                     }
                 }
@@ -1108,6 +1117,26 @@ internal fun FeeCollectAndAccountContent(
                 }
                 pendingWhatsAppSentPrompt = null
             }
+        )
+    }
+
+    if (showUpiQrDialog && launchFlags.upiSlipQrEnabled) {
+        val amountForQr = if (partialPaymentCustomEnabled) {
+            customAmountPaidText.toIntOrNull() ?: netPayable
+        } else {
+            netPayable.takeIf { it > 0 } ?: (account?.totalRemainingDue ?: 0)
+        }
+        SchoolUpiPaymentDialog(
+            orgId = uiState.activeOrg?.id.orEmpty(),
+            schoolDocId = schoolDocId,
+            schoolName = uiState.activeSchool.name,
+            offlinePrefs = offlinePrefs,
+            studentName = currentStudent?.name.orEmpty(),
+            studentAdmNo = currentStudent?.admNo.orEmpty(),
+            amountRupees = amountForQr,
+            canConfigureUpi = uiState.isOwner || uiState.isAdmin || canEditFees,
+            isHindi = uiState.phase10HindiLabels,
+            onDismiss = { showUpiQrDialog = false }
         )
     }
 }
