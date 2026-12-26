@@ -313,6 +313,7 @@ fun GlassTextField(
     isError: Boolean = false,
     singleLine: Boolean = true,
     maxLines: Int = if (singleLine) 1 else 5,
+    minLines: Int = 1,
     enabled: Boolean = true,
     readOnly: Boolean = false,
     leadingIcon: ImageVector? = null,
@@ -363,6 +364,7 @@ fun GlassTextField(
         isError = isError,
         singleLine = singleLine,
         maxLines = maxLines,
+        minLines = if (singleLine) 1 else minLines.coerceIn(1, maxLines.coerceAtLeast(1)),
         enabled = enabled,
         readOnly = readOnly,
         leadingIcon = leadingIcon?.let {

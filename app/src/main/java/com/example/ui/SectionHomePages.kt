@@ -4,12 +4,16 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
@@ -41,6 +45,8 @@ import com.example.R
 import com.example.domain.LeaveSubDateUtils
 import com.example.ui.design.DesignTokens
 import com.example.ui.design.OfflineBanner
+import com.example.ui.designsystem.AdaptiveContainerWidths
+import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.EmptyState
 import com.example.ui.designsystem.GlassBackdropCanvas
@@ -124,26 +130,34 @@ fun SectionHomePage(
             }
 
             val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
-            LazyColumn(
+            val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+            BoxWithConstraints(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth()
-                    .testTag("section_list_${section.id}"),
-                contentPadding = PaddingValues(
-                    start = spacing.lg,
-                    top = spacing.md,
-                    end = spacing.lg,
-                    bottom = scrollBottomPadding
-                ),
-                verticalArrangement = Arrangement.spacedBy(spacing.md)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter
             ) {
+                val useTwoColumns = AdaptiveLayoutRules.shouldUseTwoColumns(maxWidth, fontScale)
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = AdaptiveContainerWidths.WorkspaceContentMaxWidth)
+                        .testTag("section_list_${section.id}"),
+                    contentPadding = PaddingValues(
+                        start = spacing.lg,
+                        top = spacing.md,
+                        end = spacing.lg,
+                        bottom = scrollBottomPadding
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(spacing.md)
+                ) {
                 if (!uiState.isOnline) {
                     item(key = "section_offline_banner_${section.id}") {
                         OfflineBanner(isOffline = true, isHindi = isHindi)
                     }
                 }
                 if (cards.isEmpty() && section != NavSection.MANAGE) {
-                    item {
+                    item(key = "section_empty_${section.id}") {
                         EmptyState(
                             icon = Icons.Outlined.Lock,
                             title = p10Label(
@@ -174,41 +188,91 @@ fun SectionHomePage(
                         val baseIndex = runningCardIndex
                         runningCardIndex += groupItems.size
 
-                        itemsIndexed(
-                            items = groupItems,
-                            key = { _, item -> "card_${item.route}" }
-                        ) { localIdx, routeInfo ->
-                            val canEdit = routeInfo.canEditResolver(uiState)
-                            val title = if (isHindi) routeInfo.titleHi else routeInfo.titleEn
-                            val description = when {
-                                isHindi && canEdit -> routeInfo.editDescriptionHi.ifBlank { routeInfo.viewOnlyDescriptionHi }
-                                isHindi -> routeInfo.viewOnlyDescriptionHi.ifBlank { routeInfo.editDescriptionHi }
-                                canEdit -> routeInfo.editDescriptionEn.ifBlank { routeInfo.viewOnlyDescriptionEn }
-                                else -> routeInfo.viewOnlyDescriptionEn.ifBlank { routeInfo.editDescriptionEn }
+                        if (useTwoColumns && groupItems.size > 1) {
+                            val pairs = groupItems.chunked(2)
+                            itemsIndexed(
+                                items = pairs,
+                                key = { _, pair -> "card_pair_${pair.first().route}" }
+                            ) { rowIdx, pair ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(spacing.md)
+                                ) {
+                                    pair.forEachIndexed { colIdx, routeInfo ->
+                                        val canEdit = routeInfo.canEditResolver(uiState)
+                                        val title = if (isHindi) routeInfo.titleHi else routeInfo.titleEn
+                                        val description = when {
+                                            isHindi && canEdit -> routeInfo.editDescriptionHi.ifBlank { routeInfo.viewOnlyDescriptionHi }
+                                            isHindi -> routeInfo.viewOnlyDescriptionHi.ifBlank { routeInfo.editDescriptionHi }
+                                            canEdit -> routeInfo.editDescriptionEn.ifBlank { routeInfo.viewOnlyDescriptionEn }
+                                            else -> routeInfo.viewOnlyDescriptionEn.ifBlank { routeInfo.editDescriptionEn }
+                                        }
+                                        val badge = routeInfo.statusBadge(uiState)
+                                        GlassListItem(
+                                            headline = title,
+                                            supportingText = description.ifBlank { null },
+                                            overlineText = if (!canEdit && routeInfo.controllingModule != null) {
+                                                p10Label(isHindi, "केवल देखने की अनुमति", "View only")
+                                            } else null,
+                                            badgeText = badge?.first,
+                                            isWarning = badge?.second == true,
+                                            leadingIcon = routeInfo.icon,
+                                            trailingContent = {
+                                                Icon(
+                                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                                    contentDescription = null,
+                                                    tint = colors.textSecondary
+                                                )
+                                            },
+                                            onClick = { onNavigateToRoute(routeInfo.route) },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .calmEnterOnce(baseIndex + rowIdx * 2 + colIdx)
+                                                .testTag(routeInfo.testTag)
+                                        )
+                                    }
+                                    if (pair.size == 1) {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
+                                }
                             }
-                            val badge = routeInfo.statusBadge(uiState)
+                        } else {
+                            itemsIndexed(
+                                items = groupItems,
+                                key = { _, item -> "card_${item.route}" }
+                            ) { localIdx, routeInfo ->
+                                val canEdit = routeInfo.canEditResolver(uiState)
+                                val title = if (isHindi) routeInfo.titleHi else routeInfo.titleEn
+                                val description = when {
+                                    isHindi && canEdit -> routeInfo.editDescriptionHi.ifBlank { routeInfo.viewOnlyDescriptionHi }
+                                    isHindi -> routeInfo.viewOnlyDescriptionHi.ifBlank { routeInfo.editDescriptionHi }
+                                    canEdit -> routeInfo.editDescriptionEn.ifBlank { routeInfo.viewOnlyDescriptionEn }
+                                    else -> routeInfo.viewOnlyDescriptionEn.ifBlank { routeInfo.editDescriptionEn }
+                                }
+                                val badge = routeInfo.statusBadge(uiState)
 
-                            GlassListItem(
-                                headline = title,
-                                supportingText = description.ifBlank { null },
-                                overlineText = if (!canEdit && routeInfo.controllingModule != null) {
-                                    p10Label(isHindi, "केवल देखने की अनुमति", "View only")
-                                } else null,
-                                badgeText = badge?.first,
-                                isWarning = badge?.second == true,
-                                leadingIcon = routeInfo.icon,
-                                trailingContent = {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                        contentDescription = null,
-                                        tint = colors.textSecondary
-                                    )
-                                },
-                                onClick = { onNavigateToRoute(routeInfo.route) },
-                                modifier = Modifier
-                                    .calmEnterOnce(baseIndex + localIdx)
-                                    .testTag(routeInfo.testTag)
-                            )
+                                GlassListItem(
+                                    headline = title,
+                                    supportingText = description.ifBlank { null },
+                                    overlineText = if (!canEdit && routeInfo.controllingModule != null) {
+                                        p10Label(isHindi, "केवल देखने की अनुमति", "View only")
+                                    } else null,
+                                    badgeText = badge?.first,
+                                    isWarning = badge?.second == true,
+                                    leadingIcon = routeInfo.icon,
+                                    trailingContent = {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                            contentDescription = null,
+                                            tint = colors.textSecondary
+                                        )
+                                    },
+                                    onClick = { onNavigateToRoute(routeInfo.route) },
+                                    modifier = Modifier
+                                        .calmEnterOnce(baseIndex + localIdx)
+                                        .testTag(routeInfo.testTag)
+                                )
+                            }
                         }
                     }
 
@@ -324,6 +388,7 @@ fun SectionHomePage(
                             )
                         }
                     }
+                }
                 }
             }
         }

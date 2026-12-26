@@ -432,7 +432,7 @@ fun DashboardScreen(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
-                        .widthIn(max = 720.dp)
+                        .widthIn(max = com.example.ui.designsystem.AdaptiveContainerWidths.DashboardMaxWidth)
                         .testTag("home_daily_work_list"),
                     contentPadding = PaddingValues(
                         start = 16.dp + cutoutPadding.calculateStartPadding(layoutDirection),
