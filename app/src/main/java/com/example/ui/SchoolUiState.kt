@@ -409,6 +409,9 @@ data class SchoolUiState(
     val libraryLoadedSchools: Set<String> = emptySet(),
     val isLoadingLibrary: Boolean = false
 ) {
+    val activeOrgId: String
+        get() = activeOrg?.id.orEmpty()
+
     val activeSchoolAliasSet: com.example.domain.NameAliasSet
         get() = aliasSetForSchool(activeSchoolDocId)
 

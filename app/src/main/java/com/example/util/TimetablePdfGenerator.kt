@@ -813,11 +813,6 @@ object TimetablePdfGenerator {
             y += rowH
         }
 
-        drawPageFooter(
-            canvas,
-            left,
-            right,
-            pageH - MARGIN + 4f,
         val footerClashSuffix = if (bundle.clashSummaryNote.isNotBlank()) "  •  ${bundle.clashSummaryNote}" else ""
         drawPageFooter(
             canvas, left, right, pageH - MARGIN + 4f,
