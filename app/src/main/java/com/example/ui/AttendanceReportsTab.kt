@@ -45,6 +45,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.cloud.AcademicDepthFlags
+import com.example.domain.AcademicAttendanceDepthEngine
 import com.example.domain.SchoolCalendarEngine
 import com.example.domain.StudentLifecycle
 import com.example.ui.design.DesignTokens
@@ -123,6 +126,31 @@ fun AttendanceReportsTab(
             endDate = summaryEnd.trim(),
             thresholdPercent = lowThreshold
         )
+    }
+
+    val depthFlags by AcademicDepthFlags.state.collectAsStateWithLifecycle()
+    val consecutiveAlerts = remember(
+        depthFlags.attendanceAbsenteeAlertsEnabled,
+        uiState.studentAttendanceSheets,
+        cal,
+        selectedSchoolDocId,
+        uiState.filter.session,
+        uiState.allStudents,
+        uiState.studentDocIdByLongId
+    ) {
+        if (!depthFlags.attendanceAbsenteeAlertsEnabled) {
+            emptyList()
+        } else {
+            AcademicAttendanceDepthEngine.detectConsecutiveAbsenteeStreaks(
+                sheets = uiState.studentAttendanceSheets,
+                calendar = cal,
+                schoolId = selectedSchoolDocId,
+                session = uiState.filter.session,
+                students = uiState.allStudents,
+                studentDocIdResolver = { st -> uiState.studentDocIdFor(st.id) },
+                minStreakDays = 3
+            )
+        }
     }
 
     val animSectionCount = rememberAnimatedCountUp(sectionStudentCount, key = "rep_sec_$sectionStudentCount")
@@ -579,6 +607,74 @@ fun AttendanceReportsTab(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                }
+            }
+        }
+
+        if (depthFlags.attendanceAbsenteeAlertsEnabled) {
+            item {
+                InfoCard(
+                    modifier = Modifier.testTag("attendance_consecutive_alerts_card")
+                ) {
+                    AdaptiveTitleText(
+                        text = p10Label(
+                            isHindi,
+                            "लगातार अनुपस्थिति अलर्ट (3+ कार्य-दिवस)",
+                            "Consecutive Absentee Alerts (3+ Working Days)"
+                        ),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = p10Label(
+                            isHindi,
+                            "अवकाश/रविवार व सेक्शन बदलाव (RC-11) को अनदेखा किए बिना निरंतर अनुपस्थिति की पहचान।",
+                            "Tracks consecutive working-day absences cleanly across holidays, Sundays, and RC-11 mid-month section transfers."
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (consecutiveAlerts.isEmpty()) {
+                        Text(
+                            text = p10Label(
+                                isHindi,
+                                "वर्तमान सत्र में 3+ लगातार कार्य-दिवस अनुपस्थित कोई छात्र नहीं है।",
+                                "No students currently have 3+ consecutive working-day absences."
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        consecutiveAlerts.take(20).forEach { alert ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "${alert.student.className}-${alert.student.section} • ${alert.student.name}",
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+                                    )
+                                    val rangeTxt = "${alert.streakStartDate} → ${alert.streakEndDate}" +
+                                        if (alert.includesSectionSwitch) " (${alert.sectionsInvolved.joinToString("→")})" else ""
+                                    Text(
+                                        text = rangeTxt,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                StatusChip(
+                                    label = "${alert.consecutiveWorkingDays}d A",
+                                    tone = StatusTone.ERROR,
+                                    isHindi = isHindi
+                                )
+                            }
+                        }
                     }
                 }
             }
