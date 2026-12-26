@@ -78,7 +78,7 @@ class SessionCacheCleanupTest {
             "org_a",
             OrgPlanDocument(
                 planId = SchoolPlanTier.VIKAS.id,
-                state = SchoolPlanState.PAID_ACTIVE,
+                state = SchoolPlanState.ACTIVE_PAID,
                 activeChildCount = 120
             )
         )

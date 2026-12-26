@@ -9,6 +9,7 @@ import com.example.domain.ExamType
 import com.example.domain.MarkComponent
 import com.example.domain.ResultAnalysisEngine
 import com.example.domain.ResultAnalysisExamFilter
+import com.example.domain.ResultAnalysisScopedData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -46,28 +47,46 @@ class K12PresetAndSortTest {
     fun `computeBundle comparisonRows sorts 8th through 12th in true grade order when classOrder empty`() {
         val subjects = listOf("ENGLISH", "HINDI")
         val students = listOf(
-            StudentEntity(1L, 1L, 12L, "2026-2027", "A1", "S12", "F", "M", "2009-01-01", "9000000001", "12th", "A", 1, true),
-            StudentEntity(2L, 1L, 9L, "2026-2027", "A2", "S9", "F", "M", "2012-01-01", "9000000002", "9th", "A", 1, true),
-            StudentEntity(3L, 1L, 10L, "2026-2027", "A3", "S10", "F", "M", "2011-01-01", "9000000003", "10th", "A", 1, true),
-            StudentEntity(4L, 1L, 11L, "2026-2027", "A4", "S11", "F", "M", "2010-01-01", "9000000004", "11th", "A", 1, true),
-            StudentEntity(5L, 1L, 8L, "2026-2027", "A5", "S8", "F", "M", "2013-01-01", "9000000005", "8th", "A", 1, true),
+            StudentEntity(id = 1L, schoolId = 1L, classId = 12L, session = "2026-2027", admNo = "A1", name = "S12", fatherName = "F", motherName = "M", dob = "2009-01-01", mobile = "9000000001", address = "", className = "12th", section = "A", rollNo = 1, isSample = true),
+            StudentEntity(id = 2L, schoolId = 1L, classId = 9L, session = "2026-2027", admNo = "A2", name = "S9", fatherName = "F", motherName = "M", dob = "2012-01-01", mobile = "9000000002", address = "", className = "9th", section = "A", rollNo = 1, isSample = true),
+            StudentEntity(id = 3L, schoolId = 1L, classId = 10L, session = "2026-2027", admNo = "A3", name = "S10", fatherName = "F", motherName = "M", dob = "2011-01-01", mobile = "9000000003", address = "", className = "10th", section = "A", rollNo = 1, isSample = true),
+            StudentEntity(id = 4L, schoolId = 1L, classId = 11L, session = "2026-2027", admNo = "A4", name = "S11", fatherName = "F", motherName = "M", dob = "2010-01-01", mobile = "9000000004", address = "", className = "11th", section = "A", rollNo = 1, isSample = true),
+            StudentEntity(id = 5L, schoolId = 1L, classId = 8L, session = "2026-2027", admNo = "A5", name = "S8", fatherName = "F", motherName = "M", dob = "2013-01-01", mobile = "9000000005", address = "", className = "8th", section = "A", rollNo = 1, isSample = true),
         )
         val marks = students.map { st ->
             MarkEntity(
-                id = st.id,
                 studentId = st.id,
                 subjectName = "ENGLISH",
                 componentKey = MarkComponent.T1_UT.key,
-                marksObtained = "25",
-                maxMarks = 30
+                rawValue = "25"
             )
         }
+        val scopedData = ResultAnalysisScopedData(
+            allowedClasses = listOf("8th", "9th", "10th", "11th", "12th"),
+            allowedSectionsByClass = mapOf(
+                "8th" to listOf("A"),
+                "9th" to listOf("A"),
+                "10th" to listOf("A"),
+                "11th" to listOf("A"),
+                "12th" to listOf("A")
+            ),
+            subjectsByClassSection = mapOf(
+                ("8th" to "A") to subjects,
+                ("9th" to "A") to subjects,
+                ("10th" to "A") to subjects,
+                ("11th" to "A") to subjects,
+                ("12th" to "A") to subjects
+            ),
+            scopedStudents = students,
+            scopedMarks = marks,
+            isTeacherRestricted = false
+        )
 
         val bundle = ResultAnalysisEngine.computeBundle(
-            students = students,
-            marks = marks,
-            attendance = emptyList(),
-            subjectsResolver = { subjects },
+            scopedData = scopedData,
+            schoolDocId = "sch_1",
+            selectedClass = null,
+            selectedSection = null,
             examFilter = ResultAnalysisExamFilter.UT1,
             classOrder = emptyList()
         )
