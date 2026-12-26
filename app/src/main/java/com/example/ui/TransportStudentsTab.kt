@@ -926,7 +926,7 @@ internal fun BulkAssignMoveDialog(
                 }
             }
         }
-        if (errMsg != null) Text(errMsg!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+        errMsg?.let { Text(it, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall) }
     }
 }
 
@@ -982,7 +982,7 @@ internal fun OverrideTransportFeeDialog(
             singleLine = false,
             maxLines = 2
         )
-        if (errMsg != null) Text(errMsg!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+        errMsg?.let { Text(it, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall) }
     }
 }
 
@@ -1015,7 +1015,7 @@ internal fun BulkTripTypeDialog(
                 )
             }
         }
-        if (errMsg != null) Text(errMsg!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+        errMsg?.let { Text(it, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall) }
     }
 }
 
@@ -1054,6 +1054,6 @@ internal fun BulkMonthsDialog(
                 GlassChip(label = m, selected = endM == m, onClick = { endM = m })
             }
         }
-        if (errMsg != null) Text(errMsg!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+        errMsg?.let { Text(it, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall) }
     }
 }

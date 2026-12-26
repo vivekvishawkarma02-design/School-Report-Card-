@@ -85,7 +85,9 @@ import com.example.domain.OrgPlanStatusSnapshot
 import com.example.domain.SyncStatus
 import com.example.ui.design.DesignTokens
 import com.example.ui.designsystem.AdaptiveLabel
+import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.AppDateFormatter
+import com.example.ui.designsystem.AppWindowWidthClass
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
@@ -467,6 +469,9 @@ fun OwnerTodayKpiGrid(
 
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val useSingleColumn = maxWidth < 340.dp && density.fontScale >= 1.35f
+            val useFourColumns = !useSingleColumn &&
+                AdaptiveLayoutRules.windowWidthClassFor(maxWidth) == AppWindowWidthClass.Expanded &&
+                density.fontScale < 1.35f
             val cards: List<@Composable (Modifier) -> Unit> = listOf(
                 { mod ->
                     HomeKpiCard(
@@ -572,6 +577,13 @@ fun OwnerTodayKpiGrid(
             if (useSingleColumn) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     cards.forEach { card -> card(Modifier.fillMaxWidth()) }
+                }
+            } else if (useFourColumns) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    cards.forEach { card -> card(Modifier.weight(1f)) }
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

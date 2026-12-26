@@ -616,17 +616,26 @@ internal fun ConcessionAndCheckoutCard(
                 }
                 if (concAmt > 0) {
                     val autoRemarkFallback = listOfNotNull(
-                        if ((policyCalculation?.siblingDiscountTotalRupees ?: 0) > 0) "Sibling discount" else null,
-                        policyCalculation?.appliedConcessionType?.name?.takeIf { it.isNotBlank() && (policyCalculation.scholarshipConcessionTotalRupees > 0) }
-                    ).joinToString(" + ").ifBlank { "Policy discount" }
+                        if ((policyCalculation?.siblingDiscountTotalRupees ?: 0) > 0) {
+                            p10Label(isHindi, "भाई-बहन छूट", "Sibling discount")
+                        } else null,
+                        policyCalculation?.appliedConcessionType?.name?.takeIf {
+                            it.isNotBlank() && (policyCalculation.scholarshipConcessionTotalRupees > 0)
+                        }
+                    ).joinToString(" + ").ifBlank { p10Label(isHindi, "नीति छूट", "Policy discount") }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sm)
                     ) {
                         Text(
-                            "Less Concession (${concessionRemark.ifBlank { autoRemarkFallback }}):",
+                            p10Label(
+                                isHindi,
+                                "घटाई गई छूट (${concessionRemark.ifBlank { autoRemarkFallback }}):",
+                                "Less Concession (${concessionRemark.ifBlank { autoRemarkFallback }}):"
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = colors.positiveAmount
+                            color = colors.positiveAmount,
+                            modifier = Modifier.weight(1f)
                         )
                         Text(
                             "- ${formatIndianRupees(concAmt)}",
@@ -642,7 +651,8 @@ internal fun ConcessionAndCheckoutCard(
                     Text(
                         p10Label(isHindi, "शुद्ध देय राशि:", "Net Payable Amount:"),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
                     )
                     Text(
                         formatIndianRupees(netPayable),
@@ -654,10 +664,14 @@ internal fun ConcessionAndCheckoutCard(
                 if (balAfter > 0) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sm)
                     ) {
                         Text(
-                            "Remaining Balance on Selected Cells (Stays Due):",
+                            p10Label(
+                                isHindi,
+                                "चुने हुए माह पर शेष बकाया (बाद में देय):",
+                                "Remaining Balance on Selected Cells (Stays Due):"
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.negativeAmount,
                             fontWeight = FontWeight.SemiBold,

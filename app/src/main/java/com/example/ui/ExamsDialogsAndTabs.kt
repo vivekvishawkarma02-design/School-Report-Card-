@@ -754,7 +754,7 @@ internal fun AddExamPaperDialog(
                             tint = errorColors.content,
                             modifier = Modifier.size(18.dp)
                         )
-                        Text(errorText!!, style = MaterialTheme.typography.bodySmall, color = errorColors.content)
+                        Text(errMsg, style = MaterialTheme.typography.bodySmall, color = errorColors.content)
                     }
                 }
             }
@@ -798,8 +798,8 @@ internal fun ExamRoomDialog(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth()
             )
-            if (errorText != null) {
-                Text(errorText!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+            errorText?.let { errMsg ->
+                Text(errMsg, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
             }
         }
     }

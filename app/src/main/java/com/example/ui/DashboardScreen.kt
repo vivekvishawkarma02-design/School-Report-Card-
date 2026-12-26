@@ -2,7 +2,10 @@ package com.example.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -63,6 +66,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import com.example.ui.design.OfflineBanner
 import com.example.ui.design.staggerEnterOnce
+import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.GlassBackdropCanvas
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -653,30 +657,17 @@ fun DashboardScreen(
                                     )
                                 }
 
-                                // Today's Schedule (Exams, PTM, Duties, Substitutions)
-                                if (snapshot.todayScheduleItems.isNotEmpty()) {
-                                    item(key = "home_today_schedule") {
-                                        HomeTodayScheduleCard(
-                                            items = snapshot.todayScheduleItems,
-                                            isHindi = isHindi,
-                                            onScheduleItemClick = handleScheduleClick
-                                        )
-                                    }
-                                }
-
-                                // Recent Activity (last 5 receipts + last 5 added students)
-                                if (snapshot.recentReceipts.isNotEmpty() || snapshot.recentStudents.isNotEmpty()) {
-                                    item(key = "home_recent_activity") {
-                                        HomeRecentActivityCard(
-                                            recentReceipts = snapshot.recentReceipts,
-                                            recentStudents = snapshot.recentStudents,
-                                            isHindi = isHindi,
-                                            onOpenReceipt = onOpenFeeReceipt,
-                                            onOpenStudentProfile = handleOpenStudent,
-                                            onOpenFeeRegister = onOpenFeeRegister ?: onOpenFeeRegisterToday
-                                        )
-                                    }
-                                }
+                                // Today's Schedule + Recent Activity (side-by-side 2 columns on Expanded/Medium tablets)
+                                adaptiveScheduleAndActivityItems(
+                                    todayScheduleItems = snapshot.todayScheduleItems,
+                                    recentReceipts = snapshot.recentReceipts,
+                                    recentStudents = snapshot.recentStudents,
+                                    isHindi = isHindi,
+                                    onScheduleItemClick = handleScheduleClick,
+                                    onOpenReceipt = onOpenFeeReceipt,
+                                    onOpenStudentProfile = handleOpenStudent,
+                                    onOpenFeeRegister = onOpenFeeRegister ?: onOpenFeeRegisterToday
+                                )
                             }
                         }
 
@@ -840,28 +831,16 @@ fun DashboardScreen(
                                 )
                             }
 
-                            if (snapshot.todayScheduleItems.isNotEmpty()) {
-                                item(key = "home_today_schedule") {
-                                    HomeTodayScheduleCard(
-                                        items = snapshot.todayScheduleItems,
-                                        isHindi = isHindi,
-                                        onScheduleItemClick = handleScheduleClick
-                                    )
-                                }
-                            }
-
-                            if (snapshot.recentReceipts.isNotEmpty() || snapshot.recentStudents.isNotEmpty()) {
-                                item(key = "home_recent_activity") {
-                                    HomeRecentActivityCard(
-                                        recentReceipts = snapshot.recentReceipts,
-                                        recentStudents = snapshot.recentStudents,
-                                        isHindi = isHindi,
-                                        onOpenReceipt = onOpenFeeReceipt,
-                                        onOpenStudentProfile = handleOpenStudent,
-                                        onOpenFeeRegister = onOpenFeeRegister ?: onOpenFeeRegisterToday
-                                    )
-                                }
-                            }
+                            adaptiveScheduleAndActivityItems(
+                                todayScheduleItems = snapshot.todayScheduleItems,
+                                recentReceipts = snapshot.recentReceipts,
+                                recentStudents = snapshot.recentStudents,
+                                isHindi = isHindi,
+                                onScheduleItemClick = handleScheduleClick,
+                                onOpenReceipt = onOpenFeeReceipt,
+                                onOpenStudentProfile = handleOpenStudent,
+                                onOpenFeeRegister = onOpenFeeRegister ?: onOpenFeeRegisterToday
+                            )
                         }
                     }
 
@@ -920,6 +899,94 @@ fun DashboardScreen(
                 }
             )
         }
+        }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.adaptiveScheduleAndActivityItems(
+    todayScheduleItems: List<HomeScheduleItem>,
+    recentReceipts: List<com.example.domain.HomeRecentReceiptItem>,
+    recentStudents: List<com.example.domain.HomeRecentStudentItem>,
+    isHindi: Boolean,
+    onScheduleItemClick: (HomeScheduleItem) -> Unit,
+    onOpenReceipt: (FeeReceiptRecord) -> Unit,
+    onOpenStudentProfile: (StudentEntity, String) -> Unit,
+    onOpenFeeRegister: (() -> Unit)?
+) {
+    val hasSchedule = todayScheduleItems.isNotEmpty()
+    val hasRecent = recentReceipts.isNotEmpty() || recentStudents.isNotEmpty()
+    when {
+        hasSchedule && hasRecent -> {
+            item(key = "home_schedule_recent_adaptive") {
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val useTwoColumns = AdaptiveLayoutRules.shouldUseTwoColumns(
+                        maxWidth = maxWidth,
+                        fontScale = LocalDensity.current.fontScale
+                    )
+                    if (useTwoColumns) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            HomeTodayScheduleCard(
+                                items = todayScheduleItems,
+                                isHindi = isHindi,
+                                onScheduleItemClick = onScheduleItemClick,
+                                modifier = Modifier.weight(1f)
+                            )
+                            HomeRecentActivityCard(
+                                recentReceipts = recentReceipts,
+                                recentStudents = recentStudents,
+                                isHindi = isHindi,
+                                onOpenReceipt = onOpenReceipt,
+                                onOpenStudentProfile = onOpenStudentProfile,
+                                onOpenFeeRegister = onOpenFeeRegister,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    } else {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            HomeTodayScheduleCard(
+                                items = todayScheduleItems,
+                                isHindi = isHindi,
+                                onScheduleItemClick = onScheduleItemClick
+                            )
+                            HomeRecentActivityCard(
+                                recentReceipts = recentReceipts,
+                                recentStudents = recentStudents,
+                                isHindi = isHindi,
+                                onOpenReceipt = onOpenReceipt,
+                                onOpenStudentProfile = onOpenStudentProfile,
+                                onOpenFeeRegister = onOpenFeeRegister
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        hasSchedule -> {
+            item(key = "home_today_schedule") {
+                HomeTodayScheduleCard(
+                    items = todayScheduleItems,
+                    isHindi = isHindi,
+                    onScheduleItemClick = onScheduleItemClick
+                )
+            }
+        }
+        hasRecent -> {
+            item(key = "home_recent_activity") {
+                HomeRecentActivityCard(
+                    recentReceipts = recentReceipts,
+                    recentStudents = recentStudents,
+                    isHindi = isHindi,
+                    onOpenReceipt = onOpenFeeReceipt,
+                    onOpenStudentProfile = onOpenStudentProfile,
+                    onOpenFeeRegister = onOpenFeeRegister
+                )
+            }
         }
     }
 }

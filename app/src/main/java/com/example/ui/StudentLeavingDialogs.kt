@@ -234,9 +234,9 @@ fun LeavingDuesWarningDialog(
                     singleLine = true,
                     modifier = Modifier.testTag("leaving_dues_custom_wording_input")
                 )
-                if (localError != null) {
+                localError?.let { err ->
                     Text(
-                        text = localError!!,
+                        text = err,
                         style = MaterialTheme.typography.bodySmall,
                         color = cs.error
                     )
@@ -474,9 +474,9 @@ fun LeaveSchoolConfirmDialog(
             )
         }
 
-        if (errorText != null) {
+        errorText?.let { err ->
             Text(
-                text = errorText!!,
+                text = err,
                 style = MaterialTheme.typography.bodySmall,
                 color = cs.error
             )
@@ -768,9 +768,9 @@ fun ReadmitStudentDialog(
             modifier = Modifier.testTag("readmit_reason_input")
         )
 
-        if (localError != null) {
+        localError?.let { err ->
             Text(
-                text = localError!!,
+                text = err,
                 style = MaterialTheme.typography.bodySmall,
                 color = cs.error
             )

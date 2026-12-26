@@ -249,7 +249,7 @@ fun MarksheetRegisterScreen(
         buildList {
             add(if (allSessions) "All Sessions" else "Session $session")
             if (!selectedClassFilter.isNullOrBlank()) add("Class $selectedClassFilter")
-            if (!selectedExamScope.isNullOrBlank()) add(selectedExamScope!!)
+            selectedExamScope?.takeIf { it.isNotBlank() }?.let { add(it) }
             if (selectedStatusFilter != MarksheetRegisterStatusFilter.ALL) add(selectedStatusFilter.labelEn)
             if (driftedOnly) add("Marks Changed Only")
         }.joinToString(" • ")
@@ -767,9 +767,9 @@ fun MarksheetRegisterScreen(
                     .fillMaxWidth()
                     .testTag("marksheet_cancel_reason_input")
             )
-            if (cancelValidationError != null) {
+            cancelValidationError?.let { err ->
                 Text(
-                    text = cancelValidationError!!,
+                    text = err,
                     color = colors.negativeAmount,
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.testTag("marksheet_cancel_reason_error")

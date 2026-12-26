@@ -214,6 +214,7 @@ class VisualPolishN6BMoneyGoldenTest {
 
         val uiState = SchoolUiState(
             isInitialized = true,
+            phase10HindiLabels = false,
             schools = listOf(SchoolEntity(id = schoolId, name = "North Valley School")),
             schoolDocIdByLongId = mapOf(schoolId to schoolDocId),
             schoolRecordsByDocId = mapOf(

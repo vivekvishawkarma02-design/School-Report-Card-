@@ -172,9 +172,9 @@ internal fun TransportRouteEditorDialog(
         dismissLabel = p10Label(isHindi, "रद्द", "Cancel"),
         confirmTestTag = "route_dialog_save_button"
     ) {
-        if (errorText != null) {
+        errorText?.let { err ->
             Text(
-                text = errorText!!,
+                text = err,
                 color = colors.negativeAmount,
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold

@@ -459,8 +459,8 @@ internal fun StudentClassSectionChangeDialog(
         dismissLabel = "Cancel",
         onDismiss = onDismiss
     ) {
-        if (!errorMsg.isNullOrBlank()) {
-            Text(errorMsg!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+        errorMsg?.takeIf { it.isNotBlank() }?.let { err ->
+            Text(err, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
         }
         Text("New Class:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = colors.textPrimary)
         FlowRow(
@@ -638,8 +638,8 @@ internal fun SiblingLinkDialog(
         dismissLabel = "Cancel",
         onDismiss = onDismiss
     ) {
-        if (!errorMsg.isNullOrBlank()) {
-            Text(errorMsg!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+        errorMsg?.takeIf { it.isNotBlank() }?.let { err ->
+            Text(err, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
         }
         GlassTextField(
             value = search,
