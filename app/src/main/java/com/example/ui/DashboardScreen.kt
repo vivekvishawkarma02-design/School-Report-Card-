@@ -255,6 +255,9 @@ fun DashboardScreen(
     // Pull-to-refresh state with brief "Updated just now" / "अभी अपडेट हुआ" confirmation
     var isRefreshing by remember { mutableStateOf(false) }
     var showUpdatedJustNow by remember { mutableStateOf(false) }
+    var showQuickDeskDialog by remember { mutableStateOf(false) }
+    var quickDeskInitialStudent by remember { mutableStateOf<StudentEntity?>(null) }
+    val offlinePrefs = remember(context) { com.example.data.cloud.OfflinePrefsStore(context.applicationContext) }
     val coroutineScope = rememberCoroutineScope()
     val triggerRefresh: () -> Unit = {
         if (!isRefreshing) {
@@ -515,6 +518,10 @@ fun DashboardScreen(
                                 onClearRecentSearches = {
                                     prefsStore.clearRecentStudentIds(userIdKey, schoolDocIdKey)
                                     recentStudentIds = emptyList()
+                                },
+                                onOpenQuickDesk = { stu ->
+                                    quickDeskInitialStudent = stu
+                                    showQuickDeskDialog = true
                                 }
                             )
                         }
@@ -897,6 +904,22 @@ fun DashboardScreen(
                     prefsStore.resetPinnedShortcuts(userIdKey, roleKey)
                     savedShortcuts = null
                 }
+            )
+        }
+
+        if (showQuickDeskDialog) {
+            StudentQuickDeskDialog(
+                uiState = uiState,
+                offlinePrefs = offlinePrefs,
+                initialStudent = quickDeskInitialStudent,
+                isHindi = isHindi,
+                onCollectFee = { stu -> onOpenFeeManagementTab(0, stu) },
+                onOpenStudentProfile = { stu ->
+                    handleOpenStudent(stu, uiState.studentDocIdFor(stu.id))
+                },
+                onOpenTransport = onNavigateToTransport,
+                onOpenGatePass = onNavigateToGatePass,
+                onDismiss = { showQuickDeskDialog = false }
             )
         }
         }
