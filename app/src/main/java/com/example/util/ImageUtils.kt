@@ -9,6 +9,7 @@ import android.util.Base64
 import android.util.LruCache
 import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
+import com.example.data.cloud.FirestoreScaleFlags
 import java.io.ByteArrayOutputStream
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -20,8 +21,10 @@ object ImageUtils {
      */
     const val MAX_LOGO_BYTES = 145 * 1024
     const val MAX_CLOUD_IMAGE_BYTES = 145 * 1024
+    const val MAX_PROFILE_PHOTO_BYTES_V2 = 40 * 1024
     const val MAX_CLOUD_LOGO_BASE64_CHARS = 215_000
     private const val MAX_DIMENSION_PX = 512
+    private const val PROFILE_PHOTO_MAX_DIMENSION_V2 = 256
 
     private val decodedLogoCache = object : LruCache<String, Bitmap>(24) {}
 
@@ -35,7 +38,26 @@ object ImageUtils {
     fun encodeUriToBase64Under150Kb(context: Context, uri: Uri): String? =
         encodeUriToBase64UnderLimit(context, uri, MAX_CLOUD_IMAGE_BYTES)
 
-    fun encodeUriToBase64UnderLimit(context: Context, uri: Uri, maxBytes: Int): String? {
+    fun encodeUriToBase64Under40Kb(context: Context, uri: Uri): String? =
+        encodeUriToBase64UnderLimit(context, uri, MAX_PROFILE_PHOTO_BYTES_V2, PROFILE_PHOTO_MAX_DIMENSION_V2)
+
+    /**
+     * Encodes newly captured student/staff profile photos, capping at 40 KB (256px) when
+     * `firestore_bounded_v2_enabled` is ON and keeping legacy 145 KB when OFF.
+     */
+    fun encodeProfilePhotoUriToBase64(context: Context, uri: Uri): String? =
+        if (FirestoreScaleFlags.isBoundedV2Enabled()) {
+            encodeUriToBase64Under40Kb(context, uri)
+        } else {
+            encodeUriToBase64Under150Kb(context, uri)
+        }
+
+    fun encodeUriToBase64UnderLimit(
+        context: Context,
+        uri: Uri,
+        maxBytes: Int,
+        maxDimPx: Int = MAX_DIMENSION_PX
+    ): String? {
         return try {
             val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             context.contentResolver.openInputStream(uri)?.use { stream ->
@@ -45,7 +67,7 @@ object ImageUtils {
 
             var sampleSize = 1
             val longest = max(boundsOpts.outWidth, boundsOpts.outHeight)
-            while (longest / sampleSize > MAX_DIMENSION_PX * 2) {
+            while (longest / sampleSize > maxDimPx * 2) {
                 sampleSize *= 2
             }
 
@@ -54,7 +76,7 @@ object ImageUtils {
                 BitmapFactory.decodeStream(stream, null, decodeOpts)
             } ?: return null
 
-            val encoded = encodeBitmapToBase64UnderLimit(rawBitmap, maxBytes)
+            val encoded = encodeBitmapToBase64UnderLimit(rawBitmap, maxBytes, maxDimPx)
             rawBitmap.recycle()
             encoded
         } catch (_: Exception) {
@@ -68,11 +90,18 @@ object ImageUtils {
     fun encodeBitmapToBase64Under150Kb(source: Bitmap): String? =
         encodeBitmapToBase64UnderLimit(source, MAX_CLOUD_IMAGE_BYTES)
 
-    fun encodeBitmapToBase64UnderLimit(source: Bitmap, maxBytes: Int = MAX_LOGO_BYTES): String? {
+    fun encodeBitmapToBase64Under40Kb(source: Bitmap): String? =
+        encodeBitmapToBase64UnderLimit(source, MAX_PROFILE_PHOTO_BYTES_V2, PROFILE_PHOTO_MAX_DIMENSION_V2)
+
+    fun encodeBitmapToBase64UnderLimit(
+        source: Bitmap,
+        maxBytes: Int = MAX_LOGO_BYTES,
+        initialMaxDimPx: Int = MAX_DIMENSION_PX
+    ): String? {
         return try {
-            val scaled = scaleDownIfNeeded(source, MAX_DIMENSION_PX)
+            val scaled = scaleDownIfNeeded(source, initialMaxDimPx)
             val usePng = source.hasAlpha() && scaled.width <= 300 && scaled.height <= 300
-            var bytes: ByteArray
+            var bytes = ByteArray(0)
 
             if (usePng) {
                 val pngOut = ByteArrayOutputStream()
@@ -84,23 +113,40 @@ object ImageUtils {
                 }
             }
 
-            var quality = 86
-            do {
-                val out = ByteArrayOutputStream()
-                scaled.compress(Bitmap.CompressFormat.JPEG, quality, out)
-                bytes = out.toByteArray()
-                quality -= 10
-            } while (bytes.size > maxBytes && quality >= 25)
+            val dimCandidates = listOf(initialMaxDimPx, 256, 200, 160, 128, 96)
+                .filter { it <= initialMaxDimPx }
+                .distinct()
+            var candidateBitmap = scaled
+            var encodedBytes: ByteArray? = null
 
-            if (bytes.size > maxBytes) {
-                val smaller = scaleDownIfNeeded(scaled, 280)
-                val out = ByteArrayOutputStream()
-                smaller.compress(Bitmap.CompressFormat.JPEG, 60, out)
-                bytes = out.toByteArray()
-                if (smaller !== scaled) smaller.recycle()
+            for (dim in dimCandidates) {
+                val resized = scaleDownIfNeeded(candidateBitmap, dim)
+                if (resized !== candidateBitmap && candidateBitmap !== scaled) {
+                    candidateBitmap.recycle()
+                }
+                candidateBitmap = resized
+
+                var quality = if (maxBytes <= MAX_PROFILE_PHOTO_BYTES_V2) 82 else 86
+                while (quality >= 28) {
+                    val out = ByteArrayOutputStream()
+                    candidateBitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
+                    bytes = out.toByteArray()
+                    encodedBytes = bytes
+                    if (bytes.size <= maxBytes) {
+                        if (candidateBitmap !== source && candidateBitmap !== scaled) candidateBitmap.recycle()
+                        if (scaled !== source) scaled.recycle()
+                        return Base64.encodeToString(bytes, Base64.NO_WRAP)
+                    }
+                    quality -= 12
+                }
+            }
+
+            if (candidateBitmap !== source && candidateBitmap !== scaled) {
+                candidateBitmap.recycle()
             }
             if (scaled !== source) scaled.recycle()
-            Base64.encodeToString(bytes, Base64.NO_WRAP)
+            val finalBytes = encodedBytes ?: return null
+            Base64.encodeToString(finalBytes, Base64.NO_WRAP)
         } catch (_: Exception) {
             null
         }

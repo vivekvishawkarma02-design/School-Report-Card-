@@ -207,7 +207,7 @@ internal fun StudentRegisterAddEditDialog(
     ) { uri ->
         if (uri != null) {
             scope.launch {
-                val encoded = ImageUtils.encodeUriToBase64Under150Kb(context, uri)
+                val encoded = ImageUtils.encodeProfilePhotoUriToBase64(context, uri)
                 if (!encoded.isNullOrBlank()) {
                     photoBase64 = encoded
                 }

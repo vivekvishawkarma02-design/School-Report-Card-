@@ -103,7 +103,7 @@ internal fun TeacherDetailEditDialog(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            val encoded = ImageUtils.encodeUriToBase64Under150Kb(context, uri)
+            val encoded = ImageUtils.encodeProfilePhotoUriToBase64(context, uri)
             if (encoded != null) {
                 photoBase64 = encoded
             } else {
