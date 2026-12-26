@@ -75,9 +75,10 @@ class UpiQrSlipFeatureTest {
             studentAdmNo = "A-101"
         )
         assertNotNull(uri)
-        assertTrue(uri!!.startsWith("upi://pay?pa=model.school%40sbi"))
-        assertTrue(uri.contains("&am=2400.00&cu=INR"))
-        assertTrue(uri.contains("tn=Fee%20A-101"))
+        val nonNullUri = requireNotNull(uri)
+        assertTrue(nonNullUri.startsWith("upi://pay?pa=model.school%40sbi"))
+        assertTrue(nonNullUri.contains("&am=2400.00&cu=INR"))
+        assertTrue(nonNullUri.contains("tn=Fee%20A-101"))
     }
 
     @Test
@@ -85,7 +86,7 @@ class UpiQrSlipFeatureTest {
         val uri = "upi://pay?pa=model.school%40sbi&pn=Model%20School&am=1500.00&cu=INR&tn=Fee%20A101"
         val matrix = CompactQrEncoder.encodeText(uri)
         assertNotNull(matrix)
-        val qr = matrix!!
+        val qr = requireNotNull(matrix)
         assertTrue("Expected QR matrix between 21 and 49, got ${qr.size}", qr.size in 21..49)
         assertTrue(qr.get(0, 0))
         assertTrue(qr.get(0, 6))
@@ -157,7 +158,7 @@ class UpiQrSlipFeatureTest {
             canExport = true
         )
         assertNotNull(pdfFlagOff)
-        assertTrue(pdfFlagOff!!.length() > 500L)
+        assertTrue(requireNotNull(pdfFlagOff).length() > 500L)
 
         LaunchSuiteFeatureFlags.setForTest(LaunchSuiteFlagValues(upiSlipQrEnabled = true))
         val pdfFlagOn = FeeDemandSlipPdfGenerator.generate(
@@ -174,7 +175,7 @@ class UpiQrSlipFeatureTest {
             canExport = true
         )
         assertNotNull(pdfFlagOn)
-        assertTrue(pdfFlagOn!!.length() > 500L)
+        assertTrue(requireNotNull(pdfFlagOn).length() > 500L)
     }
 
     @Test

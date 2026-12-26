@@ -850,7 +850,7 @@ internal fun MasterTimetableTab(
                         "${tc.teacherName} (${tc.day.shortLabel}): ${tc.classSections.joinToString(", ")}"
                     }.orEmpty()
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = MaterialTheme.shapes.small,
                         color = colors.negativeAmountContainer,
                         border = BorderStroke(1.dp, colors.negativeAmount),
                         modifier = Modifier
