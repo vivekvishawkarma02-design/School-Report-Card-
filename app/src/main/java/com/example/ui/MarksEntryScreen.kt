@@ -53,6 +53,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -70,6 +72,8 @@ import com.example.domain.ReportCalculations
 import com.example.ui.design.DesignTokens
 import com.example.ui.design.EmptyState
 import com.example.ui.design.InfoCard
+import com.example.ui.design.OfflineBanner
+import com.example.ui.design.SkeletonList
 import com.example.ui.design.StatusChip
 import com.example.ui.design.StatusTone
 import com.example.ui.design.semanticColorsFor
@@ -271,7 +275,11 @@ fun MarksEntryScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             GlassTopBar(
                 title = if (canEditMarksModule) p10Label(isHindi, "अंक दर्ज करें", "Enter Marks") else p10Label(isHindi, "अंक (केवल देखें)", "Marks (View Only)"),
-                subtitle = "IA (10) + UT (30) + Exam (60)",
+                subtitle = p10Label(
+                    isHindi,
+                    "आंतरिक (10) + यूनिट (30) + परीक्षा (60)",
+                    "IA (10) + UT (30) + Exam (60)"
+                ),
                 onNavigationClick = onBack,
                 backTestTag = "marks_back_button",
                 applyStatusBarInsets = false
@@ -288,6 +296,13 @@ fun MarksEntryScreen(
                 verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.md)
             ) {
                 item {
+                    OfflineBanner(
+                        isOffline = !uiState.isOnline,
+                        isHindi = isHindi
+                    )
+                }
+
+                item {
                     AdaptiveActionRow(
                         actions = topActions,
                         collapseToOverflowWhenTight = false,
@@ -303,12 +318,13 @@ fun MarksEntryScreen(
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                             if (isTeacherRestricted) {
+                                val noneLabel = p10Label(isHindi, "कोई नहीं", "None")
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     CompactDropdownSelector(
-                                        label = "Session",
+                                        label = p10Label(isHindi, "सत्र", "Session"),
                                         selectedValue = uiState.filter.session,
                                         options = uiState.settings.sessionsList(),
                                         onSelect = { viewModel?.selectSession(it) },
@@ -316,15 +332,19 @@ fun MarksEntryScreen(
                                         testTag = "picker_session"
                                     )
                                     CompactDropdownSelector(
-                                        label = "My Classes (${allowedClasses.size})",
-                                        selectedValue = activeClassName.ifBlank { "None" },
-                                        options = allowedClasses.ifEmpty { listOf("None") },
-                                        onSelect = { picked -> if (picked != "None") viewModel?.selectClass(picked) },
+                                        label = p10Label(
+                                            isHindi,
+                                            "मेरी कक्षाएँ (${allowedClasses.size})",
+                                            "My Classes (${allowedClasses.size})"
+                                        ),
+                                        selectedValue = activeClassName.ifBlank { noneLabel },
+                                        options = allowedClasses.ifEmpty { listOf(noneLabel) },
+                                        onSelect = { picked -> if (picked != noneLabel) viewModel?.selectClass(picked) },
                                         modifier = Modifier.weight(1f),
                                         testTag = "picker_class"
                                     )
                                     CompactDropdownSelector(
-                                        label = "Sec",
+                                        label = p10Label(isHindi, "सेक्शन", "Sec"),
                                         selectedValue = uiState.filter.section,
                                         options = allowedSections.ifEmpty { listOf(uiState.filter.section) },
                                         onSelect = { viewModel?.selectSection(it) },
@@ -349,8 +369,9 @@ fun MarksEntryScreen(
                             ) {
                                 ExamType.entries.forEach { exam ->
                                     val openForMe = uiState.isExamOpenForCurrentSchool(exam)
+                                    val closedTag = p10Label(isHindi, "बंद", "Closed")
                                     GlassChip(
-                                        label = if (isTeacherRestricted && !openForMe) "${exam.label} (Closed)" else exam.label,
+                                        label = if (isTeacherRestricted && !openForMe) "${exam.label} ($closedTag)" else exam.label,
                                         selected = selectedExam == exam,
                                         onClick = { selectedExam = exam },
                                         leadingIcon = if (isTeacherRestricted && !openForMe) Icons.Default.Lock else null,
@@ -414,6 +435,7 @@ fun MarksEntryScreen(
                                             students = students,
                                             selectedStudent = selectedStudent,
                                             onStudentSelected = { viewModel?.selectStudent(it) },
+                                            isHindi = isHindi,
                                             modifier = Modifier.fillMaxWidth()
                                         )
                                     }
@@ -441,6 +463,7 @@ fun MarksEntryScreen(
                                             students = students,
                                             selectedStudent = selectedStudent,
                                             onStudentSelected = { viewModel?.selectStudent(it) },
+                                            isHindi = isHindi,
                                             modifier = Modifier.weight(1f)
                                         )
                                     }
@@ -450,7 +473,11 @@ fun MarksEntryScreen(
                     }
                 }
 
-                if (isTeacherRestricted && (allowedClasses.isEmpty() || subjects.isEmpty())) {
+                if (!uiState.isInitialized && students.isEmpty()) {
+                    item {
+                        SkeletonList(count = 4)
+                    }
+                } else if (isTeacherRestricted && (allowedClasses.isEmpty() || subjects.isEmpty())) {
                     item {
                         EmptyState(
                             icon = Icons.Default.Lock,
@@ -475,6 +502,19 @@ fun MarksEntryScreen(
                             ),
                             actionLabel = if (uiState.canView(AppModule.STUDENTS)) p10Label(isHindi, "छात्र सूची खोलें", "Go to Students") else null,
                             onActionClick = if (uiState.canView(AppModule.STUDENTS)) onNavigateToStudents else null,
+                            isHindi = isHindi
+                        )
+                    }
+                } else if (subjects.isEmpty()) {
+                    item {
+                        EmptyState(
+                            icon = Icons.Default.EditNote,
+                            title = p10Label(isHindi, "कोई विषय उपलब्ध नहीं", "No subjects configured"),
+                            message = p10Label(
+                                isHindi,
+                                "कक्षा $activeClassName-${uiState.filter.section} के लिए अभी कोई विषय सेट नहीं है।",
+                                "No subjects are configured for Class $activeClassName-${uiState.filter.section} yet."
+                            ),
                             isHindi = isHindi
                         )
                     }
@@ -571,7 +611,7 @@ fun MarksEntryScreen(
                                         nameStyle = MaterialTheme.typography.titleSmall
                                     )
                                     Text(
-                                        text = "Roll ${selectedStudent.rollNo}",
+                                        text = p10Label(isHindi, "रोल ${selectedStudent.rollNo}", "Roll ${selectedStudent.rollNo}"),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = colors.textSecondary
                                     )
@@ -612,6 +652,19 @@ fun MarksEntryScreen(
                             }
                         )
                     }
+                } else {
+                    item {
+                        EmptyState(
+                            icon = Icons.Default.EditNote,
+                            title = p10Label(isHindi, "छात्र चुनें", "Select a student"),
+                            message = p10Label(
+                                isHindi,
+                                "एक-एक करके विषयवार अंक देखने या दर्ज करने के लिए ऊपर से किसी छात्र को चुनें।",
+                                "Choose a student above to view or enter subject-wise marks."
+                            ),
+                            isHindi = isHindi
+                        )
+                    }
                 }
             }
         }
@@ -627,13 +680,15 @@ fun MarksEntryScreen(
     }
 
     if (showMarksHistoryDialog) {
+        val historySuffix = p10Label(isHindi, "अंक इतिहास", "Marks History")
         val (dialogTitle, logsToShow) = if (entryMode == MarksEntryMode.SINGLE_STUDENT && selectedStudent != null) {
-            "${selectedStudent.name} — Marks History" to uiState.markEditLogsForStudent(selectedStudent.id)
+            "${selectedStudent.name} — $historySuffix" to uiState.markEditLogsForStudent(selectedStudent.id)
         } else {
             val classLogs = uiState.markEditLogs.filter {
                 it.className.equals(activeClassName, ignoreCase = true) || activeClassName.isBlank()
             }
-            "Class $activeClassName — Marks History" to classLogs.ifEmpty { uiState.markEditLogs }
+            val classLabel = p10Label(isHindi, "कक्षा $activeClassName", "Class $activeClassName")
+            "$classLabel — $historySuffix" to classLogs.ifEmpty { uiState.markEditLogs }
         }
         StudentMarksHistoryDialog(
             title = dialogTitle,
@@ -658,11 +713,12 @@ private fun MarksSubjectOrStudentPicker(
     students: List<StudentEntity>,
     selectedStudent: StudentEntity?,
     onStudentSelected: (Long) -> Unit,
+    isHindi: Boolean,
     modifier: Modifier = Modifier
 ) {
     if (entryMode == MarksEntryMode.CLASS_GRID) {
         CompactDropdownSelector(
-            label = "Subject (${subjects.size})",
+            label = p10Label(isHindi, "विषय (${subjects.size})", "Subject (${subjects.size})"),
             selectedValue = selectedSubject.ifEmpty { "-" },
             options = subjects,
             onSelect = onSubjectSelected,
@@ -670,12 +726,14 @@ private fun MarksSubjectOrStudentPicker(
             testTag = "marks_subject_picker"
         )
     } else {
-        val stOptions = students.map { "R${it.rollNo} • ${it.name}" }
-        val currentLabel = selectedStudent?.let { "R${it.rollNo} • ${it.name}" } ?: "No students"
+        val rollPrefix = p10Label(isHindi, "रोल ", "R")
+        val noStudentsLabel = p10Label(isHindi, "कोई छात्र नहीं", "No students")
+        val stOptions = students.map { "$rollPrefix${it.rollNo} • ${it.name}" }
+        val currentLabel = selectedStudent?.let { "$rollPrefix${it.rollNo} • ${it.name}" } ?: noStudentsLabel
         CompactDropdownSelector(
-            label = "Student",
+            label = p10Label(isHindi, "छात्र", "Student"),
             selectedValue = currentLabel,
-            options = stOptions.ifEmpty { listOf("No students") },
+            options = stOptions.ifEmpty { listOf(noStudentsLabel) },
             onSelect = { chosen ->
                 val idx = stOptions.indexOf(chosen)
                 if (idx in students.indices) onStudentSelected(students[idx].id)
@@ -727,13 +785,13 @@ private fun ClassMarkStudentCard(
             ) {
                 Surface(
                     shape = RoundedCornerShape(DesignTokens.Radius.button),
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primaryContainer
                 ) {
                     Text(
                         text = "#${student.rollNo}",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
@@ -763,6 +821,7 @@ private fun ClassMarkStudentCard(
             testTagFor = { "mark_cell_${student.id}_${it.key}" },
             invalidDrafts = invalidDrafts,
             cellErrors = cellErrors,
+            isHindi = isHindi,
             onCommit = onSaveCell
         )
 
@@ -831,6 +890,7 @@ private fun SingleStudentSubjectCard(
             testTagFor = { "solo_cell_${subject}_${it.key}" },
             invalidDrafts = invalidDrafts,
             cellErrors = cellErrors,
+            isHindi = uiState.phase10HindiLabels,
             onCommit = onSaveCell
         )
 
@@ -858,6 +918,7 @@ private fun MarkCellsAdaptiveRow(
     testTagFor: (MarkComponent) -> String,
     invalidDrafts: Map<String, String>,
     cellErrors: Map<String, String>,
+    isHindi: Boolean,
     onCommit: (MarkComponent, String) -> Unit
 ) {
     val fontScale = LocalDensity.current.fontScale
@@ -878,6 +939,7 @@ private fun MarkCellsAdaptiveRow(
                                 invalidDraft = invalidDrafts[key],
                                 errorText = cellErrors[key],
                                 readOnly = readOnlyFor(comp),
+                                isHindi = isHindi,
                                 onCommit = { text -> onCommit(comp, text) },
                                 modifier = Modifier.weight(1f),
                                 testTag = testTagFor(comp)
@@ -902,6 +964,7 @@ private fun MarkCellsAdaptiveRow(
                         invalidDraft = invalidDrafts[key],
                         errorText = cellErrors[key],
                         readOnly = readOnlyFor(comp),
+                        isHindi = isHindi,
                         onCommit = { text -> onCommit(comp, text) },
                         modifier = Modifier.weight(1f),
                         testTag = testTagFor(comp)
@@ -919,6 +982,7 @@ private fun MarkInputCell(
     invalidDraft: String?,
     errorText: String?,
     readOnly: Boolean = false,
+    isHindi: Boolean = false,
     onCommit: (String) -> Unit,
     modifier: Modifier = Modifier,
     testTag: String
@@ -954,8 +1018,8 @@ private fun MarkInputCell(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = colors.textSecondary,
-            maxLines = 1,
-            softWrap = false,
+            maxLines = 2,
+            softWrap = true,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center
         )
@@ -1027,6 +1091,11 @@ private fun MarkInputCell(
         }
 
         if (!readOnly) {
+            val abContentDesc = if (isAbsent) {
+                p10Label(isHindi, "$label का अनुपस्थित चिह्न हटाएँ", "Clear absent mark for $label")
+            } else {
+                p10Label(isHindi, "$label को अनुपस्थित चिह्नित करें", "Mark absent for $label")
+            }
             Surface(
                 shape = RoundedCornerShape(radii.sm),
                 color = if (isAbsent) colors.warningMoneyDue else colors.solidSubtleSurface,
@@ -1034,6 +1103,7 @@ private fun MarkInputCell(
                 modifier = Modifier
                     .fillMaxWidth()
                     .minimumInteractiveComponentSize()
+                    .semantics { contentDescription = abContentDesc }
                     .clickable {
                         val nextVal = if (isAbsent) "" else "AB"
                         text = nextVal
