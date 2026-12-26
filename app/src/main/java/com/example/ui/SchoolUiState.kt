@@ -1294,14 +1294,22 @@ data class SchoolUiState(
         )
     }
 
+    fun classGroupKeyForClass(className: String, schoolId: Long = activeSchool.id): String {
+        val cls = classEntityForName(className, schoolId) ?: return ""
+        val grp = classGroups.firstOrNull { it.id == cls.classGroupId } ?: return ""
+        return grp.templateKey.ifBlank { grp.name }
+    }
+
     fun performanceWithRanksForClass(
         schoolId: Long,
         session: String,
         className: String,
-        section: String
+        section: String,
+        gradingConfig: com.example.domain.AcademicGradingStructureConfig? = null
     ): Map<Long, StudentPerformanceReport> {
         val aliases = aliasSetForSchool(schoolDocIdByLongId[schoolId].orEmpty())
         val subs = subjectsForClass(className, schoolId)
+        val groupKey = classGroupKeyForClass(className, schoolId)
         val classStudents = allStudents.filter {
             it.schoolId == schoolId &&
                 it.session == session &&
@@ -1314,7 +1322,9 @@ data class SchoolUiState(
                 studentId = st.id,
                 subjects = subs,
                 marksBySubjectAndKey = marksMapForStudent(st.id),
-                passPercent = settings.passPercent
+                passPercent = settings.passPercent,
+                gradingConfig = gradingConfig,
+                classGroupKey = groupKey
             )
         }
         val ranks = ReportCalculations.calculateClassRanks(rawReports)

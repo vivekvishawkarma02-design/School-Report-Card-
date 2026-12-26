@@ -55,12 +55,12 @@ class LiveClassLinksTest {
     }
 
     @Test
-    fun `live_class_links_enabled Remote Config flag defaults false and supports OFF and ON switching`() {
+    fun `live_class_links_enabled Remote Config flag defaults true and supports OFF and ON switching`() {
         LaunchSuiteFeatureFlags.resetForTest()
-        assertFalse(LaunchSuiteFeatureFlags.isLiveClassLinksEnabled())
-        LaunchSuiteFeatureFlags.setForTest(LaunchSuiteFlagValues(liveClassLinksEnabled = true))
         assertTrue(LaunchSuiteFeatureFlags.isLiveClassLinksEnabled())
-        LaunchSuiteFeatureFlags.resetForTest()
+        LaunchSuiteFeatureFlags.setForTest(LaunchSuiteFlagValues(liveClassLinksEnabled = false))
         assertFalse(LaunchSuiteFeatureFlags.isLiveClassLinksEnabled())
+        LaunchSuiteFeatureFlags.resetForTest()
+        assertTrue(LaunchSuiteFeatureFlags.isLiveClassLinksEnabled())
     }
 }

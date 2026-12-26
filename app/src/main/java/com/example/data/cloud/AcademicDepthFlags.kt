@@ -34,12 +34,12 @@ object AcademicDepthFlagPolicy {
     const val KEY_ATTENDANCE_ABSENTEE_ALERTS_ENABLED: String = "attendance_absentee_alerts_enabled"
     const val KEY_MASTER_TIMETABLE_CLASH_ENABLED: String = "master_timetable_clash_enabled"
 
-    const val DEFAULT_GRADING_STRUCTURE_ENABLED: Boolean = false
-    const val DEFAULT_EXAM_PUBLISH_LOCK_ENABLED: Boolean = false
-    const val DEFAULT_RESULT_FEE_WITHHOLD_ENABLED: Boolean = false
-    const val DEFAULT_MARKSHEET_STALE_BADGE_ENABLED: Boolean = false
-    const val DEFAULT_ATTENDANCE_ABSENTEE_ALERTS_ENABLED: Boolean = false
-    const val DEFAULT_MASTER_TIMETABLE_CLASH_ENABLED: Boolean = false
+    const val DEFAULT_GRADING_STRUCTURE_ENABLED: Boolean = true
+    const val DEFAULT_EXAM_PUBLISH_LOCK_ENABLED: Boolean = true
+    const val DEFAULT_RESULT_FEE_WITHHOLD_ENABLED: Boolean = true
+    const val DEFAULT_MARKSHEET_STALE_BADGE_ENABLED: Boolean = true
+    const val DEFAULT_ATTENDANCE_ABSENTEE_ALERTS_ENABLED: Boolean = true
+    const val DEFAULT_MASTER_TIMETABLE_CLASH_ENABLED: Boolean = true
 
     fun defaultsMap(): Map<String, Any> = mapOf(
         KEY_GRADING_STRUCTURE_ENABLED to DEFAULT_GRADING_STRUCTURE_ENABLED,

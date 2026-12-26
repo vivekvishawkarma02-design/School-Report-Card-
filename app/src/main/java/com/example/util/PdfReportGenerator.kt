@@ -13,6 +13,7 @@ import com.example.data.SchoolEntity
 import com.example.data.SchoolSettingsEntity
 import com.example.data.StudentEntity
 import com.example.data.TermInfoEntity
+import com.example.domain.AcademicGradingStructureConfig
 import com.example.domain.AttendanceSummary
 import com.example.domain.CoScholasticArea
 import com.example.domain.ExamType
@@ -41,7 +42,9 @@ data class StudentReportBundle(
     val term1Info: TermInfoEntity?,
     val term2Info: TermInfoEntity?,
     val classTeacherName: String = "",
-    val signatures: ResolvedDocumentSignatures? = null
+    val signatures: ResolvedDocumentSignatures? = null,
+    val gradingConfig: AcademicGradingStructureConfig? = null,
+    val classGroupKey: String = ""
 )
 
 /**
@@ -641,7 +644,9 @@ object PdfReportGenerator {
                 examType = examType,
                 subjects = bundle.subjects,
                 marksBySubjectAndKey = bundle.marksBySubjectAndKey,
-                passPercent = settings.passPercent
+                passPercent = settings.passPercent,
+                gradingConfig = bundle.gradingConfig,
+                classGroupKey = bundle.classGroupKey
             )
             val cols = floatArrayOf(28f, 166f, 72f, 58f, inW - 324f)
             val headers = listOf("S.NO", "SUBJECT", "MARKS\nOBTAINED", "MAX\n(30)", "GRADE")

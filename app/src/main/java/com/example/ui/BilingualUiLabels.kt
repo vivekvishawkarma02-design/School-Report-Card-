@@ -20,12 +20,13 @@ internal fun regionalLabel(
     key: RegionalStringKey,
     isHindi: Boolean,
     fallbackHindi: String,
-    fallbackEnglish: String
+    fallbackEnglish: String,
+    languageCode: String = RegionalLanguageRegistry.activeLanguageCode.value
 ): String {
     if (!RegionalLanguageFlags.isRegionalLanguagesEnabled()) {
         return p10Label(isHindi, fallbackHindi, fallbackEnglish)
     }
-    val code = RegionalLanguageRegistry.activeLanguageCode.value
+    val code = RegionalLanguageRegistry.normalizeCode(languageCode)
     return if (code == RegionalLanguageRegistry.DEFAULT_CODE && isHindi) {
         fallbackHindi
     } else if (code == RegionalLanguageRegistry.DEFAULT_CODE) {

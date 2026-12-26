@@ -27,13 +27,13 @@ class HousesAndClubsTest {
     }
 
     @Test
-    fun `houses_clubs_enabled Remote Config flag defaults false and switches cleanly`() {
+    fun `houses_clubs_enabled Remote Config flag defaults true and switches cleanly`() {
         LaunchSuiteFeatureFlags.resetForTest()
-        assertFalse(LaunchSuiteFeatureFlags.isHousesClubsEnabled())
-        LaunchSuiteFeatureFlags.setForTest(LaunchSuiteFlagValues(housesClubsEnabled = true))
         assertTrue(LaunchSuiteFeatureFlags.isHousesClubsEnabled())
-        LaunchSuiteFeatureFlags.resetForTest()
+        LaunchSuiteFeatureFlags.setForTest(LaunchSuiteFlagValues(housesClubsEnabled = false))
         assertFalse(LaunchSuiteFeatureFlags.isHousesClubsEnabled())
+        LaunchSuiteFeatureFlags.resetForTest()
+        assertTrue(LaunchSuiteFeatureFlags.isHousesClubsEnabled())
     }
 
     @Test

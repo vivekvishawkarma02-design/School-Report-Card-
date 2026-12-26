@@ -47,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -733,4 +734,84 @@ fun FriendlyEmptyStateCard(
         onAction = onAction,
         modifier = modifier
     )
+}
+
+internal fun formatRs(amount: Int): String =
+    com.example.ui.design.formatIndianRupees(amount)
+
+@Composable
+internal fun TodayMetricTile(
+    title: String,
+    bigValue: String,
+    subtitle: String,
+    icon: ImageVector,
+    accentColor: Color,
+    containerTint: Color?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = AppTheme.colors
+    val radii = AppTheme.radii
+    val glass = AppTheme.glass
+    val resolvedTint = containerTint ?: if (glass.glassEnabled) colors.glassTint else colors.solidSurface
+    val resolvedBorder = if (containerTint != null) accentColor.copy(alpha = 0.35f) else {
+        if (glass.glassEnabled) colors.glassBorder else colors.solidBorder
+    }
+
+    Surface(
+        shape = RoundedCornerShape(radii.lg),
+        color = resolvedTint,
+        border = BorderStroke(1.dp, resolvedBorder),
+        modifier = modifier
+            .heightIn(min = 104.dp)
+            .clip(RoundedCornerShape(radii.lg))
+            .minimumInteractiveComponentSize()
+            .clickable(onClick = onClick)
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = accentColor,
+                    modifier = Modifier.size(20.dp)
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = accentColor.copy(alpha = 0.7f),
+                    modifier = Modifier.size(15.dp)
+                )
+            }
+            Text(
+                text = bigValue,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = colors.textPrimary,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+            AdaptiveTitleText(
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.textPrimary
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
 }

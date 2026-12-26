@@ -30,9 +30,12 @@ class SuiteHardening32PtTest {
     }
 
     @Test
-    fun `flag defaults strictly false and idempotency guard blocks double-tap cleanly`() {
+    fun `flag defaults true with kill-switch and idempotency guard blocks double-tap cleanly`() {
         SuiteHardeningFlags.resetForTest()
-        assertFalse(SuiteHardeningFlagPolicy.DEFAULT_SUITE_HARDENING_V1_ENABLED)
+        assertTrue(SuiteHardeningFlagPolicy.DEFAULT_SUITE_HARDENING_V1_ENABLED)
+        assertTrue(SuiteHardeningFlags.isEnabled())
+
+        SuiteHardeningFlags.setForTest(SuiteHardeningFlagValues(suiteHardeningV1Enabled = false))
         assertFalse(SuiteHardeningFlags.isEnabled())
 
         SuiteHardeningFlags.setForTest(SuiteHardeningFlagValues(suiteHardeningV1Enabled = true))

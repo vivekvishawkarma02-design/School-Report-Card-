@@ -27,9 +27,12 @@ class AcademicExamLockD5BTest {
     }
 
     @Test
-    fun `flag off keeps exam_publish_lock_enabled disabled by default`() {
+    fun `exam_publish_lock_enabled defaults true and can be toggled off`() {
         AcademicDepthFlags.resetForTest()
+        assertTrue(AcademicDepthFlags.isExamPublishLockEnabled())
+        AcademicDepthFlags.setForTest(AcademicDepthFlagValues(examPublishLockEnabled = false))
         assertFalse(AcademicDepthFlags.isExamPublishLockEnabled())
+        AcademicDepthFlags.resetForTest()
     }
 
     @Test

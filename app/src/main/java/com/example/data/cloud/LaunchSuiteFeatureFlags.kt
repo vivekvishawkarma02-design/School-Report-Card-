@@ -28,9 +28,9 @@ object LaunchSuiteFlagPolicy {
     const val KEY_LIVE_CLASS_LINKS_ENABLED: String = "live_class_links_enabled"
     const val KEY_HOUSES_CLUBS_ENABLED: String = "houses_clubs_enabled"
 
-    const val DEFAULT_UPI_SLIP_QR_ENABLED: Boolean = false
-    const val DEFAULT_LIVE_CLASS_LINKS_ENABLED: Boolean = false
-    const val DEFAULT_HOUSES_CLUBS_ENABLED: Boolean = false
+    const val DEFAULT_UPI_SLIP_QR_ENABLED: Boolean = true
+    const val DEFAULT_LIVE_CLASS_LINKS_ENABLED: Boolean = true
+    const val DEFAULT_HOUSES_CLUBS_ENABLED: Boolean = true
 
     fun defaultsMap(): Map<String, Any> = mapOf(
         KEY_UPI_SLIP_QR_ENABLED to DEFAULT_UPI_SLIP_QR_ENABLED,

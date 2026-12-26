@@ -16,6 +16,9 @@ enum class RegionalStringKey {
     DISPLAY_LANGUAGE_SUBTITLE,
     DASHBOARD_HOME,
     STUDENTS,
+    ACADEMICS,
+    FINANCE_OPS,
+    MANAGE,
     ATTENDANCE,
     MARKS,
     FEES,
@@ -129,6 +132,21 @@ object RegionalLanguageRegistry {
             "en" to "Students", "hi" to "छात्र", "mr" to "विद्यार्थी", "gu" to "વિદ્યાર્થીઓ",
             "bn" to "শিক্ষার্থী", "ta" to "மாணவர்கள்", "te" to "విద్యార్థులు", "kn" to "ವಿದ್ಯಾರ್ಥಿಗಳು",
             "ml" to "വിദ്യാർത്ഥികൾ", "pa" to "ਵਿਦਿਆਰਥੀ", "or" to "ଛାତ୍ରଛାତ୍ରୀ", "as" to "শিক্ষাৰ্থী", "ur" to "طلبہ"
+        ),
+        RegionalStringKey.ACADEMICS to mapOf(
+            "en" to "Academics", "hi" to "शैक्षणिक", "mr" to "शैक्षणिक", "gu" to "શૈક્ષણિક",
+            "bn" to "শিক্ষাগত", "ta" to "கல்வி", "te" to "విద్య", "kn" to "ಶೈಕ್ಷಣಿಕ",
+            "ml" to "അക്കാദമിക്", "pa" to "ਅਕਾਦਮਿਕ", "or" to "ଶିକ୍ଷାଗତ", "as" to "শৈক্ষিক", "ur" to "تعلیمی"
+        ),
+        RegionalStringKey.FINANCE_OPS to mapOf(
+            "en" to "Finance", "hi" to "वित्त", "mr" to "वित्त", "gu" to "નાણાં",
+            "bn" to "অর্থ", "ta" to "நிதி", "te" to "ఆర్థికం", "kn" to "ಹಣಕಾಸು",
+            "ml" to "ധനകാര്യം", "pa" to "ਵਿੱਤ", "or" to "ଅର୍ଥ", "as" to "বিত্ত", "ur" to "مالیات"
+        ),
+        RegionalStringKey.MANAGE to mapOf(
+            "en" to "Manage", "hi" to "प्रबंधन", "mr" to "व्यवस्थापन", "gu" to "વ્યવસ્થાપન",
+            "bn" to "পরিচালনা", "ta" to "நிர்வாகம்", "te" to "నిర్వహణ", "kn" to "ನಿರ್ವಹಣೆ",
+            "ml" to "മാനേജ്", "pa" to "ਪ੍ਰਬੰਧਨ", "or" to "ପରିଚାଳନା", "as" to "পৰিচালনা", "ur" to "انتظام"
         ),
         RegionalStringKey.ATTENDANCE to mapOf(
             "en" to "Attendance", "hi" to "उपस्थिति", "mr" to "उपस्थिती", "gu" to "હાજરી",

@@ -26,9 +26,12 @@ class TimetableRoomClashD5BTest {
     }
 
     @Test
-    fun `flag off keeps master_timetable_clash_enabled disabled by default`() {
+    fun `master_timetable_clash_enabled defaults true and can be toggled off`() {
         AcademicDepthFlags.resetForTest()
+        assertTrue(AcademicDepthFlags.isMasterTimetableClashEnabled())
+        AcademicDepthFlags.setForTest(AcademicDepthFlagValues(masterTimetableClashEnabled = false))
         assertFalse(AcademicDepthFlags.isMasterTimetableClashEnabled())
+        AcademicDepthFlags.resetForTest()
     }
 
     @Test

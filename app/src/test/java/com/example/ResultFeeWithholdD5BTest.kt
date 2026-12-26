@@ -26,7 +26,7 @@ class ResultFeeWithholdD5BTest {
 
     @Test
     fun `flag off never withholds result regardless of due balance`() {
-        AcademicDepthFlags.resetForTest()
+        AcademicDepthFlags.setForTest(AcademicDepthFlagValues(resultFeeWithholdEnabled = false))
         val policy = ResultFeeWithholdPolicy(enabled = true, minDueThresholdRs = 0)
         val decision = ResultFeeWithholdEngine.evaluate(
             featureFlagEnabled = AcademicDepthFlags.isResultFeeWithholdEnabled(),

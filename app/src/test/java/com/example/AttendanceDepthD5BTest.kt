@@ -25,9 +25,12 @@ class AttendanceDepthD5BTest {
     }
 
     @Test
-    fun `flag off keeps attendance_absentee_alerts_enabled disabled by default`() {
+    fun `attendance_absentee_alerts_enabled defaults true and can be toggled off`() {
         AcademicDepthFlags.resetForTest()
+        assertTrue(AcademicDepthFlags.isAttendanceAbsenteeAlertsEnabled())
+        AcademicDepthFlags.setForTest(AcademicDepthFlagValues(attendanceAbsenteeAlertsEnabled = false))
         assertFalse(AcademicDepthFlags.isAttendanceAbsenteeAlertsEnabled())
+        AcademicDepthFlags.resetForTest()
     }
 
     @Test

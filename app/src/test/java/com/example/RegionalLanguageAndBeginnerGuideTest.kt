@@ -26,13 +26,20 @@ class RegionalLanguageAndBeginnerGuideTest {
     }
 
     @Test
-    fun `english is default and both vision flags start false`() {
+    fun `english is default and both vision flags start true with kill-switch override`() {
         RegionalLanguageFlags.resetForTest()
         RegionalLanguageRegistry.resetToDefaultForTest()
         assertEquals("en", RegionalLanguageRegistry.DEFAULT_CODE)
         assertEquals("en", RegionalLanguageRegistry.activeLanguageCode.value)
+        assertTrue(RegionalLanguageFlags.isRegionalLanguagesEnabled())
+        assertTrue(RegionalLanguageFlags.isBeginnerGuideV2Enabled())
+
+        RegionalLanguageFlags.setForTest(
+            RegionalLanguageFlagValues(regionalLanguagesEnabled = false, beginnerGuideV2Enabled = false)
+        )
         assertFalse(RegionalLanguageFlags.isRegionalLanguagesEnabled())
         assertFalse(RegionalLanguageFlags.isBeginnerGuideV2Enabled())
+        RegionalLanguageFlags.resetForTest()
 
         val prefs = AcademicDepthPrefsStore(ApplicationProvider.getApplicationContext())
         assertEquals("en", prefs.getSelectedLanguageCode())

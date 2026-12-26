@@ -37,7 +37,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.StudentEntity
+import com.example.data.cloud.AcademicDepthFlags
+import com.example.data.cloud.AcademicDepthPrefsStore
 import com.example.data.cloud.OfflinePrefsStore
+import com.example.domain.AcademicGradingEngine
 import com.example.domain.AppModule
 import com.example.domain.CoScholasticArea
 import com.example.domain.EntityLookup
@@ -46,6 +49,7 @@ import com.example.domain.IdCardSubjectData
 import com.example.domain.LeaveSubDateUtils
 import com.example.domain.ReportCalculations
 import com.example.domain.ReportType
+import com.example.domain.ResultFeeWithholdEngine
 import com.example.domain.ResultStatus
 import com.example.domain.SignatureDocumentType
 import com.example.domain.StudentAttendanceStatus
@@ -641,6 +645,7 @@ internal fun StudentProfileMarksTab(
     onOpenMarksheetRegister: () -> Unit = {}
 ) {
     val appColors = AppTheme.colors
+    val context = LocalContext.current
     val subjects = remember(student.className, student.schoolId, uiState.schoolClasses, uiState.subjects) {
         uiState.subjectsForClass(student.className, student.schoolId)
     }
@@ -648,19 +653,60 @@ internal fun StudentProfileMarksTab(
         uiState.marksMapForStudent(student.id)
     }
     val passPercent = uiState.settings.passPercent
-    val performance = remember(student.id, subjects, marksMap, passPercent) {
+    val schDocId = uiState.schoolDocIdByLongId[student.schoolId] ?: uiState.activeSchoolDocId
+    val offlinePrefs = remember(context) { OfflinePrefsStore(context) }
+    val depthPrefs = remember(context) { AcademicDepthPrefsStore(context) }
+    val gradingConfig = remember(uiState.activeOrgId, schDocId) {
+        if (AcademicDepthFlags.isGradingStructureEnabled()) {
+            offlinePrefs.loadAcademicGradingStructure(uiState.activeOrgId, schDocId).takeIf { it.enabled }
+        } else null
+    }
+    val classGroupKey = remember(student.className, student.schoolId, uiState.classGroups, uiState.schoolClasses) {
+        uiState.classGroupKeyForClass(student.className, student.schoolId)
+    }
+    var ownerWithholdOverride by remember(student.id) { mutableStateOf(false) }
+    val withholdDecision = remember(uiState.activeOrgId, schDocId, student.id, uiState.feeReceipts, uiState.feeStructures, ownerWithholdOverride) {
+        if (AcademicDepthFlags.isResultFeeWithholdEnabled()) {
+            val policy = depthPrefs.loadResultFeeWithholdPolicy(uiState.activeOrgId, schDocId)
+            val dueRs = uiState.computeStudentFeeAccount(student).totalRemainingDue
+            ResultFeeWithholdEngine.evaluate(
+                featureFlagEnabled = true,
+                policy = policy,
+                totalRemainingDueRs = dueRs,
+                isOwnerOrAdmin = uiState.isAdmin,
+                ownerOverrideActive = ownerWithholdOverride
+            )
+        } else null
+    }
+    val performance = remember(student.id, subjects, marksMap, passPercent, gradingConfig, classGroupKey) {
         ReportCalculations.calculateStudentPerformance(
             studentId = student.id,
             subjects = subjects,
             marksBySubjectAndKey = marksMap,
-            passPercent = passPercent
+            passPercent = passPercent,
+            gradingConfig = gradingConfig,
+            classGroupKey = classGroupKey
         )
     }
-    val ut1Report = remember(subjects, marksMap, passPercent) {
-        ReportCalculations.calculateSingleExamReport(ExamType.UT1, subjects, marksMap, passPercent)
+    val ut1Report = remember(subjects, marksMap, passPercent, gradingConfig, classGroupKey) {
+        ReportCalculations.calculateSingleExamReport(
+            ExamType.UT1,
+            subjects,
+            marksMap,
+            passPercent,
+            gradingConfig = gradingConfig,
+            classGroupKey = classGroupKey
+        )
     }
-    val ut2Report = remember(subjects, marksMap, passPercent) {
-        ReportCalculations.calculateSingleExamReport(ExamType.UT2, subjects, marksMap, passPercent)
+    val ut2Report = remember(subjects, marksMap, passPercent, gradingConfig, classGroupKey) {
+        ReportCalculations.calculateSingleExamReport(
+            ExamType.UT2,
+            subjects,
+            marksMap,
+            passPercent,
+            gradingConfig = gradingConfig,
+            classGroupKey = classGroupKey
+        )
     }
     val coScholasticT1 = remember(student.id, uiState.allCoScholastic) {
         uiState.coScholasticMapForStudent(student.id, 1)
@@ -704,6 +750,39 @@ internal fun StudentProfileMarksTab(
             .testTag("profile_marks_tab_content"),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (withholdDecision?.isWithheld == true) {
+            GlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("profile_marks_fee_withhold_card")
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    androidx.compose.material3.Icon(
+                        imageVector = Icons.Default.WarningAmber,
+                        contentDescription = null,
+                        tint = appColors.warningMoneyDue
+                    )
+                    Text(
+                        text = if (isHindi) withholdDecision.messageHi else withholdDecision.messageEn,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = appColors.warningMoneyDue,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                if (withholdDecision.canOwnerOverride) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    GlassChip(
+                        label = if (isHindi) "मालिक ओवरराइड: परिणाम दिखाएँ" else "Owner Override: Show Result",
+                        selected = false,
+                        onClick = { ownerWithholdOverride = true },
+                        modifier = Modifier.testTag("profile_marks_fee_override_btn")
+                    )
+                }
+            }
+        }
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -713,6 +792,7 @@ internal fun StudentProfileMarksTab(
                 GlassButton(
                     text = if (isHindi) "रिपोर्ट कार्ड खोलें" else "Open Report Card",
                     onClick = onOpenReportCard,
+                    enabled = withholdDecision?.isWithheld != true,
                     leadingIcon = Icons.Default.Description,
                     variant = GlassButtonVariant.Primary,
                     modifier = Modifier.testTag("profile_open_report_card_btn")

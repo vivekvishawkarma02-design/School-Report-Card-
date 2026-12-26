@@ -49,7 +49,7 @@ class UpiQrSlipFeatureTest {
 
     @Test
     fun `UpiPaymentEngine validates VPA IFSC and returns null when VPA blank`() {
-        assertFalse(LaunchSuiteFeatureFlags.isUpiSlipQrEnabled())
+        assertTrue(LaunchSuiteFeatureFlags.isUpiSlipQrEnabled())
         assertTrue(UpiPaymentEngine.isValidUpiVpa("model.school@sbi"))
         assertFalse(UpiPaymentEngine.isValidUpiVpa("invalid-vpa"))
         assertFalse(UpiPaymentEngine.isValidUpiVpa(""))

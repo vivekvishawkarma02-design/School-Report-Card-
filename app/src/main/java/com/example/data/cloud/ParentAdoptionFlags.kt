@@ -24,7 +24,7 @@ data class ParentAdoptionFlagValues(
 /** Pure JVM-testable Remote Config policy for the Parent Adoption Hub. */
 object ParentAdoptionFlagPolicy {
     const val KEY_HUB_ENABLED: String = "parent_adoption_hub_enabled"
-    const val DEFAULT_HUB_ENABLED: Boolean = false
+    const val DEFAULT_HUB_ENABLED: Boolean = true
 
     fun defaultsMap(): Map<String, Any> = mapOf(
         KEY_HUB_ENABLED to DEFAULT_HUB_ENABLED

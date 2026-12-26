@@ -70,6 +70,8 @@ import androidx.compose.ui.unit.sp
 import com.example.data.StudentEntity
 import com.example.data.cloud.AcademicDepthFlags
 import com.example.data.cloud.OfflinePrefsStore
+import com.example.domain.AcademicGradingEngine
+import com.example.domain.AcademicGradingStructureConfig
 import com.example.domain.AppModule
 import com.example.domain.ExamPublishLockEngine
 import com.example.domain.ExamType
@@ -132,6 +134,16 @@ fun MarksEntryScreen(
     val depthFlags by AcademicDepthFlags.state.collectAsState()
     val context = LocalContext.current
     val lockPrefs = remember(context) { OfflinePrefsStore(context) }
+    val activeGradingConfig = remember(
+        depthFlags.gradingStructureEnabled,
+        uiState.activeOrgId,
+        uiState.activeSchoolDocId
+    ) {
+        if (depthFlags.gradingStructureEnabled) {
+            lockPrefs.loadAcademicGradingStructure(uiState.activeOrgId, uiState.activeSchoolDocId)
+                .takeIf { it.enabled }
+        } else null
+    }
     var lockRevision by remember { mutableIntStateOf(0) }
     val canEditMarksModule = uiState.canEdit(AppModule.MARKS)
     val isTeacherRestricted = uiState.isTeacherRestricted
@@ -641,6 +653,7 @@ fun MarksEntryScreen(
                             components = activeComponents,
                             maxSum = maxSum,
                             uiState = uiState,
+                            gradingConfig = activeGradingConfig,
                             examLocked = isExamPublishedLocked,
                             cellErrors = cellErrors,
                             invalidDrafts = invalidDrafts,
@@ -715,6 +728,7 @@ fun MarksEntryScreen(
                             components = activeComponents,
                             maxPerSub = maxPerSub,
                             uiState = uiState,
+                            gradingConfig = activeGradingConfig,
                             examLocked = isExamPublishedLocked,
                             cellErrors = cellErrors,
                             invalidDrafts = invalidDrafts,
@@ -921,6 +935,7 @@ private fun ClassMarkStudentCard(
     components: List<MarkComponent>,
     maxSum: Int,
     uiState: SchoolUiState,
+    gradingConfig: AcademicGradingStructureConfig? = null,
     examLocked: Boolean = false,
     cellErrors: Map<String, String>,
     invalidDrafts: Map<String, String>,
@@ -937,7 +952,14 @@ private fun ClassMarkStudentCard(
         !stMarks[subjectName to comp.key].isNullOrBlank()
     }
     val rowPct = ReportCalculations.calculatePercentage(rowTotal, maxSum.toDouble())
-    val rowGrade = if (rowAny) ReportCalculations.calculateGrade(rowPct).grade else "-"
+    val effectivePass = if (gradingConfig != null && gradingConfig.enabled) {
+        AcademicGradingEngine.effectivePassPercent(
+            gradingConfig,
+            uiState.classGroupKeyForClass(student.className, student.schoolId),
+            uiState.settings.passPercent
+        )
+    } else uiState.settings.passPercent
+    val rowGrade = if (rowAny) ReportCalculations.evaluateGrade(rowPct, effectivePass, gradingConfig).grade else "-"
 
     InfoCard {
         Row(
@@ -1019,6 +1041,7 @@ private fun SingleStudentSubjectCard(
     components: List<MarkComponent>,
     maxPerSub: Int,
     uiState: SchoolUiState,
+    gradingConfig: AcademicGradingStructureConfig? = null,
     examLocked: Boolean = false,
     cellErrors: Map<String, String>,
     invalidDrafts: Map<String, String>,
@@ -1029,9 +1052,18 @@ private fun SingleStudentSubjectCard(
         ReportCalculations.numericMarkValue(stMarks[subject to comp.key])
     }
     val subAny = components.any { !stMarks[subject to it.key].isNullOrBlank() }
+    val effectivePass = if (gradingConfig != null && gradingConfig.enabled) {
+        AcademicGradingEngine.effectivePassPercent(
+            gradingConfig,
+            uiState.classGroupKeyForClass(student.className, student.schoolId),
+            uiState.settings.passPercent
+        )
+    } else uiState.settings.passPercent
     val subGrade = if (subAny) {
-        ReportCalculations.calculateGrade(
-            ReportCalculations.calculatePercentage(subTotal, maxPerSub.toDouble())
+        ReportCalculations.evaluateGrade(
+            ReportCalculations.calculatePercentage(subTotal, maxPerSub.toDouble()),
+            effectivePass,
+            gradingConfig
         ).grade
     } else "-"
 

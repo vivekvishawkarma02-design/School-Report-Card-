@@ -226,8 +226,15 @@ object ReportCalculations {
         subjects: List<String>,
         marksBySubjectAndKey: Map<Pair<String, String>, String>,
         passPercent: Int = 33,
-        componentMaxOverrides: Map<String, Int> = emptyMap()
+        componentMaxOverrides: Map<String, Int> = emptyMap(),
+        gradingConfig: AcademicGradingStructureConfig? = null,
+        classGroupKey: String = ""
     ): SingleExamReport {
+        val effectivePass = if (gradingConfig != null && gradingConfig.enabled) {
+            AcademicGradingEngine.effectivePassPercent(gradingConfig, classGroupKey, passPercent)
+        } else {
+            passPercent
+        }
         val component = when (examType) {
             ExamType.UT1 -> MarkComponent.T1_UT
             ExamType.UT2 -> MarkComponent.T2_UT
@@ -247,7 +254,7 @@ object ReportCalculations {
             totalObtained += obtained
             totalMax += max
             val pct = calculatePercentage(obtained, max.toDouble())
-            val grade = if (hasEntry) calculateGrade(pct).grade else "-"
+            val grade = if (hasEntry) evaluateGrade(pct, effectivePass, gradingConfig).grade else "-"
             SubjectExamRow(
                 subjectName = subject,
                 rawValue = raw,
@@ -259,11 +266,11 @@ object ReportCalculations {
         }
 
         val overallPct = calculatePercentage(totalObtained, totalMax.toDouble())
-        val grade = if (anyEntered) calculateGrade(overallPct).grade else "-"
+        val grade = if (anyEntered) evaluateGrade(overallPct, effectivePass, gradingConfig).grade else "-"
         val result = evaluatePassStatus(
             subjectTotalsAndMax = rows.map { it.obtained to it.maxMarks.toDouble() },
             hasAnyMarks = anyEntered,
-            passPercent = passPercent
+            passPercent = effectivePass
         )
 
         return SingleExamReport(
@@ -277,13 +284,32 @@ object ReportCalculations {
         )
     }
 
+    fun evaluateGrade(
+        percentage: Double,
+        passPercent: Int = 33,
+        gradingConfig: AcademicGradingStructureConfig? = null
+    ): GradeInfo {
+        return if (gradingConfig != null && gradingConfig.enabled) {
+            AcademicGradingEngine.calculateGradeWithConfig(percentage, passPercent, gradingConfig)
+        } else {
+            calculateGrade(percentage)
+        }
+    }
+
     fun calculateStudentPerformance(
         studentId: Long,
         subjects: List<String>,
         marksBySubjectAndKey: Map<Pair<String, String>, String>,
         passPercent: Int = 33,
-        componentMaxOverrides: Map<String, Int> = emptyMap()
+        componentMaxOverrides: Map<String, Int> = emptyMap(),
+        gradingConfig: AcademicGradingStructureConfig? = null,
+        classGroupKey: String = ""
     ): StudentPerformanceReport {
+        val effectivePass = if (gradingConfig != null && gradingConfig.enabled) {
+            AcademicGradingEngine.effectivePassPercent(gradingConfig, classGroupKey, passPercent)
+        } else {
+            passPercent
+        }
         val t1ComponentsList = MarkComponent.term1Components()
         val t2ComponentsList = MarkComponent.term2Components()
         fun maxFor(comp: MarkComponent): Int = (componentMaxOverrides[comp.key] ?: comp.maxMarks).coerceAtLeast(0)
@@ -305,7 +331,7 @@ object ReportCalculations {
             val t1Total = t1Map.entries.sumOf { (comp, rawVal) -> numericMarkValue(rawVal, maxFor(comp)) }
             val t1Max = t1ComponentsList.sumOf { maxFor(it) }
             val t1Pct = calculatePercentage(t1Total, t1Max.toDouble())
-            val t1Grade = if (t1Has) calculateGrade(t1Pct).grade else "-"
+            val t1Grade = if (t1Has) evaluateGrade(t1Pct, effectivePass, gradingConfig).grade else "-"
 
             val t2Map = t2ComponentsList.associateWith { comp ->
                 marksBySubjectAndKey[subject to comp.key].orEmpty().trim()
@@ -315,12 +341,12 @@ object ReportCalculations {
             val t2Total = t2Map.entries.sumOf { (comp, rawVal) -> numericMarkValue(rawVal, maxFor(comp)) }
             val t2Max = t2ComponentsList.sumOf { maxFor(it) }
             val t2Pct = calculatePercentage(t2Total, t2Max.toDouble())
-            val t2Grade = if (t2Has) calculateGrade(t2Pct).grade else "-"
+            val t2Grade = if (t2Has) evaluateGrade(t2Pct, effectivePass, gradingConfig).grade else "-"
 
             val grandTotal = t1Total + t2Total
             val grandMax = t1Max + t2Max
             val grandPct = calculatePercentage(grandTotal, grandMax.toDouble())
-            val grandGrade = if (t1Has || t2Has) calculateGrade(grandPct).grade else "-"
+            val grandGrade = if (t1Has || t2Has) evaluateGrade(grandPct, effectivePass, gradingConfig).grade else "-"
 
             term1Sum += t1Total
             term1MaxSum += t1Max
@@ -355,17 +381,17 @@ object ReportCalculations {
         val t1Result = evaluatePassStatus(
             subjectTotalsAndMax = subjectDetails.map { it.t1Total to it.t1Max.toDouble() },
             hasAnyMarks = term1Any,
-            passPercent = passPercent
+            passPercent = effectivePass
         )
         val t2Result = evaluatePassStatus(
             subjectTotalsAndMax = subjectDetails.map { it.t2Total to it.t2Max.toDouble() },
             hasAnyMarks = term2Any,
-            passPercent = passPercent
+            passPercent = effectivePass
         )
         val overallResult = evaluatePassStatus(
             subjectTotalsAndMax = subjectDetails.map { it.grandTotal to it.grandMax.toDouble() },
             hasAnyMarks = hasAnyAnnual,
-            passPercent = passPercent
+            passPercent = effectivePass
         )
 
         return StudentPerformanceReport(
@@ -374,17 +400,17 @@ object ReportCalculations {
             term1Total = term1Sum,
             term1Max = term1MaxSum,
             term1Percentage = t1Pct,
-            term1Grade = if (term1Any) calculateGrade(t1Pct).grade else "-",
+            term1Grade = if (term1Any) evaluateGrade(t1Pct, effectivePass, gradingConfig).grade else "-",
             term1Result = t1Result,
             term2Total = term2Sum,
             term2Max = term2MaxSum,
             term2Percentage = t2Pct,
-            term2Grade = if (term2Any) calculateGrade(t2Pct).grade else "-",
+            term2Grade = if (term2Any) evaluateGrade(t2Pct, effectivePass, gradingConfig).grade else "-",
             term2Result = t2Result,
             overallTotal = overallSum,
             overallMax = overallMax,
             overallPercentage = overallPct,
-            overallGrade = if (hasAnyAnnual) calculateGrade(overallPct).grade else "-",
+            overallGrade = if (hasAnyAnnual) evaluateGrade(overallPct, effectivePass, gradingConfig).grade else "-",
             overallResult = overallResult,
             hasAnyAnnualMarks = hasAnyAnnual
         )

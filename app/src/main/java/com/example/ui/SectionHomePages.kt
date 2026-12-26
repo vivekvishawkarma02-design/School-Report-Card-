@@ -101,7 +101,21 @@ fun SectionHomePage(
         cards.groupBy { it.group }
     }
 
-    val sectionTitle = if (isHindi) section.titleHi else section.titleEn
+    val activeRegionalCode by com.example.domain.RegionalLanguageRegistry.activeLanguageCode.collectAsStateWithLifecycle()
+    val sectionTitleKey = when (section) {
+        NavSection.HOME -> com.example.domain.RegionalStringKey.DASHBOARD_HOME
+        NavSection.STUDENTS -> com.example.domain.RegionalStringKey.STUDENTS
+        NavSection.ACADEMICS -> com.example.domain.RegionalStringKey.ACADEMICS
+        NavSection.FINANCE_OPS -> com.example.domain.RegionalStringKey.FINANCE_OPS
+        NavSection.MANAGE -> com.example.domain.RegionalStringKey.MANAGE
+    }
+    val sectionTitle = regionalLabel(
+        key = sectionTitleKey,
+        isHindi = isHindi,
+        fallbackHindi = section.titleHi,
+        fallbackEnglish = section.titleEn,
+        languageCode = activeRegionalCode
+    )
 
     GlassBackdropCanvas(
         modifier = modifier

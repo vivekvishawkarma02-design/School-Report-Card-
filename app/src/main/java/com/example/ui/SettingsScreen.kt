@@ -313,41 +313,58 @@ fun SettingsScreen(
                     val appearanceController = LocalAppearanceController.current
                         ?: remember(settingsContext) { AppearancePrefsStore(settingsContext.applicationContext) }
                     val appearanceSettings by appearanceController.settings.collectAsStateWithLifecycle()
+                    val depthPrefs = remember(settingsContext) {
+                        com.example.data.cloud.AcademicDepthPrefsStore(settingsContext)
+                    }
+                    val activeLangCode by com.example.domain.RegionalLanguageRegistry.activeLanguageCode.collectAsStateWithLifecycle()
+                    val activeLangOption = remember(activeLangCode) {
+                        com.example.domain.RegionalLanguageRegistry.optionFor(activeLangCode)
+                    }
+                    val regFlags by com.example.data.cloud.RegionalLanguageFlags.state.collectAsStateWithLifecycle()
 
                     SectionHeader(
                         title = if (hi) "भाषा व अनुभव" else "Language & Feedback",
                         subtitle = if (hi) {
-                            "ऐप भाषा केवल यहीं से बदलें; बदलाव तुरंत पूरे ऐप पर लागू होता है।"
+                            "ऐप भाषा यहीं से या सभी 13 भारतीय भाषाओं में बदलें; बदलाव तुरंत लागू होता है।"
                         } else {
-                            "Change app language in one place; updates every screen immediately."
+                            "Switch between English (default), Hindi, or 11 Indian regional languages anytime."
                         }
                     )
 
                     ListItemRow(
                         headline = if (hi) "ऐप भाषा" else "App Language",
-                        supportingText = if (hi) {
+                        supportingText = if (regFlags.regionalLanguagesEnabled && activeLangOption.code != "en" && activeLangOption.code != "hi") {
+                            "${activeLangOption.nativeLabel} (${activeLangOption.englishName})"
+                        } else if (hi) {
                             "वर्तमान: हिंदी"
                         } else {
                             "Current: English"
                         },
                         leadingIcon = Icons.Default.Translate,
                         isHindi = hi,
+                        onClick = if (regFlags.regionalLanguagesEnabled) {
+                            { handleOpenGroup(SettingsGroupId.APPEARANCE_LANGUAGE) }
+                        } else null,
                         trailingContent = {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 GlassChip(
                                     label = "EN",
-                                    selected = !hi,
-                                    leadingIcon = if (!hi) Icons.Default.Check else null,
+                                    selected = !hi && activeLangCode == "en",
+                                    leadingIcon = if (!hi && activeLangCode == "en") Icons.Default.Check else null,
                                     onClick = {
+                                        depthPrefs.setSelectedLanguageCode("en")
+                                        com.example.domain.RegionalLanguageRegistry.setActiveLanguageCode("en")
                                         if (hi) viewModel?.toggleHindiLabels()
                                     },
                                     modifier = Modifier.testTag("settings_home_language_chip_en")
                                 )
                                 GlassChip(
                                     label = "हिंदी",
-                                    selected = hi,
-                                    leadingIcon = if (hi) Icons.Default.Check else null,
+                                    selected = hi || activeLangCode == "hi",
+                                    leadingIcon = if (hi || activeLangCode == "hi") Icons.Default.Check else null,
                                     onClick = {
+                                        depthPrefs.setSelectedLanguageCode("hi")
+                                        com.example.domain.RegionalLanguageRegistry.setActiveLanguageCode("hi")
                                         if (!hi) viewModel?.toggleHindiLabels()
                                     },
                                     modifier = Modifier.testTag("settings_home_language_chip_hi")

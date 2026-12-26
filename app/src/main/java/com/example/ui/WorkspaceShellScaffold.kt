@@ -467,16 +467,23 @@ internal fun OrganisationWorkspace(
         return
     }
 
+    val activeRegionalCode by com.example.domain.RegionalLanguageRegistry.activeLanguageCode.collectAsStateWithLifecycle()
+
     // Build 5-section navigation items from the single route registry
     val navItems = remember(
         uiState.currentMember,
         uiState.pendingJoinRequestCount,
         uiState.phase10HindiLabels,
+        activeRegionalCode,
         uiState.ownExamDuties,
         uiState.teachers,
         uiState.activeSchool.id
     ) {
-        AppNavigationRegistry.buildBottomNavItems(uiState)
+        AppNavigationRegistry.buildBottomNavItems(
+            uiState = uiState,
+            isHindi = uiState.phase10HindiLabels,
+            regionalCode = activeRegionalCode
+        )
     }
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()

@@ -90,42 +90,42 @@ class RemoteConfigFlagsRegistryTest {
         assertFalse(OrgCodeAliasFlags.current().aliasCodeEnabled)
         assertFalse(OrgCodeAliasFlags.isAliasCodeEnabled())
 
-        assertFalse(ParentAdoptionFlagPolicy.DEFAULT_HUB_ENABLED)
+        assertTrue(ParentAdoptionFlagPolicy.DEFAULT_HUB_ENABLED)
         val adoptionDefaults = ParentAdoptionFlagPolicy.defaultsMap()
         assertEquals(1, adoptionDefaults.size)
-        assertEquals(false, adoptionDefaults[ParentAdoptionFlagPolicy.KEY_HUB_ENABLED])
+        assertEquals(true, adoptionDefaults[ParentAdoptionFlagPolicy.KEY_HUB_ENABLED])
         ParentAdoptionFlags.resetForTest()
-        assertFalse(ParentAdoptionFlags.current().hubEnabled)
-        assertFalse(ParentAdoptionFlags.isHubEnabled())
+        assertTrue(ParentAdoptionFlags.current().hubEnabled)
+        assertTrue(ParentAdoptionFlags.isHubEnabled())
 
-        assertFalse(LaunchSuiteFlagPolicy.DEFAULT_UPI_SLIP_QR_ENABLED)
-        assertFalse(LaunchSuiteFlagPolicy.DEFAULT_LIVE_CLASS_LINKS_ENABLED)
-        assertFalse(LaunchSuiteFlagPolicy.DEFAULT_HOUSES_CLUBS_ENABLED)
+        assertTrue(LaunchSuiteFlagPolicy.DEFAULT_UPI_SLIP_QR_ENABLED)
+        assertTrue(LaunchSuiteFlagPolicy.DEFAULT_LIVE_CLASS_LINKS_ENABLED)
+        assertTrue(LaunchSuiteFlagPolicy.DEFAULT_HOUSES_CLUBS_ENABLED)
         val launchDefaults = LaunchSuiteFlagPolicy.defaultsMap()
         assertEquals(3, launchDefaults.size)
         for ((key, value) in launchDefaults) {
-            assertEquals("Launch suite flag '$key' MUST default to false", false, value)
+            assertEquals("Launch suite flag '$key' MUST default to true", true, value)
         }
         LaunchSuiteFeatureFlags.resetForTest()
-        assertFalse(LaunchSuiteFeatureFlags.current().upiSlipQrEnabled)
-        assertFalse(LaunchSuiteFeatureFlags.current().liveClassLinksEnabled)
-        assertFalse(LaunchSuiteFeatureFlags.current().housesClubsEnabled)
-        assertFalse(LaunchSuiteFeatureFlags.isUpiSlipQrEnabled())
-        assertFalse(LaunchSuiteFeatureFlags.isLiveClassLinksEnabled())
-        assertFalse(LaunchSuiteFeatureFlags.isHousesClubsEnabled())
-
-        LaunchSuiteFeatureFlags.setForTest(
-            LaunchSuiteFlagValues(
-                upiSlipQrEnabled = true,
-                liveClassLinksEnabled = true,
-                housesClubsEnabled = true
-            )
-        )
+        assertTrue(LaunchSuiteFeatureFlags.current().upiSlipQrEnabled)
+        assertTrue(LaunchSuiteFeatureFlags.current().liveClassLinksEnabled)
+        assertTrue(LaunchSuiteFeatureFlags.current().housesClubsEnabled)
         assertTrue(LaunchSuiteFeatureFlags.isUpiSlipQrEnabled())
         assertTrue(LaunchSuiteFeatureFlags.isLiveClassLinksEnabled())
         assertTrue(LaunchSuiteFeatureFlags.isHousesClubsEnabled())
-        LaunchSuiteFeatureFlags.resetForTest()
+
+        LaunchSuiteFeatureFlags.setForTest(
+            LaunchSuiteFlagValues(
+                upiSlipQrEnabled = false,
+                liveClassLinksEnabled = false,
+                housesClubsEnabled = false
+            )
+        )
         assertFalse(LaunchSuiteFeatureFlags.isUpiSlipQrEnabled())
+        assertFalse(LaunchSuiteFeatureFlags.isLiveClassLinksEnabled())
+        assertFalse(LaunchSuiteFeatureFlags.isHousesClubsEnabled())
+        LaunchSuiteFeatureFlags.resetForTest()
+        assertTrue(LaunchSuiteFeatureFlags.isUpiSlipQrEnabled())
 
         assertFalse(FirestoreScaleFlagPolicy.DEFAULT_BOUNDED_V2_ENABLED)
         val d3bDefaults = FirestoreScaleFlagPolicy.defaultsMap()
@@ -138,69 +138,69 @@ class RemoteConfigFlagsRegistryTest {
         FirestoreScaleFlags.resetForTest()
         assertFalse(FirestoreScaleFlags.isBoundedV2Enabled())
 
-        assertFalse(AcademicDepthFlagPolicy.DEFAULT_GRADING_STRUCTURE_ENABLED)
-        assertFalse(AcademicDepthFlagPolicy.DEFAULT_EXAM_PUBLISH_LOCK_ENABLED)
-        assertFalse(AcademicDepthFlagPolicy.DEFAULT_RESULT_FEE_WITHHOLD_ENABLED)
-        assertFalse(AcademicDepthFlagPolicy.DEFAULT_MARKSHEET_STALE_BADGE_ENABLED)
-        assertFalse(AcademicDepthFlagPolicy.DEFAULT_ATTENDANCE_ABSENTEE_ALERTS_ENABLED)
-        assertFalse(AcademicDepthFlagPolicy.DEFAULT_MASTER_TIMETABLE_CLASH_ENABLED)
+        assertTrue(AcademicDepthFlagPolicy.DEFAULT_GRADING_STRUCTURE_ENABLED)
+        assertTrue(AcademicDepthFlagPolicy.DEFAULT_EXAM_PUBLISH_LOCK_ENABLED)
+        assertTrue(AcademicDepthFlagPolicy.DEFAULT_RESULT_FEE_WITHHOLD_ENABLED)
+        assertTrue(AcademicDepthFlagPolicy.DEFAULT_MARKSHEET_STALE_BADGE_ENABLED)
+        assertTrue(AcademicDepthFlagPolicy.DEFAULT_ATTENDANCE_ABSENTEE_ALERTS_ENABLED)
+        assertTrue(AcademicDepthFlagPolicy.DEFAULT_MASTER_TIMETABLE_CLASH_ENABLED)
         val d5bDefaults = AcademicDepthFlagPolicy.defaultsMap()
         assertEquals(6, d5bDefaults.size)
         for ((key, value) in d5bDefaults) {
-            assertEquals("D5-B flag '$key' MUST default to false", false, value)
+            assertEquals("D5-B flag '$key' MUST default to true", true, value)
         }
         AcademicDepthFlags.resetForTest()
-        assertFalse(AcademicDepthFlags.isGradingStructureEnabled())
-        assertFalse(AcademicDepthFlags.isExamPublishLockEnabled())
-        assertFalse(AcademicDepthFlags.isResultFeeWithholdEnabled())
-        assertFalse(AcademicDepthFlags.isMarksheetStaleBadgeEnabled())
-        assertFalse(AcademicDepthFlags.isAttendanceAbsenteeAlertsEnabled())
-        assertFalse(AcademicDepthFlags.isMasterTimetableClashEnabled())
+        assertTrue(AcademicDepthFlags.isGradingStructureEnabled())
+        assertTrue(AcademicDepthFlags.isExamPublishLockEnabled())
+        assertTrue(AcademicDepthFlags.isResultFeeWithholdEnabled())
+        assertTrue(AcademicDepthFlags.isMarksheetStaleBadgeEnabled())
+        assertTrue(AcademicDepthFlags.isAttendanceAbsenteeAlertsEnabled())
+        assertTrue(AcademicDepthFlags.isMasterTimetableClashEnabled())
         AcademicDepthFlags.setForTest(
             AcademicDepthFlagValues(
-                gradingStructureEnabled = true,
-                examPublishLockEnabled = true,
-                resultFeeWithholdEnabled = true,
-                marksheetStaleBadgeEnabled = true,
-                attendanceAbsenteeAlertsEnabled = true,
-                masterTimetableClashEnabled = true
+                gradingStructureEnabled = false,
+                examPublishLockEnabled = false,
+                resultFeeWithholdEnabled = false,
+                marksheetStaleBadgeEnabled = false,
+                attendanceAbsenteeAlertsEnabled = false,
+                masterTimetableClashEnabled = false
             )
         )
-        assertTrue(AcademicDepthFlags.isGradingStructureEnabled())
-        assertTrue(AcademicDepthFlags.isMasterTimetableClashEnabled())
-        AcademicDepthFlags.resetForTest()
         assertFalse(AcademicDepthFlags.isGradingStructureEnabled())
+        assertFalse(AcademicDepthFlags.isMasterTimetableClashEnabled())
+        AcademicDepthFlags.resetForTest()
+        assertTrue(AcademicDepthFlags.isGradingStructureEnabled())
 
-        assertFalse(RegionalLanguageFlagPolicy.DEFAULT_REGIONAL_LANGUAGES_ENABLED)
-        assertFalse(RegionalLanguageFlagPolicy.DEFAULT_BEGINNER_GUIDE_V2_ENABLED)
+        assertTrue(RegionalLanguageFlagPolicy.DEFAULT_REGIONAL_LANGUAGES_ENABLED)
+        assertTrue(RegionalLanguageFlagPolicy.DEFAULT_BEGINNER_GUIDE_V2_ENABLED)
         val regDefaults = RegionalLanguageFlagPolicy.defaultsMap()
         assertEquals(2, regDefaults.size)
         for ((key, value) in regDefaults) {
-            assertEquals("Vision flag '$key' MUST default to false", false, value)
+            assertEquals("Vision flag '$key' MUST default to true", true, value)
         }
         RegionalLanguageFlags.resetForTest()
-        assertFalse(RegionalLanguageFlags.isRegionalLanguagesEnabled())
-        assertFalse(RegionalLanguageFlags.isBeginnerGuideV2Enabled())
-        RegionalLanguageFlags.setForTest(
-            RegionalLanguageFlagValues(
-                regionalLanguagesEnabled = true,
-                beginnerGuideV2Enabled = true
-            )
-        )
         assertTrue(RegionalLanguageFlags.isRegionalLanguagesEnabled())
         assertTrue(RegionalLanguageFlags.isBeginnerGuideV2Enabled())
-        RegionalLanguageFlags.resetForTest()
+        RegionalLanguageFlags.setForTest(
+            RegionalLanguageFlagValues(
+                regionalLanguagesEnabled = false,
+                beginnerGuideV2Enabled = false
+            )
+        )
         assertFalse(RegionalLanguageFlags.isRegionalLanguagesEnabled())
+        assertFalse(RegionalLanguageFlags.isBeginnerGuideV2Enabled())
+        RegionalLanguageFlags.resetForTest()
+        assertTrue(RegionalLanguageFlags.isRegionalLanguagesEnabled())
 
-        assertFalse(SuiteHardeningFlagPolicy.DEFAULT_SUITE_HARDENING_V1_ENABLED)
+        assertTrue(SuiteHardeningFlagPolicy.DEFAULT_SUITE_HARDENING_V1_ENABLED)
         assertEquals(1, SuiteHardeningFlagPolicy.defaultsMap().size)
-        assertEquals(false, SuiteHardeningFlagPolicy.defaultsMap()[SuiteHardeningFlagPolicy.KEY_SUITE_HARDENING_V1_ENABLED])
+        assertEquals(true, SuiteHardeningFlagPolicy.defaultsMap()[SuiteHardeningFlagPolicy.KEY_SUITE_HARDENING_V1_ENABLED])
         SuiteHardeningFlags.resetForTest()
-        assertFalse(SuiteHardeningFlags.isEnabled())
-        SuiteHardeningFlags.setForTest(SuiteHardeningFlagValues(suiteHardeningV1Enabled = true))
         assertTrue(SuiteHardeningFlags.isEnabled())
-        SuiteHardeningFlags.resetForTest()
+        SuiteHardeningFlags.setForTest(SuiteHardeningFlagValues(suiteHardeningV1Enabled = false))
         assertFalse(SuiteHardeningFlags.isEnabled())
+        SuiteHardeningFlags.resetForTest()
+        assertTrue(SuiteHardeningFlags.isEnabled())
     }
 
     @Test

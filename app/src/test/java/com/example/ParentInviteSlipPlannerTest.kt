@@ -98,11 +98,11 @@ class ParentInviteSlipPlannerTest {
     }
 
     @Test
-    fun flagPolicy_defaultsToFalse_withRenamedKey() {
+    fun flagPolicy_defaultsToTrue_withRenamedKey() {
         assertEquals("promotion_invite_slips_enabled", PromotionContinuityFlagPolicy.KEY_INVITE_SLIPS_ENABLED)
-        assertEquals(false, PromotionContinuityFlagPolicy.DEFAULT_INVITE_SLIPS_ENABLED)
-        assertEquals(false, PromotionContinuityFlagPolicy.defaultsMap()["promotion_invite_slips_enabled"])
-        assertFalse(PromotionContinuityFlags.isInviteSlipsEnabled())
+        assertEquals(true, PromotionContinuityFlagPolicy.DEFAULT_INVITE_SLIPS_ENABLED)
+        assertEquals(true, PromotionContinuityFlagPolicy.defaultsMap()["promotion_invite_slips_enabled"])
+        assertTrue(PromotionContinuityFlags.isInviteSlipsEnabled())
     }
 
     @Test

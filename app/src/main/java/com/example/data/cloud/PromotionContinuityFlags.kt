@@ -53,7 +53,7 @@ object PromotionContinuityFlagPolicy {
     const val DEFAULT_V2_ENABLED: Boolean = false
     const val DEFAULT_CARRY_PARENT_LINKS_ENABLED: Boolean = false
     const val DEFAULT_CARRY_AUX_ENABLED: Boolean = false
-    const val DEFAULT_INVITE_SLIPS_ENABLED: Boolean = false
+    const val DEFAULT_INVITE_SLIPS_ENABLED: Boolean = true
 
     fun defaultsMap(): Map<String, Any> = mapOf(
         KEY_V2_ENABLED to DEFAULT_V2_ENABLED,

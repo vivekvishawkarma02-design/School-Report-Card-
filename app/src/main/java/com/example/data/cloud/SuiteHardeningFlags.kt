@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 object SuiteHardeningFlagPolicy {
     const val KEY_SUITE_HARDENING_V1_ENABLED = "android_suite_hardening_v1_enabled"
-    const val DEFAULT_SUITE_HARDENING_V1_ENABLED = false
+    const val DEFAULT_SUITE_HARDENING_V1_ENABLED = true
 
     fun defaultsMap(): Map<String, Any> = mapOf(
         KEY_SUITE_HARDENING_V1_ENABLED to DEFAULT_SUITE_HARDENING_V1_ENABLED

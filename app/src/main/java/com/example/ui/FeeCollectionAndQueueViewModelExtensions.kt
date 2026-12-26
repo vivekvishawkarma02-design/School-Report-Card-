@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import com.example.data.StudentEntity
 import com.example.data.cloud.StableDocId
+import com.example.data.cloud.SuiteHardeningFlags
 import com.example.domain.ConcessionMode
 import com.example.domain.ConcessionScope
 import com.example.domain.CustomFeeChargeDraft
@@ -23,6 +24,7 @@ import com.example.domain.PaymentMode
 import com.example.domain.ReceiptPolicySnapshot
 import com.example.domain.SignatureDocumentType
 import com.example.domain.StudentDueCellBreakdown
+import com.example.domain.SuiteHardeningRuntime
 import com.example.domain.VerifyDocType
 import com.example.domain.WhatsAppMessageType
 import com.example.domain.WhatsAppPhoneNormalizer
@@ -184,6 +186,12 @@ fun SchoolViewModel.issueFeeReceipt(
     val structureExistsInCloud = state.feeStructures.any {
         it.schoolId == schoolDocId && it.session.equals(student.session, ignoreCase = true)
     }
+    val feeActionKey = "fee_collect_$studentDocId"
+    val useFeeGuard = SuiteHardeningFlags.isEnabled()
+    if (useFeeGuard && !SuiteHardeningRuntime.actionGuard.tryAcquire(feeActionKey)) {
+        onResult(false, "Submission already in progress. Please wait.", null)
+        return
+    }
 
     viewModelScope.launch {
         val res = feesRepo.issueFeeReceipt(
@@ -194,6 +202,7 @@ fun SchoolViewModel.issueFeeReceipt(
             structureExistsInCloud = structureExistsInCloud
         )
         res.onSuccess { finalized ->
+            if (useFeeGuard) SuiteHardeningRuntime.actionGuard.markFinished(feeActionKey)
             val patchedState = uiState.value.copy(
                 feeReceipts = uiState.value.feeReceipts.filterNot { it.id == finalized.id } + finalized
             )
@@ -207,6 +216,7 @@ fun SchoolViewModel.issueFeeReceipt(
             emitMessage("Issued Receipt ${finalized.receiptNumber} (${formatIndianRupees(finalized.amountPaid)})")
             onResult(true, null, finalized)
         }.onFailure { err ->
+            if (useFeeGuard) SuiteHardeningRuntime.actionGuard.releaseImmediately(feeActionKey)
             onResult(false, friendlyFirestoreErrorMessage(err, "Unable to issue fee receipt."), null)
         }
     }

@@ -1133,7 +1133,8 @@ object AppNavigationRegistry {
 
     fun buildBottomNavItems(
         uiState: SchoolUiState,
-        isHindi: Boolean = uiState.phase10HindiLabels
+        isHindi: Boolean = uiState.phase10HindiLabels,
+        regionalCode: String = com.example.domain.RegionalLanguageRegistry.activeLanguageCode.value
     ): List<GlassBottomBarItem> {
         val canSeeMembersBadge = uiState.canView(AppModule.MEMBERS) || uiState.isAdmin
         return visibleSections(uiState).map { section ->
@@ -1142,9 +1143,23 @@ object AppNavigationRegistry {
             } else {
                 0
             }
+            val labelKey = when (section) {
+                NavSection.HOME -> com.example.domain.RegionalStringKey.DASHBOARD_HOME
+                NavSection.STUDENTS -> com.example.domain.RegionalStringKey.STUDENTS
+                NavSection.ACADEMICS -> com.example.domain.RegionalStringKey.ACADEMICS
+                NavSection.FINANCE_OPS -> com.example.domain.RegionalStringKey.FINANCE_OPS
+                NavSection.MANAGE -> com.example.domain.RegionalStringKey.MANAGE
+            }
+            val compactLabel = regionalLabel(
+                key = labelKey,
+                isHindi = isHindi,
+                fallbackHindi = section.compactLabelHi,
+                fallbackEnglish = section.compactLabelEn,
+                languageCode = regionalCode
+            )
             GlassBottomBarItem(
                 id = section.route,
-                label = if (isHindi) section.compactLabelHi else section.compactLabelEn,
+                label = compactLabel,
                 icon = section.unselectedIcon,
                 selectedIcon = section.selectedIcon,
                 contentDescription = if (isHindi) section.titleHi else section.titleEn,

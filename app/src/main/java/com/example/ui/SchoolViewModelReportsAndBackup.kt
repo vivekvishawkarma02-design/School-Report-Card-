@@ -5,18 +5,21 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.FullBackupData
 import com.example.data.LegacyImportTarget
 import com.example.data.StudentEntity
+import com.example.data.cloud.AcademicDepthFlags
 import com.example.domain.AppModule
 import com.example.domain.LeaveSubDateUtils
 import com.example.domain.ReportCalculations
 import com.example.domain.ReportType
 import com.example.domain.SignatureDocumentType
 import com.example.domain.SlipLayoutMode
+import com.example.domain.SuiteHardeningRuntime
 import com.example.util.BackupAndCsvManager
 import com.example.util.ParsedBackupResult
 import com.example.util.PdfExportHelper
 import com.example.util.PdfReportGenerator
 import com.example.util.StudentReportBundle
 import com.example.util.friendlyFirestoreErrorMessage
+import com.example.util.withSafeOperationTimeout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -32,23 +35,33 @@ private fun SchoolViewModel.buildBundles(
     val school = state.activeSchool
     val activeClassName = state.effectiveClassName
     val subjects = state.subjectsForClass(activeClassName, school.id)
+    val gradingConfig = if (AcademicDepthFlags.isGradingStructureEnabled()) {
+        offlinePrefs.loadAcademicGradingStructure(state.activeOrgId, state.activeSchoolDocId).takeIf { it.enabled }
+    } else null
     val perfMap = state.performanceWithRanksForClass(
         schoolId = school.id,
         session = state.filter.session,
         className = activeClassName,
-        section = state.filter.section
+        section = state.filter.section,
+        gradingConfig = gradingConfig
     )
     return targets.map { st ->
         val stSchool = state.schoolById(st.schoolId) ?: school
         val stSubjects = state.subjectsForClass(st.className, stSchool.id).ifEmpty { subjects }
         val marks = state.marksMapForStudent(st.id)
+        val schDocId = state.schoolDocIdByLongId[stSchool.id].orEmpty()
+        val stGradingConfig = if (AcademicDepthFlags.isGradingStructureEnabled()) {
+            offlinePrefs.loadAcademicGradingStructure(state.activeOrgId, schDocId).takeIf { it.enabled }
+        } else null
+        val stGroupKey = state.classGroupKeyForClass(st.className, stSchool.id)
         val perf = perfMap[st.id] ?: ReportCalculations.calculateStudentPerformance(
             studentId = st.id,
             subjects = stSubjects,
             marksBySubjectAndKey = marks,
-            passPercent = state.settings.passPercent
+            passPercent = state.settings.passPercent,
+            gradingConfig = stGradingConfig,
+            classGroupKey = stGroupKey
         )
-        val schDocId = state.schoolDocIdByLongId[stSchool.id].orEmpty()
         val schCloudRec = state.schoolRecordsByDocId[schDocId]
         val ctNameForPrint = if (schCloudRec?.printClassTeacherNameOnReports == true) {
             state.classTeacherNameForSection(schDocId, st.className, st.section)
@@ -75,7 +88,9 @@ private fun SchoolViewModel.buildBundles(
                 section = st.section,
                 printEnabledOverride = _reportPrintSignaturesOverride.value,
                 decodeBitmaps = true
-            )
+            ),
+            gradingConfig = stGradingConfig,
+            classGroupKey = stGroupKey
         )
     }
 }
@@ -91,6 +106,11 @@ fun SchoolViewModel.generatePdfReport(
         emitMessage("No students in Class ${state.effectiveClassName}-${state.filter.section}")
         return
     }
+    val actionKey = "pdf_${reportType.name}_${if (batchWholeClass) "batch" else "single"}"
+    val useGuard = com.example.data.cloud.SuiteHardeningFlags.isEnabled()
+    if (useGuard && !SuiteHardeningRuntime.actionGuard.tryAcquire(actionKey)) {
+        return
+    }
 
     viewModelScope.launch {
         _pdfState.value = PdfPreviewState(
@@ -103,29 +123,31 @@ fun SchoolViewModel.generatePdfReport(
         )
         feedbackController.showLoading("Generating ${reportType.label} PDF…")
         try {
-            val result = withModuleDemandAndReady(ModuleKey.SIGNATURE, ModuleKey.CO_SCHOLASTIC_TERM) {
-                awaitFullSessionStudentAttendanceLoaded(uiState.value.filter.session)
-                val freshState = uiState.value
-                withContext(Dispatchers.IO) {
-                    val bundles = buildBundles(freshState, targets)
-                    val pdfFile = PdfReportGenerator.generateReportPdf(
-                        context = appContext,
-                        settings = freshState.settings,
-                        reportType = reportType,
-                        bundles = bundles,
-                        slipLayoutMode = slipLayoutMode,
-                        onProgress = { cur, tot ->
-                            _pdfState.value = _pdfState.value.copy(
-                                progressCurrent = cur,
-                                progressTotal = tot
-                            )
-                        }
-                    )
-                    val totalPages = PdfExportHelper.countPdfPages(pdfFile)
-                    val bitmaps = PdfExportHelper.renderPdfPages(pdfFile, maxPagesToPreview = 15)
-                    Triple(pdfFile, totalPages, bitmaps)
+            val result = withSafeOperationTimeout("pdf_${reportType.name.lowercase()}", timeoutMs = 45_000L) {
+                withModuleDemandAndReady(ModuleKey.SIGNATURE, ModuleKey.CO_SCHOLASTIC_TERM) {
+                    awaitFullSessionStudentAttendanceLoaded(uiState.value.filter.session)
+                    val freshState = uiState.value
+                    withContext(Dispatchers.IO) {
+                        val bundles = buildBundles(freshState, targets)
+                        val pdfFile = PdfReportGenerator.generateReportPdf(
+                            context = appContext,
+                            settings = freshState.settings,
+                            reportType = reportType,
+                            bundles = bundles,
+                            slipLayoutMode = slipLayoutMode,
+                            onProgress = { cur, tot ->
+                                _pdfState.value = _pdfState.value.copy(
+                                    progressCurrent = cur,
+                                    progressTotal = tot
+                                )
+                            }
+                        )
+                        val totalPages = PdfExportHelper.countPdfPages(pdfFile)
+                        val bitmaps = PdfExportHelper.renderPdfPages(pdfFile, maxPagesToPreview = 15)
+                        Triple(pdfFile, totalPages, bitmaps)
+                    }
                 }
-            }
+            }.getOrThrow()
 
             val oldPages = _pdfState.value.previewPages
             _pdfState.value = PdfPreviewState(
@@ -140,8 +162,10 @@ fun SchoolViewModel.generatePdfReport(
                 batchScope = batchWholeClass
             )
             oldPages.forEach { if (!it.isRecycled) it.recycle() }
+            if (useGuard) SuiteHardeningRuntime.actionGuard.markFinished(actionKey)
             emitMessage("Generated ${result.second} A4 page(s) for ${state.activeSchool.name}")
         } catch (e: Exception) {
+            if (useGuard) SuiteHardeningRuntime.actionGuard.releaseImmediately(actionKey)
             _pdfState.value = _pdfState.value.copy(
                 isGenerating = false,
                 error = e.message ?: "Failed to generate PDF"
