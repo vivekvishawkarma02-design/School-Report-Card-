@@ -34,6 +34,7 @@ import com.example.domain.ExamPublishLockEngine
 import com.example.domain.ExamPublishLockRecord
 import com.example.domain.ExamType
 import com.example.domain.ExamUnlockAuditEntry
+import com.example.domain.ResultFeeWithholdPolicy
 import com.example.domain.SubjectComponentSplitRule
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -454,4 +455,94 @@ fun ExamPublishLockDialog(
         }
     }
 }
+
+/**
+ * D5B-3 [OWNER TO CONFIRM]: School-level fee-due result withhold policy configuration modal.
+ */
+@Composable
+fun ResultFeeWithholdPolicyDialog(
+    initialPolicy: ResultFeeWithholdPolicy,
+    isHindi: Boolean,
+    canEdit: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (ResultFeeWithholdPolicy) -> Unit
+) {
+    var enabled by remember(initialPolicy) { mutableStateOf(initialPolicy.enabled) }
+    var thresholdText by remember(initialPolicy) { mutableStateOf(initialPolicy.minDueThresholdRs.toString()) }
+    var messageEn by remember(initialPolicy) { mutableStateOf(initialPolicy.holdMessageEn) }
+    var messageHi by remember(initialPolicy) { mutableStateOf(initialPolicy.holdMessageHi) }
+
+    GlassDialog(
+        onDismissRequest = onDismiss,
+        title = if (isHindi) "शुल्क बकाया परिणाम रोक नियम" else "Fee-Due Result Withhold Policy",
+        subtitle = if (isHindi) {
+            "स्वामी पुष्टिकरण नियम: तय सीमा से अधिक बकाया होने पर प्रगति कार्ड/साझा रोकें।"
+        } else {
+            "[OWNER TO CONFIRM] Hold student result card & sharing when pending dues exceed threshold."
+        },
+        confirmLabel = if (isHindi) "नियम सहेजें" else "Save Policy",
+        confirmEnabled = canEdit,
+        confirmTestTag = "fee_withhold_save_button",
+        onConfirm = {
+            val threshold = (thresholdText.toIntOrNull() ?: 0).coerceAtLeast(0)
+            onSave(
+                initialPolicy.copy(
+                    enabled = enabled,
+                    minDueThresholdRs = threshold,
+                    holdMessageEn = messageEn.trim().ifBlank { ResultFeeWithholdPolicy.DEFAULT_MESSAGE_EN },
+                    holdMessageHi = messageHi.trim().ifBlank { ResultFeeWithholdPolicy.DEFAULT_MESSAGE_HI }
+                )
+            )
+            onDismiss()
+        },
+        dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
+        onDismiss = onDismiss
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = if (isHindi) "बकाया शुल्क पर परिणाम रोकें" else "Hold result when dues exceed limit",
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f)
+                )
+                Switch(
+                    checked = enabled,
+                    onCheckedChange = { if (canEdit) enabled = it },
+                    enabled = canEdit,
+                    modifier = Modifier.testTag("fee_withhold_enable_switch")
+                )
+            }
+            GlassTextField(
+                value = thresholdText,
+                onValueChange = { thresholdText = it.filter(Char::isDigit).take(6) },
+                enabled = canEdit,
+                label = if (isHindi) "न्यूनतम बकाया सीमा (₹)" else "Minimum due threshold (Rs.)",
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth()
+            )
+            GlassTextField(
+                value = messageEn,
+                onValueChange = { messageEn = it },
+                enabled = canEdit,
+                label = if (isHindi) "अंग्रेजी संदेश" else "Hold message (English)",
+                singleLine = false,
+                modifier = Modifier.fillMaxWidth()
+            )
+            GlassTextField(
+                value = messageHi,
+                onValueChange = { messageHi = it },
+                enabled = canEdit,
+                label = if (isHindi) "हिंदी संदेश" else "Hold message (Hindi)",
+                singleLine = false,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
 

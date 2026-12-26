@@ -53,6 +53,7 @@ import com.example.domain.ReportCalculations
 import com.example.domain.ResultAnalysisBundle
 import com.example.domain.ResultAnalysisExamFilter
 import com.example.domain.ResultStatus
+import com.example.domain.ResultWithholdDecision
 import com.example.domain.StudentProgressReport
 import com.example.domain.WeakFilterMode
 import com.example.ui.design.DesignTokens
@@ -253,7 +254,9 @@ internal fun StudentProgressTabContent(
     onSelectStudent: (Long) -> Unit,
     onCopyMessage: (String) -> Unit,
     onShareMessage: (String) -> Unit,
-    onExportPdf: (StudentProgressReport) -> Unit
+    onExportPdf: (StudentProgressReport) -> Unit,
+    withholdDecision: ResultWithholdDecision? = null,
+    onOwnerOverrideHold: (() -> Unit)? = null
 ) {
     val colors = AppTheme.colors
     val radii = AppTheme.radii
@@ -315,6 +318,54 @@ internal fun StudentProgressTabContent(
                     message = p10Label(hi, "चयनित फ़िल्टर में कोई छात्र नहीं मिला।", "No student available for the current filter."),
                     isHindi = hi
                 )
+            }
+            return@LazyColumn
+        }
+
+        if (withholdDecision != null && withholdDecision.isWithheld) {
+            item {
+                val warnPalette = semanticColorsFor(StatusTone.WARNING)
+                Surface(
+                    shape = RoundedCornerShape(DesignTokens.Radius.card),
+                    color = warnPalette.container,
+                    border = BorderStroke(1.dp, warnPalette.border),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("result_fee_withhold_banner")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(DesignTokens.Spacing.md),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = p10Label(
+                                hi,
+                                "परिणाम अस्थायी रूप से रोका गया • बकाया ₹${withholdDecision.dueAmountRs}",
+                                "Result Temporarily Held • Pending Due Rs.${withholdDecision.dueAmountRs}"
+                            ),
+                            style = DesignTokens.Type.scaledTextStyle(
+                                MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                isHindi = hi
+                            ),
+                            color = warnPalette.content
+                        )
+                        Text(
+                            text = if (hi) withholdDecision.messageHi else withholdDecision.messageEn,
+                            style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),
+                            color = warnPalette.content
+                        )
+                        if (withholdDecision.canOwnerOverride && onOwnerOverrideHold != null) {
+                            SecondaryButton(
+                                text = p10Label(hi, "स्वामी पूर्वावलोकन खोलें", "Preview Anyway (Owner)"),
+                                onClick = onOwnerOverrideHold,
+                                isHindi = hi,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("result_fee_withhold_override_button")
+                            )
+                        }
+                    }
+                }
             }
             return@LazyColumn
         }
