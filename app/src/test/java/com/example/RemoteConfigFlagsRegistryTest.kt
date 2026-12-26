@@ -3,6 +3,9 @@ package com.example
 import com.example.data.cloud.AcademicDepthFlagPolicy
 import com.example.data.cloud.AcademicDepthFlagValues
 import com.example.data.cloud.AcademicDepthFlags
+import com.example.data.cloud.RegionalLanguageFlagPolicy
+import com.example.data.cloud.RegionalLanguageFlagValues
+import com.example.data.cloud.RegionalLanguageFlags
 import com.example.data.cloud.AppCheckPolicy
 import com.example.data.cloud.FirestoreScaleFlagPolicy
 import com.example.data.cloud.FirestoreScaleFlagValues
@@ -164,6 +167,27 @@ class RemoteConfigFlagsRegistryTest {
         assertTrue(AcademicDepthFlags.isMasterTimetableClashEnabled())
         AcademicDepthFlags.resetForTest()
         assertFalse(AcademicDepthFlags.isGradingStructureEnabled())
+
+        assertFalse(RegionalLanguageFlagPolicy.DEFAULT_REGIONAL_LANGUAGES_ENABLED)
+        assertFalse(RegionalLanguageFlagPolicy.DEFAULT_BEGINNER_GUIDE_V2_ENABLED)
+        val regDefaults = RegionalLanguageFlagPolicy.defaultsMap()
+        assertEquals(2, regDefaults.size)
+        for ((key, value) in regDefaults) {
+            assertEquals("Vision flag '$key' MUST default to false", false, value)
+        }
+        RegionalLanguageFlags.resetForTest()
+        assertFalse(RegionalLanguageFlags.isRegionalLanguagesEnabled())
+        assertFalse(RegionalLanguageFlags.isBeginnerGuideV2Enabled())
+        RegionalLanguageFlags.setForTest(
+            RegionalLanguageFlagValues(
+                regionalLanguagesEnabled = true,
+                beginnerGuideV2Enabled = true
+            )
+        )
+        assertTrue(RegionalLanguageFlags.isRegionalLanguagesEnabled())
+        assertTrue(RegionalLanguageFlags.isBeginnerGuideV2Enabled())
+        RegionalLanguageFlags.resetForTest()
+        assertFalse(RegionalLanguageFlags.isRegionalLanguagesEnabled())
     }
 
     @Test
@@ -209,7 +233,7 @@ class RemoteConfigFlagsRegistryTest {
         }
 
         assertEquals(
-            "Expected the 17 verified Remote Config keys in Main app",
+            "Expected the 19 verified Remote Config keys in Main app",
             setOf(
                 "app_check_enabled",
                 "org_alias_code_enabled",
@@ -227,7 +251,9 @@ class RemoteConfigFlagsRegistryTest {
                 "result_fee_withhold_enabled",
                 "marksheet_stale_badge_enabled",
                 "attendance_absentee_alerts_enabled",
-                "master_timetable_clash_enabled"
+                "master_timetable_clash_enabled",
+                "regional_languages_enabled",
+                "beginner_guide_v2_enabled"
             ),
             discoveredKeys
         )
