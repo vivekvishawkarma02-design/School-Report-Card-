@@ -1,5 +1,8 @@
 package com.example
 
+import com.example.data.cloud.AcademicDepthFlagPolicy
+import com.example.data.cloud.AcademicDepthFlagValues
+import com.example.data.cloud.AcademicDepthFlags
 import com.example.data.cloud.AppCheckPolicy
 import com.example.data.cloud.FirestoreScaleFlagPolicy
 import com.example.data.cloud.FirestoreScaleFlagValues
@@ -47,6 +50,7 @@ class RemoteConfigFlagsRegistryTest {
         ParentAdoptionFlags.resetForTest()
         LaunchSuiteFeatureFlags.resetForTest()
         FirestoreScaleFlags.resetForTest()
+        AcademicDepthFlags.resetForTest()
     }
 
     @Test
@@ -127,6 +131,39 @@ class RemoteConfigFlagsRegistryTest {
         assertTrue(FirestoreScaleFlags.isBoundedV2Enabled())
         FirestoreScaleFlags.resetForTest()
         assertFalse(FirestoreScaleFlags.isBoundedV2Enabled())
+
+        assertFalse(AcademicDepthFlagPolicy.DEFAULT_GRADING_STRUCTURE_ENABLED)
+        assertFalse(AcademicDepthFlagPolicy.DEFAULT_EXAM_PUBLISH_LOCK_ENABLED)
+        assertFalse(AcademicDepthFlagPolicy.DEFAULT_RESULT_FEE_WITHHOLD_ENABLED)
+        assertFalse(AcademicDepthFlagPolicy.DEFAULT_MARKSHEET_STALE_BADGE_ENABLED)
+        assertFalse(AcademicDepthFlagPolicy.DEFAULT_ATTENDANCE_ABSENTEE_ALERTS_ENABLED)
+        assertFalse(AcademicDepthFlagPolicy.DEFAULT_MASTER_TIMETABLE_CLASH_ENABLED)
+        val d5bDefaults = AcademicDepthFlagPolicy.defaultsMap()
+        assertEquals(6, d5bDefaults.size)
+        for ((key, value) in d5bDefaults) {
+            assertEquals("D5-B flag '$key' MUST default to false", false, value)
+        }
+        AcademicDepthFlags.resetForTest()
+        assertFalse(AcademicDepthFlags.isGradingStructureEnabled())
+        assertFalse(AcademicDepthFlags.isExamPublishLockEnabled())
+        assertFalse(AcademicDepthFlags.isResultFeeWithholdEnabled())
+        assertFalse(AcademicDepthFlags.isMarksheetStaleBadgeEnabled())
+        assertFalse(AcademicDepthFlags.isAttendanceAbsenteeAlertsEnabled())
+        assertFalse(AcademicDepthFlags.isMasterTimetableClashEnabled())
+        AcademicDepthFlags.setForTest(
+            AcademicDepthFlagValues(
+                gradingStructureEnabled = true,
+                examPublishLockEnabled = true,
+                resultFeeWithholdEnabled = true,
+                marksheetStaleBadgeEnabled = true,
+                attendanceAbsenteeAlertsEnabled = true,
+                masterTimetableClashEnabled = true
+            )
+        )
+        assertTrue(AcademicDepthFlags.isGradingStructureEnabled())
+        assertTrue(AcademicDepthFlags.isMasterTimetableClashEnabled())
+        AcademicDepthFlags.resetForTest()
+        assertFalse(AcademicDepthFlags.isGradingStructureEnabled())
     }
 
     @Test
@@ -172,7 +209,7 @@ class RemoteConfigFlagsRegistryTest {
         }
 
         assertEquals(
-            "Expected the 11 verified Remote Config keys in Main app",
+            "Expected the 17 verified Remote Config keys in Main app",
             setOf(
                 "app_check_enabled",
                 "org_alias_code_enabled",
@@ -184,7 +221,13 @@ class RemoteConfigFlagsRegistryTest {
                 "upi_slip_qr_enabled",
                 "live_class_links_enabled",
                 "houses_clubs_enabled",
-                "firestore_bounded_v2_enabled"
+                "firestore_bounded_v2_enabled",
+                "academic_grading_v2_enabled",
+                "exam_publish_lock_enabled",
+                "result_fee_withhold_enabled",
+                "marksheet_stale_badge_enabled",
+                "attendance_absentee_alerts_enabled",
+                "master_timetable_clash_enabled"
             ),
             discoveredKeys
         )
