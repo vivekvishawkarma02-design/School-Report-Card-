@@ -69,7 +69,7 @@ object RegionalLanguageFlags {
             remoteConfig.fetchAndActivate()
                 .addOnCompleteListener { refreshFromRemoteConfig() }
         } catch (t: Throwable) {
-            Log.w(TAG, "RegionalLanguageFlags unavailable (offline/missing Firebase): ${t.message}")
+            Log.w(TAG, "RegionalLanguageFlags unavailable (offline/missing Firebase): ${t::class.java.simpleName}")
             _state.value = RegionalLanguageFlagValues()
         }
     }

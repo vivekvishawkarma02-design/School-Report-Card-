@@ -137,6 +137,18 @@ class AcademicDepthPrefsStore(context: Context) {
         prefs.edit().putString(KEY_SELECTED_LANGUAGE_CODE, normalized).apply()
     }
 
+    /**
+     * Clears tenant-scoped D5-B configs/digests/room mappings on sign-out while preserving
+     * the device's selected display language code if explicitly chosen.
+     */
+    fun clearAll() {
+        val savedLang = prefs.getString(KEY_SELECTED_LANGUAGE_CODE, null)
+        prefs.edit().clear().apply()
+        if (!savedLang.isNullOrBlank()) {
+            prefs.edit().putString(KEY_SELECTED_LANGUAGE_CODE, savedLang).apply()
+        }
+    }
+
     private fun keyFeeWithhold(orgId: String, schoolDocId: String) =
         "d5b_fee_withhold_${orgId.ifBlank { "default" }}_${schoolDocId.ifBlank { "default" }}"
 
