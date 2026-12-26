@@ -2,10 +2,13 @@ package com.example.ui
 
 import androidx.lifecycle.viewModelScope
 import com.example.data.StudentEntity
+import com.example.data.cloud.AcademicDepthFlags
+import com.example.data.cloud.AcademicDepthPrefsStore
 import com.example.domain.LeaveSubDateUtils
 import com.example.domain.MarksheetRegisterAccessEvaluator
 import com.example.domain.MarksheetRegisterEngine
 import com.example.domain.MarksheetRegisterRecord
+import com.example.domain.MarksheetStaleRuleEngine
 import com.example.domain.ReportType
 import com.example.domain.SignatureDocumentType
 import com.example.util.MarksheetRegisterPdfGenerator
@@ -100,6 +103,12 @@ fun SchoolViewModel.issueMarksheetForStudent(
                 draftRecord = draft,
                 actorName = actorName
             ).onSuccess { issued ->
+                if (AcademicDepthFlags.isMarksheetStaleBadgeEnabled()) {
+                    val depthPrefs = AcademicDepthPrefsStore(offlinePrefs.appContext)
+                    val gradingCfg = offlinePrefs.loadAcademicGradingStructure(orgId, issued.schoolId)
+                    val digest = MarksheetStaleRuleEngine.computeCombinedRulesDigest(state.settings.passPercent, gradingCfg)
+                    depthPrefs.saveMarksheetRulesDigest(orgId, issued.schoolId, issued.id, digest)
+                }
                 feedbackController.showSuccess(
                     p10Label(isHindi, "${issued.studentName} के लिए ${issued.serial} जारी हुई", "Issued ${issued.serial} for ${issued.studentName}")
                 )
@@ -223,6 +232,12 @@ fun SchoolViewModel.reissueIssuedMarksheet(
                 cancelReasonIfActive = cancelReasonIfActive,
                 actorName = actorName
             ).onSuccess { issued ->
+                if (AcademicDepthFlags.isMarksheetStaleBadgeEnabled()) {
+                    val depthPrefs = AcademicDepthPrefsStore(offlinePrefs.appContext)
+                    val gradingCfg = offlinePrefs.loadAcademicGradingStructure(orgId, issued.schoolId)
+                    val digest = MarksheetStaleRuleEngine.computeCombinedRulesDigest(state.settings.passPercent, gradingCfg)
+                    depthPrefs.saveMarksheetRulesDigest(orgId, issued.schoolId, issued.id, digest)
+                }
                 feedbackController.showSuccess(
                     p10Label(isHindi, "नई सीरियल ${issued.serial} जारी हुई", "Re-issued ${issued.serial} (replaces ${oldRecord.serial})")
                 )

@@ -40,6 +40,7 @@ import org.json.JSONObject
  *    conflict detection still notifies the user if their offline edit was replaced on reconnect.
  */
 class OfflinePrefsStore(context: Context) {
+    internal val appContext: Context = context.applicationContext
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     fun getLastSelectedOrgId(uid: String): String? =

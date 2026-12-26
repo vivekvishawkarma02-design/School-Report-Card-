@@ -57,12 +57,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.data.cloud.AcademicDepthFlags
+import com.example.data.cloud.AcademicDepthPrefsStore
+import com.example.data.cloud.OfflinePrefsStore
 import com.example.domain.AuthorDisplayHelper
 import com.example.domain.LeaveSubDateUtils
 import com.example.domain.MarksheetRegisterAccessEvaluator
 import com.example.domain.MarksheetRegisterEngine
 import com.example.domain.MarksheetRegisterRecord
 import com.example.domain.MarksheetRegisterStatusFilter
+import com.example.domain.MarksheetStaleReason
+import com.example.domain.MarksheetStaleRuleEngine
+import com.example.domain.MarksheetStaleStatus
 import com.example.domain.ReportCalculations
 import com.example.domain.ReportType
 import com.example.ui.design.DesignTokens
@@ -187,7 +193,8 @@ fun MarksheetRegisterScreen(
         if (consumed) onInitialFilterConsumed()
     }
 
-    val driftedIds = remember(
+    val depthFlags by AcademicDepthFlags.state.collectAsStateWithLifecycle()
+    val baseDriftedIds = remember(
         uiState.marksheetRegisters,
         uiState.allStudents,
         uiState.allMarks,
@@ -196,6 +203,49 @@ fun MarksheetRegisterScreen(
         uiState.studentDocIdByLongId
     ) {
         uiState.driftedMarksheetRecordIds()
+    }
+    val staleStatusesById: Map<String, MarksheetStaleStatus> = remember(
+        depthFlags.marksheetStaleBadgeEnabled,
+        uiState.marksheetRegisters,
+        uiState.allStudents,
+        uiState.allMarks,
+        uiState.schoolClasses,
+        uiState.subjects,
+        uiState.studentDocIdByLongId,
+        uiState.settings.passPercent,
+        uiState.activeOrgId,
+        activeSchoolDocId
+    ) {
+        if (!depthFlags.marksheetStaleBadgeEnabled || uiState.marksheetRegisters.isEmpty()) {
+            emptyMap()
+        } else {
+            val offlineStore = OfflinePrefsStore(context)
+            val depthStore = AcademicDepthPrefsStore(context)
+            val gradingCfg = offlineStore.loadAcademicGradingStructure(uiState.activeOrgId, activeSchoolDocId)
+            val currentDigest = MarksheetStaleRuleEngine.computeCombinedRulesDigest(uiState.settings.passPercent, gradingCfg)
+            val storedDigests = depthStore.loadMarksheetRulesDigests(uiState.activeOrgId, activeSchoolDocId)
+            val studentByDoc = uiState.allStudents.associateBy { st -> uiState.studentDocIdFor(st.id) }
+            buildMap {
+                uiState.marksheetRegisters.forEach { rec ->
+                    if (!rec.isIssued) return@forEach
+                    val st = studentByDoc[rec.studentId] ?: return@forEach
+                    val subjects = uiState.subjectsForClass(st.className, st.schoolId)
+                    val liveMarks = uiState.marksMapForStudent(st.id)
+                    val status = MarksheetStaleRuleEngine.evaluateStaleness(
+                        record = rec,
+                        liveSubjects = subjects,
+                        liveMarksBySubjectAndKey = liveMarks,
+                        staleRuleFlagEnabled = true,
+                        storedRulesDigest = storedDigests[rec.id],
+                        currentRulesDigest = currentDigest
+                    )
+                    if (status.isStale) put(rec.id, status)
+                }
+            }
+        }
+    }
+    val driftedIds = remember(baseDriftedIds, staleStatusesById) {
+        baseDriftedIds + staleStatusesById.keys
     }
 
     val availableClasses = remember(uiState.activeSchoolClassNames, uiState.marksheetRegisters, activeSchoolDocId) {
@@ -647,9 +697,11 @@ fun MarksheetRegisterScreen(
                         key = { rec -> rec.id.ifBlank { rec.serial } }
                     ) { rec ->
                         val isDrifted = rec.isIssued && rec.id in driftedIds
+                        val staleReason = staleStatusesById[rec.id]?.reason ?: MarksheetStaleReason.NONE
                         MarksheetRegisterCard(
                             record = rec,
                             isDrifted = isDrifted,
+                            staleReason = staleReason,
                             isHindi = isHindi,
                             deletedUserUids = uiState.deletedUserUids,
                             onReprintClick = {
@@ -825,6 +877,7 @@ fun MarksheetRegisterScreen(
 private fun MarksheetRegisterCard(
     record: MarksheetRegisterRecord,
     isDrifted: Boolean,
+    staleReason: MarksheetStaleReason = MarksheetStaleReason.NONE,
     isHindi: Boolean,
     deletedUserUids: Set<String>,
     onReprintClick: () -> Unit,
@@ -979,12 +1032,17 @@ private fun MarksheetRegisterCard(
                             tint = warningPalette.content,
                             modifier = Modifier.size(16.dp)
                         )
-                        Text(
-                            text = p10Label(
+                        val driftLabel = if (staleReason == MarksheetStaleReason.RULES_CHANGED || staleReason == MarksheetStaleReason.MARKS_AND_RULES_CHANGED) {
+                            MarksheetStaleRuleEngine.outdatedBadgeText(staleReason, isHindi)
+                        } else {
+                            p10Label(
                                 isHindi,
                                 stringResource(R.string.marksheet_marks_changed_badge),
                                 stringResource(R.string.marksheet_marks_changed_badge_en)
-                            ),
+                            )
+                        }
+                        Text(
+                            text = driftLabel,
                             style = DesignTokens.Type.scaledTextStyle(
                                 MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                                 isHindi = isHindi
