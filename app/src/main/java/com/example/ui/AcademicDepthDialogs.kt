@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -28,7 +30,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.domain.AcademicGradingEngine
 import com.example.domain.AcademicGradingStructureConfig
+import com.example.domain.ExamPublishLockEngine
+import com.example.domain.ExamPublishLockRecord
+import com.example.domain.ExamType
+import com.example.domain.ExamUnlockAuditEntry
 import com.example.domain.SubjectComponentSplitRule
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import com.example.ui.design.StatusChip
 import com.example.ui.design.StatusTone
 import com.example.ui.designsystem.GlassButton
@@ -303,3 +312,146 @@ fun GradingStructureSettingsDialog(
         }
     }
 }
+
+/**
+ * D5B-2: Exam Publish & Result Lock modal with mandatory Owner/Admin unlock reason & audit log.
+ * Client-side UI + ViewModel enforcement here; server-side Firestore `marks` rule enforcement
+ * is rules-dependent / separate work.
+ */
+@Composable
+fun ExamPublishLockDialog(
+    selectedExam: ExamType,
+    className: String,
+    section: String,
+    isCurrentlyLocked: Boolean,
+    isOwnerOrAdmin: Boolean,
+    auditLog: List<ExamUnlockAuditEntry>,
+    isHindi: Boolean,
+    onDismiss: () -> Unit,
+    onLock: (note: String) -> ExamPublishLockRecord?,
+    onUnlock: (reason: String) -> String?
+) {
+    var reasonOrNote by remember { mutableStateOf("") }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    val dateFmt = remember { SimpleDateFormat("dd MMM HH:mm", Locale.getDefault()) }
+
+    GlassDialog(
+        onDismissRequest = onDismiss,
+        title = if (isHindi) {
+            if (isCurrentlyLocked) "अंक लॉक हटाएँ (${selectedExam.label})" else "परीक्षा अंक प्रकाशित व लॉक करें"
+        } else {
+            if (isCurrentlyLocked) "Unlock Published Marks (${selectedExam.label})" else "Publish & Lock Marks (${selectedExam.label})"
+        },
+        subtitle = if (isHindi) {
+            "कक्षा $className-$section • सर्वर नियम सुरक्षा (firestore.rules) अलग काम है।"
+        } else {
+            "Class $className-$section • Server rule enforcement is separate (rules-dependent)."
+        },
+        icon = if (isCurrentlyLocked) Icons.Default.LockOpen else Icons.Default.Lock,
+        confirmLabel = if (isHindi) {
+            if (isCurrentlyLocked) "अनलॉक करें" else "प्रकाशित व लॉक करें"
+        } else {
+            if (isCurrentlyLocked) "Unlock Exam" else "Publish & Lock"
+        },
+        confirmEnabled = isOwnerOrAdmin,
+        confirmTestTag = "exam_lock_confirm_button",
+        onConfirm = {
+            if (isCurrentlyLocked) {
+                val err = onUnlock(reasonOrNote)
+                if (err != null) {
+                    errorMessage = err
+                } else {
+                    onDismiss()
+                }
+            } else {
+                onLock(reasonOrNote)
+                onDismiss()
+            }
+        },
+        dismissLabel = if (isHindi) "बंद करें" else "Close",
+        onDismiss = onDismiss
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (!isOwnerOrAdmin) {
+                Text(
+                    text = if (isHindi) {
+                        "केवल स्कूल स्वामी या एडमिन परीक्षा लॉक/अनलॉक कर सकते हैं।"
+                    } else {
+                        "Only the school Owner or Admin can publish, lock, or unlock exams."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            } else {
+                GlassTextField(
+                    value = reasonOrNote,
+                    onValueChange = { reasonOrNote = it; errorMessage = null },
+                    label = if (isCurrentlyLocked) {
+                        if (isHindi) "अनलॉक का कारण (अनिवार्य)" else "Reason to unlock (required)"
+                    } else {
+                        if (isHindi) "प्रकाशन टिप्पणी (वैकल्पिक)" else "Publish note (optional)"
+                    },
+                    singleLine = false,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("exam_lock_reason_input")
+                )
+            }
+
+            if (errorMessage != null) {
+                Text(
+                    text = errorMessage.orEmpty(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("exam_lock_error_text")
+                )
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            Text(
+                text = if (isHindi) "हालिया लॉक / अनलॉक ऑडिट लॉग" else "Recent Lock / Unlock Audit Log",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+            if (auditLog.isEmpty()) {
+                Text(
+                    text = if (isHindi) "अभी कोई लॉक/अनलॉक प्रविष्टि नहीं है।" else "No lock or unlock transitions logged yet.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                auditLog.take(8).forEach { entry ->
+                    GlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        intensity = GlassIntensity.Subtle
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                StatusChip(
+                                    label = "${entry.examKey} • ${entry.action}",
+                                    tone = if (entry.action == ExamPublishLockEngine.ACTION_LOCKED) StatusTone.WARNING else StatusTone.INFO,
+                                    isHindi = isHindi
+                                )
+                                Text(
+                                    text = dateFmt.format(Date(entry.timestampMs)),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Text(
+                                text = "${entry.actorName.ifBlank { entry.actorUid }} • ${entry.reason}",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+

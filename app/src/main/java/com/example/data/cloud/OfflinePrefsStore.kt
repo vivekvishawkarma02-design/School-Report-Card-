@@ -5,7 +5,9 @@ import android.os.SystemClock
 import com.example.domain.AcademicGradingStructureConfig
 import com.example.domain.AdsPolicyEngine
 import com.example.domain.AuthMethod
+import com.example.domain.ExamPublishLockRecord
 import com.example.domain.ExamTermWeightRule
+import com.example.domain.ExamUnlockAuditEntry
 import com.example.domain.GradeBoundaryRule
 import com.example.domain.SubjectComponentSplitRule
 import com.example.domain.IdCardAccentPreset
@@ -1201,6 +1203,125 @@ class OfflinePrefsStore(context: Context) {
 
     private fun keyAcademicGradingStructure(orgId: String, schoolDocId: String) =
         "d5b_grading_structure_${orgId.ifBlank { "default" }}_${schoolDocId.ifBlank { "default" }}"
+
+    fun loadExamPublishLocks(
+        orgId: String,
+        schoolDocId: String,
+        session: String
+    ): List<ExamPublishLockRecord> {
+        val raw = prefs.getString(keyExamPublishLocks(orgId, schoolDocId, session), null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val examKey = obj.optString("examKey").trim()
+                    if (examKey.isEmpty()) continue
+                    add(
+                        ExamPublishLockRecord(
+                            examKey = examKey,
+                            className = obj.optString("className", ""),
+                            section = obj.optString("section", ""),
+                            isLocked = obj.optBoolean("isLocked", false),
+                            updatedAtMs = obj.optLong("updatedAtMs", 0L),
+                            updatedByUid = obj.optString("updatedByUid", ""),
+                            updatedByName = obj.optString("updatedByName", ""),
+                            note = obj.optString("note", "")
+                        )
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun saveExamPublishLocks(
+        orgId: String,
+        schoolDocId: String,
+        session: String,
+        locks: List<ExamPublishLockRecord>
+    ) {
+        val arr = JSONArray()
+        locks.forEach { rec ->
+            arr.put(
+                JSONObject().apply {
+                    put("examKey", rec.examKey)
+                    put("className", rec.className)
+                    put("section", rec.section)
+                    put("isLocked", rec.isLocked)
+                    put("updatedAtMs", rec.updatedAtMs)
+                    put("updatedByUid", rec.updatedByUid)
+                    put("updatedByName", rec.updatedByName)
+                    put("note", rec.note)
+                }
+            )
+        }
+        prefs.edit().putString(keyExamPublishLocks(orgId, schoolDocId, session), arr.toString()).apply()
+    }
+
+    fun loadExamUnlockAuditLog(
+        orgId: String,
+        schoolDocId: String,
+        session: String
+    ): List<ExamUnlockAuditEntry> {
+        val raw = prefs.getString(keyExamUnlockAudit(orgId, schoolDocId, session), null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val examKey = obj.optString("examKey").trim()
+                    if (examKey.isEmpty()) continue
+                    add(
+                        ExamUnlockAuditEntry(
+                            examKey = examKey,
+                            className = obj.optString("className", ""),
+                            section = obj.optString("section", ""),
+                            action = obj.optString("action", ""),
+                            reason = obj.optString("reason", ""),
+                            actorUid = obj.optString("actorUid", ""),
+                            actorName = obj.optString("actorName", ""),
+                            timestampMs = obj.optLong("timestampMs", 0L)
+                        )
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun appendExamUnlockAuditEntry(
+        orgId: String,
+        schoolDocId: String,
+        session: String,
+        entry: ExamUnlockAuditEntry
+    ) {
+        val combined = (listOf(entry) + loadExamUnlockAuditLog(orgId, schoolDocId, session)).take(100)
+        val arr = JSONArray()
+        combined.forEach { item ->
+            arr.put(
+                JSONObject().apply {
+                    put("examKey", item.examKey)
+                    put("className", item.className)
+                    put("section", item.section)
+                    put("action", item.action)
+                    put("reason", item.reason)
+                    put("actorUid", item.actorUid)
+                    put("actorName", item.actorName)
+                    put("timestampMs", item.timestampMs)
+                }
+            )
+        }
+        prefs.edit().putString(keyExamUnlockAudit(orgId, schoolDocId, session), arr.toString()).apply()
+    }
+
+    private fun keyExamPublishLocks(orgId: String, schoolDocId: String, session: String) =
+        "d5b_exam_locks_${orgId.ifBlank { "default" }}_${schoolDocId.ifBlank { "default" }}_${session.ifBlank { "default" }}"
+
+    private fun keyExamUnlockAudit(orgId: String, schoolDocId: String, session: String) =
+        "d5b_exam_unlock_audit_${orgId.ifBlank { "default" }}_${schoolDocId.ifBlank { "default" }}_${session.ifBlank { "default" }}"
 
     private fun keyLastOrg(uid: String) = "last_org_$uid"
     private fun keyIdCardPrintSettings(schoolKey: String) = "q1c_id_card_settings_$schoolKey"

@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.AssignmentLate
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,7 +41,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -64,7 +68,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.StudentEntity
+import com.example.data.cloud.AcademicDepthFlags
+import com.example.data.cloud.OfflinePrefsStore
 import com.example.domain.AppModule
+import com.example.domain.ExamPublishLockEngine
 import com.example.domain.ExamType
 import com.example.domain.MarkComponent
 import com.example.domain.MarkValidationResult
@@ -121,6 +128,11 @@ fun MarksEntryScreen(
     var entryMode by remember { mutableStateOf(MarksEntryMode.CLASS_GRID) }
     var showMarksCsvDialog by remember { mutableStateOf(false) }
     var showMarksHistoryDialog by remember { mutableStateOf(false) }
+    var showExamLockDialog by remember { mutableStateOf(false) }
+    val depthFlags by AcademicDepthFlags.state.collectAsState()
+    val context = LocalContext.current
+    val lockPrefs = remember(context) { OfflinePrefsStore(context) }
+    var lockRevision by remember { mutableIntStateOf(0) }
     val canEditMarksModule = uiState.canEdit(AppModule.MARKS)
     val isTeacherRestricted = uiState.isTeacherRestricted
 
@@ -204,6 +216,26 @@ fun MarksEntryScreen(
     }
 
     val isSelectedExamOpen = uiState.isExamOpenForCurrentSchool(selectedExam)
+    val examLocks = remember(
+        depthFlags.examPublishLockEnabled,
+        uiState.activeOrgId,
+        uiState.activeSchoolDocId,
+        uiState.filter.session,
+        lockRevision
+    ) {
+        if (depthFlags.examPublishLockEnabled) {
+            lockPrefs.loadExamPublishLocks(uiState.activeOrgId, uiState.activeSchoolDocId, uiState.filter.session)
+        } else {
+            emptyList()
+        }
+    }
+    val isExamPublishedLocked = depthFlags.examPublishLockEnabled &&
+        ExamPublishLockEngine.isExamScopeLocked(
+            locks = examLocks,
+            examType = selectedExam,
+            className = activeClassName,
+            section = uiState.filter.section
+        )
     val activeComponents = remember(selectedExam) {
         MarkComponent.componentsForExam(selectedExam)
     }
@@ -218,7 +250,14 @@ fun MarksEntryScreen(
         invalidDrafts.clear()
     }
 
-    val topActions = remember(uiState.isAdmin, canEditMarksModule, uiState.lastMarkUndo, isHindi) {
+    val topActions = remember(
+        uiState.isAdmin,
+        canEditMarksModule,
+        uiState.lastMarkUndo,
+        isHindi,
+        depthFlags.examPublishLockEnabled,
+        isExamPublishedLocked
+    ) {
         buildList {
             add(
                 AdaptiveActionItem(
@@ -230,6 +269,22 @@ fun MarksEntryScreen(
                     testTag = "marks_pending_shortcut_button"
                 )
             )
+            if (depthFlags.examPublishLockEnabled && (uiState.isAdmin || isExamPublishedLocked)) {
+                add(
+                    AdaptiveActionItem(
+                        id = "exam_lock",
+                        label = if (isExamPublishedLocked) {
+                            p10Label(isHindi, "लॉक है", "Locked")
+                        } else {
+                            p10Label(isHindi, "लॉक करें", "Publish Lock")
+                        },
+                        icon = if (isExamPublishedLocked) Icons.Default.Lock else Icons.Default.LockOpen,
+                        variant = GlassButtonVariant.Secondary,
+                        onClick = { showExamLockDialog = true },
+                        testTag = "marks_exam_lock_button"
+                    )
+                )
+            }
             if (uiState.isAdmin) {
                 add(
                     AdaptiveActionItem(
@@ -242,7 +297,7 @@ fun MarksEntryScreen(
                     )
                 )
             }
-            if (canEditMarksModule && uiState.lastMarkUndo != null) {
+            if (canEditMarksModule && uiState.lastMarkUndo != null && !isExamPublishedLocked) {
                 add(
                     AdaptiveActionItem(
                         id = "undo",
@@ -254,7 +309,7 @@ fun MarksEntryScreen(
                     )
                 )
             }
-            if (canEditMarksModule) {
+            if (canEditMarksModule && !isExamPublishedLocked) {
                 add(
                     AdaptiveActionItem(
                         id = "csv",
@@ -396,6 +451,32 @@ fun MarksEntryScreen(
                                             isHindi,
                                             "${selectedExam.label} के लिए अंक प्रविष्टि अभी स्कूल स्वामी द्वारा बंद है (केवल देखें)।",
                                             "${selectedExam.label} is currently closed for teacher marks entry by the school Owner (view-only)."
+                                        ),
+                                        style = DesignTokens.Type.scaledTextStyle(
+                                            MaterialTheme.typography.bodySmall,
+                                            isHindi = isHindi
+                                        ),
+                                        color = warningColors.content,
+                                        modifier = Modifier.padding(horizontal = DesignTokens.Spacing.md, vertical = DesignTokens.Spacing.sm)
+                                    )
+                                }
+                            }
+
+                            if (isExamPublishedLocked) {
+                                val warningColors = semanticColorsFor(StatusTone.WARNING)
+                                Surface(
+                                    shape = RoundedCornerShape(DesignTokens.Radius.card),
+                                    color = warningColors.container,
+                                    border = BorderStroke(1.dp, warningColors.border),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("marks_exam_published_lock_banner")
+                                ) {
+                                    Text(
+                                        text = p10Label(
+                                            isHindi,
+                                            "${selectedExam.label} (कक्षा $activeClassName-${uiState.filter.section}) प्रकाशित व लॉक है (केवल पढ़ें)। अनलॉक करने के लिए स्वामी/एडमिन द्वारा कारण सहित अनुमति आवश्यक है।",
+                                            "${selectedExam.label} (Class $activeClassName-${uiState.filter.section}) is published & locked (read-only). Owner/Admin unlock with reason is required."
                                         ),
                                         style = DesignTokens.Type.scaledTextStyle(
                                             MaterialTheme.typography.bodySmall,
@@ -560,6 +641,7 @@ fun MarksEntryScreen(
                             components = activeComponents,
                             maxSum = maxSum,
                             uiState = uiState,
+                            examLocked = isExamPublishedLocked,
                             cellErrors = cellErrors,
                             invalidDrafts = invalidDrafts,
                             onSaveCell = { comp, text ->
@@ -633,6 +715,7 @@ fun MarksEntryScreen(
                             components = activeComponents,
                             maxPerSub = maxPerSub,
                             uiState = uiState,
+                            examLocked = isExamPublishedLocked,
                             cellErrors = cellErrors,
                             invalidDrafts = invalidDrafts,
                             onSaveCell = { comp, text ->
@@ -702,6 +785,93 @@ fun MarksEntryScreen(
             onDismiss = { showMarksHistoryDialog = false }
         )
     }
+
+    if (showExamLockDialog && depthFlags.examPublishLockEnabled) {
+        val auditLog = remember(
+            uiState.activeOrgId,
+            uiState.activeSchoolDocId,
+            uiState.filter.session,
+            lockRevision
+        ) {
+            lockPrefs.loadExamUnlockAuditLog(uiState.activeOrgId, uiState.activeSchoolDocId, uiState.filter.session)
+        }
+        val actorUid = uiState.currentMember?.uid.orEmpty().ifBlank { "owner" }
+        val actorName = uiState.currentMember?.name?.ifBlank { uiState.currentMember.email } ?: "Admin"
+        ExamPublishLockDialog(
+            selectedExam = selectedExam,
+            className = activeClassName,
+            section = uiState.filter.section,
+            isCurrentlyLocked = isExamPublishedLocked,
+            isOwnerOrAdmin = uiState.isAdmin,
+            auditLog = auditLog,
+            isHindi = isHindi,
+            onDismiss = { showExamLockDialog = false },
+            onLock = { note ->
+                val res = ExamPublishLockEngine.lockScope(
+                    existingLocks = examLocks,
+                    isOwnerOrAdmin = uiState.isAdmin,
+                    examType = selectedExam,
+                    className = activeClassName,
+                    section = uiState.filter.section,
+                    actorUid = actorUid,
+                    actorName = actorName,
+                    note = note
+                )
+                if (res.allowed) {
+                    lockPrefs.saveExamPublishLocks(
+                        uiState.activeOrgId,
+                        uiState.activeSchoolDocId,
+                        uiState.filter.session,
+                        res.updatedLocks
+                    )
+                    res.auditEntry?.let {
+                        lockPrefs.appendExamUnlockAuditEntry(
+                            uiState.activeOrgId,
+                            uiState.activeSchoolDocId,
+                            uiState.filter.session,
+                            it
+                        )
+                    }
+                    lockRevision += 1
+                    res.updatedLocks.lastOrNull()
+                } else {
+                    null
+                }
+            },
+            onUnlock = { reason ->
+                val res = ExamPublishLockEngine.unlockScope(
+                    existingLocks = examLocks,
+                    isOwnerOrAdmin = uiState.isAdmin,
+                    examType = selectedExam,
+                    className = activeClassName,
+                    section = uiState.filter.section,
+                    reason = reason,
+                    actorUid = actorUid,
+                    actorName = actorName
+                )
+                if (res.allowed) {
+                    lockPrefs.saveExamPublishLocks(
+                        uiState.activeOrgId,
+                        uiState.activeSchoolDocId,
+                        uiState.filter.session,
+                        res.updatedLocks
+                    )
+                    res.auditEntry?.let {
+                        lockPrefs.appendExamUnlockAuditEntry(
+                            uiState.activeOrgId,
+                            uiState.activeSchoolDocId,
+                            uiState.filter.session,
+                            it
+                        )
+                    }
+                    lockRevision += 1
+                    null
+                } else {
+                    if (isHindi) res.errorHi else res.errorEn
+                }
+            }
+        )
+    }
 }
 
 @Composable
@@ -751,6 +921,7 @@ private fun ClassMarkStudentCard(
     components: List<MarkComponent>,
     maxSum: Int,
     uiState: SchoolUiState,
+    examLocked: Boolean = false,
     cellErrors: Map<String, String>,
     invalidDrafts: Map<String, String>,
     onSaveCell: (MarkComponent, String) -> Unit,
@@ -817,7 +988,7 @@ private fun ClassMarkStudentCard(
             components = components,
             cellKeyFor = { "${student.id}_${subjectName}_${it.key}" },
             storedValueFor = { stMarks[subjectName to it.key].orEmpty() },
-            readOnlyFor = { !uiState.canEditMarkFor(student, subjectName, it.key) },
+            readOnlyFor = { examLocked || !uiState.canEditMarkFor(student, subjectName, it.key) },
             testTagFor = { "mark_cell_${student.id}_${it.key}" },
             invalidDrafts = invalidDrafts,
             cellErrors = cellErrors,
@@ -848,6 +1019,7 @@ private fun SingleStudentSubjectCard(
     components: List<MarkComponent>,
     maxPerSub: Int,
     uiState: SchoolUiState,
+    examLocked: Boolean = false,
     cellErrors: Map<String, String>,
     invalidDrafts: Map<String, String>,
     onSaveCell: (MarkComponent, String) -> Unit
@@ -886,7 +1058,7 @@ private fun SingleStudentSubjectCard(
             components = components,
             cellKeyFor = { "${student.id}_${subject}_${it.key}" },
             storedValueFor = { stMarks[subject to it.key].orEmpty() },
-            readOnlyFor = { !uiState.canEditMarkFor(student, subject, it.key) },
+            readOnlyFor = { examLocked || !uiState.canEditMarkFor(student, subject, it.key) },
             testTagFor = { "solo_cell_${subject}_${it.key}" },
             invalidDrafts = invalidDrafts,
             cellErrors = cellErrors,
