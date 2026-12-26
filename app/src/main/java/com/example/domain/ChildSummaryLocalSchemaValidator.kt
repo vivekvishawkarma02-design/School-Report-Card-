@@ -561,7 +561,7 @@ object ChildSummaryLocalSchemaValidator {
                         failureReasonHi = "calendar[$idx] अमान्य प्रविष्टि है"
                     )
                 val cKeys = cm.keys.mapNotNull { it as? String }.toSet()
-                val extraC = cKeys - ChildSummaryContract.ALLOWED_CALENDAR_ITEM_KEYS
+                val extraC = cKeys - ChildSummaryM17Contract.ALLOWED_CALENDAR_ITEM_KEYS
                 if (extraC.isNotEmpty() || "dateIso" !in cKeys || "title" !in cKeys || "kind" !in cKeys) {
                     return ValidationResult(
                         valid = false,

@@ -429,7 +429,7 @@ class CertificatesCashBookEnquiryRepository(
         member: MemberAccessProfile,
         limit: Int = CollectionQueryLimits.D3B_ADMISSION_ENQUIRY_PAGE_SIZE
     ): Result<CollectionQueryLimits.CursorPageResult<AdmissionEnquiryRecord>> {
-        if (!OfficeOpsAccessEvaluator.canViewEnquiries(member)) {
+        if (!OfficeOpsAccessEvaluator.canViewEnquiry(member)) {
             return Result.success(CollectionQueryLimits.CursorPageResult(emptyList(), hasMore = false))
         }
         val cursor = enquiryPagedCursorByOrg[orgId] ?: enquiryLiveTailByOrg[orgId]
