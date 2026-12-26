@@ -71,68 +71,75 @@ internal fun StudentRegisterFilterBar(
     onOpenDocBulkUpdate: () -> Unit,
     onExportPendingDocsPdf: () -> Unit,
     onExportPendingDocsCsv: () -> Unit,
-    isHindi: Boolean
+    isHindi: Boolean,
+    showSearchField: Boolean = true,
+    showFilterChips: Boolean = true
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        if (schools.size > 1) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
-            ) {
-                schools.forEach { sch ->
-                    GlassChip(
-                        label = sch.name,
-                        selected = sch.id == activeSchoolId,
-                        onClick = { onSelectSchool(sch.id) }
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-        }
-
-        FormField(
-            value = searchQuery,
-            onValueChange = onSearchQueryChange,
-            label = p10Label(isHindi, "छात्र खोजें", "Search students"),
-            placeholder = p10Label(
-                isHindi,
-                "नाम, प्रवेश संख्या, मोबाइल, रूट खोजें",
-                "Search name, admission no., mobile, route"
-            ),
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Filled.Search,
-                    contentDescription = p10Label(isHindi, "खोजें", "Search")
-                )
-            },
-            trailingIcon = if (searchQuery.isNotBlank()) {
-                {
-                    IconButton(
-                        onClick = { onSearchQueryChange("") },
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .size(48.dp)
-                            .testTag("register_search_clear_button")
-                    ) {
-                        Icon(
-                            Icons.Filled.Close,
-                            contentDescription = p10Label(isHindi, "खोज साफ़ करें", "Clear search")
+        if (showSearchField) {
+            if (schools.size > 1) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
+                ) {
+                    schools.forEach { sch ->
+                        GlassChip(
+                            label = sch.name,
+                            selected = sch.id == activeSchoolId,
+                            onClick = { onSelectSchool(sch.id) }
                         )
                     }
                 }
-            } else {
-                null
-            },
-            singleLine = true,
-            fieldTestTag = "register_search_input",
-            isHindi = isHindi
-        )
+                Spacer(modifier = Modifier.height(6.dp))
+            }
 
-        Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
+            FormField(
+                value = searchQuery,
+                onValueChange = onSearchQueryChange,
+                label = p10Label(isHindi, "छात्र खोजें", "Search students"),
+                placeholder = p10Label(
+                    isHindi,
+                    "नाम, प्रवेश संख्या, मोबाइल, रूट खोजें",
+                    "Search name, admission no., mobile, route"
+                ),
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Filled.Search,
+                        contentDescription = p10Label(isHindi, "खोजें", "Search")
+                    )
+                },
+                trailingIcon = if (searchQuery.isNotBlank()) {
+                    {
+                        IconButton(
+                            onClick = { onSearchQueryChange("") },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .size(48.dp)
+                                .testTag("register_search_clear_button")
+                        ) {
+                            Icon(
+                                Icons.Filled.Close,
+                                contentDescription = p10Label(isHindi, "खोज साफ़ करें", "Clear search")
+                            )
+                        }
+                    }
+                } else {
+                    null
+                },
+                singleLine = true,
+                fieldTestTag = "register_search_input",
+                isHindi = isHindi
+            )
+        }
 
-        Row(
+        if (showSearchField && showFilterChips) {
+            Spacer(modifier = Modifier.height(DesignTokens.Spacing.sm))
+        }
+
+        if (showFilterChips) {
+            Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
@@ -329,6 +336,7 @@ internal fun StudentRegisterFilterBar(
                     modifier = Modifier.testTag("register_docs_pending_csv_chip")
                 )
             }
+        }
         }
     }
 }
