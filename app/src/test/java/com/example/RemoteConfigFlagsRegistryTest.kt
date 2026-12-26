@@ -1,6 +1,9 @@
 package com.example
 
 import com.example.data.cloud.AppCheckPolicy
+import com.example.data.cloud.LaunchSuiteFeatureFlags
+import com.example.data.cloud.LaunchSuiteFlagPolicy
+import com.example.data.cloud.LaunchSuiteFlagValues
 import com.example.data.cloud.OrgCodeAliasFlagPolicy
 import com.example.data.cloud.OrgCodeAliasFlags
 import com.example.data.cloud.ParentAdoptionFlagPolicy
@@ -39,6 +42,7 @@ class RemoteConfigFlagsRegistryTest {
         PromotionContinuityFlags.resetForTest()
         OrgCodeAliasFlags.resetForTest()
         ParentAdoptionFlags.resetForTest()
+        LaunchSuiteFeatureFlags.resetForTest()
     }
 
     @Test
@@ -79,6 +83,35 @@ class RemoteConfigFlagsRegistryTest {
         ParentAdoptionFlags.resetForTest()
         assertFalse(ParentAdoptionFlags.current().hubEnabled)
         assertFalse(ParentAdoptionFlags.isHubEnabled())
+
+        assertFalse(LaunchSuiteFlagPolicy.DEFAULT_UPI_SLIP_QR_ENABLED)
+        assertFalse(LaunchSuiteFlagPolicy.DEFAULT_LIVE_CLASS_LINKS_ENABLED)
+        assertFalse(LaunchSuiteFlagPolicy.DEFAULT_HOUSES_CLUBS_ENABLED)
+        val launchDefaults = LaunchSuiteFlagPolicy.defaultsMap()
+        assertEquals(3, launchDefaults.size)
+        for ((key, value) in launchDefaults) {
+            assertEquals("Launch suite flag '$key' MUST default to false", false, value)
+        }
+        LaunchSuiteFeatureFlags.resetForTest()
+        assertFalse(LaunchSuiteFeatureFlags.current().upiSlipQrEnabled)
+        assertFalse(LaunchSuiteFeatureFlags.current().liveClassLinksEnabled)
+        assertFalse(LaunchSuiteFeatureFlags.current().housesClubsEnabled)
+        assertFalse(LaunchSuiteFeatureFlags.isUpiSlipQrEnabled())
+        assertFalse(LaunchSuiteFeatureFlags.isLiveClassLinksEnabled())
+        assertFalse(LaunchSuiteFeatureFlags.isHousesClubsEnabled())
+
+        LaunchSuiteFeatureFlags.setForTest(
+            LaunchSuiteFlagValues(
+                upiSlipQrEnabled = true,
+                liveClassLinksEnabled = true,
+                housesClubsEnabled = true
+            )
+        )
+        assertTrue(LaunchSuiteFeatureFlags.isUpiSlipQrEnabled())
+        assertTrue(LaunchSuiteFeatureFlags.isLiveClassLinksEnabled())
+        assertTrue(LaunchSuiteFeatureFlags.isHousesClubsEnabled())
+        LaunchSuiteFeatureFlags.resetForTest()
+        assertFalse(LaunchSuiteFeatureFlags.isUpiSlipQrEnabled())
     }
 
     @Test
@@ -124,7 +157,7 @@ class RemoteConfigFlagsRegistryTest {
         }
 
         assertEquals(
-            "Expected the 7 verified Remote Config keys in Main app",
+            "Expected the 10 verified Remote Config keys in Main app",
             setOf(
                 "app_check_enabled",
                 "org_alias_code_enabled",
@@ -132,7 +165,10 @@ class RemoteConfigFlagsRegistryTest {
                 "promotion_continuity_v2_enabled",
                 "promotion_carry_parent_links_enabled",
                 "promotion_carry_aux_enabled",
-                "promotion_invite_slips_enabled"
+                "promotion_invite_slips_enabled",
+                "upi_slip_qr_enabled",
+                "live_class_links_enabled",
+                "houses_clubs_enabled"
             ),
             discoveredKeys
         )
