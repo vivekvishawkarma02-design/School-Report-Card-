@@ -409,7 +409,11 @@ fun SchoolViewModel.recordStockIssueOrSale(
     }
 
     // Student fee-linked issue (ADD_TO_FEE_DUES or COLLECT_NOW)
-    val safeStudent = student!!
+    val safeStudent = student ?: run {
+        emitMessage("Please select a student before charging fees.")
+        onResult(false, "Please select a student before charging fees.", null)
+        return
+    }
     val existingOverride = state.effectivePhase11FeeOverrides.firstOrNull {
         it.schoolId == schoolDocId &&
             it.session.equals(state.filter.session, ignoreCase = true) &&

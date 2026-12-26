@@ -793,9 +793,9 @@ internal fun SchoolFormDialog(
             }
         }
 
-        if (errorMessage != null) {
+        errorMessage?.let { msg ->
             Text(
-                text = errorMessage!!,
+                text = msg,
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.negativeAmount,
                 fontWeight = FontWeight.Medium
@@ -1191,8 +1191,8 @@ internal fun ClassFormDialog(
                 color = AppTheme.colors.primaryAccent
             )
         }
-        if (error != null) {
-            Text(error!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        error?.let { msg ->
+            Text(msg, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
     }
 }
@@ -1246,8 +1246,8 @@ fun AddClassGroupDialog(
             singleLine = false,
             maxLines = 3
         )
-        if (error != null) {
-            Text(error!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        error?.let { msg ->
+            Text(msg, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
     }
 }

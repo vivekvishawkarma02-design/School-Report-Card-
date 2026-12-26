@@ -79,10 +79,11 @@ fun SchoolViewModel.loadLibraryModuleIfNeeded(forceRefresh: Boolean = false) {
                 _librarySettingsBySchool.value = _librarySettingsBySchool.value + (schoolDocId to cfg)
             }
 
+            val failure = anyFailure
             if (booksRes.isSuccess && loansRes.isSuccess) {
                 _libraryLoadedSchools.value = _libraryLoadedSchools.value + schoolDocId
-            } else if (anyFailure != null) {
-                emitMessage(friendlyFirestoreErrorMessage(anyFailure!!, "Could not load library records."))
+            } else if (failure != null) {
+                emitMessage(friendlyFirestoreErrorMessage(failure, "Could not load library records."))
             }
         } finally {
             _isLoadingLibrary.value = false

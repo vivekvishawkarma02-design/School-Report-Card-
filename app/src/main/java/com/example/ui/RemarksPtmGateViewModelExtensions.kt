@@ -742,10 +742,11 @@ fun SchoolViewModel.issueEarlyLeaveGatePass(
         existingPassNumbersInSchoolSession = existingPassNumbers
     )
 
-    val usingAuthorized = pickupFromAuthorizedList && authorizedPickupPerson != null
-    val pName = if (usingAuthorized) authorizedPickupPerson!!.personName else oneTimePersonName.trim()
-    val pRel = if (usingAuthorized) authorizedPickupPerson!!.relation else oneTimePersonRelation.trim()
-    val pMob = if (usingAuthorized) authorizedPickupPerson!!.mobile else oneTimePersonMobile.trim()
+    val authPerson = authorizedPickupPerson
+    val usingAuthorized = pickupFromAuthorizedList && authPerson != null
+    val pName = if (usingAuthorized && authPerson != null) authPerson.personName else oneTimePersonName.trim()
+    val pRel = if (usingAuthorized && authPerson != null) authPerson.relation else oneTimePersonRelation.trim()
+    val pMob = if (usingAuthorized && authPerson != null) authPerson.mobile else oneTimePersonMobile.trim()
 
     val canMarkAttendance = canMarkHalfDayAttendanceFromGatePass(
         schoolDocId = schoolDocId,
@@ -768,7 +769,7 @@ fun SchoolViewModel.issueEarlyLeaveGatePass(
         section = normSec,
         rollNo = student.rollNo.coerceAtLeast(0),
         reason = reason.trim(),
-        pickupPersonId = if (usingAuthorized) authorizedPickupPerson!!.id else "",
+        pickupPersonId = if (usingAuthorized && authPerson != null) authPerson.id else "",
         pickupPersonName = pName,
         pickupRelation = pRel,
         pickupMobile = pMob,
