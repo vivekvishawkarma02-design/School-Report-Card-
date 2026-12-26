@@ -63,6 +63,17 @@ object CollectionQueryLimits {
     const val CLASS_DIARY_HISTORY_PAGE_SIZE: Int = 200
     const val MAX_HISTORY_PAGES_PER_SESSION: Int = 5
 
+    // Task D3-B: Bounded scale windows & profile photo cap behind `firestore_bounded_v2_enabled`
+    const val D3B_CLASS_DIARY_WINDOW_DAYS: Int = 60
+    const val D3B_TEACHER_LEAVES_WINDOW_DAYS: Int = 400
+    const val D3B_SUBSTITUTIONS_WINDOW_DAYS: Int = 90
+    const val D3B_ADMISSION_ENQUIRY_LIVE_LIMIT: Int = 250
+    const val D3B_ADMISSION_ENQUIRY_PAGE_SIZE: Int = 100
+    const val D3B_SALARY_MONTHS_WINDOW: Int = 18
+    const val D3B_LIBRARY_PAGE_SIZE: Int = 100
+    const val D3B_PROFILE_PHOTO_MAX_BYTES: Int = 40 * 1024
+    const val D3B_PROFILE_PHOTO_MAX_DIM_PX: Int = 256
+
     data class BoundedHistoryQuerySpec(
         val collectionName: String,
         val orderByField: String,
@@ -255,5 +266,51 @@ object CollectionQueryLimits {
             }
         }
         return mergedById.values.toList()
+    }
+
+    /**
+     * Computes `YYYY-MM-DD` [daysBack] days prior to [todayIso] for single-field bounded range
+     * queries (0 composite indexes). Falls back cleanly if [todayIso] is malformed.
+     */
+    fun rollingDaysAgoIso(daysBack: Int, todayIso: String = LeaveSubDateUtils.todayIso()): String {
+        val parts = todayIso.trim().split('-')
+        val year = parts.getOrNull(0)?.toIntOrNull()
+        val month = parts.getOrNull(1)?.toIntOrNull()
+        val day = parts.getOrNull(2)?.toIntOrNull()
+        val cal = if (year != null && month != null && day != null && month in 1..12 && day in 1..31) {
+            GregorianCalendar(year, month - 1, day)
+        } else {
+            GregorianCalendar()
+        }
+        cal.add(Calendar.DAY_OF_YEAR, -daysBack.coerceAtLeast(0))
+        return String.format(
+            Locale.US,
+            "%04d-%02d-%02d",
+            cal.get(Calendar.YEAR),
+            cal.get(Calendar.MONTH) + 1,
+            cal.get(Calendar.DAY_OF_MONTH)
+        )
+    }
+
+    /**
+     * Computes `YYYY-MM` [monthsBack] months prior to [currentYm] for single-field monthly range queries.
+     */
+    fun rollingMonthsAgoYearMonth(monthsBack: Int, currentYm: String = currentYearMonth()): String {
+        val normalized = if (isValidYearMonth(currentYm.trim())) currentYm.trim() else currentYearMonth()
+        val year = normalized.substring(0, 4).toInt()
+        val month = normalized.substring(5, 7).toInt()
+        val cal = GregorianCalendar(year, month - 1, 1)
+        cal.add(Calendar.MONTH, -monthsBack.coerceAtLeast(0))
+        return String.format(Locale.US, "%04d-%02d", cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1)
+    }
+
+    fun resolveStudentSessionQueryKey(boundedV2Enabled: Boolean, activeSession: String): String {
+        val clean = activeSession.trim()
+        return if (boundedV2Enabled && clean.isNotEmpty()) "session_$clean" else "ALL"
+    }
+
+    fun resolveRollingWindowQueryKey(boundedV2Enabled: Boolean, prefix: String, cutoffValue: String): String {
+        val clean = cutoffValue.trim()
+        return if (boundedV2Enabled && clean.isNotEmpty()) "${prefix}_$clean" else "ALL"
     }
 }

@@ -1,6 +1,9 @@
 package com.example
 
 import com.example.data.cloud.AppCheckPolicy
+import com.example.data.cloud.FirestoreScaleFlagPolicy
+import com.example.data.cloud.FirestoreScaleFlagValues
+import com.example.data.cloud.FirestoreScaleFlags
 import com.example.data.cloud.LaunchSuiteFeatureFlags
 import com.example.data.cloud.LaunchSuiteFlagPolicy
 import com.example.data.cloud.LaunchSuiteFlagValues
@@ -43,6 +46,7 @@ class RemoteConfigFlagsRegistryTest {
         OrgCodeAliasFlags.resetForTest()
         ParentAdoptionFlags.resetForTest()
         LaunchSuiteFeatureFlags.resetForTest()
+        FirestoreScaleFlags.resetForTest()
     }
 
     @Test
@@ -112,6 +116,17 @@ class RemoteConfigFlagsRegistryTest {
         assertTrue(LaunchSuiteFeatureFlags.isHousesClubsEnabled())
         LaunchSuiteFeatureFlags.resetForTest()
         assertFalse(LaunchSuiteFeatureFlags.isUpiSlipQrEnabled())
+
+        assertFalse(FirestoreScaleFlagPolicy.DEFAULT_BOUNDED_V2_ENABLED)
+        val d3bDefaults = FirestoreScaleFlagPolicy.defaultsMap()
+        assertEquals(1, d3bDefaults.size)
+        assertEquals(false, d3bDefaults[FirestoreScaleFlagPolicy.KEY_BOUNDED_V2_ENABLED])
+        FirestoreScaleFlags.resetForTest()
+        assertFalse(FirestoreScaleFlags.isBoundedV2Enabled())
+        FirestoreScaleFlags.setForTest(FirestoreScaleFlagValues(boundedV2Enabled = true))
+        assertTrue(FirestoreScaleFlags.isBoundedV2Enabled())
+        FirestoreScaleFlags.resetForTest()
+        assertFalse(FirestoreScaleFlags.isBoundedV2Enabled())
     }
 
     @Test
@@ -157,7 +172,7 @@ class RemoteConfigFlagsRegistryTest {
         }
 
         assertEquals(
-            "Expected the 10 verified Remote Config keys in Main app",
+            "Expected the 11 verified Remote Config keys in Main app",
             setOf(
                 "app_check_enabled",
                 "org_alias_code_enabled",
@@ -168,7 +183,8 @@ class RemoteConfigFlagsRegistryTest {
                 "promotion_invite_slips_enabled",
                 "upi_slip_qr_enabled",
                 "live_class_links_enabled",
-                "houses_clubs_enabled"
+                "houses_clubs_enabled",
+                "firestore_bounded_v2_enabled"
             ),
             discoveredKeys
         )

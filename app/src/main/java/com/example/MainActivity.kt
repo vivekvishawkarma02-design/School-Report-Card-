@@ -97,6 +97,7 @@ class MainActivity : FragmentActivity() {
         com.example.data.cloud.OrgCodeAliasFlags.initialize(applicationContext)
         com.example.data.cloud.ParentAdoptionFlags.initialize(applicationContext)
         com.example.data.cloud.LaunchSuiteFeatureFlags.initialize(applicationContext)
+        com.example.data.cloud.FirestoreScaleFlags.initialize(applicationContext)
         super.onCreate(savedInstanceState)
 
         val initialAppearanceStore = AppearancePrefsStore(applicationContext)
