@@ -100,6 +100,7 @@ class MainActivity : FragmentActivity() {
         com.example.data.cloud.FirestoreScaleFlags.initialize(applicationContext)
         com.example.data.cloud.AcademicDepthFlags.initialize(applicationContext)
         com.example.data.cloud.RegionalLanguageFlags.initialize(applicationContext)
+        com.example.data.cloud.SuiteHardeningFlags.initialize(applicationContext)
         com.example.domain.RegionalLanguageRegistry.setActiveLanguageCode(
             com.example.data.cloud.AcademicDepthPrefsStore(applicationContext).getSelectedLanguageCode()
         )

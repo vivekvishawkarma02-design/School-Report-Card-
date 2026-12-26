@@ -93,10 +93,18 @@ object ImageUtils {
     fun encodeBitmapToBase64Under40Kb(source: Bitmap): String? =
         encodeBitmapToBase64UnderLimit(source, MAX_PROFILE_PHOTO_BYTES_V2, PROFILE_PHOTO_MAX_DIMENSION_V2)
 
+    @Suppress("DEPRECATION")
+    private fun resolveLossyCompressFormat(preferWebp: Boolean): Bitmap.CompressFormat = when {
+        !preferWebp -> Bitmap.CompressFormat.JPEG
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> Bitmap.CompressFormat.WEBP_LOSSY
+        else -> Bitmap.CompressFormat.WEBP
+    }
+
     fun encodeBitmapToBase64UnderLimit(
         source: Bitmap,
         maxBytes: Int = MAX_LOGO_BYTES,
-        initialMaxDimPx: Int = MAX_DIMENSION_PX
+        initialMaxDimPx: Int = MAX_DIMENSION_PX,
+        preferWebp: Boolean = com.example.data.cloud.SuiteHardeningFlags.isEnabled()
     ): String? {
         return try {
             val scaled = scaleDownIfNeeded(source, initialMaxDimPx)
@@ -126,10 +134,11 @@ object ImageUtils {
                 }
                 candidateBitmap = resized
 
+                val compressFormat = resolveLossyCompressFormat(preferWebp)
                 var quality = if (maxBytes <= MAX_PROFILE_PHOTO_BYTES_V2) 82 else 86
                 while (quality >= 28) {
                     val out = ByteArrayOutputStream()
-                    candidateBitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
+                    candidateBitmap.compress(compressFormat, quality, out)
                     bytes = out.toByteArray()
                     encodedBytes = bytes
                     if (bytes.size <= maxBytes) {

@@ -1,7 +1,7 @@
 # Play Store Listing & Console Pack — School Report Card (Main App)
 
 > **स्थिति:** अंतिम पूर्व-लॉन्च पैक (`docs/m-final-audit`)। केवल **डिफ़ॉल्ट रूप से चालू (shipped & non-flagged)** सुविधाएँ मुख्य विवरण में हैं।  
-> सभी **`19` Remote Config फ़्लैग डिफ़ॉल्ट `false`** हैं और उन्हें नीचे अलग "जल्द आ रहा / Flagged" अनुभाग में रखा गया है।  
+> सभी **`20` Remote Config फ़्लैग डिफ़ॉल्ट `false`** हैं और उन्हें नीचे अलग "जल्द आ रहा / Flagged" अनुभाग में रखा गया है।  
 > जहाँ कानूनी, कर, या Play Console नीतिगत पुष्टि आवश्यक है, वहाँ **`[OWNER TO CONFIRM - CA/वकील]`** चिह्नित है।
 
 ---
@@ -60,6 +60,7 @@
 | **D3-B Scale Bounds** | `firestore_bounded_v2_enabled` | आंतरिक प्रदर्शन स्विच — User-facing दावा नहीं |
 | **D5-B Academic Depth** | `academic_grading_v2_enabled`, `exam_publish_lock_enabled`, `result_fee_withhold_enabled` (`[OWNER TO CONFIRM]`), `marksheet_stale_badge_enabled`, `attendance_absentee_alerts_enabled`, `master_timetable_clash_enabled` | Owner पुष्टि व QA के बाद चालू करें |
 | **Vision UX Extensions** | `regional_languages_enabled` (13 भारतीय भाषाएँ, `en` डिफ़ॉल्ट), `beginner_guide_v2_enabled` | Settings भाषा QA के बाद चालू करें |
+| **Hardening Suite** | `android_suite_hardening_v1_enabled` | WebP/search-debounce/timeout/p95 आंतरिक स्विच — User-facing दावा नहीं |
 | **App Check** | `app_check_enabled` | तीनों ऐप्स Play Integrity रजिस्टर्ड होने के बाद monitor-only से शुरू |
 
 ---

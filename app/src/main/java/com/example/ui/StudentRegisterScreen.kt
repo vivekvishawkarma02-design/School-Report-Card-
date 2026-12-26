@@ -43,6 +43,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.cloud.SuiteHardeningFlags
+import com.example.util.rememberDebouncedSearchQuery
 import com.example.data.StudentEntity
 import com.example.data.cloud.OfflinePrefsStore
 import com.example.domain.AppModule
@@ -203,9 +205,15 @@ fun StudentRegisterScreen(
         }
     }
 
+    val hardeningFlags by SuiteHardeningFlags.state.collectAsStateWithLifecycle()
+    val effectiveSearchQuery = rememberDebouncedSearchQuery(
+        rawQuery = searchQuery,
+        enabled = hardeningFlags.suiteHardeningV1Enabled
+    )
+
     val filteredStudents = remember(
         schoolStudents,
-        searchQuery,
+        effectiveSearchQuery,
         statusFilter,
         selectedClassFilter,
         selectedSectionFilter,
@@ -226,7 +234,7 @@ fun StudentRegisterScreen(
     ) {
         val base = StudentRegisterEngine.filterStudents(
             students = schoolStudents,
-            searchQuery = searchQuery,
+            searchQuery = effectiveSearchQuery,
             classNameFilter = selectedClassFilter,
             sectionFilter = selectedSectionFilter,
             statusFilter = when (statusFilter) {

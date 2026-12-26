@@ -60,6 +60,8 @@ import com.example.R
 import com.example.data.cloud.AcademicDepthFlags
 import com.example.data.cloud.AcademicDepthPrefsStore
 import com.example.data.cloud.OfflinePrefsStore
+import com.example.data.cloud.SuiteHardeningFlags
+import com.example.util.rememberDebouncedSearchQuery
 import com.example.domain.AuthorDisplayHelper
 import com.example.domain.LeaveSubDateUtils
 import com.example.domain.MarksheetRegisterAccessEvaluator
@@ -256,6 +258,12 @@ fun MarksheetRegisterScreen(
         (uiState.activeSchoolClassNames + regClasses).distinct().sorted()
     }
 
+    val hardeningFlags by SuiteHardeningFlags.state.collectAsStateWithLifecycle()
+    val debouncedQuery = rememberDebouncedSearchQuery(
+        rawQuery = searchQuery,
+        enabled = hardeningFlags.suiteHardeningV1Enabled
+    )
+
     val filteredRecords = remember(
         uiState.marksheetRegisters,
         activeSchoolDocId,
@@ -266,7 +274,7 @@ fun MarksheetRegisterScreen(
         selectedStatusFilter,
         driftedOnly,
         driftedIds,
-        searchQuery,
+        debouncedQuery,
         studentIdFilter
     ) {
         MarksheetRegisterEngine.filterRecords(
@@ -278,7 +286,7 @@ fun MarksheetRegisterScreen(
             statusFilter = selectedStatusFilter,
             driftedOnly = driftedOnly,
             driftedIds = driftedIds,
-            query = searchQuery,
+            query = debouncedQuery,
             studentIdFilter = studentIdFilter.orEmpty()
         )
     }

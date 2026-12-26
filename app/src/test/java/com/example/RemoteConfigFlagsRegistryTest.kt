@@ -6,6 +6,9 @@ import com.example.data.cloud.AcademicDepthFlags
 import com.example.data.cloud.RegionalLanguageFlagPolicy
 import com.example.data.cloud.RegionalLanguageFlagValues
 import com.example.data.cloud.RegionalLanguageFlags
+import com.example.data.cloud.SuiteHardeningFlagPolicy
+import com.example.data.cloud.SuiteHardeningFlagValues
+import com.example.data.cloud.SuiteHardeningFlags
 import com.example.data.cloud.AppCheckPolicy
 import com.example.data.cloud.FirestoreScaleFlagPolicy
 import com.example.data.cloud.FirestoreScaleFlagValues
@@ -188,6 +191,16 @@ class RemoteConfigFlagsRegistryTest {
         assertTrue(RegionalLanguageFlags.isBeginnerGuideV2Enabled())
         RegionalLanguageFlags.resetForTest()
         assertFalse(RegionalLanguageFlags.isRegionalLanguagesEnabled())
+
+        assertFalse(SuiteHardeningFlagPolicy.DEFAULT_SUITE_HARDENING_V1_ENABLED)
+        assertEquals(1, SuiteHardeningFlagPolicy.defaultsMap().size)
+        assertEquals(false, SuiteHardeningFlagPolicy.defaultsMap()[SuiteHardeningFlagPolicy.KEY_SUITE_HARDENING_V1_ENABLED])
+        SuiteHardeningFlags.resetForTest()
+        assertFalse(SuiteHardeningFlags.isEnabled())
+        SuiteHardeningFlags.setForTest(SuiteHardeningFlagValues(suiteHardeningV1Enabled = true))
+        assertTrue(SuiteHardeningFlags.isEnabled())
+        SuiteHardeningFlags.resetForTest()
+        assertFalse(SuiteHardeningFlags.isEnabled())
     }
 
     @Test
@@ -233,7 +246,7 @@ class RemoteConfigFlagsRegistryTest {
         }
 
         assertEquals(
-            "Expected the 19 verified Remote Config keys in Main app",
+            "Expected the 20 verified Remote Config keys in Main app",
             setOf(
                 "app_check_enabled",
                 "org_alias_code_enabled",
@@ -253,7 +266,8 @@ class RemoteConfigFlagsRegistryTest {
                 "attendance_absentee_alerts_enabled",
                 "master_timetable_clash_enabled",
                 "regional_languages_enabled",
-                "beginner_guide_v2_enabled"
+                "beginner_guide_v2_enabled",
+                "android_suite_hardening_v1_enabled"
             ),
             discoveredKeys
         )

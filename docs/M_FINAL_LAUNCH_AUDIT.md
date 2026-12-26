@@ -29,11 +29,11 @@
 
 ---
 
-## 3. Remote Config Flags की पूर्ण तालिका (`19` कुंजियाँ — सभी `false`)
+## 3. Remote Config Flags की पूर्ण तालिका (`20` कुंजियाँ — सभी `false`)
 
 *(पूर्ण तालिका व सुरक्षित Rollout क्रम [docs/REMOTE_CONFIG_FLAGS.md](docs/REMOTE_CONFIG_FLAGS.md) और [RemoteConfigFlagsRegistryTest.kt](app/src/test/java/com/example/RemoteConfigFlagsRegistryTest.kt) द्वारा सत्यापित — **0 flag default `true` नहीं है**।)*
 
-- `promotion_continuity_v2_enabled`, `promotion_carry_parent_links_enabled`, `promotion_carry_aux_enabled`, `promotion_invite_slips_enabled`, `app_check_enabled`, `org_alias_code_enabled`, `parent_adoption_hub_enabled`, `upi_slip_qr_enabled`, `live_class_links_enabled`, `houses_clubs_enabled`, `firestore_bounded_v2_enabled`, `academic_grading_v2_enabled`, `exam_publish_lock_enabled`, `result_fee_withhold_enabled`, `marksheet_stale_badge_enabled`, `attendance_absentee_alerts_enabled`, `master_timetable_clash_enabled`, `regional_languages_enabled`, `beginner_guide_v2_enabled`।
+- `promotion_continuity_v2_enabled`, `promotion_carry_parent_links_enabled`, `promotion_carry_aux_enabled`, `promotion_invite_slips_enabled`, `app_check_enabled`, `org_alias_code_enabled`, `parent_adoption_hub_enabled`, `upi_slip_qr_enabled`, `live_class_links_enabled`, `houses_clubs_enabled`, `firestore_bounded_v2_enabled`, `academic_grading_v2_enabled`, `exam_publish_lock_enabled`, `result_fee_withhold_enabled`, `marksheet_stale_badge_enabled`, `attendance_absentee_alerts_enabled`, `master_timetable_clash_enabled`, `regional_languages_enabled`, `beginner_guide_v2_enabled`, `android_suite_hardening_v1_enabled`।
 - Legal-doc-only (Main स्रोत में अनुपस्थित, `RemoteConfigFlagsRegistryTest` से लॉक्ड): `plan_gating_enabled`, `bus_live_enabled_parent`, `bus_contract_v11_enabled*`।
 
 ---
@@ -93,4 +93,4 @@
 
 ### स्पष्ट सिफ़ारिश
 - **अभी तुरंत Production Push के लिए तैयार: नहीं (NO-GO until Blockers 1–4 cleared)।**
-- **Closed Testing (Internal Track) के लिए आगे बढ़ने की स्थिति: हाँ (GO once Blockers #1–#2 clear),** क्योंकि सभी `19` जोखिम-पूर्ण/नए Remote Config फ़्लैग सुरक्षित रूप से डिफ़ॉल्ट **`false`** पर लॉक्ड हैं।
+- **Closed Testing (Internal Track) के लिए आगे बढ़ने की स्थिति: हाँ (GO once Blockers #1–#2 clear),** क्योंकि सभी `20` जोखिम-पूर्ण/नए Remote Config फ़्लैग सुरक्षित रूप से डिफ़ॉल्ट **`false`** पर लॉक्ड हैं।
