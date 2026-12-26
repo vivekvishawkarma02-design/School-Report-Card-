@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -38,7 +39,6 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MarkEmailRead
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -58,11 +58,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -71,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import com.example.data.cloud.EmailSignUpOutcome
 import com.example.data.cloud.GoogleAuthHelper
+import com.example.data.cloud.OfflinePrefsStore
 import com.example.domain.EmailAuthMode
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.GlassBackdropCanvas
@@ -80,10 +85,10 @@ import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassIntensity
 import com.example.ui.designsystem.GlassTextField
+import com.example.ui.designsystem.SchoolLogoBadge
 import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.theme.AppTheme
-import com.example.ui.theme.NavyPrimary
 import com.example.ui.theme.calmEnterOnce
 import com.google.firebase.auth.AuthCredential
 
@@ -102,17 +107,22 @@ enum class LegalDocType(val title: String) {
 fun AuthScreen(
     isOnline: Boolean = true,
     onOpenLegalDoc: (LegalDocType) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isHindi: Boolean? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
     val credentialManager = remember(context) { CredentialManager.create(context) }
+    val resolvedIsHindi = isHindi ?: remember(context) {
+        OfflinePrefsStore(context.applicationContext).getHindiLabelsEnabled()
+    }
     val colors = AppTheme.colors
     val radii = AppTheme.radii
 
     var isCheckingAutoSignIn by remember { mutableStateOf(true) }
     var isBusy by remember { mutableStateOf(false) }
-    var busyLabel by remember { mutableStateOf("Signing in…") }
+    var busyLabel by remember { mutableStateOf(p10Label(resolvedIsHindi, "साइन इन हो रहा है…", "Signing in…")) }
     var authError by remember { mutableStateOf<String?>(null) }
     var authInfo by remember { mutableStateOf<String?>(null) }
 
@@ -159,45 +169,42 @@ fun AuthScreen(
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     // Branded Header Banner
-                    Box(
+                    Surface(
+                        shape = RoundedCornerShape(radii.xl),
+                        color = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier
                             .fillMaxWidth()
                             .calmEnterOnce(index = 0)
-                            .clip(RoundedCornerShape(radii.xl))
-                            .background(NavyPrimary)
-                            .padding(horizontal = 24.dp, vertical = 22.dp)
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 24.dp, vertical = 22.dp)
                         ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = Color.White.copy(alpha = 0.16f),
-                                modifier = Modifier.size(60.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Default.School,
-                                        contentDescription = "School Report Card",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(32.dp)
-                                    )
-                                }
-                            }
+                            SchoolLogoBadge(
+                                logoBase64 = "",
+                                schoolName = p10Label(resolvedIsHindi, "स्कूल रिपोर्ट कार्ड", "School Report Card"),
+                                size = 60.dp
+                            )
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
-                                text = "School Report Card",
+                                text = p10Label(resolvedIsHindi, "स्कूल रिपोर्ट कार्ड", "School Report Card"),
                                 style = MaterialTheme.typography.headlineSmall,
-                                color = Color.White,
+                                color = MaterialTheme.colorScheme.onPrimary,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center
                             )
                             Spacer(modifier = Modifier.height(3.dp))
                             Text(
-                                text = "Multi-School Report Cards, Marks & Staff Collaboration",
+                                text = p10Label(
+                                    resolvedIsHindi,
+                                    "मार्कशीट, उपस्थिति, शुल्क और स्टाफ़ सहयोग",
+                                    "Multi-School Report Cards, Marks & Staff Collaboration"
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.9f),
+                                color = MaterialTheme.colorScheme.onPrimary,
                                 textAlign = TextAlign.Center
                             )
                         }
@@ -223,7 +230,7 @@ fun AuthScreen(
                                     tint = colors.primaryAccent
                                 )
                                 AdaptiveTitleText(
-                                    text = "Sign in or create account",
+                                    text = p10Label(resolvedIsHindi, "साइन इन करें या नया खाता बनाएँ", "Sign in or create account"),
                                     style = MaterialTheme.typography.titleLarge,
                                     color = colors.primaryAccent
                                 )
@@ -231,7 +238,12 @@ fun AuthScreen(
 
                             if (!isOnline) {
                                 OfflineActionNoticeBanner(
-                                    message = "Internet connection required for first-time sign-in. Once signed in, the app works fully offline."
+                                    message = p10Label(
+                                        resolvedIsHindi,
+                                        "पहली बार साइन इन के लिए इंटरनेट आवश्यक है। साइन इन के बाद ऐप पूरी तरह ऑफ़लाइन काम करता है।",
+                                        "Internet connection required for first-time sign-in. Once signed in, the app works fully offline."
+                                    ),
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                                 )
                             }
 
@@ -240,7 +252,9 @@ fun AuthScreen(
                                     tone = StatusMessageTone.DANGER,
                                     message = authError.orEmpty(),
                                     icon = Icons.Default.ErrorOutline,
-                                    modifier = Modifier.testTag("auth_error_banner")
+                                    modifier = Modifier
+                                        .semantics { liveRegion = LiveRegionMode.Assertive }
+                                        .testTag("auth_error_banner")
                                 )
                             }
 
@@ -249,7 +263,9 @@ fun AuthScreen(
                                     tone = StatusMessageTone.SUCCESS,
                                     message = authInfo.orEmpty(),
                                     icon = Icons.Default.CheckCircle,
-                                    modifier = Modifier.testTag("auth_info_banner")
+                                    modifier = Modifier
+                                        .semantics { liveRegion = LiveRegionMode.Polite }
+                                        .testTag("auth_info_banner")
                                 )
                             }
 
@@ -257,8 +273,13 @@ fun AuthScreen(
                             if (pendingGoogleCredToLink != null) {
                                 StatusMessageBox(
                                     tone = StatusMessageTone.WARNING,
-                                    message = "Link Google Account: Enter your existing password below once to sign in and link Google to the exact same account (single set of memberships).",
-                                    icon = Icons.Default.Link
+                                    message = p10Label(
+                                        resolvedIsHindi,
+                                        "Google खाता जोड़ें: उसी खाते से Google जोड़ने के लिए नीचे अपना मौजूदा पासवर्ड एक बार दर्ज करें।",
+                                        "Link Google Account: Enter your existing password below once to sign in and link Google to the exact same account (single set of memberships)."
+                                    ),
+                                    icon = Icons.Default.Link,
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                                 )
                             }
 
@@ -273,7 +294,11 @@ fun AuthScreen(
                                     com.example.ui.designsystem.LogoLoadingInline(size = 26.dp)
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Text(
-                                        text = if (isCheckingAutoSignIn) "Checking active session…" else busyLabel,
+                                        text = if (isCheckingAutoSignIn) {
+                                            p10Label(resolvedIsHindi, "सक्रिय सत्र जाँचा जा रहा है…", "Checking active session…")
+                                        } else {
+                                            busyLabel
+                                        },
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = colors.textSecondary
                                     )
@@ -281,12 +306,12 @@ fun AuthScreen(
                             } else {
                                 // 1) Continue with Google
                                 GlassButton(
-                                    text = "Continue with Google",
+                                    text = p10Label(resolvedIsHindi, "Google से जारी रखें", "Continue with Google"),
                                     onClick = {
                                         authError = null
                                         authInfo = null
                                         signUpCollisionEmail = null
-                                        busyLabel = "Signing in with Google…"
+                                        busyLabel = p10Label(resolvedIsHindi, "Google से साइन इन हो रहा है…", "Signing in with Google…")
                                         isBusy = true
                                         GoogleAuthHelper.onGoogleSignInClicked(
                                             context = context,
@@ -326,7 +351,7 @@ fun AuthScreen(
                                 ) {
                                     HorizontalDivider(modifier = Modifier.weight(1f), color = colors.solidBorder)
                                     Text(
-                                        text = "OR USE E-MAIL",
+                                        text = p10Label(resolvedIsHindi, "या ईमेल का उपयोग करें", "OR USE E-MAIL"),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = colors.textSecondary
@@ -342,8 +367,13 @@ fun AuthScreen(
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         listOf(EmailAuthMode.SIGN_IN, EmailAuthMode.SIGN_UP).forEach { tab ->
+                                            val tabLabel = when (tab) {
+                                                EmailAuthMode.SIGN_IN -> p10Label(resolvedIsHindi, "साइन इन", tab.label)
+                                                EmailAuthMode.SIGN_UP -> p10Label(resolvedIsHindi, "नया खाता", tab.label)
+                                                EmailAuthMode.FORGOT_PASSWORD -> p10Label(resolvedIsHindi, "पासवर्ड भूल गए", tab.label)
+                                            }
                                             GlassChip(
-                                                label = tab.label,
+                                                label = tabLabel,
                                                 selected = emailMode == tab,
                                                 onClick = {
                                                     emailMode = tab
@@ -362,14 +392,14 @@ fun AuthScreen(
                                         verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Text(
-                                            text = "Reset Password",
+                                            text = p10Label(resolvedIsHindi, "पासवर्ड रीसेट करें", "Reset Password"),
                                             style = MaterialTheme.typography.titleMedium,
                                             color = colors.primaryAccent,
                                             fontWeight = FontWeight.Bold,
                                             modifier = Modifier.align(Alignment.CenterVertically)
                                         )
                                         GlassButton(
-                                            text = "Back to Sign In",
+                                            text = p10Label(resolvedIsHindi, "साइन इन पर लौटें", "Back to Sign In"),
                                             onClick = {
                                                 emailMode = EmailAuthMode.SIGN_IN
                                                 authError = null
@@ -386,8 +416,12 @@ fun AuthScreen(
                                     GlassTextField(
                                         value = fullName,
                                         onValueChange = { fullName = it },
-                                        label = "Full Name",
+                                        label = p10Label(resolvedIsHindi, "पूरा नाम", "Full Name"),
                                         leadingIcon = Icons.Default.Person,
+                                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                                        keyboardActions = KeyboardActions(
+                                            onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                                        ),
                                         singleLine = true,
                                         modifier = Modifier.testTag("auth_name_input")
                                     )
@@ -400,9 +434,16 @@ fun AuthScreen(
                                         email = it
                                         if (signUpCollisionEmail != null) signUpCollisionEmail = null
                                     },
-                                    label = "E-mail Address",
+                                    label = p10Label(resolvedIsHindi, "ईमेल पता", "E-mail Address"),
                                     leadingIcon = Icons.Default.Email,
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Email,
+                                        imeAction = if (emailMode == EmailAuthMode.FORGOT_PASSWORD) ImeAction.Done else ImeAction.Next
+                                    ),
+                                    keyboardActions = KeyboardActions(
+                                        onNext = { focusManager.moveFocus(FocusDirection.Down) },
+                                        onDone = { focusManager.clearFocus() }
+                                    ),
                                     singleLine = true,
                                     modifier = Modifier.testTag("auth_email_input")
                                 )
@@ -412,7 +453,11 @@ fun AuthScreen(
                                     GlassTextField(
                                         value = password,
                                         onValueChange = { password = it },
-                                        label = if (emailMode == EmailAuthMode.SIGN_UP) "Password (min. 6 characters)" else "Password",
+                                        label = if (emailMode == EmailAuthMode.SIGN_UP) {
+                                            p10Label(resolvedIsHindi, "पासवर्ड (कम से कम 6 अक्षर)", "Password (min. 6 characters)")
+                                        } else {
+                                            p10Label(resolvedIsHindi, "पासवर्ड", "Password")
+                                        },
                                         leadingIcon = Icons.Default.Lock,
                                         trailingIcon = {
                                             IconButton(
@@ -421,12 +466,23 @@ fun AuthScreen(
                                             ) {
                                                 Icon(
                                                     imageVector = if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                                    contentDescription = if (showPassword) "Hide password" else "Show password"
+                                                    contentDescription = if (showPassword) {
+                                                        p10Label(resolvedIsHindi, "पासवर्ड छिपाएँ", "Hide password")
+                                                    } else {
+                                                        p10Label(resolvedIsHindi, "पासवर्ड दिखाएँ", "Show password")
+                                                    }
                                                 )
                                             }
                                         },
                                         visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                        keyboardOptions = KeyboardOptions(
+                                            keyboardType = KeyboardType.Password,
+                                            imeAction = if (emailMode == EmailAuthMode.SIGN_UP) ImeAction.Next else ImeAction.Done
+                                        ),
+                                        keyboardActions = KeyboardActions(
+                                            onNext = { focusManager.moveFocus(FocusDirection.Down) },
+                                            onDone = { focusManager.clearFocus() }
+                                        ),
                                         singleLine = true,
                                         modifier = Modifier.testTag("auth_password_input")
                                     )
@@ -437,10 +493,16 @@ fun AuthScreen(
                                     GlassTextField(
                                         value = confirmPassword,
                                         onValueChange = { confirmPassword = it },
-                                        label = "Confirm Password",
+                                        label = p10Label(resolvedIsHindi, "पासवर्ड की पुष्टि करें", "Confirm Password"),
                                         leadingIcon = Icons.Default.Lock,
                                         visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                        keyboardOptions = KeyboardOptions(
+                                            keyboardType = KeyboardType.Password,
+                                            imeAction = ImeAction.Done
+                                        ),
+                                        keyboardActions = KeyboardActions(
+                                            onDone = { focusManager.clearFocus() }
+                                        ),
                                         singleLine = true,
                                         modifier = Modifier.testTag("auth_confirm_password_input")
                                     )
@@ -453,7 +515,7 @@ fun AuthScreen(
                                         horizontalArrangement = Arrangement.End
                                     ) {
                                         GlassButton(
-                                            text = "Forgot password?",
+                                            text = p10Label(resolvedIsHindi, "पासवर्ड भूल गए?", "Forgot password?"),
                                             onClick = {
                                                 emailMode = EmailAuthMode.FORGOT_PASSWORD
                                                 authError = null
@@ -469,12 +531,12 @@ fun AuthScreen(
                                 GlassButton(
                                     text = when (emailMode) {
                                         EmailAuthMode.SIGN_IN -> if (pendingGoogleCredToLink != null) {
-                                            "Sign In & Link Google Account"
+                                            p10Label(resolvedIsHindi, "साइन इन करें और Google खाता जोड़ें", "Sign In & Link Google Account")
                                         } else {
-                                            "Sign In with E-mail"
+                                            p10Label(resolvedIsHindi, "ईमेल से साइन इन करें", "Sign In with E-mail")
                                         }
-                                        EmailAuthMode.SIGN_UP -> "Sign Up with E-mail"
-                                        EmailAuthMode.FORGOT_PASSWORD -> "Send Reset Link"
+                                        EmailAuthMode.SIGN_UP -> p10Label(resolvedIsHindi, "ईमेल से नया खाता बनाएँ", "Sign Up with E-mail")
+                                        EmailAuthMode.FORGOT_PASSWORD -> p10Label(resolvedIsHindi, "रीसेट लिंक भेजें", "Send Reset Link")
                                     },
                                     onClick = {
                                         authError = null
@@ -482,9 +544,9 @@ fun AuthScreen(
                                         when (emailMode) {
                                             EmailAuthMode.SIGN_IN -> {
                                                 busyLabel = if (pendingGoogleCredToLink != null) {
-                                                    "Signing in & linking Google…"
+                                                    p10Label(resolvedIsHindi, "साइन इन और Google लिंकिंग हो रही है…", "Signing in & linking Google…")
                                                 } else {
-                                                    "Signing in…"
+                                                    p10Label(resolvedIsHindi, "साइन इन हो रहा है…", "Signing in…")
                                                 }
                                                 isBusy = true
                                                 GoogleAuthHelper.signInWithEmailPassword(
@@ -505,7 +567,11 @@ fun AuthScreen(
                                             }
 
                                             EmailAuthMode.SIGN_UP -> {
-                                                busyLabel = "Creating account & sending verification…"
+                                                busyLabel = p10Label(
+                                                    resolvedIsHindi,
+                                                    "खाता बन रहा है और सत्यापन ईमेल भेजी जा रही है…",
+                                                    "Creating account & sending verification…"
+                                                )
                                                 isBusy = true
                                                 GoogleAuthHelper.signUpWithEmailPassword(
                                                     context = context,
@@ -532,7 +598,11 @@ fun AuthScreen(
                                             }
 
                                             EmailAuthMode.FORGOT_PASSWORD -> {
-                                                busyLabel = "Sending password reset e-mail…"
+                                                busyLabel = p10Label(
+                                                    resolvedIsHindi,
+                                                    "पासवर्ड रीसेट ईमेल भेजी जा रही है…",
+                                                    "Sending password reset e-mail…"
+                                                )
                                                 isBusy = true
                                                 GoogleAuthHelper.sendPasswordResetEmail(
                                                     email = email,
@@ -561,11 +631,19 @@ fun AuthScreen(
                                 // 1-tap Link Password to Existing Google Account (prevents duplicate accounts)
                                 if (signUpCollisionEmail != null && emailMode == EmailAuthMode.SIGN_UP) {
                                     GlassButton(
-                                        text = "Continue with Google & Link Password",
+                                        text = p10Label(
+                                            resolvedIsHindi,
+                                            "Google से जारी रखें और पासवर्ड जोड़ें",
+                                            "Continue with Google & Link Password"
+                                        ),
                                         onClick = {
                                             authError = null
                                             authInfo = null
-                                            busyLabel = "Signing in with Google & linking password…"
+                                            busyLabel = p10Label(
+                                                resolvedIsHindi,
+                                                "Google से साइन इन और पासवर्ड जोड़ा जा रहा है…",
+                                                "Signing in with Google & linking password…"
+                                            )
                                             isBusy = true
                                             GoogleAuthHelper.signInWithGoogleAndLinkPassword(
                                                 context = context,
@@ -597,7 +675,7 @@ fun AuthScreen(
                             // Cloud Storage Notice
                             Surface(
                                 shape = RoundedCornerShape(radii.md),
-                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                                color = MaterialTheme.colorScheme.primaryContainer
                             ) {
                                 Row(
                                     modifier = Modifier.padding(12.dp),
@@ -607,13 +685,17 @@ fun AuthScreen(
                                     Icon(
                                         imageVector = Icons.Default.CloudDone,
                                         contentDescription = null,
-                                        tint = colors.primaryAccent,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                         modifier = Modifier.size(20.dp)
                                     )
                                     Text(
-                                        text = "Privacy & Cloud Sync Notice: Authorised school staff manage children's and guardians' school records under role-based access (optional read-only Parent app summaries require school linking). Same e-mail addresses stay linked to one account with 150 MB offline caching on this phone.",
+                                        text = p10Label(
+                                            resolvedIsHindi,
+                                            "गोपनीयता और क्लाउड सिंक सूचना: अधिकृत विद्यालय स्टाफ़ भूमिका-आधारित पहुँच के अंतर्गत छात्रों और अभिभावकों का रिकॉर्ड सहेजता है। एक ही ईमेल हमेशा एक खाते से जुड़ी रहती है और इस फ़ोन पर 150 MB तक ऑफ़लाइन कैश सहेजा जाता है।",
+                                            "Privacy & Cloud Sync Notice: Authorised school staff manage children's and guardians' school records under role-based access (optional read-only Parent app summaries require school linking). Same e-mail addresses stay linked to one account with 150 MB offline caching on this phone."
+                                        ),
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = colors.textSecondary
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                 }
                             }
@@ -630,16 +712,20 @@ fun AuthScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     GlassButton(
-                        text = "Privacy Policy",
+                        text = p10Label(resolvedIsHindi, "गोपनीयता नीति", "Privacy Policy"),
                         onClick = { onOpenLegalDoc(LegalDocType.PRIVACY_POLICY) },
                         variant = GlassButtonVariant.Text,
-                        modifier = Modifier.testTag("auth_privacy_policy_link")
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("auth_privacy_policy_link")
                     )
                     GlassButton(
-                        text = "Terms of Service",
+                        text = p10Label(resolvedIsHindi, "सेवा की शर्तें", "Terms of Service"),
                         onClick = { onOpenLegalDoc(LegalDocType.TERMS_OF_SERVICE) },
                         variant = GlassButtonVariant.Text,
-                        modifier = Modifier.testTag("auth_terms_link")
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("auth_terms_link")
                     )
                 }
             }
@@ -656,8 +742,13 @@ fun EmailVerificationGateScreen(
     isOnline: Boolean,
     onVerified: () -> Unit,
     onSignOutClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isHindi: Boolean? = null
 ) {
+    val context = LocalContext.current
+    val resolvedIsHindi = isHindi ?: remember(context) {
+        OfflinePrefsStore(context.applicationContext).getHindiLabelsEnabled()
+    }
     val scope = rememberCoroutineScope()
     val colors = AppTheme.colors
     var isChecking by remember { mutableStateOf(false) }
@@ -698,7 +789,7 @@ fun EmailVerificationGateScreen(
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Default.MarkEmailRead,
-                                    contentDescription = "Verify e-mail",
+                                    contentDescription = p10Label(resolvedIsHindi, "ईमेल सत्यापित करें", "Verify e-mail"),
                                     tint = colors.primaryAccent,
                                     modifier = Modifier.size(34.dp)
                                 )
@@ -706,7 +797,7 @@ fun EmailVerificationGateScreen(
                         }
 
                         Text(
-                            text = "Verify Your E-mail",
+                            text = p10Label(resolvedIsHindi, "अपना ईमेल सत्यापित करें", "Verify Your E-mail"),
                             style = MaterialTheme.typography.headlineSmall,
                             color = colors.primaryAccent,
                             fontWeight = FontWeight.Bold,
@@ -714,7 +805,11 @@ fun EmailVerificationGateScreen(
                         )
 
                         Text(
-                            text = "We sent a verification link to ${email.ifBlank { "your e-mail address" }}. Open the link in your inbox, then tap the button below to enter the app.",
+                            text = if (resolvedIsHindi) {
+                                "हमने ${email.ifBlank { "आपके ईमेल पते" }} पर एक सत्यापन लिंक भेजा है। अपने इनबॉक्स में जाकर लिंक खोलें, फिर ऐप में आगे बढ़ने के लिए नीचे दिया बटन दबाएँ।"
+                            } else {
+                                "We sent a verification link to ${email.ifBlank { "your e-mail address" }}. Open the link in your inbox, then tap the button below to enter the app."
+                            },
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.textSecondary,
                             textAlign = TextAlign.Center
@@ -722,26 +817,37 @@ fun EmailVerificationGateScreen(
 
                         if (!isOnline) {
                             OfflineActionNoticeBanner(
-                                message = "Connect to the internet to check your e-mail verification status or resend the verification link."
+                                message = p10Label(
+                                    resolvedIsHindi,
+                                    "ईमेल सत्यापन स्थिति जाँचने या सत्यापन लिंक फिर भेजने के लिए इंटरनेट से जुड़ें।",
+                                    "Connect to the internet to check your e-mail verification status or resend the verification link."
+                                ),
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                             )
                         }
 
                         if (errorMessage != null) {
                             StatusMessageBox(
                                 tone = StatusMessageTone.DANGER,
-                                message = errorMessage.orEmpty()
+                                message = errorMessage.orEmpty(),
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
                             )
                         }
 
                         if (infoMessage != null) {
                             StatusMessageBox(
                                 tone = StatusMessageTone.SUCCESS,
-                                message = infoMessage.orEmpty()
+                                message = infoMessage.orEmpty(),
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                             )
                         }
 
                         GlassButton(
-                            text = if (isChecking) "Checking…" else "I've Verified — Continue",
+                            text = if (isChecking) {
+                                p10Label(resolvedIsHindi, "जाँचा जा रहा है…", "Checking…")
+                            } else {
+                                p10Label(resolvedIsHindi, "मैंने सत्यापित कर लिया — आगे बढ़ें", "I've Verified — Continue")
+                            },
                             onClick = {
                                 errorMessage = null
                                 infoMessage = null
@@ -751,7 +857,11 @@ fun EmailVerificationGateScreen(
                                     when {
                                         err != null -> errorMessage = err
                                         verified -> onVerified()
-                                        else -> errorMessage = "E-mail is not verified yet. Please click the verification link in your inbox and try again."
+                                        else -> errorMessage = p10Label(
+                                            resolvedIsHindi,
+                                            "ईमेल अभी सत्यापित नहीं हुआ है। कृपया अपने इनबॉक्स में भेजे गए सत्यापन लिंक पर क्लिक करके फिर प्रयास करें।",
+                                            "E-mail is not verified yet. Please click the verification link in your inbox and try again."
+                                        )
                                     }
                                 }
                             },
@@ -764,7 +874,11 @@ fun EmailVerificationGateScreen(
                         )
 
                         GlassButton(
-                            text = if (isResending) "Sending…" else "Resend Verification E-mail",
+                            text = if (isResending) {
+                                p10Label(resolvedIsHindi, "भेजा जा रहा है…", "Sending…")
+                            } else {
+                                p10Label(resolvedIsHindi, "सत्यापन ईमेल फिर से भेजें", "Resend Verification E-mail")
+                            },
                             onClick = {
                                 errorMessage = null
                                 infoMessage = null
@@ -791,12 +905,14 @@ fun EmailVerificationGateScreen(
                         )
 
                         GlassButton(
-                            text = "Sign Out / Use Another Account",
+                            text = p10Label(resolvedIsHindi, "साइन आउट करें / दूसरा खाता उपयोग करें", "Sign Out / Use Another Account"),
                             onClick = onSignOutClick,
                             variant = GlassButtonVariant.Text,
                             isDestructive = true,
                             leadingIcon = Icons.AutoMirrored.Filled.Logout,
-                            modifier = Modifier.testTag("verify_email_sign_out_button")
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("verify_email_sign_out_button")
                         )
                     }
                 }

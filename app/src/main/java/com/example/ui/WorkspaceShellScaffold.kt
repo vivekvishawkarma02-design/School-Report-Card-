@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -445,14 +446,15 @@ internal fun OrganisationWorkspace(
     }
 
     // Teacher first-login profile onboarding gate
-    if (uiState.needsTeacherProfile && uiState.currentMember != null) {
+    val onboardingMember = uiState.currentMember
+    if (uiState.needsTeacherProfile && onboardingMember != null) {
         AppFeedbackHost(
             controller = viewModel.feedbackController,
             isHindi = uiState.phase10HindiLabels
         ) {
             TeacherProfileOnboardingScreen(
                 orgName = uiState.activeOrg?.name.orEmpty(),
-                member = uiState.currentMember!!,
+                member = onboardingMember,
                 availableClasses = uiState.schoolClasses.map { it.name }.distinct(),
                 availableSubjects = uiState.subjects.map { it.name }.distinct(),
                 onSaveProfile = { name, mobile, photo, subjects, classes ->
@@ -692,22 +694,32 @@ internal fun OrganisationWorkspace(
                                                 .weight(1f)
                                                 .fillMaxWidth()
                                         ) {
-                                            WorkspaceNavHost(
-                                                viewModel = viewModel,
-                                                navState = navState,
-                                                uiStateState = uiStateState,
-                                                homePdfStateState = homePdfStateState,
-                                                workspaceAdsUiStateState = workspaceAdsUiStateState,
-                                                workspaceBillingStateState = workspaceBillingStateState,
-                                                dismissedLapsedNoticeMarkerState = dismissedLapsedNoticeMarkerState,
-                                                workspaceActivity = workspaceActivity,
-                                                appScope = appScope,
-                                                localMigrationSummary = localMigrationSummary,
-                                                onSwitchOrganisation = onSwitchOrganisation,
-                                                onSignOut = onSignOut,
-                                                onOpenLegalDoc = onOpenLegalDoc,
-                                                onDeleteAccountClick = onDeleteAccountClick
-                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .align(Alignment.TopCenter)
+                                                    .fillMaxHeight()
+                                                    .fillMaxWidth()
+                                                    .widthIn(
+                                                        max = com.example.ui.designsystem.AdaptiveContainerWidths.WorkspaceContentMaxWidth
+                                                    )
+                                            ) {
+                                                WorkspaceNavHost(
+                                                    viewModel = viewModel,
+                                                    navState = navState,
+                                                    uiStateState = uiStateState,
+                                                    homePdfStateState = homePdfStateState,
+                                                    workspaceAdsUiStateState = workspaceAdsUiStateState,
+                                                    workspaceBillingStateState = workspaceBillingStateState,
+                                                    dismissedLapsedNoticeMarkerState = dismissedLapsedNoticeMarkerState,
+                                                    workspaceActivity = workspaceActivity,
+                                                    appScope = appScope,
+                                                    localMigrationSummary = localMigrationSummary,
+                                                    onSwitchOrganisation = onSwitchOrganisation,
+                                                    onSignOut = onSignOut,
+                                                    onOpenLegalDoc = onOpenLegalDoc,
+                                                    onDeleteAccountClick = onDeleteAccountClick
+                                                )
+                                            }
 
                                             if (bannerSurface != null && bannerEligibility != null) {
                                                 AdaptiveAdBannerSlot(

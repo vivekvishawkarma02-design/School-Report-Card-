@@ -33,9 +33,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import com.example.ui.designsystem.GlassTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -416,18 +416,14 @@ internal fun RetentionAndErasureHubTab(
                         )
                     }
                     if (rule.mode == RetentionRuleMode.FLAG_AFTER_YEARS) {
-                        OutlinedTextField(
+                        GlassTextField(
                             value = if (rule.years > 0) rule.years.toString() else "",
                             onValueChange = { raw ->
                                 val yrs = raw.filter(Char::isDigit).take(2).toIntOrNull()?.coerceIn(0, 50) ?: 0
                                 draftRules = draftRules + (cat.id to rule.copy(years = yrs))
                             },
-                            label = {
-                                Text(
-                                    if (isHi) "छात्र छोड़ने के कितने वर्ष बाद समीक्षा हेतु चिह्नित करें? (स्कूल द्वारा तय)"
-                                    else "Flag for review after N years of leaving (school-set, no default)"
-                                )
-                            },
+                            label = if (isHi) "छात्र छोड़ने के कितने वर्ष बाद समीक्षा हेतु चिह्नित करें? (स्कूल द्वारा तय)"
+                            else "Flag for review after N years of leaving (school-set, no default)",
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )

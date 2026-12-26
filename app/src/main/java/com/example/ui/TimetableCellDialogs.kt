@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -618,7 +619,12 @@ internal fun TimetableClashReportDialog(
                     )
                 }
             } else {
-                items(clashes) { clash ->
+                itemsIndexed(
+                    items = clashes,
+                    key = { idx, clash ->
+                        "clash_${idx}_${clash.type.name}_${clash.primaryCell?.id ?: 0L}_${clash.conflictingCell?.id ?: 0L}"
+                    }
+                ) { _, clash ->
                     GlassCard(
                         intensity = GlassIntensity.Regular,
                         tintOverride = colors.negativeAmountContainer,
@@ -684,7 +690,10 @@ internal fun TimetableConflictNoticeDialog(
         dismissLabel = "Close",
         onDismiss = onDismiss,
         lazyContent = {
-            items(conflicts) { c ->
+            itemsIndexed(
+                items = conflicts,
+                key = { idx, c -> "conflict_${idx}_${c.schoolId}_${c.day.name}_${c.classSectionLabel}" }
+            ) { _, c ->
                 GlassCard(
                     intensity = GlassIntensity.Regular,
                     tintOverride = colors.warningMoneyDueContainer

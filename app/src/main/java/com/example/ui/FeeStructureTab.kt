@@ -863,8 +863,8 @@ fun FeeStructureTab(
                 }
             }
         ) {
-            if (!saveErr.isNullOrBlank()) {
-                Text(saveErr!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+            saveErr?.takeIf { it.isNotBlank() }?.let { errMsg ->
+                Text(errMsg, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
             }
             Text(
                 text = "Already-issued receipts will NEVER be altered. How should existing unpaid dues be handled?",
@@ -947,8 +947,8 @@ fun FeeStructureTab(
                 }
             }
         ) {
-            if (!err.isNullOrBlank()) {
-                Text(err!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+            err?.takeIf { it.isNotBlank() }?.let { errMsg ->
+                Text(errMsg, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
             }
             GlassTextField(
                 value = itemName,
@@ -1034,8 +1034,8 @@ fun FeeStructureTab(
                 }
             }
         ) {
-            if (!err.isNullOrBlank()) {
-                Text(err!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+            err?.takeIf { it.isNotBlank() }?.let { errMsg ->
+                Text(errMsg, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
             }
             GlassTextField(
                 value = studentQuery,

@@ -244,6 +244,20 @@ internal fun OptionalItemsAndCustomChargesSection(
             fontWeight = FontWeight.SemiBold,
             color = colors.textPrimary
         )
+        if (onOpenUpiQrDialog != null && (paymentMode == PaymentMode.UPI || isAdmin)) {
+            GlassButton(
+                text = if (paymentMode == PaymentMode.UPI) {
+                    p10Label(isHindi, "स्कूल UPI QR दिखाएँ / सेटअप करें", "Show / Setup School UPI QR")
+                } else {
+                    p10Label(isHindi, "स्कूल UPI QR सेटअप", "School UPI QR Setup")
+                },
+                leadingIcon = Icons.Default.QrCode2,
+                variant = GlassButtonVariant.Secondary,
+                onClick = onOpenUpiQrDialog,
+                modifier = Modifier.testTag("fee_show_upi_qr_button")
+            )
+        }
+
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
             if (tight) {
@@ -411,7 +425,8 @@ internal fun ConcessionAndCheckoutCard(
     receiptNote: String,
     onReceiptNoteChange: (String) -> Unit,
     policyCalculation: FeePolicyCalculationResult? = null,
-    isHindi: Boolean = false
+    isHindi: Boolean = false,
+    onOpenUpiQrDialog: (() -> Unit)? = null
 ) {
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
@@ -467,7 +482,21 @@ internal fun ConcessionAndCheckoutCard(
         }
 
         if (concessionMode != ConcessionMode.NONE) {
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            if (onOpenUpiQrDialog != null && (paymentMode == PaymentMode.UPI || isAdmin)) {
+            GlassButton(
+                text = if (paymentMode == PaymentMode.UPI) {
+                    p10Label(isHindi, "स्कूल UPI QR दिखाएँ / सेटअप करें", "Show / Setup School UPI QR")
+                } else {
+                    p10Label(isHindi, "स्कूल UPI QR सेटअप", "School UPI QR Setup")
+                },
+                leadingIcon = Icons.Default.QrCode2,
+                variant = GlassButtonVariant.Secondary,
+                onClick = onOpenUpiQrDialog,
+                modifier = Modifier.testTag("fee_show_upi_qr_button")
+            )
+        }
+
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
                 if (tight) {
                     Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
@@ -616,17 +645,26 @@ internal fun ConcessionAndCheckoutCard(
                 }
                 if (concAmt > 0) {
                     val autoRemarkFallback = listOfNotNull(
-                        if ((policyCalculation?.siblingDiscountTotalRupees ?: 0) > 0) "Sibling discount" else null,
-                        policyCalculation?.appliedConcessionType?.name?.takeIf { it.isNotBlank() && (policyCalculation.scholarshipConcessionTotalRupees > 0) }
-                    ).joinToString(" + ").ifBlank { "Policy discount" }
+                        if ((policyCalculation?.siblingDiscountTotalRupees ?: 0) > 0) {
+                            p10Label(isHindi, "भाई-बहन छूट", "Sibling discount")
+                        } else null,
+                        policyCalculation?.appliedConcessionType?.name?.takeIf {
+                            it.isNotBlank() && (policyCalculation.scholarshipConcessionTotalRupees > 0)
+                        }
+                    ).joinToString(" + ").ifBlank { p10Label(isHindi, "नीति छूट", "Policy discount") }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sm)
                     ) {
                         Text(
-                            "Less Concession (${concessionRemark.ifBlank { autoRemarkFallback }}):",
+                            p10Label(
+                                isHindi,
+                                "घटाई गई छूट (${concessionRemark.ifBlank { autoRemarkFallback }}):",
+                                "Less Concession (${concessionRemark.ifBlank { autoRemarkFallback }}):"
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = colors.positiveAmount
+                            color = colors.positiveAmount,
+                            modifier = Modifier.weight(1f)
                         )
                         Text(
                             "- ${formatIndianRupees(concAmt)}",
@@ -642,7 +680,8 @@ internal fun ConcessionAndCheckoutCard(
                     Text(
                         p10Label(isHindi, "शुद्ध देय राशि:", "Net Payable Amount:"),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
                     )
                     Text(
                         formatIndianRupees(netPayable),
@@ -654,10 +693,14 @@ internal fun ConcessionAndCheckoutCard(
                 if (balAfter > 0) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(spacing.sm)
                     ) {
                         Text(
-                            "Remaining Balance on Selected Cells (Stays Due):",
+                            p10Label(
+                                isHindi,
+                                "चुने हुए माह पर शेष बकाया (बाद में देय):",
+                                "Remaining Balance on Selected Cells (Stays Due):"
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.negativeAmount,
                             fontWeight = FontWeight.SemiBold,
@@ -729,6 +772,20 @@ internal fun ConcessionAndCheckoutCard(
                     modifier = Modifier.testTag("fee_payment_mode_${mode.wireValue.lowercase()}")
                 )
             }
+        }
+
+        if (onOpenUpiQrDialog != null && (paymentMode == PaymentMode.UPI || isAdmin)) {
+            GlassButton(
+                text = if (paymentMode == PaymentMode.UPI) {
+                    p10Label(isHindi, "स्कूल UPI QR दिखाएँ / सेटअप करें", "Show / Setup School UPI QR")
+                } else {
+                    p10Label(isHindi, "स्कूल UPI QR सेटअप", "School UPI QR Setup")
+                },
+                leadingIcon = Icons.Default.QrCode2,
+                variant = GlassButtonVariant.Secondary,
+                onClick = onOpenUpiQrDialog,
+                modifier = Modifier.testTag("fee_show_upi_qr_button")
+            )
         }
 
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {

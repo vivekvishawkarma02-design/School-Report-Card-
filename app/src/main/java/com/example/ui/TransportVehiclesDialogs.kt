@@ -182,7 +182,7 @@ internal fun VehicleDocumentEditorDialog(
                 )
             }
         }
-        if (errMsg != null) Text(errMsg!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+        errMsg?.let { Text(it, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall) }
     }
 }
 
@@ -395,7 +395,7 @@ internal fun TransportExpenseEditorDialog(
             variant = GlassButtonVariant.Secondary,
             leadingIcon = Icons.Default.PhotoLibrary
         )
-        if (errMsg != null) Text(errMsg!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+        errMsg?.let { Text(it, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall) }
     }
 }
 
@@ -433,7 +433,7 @@ internal fun CancelTransportExpenseDialog(
             label = p10Label(isHindi, "रद्द करने का कारण *", "Cancellation Reason *"),
             singleLine = true
         )
-        if (errMsg != null) Text(errMsg!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+        errMsg?.let { Text(it, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall) }
     }
 }
 
@@ -500,6 +500,6 @@ internal fun TransportExpenseCategoriesDialog(
                 Icon(Icons.Default.Add, contentDescription = "Add category", tint = colors.primaryAccent)
             }
         }
-        if (errMsg != null) Text(errMsg!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+        errMsg?.let { Text(it, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall) }
     }
 }

@@ -40,10 +40,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.cloud.AcademicDepthFlags
+import com.example.data.cloud.AcademicDepthPrefsStore
 import com.example.domain.ClassComparisonMode
 import com.example.domain.ResultAnalysisBundle
 import com.example.domain.ResultAnalysisEngine
 import com.example.domain.ResultAnalysisExamFilter
+import com.example.domain.ResultFeeWithholdEngine
 import com.example.domain.StudentProgressReport
 import com.example.domain.TieBreakRule
 import com.example.domain.TopperScope
@@ -636,48 +639,75 @@ fun ResultAnalysisScreen(
                         }
                     )
 
-                    ResultAnalysisTab.PROGRESS -> StudentProgressTabContent(
-                        hi = hi,
-                        schoolName = activeSchool.name,
-                        session = selectedSession,
-                        searchQuery = studentSearchQuery,
-                        onSearchChange = { studentSearchQuery = it },
-                        candidateStudents = candidateProgressStudents,
-                        progress = studentProgressReport,
-                        onSelectStudent = { selectedProgressStudentId = it },
-                        onCopyMessage = { msg ->
-                            WhatsAppIntentLauncher.copyToClipboard(context, "Guardian Progress", msg)
-                            viewModel.feedbackController.showSuccess(
-                                if (hi) R.string.feedback_message_copied_hi else R.string.feedback_message_copied_en
+                    ResultAnalysisTab.PROGRESS -> {
+                        val depthFlags by AcademicDepthFlags.state.collectAsStateWithLifecycle()
+                        val depthPrefs = remember(context) { AcademicDepthPrefsStore(context) }
+                        var ownerOverrideIds by remember { mutableStateOf(emptySet<Long>()) }
+                        val progressStudent = activeProgressStudent
+                        val withholdDecision = if (depthFlags.resultFeeWithholdEnabled && progressStudent != null) {
+                            val policy = remember(uiState.activeOrgId, activeSchoolDocId) {
+                                depthPrefs.loadResultFeeWithholdPolicy(uiState.activeOrgId, activeSchoolDocId)
+                            }
+                            val feeDueRs = remember(progressStudent.id, uiState.feeReceipts, uiState.feeStructures) {
+                                uiState.computeStudentFeeAccount(progressStudent).totalRemainingDue
+                            }
+                            ResultFeeWithholdEngine.evaluate(
+                                featureFlagEnabled = depthFlags.resultFeeWithholdEnabled,
+                                policy = policy,
+                                totalRemainingDueRs = feeDueRs,
+                                isOwnerOrAdmin = uiState.isAdmin,
+                                ownerOverrideActive = progressStudent.id in ownerOverrideIds
                             )
-                        },
-                        onShareMessage = { msg ->
-                            val stu = activeProgressStudent
-                            val stuDocId = stu?.let { uiState.studentDocIdFor(it.id) }.orEmpty()
-                            waController.share(
-                                WhatsAppShareRequest(
-                                    schoolDocId = activeSchoolDocId,
-                                    studentDocId = stuDocId,
-                                    studentName = stu?.name.orEmpty(),
-                                    className = stu?.className.orEmpty(),
-                                    section = stu?.section.orEmpty(),
-                                    guardianName = stu?.fatherName?.ifBlank { stu.motherName }.orEmpty(),
-                                    rawMobile = stu?.mobile?.ifBlank { stu.secondMobile }.orEmpty(),
-                                    messageType = WhatsAppMessageType.RESULT_MARKSHEET_READY,
-                                    contextDetail = "${selectedSession}_${selectedExam.name}",
-                                    initialMessage = msg,
-                                    allowDirectShareWithoutPhone = true
-                                )
-                            )
-                        },
-                        onExportPdf = { rep ->
-                            viewModel.generateResultAnalysisPdfAndPreview(
-                                type = ResultAnalysisPdfType.STUDENT_PROGRESS,
-                                session = selectedSession,
-                                studentProgress = rep
-                            )
+                        } else {
+                            null
                         }
-                    )
+                        StudentProgressTabContent(
+                            hi = hi,
+                            schoolName = activeSchool.name,
+                            session = selectedSession,
+                            searchQuery = studentSearchQuery,
+                            onSearchChange = { studentSearchQuery = it },
+                            candidateStudents = candidateProgressStudents,
+                            progress = studentProgressReport,
+                            onSelectStudent = { selectedProgressStudentId = it },
+                            withholdDecision = withholdDecision,
+                            onOwnerOverrideHold = if (progressStudent != null && uiState.isAdmin) {
+                                { ownerOverrideIds = ownerOverrideIds + progressStudent.id }
+                            } else null,
+                            onCopyMessage = { msg ->
+                                WhatsAppIntentLauncher.copyToClipboard(context, "Guardian Progress", msg)
+                                viewModel.feedbackController.showSuccess(
+                                    if (hi) R.string.feedback_message_copied_hi else R.string.feedback_message_copied_en
+                                )
+                            },
+                            onShareMessage = { msg ->
+                                val stu = activeProgressStudent
+                                val stuDocId = stu?.let { uiState.studentDocIdFor(it.id) }.orEmpty()
+                                waController.share(
+                                    WhatsAppShareRequest(
+                                        schoolDocId = activeSchoolDocId,
+                                        studentDocId = stuDocId,
+                                        studentName = stu?.name.orEmpty(),
+                                        className = stu?.className.orEmpty(),
+                                        section = stu?.section.orEmpty(),
+                                        guardianName = stu?.fatherName?.ifBlank { stu.motherName }.orEmpty(),
+                                        rawMobile = stu?.mobile?.ifBlank { stu.secondMobile }.orEmpty(),
+                                        messageType = WhatsAppMessageType.RESULT_MARKSHEET_READY,
+                                        contextDetail = "${selectedSession}_${selectedExam.name}",
+                                        initialMessage = msg,
+                                        allowDirectShareWithoutPhone = true
+                                    )
+                                )
+                            },
+                            onExportPdf = { rep ->
+                                viewModel.generateResultAnalysisPdfAndPreview(
+                                    type = ResultAnalysisPdfType.STUDENT_PROGRESS,
+                                    session = selectedSession,
+                                    studentProgress = rep
+                                )
+                            }
+                        )
+                    }
 
                     ResultAnalysisTab.COMPARE -> ComparisonTabContent(
                         bundle = bundle,

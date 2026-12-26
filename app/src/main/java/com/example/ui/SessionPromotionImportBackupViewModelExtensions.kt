@@ -144,14 +144,16 @@ fun SchoolViewModel.applyNewSessionAndPromotion(
     val schoolDocId = state.activeSchoolDocId
     val schoolRecord = activeSchoolRecord(state.activeSchool.id)
     if (schoolDocId.isBlank() || schoolRecord == null) {
-        val err = IllegalStateException("Please select an active school first.")
-        emitMessage(err.message!!)
+        val msg = "Please select an active school first."
+        val err = IllegalStateException(msg)
+        emitMessage(msg)
         onResult(Result.failure(err))
         return
     }
     if (!SessionBackupAccessEvaluator.canEditSessionPromotion(state.accessProfile, schoolDocId)) {
-        val err = SecurityException("You do not have edit access for Session and Promotion.")
-        emitMessage(err.message!!)
+        val msg = "You do not have edit access for Session and Promotion."
+        val err = SecurityException(msg)
+        emitMessage(msg)
         onResult(Result.failure(err))
         return
     }
@@ -700,8 +702,9 @@ fun SchoolViewModel.buildBackupExportZip(
 ) {
     val initialState = uiState.value
     if (!SessionBackupAccessEvaluator.canUseBackupExport(initialState.accessProfile)) {
-        val err = SecurityException("Only the Owner can export a data backup.")
-        emitMessage(err.message!!)
+        val msg = "Only the Owner can export a data backup."
+        val err = SecurityException(msg)
+        emitMessage(msg)
         onResult(Result.failure(err))
         return
     }

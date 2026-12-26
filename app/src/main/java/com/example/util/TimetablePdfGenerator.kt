@@ -60,7 +60,8 @@ data class MasterTimetablePrintBundle(
     val school: SchoolEntity,
     val session: String,
     val periodStructure: SchoolPeriodStructure,
-    val rows: List<MasterClassSectionRow>
+    val rows: List<MasterClassSectionRow>,
+    val clashSummaryNote: String = ""
 )
 
 data class MasterPagePlan(
@@ -817,7 +818,10 @@ object TimetablePdfGenerator {
             left,
             right,
             pageH - MARGIN + 4f,
-            "${bundle.school.name}  •  Master Timetable (${plan.groupTitle})  •  Page $pageNumber/$totalPages"
+        val footerClashSuffix = if (bundle.clashSummaryNote.isNotBlank()) "  •  ${bundle.clashSummaryNote}" else ""
+        drawPageFooter(
+            canvas, left, right, pageH - MARGIN + 4f,
+            "${bundle.school.name}  •  Master Timetable (${plan.groupTitle})  •  Page $pageNumber/$totalPages$footerClashSuffix"
         )
     }
 

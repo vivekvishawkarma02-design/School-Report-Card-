@@ -248,7 +248,8 @@ fun CurriculumChapterEditDialog(
     var startDate by remember(existingChapter?.id) { mutableStateOf(existingChapter?.plannedStartDate.orEmpty()) }
     var endDate by remember(existingChapter?.id) { mutableStateOf(existingChapter?.plannedEndDate.orEmpty()) }
     var periodsRaw by remember(existingChapter?.id) {
-        mutableStateOf(if ((existingChapter?.plannedPeriods ?: 0) > 0) existingChapter!!.plannedPeriods.toString() else "")
+        val planned = existingChapter?.plannedPeriods ?: 0
+        mutableStateOf(if (planned > 0) planned.toString() else "")
     }
 
     val startOk = startDate.isBlank() || CurriculumDateMath.isValidIsoDate(startDate.trim())

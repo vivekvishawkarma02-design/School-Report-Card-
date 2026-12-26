@@ -614,9 +614,7 @@ class FeedbackController(
             }
             _activeBanner.value = nextToDisplay
         }
-        if (nextToDisplay != null) {
-            scheduleAutoDismiss(nextToDisplay!!)
-        }
+        nextToDisplay?.let { scheduleAutoDismiss(it) }
     }
 
     private fun enqueueBanner(
@@ -662,10 +660,10 @@ class FeedbackController(
             }
         }
 
-        if (startedImmediately != null) {
-            scheduleAutoDismiss(startedImmediately!!)
-        } else if (shortenCurrentToPreempt != null) {
-            scheduleAutoDismiss(shortenCurrentToPreempt!!, overrideDelayMs = PREEMPT_SHORT_DISMISS_MS)
+        startedImmediately?.let {
+            scheduleAutoDismiss(it)
+        } ?: shortenCurrentToPreempt?.let {
+            scheduleAutoDismiss(it, overrideDelayMs = PREEMPT_SHORT_DISMISS_MS)
         }
         return true
     }

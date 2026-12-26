@@ -33,11 +33,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.AppTheme
@@ -73,6 +75,7 @@ fun GlassButton(
     val glass = AppTheme.glass
     val interactionSource = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(radii.md)
+    val allowTwoLineLabels = LocalDensity.current.fontScale >= 1.5f
 
     when (variant) {
         GlassButtonVariant.Primary -> {
@@ -106,9 +109,10 @@ fun GlassButton(
                     text = text,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis
+                    maxLines = if (allowTwoLineLabels) 2 else 1,
+                    softWrap = allowTwoLineLabels,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
                 )
             }
         }
@@ -167,9 +171,10 @@ fun GlassButton(
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = resolvedTint,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
+                        maxLines = if (allowTwoLineLabels) 2 else 1,
+                        softWrap = allowTwoLineLabels,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center
                     )
                 }
             }
@@ -203,9 +208,10 @@ fun GlassButton(
                     text = text,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis
+                    maxLines = if (allowTwoLineLabels) 2 else 1,
+                    softWrap = allowTwoLineLabels,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
                 )
             }
         }
@@ -313,6 +319,7 @@ fun GlassTextField(
     isError: Boolean = false,
     singleLine: Boolean = true,
     maxLines: Int = if (singleLine) 1 else 5,
+    minLines: Int = 1,
     enabled: Boolean = true,
     readOnly: Boolean = false,
     leadingIcon: ImageVector? = null,
@@ -344,10 +351,11 @@ fun GlassTextField(
         },
         placeholder = placeholder?.let {
             {
+                val allowMultilinePlaceholder = !singleLine || LocalDensity.current.fontScale >= 1.5f
                 Text(
                     text = it,
                     color = colors.textSecondary,
-                    maxLines = 1,
+                    maxLines = if (allowMultilinePlaceholder) 2 else 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -363,6 +371,7 @@ fun GlassTextField(
         isError = isError,
         singleLine = singleLine,
         maxLines = maxLines,
+        minLines = if (singleLine) 1 else minLines.coerceIn(1, maxLines.coerceAtLeast(1)),
         enabled = enabled,
         readOnly = readOnly,
         leadingIcon = leadingIcon?.let {

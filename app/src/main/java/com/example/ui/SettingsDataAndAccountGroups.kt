@@ -48,9 +48,12 @@ import com.example.LocalAppLockController
 import com.example.ads.findActivityOrNull
 import com.example.data.FullBackupData
 import com.example.data.LegacyBackupPayload
+import com.example.data.cloud.AcademicDepthPrefsStore
 import com.example.data.cloud.LocalMigrationSummary
 import com.example.data.cloud.OfflinePrefsStore
+import com.example.data.cloud.RegionalLanguageFlags
 import com.example.domain.AppModule
+import com.example.domain.RegionalLanguageRegistry
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
@@ -88,6 +91,12 @@ internal fun SettingsAppearanceLanguageGroupContent(
     val appearanceController = LocalAppearanceController.current
         ?: remember(context) { AppearancePrefsStore(context.applicationContext) }
     val appearanceSettings by appearanceController.settings.collectAsStateWithLifecycle()
+    val visionFlags by RegionalLanguageFlags.state.collectAsStateWithLifecycle()
+    val depthPrefs = remember(context) { AcademicDepthPrefsStore(context) }
+    var selectedLangCode by remember(visionFlags.regionalLanguagesEnabled) {
+        mutableStateOf(depthPrefs.getSelectedLanguageCode())
+    }
+    var showBeginnerGuideDialog by remember { mutableStateOf(false) }
     val hi = uiState.phase10HindiLabels
 
     SectionHeader(
@@ -144,9 +153,14 @@ internal fun SettingsAppearanceLanguageGroupContent(
             ) {
                 GlassChip(
                     label = "English",
-                    selected = !uiState.phase10HindiLabels,
-                    leadingIcon = if (!uiState.phase10HindiLabels) Icons.Default.Check else null,
+                    selected = !uiState.phase10HindiLabels && (!visionFlags.regionalLanguagesEnabled || selectedLangCode == "en"),
+                    leadingIcon = if (!uiState.phase10HindiLabels && (!visionFlags.regionalLanguagesEnabled || selectedLangCode == "en")) Icons.Default.Check else null,
                     onClick = {
+                        if (visionFlags.regionalLanguagesEnabled) {
+                            selectedLangCode = "en"
+                            depthPrefs.setSelectedLanguageCode("en")
+                            RegionalLanguageRegistry.setActiveLanguageCode("en")
+                        }
                         if (uiState.phase10HindiLabels) {
                             viewModel?.toggleHindiLabels()
                         }
@@ -155,9 +169,14 @@ internal fun SettingsAppearanceLanguageGroupContent(
                 )
                 GlassChip(
                     label = "हिंदी",
-                    selected = uiState.phase10HindiLabels,
-                    leadingIcon = if (uiState.phase10HindiLabels) Icons.Default.Check else null,
+                    selected = uiState.phase10HindiLabels || (visionFlags.regionalLanguagesEnabled && selectedLangCode == "hi"),
+                    leadingIcon = if (uiState.phase10HindiLabels || (visionFlags.regionalLanguagesEnabled && selectedLangCode == "hi")) Icons.Default.Check else null,
                     onClick = {
+                        if (visionFlags.regionalLanguagesEnabled) {
+                            selectedLangCode = "hi"
+                            depthPrefs.setSelectedLanguageCode("hi")
+                            RegionalLanguageRegistry.setActiveLanguageCode("hi")
+                        }
                         if (!uiState.phase10HindiLabels) {
                             viewModel?.toggleHindiLabels()
                         }
@@ -165,6 +184,40 @@ internal fun SettingsAppearanceLanguageGroupContent(
                     modifier = Modifier.testTag("settings_language_chip_hi")
                 )
             }
+
+            if (visionFlags.regionalLanguagesEnabled) {
+                HorizontalDivider()
+                RegionalLanguagePickerSection(
+                    selectedCode = selectedLangCode,
+                    isHindiFallback = uiState.phase10HindiLabels,
+                    onSelectLanguage = { code ->
+                        val norm = RegionalLanguageRegistry.normalizeCode(code)
+                        selectedLangCode = norm
+                        depthPrefs.setSelectedLanguageCode(norm)
+                        RegionalLanguageRegistry.setActiveLanguageCode(norm)
+                        if (norm == "hi" && !uiState.phase10HindiLabels) {
+                            viewModel?.toggleHindiLabels()
+                        } else if (norm == "en" && uiState.phase10HindiLabels) {
+                            viewModel?.toggleHindiLabels()
+                        }
+                    }
+                )
+            }
+        }
+    }
+
+    if (visionFlags.beginnerGuideV2Enabled) {
+        BeginnerGuideQuickEntryCard(
+            languageCode = selectedLangCode,
+            isHindi = hi,
+            onOpenGuide = { showBeginnerGuideDialog = true }
+        )
+        if (showBeginnerGuideDialog) {
+            BeginnerQuickGuideDialog(
+                languageCode = selectedLangCode,
+                isHindi = hi,
+                onDismiss = { showBeginnerGuideDialog = false }
+            )
         }
     }
 }
@@ -199,6 +252,7 @@ internal fun SettingsDataBackupAccountGroupContent(
     val adsUiState by (viewModel?.adsUiState ?: fallbackAdsFlow).collectAsStateWithLifecycle()
     val pendingImport by (viewModel?.pendingImportBackup ?: fallbackImportFlow).collectAsStateWithLifecycle()
     val pendingLegacyImport by (viewModel?.pendingLegacyBackup ?: fallbackLegacyFlow).collectAsStateWithLifecycle()
+    var confirmLocalWipeOnSignOut by remember { mutableStateOf(false) }
     val isHindi = uiState.phase10HindiLabels
     val settings = uiState.settings
     val activeSchool = uiState.activeSchool
@@ -584,11 +638,48 @@ internal fun SettingsDataBackupAccountGroupContent(
                 )
                 GlassButton(
                     text = "Sign Out",
-                    onClick = onSignOut,
+                    onClick = {
+                        if (localMigrationSummary.hasDataToUpload) {
+                            confirmLocalWipeOnSignOut = true
+                        } else {
+                            onSignOut()
+                        }
+                    },
                     variant = GlassButtonVariant.Secondary,
                     leadingIcon = Icons.AutoMirrored.Filled.Logout,
                     modifier = Modifier.testTag("settings_sign_out_button")
                 )
+            }
+
+            if (confirmLocalWipeOnSignOut) {
+                GlassDialog(
+                    onDismissRequest = { confirmLocalWipeOnSignOut = false },
+                    title = if (isHindi) "लोकल डेटा मिटने की चेतावनी" else "Local Phone Data Will Be Cleared",
+                    subtitle = if (isHindi) {
+                        "इस फ़ोन पर अभी ${localMigrationSummary.studentCount} अपलोड न हुए छात्र रिकॉर्ड हैं। साइन आउट करने पर स्थानीय ऑफ़लाइन डेटा साफ़ हो जाएगा।"
+                    } else {
+                        "This phone still has ${localMigrationSummary.studentCount} un-uploaded local student record(s). Signing out clears local offline tables on this device."
+                    },
+                    confirmLabel = if (isHindi) "फिर भी साइन आउट करें" else "Sign Out & Clear",
+                    isDestructiveConfirm = true,
+                    confirmTestTag = "confirm_sign_out_wipe_button",
+                    onConfirm = {
+                        confirmLocalWipeOnSignOut = false
+                        onSignOut()
+                    },
+                    dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
+                    onDismiss = { confirmLocalWipeOnSignOut = false }
+                ) {
+                    Text(
+                        text = if (isHindi) {
+                            "सलाह: पहले 'Upload This Phone's Data' या बैकअप एक्सपोर्ट पूरा करें।"
+                        } else {
+                            "Tip: Cancel and run 'Upload This Phone's Data' or export a backup first if you still need this local data."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
 
             FlowRow(
@@ -709,9 +800,9 @@ internal fun SettingsDataBackupAccountGroupContent(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (!privacyFeedback.isNullOrBlank()) {
+            privacyFeedback?.takeIf { it.isNotBlank() }?.let { fb ->
                 Text(
-                    text = privacyFeedback!!,
+                    text = fb,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.secondary,
                     fontWeight = FontWeight.Medium

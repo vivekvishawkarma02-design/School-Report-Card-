@@ -43,13 +43,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import com.example.ui.designsystem.GlassTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -420,58 +420,59 @@ private fun PrivacyProfileAndNoticeTab(
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
-                    OutlinedTextField(
+                    GlassTextField(
                         value = controllerName,
                         onValueChange = { controllerName = it.take(140) },
-                        label = { Text(if (isHi) "डेटा नियंत्रक (स्कूल / ट्रस्ट का नाम)" else "Data Controller (School / Trust Legal Name)") },
+                        label = if (isHi) "डेटा नियंत्रक (स्कूल / ट्रस्ट का नाम)" else "Data Controller (School / Trust Legal Name)",
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("privacy_controller_input")
                     )
-                    OutlinedTextField(
+                    GlassTextField(
                         value = officerName,
                         onValueChange = { officerName = it.take(120) },
-                        label = { Text(if (isHi) "शिकायत अधिकारी का नाम" else "Grievance Officer Name") },
+                        label = if (isHi) "शिकायत अधिकारी का नाम" else "Grievance Officer Name",
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("privacy_grievance_name_input")
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
+                        GlassTextField(
                             value = officerPhone,
                             onValueChange = { officerPhone = it.take(40) },
-                            label = { Text(if (isHi) "फ़ोन" else "Phone") },
+                            label = if (isHi) "फ़ोन" else "Phone",
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
-                        OutlinedTextField(
+                        GlassTextField(
                             value = officerEmail,
                             onValueChange = { officerEmail = it.take(120) },
-                            label = { Text(if (isHi) "ईमेल" else "Email") },
+                            label = if (isHi) "ईमेल" else "Email",
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
                     }
-                    OutlinedTextField(
+                    GlassTextField(
                         value = officerAddress,
                         onValueChange = { officerAddress = it.take(240) },
-                        label = { Text(if (isHi) "कार्यालय का पता" else "Office Address") },
+                        label = if (isHi) "कार्यालय का पता" else "Office Address",
+                        singleLine = false,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
+                        GlassTextField(
                             value = officeHours,
                             onValueChange = { officeHours = it.take(80) },
-                            label = { Text(if (isHi) "कार्यालय समय" else "Office Hours") },
+                            label = if (isHi) "कार्यालय समय" else "Office Hours",
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
-                        OutlinedTextField(
+                        GlassTextField(
                             value = responseDaysText,
                             onValueChange = { responseDaysText = it.filter(Char::isDigit).take(3) },
-                            label = { Text(if (isHi) "उत्तर अवधि (दिन, वैकल्पिक)" else "Response Days (Optional)") },
+                            label = if (isHi) "उत्तर अवधि (दिन, वैकल्पिक)" else "Response Days (Optional)",
                             singleLine = true,
                             modifier = Modifier
                                 .weight(1f)
@@ -491,25 +492,25 @@ private fun PrivacyProfileAndNoticeTab(
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )
-                    OutlinedTextField(
+                    GlassTextField(
                         value = dpoName,
                         onValueChange = { dpoName = it.take(120) },
-                        label = { Text(if (isHi) "DPO नाम (यदि लागू हो)" else "DPO Name (if applicable)") },
+                        label = if (isHi) "DPO नाम (यदि लागू हो)" else "DPO Name (if applicable)",
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
+                        GlassTextField(
                             value = dpoPhone,
                             onValueChange = { dpoPhone = it.take(40) },
-                            label = { Text(if (isHi) "DPO फ़ोन" else "DPO Phone") },
+                            label = if (isHi) "DPO फ़ोन" else "DPO Phone",
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
-                        OutlinedTextField(
+                        GlassTextField(
                             value = dpoEmail,
                             onValueChange = { dpoEmail = it.take(120) },
-                            label = { Text(if (isHi) "DPO ईमेल" else "DPO Email") },
+                            label = if (isHi) "DPO ईमेल" else "DPO Email",
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
@@ -517,10 +518,10 @@ private fun PrivacyProfileAndNoticeTab(
 
                     HorizontalDivider()
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(
+                        GlassTextField(
                             value = noticeVersion,
                             onValueChange = { noticeVersion = it.take(30) },
-                            label = { Text(if (isHi) "सूचना संस्करण" else "Notice Version") },
+                            label = if (isHi) "सूचना संस्करण" else "Notice Version",
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
@@ -532,58 +533,51 @@ private fun PrivacyProfileAndNoticeTab(
                             modifier = Modifier.weight(1f)
                         )
                     }
-                    OutlinedTextField(
+                    GlassTextField(
                         value = noticeIntro,
                         onValueChange = { noticeIntro = it.take(PrivacyDpdpNotices.MAX_NOTICE_SECTION_LEN) },
-                        label = { Text(if (isHi) "सूचना परिचय (संपादन योग्य)" else "Privacy Notice Intro (Editable)") },
+                        label = if (isHi) "सूचना परिचय (संपादन योग्य)" else "Privacy Notice Intro (Editable)",
+                        singleLine = false,
                         minLines = 2,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedTextField(
+                    GlassTextField(
                         value = noticeRights,
                         onValueChange = { noticeRights = it.take(PrivacyDpdpNotices.MAX_NOTICE_SECTION_LEN) },
-                        label = { Text(if (isHi) "अभिभावक/डेटा अधिकार अनुभाग (संपादन योग्य)" else "Parent / Data Principal Rights Text (Editable)") },
+                        label = if (isHi) "अभिभावक/डेटा अधिकार अनुभाग (संपादन योग्य)" else "Parent / Data Principal Rights Text (Editable)",
+                        singleLine = false,
                         minLines = 2,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedTextField(
+                    GlassTextField(
                         value = noticeSharing,
                         onValueChange = { noticeSharing = it.take(PrivacyDpdpNotices.MAX_NOTICE_SECTION_LEN) },
-                        label = { Text(if (isHi) "डेटा साझाकरण विवरण (संपादन योग्य)" else "Data Sharing Disclosure (Editable)") },
+                        label = if (isHi) "डेटा साझाकरण विवरण (संपादन योग्य)" else "Data Sharing Disclosure (Editable)",
+                        singleLine = false,
                         minLines = 2,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedTextField(
+                    GlassTextField(
                         value = noticeSecurity,
                         onValueChange = { noticeSecurity = it.take(PrivacyDpdpNotices.MAX_NOTICE_SECTION_LEN) },
-                        label = { Text(if (isHi) "सुरक्षा उपाय (संपादन योग्य)" else "Security Measures Text (Editable)") },
+                        label = if (isHi) "सुरक्षा उपाय (संपादन योग्य)" else "Security Measures Text (Editable)",
+                        singleLine = false,
                         minLines = 2,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedTextField(
+                    GlassTextField(
                         value = liveBusNoticeDraft,
                         onValueChange = { liveBusNoticeDraft = it.take(PrivacyDpdpNotices.MAX_LIVE_BUS_NOTICE_LEN) },
-                        label = {
-                            Text(
-                                if (isHi) "लाइव बस स्थान सूचना (संपादन योग्य — डिफ़ॉल्ट के लिए खाली छोड़ें)"
-                                else "Live Bus Location Notice (Editable — blank uses default)"
-                            )
+                        label = if (isHi) "लाइव बस स्थान सूचना (संपादन योग्य — डिफ़ॉल्ट के लिए खाली छोड़ें)"
+                        else "Live Bus Location Notice (Editable — blank uses default)",
+                        placeholder = if (isHi) PrivacyDpdpNotices.DEFAULT_LIVE_BUS_NOTICE_HI
+                        else PrivacyDpdpNotices.DEFAULT_LIVE_BUS_NOTICE_EN,
+                        supportingText = if (isHi) {
+                            "${liveBusNoticeDraft.length}/${PrivacyDpdpNotices.MAX_LIVE_BUS_NOTICE_LEN} • केवल सॉफ़्टवेयर सहायता — उपयोग से पहले अपने वकील/CA से पुष्टि कराएँ।"
+                        } else {
+                            "${liveBusNoticeDraft.length}/${PrivacyDpdpNotices.MAX_LIVE_BUS_NOTICE_LEN} • Software template only (not legal advice) — have your lawyer/CA approve before publishing."
                         },
-                        placeholder = {
-                            Text(
-                                if (isHi) PrivacyDpdpNotices.DEFAULT_LIVE_BUS_NOTICE_HI
-                                else PrivacyDpdpNotices.DEFAULT_LIVE_BUS_NOTICE_EN
-                            )
-                        },
-                        supportingText = {
-                            Text(
-                                if (isHi) {
-                                    "${liveBusNoticeDraft.length}/${PrivacyDpdpNotices.MAX_LIVE_BUS_NOTICE_LEN} • केवल सॉफ़्टवेयर सहायता — उपयोग से पहले अपने वकील/CA से पुष्टि कराएँ।"
-                                } else {
-                                    "${liveBusNoticeDraft.length}/${PrivacyDpdpNotices.MAX_LIVE_BUS_NOTICE_LEN} • Software template only (not legal advice) — have your lawyer/CA approve before publishing."
-                                }
-                            )
-                        },
+                        singleLine = false,
                         minLines = 2,
                         modifier = Modifier
                             .fillMaxWidth()

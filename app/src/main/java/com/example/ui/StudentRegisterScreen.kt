@@ -43,6 +43,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.cloud.SuiteHardeningFlags
+import com.example.util.rememberDebouncedSearchQuery
 import com.example.data.StudentEntity
 import com.example.data.cloud.OfflinePrefsStore
 import com.example.domain.AppModule
@@ -203,9 +205,15 @@ fun StudentRegisterScreen(
         }
     }
 
+    val hardeningFlags by SuiteHardeningFlags.state.collectAsStateWithLifecycle()
+    val effectiveSearchQuery = rememberDebouncedSearchQuery(
+        rawQuery = searchQuery,
+        enabled = hardeningFlags.suiteHardeningV1Enabled
+    )
+
     val filteredStudents = remember(
         schoolStudents,
-        searchQuery,
+        effectiveSearchQuery,
         statusFilter,
         selectedClassFilter,
         selectedSectionFilter,
@@ -226,7 +234,7 @@ fun StudentRegisterScreen(
     ) {
         val base = StudentRegisterEngine.filterStudents(
             students = schoolStudents,
-            searchQuery = searchQuery,
+            searchQuery = effectiveSearchQuery,
             classNameFilter = selectedClassFilter,
             sectionFilter = selectedSectionFilter,
             statusFilter = when (statusFilter) {
@@ -334,12 +342,17 @@ fun StudentRegisterScreen(
             onPrintIdCards = {
                 if (idCardSelectionMode && selectedIdsForIdCards.isNotEmpty()) {
                     val chosen = filteredStudents.filter { it.id in selectedIdsForIdCards }
-                    openIdCardPreviewForStudents(chosen, "Selected (${chosen.size})")
+                    openIdCardPreviewForStudents(
+                        chosen,
+                        p10Label(uiState.phase10HindiLabels, "चयनित (${chosen.size})", "Selected (${chosen.size})")
+                    )
                 } else {
                     val activeFiltered = filteredStudents.filter { com.example.domain.StudentLifecycle.isActive(it) }
                     openIdCardPreviewForStudents(
                         activeFiltered,
-                        selectedClassFilter?.let { "Class $it" } ?: "All Filtered"
+                        selectedClassFilter?.let {
+                            p10Label(uiState.phase10HindiLabels, "कक्षा $it", "Class $it")
+                        } ?: p10Label(uiState.phase10HindiLabels, "सभी फ़िल्टर किए गए", "All Filtered")
                     )
                 }
             },
@@ -375,205 +388,164 @@ fun StudentRegisterScreen(
             }
         }
 
-        StudentRegisterFilterBar(
-            schools = uiState.schools,
-            activeSchoolId = activeSchool.id,
-            onSelectSchool = viewModel::selectSchool,
-            searchQuery = searchQuery,
-            onSearchQueryChange = { searchQuery = it },
-            statusFilter = statusFilter,
-            onStatusFilterChange = { statusFilter = it },
-            activeCount = activeCount,
-            leftCount = leftCount,
-            archivedCount = archivedCount,
-            nonArchivedCount = nonArchivedCount,
-            transportCount = transportCount,
-            isAdmin = uiState.isAdmin,
-            isOwner = uiState.isOwner,
-            canEditRegister = canEditRegister,
-            transportFilter = transportFilter,
-            onToggleTransportFilter = { transportFilter = if (transportFilter == true) null else true },
-            incompleteUdiseOnly = incompleteUdiseOnly,
-            schoolInfoLoaded = schoolInfoLoaded,
-            incompleteUdiseCount = incompleteUdiseCount,
-            onToggleUdiseFilter = {
-                val next = !incompleteUdiseOnly
-                incompleteUdiseOnly = next
-                if (next && activeSchoolDocId !in uiState.studentInfoLoadedSchools) {
-                    viewModel.ensureAllStudentInfoLoadedForSchool(activeSchoolDocId)
-                }
-            },
-            documentsPendingOnly = documentsPendingOnly,
-            docsLoadedForSchool = docsLoadedForSchool,
-            pendingDocumentsCount = pendingDocumentsCount,
-            onToggleDocumentsPendingFilter = {
-                val next = !documentsPendingOnly
-                documentsPendingOnly = next
-                if (next) {
-                    viewModel.loadAllStudentDocumentsForActiveSchool()
-                }
-            },
-            consentPendingOnly = consentPendingOnly,
-            onToggleConsentPendingFilter = {
-                val next = !consentPendingOnly
-                consentPendingOnly = next
-                if (next) {
-                    viewModel.loadAllConsentRecordsForActiveSchool()
-                }
-            },
-            idCardSelectionMode = idCardSelectionMode,
-            onToggleIdCardSelectionMode = {
-                idCardSelectionMode = !idCardSelectionMode
-                if (!idCardSelectionMode) selectedIdsForIdCards.clear()
-            },
-            siblingGroupFilter = siblingGroupFilter,
-            onClearSiblingGroupFilter = { siblingGroupFilter = null },
-            classNames = uiState.activeSchoolClassNames,
-            selectedClassFilter = selectedClassFilter,
-            onSelectClassFilter = { cls ->
-                selectedClassFilter = cls
-                selectedSectionFilter = null
-            },
-            availableSectionsForClass = availableSectionsForClass,
-            selectedSectionFilter = selectedSectionFilter,
-            onSelectSectionFilter = { selectedSectionFilter = it },
-            onOpenDocTypesManager = {
-                viewModel.loadDocumentTypesForSchool(activeSchoolDocId)
-                showDocTypesManager = true
-            },
-            onOpenDocBulkUpdate = {
-                viewModel.loadAllStudentDocumentsForActiveSchool()
-                showDocBulkUpdate = true
-            },
-            onExportPendingDocsPdf = {
-                viewModel.generatePendingDocumentsPdf(classFilter = selectedClassFilter.orEmpty()) { file ->
-                    if (file != null) {
-                        PdfExportHelper.shareFile(
-                            context,
-                            file,
-                            "application/pdf",
-                            p10Label(uiState.phase10HindiLabels, "लंबित दस्तावेज़ PDF साझा करें", "Share Pending Documents PDF")
-                        )
+        val filterBarSection: @Composable (Boolean, Boolean) -> Unit = { showSearch, showChips ->
+            StudentRegisterFilterBar(
+                schools = uiState.schools,
+                activeSchoolId = activeSchool.id,
+                onSelectSchool = viewModel::selectSchool,
+                searchQuery = searchQuery,
+                onSearchQueryChange = { searchQuery = it },
+                statusFilter = statusFilter,
+                onStatusFilterChange = { statusFilter = it },
+                activeCount = activeCount,
+                leftCount = leftCount,
+                archivedCount = archivedCount,
+                nonArchivedCount = nonArchivedCount,
+                transportCount = transportCount,
+                isAdmin = uiState.isAdmin,
+                isOwner = uiState.isOwner,
+                canEditRegister = canEditRegister,
+                transportFilter = transportFilter,
+                onToggleTransportFilter = { transportFilter = if (transportFilter == true) null else true },
+                incompleteUdiseOnly = incompleteUdiseOnly,
+                schoolInfoLoaded = schoolInfoLoaded,
+                incompleteUdiseCount = incompleteUdiseCount,
+                onToggleUdiseFilter = {
+                    val next = !incompleteUdiseOnly
+                    incompleteUdiseOnly = next
+                    if (next && activeSchoolDocId !in uiState.studentInfoLoadedSchools) {
+                        viewModel.ensureAllStudentInfoLoadedForSchool(activeSchoolDocId)
                     }
-                }
-            },
-            onExportPendingDocsCsv = {
-                viewModel.exportPendingDocumentsCsv(classFilter = selectedClassFilter.orEmpty()) { file ->
-                    if (file != null) {
-                        PdfExportHelper.shareFile(
-                            context,
-                            file,
-                            "text/csv",
-                            p10Label(uiState.phase10HindiLabels, "लंबित दस्तावेज़ CSV साझा करें", "Share Pending Documents CSV")
-                        )
-                    }
-                }
-            },
-            isHindi = uiState.phase10HindiLabels
-        )
-
-        if (uiState.isOwner && selectedClassFilter != null) {
-            val activeInClass = remember(filteredStudents) { filteredStudents.filter { com.example.domain.StudentLifecycle.isActive(it) } }
-            if (activeInClass.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(6.dp))
-                GlassButton(
-                    text = if (uiState.phase10HindiLabels) {
-                        "कक्षा $selectedClassFilter के सभी आईडी कार्ड प्रिंट करें (${activeInClass.size})"
-                    } else {
-                        "Print all ID cards of Class $selectedClassFilter (${activeInClass.size})"
-                    },
-                    leadingIcon = Icons.Filled.Badge,
-                    variant = GlassButtonVariant.Secondary,
-                    onClick = {
-                        openIdCardPreviewForStudents(activeInClass, "Class $selectedClassFilter")
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("register_print_class_id_cards_button")
-                )
-            }
-        }
-
-        if (incompleteUdiseOnly && uiState.isBulkLoadingStudentInfo) {
-            Spacer(modifier = Modifier.height(6.dp))
-            LinearProgressIndicator(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("register_udise_loading_indicator")
-            )
-            Text(
-                text = if (uiState.phase10HindiLabels) {
-                    "UDISE+ जानकारी लोड हो रही है…"
-                } else {
-                    "Loading UDISE+ details for school…"
                 },
-                style = MaterialTheme.typography.labelSmall,
-                color = AppTheme.colors.textSecondary,
-                modifier = Modifier.padding(top = 4.dp)
+                documentsPendingOnly = documentsPendingOnly,
+                docsLoadedForSchool = docsLoadedForSchool,
+                pendingDocumentsCount = pendingDocumentsCount,
+                onToggleDocumentsPendingFilter = {
+                    val next = !documentsPendingOnly
+                    documentsPendingOnly = next
+                    if (next) {
+                        viewModel.loadAllStudentDocumentsForActiveSchool()
+                    }
+                },
+                consentPendingOnly = consentPendingOnly,
+                onToggleConsentPendingFilter = {
+                    val next = !consentPendingOnly
+                    consentPendingOnly = next
+                    if (next) {
+                        viewModel.loadAllConsentRecordsForActiveSchool()
+                    }
+                },
+                idCardSelectionMode = idCardSelectionMode,
+                onToggleIdCardSelectionMode = {
+                    idCardSelectionMode = !idCardSelectionMode
+                    if (!idCardSelectionMode) selectedIdsForIdCards.clear()
+                },
+                siblingGroupFilter = siblingGroupFilter,
+                onClearSiblingGroupFilter = { siblingGroupFilter = null },
+                classNames = uiState.activeSchoolClassNames,
+                selectedClassFilter = selectedClassFilter,
+                onSelectClassFilter = { cls ->
+                    selectedClassFilter = cls
+                    selectedSectionFilter = null
+                },
+                availableSectionsForClass = availableSectionsForClass,
+                selectedSectionFilter = selectedSectionFilter,
+                onSelectSectionFilter = { selectedSectionFilter = it },
+                onOpenDocTypesManager = {
+                    viewModel.loadDocumentTypesForSchool(activeSchoolDocId)
+                    showDocTypesManager = true
+                },
+                onOpenDocBulkUpdate = {
+                    viewModel.loadAllStudentDocumentsForActiveSchool()
+                    showDocBulkUpdate = true
+                },
+                onExportPendingDocsPdf = {
+                    viewModel.generatePendingDocumentsPdf(classFilter = selectedClassFilter.orEmpty()) { file ->
+                        if (file != null) {
+                            PdfExportHelper.shareFile(
+                                context,
+                                file,
+                                "application/pdf",
+                                p10Label(uiState.phase10HindiLabels, "लंबित दस्तावेज़ PDF साझा करें", "Share Pending Documents PDF")
+                            )
+                        }
+                    }
+                },
+                onExportPendingDocsCsv = {
+                    viewModel.exportPendingDocumentsCsv(classFilter = selectedClassFilter.orEmpty()) { file ->
+                        if (file != null) {
+                            PdfExportHelper.shareFile(
+                                context,
+                                file,
+                                "text/csv",
+                                p10Label(uiState.phase10HindiLabels, "लंबित दस्तावेज़ CSV साझा करें", "Share Pending Documents CSV")
+                            )
+                        }
+                    }
+                },
+                isHindi = uiState.phase10HindiLabels,
+                showSearchField = showSearch,
+                showFilterChips = showChips
             )
         }
+
+        filterBarSection(true, false)
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        if (!uiState.isInitialized && schoolStudents.isEmpty()) {
-            SkeletonList(count = 4)
-        } else if (filteredStudents.isEmpty()) {
-            StudentRegisterEmptyState(
-                hasAnyStudentsInSession = schoolStudents.isNotEmpty(),
-                canEditRegister = canEditRegister,
-                onAddFirstStudent = {
-                    editingStudent = null
-                    showAddEditDialog = true
-                },
-                isHindi = uiState.phase10HindiLabels
-            )
-        } else {
-            val studentListBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
-            val isSearchingOrFiltering = searchQuery.isNotBlank() ||
-                selectedClassFilter != null ||
-                selectedSectionFilter != null ||
-                transportFilter != null ||
-                siblingGroupFilter != null ||
-                incompleteUdiseOnly ||
-                documentsPendingOnly
-            val nativeEligibility = remember(adsUiState, isSearchingOrFiltering, idCardSelectionMode) {
-                com.example.domain.NativeAdPlacementPolicy.evaluateEligibility(
-                    listKey = "student_register",
-                    effectiveSubscription = adsUiState.effectiveSubscription,
-                    rewardedState = adsUiState.rewardedState,
-                    remoteConfig = adsUiState.remoteConfig,
-                    unitIds = adsUiState.unitIds,
-                    isOnline = adsUiState.isOnline,
-                    canRequestAdsFromConsent = adsUiState.canRequestAdsFromConsent,
-                    isSearchingOrFiltering = isSearchingOrFiltering,
-                    isSelectionMode = idCardSelectionMode,
-                    firstInstallServerMs = adsUiState.firstInstallServerMs,
-                    serverNowMs = adsUiState.serverNowMs,
-                    debugBypassInstallGrace = adsUiState.unitIds.isDebugBuild && adsUiState.debugBypassInstallGrace
-                )
-            }
-            val desiredNativeSlots = remember(filteredStudents.size, nativeEligibility.allowed, isSearchingOrFiltering, idCardSelectionMode) {
-                com.example.domain.NativeAdPlacementPolicy.computeAfterItemIndices(
-                    itemCount = filteredStudents.size,
-                    isEligible = nativeEligibility.allowed,
-                    isSearchingOrFiltering = isSearchingOrFiltering,
-                    isSelectionMode = idCardSelectionMode
-                ).size
-            }
-            val nativeAds = rememberNativeAdPool(
+        val isInitialLoading = !uiState.isInitialized && schoolStudents.isEmpty()
+        val hasStudentsToRender = !isInitialLoading && filteredStudents.isNotEmpty()
+        val studentListBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
+        val isSearchingOrFiltering = searchQuery.isNotBlank() ||
+            selectedClassFilter != null ||
+            selectedSectionFilter != null ||
+            transportFilter != null ||
+            siblingGroupFilter != null ||
+            incompleteUdiseOnly ||
+            documentsPendingOnly
+        val nativeEligibility = remember(adsUiState, isSearchingOrFiltering, idCardSelectionMode) {
+            com.example.domain.NativeAdPlacementPolicy.evaluateEligibility(
                 listKey = "student_register",
-                targetCount = desiredNativeSlots,
-                eligible = nativeEligibility.allowed && desiredNativeSlots > 0,
-                canRequestAds = adsUiState.canRequestAdsFromConsent,
-                unitIds = adsUiState.unitIds
+                effectiveSubscription = adsUiState.effectiveSubscription,
+                rewardedState = adsUiState.rewardedState,
+                remoteConfig = adsUiState.remoteConfig,
+                unitIds = adsUiState.unitIds,
+                isOnline = adsUiState.isOnline,
+                canRequestAdsFromConsent = adsUiState.canRequestAdsFromConsent,
+                isSearchingOrFiltering = isSearchingOrFiltering,
+                isSelectionMode = idCardSelectionMode,
+                firstInstallServerMs = adsUiState.firstInstallServerMs,
+                serverNowMs = adsUiState.serverNowMs,
+                debugBypassInstallGrace = adsUiState.unitIds.isDebugBuild && adsUiState.debugBypassInstallGrace
             )
-            val interleavedStudents = remember(
-                filteredStudents,
-                nativeEligibility.allowed,
-                nativeAds.size,
-                isSearchingOrFiltering,
-                idCardSelectionMode
-            ) {
+        }
+        val desiredNativeSlots = remember(filteredStudents.size, nativeEligibility.allowed, isSearchingOrFiltering, idCardSelectionMode, hasStudentsToRender) {
+            if (!hasStudentsToRender) 0
+            else com.example.domain.NativeAdPlacementPolicy.computeAfterItemIndices(
+                itemCount = filteredStudents.size,
+                isEligible = nativeEligibility.allowed,
+                isSearchingOrFiltering = isSearchingOrFiltering,
+                isSelectionMode = idCardSelectionMode
+            ).size
+        }
+        val nativeAds = rememberNativeAdPool(
+            listKey = "student_register",
+            targetCount = desiredNativeSlots,
+            eligible = hasStudentsToRender && nativeEligibility.allowed && desiredNativeSlots > 0,
+            canRequestAds = adsUiState.canRequestAdsFromConsent,
+            unitIds = adsUiState.unitIds
+        )
+        val interleavedStudents = remember(
+            filteredStudents,
+            nativeEligibility.allowed,
+            nativeAds.size,
+            isSearchingOrFiltering,
+            idCardSelectionMode,
+            hasStudentsToRender
+        ) {
+            if (!hasStudentsToRender) {
+                emptyList()
+            } else {
                 com.example.domain.NativeAdPlacementPolicy.interleave(
                     items = filteredStudents,
                     isEligible = nativeEligibility.allowed && nativeAds.isNotEmpty(),
@@ -581,11 +553,79 @@ fun StudentRegisterScreen(
                     isSelectionMode = idCardSelectionMode
                 )
             }
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(bottom = studentListBottomPadding)
-            ) {
+        }
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(bottom = studentListBottomPadding)
+        ) {
+            item(key = "register_filter_chips_item") {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    filterBarSection(false, true)
+
+                    if (uiState.isOwner && selectedClassFilter != null) {
+                        val activeInClass = remember(filteredStudents) {
+                            filteredStudents.filter { com.example.domain.StudentLifecycle.isActive(it) }
+                        }
+                        if (activeInClass.isNotEmpty()) {
+                            GlassButton(
+                                text = if (uiState.phase10HindiLabels) {
+                                    "कक्षा $selectedClassFilter के सभी आईडी कार्ड प्रिंट करें (${activeInClass.size})"
+                                } else {
+                                    "Print all ID cards of Class $selectedClassFilter (${activeInClass.size})"
+                                },
+                                leadingIcon = Icons.Filled.Badge,
+                                variant = GlassButtonVariant.Secondary,
+                                onClick = {
+                                    openIdCardPreviewForStudents(
+                                        activeInClass,
+                                        p10Label(uiState.phase10HindiLabels, "कक्षा $selectedClassFilter", "Class $selectedClassFilter")
+                                    )
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("register_print_class_id_cards_button")
+                            )
+                        }
+                    }
+
+                    if (incompleteUdiseOnly && uiState.isBulkLoadingStudentInfo) {
+                        LinearProgressIndicator(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("register_udise_loading_indicator")
+                        )
+                        Text(
+                            text = if (uiState.phase10HindiLabels) {
+                                "UDISE+ जानकारी लोड हो रही है…"
+                            } else {
+                                "Loading UDISE+ details for school…"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = AppTheme.colors.textSecondary
+                        )
+                    }
+                }
+            }
+
+            if (isInitialLoading) {
+                item(key = "register_skeleton_list") {
+                    SkeletonList(count = 4)
+                }
+            } else if (filteredStudents.isEmpty()) {
+                item(key = "register_empty_state") {
+                    StudentRegisterEmptyState(
+                        hasAnyStudentsInSession = schoolStudents.isNotEmpty(),
+                        canEditRegister = canEditRegister,
+                        onAddFirstStudent = {
+                            editingStudent = null
+                            showAddEditDialog = true
+                        },
+                        isHindi = uiState.phase10HindiLabels
+                    )
+                }
+            } else {
                 itemsIndexed(
                     items = interleavedStudents,
                     key = { _, row ->
@@ -803,7 +843,9 @@ fun StudentRegisterScreen(
         EntitySafeDeleteDialog(
             summary = summary,
             isAdmin = uiState.isAdmin,
-            alternativeActionLabel = if (!com.example.domain.StudentLifecycle.isArchived(st) && !summary.canHardDelete) "Archive Student" else null,
+            alternativeActionLabel = if (!com.example.domain.StudentLifecycle.isArchived(st) && !summary.canHardDelete) {
+                p10Label(uiState.phase10HindiLabels, "छात्र आर्काइव करें", "Archive Student")
+            } else null,
             onAlternativeAction = if (!com.example.domain.StudentLifecycle.isArchived(st) && !summary.canHardDelete) {
                 {
                     viewModel.archiveStudent(st)
@@ -842,25 +884,33 @@ fun StudentRegisterScreen(
                 promotionRecordsInSchool = promInSchool
             )
         }
+        val isHindi = uiState.phase10HindiLabels
         GlassDialog(
             onDismissRequest = { historyTarget = null },
-            title = "Session History — ${target.name}",
-            subtitle = "Adm No: ${target.admNo.ifBlank { "—" }}",
-            confirmLabel = "Close",
+            title = p10Label(isHindi, "सत्र इतिहास — ${target.name}", "Session History — ${target.name}"),
+            subtitle = p10Label(
+                isHindi,
+                "प्रवेश संख्या: ${target.admNo.ifBlank { "—" }}",
+                "Adm No: ${target.admNo.ifBlank { "—" }}"
+            ),
+            confirmLabel = p10Label(isHindi, "बंद करें", "Close"),
             onConfirm = { historyTarget = null },
             dismissLabel = null,
             onDismiss = null
         ) {
             if (entries.isEmpty()) {
                 Text(
-                    "No multi-session records yet.",
+                    p10Label(isHindi, "अभी तक कोई बहु-सत्र रिकॉर्ड नहीं है।", "No multi-session records yet."),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
                 )
             } else {
                 entries.forEach { e ->
+                    val rollPart = if (e.rollNo > 0) {
+                        " (${p10Label(isHindi, "रोल #${e.rollNo}", "Roll #${e.rollNo}")})"
+                    } else ""
                     Text(
-                        text = "• ${e.session}: ${e.className}${if (e.section.isNotBlank()) "-${e.section}" else ""}${if (e.rollNo > 0) " (Roll #${e.rollNo})" else ""} — ${e.statusLabel}" +
+                        text = "• ${e.session}: ${e.className}${if (e.section.isNotBlank()) "-${e.section}" else ""}$rollPart — ${e.statusLabel}" +
                             if (e.graceRemark.isNotBlank()) " [${e.graceRemark}]" else "",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textPrimary
@@ -874,6 +924,7 @@ fun StudentRegisterScreen(
         val colors = AppTheme.colors
         val spacing = AppTheme.spacing
         val radii = AppTheme.radii
+        val isHindi = uiState.phase10HindiLabels
         val targetDocKey = uiState.resolveStudentDocKey(targetStudent)
         val targetLegacyKey = targetStudent.id.toString()
         val pickups = uiState.authorizedPickups.filter {
@@ -884,16 +935,24 @@ fun StudentRegisterScreen(
 
         GlassDialog(
             onDismissRequest = { pickupTarget = null },
-            title = "Authorised Pickup Persons",
-            subtitle = "${targetStudent.name} • Class ${targetStudent.className}-${targetStudent.section} • Adm No: ${targetStudent.admNo}",
-            confirmLabel = "Close",
+            title = p10Label(isHindi, "अधिकृत पिकअप व्यक्ति", "Authorised Pickup Persons"),
+            subtitle = p10Label(
+                isHindi,
+                "${targetStudent.name} • कक्षा ${targetStudent.className}-${targetStudent.section} • प्रवेश सं.: ${targetStudent.admNo}",
+                "${targetStudent.name} • Class ${targetStudent.className}-${targetStudent.section} • Adm No: ${targetStudent.admNo}"
+            ),
+            confirmLabel = p10Label(isHindi, "बंद करें", "Close"),
             onConfirm = { pickupTarget = null },
             dismissLabel = null,
             onDismiss = null
         ) {
             if (pickups.isEmpty()) {
                 Text(
-                    text = "No authorised pickup persons stored for this student yet.",
+                    text = p10Label(
+                        isHindi,
+                        "इस छात्र के लिए अभी कोई अधिकृत पिकअप व्यक्ति सहेजा नहीं गया है।",
+                        "No authorised pickup persons stored for this student yet."
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary
                 )
@@ -932,14 +991,14 @@ fun StudentRegisterScreen(
                                     color = if (person.active) colors.textPrimary else colors.textSecondary
                                 )
                                 Text(
-                                    text = person.mobile.ifBlank { "No mobile" },
+                                    text = person.mobile.ifBlank { p10Label(isHindi, "मोबाइल दर्ज नहीं", "No mobile") },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.textSecondary
                                 )
                                 if (!person.active) {
                                     val closedWhen = com.example.domain.StudentLifecycle.formatChipDate(person.closedDateIso)
                                     val closedLabel = buildString {
-                                        append("Closed")
+                                        append(p10Label(isHindi, "बंद", "Closed"))
                                         if (closedWhen.isNotBlank()) append(" · $closedWhen")
                                         if (person.closedReason.isNotBlank()) append(" (${person.closedReason})")
                                     }
@@ -960,7 +1019,7 @@ fun StudentRegisterScreen(
                                 ) {
                                     Icon(
                                         Icons.Default.Delete,
-                                        contentDescription = "Remove pickup person",
+                                        contentDescription = p10Label(isHindi, "पिकअप व्यक्ति हटाएँ", "Remove pickup person"),
                                         tint = colors.negativeAmount
                                     )
                                 }
@@ -971,7 +1030,7 @@ fun StudentRegisterScreen(
             }
             if (canEditRegister) {
                 GlassButton(
-                    text = "Add Authorised Pickup Person",
+                    text = p10Label(isHindi, "अधिकृत पिकअप व्यक्ति जोड़ें", "Add Authorised Pickup Person"),
                     leadingIcon = Icons.Default.PersonAdd,
                     variant = GlassButtonVariant.Secondary,
                     onClick = { showAddSubDialog = true },
@@ -1019,12 +1078,21 @@ fun StudentRegisterScreen(
                 .filter { it.studentId == targetDocKey || it.studentId == targetLegacyKey }
                 .sortedWith(compareByDescending<StudentRemarkRecord> { it.dateIso }.thenByDescending { it.createdAtMs })
 
+            val isHindi = uiState.phase10HindiLabels
             val hasPdf = uiState.canPrintStudentRemarkSummaryPdf && studentRemarks.isNotEmpty()
             GlassDialog(
                 onDismissRequest = { remarksTarget = null },
-                title = "Remark History",
-                subtitle = "${targetStudent.name} • Class ${targetStudent.className}-${targetStudent.section} • Adm No: ${targetStudent.admNo}",
-                confirmLabel = if (hasPdf) "Print A4 Summary PDF" else "Close",
+                title = p10Label(isHindi, "टिप्पणी इतिहास", "Remark History"),
+                subtitle = p10Label(
+                    isHindi,
+                    "${targetStudent.name} • कक्षा ${targetStudent.className}-${targetStudent.section} • प्रवेश सं.: ${targetStudent.admNo}",
+                    "${targetStudent.name} • Class ${targetStudent.className}-${targetStudent.section} • Adm No: ${targetStudent.admNo}"
+                ),
+                confirmLabel = if (hasPdf) {
+                    p10Label(isHindi, "A4 सारांश PDF प्रिंट करें", "Print A4 Summary PDF")
+                } else {
+                    p10Label(isHindi, "बंद करें", "Close")
+                },
                 onConfirm = {
                     if (hasPdf) {
                         viewModel.previewStudentRemarkSummaryPdf(
@@ -1037,12 +1105,12 @@ fun StudentRegisterScreen(
                     }
                     remarksTarget = null
                 },
-                dismissLabel = if (hasPdf) "Close" else null,
+                dismissLabel = if (hasPdf) p10Label(isHindi, "बंद करें", "Close") else null,
                 onDismiss = if (hasPdf) ({ remarksTarget = null }) else null
             ) {
                 if (studentRemarks.isEmpty()) {
                     Text(
-                        text = "No remarks recorded for this student yet.",
+                        text = p10Label(isHindi, "इस छात्र के लिए अभी कोई टिप्पणी दर्ज नहीं है।", "No remarks recorded for this student yet."),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )
@@ -1058,8 +1126,8 @@ fun StudentRegisterScreen(
                                 verticalArrangement = Arrangement.spacedBy(spacing.xs)
                             ) {
                                 Text(
-                                    text = "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(r.dateIso, uiState.phase10HindiLabels)} • ${r.category}" +
-                                        if (!r.isActive) " [CANCELLED]" else "",
+                                    text = "${com.example.ui.designsystem.AppDateFormatter.formatDisplayDate(r.dateIso, isHindi)} • ${r.category}" +
+                                        if (!r.isActive) " [${p10Label(isHindi, "रद्द", "CANCELLED")}]" else "",
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = colors.textPrimary
@@ -1071,13 +1139,17 @@ fun StudentRegisterScreen(
                                 )
                                 if (!r.isActive) {
                                     Text(
-                                        text = "Cancelled Reason: ${r.cancelledReason} (by ${r.cancelledByName})",
+                                        text = p10Label(
+                                            isHindi,
+                                            "रद्द करने का कारण: ${r.cancelledReason} (${r.cancelledByName} द्वारा)",
+                                            "Cancelled Reason: ${r.cancelledReason} (by ${r.cancelledByName})"
+                                        ),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = colors.negativeAmount
                                     )
                                 }
                                 Text(
-                                    text = "By: ${r.authorName}",
+                                    text = p10Label(isHindi, "लेखक: ${r.authorName}", "By: ${r.authorName}"),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.textSecondary
                                 )

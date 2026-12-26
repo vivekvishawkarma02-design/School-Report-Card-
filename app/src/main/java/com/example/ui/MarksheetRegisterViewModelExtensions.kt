@@ -2,10 +2,13 @@ package com.example.ui
 
 import androidx.lifecycle.viewModelScope
 import com.example.data.StudentEntity
+import com.example.data.cloud.AcademicDepthFlags
+import com.example.data.cloud.AcademicDepthPrefsStore
 import com.example.domain.LeaveSubDateUtils
 import com.example.domain.MarksheetRegisterAccessEvaluator
 import com.example.domain.MarksheetRegisterEngine
 import com.example.domain.MarksheetRegisterRecord
+import com.example.domain.MarksheetStaleRuleEngine
 import com.example.domain.ReportType
 import com.example.domain.SignatureDocumentType
 import com.example.util.MarksheetRegisterPdfGenerator
@@ -61,7 +64,8 @@ fun SchoolViewModel.issueMarksheetForStudent(
 ) {
     val state = uiState.value
     val isHindi = state.phase10HindiLabels
-    if (!MarksheetRegisterAccessEvaluator.canIssueOrManage(state.accessProfile)) {
+    val accessProfile = state.accessProfile
+    if (accessProfile == null || !MarksheetRegisterAccessEvaluator.canIssueOrManage(accessProfile)) {
         feedbackController.showError(
             p10Label(isHindi, "केवल स्वामी ही आधिकारिक मार्कशीट जारी कर सकते हैं।", "Only the Owner can issue official marksheets.")
         )
@@ -95,10 +99,16 @@ fun SchoolViewModel.issueMarksheetForStudent(
         feedbackController.withLoading(p10Label(isHindi, "मार्कशीट जारी हो रही है…", "Issuing official marksheet…")) {
             marksheetRepo.issueMarksheetTransaction(
                 orgId = orgId,
-                member = state.accessProfile!!,
+                member = accessProfile,
                 draftRecord = draft,
                 actorName = actorName
             ).onSuccess { issued ->
+                if (AcademicDepthFlags.isMarksheetStaleBadgeEnabled()) {
+                    val depthPrefs = AcademicDepthPrefsStore(offlinePrefs.appContext)
+                    val gradingCfg = offlinePrefs.loadAcademicGradingStructure(orgId, issued.schoolId)
+                    val digest = MarksheetStaleRuleEngine.computeCombinedRulesDigest(state.settings.passPercent, gradingCfg)
+                    depthPrefs.saveMarksheetRulesDigest(orgId, issued.schoolId, issued.id, digest)
+                }
                 feedbackController.showSuccess(
                     p10Label(isHindi, "${issued.studentName} के लिए ${issued.serial} जारी हुई", "Issued ${issued.serial} for ${issued.studentName}")
                 )
@@ -117,7 +127,8 @@ fun SchoolViewModel.cancelIssuedMarksheet(
 ) {
     val state = uiState.value
     val isHindi = state.phase10HindiLabels
-    if (!MarksheetRegisterAccessEvaluator.canIssueOrManage(state.accessProfile)) {
+    val accessProfile = state.accessProfile
+    if (accessProfile == null || !MarksheetRegisterAccessEvaluator.canIssueOrManage(accessProfile)) {
         feedbackController.showError(
             p10Label(isHindi, "केवल स्वामी ही मार्कशीट रद्द कर सकते हैं।", "Only the Owner can cancel marksheets.")
         )
@@ -136,7 +147,7 @@ fun SchoolViewModel.cancelIssuedMarksheet(
         feedbackController.withLoading("Cancelling ${record.serial}…") {
             marksheetRepo.cancelMarksheet(
                 orgId = orgId,
-                member = state.accessProfile!!,
+                member = accessProfile,
                 record = record,
                 reason = cleanReason,
                 actorName = actorName
@@ -159,7 +170,8 @@ fun SchoolViewModel.reissueIssuedMarksheet(
 ) {
     val state = uiState.value
     val isHindi = state.phase10HindiLabels
-    if (!MarksheetRegisterAccessEvaluator.canIssueOrManage(state.accessProfile)) {
+    val accessProfile = state.accessProfile
+    if (accessProfile == null || !MarksheetRegisterAccessEvaluator.canIssueOrManage(accessProfile)) {
         feedbackController.showError(
             p10Label(isHindi, "केवल स्वामी ही मार्कशीट दोबारा जारी कर सकते हैं।", "Only the Owner can re-issue marksheets.")
         )
@@ -214,12 +226,18 @@ fun SchoolViewModel.reissueIssuedMarksheet(
         feedbackController.withLoading(p10Label(isHindi, "दोबारा जारी हो रही है…", "Re-issuing marksheet…")) {
             marksheetRepo.reissueMarksheetTransaction(
                 orgId = orgId,
-                member = state.accessProfile!!,
+                member = accessProfile,
                 oldRecord = oldRecord,
                 freshDraftRecord = freshDraft,
                 cancelReasonIfActive = cancelReasonIfActive,
                 actorName = actorName
             ).onSuccess { issued ->
+                if (AcademicDepthFlags.isMarksheetStaleBadgeEnabled()) {
+                    val depthPrefs = AcademicDepthPrefsStore(offlinePrefs.appContext)
+                    val gradingCfg = offlinePrefs.loadAcademicGradingStructure(orgId, issued.schoolId)
+                    val digest = MarksheetStaleRuleEngine.computeCombinedRulesDigest(state.settings.passPercent, gradingCfg)
+                    depthPrefs.saveMarksheetRulesDigest(orgId, issued.schoolId, issued.id, digest)
+                }
                 feedbackController.showSuccess(
                     p10Label(isHindi, "नई सीरियल ${issued.serial} जारी हुई", "Re-issued ${issued.serial} (replaces ${oldRecord.serial})")
                 )
@@ -233,7 +251,8 @@ fun SchoolViewModel.reissueIssuedMarksheet(
 
 fun SchoolViewModel.reprintIssuedMarksheetPdf(record: MarksheetRegisterRecord) {
     val state = uiState.value
-    if (!MarksheetRegisterAccessEvaluator.canViewRegister(state.accessProfile)) {
+    val accessProfile = state.accessProfile
+    if (accessProfile == null || !MarksheetRegisterAccessEvaluator.canViewRegister(accessProfile)) {
         feedbackController.showError("Only the Owner can view or reprint marksheets.")
         return
     }
@@ -246,7 +265,7 @@ fun SchoolViewModel.reprintIssuedMarksheetPdf(record: MarksheetRegisterRecord) {
         )
         feedbackController.showLoading("Preparing snapshot marksheet PDF…")
         try {
-            val updatedRecord = marksheetRepo.recordReprint(orgId, state.accessProfile!!, record)
+            val updatedRecord = marksheetRepo.recordReprint(orgId, accessProfile, record)
                 .getOrElse { record }
             val result = withModuleDemandAndReady(ModuleKey.SIGNATURE) {
                 val freshState = uiState.value

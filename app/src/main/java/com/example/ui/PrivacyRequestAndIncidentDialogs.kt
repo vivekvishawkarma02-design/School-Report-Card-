@@ -100,8 +100,8 @@ internal fun DataRequestEditorDialog(
         dismissLabel = if (isHi) "रद्द करें" else "Cancel",
         isHindi = isHi
     ) {
-        if (validationError != null) {
-            StatusMessageBox(tone = StatusMessageTone.DANGER, message = validationError!!)
+        validationError?.let { err ->
+            StatusMessageBox(tone = StatusMessageTone.DANGER, message = err)
         }
         Text(
             text = if (isHi) "अनुरोध प्रकार:" else "Request Type:",
@@ -298,8 +298,8 @@ internal fun IncidentLogEditorDialog(
         dismissLabel = if (isHi) "रद्द करें" else "Cancel",
         isHindi = isHi
     ) {
-        if (errorMsg != null) {
-            StatusMessageBox(tone = StatusMessageTone.DANGER, message = errorMsg!!)
+        errorMsg?.let { err ->
+            StatusMessageBox(tone = StatusMessageTone.DANGER, message = err)
         }
         Row(
             modifier = Modifier.fillMaxWidth(),

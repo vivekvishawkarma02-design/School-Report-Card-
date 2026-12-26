@@ -1,6 +1,21 @@
 package com.example
 
+import com.example.data.cloud.AcademicDepthFlagPolicy
+import com.example.data.cloud.AcademicDepthFlagValues
+import com.example.data.cloud.AcademicDepthFlags
+import com.example.data.cloud.RegionalLanguageFlagPolicy
+import com.example.data.cloud.RegionalLanguageFlagValues
+import com.example.data.cloud.RegionalLanguageFlags
+import com.example.data.cloud.SuiteHardeningFlagPolicy
+import com.example.data.cloud.SuiteHardeningFlagValues
+import com.example.data.cloud.SuiteHardeningFlags
 import com.example.data.cloud.AppCheckPolicy
+import com.example.data.cloud.FirestoreScaleFlagPolicy
+import com.example.data.cloud.FirestoreScaleFlagValues
+import com.example.data.cloud.FirestoreScaleFlags
+import com.example.data.cloud.LaunchSuiteFeatureFlags
+import com.example.data.cloud.LaunchSuiteFlagPolicy
+import com.example.data.cloud.LaunchSuiteFlagValues
 import com.example.data.cloud.OrgCodeAliasFlagPolicy
 import com.example.data.cloud.OrgCodeAliasFlags
 import com.example.data.cloud.ParentAdoptionFlagPolicy
@@ -39,6 +54,9 @@ class RemoteConfigFlagsRegistryTest {
         PromotionContinuityFlags.resetForTest()
         OrgCodeAliasFlags.resetForTest()
         ParentAdoptionFlags.resetForTest()
+        LaunchSuiteFeatureFlags.resetForTest()
+        FirestoreScaleFlags.resetForTest()
+        AcademicDepthFlags.resetForTest()
     }
 
     @Test
@@ -79,6 +97,110 @@ class RemoteConfigFlagsRegistryTest {
         ParentAdoptionFlags.resetForTest()
         assertFalse(ParentAdoptionFlags.current().hubEnabled)
         assertFalse(ParentAdoptionFlags.isHubEnabled())
+
+        assertFalse(LaunchSuiteFlagPolicy.DEFAULT_UPI_SLIP_QR_ENABLED)
+        assertFalse(LaunchSuiteFlagPolicy.DEFAULT_LIVE_CLASS_LINKS_ENABLED)
+        assertFalse(LaunchSuiteFlagPolicy.DEFAULT_HOUSES_CLUBS_ENABLED)
+        val launchDefaults = LaunchSuiteFlagPolicy.defaultsMap()
+        assertEquals(3, launchDefaults.size)
+        for ((key, value) in launchDefaults) {
+            assertEquals("Launch suite flag '$key' MUST default to false", false, value)
+        }
+        LaunchSuiteFeatureFlags.resetForTest()
+        assertFalse(LaunchSuiteFeatureFlags.current().upiSlipQrEnabled)
+        assertFalse(LaunchSuiteFeatureFlags.current().liveClassLinksEnabled)
+        assertFalse(LaunchSuiteFeatureFlags.current().housesClubsEnabled)
+        assertFalse(LaunchSuiteFeatureFlags.isUpiSlipQrEnabled())
+        assertFalse(LaunchSuiteFeatureFlags.isLiveClassLinksEnabled())
+        assertFalse(LaunchSuiteFeatureFlags.isHousesClubsEnabled())
+
+        LaunchSuiteFeatureFlags.setForTest(
+            LaunchSuiteFlagValues(
+                upiSlipQrEnabled = true,
+                liveClassLinksEnabled = true,
+                housesClubsEnabled = true
+            )
+        )
+        assertTrue(LaunchSuiteFeatureFlags.isUpiSlipQrEnabled())
+        assertTrue(LaunchSuiteFeatureFlags.isLiveClassLinksEnabled())
+        assertTrue(LaunchSuiteFeatureFlags.isHousesClubsEnabled())
+        LaunchSuiteFeatureFlags.resetForTest()
+        assertFalse(LaunchSuiteFeatureFlags.isUpiSlipQrEnabled())
+
+        assertFalse(FirestoreScaleFlagPolicy.DEFAULT_BOUNDED_V2_ENABLED)
+        val d3bDefaults = FirestoreScaleFlagPolicy.defaultsMap()
+        assertEquals(1, d3bDefaults.size)
+        assertEquals(false, d3bDefaults[FirestoreScaleFlagPolicy.KEY_BOUNDED_V2_ENABLED])
+        FirestoreScaleFlags.resetForTest()
+        assertFalse(FirestoreScaleFlags.isBoundedV2Enabled())
+        FirestoreScaleFlags.setForTest(FirestoreScaleFlagValues(boundedV2Enabled = true))
+        assertTrue(FirestoreScaleFlags.isBoundedV2Enabled())
+        FirestoreScaleFlags.resetForTest()
+        assertFalse(FirestoreScaleFlags.isBoundedV2Enabled())
+
+        assertFalse(AcademicDepthFlagPolicy.DEFAULT_GRADING_STRUCTURE_ENABLED)
+        assertFalse(AcademicDepthFlagPolicy.DEFAULT_EXAM_PUBLISH_LOCK_ENABLED)
+        assertFalse(AcademicDepthFlagPolicy.DEFAULT_RESULT_FEE_WITHHOLD_ENABLED)
+        assertFalse(AcademicDepthFlagPolicy.DEFAULT_MARKSHEET_STALE_BADGE_ENABLED)
+        assertFalse(AcademicDepthFlagPolicy.DEFAULT_ATTENDANCE_ABSENTEE_ALERTS_ENABLED)
+        assertFalse(AcademicDepthFlagPolicy.DEFAULT_MASTER_TIMETABLE_CLASH_ENABLED)
+        val d5bDefaults = AcademicDepthFlagPolicy.defaultsMap()
+        assertEquals(6, d5bDefaults.size)
+        for ((key, value) in d5bDefaults) {
+            assertEquals("D5-B flag '$key' MUST default to false", false, value)
+        }
+        AcademicDepthFlags.resetForTest()
+        assertFalse(AcademicDepthFlags.isGradingStructureEnabled())
+        assertFalse(AcademicDepthFlags.isExamPublishLockEnabled())
+        assertFalse(AcademicDepthFlags.isResultFeeWithholdEnabled())
+        assertFalse(AcademicDepthFlags.isMarksheetStaleBadgeEnabled())
+        assertFalse(AcademicDepthFlags.isAttendanceAbsenteeAlertsEnabled())
+        assertFalse(AcademicDepthFlags.isMasterTimetableClashEnabled())
+        AcademicDepthFlags.setForTest(
+            AcademicDepthFlagValues(
+                gradingStructureEnabled = true,
+                examPublishLockEnabled = true,
+                resultFeeWithholdEnabled = true,
+                marksheetStaleBadgeEnabled = true,
+                attendanceAbsenteeAlertsEnabled = true,
+                masterTimetableClashEnabled = true
+            )
+        )
+        assertTrue(AcademicDepthFlags.isGradingStructureEnabled())
+        assertTrue(AcademicDepthFlags.isMasterTimetableClashEnabled())
+        AcademicDepthFlags.resetForTest()
+        assertFalse(AcademicDepthFlags.isGradingStructureEnabled())
+
+        assertFalse(RegionalLanguageFlagPolicy.DEFAULT_REGIONAL_LANGUAGES_ENABLED)
+        assertFalse(RegionalLanguageFlagPolicy.DEFAULT_BEGINNER_GUIDE_V2_ENABLED)
+        val regDefaults = RegionalLanguageFlagPolicy.defaultsMap()
+        assertEquals(2, regDefaults.size)
+        for ((key, value) in regDefaults) {
+            assertEquals("Vision flag '$key' MUST default to false", false, value)
+        }
+        RegionalLanguageFlags.resetForTest()
+        assertFalse(RegionalLanguageFlags.isRegionalLanguagesEnabled())
+        assertFalse(RegionalLanguageFlags.isBeginnerGuideV2Enabled())
+        RegionalLanguageFlags.setForTest(
+            RegionalLanguageFlagValues(
+                regionalLanguagesEnabled = true,
+                beginnerGuideV2Enabled = true
+            )
+        )
+        assertTrue(RegionalLanguageFlags.isRegionalLanguagesEnabled())
+        assertTrue(RegionalLanguageFlags.isBeginnerGuideV2Enabled())
+        RegionalLanguageFlags.resetForTest()
+        assertFalse(RegionalLanguageFlags.isRegionalLanguagesEnabled())
+
+        assertFalse(SuiteHardeningFlagPolicy.DEFAULT_SUITE_HARDENING_V1_ENABLED)
+        assertEquals(1, SuiteHardeningFlagPolicy.defaultsMap().size)
+        assertEquals(false, SuiteHardeningFlagPolicy.defaultsMap()[SuiteHardeningFlagPolicy.KEY_SUITE_HARDENING_V1_ENABLED])
+        SuiteHardeningFlags.resetForTest()
+        assertFalse(SuiteHardeningFlags.isEnabled())
+        SuiteHardeningFlags.setForTest(SuiteHardeningFlagValues(suiteHardeningV1Enabled = true))
+        assertTrue(SuiteHardeningFlags.isEnabled())
+        SuiteHardeningFlags.resetForTest()
+        assertFalse(SuiteHardeningFlags.isEnabled())
     }
 
     @Test
@@ -124,7 +246,7 @@ class RemoteConfigFlagsRegistryTest {
         }
 
         assertEquals(
-            "Expected the 7 verified Remote Config keys in Main app",
+            "Expected the 20 verified Remote Config keys in Main app",
             setOf(
                 "app_check_enabled",
                 "org_alias_code_enabled",
@@ -132,7 +254,20 @@ class RemoteConfigFlagsRegistryTest {
                 "promotion_continuity_v2_enabled",
                 "promotion_carry_parent_links_enabled",
                 "promotion_carry_aux_enabled",
-                "promotion_invite_slips_enabled"
+                "promotion_invite_slips_enabled",
+                "upi_slip_qr_enabled",
+                "live_class_links_enabled",
+                "houses_clubs_enabled",
+                "firestore_bounded_v2_enabled",
+                "academic_grading_v2_enabled",
+                "exam_publish_lock_enabled",
+                "result_fee_withhold_enabled",
+                "marksheet_stale_badge_enabled",
+                "attendance_absentee_alerts_enabled",
+                "master_timetable_clash_enabled",
+                "regional_languages_enabled",
+                "beginner_guide_v2_enabled",
+                "android_suite_hardening_v1_enabled"
             ),
             discoveredKeys
         )

@@ -2,8 +2,14 @@ package com.example.data.cloud
 
 import android.content.Context
 import android.os.SystemClock
+import com.example.domain.AcademicGradingStructureConfig
 import com.example.domain.AdsPolicyEngine
 import com.example.domain.AuthMethod
+import com.example.domain.ExamPublishLockRecord
+import com.example.domain.ExamTermWeightRule
+import com.example.domain.ExamUnlockAuditEntry
+import com.example.domain.GradeBoundaryRule
+import com.example.domain.SubjectComponentSplitRule
 import com.example.domain.IdCardAccentPreset
 import com.example.domain.IdCardDuplexFlipEdge
 import com.example.domain.IdCardOrientation
@@ -18,6 +24,8 @@ import com.example.domain.LocalPendingTimetableEdit
 import com.example.domain.OrgPlanDocument
 import com.example.domain.SchoolPlanState
 import com.example.domain.SchoolPlanTier
+import com.example.domain.StudentGroupingRecord
+import com.example.domain.UpiPaymentConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,6 +40,7 @@ import org.json.JSONObject
  *    conflict detection still notifies the user if their offline edit was replaced on reconnect.
  */
 class OfflinePrefsStore(context: Context) {
+    internal val appContext: Context = context.applicationContext
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     fun getLastSelectedOrgId(uid: String): String? =
@@ -897,6 +906,8 @@ class OfflinePrefsStore(context: Context) {
                 showCropMarksOnA4 = obj.optBoolean("showCropMarksOnA4", true),
                 validityTextOverride = obj.optString("validityTextOverride", ""),
                 backInstructionsText = obj.optString("backInstructionsText", ""),
+                schoolTagline = obj.optString("schoolTagline", ""),
+                showBackSchoolEmail = obj.optBoolean("showBackSchoolEmail", false),
                 showQrZone = false
             ).enforceQ1cInvariants()
         } catch (_: Exception) {
@@ -927,6 +938,8 @@ class OfflinePrefsStore(context: Context) {
             put("showCropMarksOnA4", clean.showCropMarksOnA4)
             put("validityTextOverride", clean.validityTextOverride)
             put("backInstructionsText", clean.backInstructionsText)
+            put("schoolTagline", clean.schoolTagline)
+            put("showBackSchoolEmail", clean.showBackSchoolEmail)
             put("showQrZone", false)
         }
         prefs.edit().putString(keyIdCardPrintSettings(safeKey), obj.toString()).apply()
@@ -942,6 +955,374 @@ class OfflinePrefsStore(context: Context) {
         prefs.edit().putBoolean(KEY_SCREENSHOT_PROTECTION_ENABLED, enabled).apply()
         _screenshotProtectionState.value = enabled
     }
+
+    fun loadUpiPaymentConfig(orgId: String, schoolDocId: String): UpiPaymentConfig {
+        val raw = prefs.getString(keyUpiConfig(orgId, schoolDocId), null) ?: return UpiPaymentConfig()
+        return try {
+            val obj = JSONObject(raw)
+            UpiPaymentConfig(
+                enabled = obj.optBoolean("enabled", false),
+                vpa = obj.optString("vpa", ""),
+                payeeName = obj.optString("payeeName", ""),
+                bankAccountHint = obj.optString("bankAccountHint", ""),
+                ifscCode = obj.optString("ifscCode", ""),
+                includeAmountInQr = obj.optBoolean("includeAmountInQr", true),
+                updatedAtMs = obj.optLong("updatedAtMs", 0L)
+            )
+        } catch (_: Exception) {
+            UpiPaymentConfig()
+        }
+    }
+
+    fun saveUpiPaymentConfig(orgId: String, schoolDocId: String, config: UpiPaymentConfig) {
+        val obj = JSONObject().apply {
+            put("enabled", config.enabled)
+            put("vpa", config.normalizedVpa)
+            put("payeeName", config.payeeName.trim())
+            put("bankAccountHint", config.bankAccountHint.trim())
+            put("ifscCode", config.ifscCode.trim().uppercase())
+            put("includeAmountInQr", config.includeAmountInQr)
+            put("updatedAtMs", System.currentTimeMillis())
+        }
+        prefs.edit().putString(keyUpiConfig(orgId, schoolDocId), obj.toString()).apply()
+    }
+
+    private fun keyUpiConfig(orgId: String, schoolDocId: String) =
+        "upi_pay_cfg_${orgId.ifBlank { "default" }}_${schoolDocId.ifBlank { "default" }}"
+
+    fun loadStudentGroupings(orgId: String, schoolDocId: String): Map<String, StudentGroupingRecord> {
+        val raw = prefs.getString(keyStudentGroupings(orgId, schoolDocId), null) ?: return emptyMap()
+        return try {
+            val arr = JSONArray(raw)
+            buildMap {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val key = obj.optString("studentKey").trim()
+                    if (key.isEmpty()) continue
+                    val clubsArr = obj.optJSONArray("clubIds")
+                    val clubs = buildList {
+                        if (clubsArr != null) {
+                            for (j in 0 until clubsArr.length()) {
+                                val c = clubsArr.optString(j).trim()
+                                if (c.isNotEmpty()) add(c)
+                            }
+                        }
+                    }
+                    put(
+                        key,
+                        StudentGroupingRecord(
+                            studentKey = key,
+                            houseId = obj.optString("houseId", "none"),
+                            clubIds = clubs,
+                            updatedAtMs = obj.optLong("updatedAtMs", 0L)
+                        )
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
+    fun saveStudentGrouping(orgId: String, schoolDocId: String, record: StudentGroupingRecord) {
+        val cleanKey = record.studentKey.trim()
+        if (cleanKey.isEmpty()) return
+        val existing = loadStudentGroupings(orgId, schoolDocId).toMutableMap()
+        existing[cleanKey] = record.copy(studentKey = cleanKey, updatedAtMs = System.currentTimeMillis())
+        val arr = JSONArray()
+        existing.values.forEach { rec ->
+            arr.put(
+                JSONObject().apply {
+                    put("studentKey", rec.studentKey)
+                    put("houseId", rec.houseId)
+                    put("clubIds", JSONArray(rec.clubIds))
+                    put("updatedAtMs", rec.updatedAtMs)
+                }
+            )
+        }
+        prefs.edit().putString(keyStudentGroupings(orgId, schoolDocId), arr.toString()).apply()
+    }
+
+    private fun keyStudentGroupings(orgId: String, schoolDocId: String) =
+        "student_groupings_${orgId.ifBlank { "default" }}_${schoolDocId.ifBlank { "default" }}"
+
+    fun loadAcademicGradingStructure(orgId: String, schoolDocId: String): AcademicGradingStructureConfig {
+        val raw = prefs.getString(keyAcademicGradingStructure(orgId, schoolDocId), null)
+            ?: return AcademicGradingStructureConfig()
+        return try {
+            val obj = JSONObject(raw)
+            val classMapObj = obj.optJSONObject("passPercentByClassGroup")
+            val classMap = buildMap<String, Int> {
+                if (classMapObj != null) {
+                    val keys = classMapObj.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        val v = classMapObj.optInt(k, -1)
+                        if (k.isNotBlank() && v in 1..100) put(k, v)
+                    }
+                }
+            }
+            val boundsArr = obj.optJSONArray("gradeBoundaries")
+            val bounds = buildList {
+                if (boundsArr != null) {
+                    for (i in 0 until boundsArr.length()) {
+                        val item = boundsArr.optJSONObject(i) ?: continue
+                        val g = item.optString("grade").trim()
+                        if (g.isNotEmpty()) {
+                            add(
+                                GradeBoundaryRule(
+                                    grade = g,
+                                    label = item.optString("label", g),
+                                    minPercent = item.optDouble("minPercent", 0.0)
+                                )
+                            )
+                        }
+                    }
+                }
+            }.ifEmpty { AcademicGradingStructureConfig.defaultGradeBoundaries() }
+            val weightsArr = obj.optJSONArray("termWeights")
+            val weights = buildList {
+                if (weightsArr != null) {
+                    for (i in 0 until weightsArr.length()) {
+                        val item = weightsArr.optJSONObject(i) ?: continue
+                        val k = item.optString("examKey").trim()
+                        if (k.isNotEmpty()) {
+                            add(
+                                ExamTermWeightRule(
+                                    examKey = k,
+                                    displayNameEn = item.optString("displayNameEn", k),
+                                    displayNameHi = item.optString("displayNameHi", k),
+                                    maxMarks = item.optInt("maxMarks", 100).coerceAtLeast(1),
+                                    weightPercent = item.optInt("weightPercent", 0).coerceIn(0, 100)
+                                )
+                            )
+                        }
+                    }
+                }
+            }.ifEmpty { AcademicGradingStructureConfig.defaultTermWeights() }
+            val splitsArr = obj.optJSONArray("subjectSplits")
+            val splits = buildList {
+                if (splitsArr != null) {
+                    for (i in 0 until splitsArr.length()) {
+                        val item = splitsArr.optJSONObject(i) ?: continue
+                        val sName = item.optString("subjectName").trim()
+                        if (sName.isNotEmpty()) {
+                            add(
+                                SubjectComponentSplitRule(
+                                    subjectName = sName,
+                                    theoryMaxMarks = item.optInt("theoryMaxMarks", 70).coerceAtLeast(0),
+                                    practicalMaxMarks = item.optInt("practicalMaxMarks", 30).coerceAtLeast(0),
+                                    minTheoryPassPercent = item.optInt("minTheoryPassPercent", 33).coerceIn(1, 100),
+                                    minPracticalPassPercent = item.optInt("minPracticalPassPercent", 33).coerceIn(1, 100)
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+            AcademicGradingStructureConfig(
+                enabled = obj.optBoolean("enabled", false),
+                defaultPassPercent = obj.optInt("defaultPassPercent", 33).coerceIn(1, 100),
+                passPercentByClassGroup = classMap,
+                gradeBoundaries = bounds,
+                termWeights = weights,
+                subjectSplits = splits,
+                updatedAtMs = obj.optLong("updatedAtMs", 0L)
+            )
+        } catch (_: Exception) {
+            AcademicGradingStructureConfig()
+        }
+    }
+
+    fun saveAcademicGradingStructure(
+        orgId: String,
+        schoolDocId: String,
+        config: AcademicGradingStructureConfig
+    ) {
+        val updated = config.copy(updatedAtMs = System.currentTimeMillis())
+        val obj = JSONObject().apply {
+            put("enabled", updated.enabled)
+            put("defaultPassPercent", updated.defaultPassPercent.coerceIn(1, 100))
+            put("updatedAtMs", updated.updatedAtMs)
+            put(
+                "passPercentByClassGroup",
+                JSONObject().apply {
+                    updated.passPercentByClassGroup.forEach { (k, v) ->
+                        if (k.isNotBlank() && v in 1..100) put(k.trim(), v)
+                    }
+                }
+            )
+            put(
+                "gradeBoundaries",
+                JSONArray().apply {
+                    updated.gradeBoundaries.forEach { b ->
+                        put(
+                            JSONObject().apply {
+                                put("grade", b.grade)
+                                put("label", b.label)
+                                put("minPercent", b.minPercent)
+                            }
+                        )
+                    }
+                }
+            )
+            put(
+                "termWeights",
+                JSONArray().apply {
+                    updated.termWeights.forEach { w ->
+                        put(
+                            JSONObject().apply {
+                                put("examKey", w.examKey)
+                                put("displayNameEn", w.displayNameEn)
+                                put("displayNameHi", w.displayNameHi)
+                                put("maxMarks", w.maxMarks)
+                                put("weightPercent", w.weightPercent)
+                            }
+                        )
+                    }
+                }
+            )
+            put(
+                "subjectSplits",
+                JSONArray().apply {
+                    updated.subjectSplits.forEach { s ->
+                        put(
+                            JSONObject().apply {
+                                put("subjectName", s.subjectName)
+                                put("theoryMaxMarks", s.theoryMaxMarks)
+                                put("practicalMaxMarks", s.practicalMaxMarks)
+                                put("minTheoryPassPercent", s.minTheoryPassPercent)
+                                put("minPracticalPassPercent", s.minPracticalPassPercent)
+                            }
+                        )
+                    }
+                }
+            )
+        }
+        prefs.edit().putString(keyAcademicGradingStructure(orgId, schoolDocId), obj.toString()).apply()
+    }
+
+    private fun keyAcademicGradingStructure(orgId: String, schoolDocId: String) =
+        "d5b_grading_structure_${orgId.ifBlank { "default" }}_${schoolDocId.ifBlank { "default" }}"
+
+    fun loadExamPublishLocks(
+        orgId: String,
+        schoolDocId: String,
+        session: String
+    ): List<ExamPublishLockRecord> {
+        val raw = prefs.getString(keyExamPublishLocks(orgId, schoolDocId, session), null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val examKey = obj.optString("examKey").trim()
+                    if (examKey.isEmpty()) continue
+                    add(
+                        ExamPublishLockRecord(
+                            examKey = examKey,
+                            className = obj.optString("className", ""),
+                            section = obj.optString("section", ""),
+                            isLocked = obj.optBoolean("isLocked", false),
+                            updatedAtMs = obj.optLong("updatedAtMs", 0L),
+                            updatedByUid = obj.optString("updatedByUid", ""),
+                            updatedByName = obj.optString("updatedByName", ""),
+                            note = obj.optString("note", "")
+                        )
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun saveExamPublishLocks(
+        orgId: String,
+        schoolDocId: String,
+        session: String,
+        locks: List<ExamPublishLockRecord>
+    ) {
+        val arr = JSONArray()
+        locks.forEach { rec ->
+            arr.put(
+                JSONObject().apply {
+                    put("examKey", rec.examKey)
+                    put("className", rec.className)
+                    put("section", rec.section)
+                    put("isLocked", rec.isLocked)
+                    put("updatedAtMs", rec.updatedAtMs)
+                    put("updatedByUid", rec.updatedByUid)
+                    put("updatedByName", rec.updatedByName)
+                    put("note", rec.note)
+                }
+            )
+        }
+        prefs.edit().putString(keyExamPublishLocks(orgId, schoolDocId, session), arr.toString()).apply()
+    }
+
+    fun loadExamUnlockAuditLog(
+        orgId: String,
+        schoolDocId: String,
+        session: String
+    ): List<ExamUnlockAuditEntry> {
+        val raw = prefs.getString(keyExamUnlockAudit(orgId, schoolDocId, session), null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val examKey = obj.optString("examKey").trim()
+                    if (examKey.isEmpty()) continue
+                    add(
+                        ExamUnlockAuditEntry(
+                            examKey = examKey,
+                            className = obj.optString("className", ""),
+                            section = obj.optString("section", ""),
+                            action = obj.optString("action", ""),
+                            reason = obj.optString("reason", ""),
+                            actorUid = obj.optString("actorUid", ""),
+                            actorName = obj.optString("actorName", ""),
+                            timestampMs = obj.optLong("timestampMs", 0L)
+                        )
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun appendExamUnlockAuditEntry(
+        orgId: String,
+        schoolDocId: String,
+        session: String,
+        entry: ExamUnlockAuditEntry
+    ) {
+        val combined = (listOf(entry) + loadExamUnlockAuditLog(orgId, schoolDocId, session)).take(100)
+        val arr = JSONArray()
+        combined.forEach { item ->
+            arr.put(
+                JSONObject().apply {
+                    put("examKey", item.examKey)
+                    put("className", item.className)
+                    put("section", item.section)
+                    put("action", item.action)
+                    put("reason", item.reason)
+                    put("actorUid", item.actorUid)
+                    put("actorName", item.actorName)
+                    put("timestampMs", item.timestampMs)
+                }
+            )
+        }
+        prefs.edit().putString(keyExamUnlockAudit(orgId, schoolDocId, session), arr.toString()).apply()
+    }
+
+    private fun keyExamPublishLocks(orgId: String, schoolDocId: String, session: String) =
+        "d5b_exam_locks_${orgId.ifBlank { "default" }}_${schoolDocId.ifBlank { "default" }}_${session.ifBlank { "default" }}"
+
+    private fun keyExamUnlockAudit(orgId: String, schoolDocId: String, session: String) =
+        "d5b_exam_unlock_audit_${orgId.ifBlank { "default" }}_${schoolDocId.ifBlank { "default" }}_${session.ifBlank { "default" }}"
 
     private fun keyLastOrg(uid: String) = "last_org_$uid"
     private fun keyIdCardPrintSettings(schoolKey: String) = "q1c_id_card_settings_$schoolKey"

@@ -237,7 +237,11 @@ internal fun SchoolViewModel.startObservers() {
         combine(
             _observerRestartTick,
             _ownMember.map { it?.toAccessProfile() }.distinctUntilChanged(),
-            combine(_schoolsSnapshot.map { it.schools }, _filter.map { it.schoolId }) { s, id -> s to id },
+            combine(
+                _schoolsSnapshot.map { it.schools },
+                _filter.map { it.schoolId to it.session }.distinctUntilChanged(),
+                com.example.data.cloud.FirestoreScaleFlags.state.map { it.boundedV2Enabled }.distinctUntilChanged()
+            ) { s, (id, session), boundedV2 -> Triple(s, id, if (boundedV2) session else "") },
             _teacherAttendanceSnapshot.map {
                 StudentAttendanceAccessEvaluator.hasAnyClassTeacherSection(it.ownTeacherScope) ||
                     DiaryBirthdayAccessEvaluator.hasAnyTeacherDiaryAssignment(it.ownTeacherScope)
@@ -245,11 +249,20 @@ internal fun SchoolViewModel.startObservers() {
             moduleDemandRegistry.activeModules
                 .map { (ModuleKey.CO_SCHOLASTIC_TERM in it) to (ModuleKey.MARK_EDIT_LOGS in it) }
                 .distinctUntilChanged()
-        ) { tick, profile, (schools, selectedSchoolId), isCt, (incCoTerm, incMarkLogs) ->
+        ) { tick, profile, (schools, selectedSchoolId, scopedSession), isCt, (incCoTerm, incMarkLogs) ->
             val targetSchool = schools.firstOrNull { it.stableId == selectedSchoolId }
                 ?: schools.firstOrNull { it.active }
                 ?: schools.firstOrNull()
-            AcademicObserverKey(tick, profile, targetSchool?.docId, isCt, incCoTerm, incMarkLogs)
+            AcademicObserverKey(
+                tick = tick,
+                profile = profile,
+                schoolDocId = targetSchool?.docId,
+                isClassTeacher = isCt,
+                includeCoScholasticAndTermInfo = incCoTerm,
+                includeMarkEditLogs = incMarkLogs,
+                activeSession = scopedSession,
+                boundedV2Enabled = com.example.data.cloud.FirestoreScaleFlags.isBoundedV2Enabled()
+            )
         }
             .distinctUntilChanged()
             .flatMapLatest { key ->
@@ -264,7 +277,8 @@ internal fun SchoolViewModel.startObservers() {
                         member = profile,
                         isClassTeacher = key.isClassTeacher,
                         includeCoScholasticAndTermInfo = key.includeCoScholasticAndTermInfo,
-                        includeMarkEditLogs = key.includeMarkEditLogs
+                        includeMarkEditLogs = key.includeMarkEditLogs,
+                        activeSession = key.activeSession
                     )
                         .map {
                             AcademicObserverEmission(
@@ -633,18 +647,33 @@ internal fun SchoolViewModel.startObservers() {
         combine(
             _observerRestartTick,
             _ownMember.map { it?.toAccessProfile() },
-            _schoolsSnapshot.map { it.schools }
-        ) { tick, profile, schools ->
-            Triple(tick, profile, schools)
+            _schoolsSnapshot.map { it.schools },
+            combine(
+                _filter.map { it.session }.distinctUntilChanged(),
+                com.example.data.cloud.FirestoreScaleFlags.state.map { it.boundedV2Enabled }.distinctUntilChanged()
+            ) { session, boundedV2 -> if (boundedV2) session else "" }
+        ) { tick, profile, schools, scopedSession ->
+            MultiSchoolPendingObserverKey(
+                tick = tick,
+                profile = profile,
+                schoolDocIds = schools.map { it.docId },
+                schools = schools,
+                activeSession = scopedSession
+            )
         }
             .distinctUntilChanged { a, b ->
-                a.first == b.first && a.second == b.second && a.third.map { it.docId } == b.third.map { it.docId }
+                a.tick == b.tick &&
+                    a.profile == b.profile &&
+                    a.schoolDocIds == b.schoolDocIds &&
+                    a.activeSession == b.activeSession
             }
-            .flatMapLatest { (_, profile, schools) ->
+            .flatMapLatest { key ->
+                val profile = key.profile
+                val schools = key.schools
                 if (profile == null || schools.isEmpty() || !OrgAccessEvaluator.canUseMainSchoolApp(profile)) {
                     flowOf(emptyList())
                 } else {
-                    academicRepo.observeMultiSchoolPendingBundles(orgId, schools, profile)
+                    academicRepo.observeMultiSchoolPendingBundles(orgId, schools, profile, key.activeSession)
                         .catch { e ->
                             val cause = (e as? FirebaseFirestoreException) ?: (e.cause as? FirebaseFirestoreException)
                             if (cause != null) {
@@ -1538,81 +1567,3 @@ private fun SchoolViewModel.handleListenerError(e: Throwable, sub: String) {
     }
     if (e is CancellationException) throw e
 }
-
-private data class AcademicObserverKey(
-    val tick: Int,
-    val profile: MemberAccessProfile?,
-    val schoolDocId: String?,
-    val isClassTeacher: Boolean,
-    val includeCoScholasticAndTermInfo: Boolean,
-    val includeMarkEditLogs: Boolean
-)
-
-private data class AcademicObserverEmission(
-    val schoolDocId: String?,
-    val includeCoTerm: Boolean,
-    val includeMarkLogs: Boolean,
-    val snapshot: CloudSchoolAcademicSnapshot
-)
-
-private data class StudentAttendanceObserverKey(
-    val tick: Int,
-    val profile: MemberAccessProfile?,
-    val scope: com.example.domain.TeacherAccessScope?,
-    val includeEditLogs: Boolean
-)
-
-private data class OfficeOpsObserverKey(
-    val tick: Int,
-    val profile: MemberAccessProfile?,
-    val includeCertificates: Boolean,
-    val includeCashBookAuditLogs: Boolean
-)
-
-private data class CampusOpsDemandFlags(
-    val includeExamsDetail: Boolean = false,
-    val includeStock: Boolean = false,
-    val includeTransportDetail: Boolean = false,
-    val includeCashBookAuditLogs: Boolean = false
-)
-
-private data class CampusOpsObserverKey(
-    val tick: Int,
-    val profile: MemberAccessProfile?,
-    val flags: CampusOpsDemandFlags
-)
-
-private data class DiaryObserverKey(
-    val tick: Int,
-    val profile: MemberAccessProfile?,
-    val scope: com.example.domain.TeacherAccessScope?,
-    val includeDiaryEntries: Boolean,
-    val includeDiaryHistory: Boolean
-)
-
-private data class RemarksGateObserverKey(
-    val tick: Int,
-    val profile: MemberAccessProfile?,
-    val scope: com.example.domain.TeacherAccessScope?,
-    val includeRemarks: Boolean,
-    val includeGateAndPickups: Boolean
-)
-
-private data class SignatureObserverKey(
-    val tick: Int,
-    val profile: MemberAccessProfile?,
-    val scope: com.example.domain.TeacherAccessScope?,
-    val demanded: Boolean
-)
-
-private data class MarksheetRegisterObserverKey(
-    val tick: Int,
-    val profile: MemberAccessProfile?,
-    val demanded: Boolean
-)
-
-private data class StockCatalogObserverKey(
-    val tick: Int,
-    val profile: MemberAccessProfile?,
-    val demanded: Boolean
-)

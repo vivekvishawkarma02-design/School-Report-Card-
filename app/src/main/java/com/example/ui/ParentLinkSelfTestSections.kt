@@ -222,9 +222,11 @@ internal fun ParentSummaryHealthCard(
         linkState?.publishedAtMs ?: 0L,
         linkState?.updatedAtMs ?: 0L
     )
+    val diagBytes = diagnostics?.lastDocumentBytes ?: 0
+    val linkBytes = linkState?.estimatedBytes ?: 0
     val docBytes = when {
-        (diagnostics?.lastDocumentBytes ?: 0) > 0 -> diagnostics!!.lastDocumentBytes
-        (linkState?.estimatedBytes ?: 0) > 0 -> linkState!!.estimatedBytes
+        diagBytes > 0 -> diagBytes
+        linkBytes > 0 -> linkBytes
         else -> estimatedSnapshotBytes
     }
     val isEstimatedOnly = (diagnostics?.lastDocumentBytes ?: 0) <= 0 && (linkState?.estimatedBytes ?: 0) <= 0 && docBytes > 0

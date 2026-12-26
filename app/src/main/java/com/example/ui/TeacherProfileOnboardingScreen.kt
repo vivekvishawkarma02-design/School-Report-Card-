@@ -122,7 +122,7 @@ fun TeacherProfileOnboardingScreen(
         if (uri != null) {
             scope.launch {
                 val encoded = withContext(Dispatchers.IO) {
-                    ImageUtils.encodeUriToBase64Under150Kb(context, uri)
+                    ImageUtils.encodeProfilePhotoUriToBase64(context, uri)
                 }
                 if (encoded != null) photoBase64 = encoded
             }

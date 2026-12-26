@@ -145,8 +145,8 @@ fun PrivacyErasureWizardDialog(
                 message = if (isHi) PrivacyDpdpNotices.FEE_RETENTION_CA_BANNER_HI else PrivacyDpdpNotices.FEE_RETENTION_CA_BANNER_EN
             )
 
-            if (errorMessage != null) {
-                StatusMessageBox(tone = StatusMessageTone.DANGER, message = errorMessage!!)
+            errorMessage?.let { err ->
+                StatusMessageBox(tone = StatusMessageTone.DANGER, message = err)
             }
 
             // Step 1: Pick Student

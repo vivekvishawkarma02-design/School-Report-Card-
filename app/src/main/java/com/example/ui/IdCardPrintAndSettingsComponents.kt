@@ -481,6 +481,17 @@ fun SettingsIdCardConfigurationCard(
                 onCheckedChange = { persistUpdate(draft.copy(showCropMarksOnA4 = it)) }
             )
 
+            IdCardSettingToggleRow(
+                title = if (isHindi) "पीछे स्कूल ईमेल दिखाएं"
+                else "Show School Email on Back",
+                subtitle = if (isHindi) "वापसी पते के साथ स्कूल का ईमेल पता प्रिंट करें"
+                else "Include configured school office email in the back address line",
+                checked = draft.showBackSchoolEmail,
+                enabled = isOwner,
+                testTag = "id_card_toggle_back_email",
+                onCheckedChange = { persistUpdate(draft.copy(showBackSchoolEmail = it)) }
+            )
+
             // Locked QR Zone Row (Reserved for Transport Chapter 5, strictly OFF in Q1-c)
             Surface(
                 shape = RoundedCornerShape(AppTheme.radii.sm),
@@ -534,6 +545,20 @@ fun SettingsIdCardConfigurationCard(
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 
             // 6. Validity Line & Short Back Instructions
+            GlassTextField(
+                value = draft.schoolTagline,
+                onValueChange = {
+                    if (isOwner) draft = draft.copy(schoolTagline = it)
+                },
+                label = if (isHindi) "कार्ड हेडर टैगलाइन / मोटो (वैकल्पिक, अधिकतम 80 अक्षर)"
+                else "Header Tagline / Motto (Optional, blank prints address & phone)",
+                enabled = isOwner,
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("id_card_tagline_input")
+            )
+
             GlassTextField(
                 value = draft.validityTextOverride,
                 onValueChange = {

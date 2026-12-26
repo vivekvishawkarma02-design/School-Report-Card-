@@ -697,9 +697,9 @@ fun CertificatesScreen(
                                 modifier = Modifier.testTag("cert_remarks_input")
                             )
 
-                            if (formError != null) {
+                            formError?.let { err ->
                                 Text(
-                                    text = formError!!,
+                                    text = err,
                                     color = colors.negativeAmount,
                                     style = MaterialTheme.typography.bodySmall
                                 )
@@ -957,9 +957,9 @@ fun CertificatesScreen(
                 singleLine = false,
                 modifier = Modifier.testTag("cert_cancel_reason_input")
             )
-            if (cancelError != null) {
+            cancelError?.let { err ->
                 Text(
-                    text = cancelError!!,
+                    text = err,
                     color = colors.negativeAmount,
                     style = MaterialTheme.typography.bodySmall
                 )

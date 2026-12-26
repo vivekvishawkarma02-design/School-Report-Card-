@@ -18,6 +18,8 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -277,7 +279,7 @@ internal fun FeeCollectAndAccountContent(
         }
     }
 
-    val filteredPickerStudents = remember(schoolStudents, searchQuery, selectedClassChip, showLeftStudents, tcIndex, schoolDocId, preselectedStudent?.id) {
+    val allMatchingPickerStudents = remember(schoolStudents, searchQuery, selectedClassChip, showLeftStudents, tcIndex, schoolDocId, preselectedStudent?.id) {
         val q = searchQuery.trim().lowercase()
         schoolStudents.filter { st ->
             val isStActive = StudentLifecycle.isActive(
@@ -295,7 +297,11 @@ internal fun FeeCollectAndAccountContent(
                 st.secondMobile.lowercase().contains(q) ||
                 st.fatherName.lowercase().contains(q)
             statusMatch && clsMatch && qMatch
-        }.take(30)
+        }
+    }
+    val totalMatchingPickerCount = allMatchingPickerStudents.size
+    val filteredPickerStudents = remember(allMatchingPickerStudents) {
+        allMatchingPickerStudents.take(30)
     }
 
     val currentStudent = remember(schoolStudents, selectedStudentId, filteredPickerStudents) {
@@ -392,6 +398,10 @@ internal fun FeeCollectAndAccountContent(
     var cancelingReceiptTarget by remember { mutableStateOf<FeeReceiptRecord?>(null) }
     var previewReceiptTarget by remember { mutableStateOf<FeeReceiptRecord?>(null) }
     var pendingWhatsAppSentPrompt by remember { mutableStateOf<Triple<String, FeeMessageType, String>?>(null) }
+    var showUpiQrDialog by remember { mutableStateOf(false) }
+    val launchFlags by com.example.data.cloud.LaunchSuiteFeatureFlags.state.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val offlinePrefs = remember(context) { com.example.data.cloud.OfflinePrefsStore(context.applicationContext) }
 
     val oneTimeStatuses = remember(currentStudent, currentStudentDocId, feePolicy, uiState.feeReceipts, policyEffective) {
         if (currentStudent == null || !policyEffective || !feePolicy.oneTimeAdmissionPolicy.enabled) emptyList()
@@ -552,7 +562,7 @@ internal fun FeeCollectAndAccountContent(
             item {
                 GlassCard(intensity = GlassIntensity.Regular) {
                     AdaptiveTitleText(
-                        text = "Select Student to Collect Fees",
+                        text = p10Label(uiState.phase10HindiLabels, "शुल्क संग्रह के लिए छात्र चुनें", "Select Student to Collect Fees"),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2
@@ -569,8 +579,16 @@ internal fun FeeCollectAndAccountContent(
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                         trailingIcon = if (searchQuery.isNotBlank()) {
                             {
-                                IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(Icons.Default.Close, contentDescription = "Clear search")
+                                IconButton(
+                                    onClick = { searchQuery = "" },
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .heightIn(min = 48.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.Close,
+                                        contentDescription = p10Label(uiState.phase10HindiLabels, "खोज साफ़ करें", "Clear search")
+                                    )
                                 }
                             }
                         } else null,
@@ -585,7 +603,7 @@ internal fun FeeCollectAndAccountContent(
                         horizontalArrangement = Arrangement.spacedBy(spacing.xs)
                     ) {
                         GlassChip(
-                            label = "All Classes",
+                            label = p10Label(uiState.phase10HindiLabels, "सभी कक्षाएँ", "All Classes"),
                             selected = selectedClassChip == null,
                             onClick = { selectedClassChip = null }
                         )
@@ -612,27 +630,52 @@ internal fun FeeCollectAndAccountContent(
                         }
                     }
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(spacing.sm)
-                    ) {
-                        filteredPickerStudents.forEach { st ->
-                            val isSelected = currentStudent?.id == st.id
-                            val stDocId = uiState.studentDocIdFor(st.id)
-                            val stInactive = !StudentLifecycle.isActive(
-                                student = st,
-                                studentDocId = stDocId,
-                                tcIndex = tcIndex,
-                                schoolDocId = schoolDocId
-                            )
-                            val suffix = if (stInactive) " [Left/TC]" else ""
-                            GlassChip(
-                                label = "${st.name}$suffix (${st.className}-${st.section} • ${st.admNo})",
-                                selected = isSelected,
-                                onClick = { selectedStudentId = st.id },
-                                modifier = Modifier.testTag("fee_student_chip_${st.admNo}")
+                    if (filteredPickerStudents.isEmpty()) {
+                        Text(
+                            text = p10Label(
+                                uiState.phase10HindiLabels,
+                                "खोज या फ़िल्टर से कोई छात्र नहीं मिला — खोज साफ़ करें या 'सभी कक्षाएँ' चुनें।",
+                                "No matching students — clear search or choose All Classes."
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = AppTheme.colors.textSecondary
+                        )
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(spacing.sm)
+                        ) {
+                            filteredPickerStudents.forEach { st ->
+                                val isSelected = currentStudent?.id == st.id
+                                val stDocId = uiState.studentDocIdFor(st.id)
+                                val stInactive = !StudentLifecycle.isActive(
+                                    student = st,
+                                    studentDocId = stDocId,
+                                    tcIndex = tcIndex,
+                                    schoolDocId = schoolDocId
+                                )
+                                val suffix = if (stInactive) {
+                                    p10Label(uiState.phase10HindiLabels, " [छोड़ा/TC]", " [Left/TC]")
+                                } else ""
+                                GlassChip(
+                                    label = "${st.name}$suffix (${st.className}-${st.section} • ${st.admNo})",
+                                    selected = isSelected,
+                                    onClick = { selectedStudentId = st.id },
+                                    modifier = Modifier.testTag("fee_student_chip_${st.admNo}")
+                                )
+                            }
+                        }
+                        if (totalMatchingPickerCount > filteredPickerStudents.size) {
+                            Text(
+                                text = p10Label(
+                                    uiState.phase10HindiLabels,
+                                    "पहले ${filteredPickerStudents.size}/${totalMatchingPickerCount} छात्र दिख रहे हैं — नाम या प्रवेश संख्या से खोजें।",
+                                    "Showing first ${filteredPickerStudents.size} of $totalMatchingPickerCount students — search by name or adm no. to narrow down."
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = AppTheme.colors.textSecondary
                             )
                         }
                     }
@@ -864,7 +907,12 @@ internal fun FeeCollectAndAccountContent(
                             receiptNote = receiptNote,
                             onReceiptNoteChange = { receiptNote = it },
                             policyCalculation = policyCalc,
-                            isHindi = uiState.phase10HindiLabels
+                            isHindi = uiState.phase10HindiLabels,
+                            onOpenUpiQrDialog = if (launchFlags.upiSlipQrEnabled) {
+                                { showUpiQrDialog = true }
+                            } else {
+                                null
+                            }
                         )
                     }
                 }
@@ -901,17 +949,34 @@ internal fun FeeCollectAndAccountContent(
             StickyGlassActionBar(
                 summaryText = if (isDraftValid) {
                     if (concAmt > 0) {
-                        "Net Payable (Conc. ${formatIndianRupees(concAmt)})"
+                        p10Label(
+                            uiState.phase10HindiLabels,
+                            "शुद्ध देय (छूट ${formatIndianRupees(concAmt)})",
+                            "Net Payable (Conc. ${formatIndianRupees(concAmt)})"
+                        )
                     } else {
-                        "Net Payable (${draftResult?.draftLines?.size ?: 0} items)"
+                        val itemCount = draftResult?.draftLines?.size ?: 0
+                        p10Label(
+                            uiState.phase10HindiLabels,
+                            "शुद्ध देय ($itemCount मद)",
+                            "Net Payable ($itemCount items)"
+                        )
                     }
                 } else {
-                    "Tick fee items above to collect"
+                    p10Label(
+                        uiState.phase10HindiLabels,
+                        "शुल्क लेने के लिए ऊपर मद चुनें",
+                        "Tick fee items above to collect"
+                    )
                 },
                 summaryValue = formatIndianRupees(netPayable)
             ) {
                 GlassButton(
-                    text = "Save & Issue Receipt (${formatIndianRupees(paidAmt)})",
+                    text = p10Label(
+                        uiState.phase10HindiLabels,
+                        "सहेजें व रसीद जारी करें (${formatIndianRupees(paidAmt)})",
+                        "Save & Issue Receipt (${formatIndianRupees(paidAmt)})"
+                    ),
                     leadingIcon = Icons.Default.ReceiptLong,
                     enabled = isDraftValid && stockGatePassed && approvalOk,
                     onClick = {
@@ -1108,6 +1173,26 @@ internal fun FeeCollectAndAccountContent(
                 }
                 pendingWhatsAppSentPrompt = null
             }
+        )
+    }
+
+    if (showUpiQrDialog && launchFlags.upiSlipQrEnabled) {
+        val amountForQr = if (partialPaymentCustomEnabled) {
+            customAmountPaidText.toIntOrNull() ?: netPayable
+        } else {
+            netPayable.takeIf { it > 0 } ?: (account?.totalRemainingDue ?: 0)
+        }
+        SchoolUpiPaymentDialog(
+            orgId = uiState.activeOrg?.id.orEmpty(),
+            schoolDocId = schoolDocId,
+            schoolName = uiState.activeSchool.name,
+            offlinePrefs = offlinePrefs,
+            studentName = currentStudent?.name.orEmpty(),
+            studentAdmNo = currentStudent?.admNo.orEmpty(),
+            amountRupees = amountForQr,
+            canConfigureUpi = uiState.isOwner || uiState.isAdmin || canEditFees,
+            isHindi = uiState.phase10HindiLabels,
+            onDismiss = { showUpiQrDialog = false }
         )
     }
 }

@@ -530,9 +530,9 @@ fun CoScholasticScreen(
                                     }
                                 }
 
-                                if (attendanceError != null) {
+                                attendanceError?.let { err ->
                                     Text(
-                                        text = attendanceError!!,
+                                        text = err,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colors.negativeAmount,
                                         fontWeight = FontWeight.Medium

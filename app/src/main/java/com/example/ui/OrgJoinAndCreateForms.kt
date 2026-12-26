@@ -713,9 +713,9 @@ fun JoinOrganisationScreen(
                                         color = colors.textSecondary
                                     )
 
-                                    if (formError != null) {
+                                    formError?.let { err ->
                                         Text(
-                                            text = formError!!,
+                                            text = err,
                                             style = MaterialTheme.typography.labelSmall,
                                             color = colors.negativeAmount,
                                             modifier = Modifier.testTag("join_form_error")

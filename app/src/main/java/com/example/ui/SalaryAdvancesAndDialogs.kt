@@ -633,8 +633,8 @@ internal fun SalaryRecordAdjustDialog(
                 )
             }
 
-            if (errorText != null) {
-                Text(errorText!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+            errorText?.let { err ->
+                Text(err, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -723,8 +723,8 @@ internal fun SalaryMarkPaidDialog(
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.positiveAmount
             )
-            if (errorText != null) {
-                Text(errorText!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+            errorText?.let { err ->
+                Text(err, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -835,8 +835,8 @@ internal fun IssueSalaryAdvanceDialog(
                 label = p10Label(isHindi, "विवरण / कारण", "Note / Reason"),
                 modifier = Modifier.fillMaxWidth()
             )
-            if (errorText != null) {
-                Text(errorText!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+            errorText?.let { err ->
+                Text(err, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -910,8 +910,8 @@ internal fun ManualAdvanceRepaymentDialog(
                 label = p10Label(isHindi, "टिप्पणी", "Note"),
                 modifier = Modifier.fillMaxWidth()
             )
-            if (errorText != null) {
-                Text(errorText!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+            errorText?.let { err ->
+                Text(err, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -965,8 +965,8 @@ internal fun SalaryMonthLockDialog(
                 else p10Label(isHindi, "टिप्पणी (वैकल्पिक)", "Note (Optional)"),
                 modifier = Modifier.fillMaxWidth()
             )
-            if (errorText != null) {
-                Text(errorText!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+            errorText?.let { err ->
+                Text(err, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -1014,8 +1014,8 @@ internal fun PostLockReasonPromptDialog(
                 label = p10Label(isHindi, "कारण (अनिवार्य)", "Reason (Mandatory)"),
                 modifier = Modifier.fillMaxWidth()
             )
-            if (errorText != null) {
-                Text(errorText!!, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
+            errorText?.let { err ->
+                Text(err, color = colors.negativeAmount, style = MaterialTheme.typography.bodySmall)
             }
         }
     }

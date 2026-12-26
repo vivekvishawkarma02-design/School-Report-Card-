@@ -14,11 +14,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -35,6 +39,7 @@ import com.example.domain.AuthorDisplayHelper
 import com.example.domain.ClassDiaryEntryRecord
 import com.example.domain.DiaryAndBirthdayEngine
 import com.example.domain.DiaryMissingClassSection
+import com.example.domain.OnlineClassLinkHelper
 import com.example.domain.WeeklyDiaryBundle
 import com.example.ui.design.DesignTokens
 import com.example.ui.design.EmptyState as DesignEmptyState
@@ -48,6 +53,8 @@ import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.AppDateFormatter
+import com.example.ui.designsystem.GlassButton
+import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassSurface
 import com.example.ui.theme.AppTheme
@@ -58,6 +65,7 @@ internal fun LazyListScope.classDiaryEntriesSection(
     selectedDateIso: String,
     hi: Boolean,
     deletedUserUids: Set<String>,
+    liveClassLinksEnabled: Boolean = false,
     canEditOrDelete: (ClassDiaryEntryRecord) -> Boolean,
     onZoomPhoto: (String) -> Unit,
     onEditEntry: (ClassDiaryEntryRecord) -> Unit,
@@ -146,11 +154,36 @@ internal fun LazyListScope.classDiaryEntriesSection(
                     color = colors.textPrimary
                 )
             }
-            if (entry.note.isNotBlank()) {
+            val displayNote = if (liveClassLinksEnabled) {
+                OnlineClassLinkHelper.stripMeetingLine(entry.note)
+            } else {
+                entry.note
+            }
+            val liveClassUrl = if (liveClassLinksEnabled) {
+                OnlineClassLinkHelper.extractMeetingUrl(entry.note)
+            } else {
+                null
+            }
+            if (displayNote.isNotBlank()) {
                 Text(
-                    text = "${p10Label(hi, "नोट", "Note")}: ${entry.note}",
+                    text = "${p10Label(hi, "नोट", "Note")}: $displayNote",
                     style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),
                     color = colors.secondaryAccent
+                )
+            }
+            if (liveClassUrl != null) {
+                val ctx = LocalContext.current
+                GlassButton(
+                    text = p10Label(hi, "लाइव कक्षा से जुड़ें", "Join Live Class"),
+                    leadingIcon = Icons.Default.Videocam,
+                    variant = GlassButtonVariant.Secondary,
+                    onClick = {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(liveClassUrl)).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        runCatching { ctx.startActivity(intent) }
+                    },
+                    modifier = Modifier.testTag("diary_join_live_class_${entry.id}")
                 )
             }
 

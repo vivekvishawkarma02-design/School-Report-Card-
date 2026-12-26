@@ -49,6 +49,7 @@ import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -84,8 +85,11 @@ import com.example.domain.HomeTodayKpiMetrics
 import com.example.domain.OrgPlanStatusSnapshot
 import com.example.domain.SyncStatus
 import com.example.ui.design.DesignTokens
+import com.example.ui.design.SkeletonBlock
 import com.example.ui.designsystem.AdaptiveLabel
+import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.AppDateFormatter
+import com.example.ui.designsystem.AppWindowWidthClass
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
@@ -204,7 +208,8 @@ fun HomeStudentSearchCard(
     onOpenStudentProfile: (StudentEntity, String) -> Unit,
     onQuickCollectFee: ((StudentEntity, String) -> Unit)? = null,
     onClearRecentSearches: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenQuickDesk: ((StudentEntity?) -> Unit)? = null
 ) {
     val colors = AppTheme.colors
     var rawQuery by remember { mutableStateOf("") }
@@ -289,6 +294,22 @@ fun HomeStudentSearchCard(
                 .fillMaxWidth()
                 .testTag(if (isFeeClerk) "fee_clerk_student_search" else "home_student_search_input")
         )
+
+        if (onOpenQuickDesk != null) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                GlassButton(
+                    text = if (isHindi) "वन-टैप छात्र डेस्क व रसीद सत्यापन" else "1-Tap Student Desk & Verify",
+                    leadingIcon = Icons.Default.VerifiedUser,
+                    variant = GlassButtonVariant.Secondary,
+                    onClick = { onOpenQuickDesk(searchResults.firstOrNull()?.student) },
+                    modifier = Modifier.testTag("home_quick_desk_button")
+                )
+            }
+        }
 
         if (rawQuery.isBlank()) {
             if (recentStudents.isNotEmpty()) {
@@ -406,14 +427,14 @@ private fun HomeStudentSearchResultRow(
                 )
                 val meta = buildList {
                     if (item.resolvedClassSection.isNotBlank()) add(item.resolvedClassSection)
-                    if (item.admNo.isNotBlank()) add("Adm ${item.admNo}")
+                    if (item.admNo.isNotBlank()) add(if (isHindi) "प्रवेश ${item.admNo}" else "Adm ${item.admNo}")
                     if (item.mobile.isNotBlank()) add(item.mobile)
                 }.joinToString(" • ")
                 Text(
                     text = meta,
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -466,7 +487,10 @@ fun OwnerTodayKpiGrid(
         )
 
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val useSingleColumn = maxWidth < 340.dp && density.fontScale >= 1.35f
+            val useSingleColumn = maxWidth < 340.dp || density.fontScale >= 1.75f
+            val useFourColumns = !useSingleColumn &&
+                AdaptiveLayoutRules.windowWidthClassFor(maxWidth) == AppWindowWidthClass.Expanded &&
+                density.fontScale < 1.35f
             val cards: List<@Composable (Modifier) -> Unit> = listOf(
                 { mod ->
                     HomeKpiCard(
@@ -573,6 +597,13 @@ fun OwnerTodayKpiGrid(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     cards.forEach { card -> card(Modifier.fillMaxWidth()) }
                 }
+            } else if (useFourColumns) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    cards.forEach { card -> card(Modifier.weight(1f)) }
+                }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
@@ -655,20 +686,17 @@ private fun HomeKpiCard(
         }
 
         if (isLoading) {
-            Box(
+            SkeletonBlock(
                 modifier = Modifier
                     .fillMaxWidth(0.65f)
-                    .height(24.dp)
-                    .clip(RoundedCornerShape(DesignTokens.Spacing.xs))
-                    .background(colors.solidSubtleSurface)
-                    .testTag(skeletonTag)
+                    .testTag(skeletonTag),
+                height = 24.dp,
+                cornerRadius = DesignTokens.Spacing.xs
             )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.85f)
-                    .height(14.dp)
-                    .clip(RoundedCornerShape(DesignTokens.Spacing.xs))
-                    .background(colors.solidSubtleSurface)
+            SkeletonBlock(
+                modifier = Modifier.fillMaxWidth(0.85f),
+                height = 14.dp,
+                cornerRadius = DesignTokens.Spacing.xs
             )
         } else {
             if (!hasPermission) {
@@ -713,7 +741,7 @@ private fun HomeKpiCard(
                 text = subtitle,
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.textSecondary,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -787,7 +815,7 @@ fun HomeShortcutsGridCard(
                 val containerWidth = maxWidth
                 val columns = when {
                     containerWidth >= 540.dp && density.fontScale <= 1.25f -> 4
-                    containerWidth < 260.dp -> 1
+                    containerWidth < 260.dp || (density.fontScale >= 1.75f && containerWidth < 380.dp) -> 1
                     else -> 2
                 }
                 val rows = shortcuts.chunked(columns)
@@ -873,7 +901,7 @@ private fun HomeShortcutTile(
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textPrimary,
                 textAlign = TextAlign.Center,
-                maxLines = 2,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -956,7 +984,7 @@ fun EditHomeShortcutsDialog(
                         text = if (isHindi) shortcut.titleHi else shortcut.titleEn,
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.textPrimary,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
@@ -1038,7 +1066,7 @@ fun EditHomeShortcutsDialog(
                         text = if (isHindi) shortcut.titleHi else shortcut.titleEn,
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (canPinMore) colors.textPrimary else colors.textSecondary,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )

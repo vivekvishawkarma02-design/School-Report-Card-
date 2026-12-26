@@ -151,8 +151,16 @@ class DiaryAndBirthdaysRepository(
         val diaryEntriesFlow: Flow<DiaryBirthdaysSlice<List<ClassDiaryEntry>>> = if (!canReadDiary || !includeDiaryEntries) {
             flowOf(DiaryBirthdaysSlice(emptyList()))
         } else {
-            orgDoc(orgId).collection("classDiaryEntries")
-                .snapshots(MetadataChanges.INCLUDE)
+            val cutoffIso = CollectionQueryLimits.rollingDaysAgoIso(CollectionQueryLimits.D3B_CLASS_DIARY_WINDOW_DAYS)
+            SharedCollectionListeners
+                .observeOrgCollectionSinceOrAll(
+                    db = db,
+                    orgId = orgId,
+                    collectionName = "classDiaryEntries",
+                    filterField = "dateIso",
+                    cutoffValue = cutoffIso,
+                    queryPrefix = "since_${CollectionQueryLimits.D3B_CLASS_DIARY_WINDOW_DAYS}d"
+                )
                 .map { snap ->
                     val docs = filterSchoolScopedDocs(snap.documents, member)
                     DiaryBirthdaysSlice(
@@ -273,6 +281,42 @@ class DiaryAndBirthdaysRepository(
                 pendingWriteCount = entries.pendingCount + history.pendingCount + configs.pendingCount + wishes.pendingCount,
                 isFromCache = entries.isFromCache || history.isFromCache || configs.isFromCache || wishes.isFromCache
             )
+        }
+    }
+
+    suspend fun fetchOlderDiaryEntriesBefore(
+        orgId: String,
+        member: MemberAccessProfile,
+        beforeDateIso: String = CollectionQueryLimits.rollingDaysAgoIso(CollectionQueryLimits.D3B_CLASS_DIARY_WINDOW_DAYS),
+        limit: Int = CollectionQueryLimits.DEFAULT_PAGE_SIZE
+    ): Result<CollectionQueryLimits.CursorPageResult<ClassDiaryEntry>> {
+        if (!OrgAccessEvaluator.canUseMainSchoolApp(member)) {
+            return Result.success(CollectionQueryLimits.CursorPageResult(emptyList(), hasMore = false))
+        }
+        val path = "organisations/$orgId/classDiaryEntries"
+        return try {
+            val snap = orgDoc(orgId).collection("classDiaryEntries")
+                .whereLessThan("dateIso", beforeDateIso)
+                .orderBy("dateIso", Query.Direction.DESCENDING)
+                .limit(limit.toLong())
+                .get()
+                .await()
+            ReadMeter.recordOneShotGet(path, snap.size(), "before_$beforeDateIso")
+            val docs = filterSchoolScopedDocs(snap.documents, member)
+            val items = docs.mapNotNull { d ->
+                ClassDiaryEntry.fromMap(d.id, d.data, d.metadata.hasPendingWrites())
+            }
+            Result.success(
+                CollectionQueryLimits.CursorPageResult(
+                    items = items,
+                    hasMore = snap.documents.size >= limit
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, path)
+            Result.failure(e)
         }
     }
 

@@ -603,12 +603,14 @@ internal fun PeriodSlotEditDialog(
         title = "${day.fullLabel} Slot",
         confirmLabel = "Save Slot",
         onConfirm = {
+            val start = parsedStart ?: return@GlassDialog
+            val end = parsedEnd ?: return@GlassDialog
             onConfirm(
                 initialSlot.copy(
                     type = slotType,
                     label = label.trim().ifBlank { slotType.label },
-                    startMinutes = parsedStart!!,
-                    endMinutes = parsedEnd!!
+                    startMinutes = start,
+                    endMinutes = end
                 )
             )
         },

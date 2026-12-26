@@ -7,10 +7,12 @@ import com.example.data.MarkUndoSnapshot
 import com.example.data.SchoolSettingsEntity
 import com.example.data.StudentEntity
 import com.example.data.TermInfoEntity
+import com.example.data.cloud.AcademicDepthFlags
 import com.example.data.cloud.OrgAcademicRepository
 import com.example.data.cloud.StableDocId
 import com.example.domain.AppModule
 import com.example.domain.DefaultSubjects
+import com.example.domain.ExamPublishLockEngine
 import com.example.domain.LocalPendingMarkEdit
 import com.example.domain.MarkComponent
 import com.example.domain.MarkValidationResult
@@ -197,6 +199,19 @@ fun SchoolViewModel.saveMark(
     if (!uiState.value.canEditMarkFor(student, subjectName, component.key)) {
         emitMessage("You do not have permission to edit ${component.shortLabel} marks for ${student.className}-${student.section} • $subjectName.")
         return MarkValidationResult.Invalid("Access restricted")
+    }
+    if (AcademicDepthFlags.isExamPublishLockEnabled()) {
+        val state = uiState.value
+        val rec = activeSchoolRecord(student.schoolId)
+        val locks = if (rec != null) {
+            offlinePrefs.loadExamPublishLocks(orgId, rec.docId, state.filter.session)
+        } else {
+            emptyList()
+        }
+        if (ExamPublishLockEngine.isComponentLocked(locks, component.key, student.className, student.section)) {
+            emitMessage("Exam marks are published & locked for ${student.className}-${student.section}. Ask Owner/Admin to unlock with a reason.")
+            return MarkValidationResult.Invalid("Exam locked")
+        }
     }
     val validation = ReportCalculations.validateMarkInput(rawInput, component.maxMarks)
     if (validation is MarkValidationResult.Valid) {
@@ -417,9 +432,22 @@ fun SchoolViewModel.confirmMarksCsvImport() {
     }
     val state = uiState.value
     val rec = activeSchoolRecord() ?: return
+    val lockActive = AcademicDepthFlags.isExamPublishLockEnabled()
+    val publishedLocks = if (lockActive) {
+        offlinePrefs.loadExamPublishLocks(orgId, rec.docId, state.filter.session)
+    } else {
+        emptyList()
+    }
     val allowedEntries = preview.validMarks.filter { mark ->
         val stu = studentDocIdByLongId[mark.studentId]?.second ?: return@filter false
-        state.canEditMarkFor(stu, mark.subjectName, mark.componentKey)
+        val permitted = state.canEditMarkFor(stu, mark.subjectName, mark.componentKey)
+        val unlocked = !lockActive || !ExamPublishLockEngine.isComponentLocked(
+            publishedLocks,
+            mark.componentKey,
+            stu.className,
+            stu.section
+        )
+        permitted && unlocked
     }
     val skippedForAccess = preview.validMarks.size - allowedEntries.size
     if (allowedEntries.isEmpty()) {

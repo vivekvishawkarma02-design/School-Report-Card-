@@ -283,7 +283,14 @@ class ExamsStockTransportRepository(
         } else flowOf(CampusOpsSlice(emptyList()))
 
         val examLeavesFlow: Flow<CampusOpsSlice<List<TeacherLeaveRecord>>> = if (canExams) {
-            SharedCollectionListeners.observeOrgCollection(db, orgId, "teacherLeaves")
+            SharedCollectionListeners.observeOrgCollectionSinceOrAll(
+                db = db,
+                orgId = orgId,
+                collectionName = "teacherLeaves",
+                filterField = "startDate",
+                cutoffValue = CollectionQueryLimits.rollingDaysAgoIso(CollectionQueryLimits.D3B_TEACHER_LEAVES_WINDOW_DAYS),
+                queryPrefix = "since_${CollectionQueryLimits.D3B_TEACHER_LEAVES_WINDOW_DAYS}d"
+            )
                 .map { snap ->
                     val items = snap.documents.mapNotNull { doc ->
                         TeacherLeaveRecord.fromMap(
