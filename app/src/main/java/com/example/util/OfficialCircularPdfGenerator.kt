@@ -8,6 +8,7 @@ import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
 import com.example.data.SchoolEntity
 import com.example.data.cloud.LaunchSuiteFeatureFlags
+import com.example.domain.OnlineClassLinkHelper
 import com.example.domain.ResolvedDocumentSignatures
 import com.example.domain.SignatureSlot
 import java.io.File
@@ -33,16 +34,9 @@ object OfficialCircularPdfGenerator {
     private const val PAGE_W = 595
     private const val PAGE_H = 842
     private const val MARGIN = 34f
-    private val SAFE_HTTPS_URL = Regex("https://[A-Za-z0-9.-]+\\.[A-Za-z]{2,}(?:/[^\\s<>\"']*)?")
 
-    internal fun sanitizeOptionalMeetingUrl(raw: String): String? {
-        val clean = raw.trim()
-        if (clean.isEmpty() || clean.length > 240) return null
-        if (!clean.startsWith("https://", ignoreCase = true)) return null
-        if (clean.any { it.isWhitespace() || it.isISOControl() }) return null
-        val normalized = "https://" + clean.substring(8)
-        return SAFE_HTTPS_URL.find(normalized)?.value?.takeIf { it.length == normalized.length }
-    }
+    internal fun sanitizeOptionalMeetingUrl(raw: String): String? =
+        OnlineClassLinkHelper.sanitizeMeetingUrl(raw)
 
     fun generate(context: Context, bundle: OfficialCircularPdfBundle): File {
         PdfTypographyAndMoneyHelper.warmUp(context)

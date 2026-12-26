@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.domain.ClassDiaryEntryRecord
 import com.example.domain.DiaryAndBirthdayEngine
 import com.example.domain.LeaveSubDateUtils
+import com.example.domain.OnlineClassLinkHelper
 import com.example.domain.WhatsAppMessageType
 import com.example.util.WhatsAppIntentLauncher
 import com.example.ui.design.DesignTokens
@@ -220,8 +222,10 @@ fun ClassDiaryScreen(
     var classworkText by remember { mutableStateOf("") }
     var homeworkText by remember { mutableStateOf("") }
     var noteText by remember { mutableStateOf("") }
+    var meetLinkText by remember { mutableStateOf("") }
     var photoBase64 by remember { mutableStateOf("") }
     var editingEntryId by remember { mutableStateOf<String?>(null) }
+    val launchFlags by com.example.data.cloud.LaunchSuiteFeatureFlags.state.collectAsStateWithLifecycle()
 
     val entriesForClassDate = remember(
         uiState.classDiaryEntries,
@@ -249,13 +253,15 @@ fun ClassDiaryScreen(
             editingEntryId = existing.id
             classworkText = existing.classwork
             homeworkText = existing.homework
-            noteText = existing.note
+            noteText = OnlineClassLinkHelper.stripMeetingLine(existing.note)
+            meetLinkText = OnlineClassLinkHelper.extractMeetingUrl(existing.note).orEmpty()
             photoBase64 = existing.photoBase64
         } else if (editingEntryId != null) {
             editingEntryId = null
             classworkText = ""
             homeworkText = ""
             noteText = ""
+            meetLinkText = ""
             photoBase64 = ""
         }
     }
@@ -545,6 +551,7 @@ fun ClassDiaryScreen(
                                                 classworkText = ""
                                                 homeworkText = ""
                                                 noteText = ""
+                                                meetLinkText = ""
                                                 photoBase64 = ""
                                             },
                                             isHindi = hi
@@ -645,6 +652,20 @@ fun ClassDiaryScreen(
                                             .testTag("diary_note_input")
                                     )
 
+                                    if (launchFlags.liveClassLinksEnabled) {
+                                        GlassTextField(
+                                            value = meetLinkText,
+                                            onValueChange = { meetLinkText = it },
+                                            label = p10Label(hi, "ऑनलाइन कक्षा लिंक (वैकल्पिक HTTPS)", "Online Class Link (Optional HTTPS)"),
+                                            placeholder = "https://meet.google.com/...",
+                                            leadingIcon = Icons.Default.Videocam,
+                                            singleLine = true,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .testTag("diary_meet_link_input")
+                                        )
+                                    }
+
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         verticalAlignment = Alignment.CenterVertically,
@@ -726,7 +747,11 @@ fun ClassDiaryScreen(
                                                 subjectName = selectedSubject,
                                                 classwork = classworkText,
                                                 homework = homeworkText,
-                                                note = noteText,
+                                                note = if (launchFlags.liveClassLinksEnabled) {
+                                                    OnlineClassLinkHelper.mergeNoteAndMeetingUrl(noteText, meetLinkText)
+                                                } else {
+                                                    noteText
+                                                },
                                                 photoBase64 = photoBase64,
                                                 existingEntryId = editingEntryId
                                             ) { ok, msg ->
@@ -745,6 +770,7 @@ fun ClassDiaryScreen(
                                                         classworkText = ""
                                                         homeworkText = ""
                                                         noteText = ""
+                                                        meetLinkText = ""
                                                         photoBase64 = ""
                                                     }
                                                 }
@@ -829,6 +855,7 @@ fun ClassDiaryScreen(
                             selectedDateIso = selectedDateIso,
                             hi = hi,
                             deletedUserUids = uiState.deletedUserUids,
+                            liveClassLinksEnabled = launchFlags.liveClassLinksEnabled,
                             canEditOrDelete = { viewModel.canEditOrDeleteDiaryEntry(it) },
                             onZoomPhoto = { photoZoomBase64 = it },
                             onEditEntry = { entry ->
@@ -836,7 +863,8 @@ fun ClassDiaryScreen(
                                 editingEntryId = entry.id
                                 classworkText = entry.classwork
                                 homeworkText = entry.homework
-                                noteText = entry.note
+                                noteText = OnlineClassLinkHelper.stripMeetingLine(entry.note)
+                                meetLinkText = OnlineClassLinkHelper.extractMeetingUrl(entry.note).orEmpty()
                                 photoBase64 = entry.photoBase64
                             },
                             onDeleteEntry = { entryPendingDelete = it }
