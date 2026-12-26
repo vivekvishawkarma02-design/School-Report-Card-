@@ -30,6 +30,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -40,6 +41,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.tasks.await
 import java.util.UUID
 
 data class CloudSalarySnapshot(
@@ -214,8 +216,17 @@ class SalaryRepository(
             }
 
             val monthlyFlow: Flow<SalaryRepoSlice<List<SalaryMonthlyRecord>>> =
-                orgDoc(orgId).collection("salaryMonthlyRecords")
-                    .snapshots(MetadataChanges.INCLUDE)
+                SharedCollectionListeners.observeOrgCollectionSinceOrAll(
+                    db = db,
+                    orgId = orgId,
+                    collectionName = "salaryMonthlyRecords",
+                    filterField = "yearMonth",
+                    cutoffValue = CollectionQueryLimits.rollingMonthsAgoYearMonth(
+                        CollectionQueryLimits.D3B_SALARY_MONTHS_WINDOW,
+                        currentMonthYearMonth
+                    ),
+                    queryPrefix = "since_${CollectionQueryLimits.D3B_SALARY_MONTHS_WINDOW}m"
+                )
                     .map { snap ->
                         val docs = filterSchoolScopedDocs(snap.documents, member)
                         val list = docs.mapNotNull { doc ->
@@ -357,7 +368,14 @@ class SalaryRepository(
                     }
 
             val leavesFlow: Flow<SalaryRepoSlice<List<TeacherLeaveRecord>>> =
-                SharedCollectionListeners.observeOrgCollection(db, orgId, "teacherLeaves")
+                SharedCollectionListeners.observeOrgCollectionSinceOrAll(
+                    db = db,
+                    orgId = orgId,
+                    collectionName = "teacherLeaves",
+                    filterField = "startDate",
+                    cutoffValue = CollectionQueryLimits.rollingDaysAgoIso(CollectionQueryLimits.D3B_TEACHER_LEAVES_WINDOW_DAYS),
+                    queryPrefix = "since_${CollectionQueryLimits.D3B_TEACHER_LEAVES_WINDOW_DAYS}d"
+                )
                     .map { snap ->
                         val docs = filterSchoolScopedDocs(snap.documents, member)
                         val list = docs.mapNotNull { doc ->
@@ -440,6 +458,42 @@ class SalaryRepository(
                 pendingWriteCount = totalPending,
                 isFromCache = anyCache
             )
+        }
+    }
+
+    suspend fun fetchOlderSalaryRecordsBefore(
+        orgId: String,
+        member: MemberAccessProfile,
+        beforeYearMonth: String = CollectionQueryLimits.rollingMonthsAgoYearMonth(CollectionQueryLimits.D3B_SALARY_MONTHS_WINDOW),
+        limit: Int = CollectionQueryLimits.DEFAULT_PAGE_SIZE
+    ): Result<CollectionQueryLimits.CursorPageResult<SalaryMonthlyRecord>> {
+        if (!OrgAccessEvaluator.isActive(member) || !SalaryAccessEvaluator.canViewSalary(member)) {
+            return Result.success(CollectionQueryLimits.CursorPageResult(emptyList(), hasMore = false))
+        }
+        val path = "organisations/$orgId/salaryMonthlyRecords"
+        return try {
+            val snap = orgDoc(orgId).collection("salaryMonthlyRecords")
+                .whereLessThan("yearMonth", beforeYearMonth)
+                .orderBy("yearMonth", Query.Direction.DESCENDING)
+                .limit(limit.toLong())
+                .get()
+                .await()
+            ReadMeter.recordOneShotGet(path, snap.size(), "before_$beforeYearMonth")
+            val docs = filterSchoolScopedDocs(snap.documents, member)
+            val items = docs.mapNotNull { doc ->
+                doc.data?.let { SalaryMonthlyRecord.fromMap(doc.id, it) }
+            }
+            Result.success(
+                CollectionQueryLimits.CursorPageResult(
+                    items = items,
+                    hasMore = snap.documents.size >= limit
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, path)
+            Result.failure(e)
         }
     }
 

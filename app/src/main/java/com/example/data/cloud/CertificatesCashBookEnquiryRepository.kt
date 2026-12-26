@@ -96,6 +96,8 @@ class CertificatesCashBookEnquiryRepository(
 
     private val cashBookAuditLiveTailByOrg = ConcurrentHashMap<String, DocumentSnapshot>()
     private val cashBookAuditPagedCursorByOrg = ConcurrentHashMap<String, DocumentSnapshot>()
+    private val enquiryLiveTailByOrg = ConcurrentHashMap<String, DocumentSnapshot>()
+    private val enquiryPagedCursorByOrg = ConcurrentHashMap<String, DocumentSnapshot>()
 
     private fun attachSyncListeners(
         task: Task<Void>,
@@ -295,9 +297,25 @@ class CertificatesCashBookEnquiryRepository(
         }
 
         val enquiriesFlow: Flow<OfficeOpsSlice<List<AdmissionEnquiryRecord>>> = if (canEnq) {
-            orgRef.collection("admissionEnquiries")
-                .snapshots(MetadataChanges.INCLUDE)
+            val baseEnqFlow = if (FirestoreScaleFlags.isBoundedV2Enabled()) {
+                val enqLimit = CollectionQueryLimits.D3B_ADMISSION_ENQUIRY_LIVE_LIMIT
+                SharedCollectionListeners.observeQuery(
+                    orgId = orgId,
+                    collectionPath = "organisations/$orgId/admissionEnquiries",
+                    queryKey = "limit_${enqLimit}_enquiryDateIso_desc",
+                    includeMetadataChanges = true
+                ) {
+                    orgRef.collection("admissionEnquiries")
+                        .orderBy("enquiryDateIso", Query.Direction.DESCENDING)
+                        .limit(enqLimit.toLong())
+                }
+            } else {
+                orgRef.collection("admissionEnquiries").snapshots(MetadataChanges.INCLUDE)
+            }
+            baseEnqFlow
                 .map { snap ->
+                    val lastDoc = snap.documents.lastOrNull()
+                    if (lastDoc != null) enquiryLiveTailByOrg[orgId] = lastDoc else enquiryLiveTailByOrg.remove(orgId)
                     val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                     val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
                     val items = snap.documents.mapNotNull { doc ->
@@ -396,9 +414,52 @@ class CertificatesCashBookEnquiryRepository(
         if (orgId.isNullOrBlank()) {
             cashBookAuditLiveTailByOrg.clear()
             cashBookAuditPagedCursorByOrg.clear()
+            enquiryLiveTailByOrg.clear()
+            enquiryPagedCursorByOrg.clear()
         } else {
             cashBookAuditLiveTailByOrg.remove(orgId)
             cashBookAuditPagedCursorByOrg.remove(orgId)
+            enquiryLiveTailByOrg.remove(orgId)
+            enquiryPagedCursorByOrg.remove(orgId)
+        }
+    }
+
+    suspend fun fetchNextAdmissionEnquiriesPage(
+        orgId: String,
+        member: MemberAccessProfile,
+        limit: Int = CollectionQueryLimits.D3B_ADMISSION_ENQUIRY_PAGE_SIZE
+    ): Result<CollectionQueryLimits.CursorPageResult<AdmissionEnquiryRecord>> {
+        if (!OfficeOpsAccessEvaluator.canViewEnquiries(member)) {
+            return Result.success(CollectionQueryLimits.CursorPageResult(emptyList(), hasMore = false))
+        }
+        val cursor = enquiryPagedCursorByOrg[orgId] ?: enquiryLiveTailByOrg[orgId]
+            ?: return Result.success(CollectionQueryLimits.CursorPageResult(emptyList(), hasMore = false))
+        val path = "organisations/$orgId/admissionEnquiries"
+        return try {
+            val snap = db.collection("organisations").document(orgId)
+                .collection("admissionEnquiries")
+                .orderBy("enquiryDateIso", Query.Direction.DESCENDING)
+                .startAfter(cursor)
+                .limit(limit.toLong())
+                .get()
+                .await()
+            ReadMeter.recordOneShotGet(path, snap.size(), "page_$limit")
+            val docs = snap.documents
+            docs.lastOrNull()?.let { enquiryPagedCursorByOrg[orgId] = it }
+            val items = docs.mapNotNull { doc ->
+                AdmissionEnquiryRecord.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites())
+            }.filter { OrgAccessEvaluator.canAccessSchool(member, it.schoolId) }
+            Result.success(
+                CollectionQueryLimits.CursorPageResult(
+                    items = items,
+                    hasMore = docs.size >= limit
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, path)
+            Result.failure(e)
         }
     }
 

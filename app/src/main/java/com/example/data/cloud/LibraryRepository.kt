@@ -16,8 +16,10 @@ import com.example.util.handleFirestoreError
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
 import java.util.UUID
@@ -118,6 +120,79 @@ class LibraryRepository(
                 .mapNotNull { doc -> LibraryLoanRecord.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites()) }
                 .sortedWith(compareByDescending<LibraryLoanRecord> { it.issueDateIso }.thenByDescending { it.clientEditedAtMs })
             Result.success(list)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.LIST, colPath)
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Bounded one-shot page of library books (`limit = 100`, 0 composite indexes) with
+     * `startAfter` document cursor support for large catalogs when `firestore_bounded_v2_enabled` is ON.
+     */
+    suspend fun fetchBooksPageForSchool(
+        orgId: String,
+        schoolId: String,
+        startAfterDoc: DocumentSnapshot? = null,
+        limit: Int = CollectionQueryLimits.D3B_LIBRARY_PAGE_SIZE
+    ): Result<Pair<List<LibraryBookRecord>, DocumentSnapshot?>> {
+        if (orgId.isBlank() || schoolId.isBlank()) return Result.success(emptyList<LibraryBookRecord>() to null)
+        val colPath = "organisations/$orgId/libraryBooks"
+        return try {
+            requireUid()
+            var q: Query = db.collection("organisations").document(orgId)
+                .collection("libraryBooks")
+                .whereEqualTo("schoolId", schoolId)
+                .limit(limit.toLong())
+            if (startAfterDoc != null) {
+                q = q.startAfter(startAfterDoc)
+            }
+            val snap = q.get().await()
+            ReadMeter.recordOneShotGet(colPath, snap.size(), "page_$limit")
+            val list = snap.documents
+                .mapNotNull { doc -> LibraryBookRecord.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites()) }
+                .sortedBy { it.title.lowercase() }
+            val nextCursor = if (snap.documents.size >= limit) snap.documents.lastOrNull() else null
+            Result.success(list to nextCursor)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.LIST, colPath)
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Bounded one-shot page of library loans (`limit = 100`, single-field orderBy DESC) with
+     * cursor pagination support.
+     */
+    suspend fun fetchLoansPageForSchool(
+        orgId: String,
+        schoolId: String,
+        startAfterDoc: DocumentSnapshot? = null,
+        limit: Int = CollectionQueryLimits.D3B_LIBRARY_PAGE_SIZE
+    ): Result<Pair<List<LibraryLoanRecord>, DocumentSnapshot?>> {
+        if (orgId.isBlank() || schoolId.isBlank()) return Result.success(emptyList<LibraryLoanRecord>() to null)
+        val colPath = "organisations/$orgId/libraryLoans"
+        return try {
+            requireUid()
+            var q: Query = db.collection("organisations").document(orgId)
+                .collection("libraryLoans")
+                .orderBy("issueDateIso", Query.Direction.DESCENDING)
+                .limit(limit.toLong())
+            if (startAfterDoc != null) {
+                q = q.startAfter(startAfterDoc)
+            }
+            val snap = q.get().await()
+            ReadMeter.recordOneShotGet(colPath, snap.size(), "page_$limit")
+            val list = snap.documents
+                .mapNotNull { doc -> LibraryLoanRecord.fromMap(doc.id, doc.data, doc.metadata.hasPendingWrites()) }
+                .filter { it.schoolId == schoolId }
+                .sortedWith(compareByDescending<LibraryLoanRecord> { it.issueDateIso }.thenByDescending { it.clientEditedAtMs })
+            val nextCursor = if (snap.documents.size >= limit) snap.documents.lastOrNull() else null
+            Result.success(list to nextCursor)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

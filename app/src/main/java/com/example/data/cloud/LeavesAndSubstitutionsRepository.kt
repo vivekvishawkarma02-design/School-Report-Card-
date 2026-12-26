@@ -128,7 +128,14 @@ class LeavesAndSubstitutionsRepository(
         val canReadAllTeachers = OrgAccessEvaluator.canViewModule(member, AppModule.TEACHERS) || canEditTimetable
 
         val leavesFlow: Flow<LeavesSubsSlice<TeacherLeaveRecord>> = SharedCollectionListeners
-            .observeOrgCollection(db, orgId, "teacherLeaves")
+            .observeOrgCollectionSinceOrAll(
+                db = db,
+                orgId = orgId,
+                collectionName = "teacherLeaves",
+                filterField = "startDate",
+                cutoffValue = CollectionQueryLimits.rollingDaysAgoIso(CollectionQueryLimits.D3B_TEACHER_LEAVES_WINDOW_DAYS),
+                queryPrefix = "since_${CollectionQueryLimits.D3B_TEACHER_LEAVES_WINDOW_DAYS}d"
+            )
             .map { snap ->
                 val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                 val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
@@ -149,7 +156,14 @@ class LeavesAndSubstitutionsRepository(
             }
 
         val subsFlow: Flow<LeavesSubsSlice<SubstitutionRecord>> = SharedCollectionListeners
-            .observeOrgCollection(db, orgId, "substitutions")
+            .observeOrgCollectionSinceOrAll(
+                db = db,
+                orgId = orgId,
+                collectionName = "substitutions",
+                filterField = "date",
+                cutoffValue = CollectionQueryLimits.rollingDaysAgoIso(CollectionQueryLimits.D3B_SUBSTITUTIONS_WINDOW_DAYS),
+                queryPrefix = "since_${CollectionQueryLimits.D3B_SUBSTITUTIONS_WINDOW_DAYS}d"
+            )
             .map { snap ->
                 val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                 val hasPending = snap.metadata.hasPendingWrites() || pCount > 0

@@ -348,6 +348,42 @@ object SharedCollectionListeners {
     }
 
     /**
+     * When [FirestoreScaleFlags.isBoundedV2Enabled] is true and [cutoffValue] is non-blank,
+     * observes [collectionName] with a single-field range filter (`filterField >= cutoffValue`)
+     * requiring zero composite indexes; otherwise delegates to [observeOrgCollection] (`ALL`).
+     */
+    fun observeOrgCollectionSinceOrAll(
+        db: FirebaseFirestore,
+        orgId: String,
+        collectionName: String,
+        filterField: String,
+        cutoffValue: String,
+        queryPrefix: String = "since",
+        includeMetadataChanges: Boolean = true
+    ): Flow<QuerySnapshot> {
+        val cleanCutoff = cutoffValue.trim()
+        val queryKey = CollectionQueryLimits.resolveRollingWindowQueryKey(
+            boundedV2Enabled = FirestoreScaleFlags.isBoundedV2Enabled(),
+            prefix = queryPrefix,
+            cutoffValue = cleanCutoff
+        )
+        if (queryKey == "ALL") {
+            return observeOrgCollection(db, orgId, collectionName, includeMetadataChanges)
+        }
+        val collectionPath = "organisations/$orgId/$collectionName"
+        return observeQuery(
+            orgId = orgId,
+            collectionPath = collectionPath,
+            queryKey = queryKey,
+            includeMetadataChanges = includeMetadataChanges
+        ) {
+            db.collection("organisations").document(orgId)
+                .collection(collectionName)
+                .whereGreaterThanOrEqualTo(filterField, cleanCutoff)
+        }
+    }
+
+    /**
      * Observes a school-level subcollection `organisations/{orgId}/schools/{schoolId}/{collectionName}`
      * through the shared listener cache.
      */
