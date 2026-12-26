@@ -160,7 +160,8 @@ class OrgAcademicRepository(
         member: MemberAccessProfile,
         isClassTeacher: Boolean = false,
         includeCoScholasticAndTermInfo: Boolean = true,
-        includeMarkEditLogs: Boolean = true
+        includeMarkEditLogs: Boolean = true,
+        activeSession: String = ""
     ): Flow<CloudSchoolAcademicSnapshot> =
         studentsAndMarksDelegate.observeSchoolAcademicData(
             orgId = orgId,
@@ -168,8 +169,16 @@ class OrgAcademicRepository(
             member = member,
             isClassTeacher = isClassTeacher,
             includeCoScholasticAndTermInfo = includeCoScholasticAndTermInfo,
-            includeMarkEditLogs = includeMarkEditLogs
+            includeMarkEditLogs = includeMarkEditLogs,
+            activeSession = activeSession
         )
+
+    suspend fun fetchStudentsForSession(
+        orgId: String,
+        schoolDocId: String,
+        session: String
+    ): Result<List<CloudStudentRecord>> =
+        studentsAndMarksDelegate.fetchStudentsForSession(orgId, schoolDocId, session)
 
     suspend fun fetchNextMarkEditLogsPage(
         orgId: String,
@@ -184,9 +193,10 @@ class OrgAcademicRepository(
     fun observeMultiSchoolPendingBundles(
         orgId: String,
         schools: List<CloudSchoolRecord>,
-        member: MemberAccessProfile
+        member: MemberAccessProfile,
+        activeSession: String = ""
     ): Flow<List<SchoolAcademicBundleForPending>> =
-        schoolsDelegate.observeMultiSchoolPendingBundles(orgId, schools, member)
+        schoolsDelegate.observeMultiSchoolPendingBundles(orgId, schools, member, activeSession)
 
     fun createSchool(
         orgId: String,

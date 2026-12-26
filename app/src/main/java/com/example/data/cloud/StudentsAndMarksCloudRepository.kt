@@ -37,7 +37,8 @@ internal class StudentsAndMarksCloudRepository(
         member: MemberAccessProfile,
         isClassTeacher: Boolean = false,
         includeCoScholasticAndTermInfo: Boolean = true,
-        includeMarkEditLogs: Boolean = true
+        includeMarkEditLogs: Boolean = true,
+        activeSession: String = ""
     ): Flow<CloudSchoolAcademicSnapshot> {
         if (!OrgAccessEvaluator.canAccessSchool(member, schoolDocId)) {
             return flowOf(CloudSchoolAcademicSnapshot())
@@ -75,8 +76,25 @@ internal class StudentsAndMarksCloudRepository(
         val canReadCo = OrgAccessEvaluator.canViewModule(member, AppModule.CO_SCHOLASTIC) ||
             OrgAccessEvaluator.canViewModule(member, AppModule.REPORTS)
 
+        val cleanSession = activeSession.trim()
+        val sessionQueryKey = CollectionQueryLimits.resolveStudentSessionQueryKey(
+            boundedV2Enabled = FirestoreScaleFlags.isBoundedV2Enabled(),
+            activeSession = cleanSession
+        )
         val studentsFlow: Flow<AcademicCollectionSlice<CloudStudentRecord>> = if (canReadStudents) {
-            SharedCollectionListeners.observeSchoolCollection(sync.db, orgId, schoolDocId, "students").map { snap ->
+            val baseStudentsFlow = if (sessionQueryKey != "ALL") {
+                SharedCollectionListeners.observeQuery(
+                    orgId = orgId,
+                    collectionPath = "organisations/$orgId/schools/$schoolDocId/students",
+                    queryKey = sessionQueryKey,
+                    includeMetadataChanges = true
+                ) {
+                    schoolRef.collection("students").whereEqualTo("session", cleanSession)
+                }
+            } else {
+                SharedCollectionListeners.observeSchoolCollection(sync.db, orgId, schoolDocId, "students")
+            }
+            baseStudentsFlow.map { snap ->
                 val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
                 val hasPending = snap.metadata.hasPendingWrites() || pCount > 0
                 AcademicCollectionSlice(
@@ -89,6 +107,8 @@ internal class StudentsAndMarksCloudRepository(
             flowOf(AcademicCollectionSlice(emptyList(), 0, false))
         }
 
+        // Note: `marks` documents in Firestore v7 do not store a `session` field (`firestore.rules`
+        // A7 strictly locks exact keys); scoping marks requires a separate schema/rules migration.
         val marksFlow: Flow<AcademicCollectionSlice<CloudMarkRecord>> = if (canReadMarks) {
             SharedCollectionListeners.observeSchoolCollection(sync.db, orgId, schoolDocId, "marks").map { snap ->
                 val pCount = snap.documents.count { it.metadata.hasPendingWrites() }
@@ -189,6 +209,34 @@ internal class StudentsAndMarksCloudRepository(
                 pendingWriteCount = totalPending,
                 isFromCache = fromCache
             )
+        }
+    }
+
+    suspend fun fetchStudentsForSession(
+        orgId: String,
+        schoolDocId: String,
+        session: String
+    ): Result<List<CloudStudentRecord>> {
+        val cleanSession = session.trim()
+        if (orgId.isBlank() || schoolDocId.isBlank() || cleanSession.isEmpty()) {
+            return Result.success(emptyList())
+        }
+        val path = "organisations/$orgId/schools/$schoolDocId/students"
+        return try {
+            val stableSchoolId = StableDocId.toLong(schoolDocId)
+            val snap = sync.db.collection("organisations").document(orgId)
+                .collection("schools").document(schoolDocId)
+                .collection("students")
+                .whereEqualTo("session", cleanSession)
+                .get()
+                .await()
+            ReadMeter.recordOneShotGet(path, snap.size(), "session_$cleanSession")
+            Result.success(snap.documents.map { parseStudent(it, schoolDocId, stableSchoolId) })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.LIST, path)
+            Result.failure(e)
         }
     }
 

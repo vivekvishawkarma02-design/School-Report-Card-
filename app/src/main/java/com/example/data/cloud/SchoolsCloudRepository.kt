@@ -87,7 +87,8 @@ internal class SchoolsCloudRepository(
     fun observeMultiSchoolPendingBundles(
         orgId: String,
         schools: List<CloudSchoolRecord>,
-        member: MemberAccessProfile
+        member: MemberAccessProfile,
+        activeSession: String = ""
     ): Flow<List<SchoolAcademicBundleForPending>> {
         val canReadMarks = OrgAccessEvaluator.canViewModule(member, AppModule.MARKS) ||
             OrgAccessEvaluator.canViewModule(member, AppModule.REPORTS)
@@ -97,16 +98,36 @@ internal class SchoolsCloudRepository(
         val allowedSchools = schools.filter { OrgAccessEvaluator.canAccessSchool(member, it.docId) }
         if (allowedSchools.isEmpty()) return flowOf(emptyList())
 
+        val cleanSession = activeSession.trim()
+        val sessionQueryKey = CollectionQueryLimits.resolveStudentSessionQueryKey(
+            boundedV2Enabled = FirestoreScaleFlags.isBoundedV2Enabled(),
+            activeSession = cleanSession
+        )
         val schoolFlows = allowedSchools.map { school ->
             val stableSchoolId = StableDocId.toLong(school.docId)
             val subjectsByClass = buildSubjectsByClassMap(school)
 
-            val stFlow = SharedCollectionListeners.observeSchoolCollection(
-                db = sync.db,
-                orgId = orgId,
-                schoolId = school.docId,
-                collectionName = "students"
-            ).map { snap ->
+            val rawStFlow = if (sessionQueryKey != "ALL") {
+                SharedCollectionListeners.observeQuery(
+                    orgId = orgId,
+                    collectionPath = "organisations/$orgId/schools/${school.docId}/students",
+                    queryKey = sessionQueryKey,
+                    includeMetadataChanges = true
+                ) {
+                    sync.db.collection("organisations").document(orgId)
+                        .collection("schools").document(school.docId)
+                        .collection("students")
+                        .whereEqualTo("session", cleanSession)
+                }
+            } else {
+                SharedCollectionListeners.observeSchoolCollection(
+                    db = sync.db,
+                    orgId = orgId,
+                    schoolId = school.docId,
+                    collectionName = "students"
+                )
+            }
+            val stFlow = rawStFlow.map { snap ->
                 snap.documents.map { studentsAndMarks.parseStudent(it, school.docId, stableSchoolId).entity }
             }.catch { e ->
                 if (e is CancellationException) throw e
