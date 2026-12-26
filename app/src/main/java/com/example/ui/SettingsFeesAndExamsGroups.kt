@@ -21,17 +21,21 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.data.cloud.AcademicDepthFlags
+import com.example.data.cloud.OfflinePrefsStore
 import com.example.domain.AppModule
 import com.example.domain.ExamType
 import com.example.ui.designsystem.AdaptiveLayoutRules
@@ -618,6 +622,66 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
                     }
                 }
             }
+        }
+    }
+
+    val depthFlags by AcademicDepthFlags.state.collectAsState()
+    if (depthFlags.gradingStructureEnabled) {
+        val context = LocalContext.current
+        val prefsStore = remember(context) { OfflinePrefsStore(context) }
+        val orgKey = uiState.activeOrgId
+        var showGradingStructureDialog by remember { mutableStateOf(false) }
+        var gradingConfig by remember(orgKey, schDocId) {
+            mutableStateOf(prefsStore.loadAcademicGradingStructure(orgKey, schDocId))
+        }
+
+        GlassCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("settings_d5b_grading_structure_card"),
+            intensity = GlassIntensity.Subtle
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = if (hi) "कस्टम ग्रेडिंग व विषय-विभाजन (D5-B)" else "Custom Grading & Subject Splits (D5-B)",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = if (hi) {
+                        val stateLabel = if (gradingConfig.enabled) "सक्रिय (डिफ़ॉल्ट ${gradingConfig.defaultPassPercent}%)" else "बंद (33% डिफ़ॉल्ट)"
+                        "स्थिति: $stateLabel • स्प्लिट नियम: ${gradingConfig.subjectSplits.size}"
+                    } else {
+                        val stateLabel = if (gradingConfig.enabled) "Active (default ${gradingConfig.defaultPassPercent}%)" else "OFF (legacy 33% default)"
+                        "Status: $stateLabel • Split rules: ${gradingConfig.subjectSplits.size}"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                GlassButton(
+                    text = if (hi) "ग्रेडिंग व स्प्लिट नियम कॉन्फ़िगर करें" else "Configure Grading & Splits",
+                    onClick = { showGradingStructureDialog = true },
+                    variant = GlassButtonVariant.Secondary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("settings_d5b_grading_configure_button")
+                )
+            }
+        }
+
+        if (showGradingStructureDialog) {
+            GradingStructureSettingsDialog(
+                initialConfig = gradingConfig,
+                isHindi = hi,
+                canEdit = canEditSettings,
+                onDismiss = { showGradingStructureDialog = false },
+                onSave = { updated ->
+                    prefsStore.saveAcademicGradingStructure(orgKey, schDocId, updated)
+                    gradingConfig = prefsStore.loadAcademicGradingStructure(orgKey, schDocId)
+                }
+            )
         }
     }
 

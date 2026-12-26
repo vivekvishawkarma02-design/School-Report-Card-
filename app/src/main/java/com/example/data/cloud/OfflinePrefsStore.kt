@@ -2,8 +2,12 @@ package com.example.data.cloud
 
 import android.content.Context
 import android.os.SystemClock
+import com.example.domain.AcademicGradingStructureConfig
 import com.example.domain.AdsPolicyEngine
 import com.example.domain.AuthMethod
+import com.example.domain.ExamTermWeightRule
+import com.example.domain.GradeBoundaryRule
+import com.example.domain.SubjectComponentSplitRule
 import com.example.domain.IdCardAccentPreset
 import com.example.domain.IdCardDuplexFlipEdge
 import com.example.domain.IdCardOrientation
@@ -1038,6 +1042,165 @@ class OfflinePrefsStore(context: Context) {
 
     private fun keyStudentGroupings(orgId: String, schoolDocId: String) =
         "student_groupings_${orgId.ifBlank { "default" }}_${schoolDocId.ifBlank { "default" }}"
+
+    fun loadAcademicGradingStructure(orgId: String, schoolDocId: String): AcademicGradingStructureConfig {
+        val raw = prefs.getString(keyAcademicGradingStructure(orgId, schoolDocId), null)
+            ?: return AcademicGradingStructureConfig()
+        return try {
+            val obj = JSONObject(raw)
+            val classMapObj = obj.optJSONObject("passPercentByClassGroup")
+            val classMap = buildMap<String, Int> {
+                if (classMapObj != null) {
+                    val keys = classMapObj.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        val v = classMapObj.optInt(k, -1)
+                        if (k.isNotBlank() && v in 1..100) put(k, v)
+                    }
+                }
+            }
+            val boundsArr = obj.optJSONArray("gradeBoundaries")
+            val bounds = buildList {
+                if (boundsArr != null) {
+                    for (i in 0 until boundsArr.length()) {
+                        val item = boundsArr.optJSONObject(i) ?: continue
+                        val g = item.optString("grade").trim()
+                        if (g.isNotEmpty()) {
+                            add(
+                                GradeBoundaryRule(
+                                    grade = g,
+                                    label = item.optString("label", g),
+                                    minPercent = item.optDouble("minPercent", 0.0)
+                                )
+                            )
+                        }
+                    }
+                }
+            }.ifEmpty { AcademicGradingStructureConfig.defaultGradeBoundaries() }
+            val weightsArr = obj.optJSONArray("termWeights")
+            val weights = buildList {
+                if (weightsArr != null) {
+                    for (i in 0 until weightsArr.length()) {
+                        val item = weightsArr.optJSONObject(i) ?: continue
+                        val k = item.optString("examKey").trim()
+                        if (k.isNotEmpty()) {
+                            add(
+                                ExamTermWeightRule(
+                                    examKey = k,
+                                    displayNameEn = item.optString("displayNameEn", k),
+                                    displayNameHi = item.optString("displayNameHi", k),
+                                    maxMarks = item.optInt("maxMarks", 100).coerceAtLeast(1),
+                                    weightPercent = item.optInt("weightPercent", 0).coerceIn(0, 100)
+                                )
+                            )
+                        }
+                    }
+                }
+            }.ifEmpty { AcademicGradingStructureConfig.defaultTermWeights() }
+            val splitsArr = obj.optJSONArray("subjectSplits")
+            val splits = buildList {
+                if (splitsArr != null) {
+                    for (i in 0 until splitsArr.length()) {
+                        val item = splitsArr.optJSONObject(i) ?: continue
+                        val sName = item.optString("subjectName").trim()
+                        if (sName.isNotEmpty()) {
+                            add(
+                                SubjectComponentSplitRule(
+                                    subjectName = sName,
+                                    theoryMaxMarks = item.optInt("theoryMaxMarks", 70).coerceAtLeast(0),
+                                    practicalMaxMarks = item.optInt("practicalMaxMarks", 30).coerceAtLeast(0),
+                                    minTheoryPassPercent = item.optInt("minTheoryPassPercent", 33).coerceIn(1, 100),
+                                    minPracticalPassPercent = item.optInt("minPracticalPassPercent", 33).coerceIn(1, 100)
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+            AcademicGradingStructureConfig(
+                enabled = obj.optBoolean("enabled", false),
+                defaultPassPercent = obj.optInt("defaultPassPercent", 33).coerceIn(1, 100),
+                passPercentByClassGroup = classMap,
+                gradeBoundaries = bounds,
+                termWeights = weights,
+                subjectSplits = splits,
+                updatedAtMs = obj.optLong("updatedAtMs", 0L)
+            )
+        } catch (_: Exception) {
+            AcademicGradingStructureConfig()
+        }
+    }
+
+    fun saveAcademicGradingStructure(
+        orgId: String,
+        schoolDocId: String,
+        config: AcademicGradingStructureConfig
+    ) {
+        val updated = config.copy(updatedAtMs = System.currentTimeMillis())
+        val obj = JSONObject().apply {
+            put("enabled", updated.enabled)
+            put("defaultPassPercent", updated.defaultPassPercent.coerceIn(1, 100))
+            put("updatedAtMs", updated.updatedAtMs)
+            put(
+                "passPercentByClassGroup",
+                JSONObject().apply {
+                    updated.passPercentByClassGroup.forEach { (k, v) ->
+                        if (k.isNotBlank() && v in 1..100) put(k.trim(), v)
+                    }
+                }
+            )
+            put(
+                "gradeBoundaries",
+                JSONArray().apply {
+                    updated.gradeBoundaries.forEach { b ->
+                        put(
+                            JSONObject().apply {
+                                put("grade", b.grade)
+                                put("label", b.label)
+                                put("minPercent", b.minPercent)
+                            }
+                        )
+                    }
+                }
+            )
+            put(
+                "termWeights",
+                JSONArray().apply {
+                    updated.termWeights.forEach { w ->
+                        put(
+                            JSONObject().apply {
+                                put("examKey", w.examKey)
+                                put("displayNameEn", w.displayNameEn)
+                                put("displayNameHi", w.displayNameHi)
+                                put("maxMarks", w.maxMarks)
+                                put("weightPercent", w.weightPercent)
+                            }
+                        )
+                    }
+                }
+            )
+            put(
+                "subjectSplits",
+                JSONArray().apply {
+                    updated.subjectSplits.forEach { s ->
+                        put(
+                            JSONObject().apply {
+                                put("subjectName", s.subjectName)
+                                put("theoryMaxMarks", s.theoryMaxMarks)
+                                put("practicalMaxMarks", s.practicalMaxMarks)
+                                put("minTheoryPassPercent", s.minTheoryPassPercent)
+                                put("minPracticalPassPercent", s.minPracticalPassPercent)
+                            }
+                        )
+                    }
+                }
+            )
+        }
+        prefs.edit().putString(keyAcademicGradingStructure(orgId, schoolDocId), obj.toString()).apply()
+    }
+
+    private fun keyAcademicGradingStructure(orgId: String, schoolDocId: String) =
+        "d5b_grading_structure_${orgId.ifBlank { "default" }}_${schoolDocId.ifBlank { "default" }}"
 
     private fun keyLastOrg(uid: String) = "last_org_$uid"
     private fun keyIdCardPrintSettings(schoolKey: String) = "q1c_id_card_settings_$schoolKey"
