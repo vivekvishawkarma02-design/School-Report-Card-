@@ -129,6 +129,26 @@ class AcademicDepthPrefsStore(context: Context) {
         prefs.edit().putString(keyRoomAssignments(orgId, schoolDocId, session), arr.toString()).apply()
     }
 
+    fun getInstitutionEnvironmentOverride(orgId: String, schoolDocId: String): com.example.domain.InstitutionEnvironment? =
+        com.example.domain.InstitutionEnvironment.fromWire(
+            prefs.getString(keyInstitutionEnvironment(orgId, schoolDocId), null)
+        )
+
+    fun setInstitutionEnvironmentOverride(
+        orgId: String,
+        schoolDocId: String,
+        environment: com.example.domain.InstitutionEnvironment?
+    ) {
+        val key = keyInstitutionEnvironment(orgId, schoolDocId)
+        val editor = prefs.edit()
+        if (environment == null) {
+            editor.remove(key)
+        } else {
+            editor.putString(key, environment.wireValue)
+        }
+        editor.apply()
+    }
+
     fun getSelectedLanguageCode(): String =
         prefs.getString(KEY_SELECTED_LANGUAGE_CODE, "en")?.ifBlank { "en" } ?: "en"
 
@@ -157,6 +177,9 @@ class AcademicDepthPrefsStore(context: Context) {
 
     private fun keyRoomAssignments(orgId: String, schoolDocId: String, session: String) =
         "d5b_room_assignments_${orgId.ifBlank { "default" }}_${schoolDocId.ifBlank { "default" }}_${session.ifBlank { "default" }}"
+
+    private fun keyInstitutionEnvironment(orgId: String, schoolDocId: String) =
+        "d5b_institution_env_${orgId.ifBlank { "default" }}_${schoolDocId.ifBlank { "default" }}"
 
     companion object {
         private const val PREFS_NAME = "school_report_academic_depth_prefs"

@@ -108,6 +108,11 @@ internal fun SettingsAppearanceLanguageGroupContent(
         }
     )
 
+    InstitutionModeAndBatchCard(
+        uiState = uiState,
+        isHindi = hi
+    )
+
     AppearanceSettingsCard(
         settings = appearanceSettings,
         onDarkModeChange = appearanceController::setDarkMode,

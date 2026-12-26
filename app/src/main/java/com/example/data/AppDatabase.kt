@@ -121,6 +121,15 @@ abstract class AppDatabase : RoomDatabase() {
             templates = com.example.domain.K12Template.allNurseryTo12Groups
         )
 
+        suspend fun seedCoachingTemplateForSchool(
+            dao: ReportCardDao,
+            schoolId: Long
+        ): Map<String, Long> = seedTemplateForSchool(
+            dao = dao,
+            schoolId = schoolId,
+            templates = com.example.domain.CoachingTemplate.allCoachingBatchGroups
+        )
+
         private suspend fun seedTemplateForSchool(
             dao: ReportCardDao,
             schoolId: Long,

@@ -454,6 +454,7 @@ class OrgSessionViewModel(
         firstSchoolMobile: String,
         firstSchoolEmail: String,
         firstSchoolLogoBase64: String,
+        institutionEnvironment: com.example.domain.InstitutionEnvironment = com.example.domain.InstitutionEnvironment.SCHOOL,
         onCreated: () -> Unit
     ) {
         viewModelScope.launch {
@@ -474,7 +475,12 @@ class OrgSessionViewModel(
                     firstSchoolAddress = firstSchoolAddress,
                     firstSchoolMobile = firstSchoolMobile,
                     firstSchoolEmail = firstSchoolEmail,
-                    firstSchoolLogoBase64 = firstSchoolLogoBase64
+                    firstSchoolLogoBase64 = firstSchoolLogoBase64,
+                    firstTemplateSource = if (institutionEnvironment == com.example.domain.InstitutionEnvironment.COACHING) {
+                        com.example.data.SchoolTemplateSource.CoachingTemplate
+                    } else {
+                        com.example.data.SchoolTemplateSource.DefaultTemplate
+                    }
                 )
                 if (result.isSuccess) {
                     createdMembership = result.getOrNull()

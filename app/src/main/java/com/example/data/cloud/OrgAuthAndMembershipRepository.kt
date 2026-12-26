@@ -302,7 +302,8 @@ internal class OrgAuthAndMembershipRepository(
         firstSchoolAddress: String,
         firstSchoolMobile: String,
         firstSchoolEmail: String,
-        firstSchoolLogoBase64: String
+        firstSchoolLogoBase64: String,
+        firstTemplateSource: com.example.data.SchoolTemplateSource = com.example.data.SchoolTemplateSource.DefaultTemplate
     ): Result<CloudMembershipEntry> {
         val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Please sign in first."))
         val cleanOrgName = orgName.trim()
@@ -328,7 +329,11 @@ internal class OrgAuthAndMembershipRepository(
             val userRef = db.collection("users").document(uid)
             val auditRef = orgRef.collection("auditLog").document("audit_org_created")
 
-            val (defaultGroups, defaultClasses) = OrgCloudRepository.buildDefaultTemplateStructures()
+            val (defaultGroups, defaultClasses) = when (firstTemplateSource) {
+                com.example.data.SchoolTemplateSource.CoachingTemplate -> OrgCloudRepository.buildCoachingTemplateStructures()
+                com.example.data.SchoolTemplateSource.K12Template -> OrgCloudRepository.buildK12TemplateStructures()
+                else -> OrgCloudRepository.buildDefaultTemplateStructures()
+            }
             val ownerEntry = CloudMembershipEntry(
                 orgId = orgId,
                 orgName = cleanOrgName,

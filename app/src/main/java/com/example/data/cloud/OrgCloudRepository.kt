@@ -82,7 +82,8 @@ class OrgCloudRepository(
         firstSchoolAddress: String,
         firstSchoolMobile: String,
         firstSchoolEmail: String,
-        firstSchoolLogoBase64: String
+        firstSchoolLogoBase64: String,
+        firstTemplateSource: com.example.data.SchoolTemplateSource = com.example.data.SchoolTemplateSource.DefaultTemplate
     ): Result<CloudMembershipEntry> = authRepo.createOrganisation(
         orgName = orgName,
         rawCode = rawCode,
@@ -92,7 +93,8 @@ class OrgCloudRepository(
         firstSchoolAddress = firstSchoolAddress,
         firstSchoolMobile = firstSchoolMobile,
         firstSchoolEmail = firstSchoolEmail,
-        firstSchoolLogoBase64 = firstSchoolLogoBase64
+        firstSchoolLogoBase64 = firstSchoolLogoBase64,
+        firstTemplateSource = firstTemplateSource
     )
 
     // =========================================================================
@@ -491,6 +493,9 @@ class OrgCloudRepository(
 
         fun buildK12TemplateStructures(): Pair<List<CloudClassGroupItem>, List<CloudSchoolClassItem>> =
             buildTemplateStructures(com.example.domain.K12Template.allNurseryTo12Groups)
+
+        fun buildCoachingTemplateStructures(): Pair<List<CloudClassGroupItem>, List<CloudSchoolClassItem>> =
+            buildTemplateStructures(com.example.domain.CoachingTemplate.allCoachingBatchGroups)
 
         private fun buildTemplateStructures(
             templateGroups: List<com.example.domain.DefaultGroupTemplate>

@@ -527,6 +527,18 @@ fun DashboardScreen(
                         }
                     }
 
+                    // 2B. SCHOOL vs COACHING MODE & BATCH GROUPING HUB
+                    item(key = "home_institution_mode_hub") {
+                        InstitutionModeAndBatchCard(
+                            uiState = uiState,
+                            isHindi = isHindi,
+                            onOpenStructureSetup = onNavigateToSchools,
+                            onOpenMarksOrTests = onNavigateToMarks,
+                            onOpenFees = { onOpenFeeManagementTab(0, null) },
+                            onOpenStudents = onNavigateToStudents
+                        )
+                    }
+
                     // Optional Owner lapsed subscription reminder banner
                     if (showOwnerLapsedSubscriptionNotice && snapshot.roleMode == HomeRoleMode.OWNER_ADMIN) {
                         item(key = "owner_lapsed_sub_notice") {

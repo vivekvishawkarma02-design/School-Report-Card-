@@ -430,6 +430,21 @@ private fun AuthenticatedSessionHost(
                                     onCreated = { subScreen = OnboardingSubScreen.PICKER }
                                 )
                             },
+                            onSubmitWithEnvironment = { orgName, orgCode, contactMobile, contactEmail, schName, schAddr, schMob, schEmail, schLogo, env ->
+                                sessionViewModel.createOrganisation(
+                                    orgName = orgName,
+                                    rawCode = orgCode,
+                                    contactMobile = contactMobile,
+                                    contactEmail = contactEmail,
+                                    firstSchoolName = schName,
+                                    firstSchoolAddress = schAddr,
+                                    firstSchoolMobile = schMob,
+                                    firstSchoolEmail = schEmail,
+                                    firstSchoolLogoBase64 = schLogo,
+                                    institutionEnvironment = env,
+                                    onCreated = { subScreen = OnboardingSubScreen.PICKER }
+                                )
+                            },
                             onBack = {
                                 sessionViewModel.resetOrgCodeCheck()
                                 subScreen = OnboardingSubScreen.PICKER

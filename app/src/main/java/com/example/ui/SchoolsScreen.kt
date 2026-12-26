@@ -500,6 +500,7 @@ private fun SchoolListCard(
 private enum class SchoolTemplateChoice {
     DEFAULT,
     K12,
+    COACHING,
     COPY
 }
 
@@ -561,6 +562,7 @@ internal fun SchoolFormDialog(
             if (existing == null) {
                 val templateSource = when (templateChoice) {
                     SchoolTemplateChoice.K12 -> SchoolTemplateSource.K12Template
+                    SchoolTemplateChoice.COACHING -> SchoolTemplateSource.CoachingTemplate
                     SchoolTemplateChoice.COPY -> if (copySourceSchoolId > 0L) {
                         SchoolTemplateSource.CopyFromSchool(copySourceSchoolId)
                     } else {
@@ -741,6 +743,33 @@ internal fun SchoolFormDialog(
                     )
                     Text(
                         "Adds 9th–10th (6) & 11th–12th (6 subjects)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textSecondary
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable { templateChoice = SchoolTemplateChoice.COACHING }
+                    .testTag("school_template_coaching_option"),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(
+                    selected = templateChoice == SchoolTemplateChoice.COACHING,
+                    onClick = { templateChoice = SchoolTemplateChoice.COACHING }
+                )
+                Column {
+                    Text(
+                        "Coaching & Test Series Batches",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.textPrimary
+                    )
+                    Text(
+                        "Seeds Foundation 8-10, JEE/NEET & Competitive batch tracks",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary
                     )

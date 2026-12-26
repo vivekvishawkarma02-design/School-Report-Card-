@@ -74,6 +74,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.FilterChip
+import com.example.domain.InstitutionEnvironment
 import com.example.domain.OrgCodeGenerator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -100,7 +103,19 @@ fun CreateOrganisationScreen(
     ) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    onGenerateCode: (() -> Unit)? = null
+    onGenerateCode: (() -> Unit)? = null,
+    onSubmitWithEnvironment: ((
+        orgName: String,
+        orgCode: String,
+        contactMobile: String,
+        contactEmail: String,
+        schoolName: String,
+        schoolAddress: String,
+        schoolMobile: String,
+        schoolEmail: String,
+        schoolLogoBase64: String,
+        institutionEnvironment: InstitutionEnvironment
+    ) -> Unit)? = null
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -108,6 +123,7 @@ fun CreateOrganisationScreen(
     val colors = AppTheme.colors
 
     var orgName by remember { mutableStateOf("") }
+    var institutionEnvironment by remember { mutableStateOf(InstitutionEnvironment.SCHOOL) }
     var fallbackGeneratedCode by remember { mutableStateOf("") }
     var contactMobile by remember { mutableStateOf("") }
     var contactEmail by remember { mutableStateOf(defaultEmail) }
@@ -244,6 +260,39 @@ fun CreateOrganisationScreen(
                     )
                 }
 
+                // Section 0: Institution Mode (School vs Coaching)
+                GlassCard(modifier = Modifier.fillMaxWidth().calmEnterOnce(index = 0)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        AdaptiveTitleText(
+                            text = "Institution Mode / Setup Type",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.primaryAccent
+                        )
+                        Text(
+                            text = if (institutionEnvironment == InstitutionEnvironment.COACHING) {
+                                "Tailored for Coaching Centres & Academies: batches, JEE/NEET/competitive tracks, and test series."
+                            } else {
+                                "Tailored for K-12 Schools: classes, sections, houses/clubs, and report cards."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            InstitutionEnvironment.entries.forEach { env ->
+                                FilterChip(
+                                    selected = institutionEnvironment == env,
+                                    onClick = { institutionEnvironment = env },
+                                    label = { Text(env.labelEn) },
+                                    modifier = Modifier.testTag("create_org_env_${env.wireValue}")
+                                )
+                            }
+                        }
+                    }
+                }
+
                 // Section 1: Organisation Details
                 GlassCard(modifier = Modifier.fillMaxWidth().calmEnterOnce(index = 0)) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -358,31 +407,36 @@ fun CreateOrganisationScreen(
                     }
                 }
 
-                // Section 2: First School Details
+                // Section 2: First School / Coaching Details
                 GlassCard(modifier = Modifier.fillMaxWidth().calmEnterOnce(index = 1)) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        val isCoachingEnv = institutionEnvironment == InstitutionEnvironment.COACHING
                         AdaptiveTitleText(
-                            text = "2. First School Details",
+                            text = if (isCoachingEnv) "2. First Coaching Centre Details" else "2. First School Details",
                             style = MaterialTheme.typography.titleMedium,
                             color = colors.primaryAccent
                         )
                         Text(
-                            text = "You can add more schools anytime later from the Schools screen.",
+                            text = if (isCoachingEnv) {
+                                "Seeds Foundation, JEE, NEET & Test-Series batches automatically. Add more branches anytime."
+                            } else {
+                                "You can add more schools anytime later from the Schools screen."
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary
                         )
                         GlassTextField(
                             value = schoolName,
                             onValueChange = { schoolName = it.take(120) },
-                            label = "School Name *",
-                            placeholder = "e.g. Your School Name",
+                            label = if (isCoachingEnv) "Coaching / Institute Name *" else "School Name *",
+                            placeholder = if (isCoachingEnv) "e.g. Zenith Career Academy" else "e.g. Your School Name",
                             singleLine = true,
                             modifier = Modifier.testTag("create_org_school_name_input")
                         )
                         GlassTextField(
                             value = schoolAddress,
                             onValueChange = { schoolAddress = it.take(300) },
-                            label = "School Address",
+                            label = if (isCoachingEnv) "Centre Address" else "School Address",
                             singleLine = false,
                             maxLines = 2
                         )
@@ -463,17 +517,32 @@ fun CreateOrganisationScreen(
                 GlassButton(
                     text = if (state.isSubmitting) "Creating Organisation…" else "Create Organisation & Enter App",
                     onClick = {
-                        onSubmit(
-                            orgName,
-                            reservedStorageId,
-                            contactMobile,
-                            contactEmail,
-                            schoolName,
-                            schoolAddress,
-                            schoolMobile,
-                            schoolEmail,
-                            schoolLogoBase64
-                        )
+                        if (onSubmitWithEnvironment != null) {
+                            onSubmitWithEnvironment(
+                                orgName,
+                                reservedStorageId,
+                                contactMobile,
+                                contactEmail,
+                                schoolName,
+                                schoolAddress,
+                                schoolMobile,
+                                schoolEmail,
+                                schoolLogoBase64,
+                                institutionEnvironment
+                            )
+                        } else {
+                            onSubmit(
+                                orgName,
+                                reservedStorageId,
+                                contactMobile,
+                                contactEmail,
+                                schoolName,
+                                schoolAddress,
+                                schoolMobile,
+                                schoolEmail,
+                                schoolLogoBase64
+                            )
+                        }
                     },
                     enabled = canSubmit,
                     leadingIcon = if (state.isSubmitting) null else Icons.Default.CheckCircle,
