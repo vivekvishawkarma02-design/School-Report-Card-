@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Sms
@@ -51,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.domain.CircularTemplateKind
 import com.example.domain.FeeAccessEvaluator
 import com.example.domain.FeeHeadType
 import com.example.domain.FeeMessageType
@@ -759,12 +761,29 @@ fun FeeSendQueueAndNoticesTab(
                     Text(
                         text = p10Label(
                             isHindi,
-                            "कक्षा समूहों के साथ WhatsApp पर कॉपी या शेयर करने के लिए सूचना लिखें और इतिहास सुरक्षित रखें।",
-                            "Write a school notice to copy or share with class groups on WhatsApp, and keep a history of past notices."
+                            "कक्षा समूहों के साथ WhatsApp पर कॉपी या शेयर करने के लिए सूचना लिखें, आधिकारिक A4 PDF बनाएँ और इतिहास सुरक्षित रखें।",
+                            "Pick a quick template or write a circular to export as official A4 PDF, share on WhatsApp, and archive in history."
                         ),
                         style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = isHindi),
                         color = colors.textSecondary
                     )
+
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                        verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                    ) {
+                        CircularTemplateKind.entries.forEach { tpl ->
+                            GlassChip(
+                                label = p10Label(isHindi, tpl.chipLabelHi, tpl.chipLabelEn),
+                                selected = false,
+                                onClick = {
+                                    noticeTitle = p10Label(isHindi, tpl.titleHi, tpl.titleEn)
+                                    noticeBody = p10Label(isHindi, tpl.bodyHi, tpl.bodyEn)
+                                },
+                                modifier = Modifier.testTag("notice_tpl_${tpl.id}")
+                            )
+                        }
+                    }
 
                     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                         val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
@@ -861,6 +880,22 @@ fun FeeSendQueueAndNoticesTab(
                                 )
                             },
                             modifier = Modifier.testTag("notice_maker_share_button")
+                        )
+
+                        SecondaryButton(
+                            text = p10Label(isHindi, "A4 परिपत्र PDF", "Official A4 PDF"),
+                            leadingIcon = Icons.Default.PictureAsPdf,
+                            enabled = noticeTitle.isNotBlank() && noticeBody.isNotBlank(),
+                            isHindi = isHindi,
+                            onClick = {
+                                viewModel.generateOfficialCircularPdfPreview(
+                                    schoolDocId = schoolDocId,
+                                    title = noticeTitle,
+                                    body = noticeBody,
+                                    noticeDateIso = noticeDateIso
+                                )
+                            },
+                            modifier = Modifier.testTag("notice_maker_pdf_button")
                         )
 
                         if (canEditFees) {

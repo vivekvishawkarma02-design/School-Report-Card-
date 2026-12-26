@@ -33,6 +33,8 @@ import com.example.util.DayCollectionPdfBundle
 import com.example.util.DuesListPdfBundle
 import com.example.util.FeeAndStudentPdfGenerator
 import com.example.util.FeeReceiptPdfBundle
+import com.example.util.OfficialCircularPdfBundle
+import com.example.util.OfficialCircularPdfGenerator
 import com.example.util.OptionalSalesPdfBundle
 import com.example.util.PdfExportHelper
 import com.example.util.StudentDuesSlipPdfBundle
@@ -355,6 +357,67 @@ fun SchoolViewModel.generateStudentDuesSlipPdfPreview(student: StudentEntity) {
         sizeLabel = "A5 Portrait"
     ) {
         FeeAndStudentPdfGenerator.generateStudentDuesSlipPdf(appContext, bundle)
+    }
+}
+
+fun SchoolViewModel.generateOfficialCircularPdfPreview(
+    schoolDocId: String,
+    title: String,
+    body: String,
+    noticeDateIso: String,
+    meetingUrl: String = "",
+    printSignaturesOverride: Boolean? = null
+) {
+    val docDate = noticeDateIso.trim().ifBlank { LeaveSubDateUtils.todayIso() }
+    val isHi = uiState.value.phase10HindiLabels
+    launchSignedDocumentPdfJob(
+        requiredModules = arrayOf(ModuleKey.SIGNATURE),
+        title = title.trim().ifBlank { if (isHi) "विद्यालय सूचना" else "School Circular" },
+        sizeLabel = "A4 Portrait",
+        onTogglePrintSignatures = { enabled ->
+            generateOfficialCircularPdfPreview(
+                schoolDocId = schoolDocId,
+                title = title,
+                body = body,
+                noticeDateIso = noticeDateIso,
+                meetingUrl = meetingUrl,
+                printSignaturesOverride = enabled
+            )
+        },
+        resolveSignatureSummary = { currentState ->
+            currentState.resolveDocumentSignaturesForPrint(
+                documentType = SignatureDocumentType.CERTIFICATE_GENERAL,
+                documentDateIso = docDate,
+                schoolDocId = schoolDocId,
+                className = "",
+                section = "",
+                printEnabledOverride = printSignaturesOverride,
+                decodeBitmaps = false
+            )
+        }
+    ) { currentState ->
+        val school = currentState.schoolRecordsByDocId[schoolDocId]?.toSchoolEntity() ?: currentState.activeSchool
+        val resolvedSigs = currentState.resolveDocumentSignaturesForPrint(
+            documentType = SignatureDocumentType.CERTIFICATE_GENERAL,
+            documentDateIso = docDate,
+            schoolDocId = schoolDocId,
+            className = "",
+            section = "",
+            printEnabledOverride = printSignaturesOverride,
+            decodeBitmaps = true
+        )
+        OfficialCircularPdfGenerator.generate(
+            context = appContext,
+            bundle = OfficialCircularPdfBundle(
+                school = school,
+                title = title,
+                body = body,
+                noticeDateIso = docDate,
+                meetingUrl = meetingUrl,
+                isHindi = currentState.phase10HindiLabels,
+                signatures = resolvedSigs
+            )
+        )
     }
 }
 
