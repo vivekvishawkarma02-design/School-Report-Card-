@@ -31,12 +31,14 @@ class SessionCacheCleanupTest {
     private lateinit var context: Context
 
     @Before
-    fun setUp() {
+    fun setUp() = runBlocking(Dispatchers.IO) {
+        AppDatabase.resetInstanceForTests()
         context = ApplicationProvider.getApplicationContext()
         context.getSharedPreferences("school_report_offline_sync_prefs", Context.MODE_PRIVATE)
             .edit()
             .clear()
             .commit()
+        Unit
     }
 
     @After
@@ -46,6 +48,7 @@ class SessionCacheCleanupTest {
             .clear()
             .commit()
         AppDatabase.clearAllTablesIfDatabaseExists(context)
+        AppDatabase.resetInstanceForTests()
         Unit
     }
 

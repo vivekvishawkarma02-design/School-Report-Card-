@@ -61,6 +61,10 @@ abstract class AppDatabase : RoomDatabase() {
             }.getOrDefault(false)
         }
 
+        internal fun resetInstanceForTests() {
+            synchronized(this) { INSTANCE?.close(); INSTANCE = null }
+        }
+
         suspend fun ensureSeeded(dao: ReportCardDao) {
             if (dao.getSettings() == null) {
                 dao.upsertSettings(
