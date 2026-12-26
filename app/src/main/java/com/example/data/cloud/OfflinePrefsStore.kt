@@ -897,6 +897,8 @@ class OfflinePrefsStore(context: Context) {
                 showCropMarksOnA4 = obj.optBoolean("showCropMarksOnA4", true),
                 validityTextOverride = obj.optString("validityTextOverride", ""),
                 backInstructionsText = obj.optString("backInstructionsText", ""),
+                schoolTagline = obj.optString("schoolTagline", ""),
+                showBackSchoolEmail = obj.optBoolean("showBackSchoolEmail", false),
                 showQrZone = false
             ).enforceQ1cInvariants()
         } catch (_: Exception) {
@@ -927,6 +929,8 @@ class OfflinePrefsStore(context: Context) {
             put("showCropMarksOnA4", clean.showCropMarksOnA4)
             put("validityTextOverride", clean.validityTextOverride)
             put("backInstructionsText", clean.backInstructionsText)
+            put("schoolTagline", clean.schoolTagline)
+            put("showBackSchoolEmail", clean.showBackSchoolEmail)
             put("showQrZone", false)
         }
         prefs.edit().putString(keyIdCardPrintSettings(safeKey), obj.toString()).apply()
