@@ -545,4 +545,116 @@ fun ResultFeeWithholdPolicyDialog(
     }
 }
 
+/**
+ * D5B-6: Assign physical rooms (e.g. Lab 1, Room 204) to timetable slots without modifying Room v7 schema.
+ */
+@Composable
+fun TimetableRoomAssignmentDialog(
+    initialAssignments: Map<String, String>,
+    classSections: List<Pair<String, String>>,
+    days: List<com.example.domain.DayOfWeekCode>,
+    slotsByDay: Map<com.example.domain.DayOfWeekCode, List<com.example.domain.PeriodSlot>>,
+    isHindi: Boolean,
+    canEdit: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (Map<String, String>) -> Unit
+) {
+    var selectedSectionIdx by remember { mutableStateOf(0) }
+    var selectedDayIdx by remember { mutableStateOf(0) }
+    var selectedSlotIdx by remember { mutableStateOf(0) }
+    var assignments by remember(initialAssignments) { mutableStateOf(initialAssignments) }
+
+    val activeSec = classSections.getOrNull(selectedSectionIdx)
+    val activeDay = days.getOrNull(selectedDayIdx)
+    val activeSlots = if (activeDay != null) slotsByDay[activeDay].orEmpty() else emptyList()
+    val activeSlot = activeSlots.getOrNull(selectedSlotIdx)
+    val currentKey = if (activeSec != null && activeDay != null && activeSlot != null) {
+        com.example.domain.TimetableRoomClashEngine.roomSlotKey(activeSec.first, activeSec.second, activeDay, activeSlot.id)
+    } else ""
+    var roomText by remember(currentKey, assignments) { mutableStateOf(assignments[currentKey].orEmpty()) }
+
+    GlassDialog(
+        onDismissRequest = onDismiss,
+        title = if (isHindi) "कक्ष / लैब आवंटन (D5-B)" else "Room / Lab Assignments (D5-B)",
+        subtitle = if (isHindi) {
+            "एक ही समय पर दो कक्षाओं में एक ही कमरा होने पर टकराव अलर्ट दिखेगा।"
+        } else {
+            "Assign a room or lab per slot to detect double-booked rooms in the Master Timetable."
+        },
+        confirmLabel = if (isHindi) "सहेजें" else "Save Rooms",
+        confirmEnabled = canEdit,
+        confirmTestTag = "timetable_rooms_save_button",
+        onConfirm = {
+            val next = if (currentKey.isNotBlank()) {
+                if (roomText.isBlank()) assignments - currentKey else assignments + (currentKey to roomText.trim())
+            } else assignments
+            onSave(next)
+            onDismiss()
+        },
+        dismissLabel = if (isHindi) "रद्द करें" else "Cancel",
+        onDismiss = onDismiss
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (activeSec != null) {
+                Text(
+                    text = "${activeSec.first}-${activeSec.second} • ${activeDay?.shortLabel ?: "-"} • ${activeSlot?.label ?: "-"}",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                GlassButton(
+                    text = if (isHindi) "अगली कक्षा" else "Next Class",
+                    onClick = {
+                        if (classSections.isNotEmpty()) {
+                            selectedSectionIdx = (selectedSectionIdx + 1) % classSections.size
+                        }
+                    },
+                    variant = GlassButtonVariant.Secondary,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                )
+                GlassButton(
+                    text = if (isHindi) "अगला दिन" else "Next Day",
+                    onClick = {
+                        if (days.isNotEmpty()) {
+                            selectedDayIdx = (selectedDayIdx + 1) % days.size
+                            selectedSlotIdx = 0
+                        }
+                    },
+                    variant = GlassButtonVariant.Secondary,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                )
+                GlassButton(
+                    text = if (isHindi) "अगला पीरियड" else "Next Slot",
+                    onClick = {
+                        if (activeSlots.isNotEmpty()) {
+                            selectedSlotIdx = (selectedSlotIdx + 1) % activeSlots.size
+                        }
+                    },
+                    variant = GlassButtonVariant.Secondary,
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                )
+            }
+            if (currentKey.isNotBlank()) {
+                GlassTextField(
+                    value = roomText,
+                    onValueChange = { raw ->
+                        roomText = raw
+                        assignments = if (raw.isBlank()) assignments - currentKey else assignments + (currentKey to raw.trim())
+                    },
+                    enabled = canEdit,
+                    label = if (isHindi) "कमरा / लैब नाम (जैसे Lab 1)" else "Room / Lab label (e.g. Lab 1)",
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            Text(
+                text = if (isHindi) "आवंटित कक्ष स्लॉट: ${assignments.size}" else "Assigned room slots: ${assignments.size}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
 

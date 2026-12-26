@@ -3,6 +3,8 @@ package com.example.ui
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
+import com.example.data.cloud.AcademicDepthFlags
+import com.example.data.cloud.AcademicDepthPrefsStore
 import com.example.domain.AppModule
 import com.example.domain.AutoGenerateConfig
 import com.example.domain.AutoGenerateEngine
@@ -20,6 +22,7 @@ import com.example.domain.SubstitutionRecord
 import com.example.domain.TeacherLeaveRecord
 import com.example.domain.TimetableCell
 import com.example.domain.TimetableEngine
+import com.example.domain.TimetableRoomClashEngine
 import com.example.util.ClassTimetablePrintBundle
 import com.example.util.MasterClassSectionRow
 import com.example.util.MasterTimetablePrintBundle
@@ -675,11 +678,28 @@ fun SchoolViewModel.generateMasterTimetablePdf(schoolDocId: String) {
             )
         }
     }
+    val clashSummaryNote = if (AcademicDepthFlags.isMasterTimetableClashEnabled()) {
+        val roomMap = AcademicDepthPrefsStore(appContext).loadTimetableRoomAssignments(
+            orgId = orgId,
+            schoolDocId = schoolDocId,
+            session = state.filter.session
+        )
+        val clashReport = TimetableRoomClashEngine.detectClashes(
+            cells = state.activeSessionTimetableCells,
+            schoolDocId = schoolDocId,
+            session = state.filter.session,
+            roomAssignments = roomMap
+        )
+        TimetableRoomClashEngine.formatFooterSummary(clashReport)
+    } else {
+        ""
+    }
     val bundle = MasterTimetablePrintBundle(
         school = school,
         session = state.filter.session,
         periodStructure = state.periodStructureForSchool(schoolDocId),
-        rows = rows
+        rows = rows,
+        clashSummaryNote = clashSummaryNote
     )
     clearTimetablePdfPreview()
     _timetablePdfState.value = TimetablePdfPreviewState(

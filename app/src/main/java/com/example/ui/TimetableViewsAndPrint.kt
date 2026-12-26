@@ -50,8 +50,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -68,11 +70,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.cloud.AcademicDepthFlags
+import com.example.data.cloud.AcademicDepthPrefsStore
 import com.example.domain.DayOfWeekCode
 import com.example.domain.FreeTeacherEntry
 import com.example.domain.TeacherSetupValidator
 import com.example.domain.TimetableCell
 import com.example.domain.TimetableEngine
+import com.example.domain.TimetableRoomClashEngine
 import com.example.ui.designsystem.AdaptiveActionItem
 import com.example.ui.designsystem.AdaptiveActionRow
 import com.example.ui.designsystem.AdaptiveLayoutRules
@@ -681,6 +686,43 @@ internal fun MasterTimetableTab(
     val hScroll = rememberScrollState()
     val vScroll = rememberScrollState()
 
+    val depthFlags by AcademicDepthFlags.state.collectAsState()
+    val context = LocalContext.current
+    val depthPrefs = remember(context) { AcademicDepthPrefsStore(context) }
+    var roomRevision by remember { mutableIntStateOf(0) }
+    var showRoomDialog by remember { mutableStateOf(false) }
+    val roomAssignments = remember(
+        depthFlags.masterTimetableClashEnabled,
+        uiState.activeOrgId,
+        selectedSchoolDocId,
+        uiState.filter.session,
+        roomRevision
+    ) {
+        if (depthFlags.masterTimetableClashEnabled) {
+            depthPrefs.loadTimetableRoomAssignments(uiState.activeOrgId, selectedSchoolDocId, uiState.filter.session)
+        } else {
+            emptyMap()
+        }
+    }
+    val roomAndTeacherClashReport = remember(
+        depthFlags.masterTimetableClashEnabled,
+        uiState.activeSessionTimetableCells,
+        selectedSchoolDocId,
+        uiState.filter.session,
+        roomAssignments
+    ) {
+        if (depthFlags.masterTimetableClashEnabled) {
+            TimetableRoomClashEngine.detectClashes(
+                cells = uiState.activeSessionTimetableCells,
+                schoolDocId = selectedSchoolDocId,
+                session = uiState.filter.session,
+                roomAssignments = roomAssignments
+            )
+        } else {
+            null
+        }
+    }
+
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useCardsByDefault = maxWidth < 460.dp || fontScale > AdaptiveLayoutRules.LARGE_FONT_SCALE_THRESHOLD
         val showMatrix = !useCardsByDefault || forceMatrixView
@@ -779,6 +821,14 @@ internal fun MasterTimetableTab(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
+                        if (depthFlags.masterTimetableClashEnabled) {
+                            GlassChip(
+                                label = "Rooms (${roomAssignments.size})",
+                                selected = showRoomDialog,
+                                onClick = { showRoomDialog = true },
+                                modifier = Modifier.testTag("tt_master_rooms_btn")
+                            )
+                        }
                         if (useCardsByDefault) {
                             GlassChip(
                                 label = if (forceMatrixView) "Cards" else "Matrix",
@@ -792,6 +842,60 @@ internal fun MasterTimetableTab(
                         }
                     }
                 }
+                if (roomAndTeacherClashReport != null && roomAndTeacherClashReport.totalClashCount > 0) {
+                    val clashSummary = TimetableRoomClashEngine.formatFooterSummary(roomAndTeacherClashReport)
+                    val firstDetail = roomAndTeacherClashReport.roomClashes.firstOrNull()?.let { rc ->
+                        "${rc.roomLabel} (${rc.day.shortLabel}): ${rc.classSections.joinToString(", ")}"
+                    } ?: roomAndTeacherClashReport.teacherClashes.firstOrNull()?.let { tc ->
+                        "${tc.teacherName} (${tc.day.shortLabel}): ${tc.classSections.joinToString(", ")}"
+                    }.orEmpty()
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = colors.negativeAmountContainer,
+                        border = BorderStroke(1.dp, colors.negativeAmount),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp)
+                            .testTag("tt_master_clash_alert_banner")
+                    ) {
+                        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                            Text(
+                                text = clashSummary,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.negativeAmount
+                            )
+                            if (firstDetail.isNotBlank()) {
+                                Text(
+                                    text = firstDetail,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.textPrimary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (showRoomDialog && depthFlags.masterTimetableClashEnabled) {
+                TimetableRoomAssignmentDialog(
+                    initialAssignments = roomAssignments,
+                    classSections = classSectionRows.map { it.first to it.second },
+                    days = workingDays,
+                    slotsByDay = dayColumns.toMap(),
+                    isHindi = uiState.phase10HindiLabels,
+                    canEdit = uiState.isAdmin,
+                    onDismiss = { showRoomDialog = false },
+                    onSave = { updated ->
+                        depthPrefs.saveTimetableRoomAssignments(
+                            uiState.activeOrgId,
+                            selectedSchoolDocId,
+                            uiState.filter.session,
+                            updated
+                        )
+                        roomRevision += 1
+                    }
+                )
             }
 
             if (classSectionRows.isEmpty() || flatCols.isEmpty()) {
