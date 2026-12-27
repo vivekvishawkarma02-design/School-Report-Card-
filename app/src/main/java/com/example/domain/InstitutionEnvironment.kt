@@ -41,9 +41,9 @@ enum class SuiteFeatureModule(
 
     companion object {
         fun defaultModulesFor(env: InstitutionEnvironment): Set<SuiteFeatureModule> = when (env) {
-            SCHOOL -> entries.toSet()
-            ACADEMY -> entries.toSet()
-            COACHING -> setOf(
+            InstitutionEnvironment.SCHOOL -> entries.toSet()
+            InstitutionEnvironment.ACADEMY -> entries.toSet()
+            InstitutionEnvironment.COACHING -> setOf(
                 MARKS_EXAMS,
                 ATTENDANCE,
                 HOMEWORK_DPP,

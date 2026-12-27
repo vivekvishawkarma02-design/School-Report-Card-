@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import com.example.domain.InstitutionEnvironment
 import com.example.domain.SuiteFeatureModule
 import androidx.compose.ui.text.input.KeyboardType
@@ -77,7 +78,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.FilterChip
-import com.example.domain.InstitutionEnvironment
 import com.example.domain.OrgCodeGenerator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
