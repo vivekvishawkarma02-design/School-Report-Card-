@@ -165,7 +165,7 @@ fun SettingsFeeCardTemplateCard(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = if (isHindi) "विलंब शुल्क (Late Fine) अलग से दिखाएँ" else "Show Late Fine Breakdown",
+                            text = if (isHindi) "विलंब शुल्क अलग से दिखाएँ" else "Show Late Fine Breakdown",
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f)
                         )
@@ -181,7 +181,7 @@ fun SettingsFeeCardTemplateCard(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = if (isHindi) "सत्यापन कोड (Verify Code) प्रिंट करें" else "Print Receipt Verify Code",
+                            text = if (isHindi) "सत्यापन कोड प्रिंट करें" else "Print Receipt Verify Code",
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f)
                         )

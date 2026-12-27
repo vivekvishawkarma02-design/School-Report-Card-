@@ -242,17 +242,25 @@ object PdfTypographyAndMoneyHelper {
         var bestEnd = 0
         for (end in boundaries) {
             if (end <= 0) continue
-            val candidate = clean.substring(0, end).trimEnd() + ellipsis
+            val rawPrefix = clean.substring(0, end).trimEnd()
+            if (rawPrefix.endsWith('\u094D') || rawPrefix.endsWith('\u200C') || rawPrefix.endsWith('\u200D')) {
+                continue
+            }
+            val candidate = rawPrefix + ellipsis
             if (paint.measureText(candidate) <= maxWidth) {
                 bestEnd = end
             } else {
                 break
             }
         }
-        return if (bestEnd <= 0) {
+        var prefix = if (bestEnd > 0) clean.substring(0, bestEnd).trimEnd() else ""
+        while (prefix.isNotEmpty() && (prefix.last() == '\u094D' || prefix.last() == '\u200C' || prefix.last() == '\u200D')) {
+            prefix = prefix.dropLast(1).trimEnd()
+        }
+        return if (prefix.isEmpty()) {
             if (paint.measureText(ellipsis) <= maxWidth) ellipsis else ""
         } else {
-            clean.substring(0, bestEnd).trimEnd() + ellipsis
+            prefix + ellipsis
         }
     }
 
@@ -268,7 +276,9 @@ object PdfTypographyAndMoneyHelper {
             val end = boundaries[idx]
             val piece = word.substring(start, end)
             if (paint.measureText(piece) <= maxWidth || lastFittingEnd == start) {
-                lastFittingEnd = end
+                if (!piece.endsWith('\u094D') || lastFittingEnd == start) {
+                    lastFittingEnd = end
+                }
                 idx++
             } else {
                 chunks += word.substring(start, lastFittingEnd)

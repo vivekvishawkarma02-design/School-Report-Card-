@@ -353,6 +353,55 @@ fun IdCardBatchPreviewAndGenerateDialog(
                 }
             }
 
+            if (missingPhotoSubjects.isNotEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(radii.md),
+                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("id_card_missing_photo_warning_card")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(AppTheme.spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = if (isHindi) "फ़ोटो नहीं होने की चेतावनी" else "Missing photos warning",
+                                tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = if (isHindi) {
+                                    "${missingPhotoSubjects.size} कार्ड में फ़ोटो नहीं है (सिल्हूट आइकन छपेगा)"
+                                } else {
+                                    "${missingPhotoSubjects.size} card(s) have no photo (clean silhouette placeholder will print)"
+                                },
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                        }
+                        val sampleNames = missingPhotoSubjects.take(6).joinToString(", ") { it.fullName }
+                        val moreSuffix = if (missingPhotoSubjects.size > 6) {
+                            if (isHindi) " और +${missingPhotoSubjects.size - 6} अन्य"
+                            else " and +${missingPhotoSubjects.size - 6} more"
+                        } else ""
+                        Text(
+                            text = sampleNames + moreSuffix,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -543,55 +592,6 @@ fun IdCardBatchPreviewAndGenerateDialog(
                                 modifier = Modifier.testTag("preview_field_sig_chip")
                             )
                         }
-                    }
-                }
-            }
-
-            if (missingPhotoSubjects.isNotEmpty()) {
-                Surface(
-                    shape = RoundedCornerShape(radii.md),
-                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("id_card_missing_photo_warning_card")
-                ) {
-                    Column(
-                        modifier = Modifier.padding(AppTheme.spacing.sm),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Warning,
-                                contentDescription = if (isHindi) "फ़ोटो नहीं होने की चेतावनी" else "Missing photos warning",
-                                tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = if (isHindi) {
-                                    "${missingPhotoSubjects.size} कार्ड में फ़ोटो नहीं है (सिल्हूट आइकन छपेगा)"
-                                } else {
-                                    "${missingPhotoSubjects.size} card(s) have no photo (clean silhouette placeholder will print)"
-                                },
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer
-                            )
-                        }
-                        val sampleNames = missingPhotoSubjects.take(6).joinToString(", ") { it.fullName }
-                        val moreSuffix = if (missingPhotoSubjects.size > 6) {
-                            if (isHindi) " और +${missingPhotoSubjects.size - 6} अन्य"
-                            else " and +${missingPhotoSubjects.size - 6} more"
-                        } else ""
-                        Text(
-                            text = sampleNames + moreSuffix,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis
-                        )
                     }
                 }
             }

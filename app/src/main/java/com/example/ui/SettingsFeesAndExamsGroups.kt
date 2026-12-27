@@ -653,7 +653,7 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = if (hi) "कस्टम ग्रेडिंग व विषय-विभाजन (D5-B)" else "Custom Grading & Subject Splits (D5-B)",
+                        text = if (hi) "कस्टम ग्रेडिंग व विषय-विभाजन" else "Custom Grading & Subject Splits",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -709,7 +709,7 @@ internal fun SettingsExamsAttendanceReportsGroupContent(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = if (hi) "शुल्क बकाया परिणाम रोक नियम (D5-B)" else "Fee-Due Result Withhold Policy (D5-B)",
+                        text = if (hi) "शुल्क बकाया परिणाम रोक नियम" else "Fee-Due Result Withhold Policy",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary

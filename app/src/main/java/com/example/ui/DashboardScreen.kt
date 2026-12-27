@@ -498,13 +498,6 @@ fun DashboardScreen(
                                 isHindi = isHindi
                             )
                         }
-                        item(key = "home_offline_teacher_quiz_card") {
-                            OfflineTeacherQuizPauseCard(
-                                isOffline = true,
-                                isHindi = isHindi,
-                                onPlayQuizClick = { showTeacherQuizDialog = true }
-                            )
-                        }
                     }
 
                     // 2. TOP SEARCH BOX (Debounced local-first search using N4 EntityLookup + recent searches)
@@ -855,6 +848,16 @@ fun DashboardScreen(
                                 onOpenReceipt = onOpenFeeReceipt,
                                 onOpenStudentProfile = handleOpenStudent,
                                 onOpenFeeRegister = onOpenFeeRegister ?: onOpenFeeRegisterToday
+                            )
+                        }
+                    }
+
+                    if (!uiState.isOnline) {
+                        item(key = "home_offline_teacher_quiz_card") {
+                            OfflineTeacherQuizPauseCard(
+                                isOffline = true,
+                                isHindi = isHindi,
+                                onPlayQuizClick = { showTeacherQuizDialog = true }
                             )
                         }
                     }

@@ -630,7 +630,7 @@ fun AttendanceReportsTab(
                     Text(
                         text = p10Label(
                             isHindi,
-                            "अवकाश/रविवार व सेक्शन बदलाव (RC-11) को अनदेखा किए बिना निरंतर अनुपस्थिति की पहचान।",
+                            "अवकाश/रविवार व सेक्शन बदलाव को अनदेखा किए बिना निरंतर अनुपस्थिति की पहचान।",
                             "Tracks consecutive working-day absences cleanly across holidays, Sundays, and RC-11 mid-month section transfers."
                         ),
                         style = MaterialTheme.typography.bodySmall,

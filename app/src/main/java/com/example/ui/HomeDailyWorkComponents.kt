@@ -487,7 +487,9 @@ fun OwnerTodayKpiGrid(
         )
 
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val useSingleColumn = maxWidth < 340.dp || density.fontScale >= 1.75f
+            val useSingleColumn = maxWidth < 290.dp ||
+                (maxWidth < 340.dp && density.fontScale >= 1.35f) ||
+                density.fontScale >= 1.75f
             val useFourColumns = !useSingleColumn &&
                 AdaptiveLayoutRules.windowWidthClassFor(maxWidth) == AppWindowWidthClass.Expanded &&
                 density.fontScale < 1.35f

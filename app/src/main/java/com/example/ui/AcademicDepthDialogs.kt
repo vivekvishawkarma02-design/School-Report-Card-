@@ -36,8 +36,9 @@ import com.example.domain.ExamType
 import com.example.domain.ExamUnlockAuditEntry
 import com.example.domain.ResultFeeWithholdPolicy
 import com.example.domain.SubjectComponentSplitRule
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import com.example.ui.design.StatusChip
 import com.example.ui.design.StatusTone
@@ -334,7 +335,7 @@ fun ExamPublishLockDialog(
 ) {
     var reasonOrNote by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-    val dateFmt = remember { SimpleDateFormat("dd MMM HH:mm", Locale.getDefault()) }
+    val dateFmt = remember { DateTimeFormatter.ofPattern("dd MMM HH:mm", Locale.getDefault()) }
 
     GlassDialog(
         onDismissRequest = onDismiss,
@@ -344,7 +345,7 @@ fun ExamPublishLockDialog(
             if (isCurrentlyLocked) "Unlock Published Marks (${selectedExam.label})" else "Publish & Lock Marks (${selectedExam.label})"
         },
         subtitle = if (isHindi) {
-            "कक्षा $className-$section • सर्वर नियम सुरक्षा (firestore.rules) अलग काम है।"
+            "कक्षा $className-$section • सर्वर नियम सुरक्षा अलग से लागू होती है।"
         } else {
             "Class $className-$section • Server rule enforcement is separate (rules-dependent)."
         },
@@ -439,7 +440,9 @@ fun ExamPublishLockDialog(
                                     isHindi = isHindi
                                 )
                                 Text(
-                                    text = dateFmt.format(Date(entry.timestampMs)),
+                                    text = Instant.ofEpochMilli(entry.timestampMs.coerceAtLeast(0L))
+                                        .atZone(ZoneId.systemDefault())
+                                        .format(dateFmt),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -575,7 +578,7 @@ fun TimetableRoomAssignmentDialog(
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = if (isHindi) "कक्ष / लैब आवंटन (D5-B)" else "Room / Lab Assignments (D5-B)",
+        title = if (isHindi) "कक्ष / लैब आवंटन" else "Room / Lab Assignments",
         subtitle = if (isHindi) {
             "एक ही समय पर दो कक्षाओं में एक ही कमरा होने पर टकराव अलर्ट दिखेगा।"
         } else {

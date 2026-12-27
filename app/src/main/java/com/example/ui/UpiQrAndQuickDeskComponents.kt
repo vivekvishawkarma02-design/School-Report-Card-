@@ -291,7 +291,7 @@ fun SchoolUpiPaymentDialog(
                 GlassTextField(
                     value = vpaInput,
                     onValueChange = { vpaInput = it; errorMsg = null },
-                    label = p10Label(isHindi, "स्कूल UPI ID (VPA) *", "School UPI ID (VPA) *"),
+                    label = p10Label(isHindi, "स्कूल UPI ID *", "School UPI ID (VPA) *"),
                     placeholder = "schoolname@sbi",
                     singleLine = true,
                     modifier = Modifier.testTag("school_upi_vpa_input")
@@ -434,7 +434,7 @@ fun StudentQuickDeskDialog(
                     Text(
                         text = p10Label(
                             isHindi,
-                            "किसी भी शुल्क रसीद या डिमांड स्लिप का सत्यापन कोड (VER-XXXXXXXX) या रसीद संख्या डालकर ऑफ़लाइन प्रामाणिकता जांचें।",
+                            "किसी भी शुल्क रसीद या डिमांड स्लिप का सत्यापन कोड या रसीद संख्या डालकर ऑफ़लाइन प्रामाणिकता जांचें।",
                             "Verify any fee receipt offline using its receipt number or printed VER-XXXXXXXX checksum code."
                         ),
                         style = MaterialTheme.typography.bodySmall,
