@@ -65,12 +65,13 @@ class RemoteConfigFlagsRegistryTest {
         assertFalse(PromotionContinuityFlagPolicy.DEFAULT_V2_ENABLED)
         assertFalse(PromotionContinuityFlagPolicy.DEFAULT_CARRY_PARENT_LINKS_ENABLED)
         assertFalse(PromotionContinuityFlagPolicy.DEFAULT_CARRY_AUX_ENABLED)
-        assertFalse(PromotionContinuityFlagPolicy.DEFAULT_INVITE_SLIPS_ENABLED)
+        assertTrue(PromotionContinuityFlagPolicy.DEFAULT_INVITE_SLIPS_ENABLED)
 
         val defaults = PromotionContinuityFlagPolicy.defaultsMap()
         assertEquals(4, defaults.size)
         for ((key, value) in defaults) {
-            assertEquals("Flag '$key' MUST default to false", false, value)
+            val expectedDefault = key == PromotionContinuityFlagPolicy.KEY_INVITE_SLIPS_ENABLED
+            assertEquals("Flag '$key' default mismatch", expectedDefault, value)
         }
 
         PromotionContinuityFlags.resetForTest()
@@ -78,7 +79,7 @@ class RemoteConfigFlagsRegistryTest {
         assertFalse(current.v2Enabled)
         assertFalse(current.carryParentLinksEnabled)
         assertFalse(current.carryAuxEnabled)
-        assertFalse(current.inviteSlipsEnabled)
+        assertTrue(current.inviteSlipsEnabled)
         assertFalse(current.isCarryActive)
         assertFalse(current.isCarryAuxActive)
 

@@ -291,7 +291,7 @@ fun UniversalSchoolHeader(
                     }
                 )
         ) {
-            val isVeryTight = maxWidth < 340.dp || fontScale >= 1.25f
+            val isVeryTight = maxWidth < 260.dp || fontScale >= 1.5f
 
             Column(
                 modifier = Modifier

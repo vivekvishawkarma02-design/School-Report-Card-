@@ -535,27 +535,6 @@ fun DashboardScreen(
                         }
                     }
 
-                    // 2B. SCHOOL vs COACHING MODE & BATCH GROUPING HUB
-                    item(key = "home_institution_mode_hub") {
-                        InstitutionModeAndBatchCard(
-                            uiState = uiState,
-                            isHindi = isHindi,
-                            onOpenStructureSetup = onNavigateToSchools,
-                            onOpenMarksOrTests = onNavigateToMarks,
-                            onOpenFees = { onOpenFeeManagementTab(0, null) },
-                            onOpenStudents = onNavigateToStudents
-                        )
-                    }
-
-                    // 2C. COMMUNITY CHAT, AI HELPER, VIDEO ROOM, PAY QR & OWNER ACCESS HUB
-                    item(key = "home_suite_community_ai_hub") {
-                        SuiteCommunityAndUtilitiesCard(
-                            uiState = uiState,
-                            isHindi = isHindi,
-                            onOpenTeacherQuiz = { showTeacherQuizDialog = true }
-                        )
-                    }
-
                     // Optional Owner lapsed subscription reminder banner
                     if (showOwnerLapsedSubscriptionNotice && snapshot.roleMode == HomeRoleMode.OWNER_ADMIN) {
                         item(key = "owner_lapsed_sub_notice") {
@@ -881,6 +860,25 @@ fun DashboardScreen(
                     }
 
                     if (snapshot.roleMode != HomeRoleMode.NO_ACCESS) {
+                        item(key = "home_institution_mode_hub") {
+                            InstitutionModeAndBatchCard(
+                                uiState = uiState,
+                                isHindi = isHindi,
+                                onOpenStructureSetup = onNavigateToSchools,
+                                onOpenMarksOrTests = onNavigateToMarks,
+                                onOpenFees = { onOpenFeeManagementTab(0, null) },
+                                onOpenStudents = onNavigateToStudents
+                            )
+                        }
+
+                        item(key = "home_suite_community_ai_hub") {
+                            SuiteCommunityAndUtilitiesCard(
+                                uiState = uiState,
+                                isHindi = isHindi,
+                                onOpenTeacherQuiz = { showTeacherQuizDialog = true }
+                            )
+                        }
+
                         item(key = "home_grouped_modules") {
                             HomeModuleLauncherCard(
                                 uiState = uiState,

@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.example.domain.SuiteHardeningRuntime
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
 
@@ -50,6 +51,11 @@ suspend fun <T> withSafeOperationTimeout(
         val elapsedMs = ((System.nanoTime() - startNs) / 1_000_000L).coerceAtLeast(0L)
         SuiteHardeningRuntime.latencyTracker.recordDurationMs(operationName, elapsedMs)
         Result.success(value)
+    } catch (t: TimeoutCancellationException) {
+        val elapsedMs = ((System.nanoTime() - startNs) / 1_000_000L).coerceAtLeast(0L)
+        SuiteHardeningRuntime.latencyTracker.recordDurationMs("${operationName}_timeout", elapsedMs)
+        CrashReporter.recordNonFatal(t, operationName.take(32))
+        Result.failure(t)
     } catch (c: CancellationException) {
         throw c
     } catch (t: Throwable) {

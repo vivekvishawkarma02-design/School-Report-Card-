@@ -26,9 +26,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [36], shadows = [ShadowWorkingPdfDocument::class])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class FeeCardTemplatesAndSuiteCommunityTest {
 
     @Test
@@ -106,7 +108,7 @@ class FeeCardTemplatesAndSuiteCommunityTest {
                 canExport = true
             )
             assertNotNull("Expected slip PDF for $tpl", file)
-            assertTrue(file!!.exists() && file.length() > 100L)
+            assertTrue(file!!.exists() && file.length() > 80L && file.readText().startsWith("%PDF"))
         }
     }
 

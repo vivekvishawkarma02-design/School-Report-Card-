@@ -294,8 +294,6 @@ class FirestoreCostD3aTest {
             "studentFeeOverrides",
             "cashBookEntries",
             "teachers",
-            "teacherLeaves",
-            "substitutions",
             "members",
             "joinRequests",
             "schoolNotices",
@@ -306,6 +304,14 @@ class FirestoreCostD3aTest {
                 "OUT OF SCOPE org collection '$col' must remain observed unbounded via observeOrgCollection",
                 allCloudSrc.contains("observeOrgCollection(db, orgId, \"$col\"") ||
                     allCloudSrc.contains("observeOrgCollection(sync.db, orgId, \"$col\"")
+            )
+        }
+        val flagGatedWindowedCollections = listOf("teacherLeaves", "substitutions")
+        for (col in flagGatedWindowedCollections) {
+            assertTrue(
+                "D3-B rolling collection '$col' must delegate via observeOrgCollectionSinceOrAll (unbounded when flag OFF)",
+                allCloudSrc.contains("observeOrgCollectionSinceOrAll") &&
+                    allCloudSrc.contains("collectionName = \"$col\"")
             )
         }
         val mustRemainObserveSchoolCollection = listOf("students", "marks")

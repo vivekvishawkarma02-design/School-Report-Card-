@@ -76,10 +76,10 @@ object RegionalLanguageFlags {
 
     private fun refreshFromRemoteConfig() {
         runCatching {
-            val rc = Firebase.remoteConfig
+            val remoteConfig = Firebase.remoteConfig
             val updated = RegionalLanguageFlagValues(
-                regionalLanguagesEnabled = rc.getBoolean(RegionalLanguageFlagPolicy.KEY_REGIONAL_LANGUAGES_ENABLED),
-                beginnerGuideV2Enabled = rc.getBoolean(RegionalLanguageFlagPolicy.KEY_BEGINNER_GUIDE_V2_ENABLED)
+                regionalLanguagesEnabled = remoteConfig.getBoolean(RegionalLanguageFlagPolicy.KEY_REGIONAL_LANGUAGES_ENABLED),
+                beginnerGuideV2Enabled = remoteConfig.getBoolean(RegionalLanguageFlagPolicy.KEY_BEGINNER_GUIDE_V2_ENABLED)
             )
             if (overrideForTest == null) _state.value = updated
         }

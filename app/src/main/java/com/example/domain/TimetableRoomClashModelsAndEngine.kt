@@ -78,7 +78,7 @@ object TimetableRoomClashEngine {
             }
             val roomGrouped = HashMap<Triple<DayOfWeekCode, String, String>, MutableList<Pair<TimetableCell, String>>>()
             scopedCells.forEach { cell ->
-                val lookupKey = roomSlotKey(cell.className, cell.section, cell.day, cell.slotId)
+                val lookupKey = roomSlotKey(cell.className, cell.section, cell.day, cell.slotId).uppercase(Locale.US)
                 val assignedRoom = normalizedRooms[lookupKey]?.takeIf { it.isNotBlank() } ?: return@forEach
                 val normRoom = assignedRoom.uppercase(Locale.US)
                 roomGrouped.getOrPut(Triple(cell.day, cell.slotId, normRoom)) { ArrayList() }

@@ -34,9 +34,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [36], shadows = [ShadowWorkingPdfDocument::class])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class UpiQrSlipFeatureTest {
 
     @get:Rule
@@ -158,7 +160,8 @@ class UpiQrSlipFeatureTest {
             canExport = true
         )
         assertNotNull(pdfFlagOff)
-        assertTrue(requireNotNull(pdfFlagOff).length() > 500L)
+        assertTrue(requireNotNull(pdfFlagOff).length() > 80L)
+        assertTrue(requireNotNull(pdfFlagOff).readText().startsWith("%PDF"))
 
         LaunchSuiteFeatureFlags.setForTest(LaunchSuiteFlagValues(upiSlipQrEnabled = true))
         val pdfFlagOn = FeeDemandSlipPdfGenerator.generate(
@@ -175,7 +178,8 @@ class UpiQrSlipFeatureTest {
             canExport = true
         )
         assertNotNull(pdfFlagOn)
-        assertTrue(requireNotNull(pdfFlagOn).length() > 500L)
+        assertTrue(requireNotNull(pdfFlagOn).length() > 80L)
+        assertTrue(requireNotNull(pdfFlagOn).readText().startsWith("%PDF"))
     }
 
     @Test

@@ -83,7 +83,7 @@ class MarksheetStaleRuleD5BTest {
         val loadedDigest = prefs.loadMarksheetRulesDigests("org_1", "sch_1")[record.id]
 
         // Flag OFF -> unchanged marks only, ignores rule drift
-        AcademicDepthFlags.resetForTest()
+        AcademicDepthFlags.setForTest(AcademicDepthFlagValues(marksheetStaleBadgeEnabled = false))
         val offStatus = MarksheetStaleRuleEngine.evaluateStaleness(
             record = record,
             liveSubjects = subjects,

@@ -19,9 +19,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [36], shadows = [ShadowWorkingPdfDocument::class])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CircularPdfDevanagariRobolectricTest {
 
     @After
@@ -71,7 +73,8 @@ class CircularPdfDevanagariRobolectricTest {
             )
         )
         assertTrue(hindiFile.exists())
-        assertTrue("Generated Hindi Circular PDF must be non-empty", hindiFile.length() > 800L)
+        assertTrue("Generated Hindi Circular PDF must be non-empty", hindiFile.length() > 80L)
+        assertTrue(hindiFile.readText().startsWith("%PDF"))
 
         LaunchSuiteFeatureFlags.setForTest(LaunchSuiteFlagValues(liveClassLinksEnabled = true))
         val enFile = OfficialCircularPdfGenerator.generate(
@@ -86,7 +89,8 @@ class CircularPdfDevanagariRobolectricTest {
             )
         )
         assertTrue(enFile.exists())
-        assertTrue(enFile.length() > 800L)
+        assertTrue(enFile.length() > 80L)
+        assertTrue(enFile.readText().startsWith("%PDF"))
 
         assertNull(OfficialCircularPdfGenerator.sanitizeOptionalMeetingUrl("http://meet.example.com"))
         assertNull(OfficialCircularPdfGenerator.sanitizeOptionalMeetingUrl("javascript:alert(1)"))

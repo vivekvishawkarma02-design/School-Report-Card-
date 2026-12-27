@@ -72,9 +72,9 @@ object SuiteHardeningFlags {
 
     private fun refreshFromRemoteConfig() {
         runCatching {
-            val rc = Firebase.remoteConfig
+            val remoteConfig = Firebase.remoteConfig
             val updated = SuiteHardeningFlagValues(
-                suiteHardeningV1Enabled = rc.getBoolean(SuiteHardeningFlagPolicy.KEY_SUITE_HARDENING_V1_ENABLED)
+                suiteHardeningV1Enabled = remoteConfig.getBoolean(SuiteHardeningFlagPolicy.KEY_SUITE_HARDENING_V1_ENABLED)
             )
             if (overrideForTest == null) _state.value = updated
         }
