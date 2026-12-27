@@ -85,6 +85,7 @@ import kotlinx.coroutines.withContext
 // =============================================================================
 // 3. CREATE ORGANISATION SCREEN (Live code check + First School + <150 KB logo)
 // =============================================================================
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CreateOrganisationScreen(
     state: OrgSessionUiState,
