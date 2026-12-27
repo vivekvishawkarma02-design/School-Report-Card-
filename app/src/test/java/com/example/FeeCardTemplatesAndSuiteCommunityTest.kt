@@ -230,27 +230,29 @@ class FeeCardTemplatesAndSuiteCommunityTest {
         val parentPost = SuiteCommunityPost(
             id = "pd_1",
             channel = SuiteCommunityChannel.PARENT_DESK,
+            groupTag = "Academic Feedback",
             authorName = "Class 6A Parent",
-            classTag = "Academic Feedback",
-            body = "[Academic Feedback | 5★] Teachers explain concepts very clearly.",
-            likes = 1,
-            createdAtMs = 1798360010000L,
-            isCrossSchool = false
+            authorRole = "Parent",
+            message = "[Academic Feedback | 5★] Teachers explain concepts very clearly.",
+            likesCount = 1,
+            isCrossSchool = false,
+            createdAtLabel = "Just now"
         )
         val driverAlert = SuiteCommunityPost(
             id = "td_1",
             channel = SuiteCommunityChannel.TRANSPORT_DISPATCH,
+            groupTag = "Route 3",
             authorName = "Driver 104",
-            classTag = "Route 3",
-            body = "Stop #2 traffic holding 10 mins.",
-            likes = 0,
-            createdAtMs = 1798360020000L,
-            isCrossSchool = false
+            authorRole = "Driver",
+            message = "Stop #2 traffic holding 10 mins.",
+            likesCount = 0,
+            isCrossSchool = false,
+            createdAtLabel = "Just now"
         )
         prefs.saveCommunityPosts(orgId, listOf(parentPost, driverAlert))
         val deskItems = prefs.getCommunityPosts(orgId).filter {
             it.channel == SuiteCommunityChannel.PARENT_DESK || it.channel == SuiteCommunityChannel.TRANSPORT_DISPATCH
-        }.sortedByDescending { it.createdAtMs }
+        }.asReversed()
         assertEquals(2, deskItems.size)
         assertEquals("td_1", deskItems.first().id)
         assertEquals("pd_1", deskItems.last().id)

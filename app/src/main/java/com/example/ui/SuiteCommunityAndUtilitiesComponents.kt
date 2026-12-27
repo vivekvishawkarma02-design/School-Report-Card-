@@ -936,10 +936,10 @@ private fun SuiteCommunityAndAiModal(
                 else -> {
                     val parentPosts = posts.filter { it.channel == SuiteCommunityChannel.PARENT_DESK }
                     val driverPosts = posts.filter { it.channel == SuiteCommunityChannel.TRANSPORT_DISPATCH }
-                    val allDeskPosts = (parentPosts + driverPosts).sortedByDescending { it.createdAtMs }
+                    val allDeskPosts = (parentPosts + driverPosts).asReversed()
                     val shownInboxPosts = when (inboxFilter) {
-                        1 -> parentPosts.sortedByDescending { it.createdAtMs }
-                        2 -> driverPosts.sortedByDescending { it.createdAtMs }
+                        1 -> parentPosts.asReversed()
+                        2 -> driverPosts.asReversed()
                         else -> allDeskPosts
                     }
                     Text(
@@ -991,12 +991,12 @@ private fun SuiteCommunityAndAiModal(
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
-                                    text = "${post.authorName} · ${post.channel.titleEn} · ${post.classTag}",
+                                    text = "${post.authorName} · ${post.channel.titleEn} · ${post.groupTag}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = AppTheme.colors.primaryAccent,
                                     fontWeight = FontWeight.Bold
                                 )
-                                Text(text = post.body, style = MaterialTheme.typography.bodySmall)
+                                Text(text = post.message, style = MaterialTheme.typography.bodySmall)
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -1014,12 +1014,13 @@ private fun SuiteCommunityAndAiModal(
                                                 val officeReply = SuiteCommunityPost(
                                                     id = UUID.randomUUID().toString().take(8),
                                                     channel = post.channel,
+                                                    groupTag = post.groupTag,
                                                     authorName = "$actorName (Office)",
-                                                    classTag = post.classTag,
-                                                    body = "[$replyStatus] Re: ${post.body.take(70)}",
-                                                    likes = 1,
-                                                    createdAtMs = System.currentTimeMillis(),
-                                                    isCrossSchool = false
+                                                    authorRole = "Office",
+                                                    message = "[$replyStatus] Re: ${post.message.take(70)}",
+                                                    likesCount = 1,
+                                                    isCrossSchool = false,
+                                                    createdAtLabel = "Just now"
                                                 )
                                                 val nextPosts = posts + officeReply
                                                 posts = nextPosts
