@@ -929,7 +929,7 @@ private fun SuiteCommunityAndAiModal(
                             selected = false,
                             onClick = {
                                 val examTitles = uiState.examSchedules
-                                    .filter { it.schoolId == uiState.activeSchool.id }
+                                    .filter { it.schoolId.toString() == uiState.activeSchool.id.toString() }
                                     .map { it.title }
                                 val (tTitle, tSubj, tBody) = VideoCallRoomPlanner.buildExamScheduleCircularDraft(env, schoolName, examTitles)
                                 toolKind = SuiteStudyResourceKind.STUDY_CARD
@@ -977,7 +977,7 @@ private fun SuiteCommunityAndAiModal(
                             selected = false,
                             onClick = {
                                 val routeLabels = uiState.transportRoutes
-                                    .filter { it.schoolId == uiState.activeSchool.id && it.active }
+                                    .filter { it.schoolId.toString() == uiState.activeSchool.id.toString() && it.active }
                                     .map { "${it.routeName} (${it.vehicleNumber.ifBlank { "Bus" }})" }
                                 val (tTitle, tSubj, tBody) = VideoCallRoomPlanner.buildRouteChecklistCircularDraft(routeLabels)
                                 toolKind = SuiteStudyResourceKind.ROUTE_CHECKLIST
@@ -1244,7 +1244,7 @@ private fun SuiteCommunityAndAiModal(
                                         modifier = Modifier.weight(1f)
                                     )
                                     StatusChip(
-                                        text = if (hasOfficeReply) {
+                                        label = if (hasOfficeReply) {
                                             if (isHindi) "उत्तरित" else "Replied ✓"
                                         } else {
                                             if (isHindi) "लंबित" else "Pending"
