@@ -202,4 +202,57 @@ class FeeCardTemplatesAndSuiteCommunityTest {
             radiiForPattern(SuiteUiPattern.CLEAN_PAPER).lg
         )
     }
+
+    @Test
+    fun `SuiteTargetAudience ALL circular and unified inbox desk channels persist cleanly`() {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        val prefs = OfflinePrefsStore(context)
+        val orgId = "org_inbox_round2"
+
+        val circular = SuiteStudyResource(
+            id = "notice_all_1",
+            kind = SuiteStudyResourceKind.POLL,
+            title = "Urgent Campus & Bus Advisory",
+            subjectOrRoute = "All Parents & Drivers",
+            targetAudience = SuiteTargetAudience.ALL,
+            body = "Confirm updated winter morning pickup timing.",
+            quizOptions = listOf("Acknowledged", "Need Assistance"),
+            correctOptionIdx = -1,
+            createdByName = "Principal",
+            createdAtMs = 1798360000000L
+        )
+        prefs.saveStudyResources(orgId, listOf(circular))
+        val loadedResources = prefs.getStudyResources(orgId)
+        assertEquals(1, loadedResources.size)
+        assertEquals(SuiteTargetAudience.ALL, loadedResources.first().targetAudience)
+        assertEquals(SuiteTargetAudience.ALL, SuiteTargetAudience.fromWire("ALL"))
+
+        val parentPost = SuiteCommunityPost(
+            id = "pd_1",
+            channel = SuiteCommunityChannel.PARENT_DESK,
+            authorName = "Class 6A Parent",
+            classTag = "Academic Feedback",
+            body = "[Academic Feedback | 5★] Teachers explain concepts very clearly.",
+            likes = 1,
+            createdAtMs = 1798360010000L,
+            isCrossSchool = false
+        )
+        val driverAlert = SuiteCommunityPost(
+            id = "td_1",
+            channel = SuiteCommunityChannel.TRANSPORT_DISPATCH,
+            authorName = "Driver 104",
+            classTag = "Route 3",
+            body = "Stop #2 traffic holding 10 mins.",
+            likes = 0,
+            createdAtMs = 1798360020000L,
+            isCrossSchool = false
+        )
+        prefs.saveCommunityPosts(orgId, listOf(parentPost, driverAlert))
+        val deskItems = prefs.getCommunityPosts(orgId).filter {
+            it.channel == SuiteCommunityChannel.PARENT_DESK || it.channel == SuiteCommunityChannel.TRANSPORT_DISPATCH
+        }.sortedByDescending { it.createdAtMs }
+        assertEquals(2, deskItems.size)
+        assertEquals("td_1", deskItems.first().id)
+        assertEquals("pd_1", deskItems.last().id)
+    }
 }

@@ -153,6 +153,13 @@ fun SuiteCommunityAndUtilitiesCard(
                     modifier = Modifier.testTag("suite_hub_pay_chip")
                 )
                 GlassChip(
+                    label = if (isHindi) "ऑफ़िस इनबॉक्स" else "Inbox Desk",
+                    selected = false,
+                    leadingIcon = Icons.Default.Forum,
+                    onClick = { activeModalTab = 6 },
+                    modifier = Modifier.testTag("suite_hub_inbox_chip")
+                )
+                GlassChip(
                     label = if (isHindi) "स्टडी व रूट टूल" else "Suite Tools",
                     selected = false,
                     leadingIcon = Icons.Default.Build,
@@ -244,11 +251,13 @@ private fun SuiteCommunityAndAiModal(
     var generatedRoom by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     var toolKind by remember { mutableStateOf(SuiteStudyResourceKind.STUDY_CARD) }
+    var toolAudience by remember { mutableStateOf(SuiteTargetAudience.PARENT) }
     var toolTitle by remember { mutableStateOf("") }
     var toolSubjectOrRoute by remember { mutableStateOf(selectedGroupTag) }
     var toolBody by remember { mutableStateOf("") }
     var toolOptionsRaw by remember { mutableStateOf("") }
     var toolAudienceFilter by remember { mutableStateOf<SuiteTargetAudience?>(null) }
+    var inboxFilter by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(orgId, uiState.isOnline) {
         if (orgId.isNotBlank() && uiState.isOnline) {
@@ -285,7 +294,7 @@ private fun SuiteCommunityAndAiModal(
     }
 
     val tabLabels = listOf(
-        "Community", "AI Helper", "Video Call", "Pay Gateway", "Owner Access", "Suite Tools"
+        "Community", "AI Helper", "Video Call", "Pay Gateway", "Owner Access", "Suite Tools", "Inbox Desk"
     )
 
     GlassDialog(
@@ -703,6 +712,7 @@ private fun SuiteCommunityAndAiModal(
                             selected = false,
                             onClick = {
                                 toolKind = SuiteStudyResourceKind.STUDY_CARD
+                                toolAudience = SuiteTargetAudience.PARENT
                                 toolTitle = "Important Campus Circular"
                                 toolSubjectOrRoute = "All Classes"
                                 toolBody = "Parent-Teacher Meeting & assessment timetable published. Please check your child calendar and fee dues."
@@ -714,6 +724,7 @@ private fun SuiteCommunityAndAiModal(
                             selected = false,
                             onClick = {
                                 toolKind = SuiteStudyResourceKind.ROUTE_CHECKLIST
+                                toolAudience = SuiteTargetAudience.TRANSPORT
                                 toolTitle = "Daily Pre-Trip Bus Verification"
                                 toolSubjectOrRoute = "All Bus Routes"
                                 toolBody = "Verify brakes and tyres, Check first-aid box, Confirm emergency gate clear, Keep GPS tracking active"
@@ -725,6 +736,7 @@ private fun SuiteCommunityAndAiModal(
                             selected = false,
                             onClick = {
                                 toolKind = SuiteStudyResourceKind.QUIZ_PACK
+                                toolAudience = SuiteTargetAudience.PARENT
                                 toolTitle = "Daily Concept Check"
                                 toolSubjectOrRoute = selectedGroupTag
                                 toolBody = "Which study habit strengthens exam recall most effectively?"
@@ -736,10 +748,23 @@ private fun SuiteCommunityAndAiModal(
                             selected = false,
                             onClick = {
                                 toolKind = SuiteStudyResourceKind.POLL
+                                toolAudience = SuiteTargetAudience.PARENT
                                 toolTitle = "Preferred PTM Time Slot"
                                 toolSubjectOrRoute = selectedGroupTag
                                 toolBody = "Select the most convenient Saturday slot for this month's PTM:"
                                 toolOptionsRaw = "Morning 9-11 AM, Midday 11-1 PM, Afternoon 2-4 PM"
+                            }
+                        )
+                        GlassChip(
+                            label = if (isHindi) "आपात सूचना" else "Emergency Notice",
+                            selected = false,
+                            onClick = {
+                                toolKind = SuiteStudyResourceKind.POLL
+                                toolAudience = SuiteTargetAudience.ALL
+                                toolTitle = "Urgent Campus & Bus Advisory"
+                                toolSubjectOrRoute = "All Parents & Drivers"
+                                toolBody = "Schedule advisory issued. Confirm receipt and follow updated transport timings."
+                                toolOptionsRaw = "Acknowledged, Need Assistance"
                             }
                         )
                     }
@@ -751,7 +776,31 @@ private fun SuiteCommunityAndAiModal(
                             GlassChip(
                                 label = if (isHindi) k.labelHi else k.labelEn,
                                 selected = toolKind == k,
-                                onClick = { toolKind = k }
+                                onClick = {
+                                    toolKind = k
+                                    if (k == SuiteStudyResourceKind.ROUTE_CHECKLIST) {
+                                        toolAudience = SuiteTargetAudience.TRANSPORT
+                                    } else if (toolAudience == SuiteTargetAudience.TRANSPORT) {
+                                        toolAudience = SuiteTargetAudience.PARENT
+                                    }
+                                }
+                            )
+                        }
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        SuiteTargetAudience.entries.forEach { aud ->
+                            val audLabelHi = when (aud) {
+                                SuiteTargetAudience.ALL -> "सभी ऐप्स"
+                                SuiteTargetAudience.PARENT -> "अभिभावक ऐप"
+                                SuiteTargetAudience.TRANSPORT -> "ट्रांसपोर्ट ऐप"
+                            }
+                            GlassChip(
+                                label = if (isHindi) "लक्ष्य: $audLabelHi" else "To: ${aud.labelEn}",
+                                selected = toolAudience == aud,
+                                onClick = { toolAudience = aud }
                             )
                         }
                     }
@@ -787,11 +836,7 @@ private fun SuiteCommunityAndAiModal(
                         leadingIcon = Icons.Default.Build,
                         onClick = {
                             if (toolTitle.isNotBlank() && toolBody.isNotBlank()) {
-                                val targetAudience = if (toolKind == SuiteStudyResourceKind.ROUTE_CHECKLIST) {
-                                    SuiteTargetAudience.TRANSPORT
-                                } else {
-                                    SuiteTargetAudience.PARENT
-                                }
+                                val targetAudience = toolAudience
                                 val parsedOptions = toolOptionsRaw.split(",")
                                     .map { it.trim() }
                                     .filter { it.isNotEmpty() }
@@ -833,7 +878,7 @@ private fun SuiteCommunityAndAiModal(
                             selected = toolAudienceFilter == null,
                             onClick = { toolAudienceFilter = null }
                         )
-                        listOf(SuiteTargetAudience.PARENT, SuiteTargetAudience.TRANSPORT).forEach { aud ->
+                        SuiteTargetAudience.entries.forEach { aud ->
                             GlassChip(
                                 label = aud.labelEn,
                                 selected = toolAudienceFilter == aud,
@@ -880,6 +925,110 @@ private fun SuiteCommunityAndAiModal(
                                         Icon(
                                             imageVector = Icons.Default.DeleteOutline,
                                             contentDescription = if (isHindi) "हटाएँ" else "Delete"
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                else -> {
+                    val parentPosts = posts.filter { it.channel == SuiteCommunityChannel.PARENT_DESK }
+                    val driverPosts = posts.filter { it.channel == SuiteCommunityChannel.TRANSPORT_DISPATCH }
+                    val allDeskPosts = (parentPosts + driverPosts).sortedByDescending { it.createdAtMs }
+                    val shownInboxPosts = when (inboxFilter) {
+                        1 -> parentPosts.sortedByDescending { it.createdAtMs }
+                        2 -> driverPosts.sortedByDescending { it.createdAtMs }
+                        else -> allDeskPosts
+                    }
+                    Text(
+                        text = if (isHindi) {
+                            "एकीकृत ऑफ़िस इनबॉक्स — अभिभावक फ़ीडबैक व ड्राइवर अलर्ट"
+                        } else {
+                            "Unified School Office Inbox — Live Parent Requests & Transport Alerts"
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = AppTheme.colors.primaryAccent
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        GlassChip(
+                            label = if (isHindi) "सभी · ${allDeskPosts.size}" else "All Desk (${allDeskPosts.size})",
+                            selected = inboxFilter == 0,
+                            onClick = { inboxFilter = 0 }
+                        )
+                        GlassChip(
+                            label = if (isHindi) "अभिभावक · ${parentPosts.size}" else "Parent Desk (${parentPosts.size})",
+                            selected = inboxFilter == 1,
+                            onClick = { inboxFilter = 1 }
+                        )
+                        GlassChip(
+                            label = if (isHindi) "ट्रांसपोर्ट · ${driverPosts.size}" else "Driver Alerts (${driverPosts.size})",
+                            selected = inboxFilter == 2,
+                            onClick = { inboxFilter = 2 }
+                        )
+                    }
+                    if (shownInboxPosts.isEmpty()) {
+                        Text(
+                            text = if (isHindi) "अभी कोई नया अभिभावक अनुरोध या ड्राइवर अलर्ट नहीं है।" else "No incoming parent feedback, leave requests, or driver alerts yet.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    shownInboxPosts.take(8).forEach { post ->
+                        val isParentPost = post.channel == SuiteCommunityChannel.PARENT_DESK
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = "${post.authorName} · ${post.channel.titleEn} · ${post.classTag}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = AppTheme.colors.primaryAccent,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(text = post.body, style = MaterialTheme.typography.bodySmall)
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    val actions = if (isParentPost) {
+                                        listOf("Approved", "Reviewing", "Fee Desk Checked")
+                                    } else {
+                                        listOf("Backup Dispatched", "Parents Notified", "Resolved")
+                                    }
+                                    actions.forEach { replyStatus ->
+                                        GlassChip(
+                                            label = replyStatus,
+                                            selected = false,
+                                            onClick = {
+                                                val officeReply = SuiteCommunityPost(
+                                                    id = UUID.randomUUID().toString().take(8),
+                                                    channel = post.channel,
+                                                    authorName = "$actorName (Office)",
+                                                    classTag = post.classTag,
+                                                    body = "[$replyStatus] Re: ${post.body.take(70)}",
+                                                    likes = 1,
+                                                    createdAtMs = System.currentTimeMillis(),
+                                                    isCrossSchool = false
+                                                )
+                                                val nextPosts = posts + officeReply
+                                                posts = nextPosts
+                                                offlinePrefs.saveCommunityPosts(orgId, nextPosts)
+                                                coroutineScope.launch {
+                                                    liveSyncRepo.publishCommunityPost(orgId, schoolName, officeReply)
+                                                    feedback.showSuccess("Office reply ($replyStatus) synced!")
+                                                }
+                                            }
                                         )
                                     }
                                 }
