@@ -441,7 +441,7 @@ class TaskR2MarksheetRegisterTest {
         assertTrue("driverLinkCodes" in OrgCloudRepository.ORG_DELETE_SUBCOLLECTIONS)
         assertTrue("transportPlan" in OrgCloudRepository.ORG_DELETE_SUBCOLLECTIONS)
         assertTrue("transportPlanRequests" in OrgCloudRepository.ORG_DELETE_SUBCOLLECTIONS)
-        assertEquals(97, OrgCloudRepository.ORG_DELETE_SUBCOLLECTIONS.size)
+        assertEquals(102, OrgCloudRepository.ORG_DELETE_SUBCOLLECTIONS.size)
 
         // Backup ZIP includes marksheet_register.csv
         val ownerProfile = MemberAccessProfile(

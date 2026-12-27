@@ -1163,10 +1163,9 @@ service cloud.firestore {
         (C == 'promotionRecords' && d4(O, 'sessionPromotion', 'students', 'studentRegister')) ||
         (C in ['bulkImportLogs', 'backupExportLogs'] && Q(O)) ||
         (C == 'classDiaryHistory' && w8(O, J()));
-        allow create, update: if C == 'transportRoutes'
+        allow create, update: if C != 'childSummaries' && (C == 'transportRoutes'
           ? M3(O, I)
-          : (!(C in ['childSummaries', 'parentLinkCodes', 'busSummaries', 'driverLinkCodes', 'members', 'schools', 'teacherScopes', 'guardianLinks', 'suitePolicies', 'communityPosts', 'videoRooms', 'studyResources']) &&
-            (E9(O, C, I) || (F() && (C in ['feeAuditLogs', 'stockTransactions', 'salaryAuditLogs', 'bulkImportLogs', 'backupExportLogs', 'classDiaryHistory']) && E8(O, C, I))));
+          : (E9(O, C, I) || (F() && (C in ['feeAuditLogs', 'stockTransactions', 'salaryAuditLogs', 'bulkImportLogs', 'backupExportLogs', 'classDiaryHistory']) && E8(O, C, I))));
         allow delete: if (C in ['studentRemarkCategories', 'stockSettings', 'transportSettings', 'cashBookSettings', 'cashBookDayClosings', 'enquirySettings', 'feeAuditLogs', 'stockTransactions'] && u(O)) ||
           (C in ['schoolClassOrders', 'schoolBirthdayConfigs', 'feeMessageSentLogs', 'admissionEnquiries', 'staffSalaryAdvances', 'salaryMonthLocks', 'salaryAuditLogs', 'bulkImportLogs', 'backupExportLogs', 'classDiaryHistory'] && a1(O, I)) ||
           (B(I) && (
@@ -1854,12 +1853,14 @@ service cloud.firestore {
 
       match /childSummaries/{I} {
         function x6(a, b) {
-      let c = K(a);
-      return c.status == 'active' && (L(c) || (
+      let c = get(/databases/$(database)/documents/organisations/$(a)/members/$(request.auth.uid)).data;
+      let pm = c.permissions;
+      return c.status == 'active' && (c.role == 'OWNER' || (
         (b in c.get('allowedSchoolIds', []) || c.get('allSchools', false) || b in c.get('schools', [])) && (
-          (c.role != 'TEACHER' && (q(c, 'teachers') || q(c, 'exams') || q(c, 'stock') || q(c, 'timetable'))) ||
-          q(c, 'marks') || q(c, 'students') || q(c, 'fees') || q(c, 'attendance') ||
-          q(c, 'studentRegister') || q(c, 'classDiary') || q(c, 'settings')
+          (c.role != 'TEACHER' && (pm.get('teachers', '') == 'edit' || pm.get('exams', '') == 'edit' || pm.get('stock', '') == 'edit' || pm.get('timetable', '') == 'edit')) ||
+          pm.get('marks', '') == 'edit' || pm.get('students', '') == 'edit' || pm.get('fees', '') == 'edit' ||
+          pm.get('attendance', '') == 'edit' || pm.get('studentRegister', '') == 'edit' ||
+          pm.get('classDiary', '') == 'edit' || pm.get('settings', '') == 'edit'
         )
       ));
     }
@@ -1881,18 +1882,18 @@ service cloud.firestore {
       let po = tr.get('pickupOrder', 0);
       let dr = tr.get('dropOrder', 0);
       return tr.keys().hasOnly(['busName', 'busNumber', 'stopName', 'busKey', 'route', 'stop', 'mode', 'timing', 'stopId', 'pickupOrder', 'dropOrder', 'shift', 'pickupTime', 'dropTime']) &&
-        (R(tr, 'busKey') || M(tr.busKey, 64)) && (R(tr, 'stopId') || M(tr.stopId, 64)) &&
+        tr.get('busKey', '').size() <= 64 && tr.get('stopId', '').size() <= 64 &&
         po >= 0 && po <= 99 && dr >= 0 && dr <= 99 &&
         (tr.get('shift', 'BOTH') + '|' + tr.get('pickupTime', '') + '|' + tr.get('dropTime', '')).matches('^(MORNING|EVENING|BOTH)\\|(([01][0-9]|2[0-3]):[0-5][0-9])?\\|(([01][0-9]|2[0-3]):[0-5][0-9])?$');
     }
         function N9(x) {
       return (x.size() == 3 || (x.size() == 4 && 'breakAfter' in x && x.breakAfter is bool)) &&
-        T(x.n, 1, 12) &&
+        x.n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] &&
         x.subject.size() <= 40 && x.time.size() <= 11;
     }
         function M8(d) {
       let ps = d.periods;
-      return d.size() == 2 && T(d.day, 1, 7) &&
+      return d.size() == 2 && d.day in [1, 2, 3, 4, 5, 6, 7] &&
         ps.size() <= 10 && (ps.size() == 0 ? ps is list : N9(ps[0]));
     }
         function N7(tt, m) {
@@ -1947,13 +1948,18 @@ service cloud.firestore {
         );
     }
         function x8(a, f, b, c, m, isPromo) {
+      let pa = a.get('publishedAtMs', m);
+      let lf = f.get('lateFinePaise', 0);
+      let na = f.get('nextInstallmentAmountPaise', 0);
+      let at = a.attendance;
+      let dy = a.diary;
       return (resource == null
           ? (
-            ((R(a, 'studentRootId') || M(a.studentRootId, 128)) && (R(a, 'promotedFromChildKey') || M(a.promotedFromChildKey, 128)) && (R(a, 'promotedToChildKey') || M(a.promotedToChildKey, 128))) &&
+            (M(a.get('studentRootId', ''), 128) && M(a.get('promotedFromChildKey', ''), 128) && M(a.get('promotedToChildKey', ''), 128)) &&
             (isPromo ? P0(b, c, a) : a.guardianUids.size() == 0) &&
-            (R(a, 'transport') || N6(a.transport)) &&
-            (R(a, 'curriculum') || H6(a.curriculum)) && (R(a, 'library') || H8(a.library)) &&
-            (R(a, 'timetable') || N7(a.timetable, m)) && (R(a, 'calendar') || N8(a.calendar))
+            (!('transport' in a) || N6(a.transport)) &&
+            (!('curriculum' in a) || H6(a.curriculum)) && (!('library' in a) || H8(a.library)) &&
+            (!('timetable' in a) || N7(a.timetable, m)) && (!('calendar' in a) || N8(a.calendar))
           )
           : (
             (isPromo ? P0(b, c, a) : a.guardianUids == E().guardianUids) &&
@@ -1974,22 +1980,22 @@ service cloud.firestore {
         a.schoolDisplayName != '' && a.schoolDisplayName.size() <= 120 &&
         a.childName != '' && a.childName.size() <= 100 &&
         a.className.size() <= 40 && a.section.size() <= 12 && a.rollNo >= 0 &&
-        (R(a, 'photoUrl') || M(a.photoUrl, 512)) && (R(a, 'lastLinkCode') || M(a.lastLinkCode, 8)) &&
+        a.get('photoUrl', '').size() <= 512 && a.get('lastLinkCode', '').size() <= 8 &&
         ((a.status == 'ACTIVE' && a.readOnlyUntilMs == 0) || (a.status == 'LEFT' && a.readOnlyUntilMs >= 1)) &&
         a.updatedAtMs >= 1577836800000 && a.updatedAtMs <= m &&
-        (R(a, 'publishedAtMs') || (a.publishedAtMs >= 1577836800000 && a.publishedAtMs <= m)) &&
+        pa >= 1577836800000 && pa <= m &&
         a.summaryHash.size() >= 16 && a.summaryHash.size() <= 128 && a.truncated is bool &&
-        a.attendance.keys().hasOnly(['monthIso', 'present', 'absent', 'leave', 'recentDays']) &&
-        (R(a.attendance, 'recentDays') || a.attendance.recentDays.size() <= 31) &&
+        at.keys().hasOnly(['monthIso', 'present', 'absent', 'leave', 'recentDays']) &&
+        at.get('recentDays', []).size() <= 31 &&
         f.keys().hasOnly(['totalDue', 'nextDueDate', 'lastReceipts', 'pendingMonths', 'lateFinePaise', 'nextInstallmentDueDate', 'nextInstallmentAmountPaise', 'installments', 'policyNote']) &&
-        (R(f, 'lastReceipts') || f.lastReceipts.size() <= 10) && (R(f, 'pendingMonths') || f.pendingMonths.size() <= 18) &&
-        (R(f, 'lateFinePaise') || (f.lateFinePaise >= 0 && f.lateFinePaise <= 1000000000)) &&
-        (R(f, 'nextInstallmentAmountPaise') || (f.nextInstallmentAmountPaise >= 0 && f.nextInstallmentAmountPaise <= 1000000000)) &&
-        (R(f, 'nextInstallmentDueDate') || M(f.nextInstallmentDueDate, 20)) && (R(f, 'policyNote') || M(f.policyNote, 120)) &&
-        (R(f, 'installments') || f.installments.size() <= 12) &&
+        f.get('lastReceipts', []).size() <= 10 && f.get('pendingMonths', []).size() <= 18 &&
+        lf >= 0 && lf <= 1000000000 &&
+        na >= 0 && na <= 1000000000 &&
+        f.get('nextInstallmentDueDate', '').size() <= 20 && f.get('policyNote', '').size() <= 120 &&
+        f.get('installments', []).size() <= 12 &&
         a.results.size() <= 5 && a.notices.size() <= 10 &&
-        a.diary.size() <= 60 && (a.diary.size() == 0 || 'subject' in a.diary[0]) &&
-        (R(a, 'nextEvent') || a.nextEvent.size() <= 3);
+        dy.size() <= 60 && (dy.size() == 0 || 'subject' in dy[0]) &&
+        a.get('nextEvent', {}).size() <= 3;
     }
         allow get: if F()
           ? e4(O)
