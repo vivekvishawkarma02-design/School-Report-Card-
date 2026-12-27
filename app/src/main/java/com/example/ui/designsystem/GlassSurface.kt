@@ -101,7 +101,11 @@ fun GlassSurface(
         }
     }
 
-    val strokeWidth = if (glass.uiPattern == com.example.domain.SuiteUiPattern.ROYAL_CAMPUS) 1.25.dp else 1.dp
+    val strokeWidth = when (glass.uiPattern) {
+        com.example.domain.SuiteUiPattern.ROYAL_CAMPUS -> 1.5.dp
+        com.example.domain.SuiteUiPattern.CLEAN_PAPER -> 1.25.dp
+        com.example.domain.SuiteUiPattern.AURORA_GLASS -> 1.dp
+    }
     val borderStroke = borderOverride ?: if (glass.glassEnabled && glass.uiPattern != com.example.domain.SuiteUiPattern.CLEAN_PAPER) {
         BorderStroke(strokeWidth, colors.glassBorder)
     } else {

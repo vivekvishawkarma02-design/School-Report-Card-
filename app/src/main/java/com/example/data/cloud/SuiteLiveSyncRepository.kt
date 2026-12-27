@@ -322,6 +322,21 @@ class SuiteLiveSyncRepository(
         }
     }
 
+    suspend fun deleteStudyResource(orgId: String, resourceId: String): Result<Unit> {
+        val cleanId = resourceId.trim()
+        if (orgId.isBlank() || cleanId.isBlank() || currentUid.isBlank()) return Result.success(Unit)
+        return try {
+            dbProvider().collection("organisations").document(orgId)
+                .collection("studyResources").document(cleanId)
+                .delete().await()
+            Result.success(Unit)
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (t: Throwable) {
+            Result.failure(t)
+        }
+    }
+
     suspend fun fetchVideoRooms(orgId: String): Result<List<SuiteVideoRoomRecord>> {
         if (orgId.isBlank()) return Result.success(emptyList())
         return try {

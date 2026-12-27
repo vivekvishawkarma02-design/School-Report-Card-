@@ -195,14 +195,21 @@ fun semanticColorsForPattern(dark: Boolean, pattern: SuiteUiPattern): AppSemanti
     return when (pattern) {
         SuiteUiPattern.AURORA_GLASS -> base
         SuiteUiPattern.CLEAN_PAPER -> base.copy(
-            glassTintSubtle = base.solidSubtleSurface,
-            glassTint = base.solidSurface,
-            glassTintElevated = base.solidSurface,
+            glassTintSubtle = if (dark) Color(0xFF162032) else Color(0xFFF8FAFC),
+            glassTint = if (dark) Color(0xFF0F172A) else Color(0xFFFFFFFF),
+            glassTintElevated = if (dark) Color(0xFF1E293B) else Color(0xFFFFFFFF),
+            solidSurface = if (dark) Color(0xFF0F172A) else Color(0xFFFFFFFF),
+            solidSubtleSurface = if (dark) Color(0xFF162032) else Color(0xFFF8FAFC),
             glassBorder = if (dark) Color(0xFF475569) else Color(0xFF94A3B8),
             solidBorder = if (dark) Color(0xFF475569) else Color(0xFF94A3B8)
         )
         SuiteUiPattern.ROYAL_CAMPUS -> base.copy(
             primaryAccent = if (dark) Color(0xFF7CB2FF) else Color(0xFF15437D),
+            glassTintSubtle = if (dark) Color(0xE018223A) else Color(0xEBFDF9EE),
+            glassTint = if (dark) Color(0xEC141D33) else Color(0xF5FFFCF3),
+            glassTintElevated = if (dark) Color(0xF51A2540) else Color(0xFFFFFDF7),
+            solidSurface = if (dark) Color(0xFF141D33) else Color(0xFFFFFCF3),
+            solidSubtleSurface = if (dark) Color(0xFF1A2540) else Color(0xFFF8F1DE),
             glassBorder = if (dark) Color(0xFFD9B25F) else Color(0xFFB48228),
             solidBorder = if (dark) Color(0xFFD9B25F) else Color(0xFFB48228)
         )

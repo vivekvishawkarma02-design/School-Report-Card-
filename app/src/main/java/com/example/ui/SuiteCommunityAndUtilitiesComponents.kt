@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Psychology
@@ -247,6 +248,7 @@ private fun SuiteCommunityAndAiModal(
     var toolSubjectOrRoute by remember { mutableStateOf(selectedGroupTag) }
     var toolBody by remember { mutableStateOf("") }
     var toolOptionsRaw by remember { mutableStateOf("") }
+    var toolAudienceFilter by remember { mutableStateOf<SuiteTargetAudience?>(null) }
 
     LaunchedEffect(orgId, uiState.isOnline) {
         if (orgId.isNotBlank() && uiState.isOnline) {
@@ -371,6 +373,27 @@ private fun SuiteCommunityAndAiModal(
 
                     val canPostHere = uiState.isOwner || policy.allowTeachersCommunityPost
                     if (canPostHere) {
+                        if (selectedChannel == SuiteCommunityChannel.PARENT_DESK ||
+                            selectedChannel == SuiteCommunityChannel.TRANSPORT_DISPATCH
+                        ) {
+                            val quickReplies = if (selectedChannel == SuiteCommunityChannel.PARENT_DESK) {
+                                listOf("Noted by Office ✓", "Approved ✓", "Fee Desk Updated", "Kindly Visit Campus Desk")
+                            } else {
+                                listOf("Noted by Desk ✓", "Parents Notified", "Check Vehicle Log", "Alternate Van Sent")
+                            }
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                quickReplies.forEach { reply ->
+                                    GlassChip(
+                                        label = reply,
+                                        selected = false,
+                                        onClick = { newMessageText = reply }
+                                    )
+                                }
+                            }
+                        }
                         GlassTextField(
                             value = newMessageText,
                             onValueChange = { newMessageText = it.take(240) },
@@ -665,6 +688,61 @@ private fun SuiteCommunityAndAiModal(
                         style = MaterialTheme.typography.bodySmall,
                         color = AppTheme.colors.textSecondary
                     )
+                    Text(
+                        text = if (isHindi) "त्वरित टेम्पलेट्स" else "One-Tap Cross-App Templates",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AppTheme.colors.primaryAccent
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        GlassChip(
+                            label = if (isHindi) "PTM व छुट्टी सूचना" else "PTM / Notice",
+                            selected = false,
+                            onClick = {
+                                toolKind = SuiteStudyResourceKind.STUDY_CARD
+                                toolTitle = "Important Campus Circular"
+                                toolSubjectOrRoute = "All Classes"
+                                toolBody = "Parent-Teacher Meeting & assessment timetable published. Please check your child calendar and fee dues."
+                                toolOptionsRaw = ""
+                            }
+                        )
+                        GlassChip(
+                            label = if (isHindi) "ड्राइवर चेकलिस्ट" else "Bus Checklist",
+                            selected = false,
+                            onClick = {
+                                toolKind = SuiteStudyResourceKind.ROUTE_CHECKLIST
+                                toolTitle = "Daily Pre-Trip Bus Verification"
+                                toolSubjectOrRoute = "All Bus Routes"
+                                toolBody = "Verify brakes and tyres, Check first-aid box, Confirm emergency gate clear, Keep GPS tracking active"
+                                toolOptionsRaw = ""
+                            }
+                        )
+                        GlassChip(
+                            label = if (isHindi) "त्वरित अभ्यास क्विज़" else "Quick Quiz",
+                            selected = false,
+                            onClick = {
+                                toolKind = SuiteStudyResourceKind.QUIZ_PACK
+                                toolTitle = "Daily Concept Check"
+                                toolSubjectOrRoute = selectedGroupTag
+                                toolBody = "Which study habit strengthens exam recall most effectively?"
+                                toolOptionsRaw = "Active recall + spaced revision, Skipping sleep, Only reading headlines"
+                            }
+                        )
+                        GlassChip(
+                            label = if (isHindi) "अभिभावक पोल" else "Parent Poll",
+                            selected = false,
+                            onClick = {
+                                toolKind = SuiteStudyResourceKind.POLL
+                                toolTitle = "Preferred PTM Time Slot"
+                                toolSubjectOrRoute = selectedGroupTag
+                                toolBody = "Select the most convenient Saturday slot for this month's PTM:"
+                                toolOptionsRaw = "Morning 9-11 AM, Midday 11-1 PM, Afternoon 2-4 PM"
+                            }
+                        )
+                    }
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -746,21 +824,65 @@ private fun SuiteCommunityAndAiModal(
                         },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    studyResources.take(4).forEach { item ->
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        GlassChip(
+                            label = "All (${studyResources.size})",
+                            selected = toolAudienceFilter == null,
+                            onClick = { toolAudienceFilter = null }
+                        )
+                        listOf(SuiteTargetAudience.PARENT, SuiteTargetAudience.TRANSPORT).forEach { aud ->
+                            GlassChip(
+                                label = aud.labelEn,
+                                selected = toolAudienceFilter == aud,
+                                onClick = { toolAudienceFilter = aud }
+                            )
+                        }
+                    }
+                    val visibleResources = studyResources.filter { item ->
+                        toolAudienceFilter == null || item.targetAudience == toolAudienceFilter || item.targetAudience == SuiteTargetAudience.ALL
+                    }
+                    visibleResources.take(6).forEach { item ->
                         Surface(
                             shape = MaterialTheme.shapes.small,
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    text = "${item.kind.labelEn} · ${item.targetAudience.labelEn} (${item.subjectOrRoute})",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = AppTheme.colors.primaryAccent,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(text = item.title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                                Text(text = item.body, style = MaterialTheme.typography.bodySmall)
+                            Row(
+                                modifier = Modifier.padding(8.dp),
+                                verticalAlignment = Alignment.Top,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = "${item.kind.labelEn} · ${item.targetAudience.labelEn} (${item.subjectOrRoute})",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = AppTheme.colors.primaryAccent,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(text = item.title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                    Text(text = item.body, style = MaterialTheme.typography.bodySmall)
+                                }
+                                if (uiState.isOwner || uiState.isAdmin) {
+                                    IconButton(onClick = {
+                                        val remaining = studyResources.filterNot { it.id == item.id }
+                                        studyResources = remaining
+                                        offlinePrefs.saveStudyResources(orgId, remaining)
+                                        coroutineScope.launch {
+                                            liveSyncRepo.deleteStudyResource(orgId, item.id)
+                                        }
+                                    }) {
+                                        Icon(
+                                            imageVector = Icons.Default.DeleteOutline,
+                                            contentDescription = if (isHindi) "हटाएँ" else "Delete"
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

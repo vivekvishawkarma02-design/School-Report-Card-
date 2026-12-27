@@ -22,9 +22,11 @@ import com.example.domain.SuiteUiPattern
 import com.example.domain.SuiteVideoRoomRecord
 import com.example.domain.TeacherOfflineQuizEngine
 import com.example.domain.VideoCallRoomPlanner
+import com.example.ui.theme.semanticColorsForPattern
 import com.example.util.FeeDemandSlipPdfGenerator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -186,5 +188,12 @@ class FeeCardTemplatesAndSuiteCommunityTest {
         )
         prefs.saveVideoRooms("org_p2", listOf(room))
         assertEquals("rm_1", prefs.loadVideoRooms("org_p2").first().id)
+
+        val aurora = semanticColorsForPattern(dark = false, pattern = SuiteUiPattern.AURORA_GLASS)
+        val clean = semanticColorsForPattern(dark = false, pattern = SuiteUiPattern.CLEAN_PAPER)
+        val royal = semanticColorsForPattern(dark = false, pattern = SuiteUiPattern.ROYAL_CAMPUS)
+        assertNotEquals(aurora.solidSurface, clean.solidSurface)
+        assertNotEquals(clean.solidBorder, royal.solidBorder)
+        assertNotEquals(clean.solidSurface, royal.solidSurface)
     }
 }
