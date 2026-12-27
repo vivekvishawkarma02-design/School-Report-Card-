@@ -1,0 +1,523 @@
+package com.example.ui
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.data.cloud.OfflinePrefsStore
+import com.example.data.cloud.SuiteLiveSyncRepository
+import com.example.domain.FeeReportsAndQueueEngine
+import com.example.domain.InstitutionEnvironment
+import com.example.domain.LeaveSubDateUtils
+import com.example.domain.PhoneValidationResult
+import com.example.domain.SuiteErpInsightsEngine
+import com.example.domain.SuiteStudyResource
+import com.example.domain.SuiteStudyResourceKind
+import com.example.domain.SuiteTargetAudience
+import com.example.ui.design.StatusChip
+import com.example.ui.design.StatusTone
+import com.example.ui.designsystem.GlassChip
+import com.example.ui.designsystem.GlassTextField
+import com.example.ui.feedback.LocalFeedbackController
+import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/**
+ * Round 4 ERP Command Studio (Tab 7 inside SuiteCommunityAndAiModal):
+ * Consolidates real-data fee defaulter reminders, attendance risk radar (<75% / <85%),
+ * batch/class test snapshot, smart PTM slot scheduler -> Parent App publishing,
+ * and deterministic Campus Gate Pass verification (`GP-XXXX`).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun SuiteErpCommandStudioTab(
+    uiState: SchoolUiState,
+    env: InstitutionEnvironment,
+    orgId: String,
+    schoolDocId: String,
+    schoolName: String,
+    actorName: String,
+    offlinePrefs: OfflinePrefsStore,
+    liveSyncRepo: SuiteLiveSyncRepository,
+    coroutineScope: CoroutineScope,
+    existingResources: List<SuiteStudyResource>,
+    onResourcesUpdated: (List<SuiteStudyResource>) -> Unit,
+    isHindi: Boolean,
+) {
+    val context = LocalContext.current
+    val feedback = LocalFeedbackController.current
+    var section by remember { mutableIntStateOf(0) }
+    var minDueBucket by remember { mutableIntStateOf(1) }
+
+    val todayIso = remember { LeaveSubDateUtils.todayIso() }
+    val activeStudents = remember(uiState.allStudents, uiState.activeSchool.id, uiState.filter.session) {
+        uiState.allStudents.filter { stu ->
+            stu.schoolId == uiState.activeSchool.id &&
+                (uiState.filter.session.isBlank() || stu.session.equals(uiState.filter.session, ignoreCase = true))
+        }
+    }
+    val upiId = remember(orgId, schoolDocId, offlinePrefs) {
+        offlinePrefs.loadUpiPaymentConfig(orgId, schoolDocId).upiId
+    }
+
+    val duesRows = remember(
+        activeStudents,
+        uiState.studentDocIdByLongId,
+        uiState.feeStructures,
+        uiState.studentFeeOverrides,
+        uiState.feeReceipts,
+        schoolDocId,
+        schoolName,
+        uiState.filter.session,
+        minDueBucket,
+        todayIso
+    ) {
+        val structure = uiState.feeStructures.firstOrNull {
+            it.schoolId == schoolDocId && it.session.equals(uiState.filter.session, ignoreCase = true)
+        } ?: return@remember emptyList()
+        val withIds = activeStudents.mapNotNull { stu ->
+            val docId = uiState.studentDocIdByLongId[stu.id] ?: return@mapNotNull null
+            docId to stu
+        }
+        if (withIds.isEmpty()) return@remember emptyList()
+        FeeReportsAndQueueEngine.buildDuesList(
+            studentsWithDocIds = withIds,
+            schoolDocId = schoolDocId,
+            schoolName = schoolName,
+            structure = structure,
+            overridesByStudentDocId = uiState.studentFeeOverrides
+                .filter { it.schoolId == schoolDocId && it.session.equals(uiState.filter.session, ignoreCase = true) }
+                .associateBy { it.studentId },
+            receipts = uiState.feeReceipts.filter {
+                it.schoolId == schoolDocId && it.session.equals(uiState.filter.session, ignoreCase = true)
+            },
+            minimumDueAmount = minDueBucket,
+            policy = uiState.feePolicies.firstOrNull { it.schoolId == schoolDocId },
+            todayIso = todayIso,
+            schoolCalendar = uiState.schoolCalendars.firstOrNull {
+                it.schoolId == schoolDocId && it.session.equals(uiState.filter.session, ignoreCase = true)
+            },
+        ).sortedByDescending { it.totalDueAmount }
+    }
+
+    val attendanceRisks = remember(
+        activeStudents,
+        uiState.studentDocIdByLongId,
+        uiState.studentAttendanceSheets,
+        schoolDocId,
+        uiState.filter.session
+    ) {
+        SuiteErpInsightsEngine.computeAttendanceRisks(
+            students = activeStudents,
+            studentDocIdByLongId = uiState.studentDocIdByLongId,
+            sheets = uiState.studentAttendanceSheets,
+            activeSchoolDocId = schoolDocId,
+            activeSession = uiState.filter.session,
+        )
+    }
+
+    val testSnapshot = remember(activeStudents, uiState.allMarks) {
+        SuiteErpInsightsEngine.computeQuickTestSeriesSnapshot(activeStudents, uiState.allMarks)
+    }
+
+    var ptmDateIso by remember { mutableStateOf(todayIso) }
+    var ptmVenue by remember { mutableStateOf(if (env == InstitutionEnvironment.SCHOOL) "Main Campus" else "Batch Hall") }
+    var ptmSlotMinutes by remember { mutableIntStateOf(15) }
+    var ptmSlotsCount by remember { mutableIntStateOf(6) }
+    var selectedPassStudentIdx by remember { mutableIntStateOf(0) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("suite_erp_command_studio"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            listOf(
+                if (isHindi) "फ़ीस रिमाइंडर (${duesRows.size})" else "Fee Reminders (${duesRows.size})",
+                if (isHindi) "उपस्थिति जोखिम (${attendanceRisks.size})" else "Attendance Risk (${attendanceRisks.size})",
+                if (isHindi) "टेस्ट विश्लेषण" else "Test Snapshot",
+                if (isHindi) "PTM स्लॉट" else "PTM Slots",
+                if (isHindi) "गेट पास जाँच" else "Gate Pass",
+            ).forEachIndexed { idx, label ->
+                GlassChip(
+                    label = label,
+                    selected = section == idx,
+                    onClick = { section = idx },
+                )
+            }
+        }
+
+        HorizontalDivider()
+
+        when (section) {
+            0 -> {
+                val totalRecoverable = duesRows.sumOf { it.totalDueAmount }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    listOf(1 to "All Dues", 1000 to "₹1,000+", 5000 to "₹5,000+").forEach { (minAmt, label) ->
+                        GlassChip(
+                            label = label,
+                            selected = minDueBucket == minAmt,
+                            onClick = { minDueBucket = minAmt },
+                        )
+                    }
+                    StatusChip(
+                        label = if (isHindi) "कुल बकाया: ₹$totalRecoverable" else "Total: ₹$totalRecoverable",
+                        tone = if (totalRecoverable > 0) StatusTone.WARNING else StatusTone.SUCCESS,
+                    )
+                }
+                if (duesRows.isEmpty()) {
+                    Text(
+                        text = if (isHindi) "इस फ़िल्टर में कोई बकाया छात्र नहीं मिला।" else "No students with pending dues match this filter.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                duesRows.take(8).forEach { row ->
+                    val classLabel = listOf(row.student.className, row.student.section).filter { it.isNotBlank() }.joinToString("-")
+                    val msg = SuiteErpInsightsEngine.buildFeeReminderMessage(
+                        schoolName = schoolName,
+                        studentName = row.student.name,
+                        classLabel = classLabel,
+                        dueRupees = row.totalDueAmount,
+                        dueMonths = row.dueMonths,
+                        upiId = upiId,
+                        isHindi = isHindi,
+                    )
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "${row.student.name} ($classLabel)",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                StatusChip(label = "₹${row.totalDueAmount}", tone = StatusTone.WARNING)
+                            }
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                GlassChip(
+                                    label = if (isHindi) "रिमाइंडर शेयर" else "Share Reminder",
+                                    selected = false,
+                                    leadingIcon = Icons.Default.Share,
+                                    onClick = {
+                                        val intent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_SUBJECT, "Fee Reminder - ${row.student.name}")
+                                            putExtra(Intent.EXTRA_TEXT, msg)
+                                        }
+                                        runCatching { context.startActivity(Intent.createChooser(intent, null)) }
+                                    },
+                                )
+                                val waCheck = FeeReportsAndQueueEngine.normalizeIndianMobile(row.student.mobile)
+                                if (waCheck is PhoneValidationResult.Valid && waCheck.waMeDigits.isNotBlank()) {
+                                    GlassChip(
+                                        label = "WhatsApp",
+                                        selected = false,
+                                        onClick = {
+                                            val waUrl = FeeReportsAndQueueEngine.buildWaMeLink(waCheck.waMeDigits, msg)
+                                            runCatching {
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(waUrl)))
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            1 -> {
+                if (attendanceRisks.isEmpty()) {
+                    Text(
+                        text = if (isHindi) "सभी अंकित छात्र 85% या अधिक उपस्थिति पर हैं।" else "No attendance risk alerts yet (all marked students >= 85% or sheets not synced).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                attendanceRisks.take(8).forEach { risk ->
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "${risk.studentName} (${risk.classLabel})",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                StatusChip(
+                                    label = "${"%.1f".format(risk.percentage)}%",
+                                    tone = if (risk.severity == com.example.domain.AttendanceRiskRow.RiskSeverity.CRITICAL) {
+                                        StatusTone.ERROR
+                                    } else {
+                                        StatusTone.WARNING
+                                    },
+                                )
+                            }
+                            GlassChip(
+                                label = if (isHindi) "अभिभावक सूचना भेजें" else "Share Advisory",
+                                selected = false,
+                                leadingIcon = Icons.Default.Share,
+                                onClick = {
+                                    val text = SuiteErpInsightsEngine.buildAttendanceRiskAdvisory(schoolName, risk, isHindi)
+                                    val intent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_TEXT, text)
+                                    }
+                                    runCatching { context.startActivity(Intent.createChooser(intent, null)) }
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+
+            2 -> {
+                if (testSnapshot.totalStudentsScored == 0) {
+                    Text(
+                        text = if (isHindi) "विश्लेषण के लिए अभी अंक दर्ज नहीं किए गए हैं।" else "No marks recorded yet for this session to summarize.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        StatusChip(
+                            label = if (isHindi) "छात्र: ${testSnapshot.totalStudentsScored}" else "Scored: ${testSnapshot.totalStudentsScored}",
+                            tone = StatusTone.INFO,
+                        )
+                        testSnapshot.weakestSubject?.let { w ->
+                            StatusChip(
+                                label = if (isHindi) "फोकस: ${w.subjectName}" else "Weakest: ${w.subjectName}",
+                                tone = StatusTone.WARNING,
+                            )
+                        }
+                    }
+                    testSnapshot.toppers.forEachIndexed { idx, topper ->
+                        Text(
+                            text = "${idx + 1}. ${topper.studentName} (${topper.classLabel}) · ${"%.1f".format(topper.totalScore)} pts",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                    GlassChip(
+                        label = if (isHindi) "विश्लेषण शेयर करें" else "Share Snapshot",
+                        selected = false,
+                        leadingIcon = Icons.Default.Share,
+                        onClick = {
+                            val txt = SuiteErpInsightsEngine.buildTestSeriesShareText(
+                                schoolName = schoolName,
+                                environmentLabel = env.labelEn,
+                                snapshot = testSnapshot,
+                                isHindi = isHindi,
+                            )
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, txt)
+                            }
+                            runCatching { context.startActivity(Intent.createChooser(intent, null)) }
+                        },
+                    )
+                }
+            }
+
+            3 -> {
+                GlassTextField(
+                    value = ptmDateIso,
+                    onValueChange = { ptmDateIso = it.take(16) },
+                    label = if (isHindi) "PTM तिथि (YYYY-MM-DD)" else "PTM Date (YYYY-MM-DD)",
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                GlassTextField(
+                    value = ptmVenue,
+                    onValueChange = { ptmVenue = it.take(40) },
+                    label = if (isHindi) "स्थान / बैच" else "Room / Batch / Venue",
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    listOf(10, 15, 20).forEach { mins ->
+                        GlassChip(
+                            label = "${mins}m slot",
+                            selected = ptmSlotMinutes == mins,
+                            onClick = { ptmSlotMinutes = mins },
+                        )
+                    }
+                    listOf(4, 6, 8).forEach { cnt ->
+                        GlassChip(
+                            label = "$cnt slots",
+                            selected = ptmSlotsCount == cnt,
+                            onClick = { ptmSlotsCount = cnt },
+                        )
+                    }
+                }
+                val previewNotice = remember(schoolName, ptmDateIso, ptmVenue, ptmSlotMinutes, ptmSlotsCount, isHindi) {
+                    SuiteErpInsightsEngine.buildPtmScheduleNotice(
+                        schoolName = schoolName,
+                        dateIso = ptmDateIso,
+                        startHour24 = 9,
+                        startMinute = 0,
+                        slotMinutes = ptmSlotMinutes,
+                        slotsCount = ptmSlotsCount,
+                        venueOrBatch = ptmVenue,
+                        isHindi = isHindi,
+                    )
+                }
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = previewNotice,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(8.dp),
+                    )
+                }
+                GlassChip(
+                    label = if (isHindi) "Parent App पर प्रकाशित करें" else "Publish PTM Notice to Parent App",
+                    selected = true,
+                    leadingIcon = Icons.Default.CalendarMonth,
+                    onClick = {
+                        val resource = SuiteStudyResource(
+                            id = UUID.randomUUID().toString().take(10),
+                            kind = SuiteStudyResourceKind.STUDY_CARD,
+                            title = if (isHindi) "PTM समय-सारिणी ($ptmDateIso)" else "PTM Slot Schedule ($ptmDateIso)",
+                            subjectOrRoute = ptmVenue.ifBlank { "PTM" },
+                            targetAudience = SuiteTargetAudience.PARENT,
+                            body = previewNotice,
+                            createdByName = actorName,
+                            createdAtMs = System.currentTimeMillis(),
+                        )
+                        val updated = listOf(resource) + existingResources
+                        onResourcesUpdated(updated)
+                        offlinePrefs.saveStudyResources(orgId, updated)
+                        coroutineScope.launch {
+                            liveSyncRepo.publishStudyResource(orgId, schoolName, resource)
+                            feedback.showSuccess(
+                                if (isHindi) "PTM स्लॉट सूचना Parent App के लिए प्रकाशित हुई!" else "PTM schedule published to Parent App!"
+                            )
+                        }
+                    },
+                )
+            }
+
+            else -> {
+                if (activeStudents.isEmpty()) {
+                    Text(
+                        text = if (isHindi) "गेट पास सत्यापन के लिए कोई छात्र नहीं है।" else "Add students first to verify daily Campus Gate Passes.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                } else {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        activeStudents.take(6).forEachIndexed { idx, stu ->
+                            GlassChip(
+                                label = stu.name.substringBefore(" "),
+                                selected = selectedPassStudentIdx == idx,
+                                onClick = { selectedPassStudentIdx = idx },
+                            )
+                        }
+                    }
+                    val stu = activeStudents.getOrNull(selectedPassStudentIdx) ?: activeStudents.first()
+                    val key = stu.admNo.ifBlank { stu.id.toString() }
+                    val gateCode = SuiteErpInsightsEngine.buildCampusGatePassCode(key, todayIso)
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                androidx.compose.material3.Icon(Icons.Default.QrCode2, contentDescription = null)
+                                Text(
+                                    text = "$gateCode · ${stu.name}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                            Text(
+                                text = if (isHindi) {
+                                    "आज ($todayIso) का सत्यापन कोड जो Parent App डिजिटल पास से मेल खाता है।"
+                                } else {
+                                    "Daily verification code ($todayIso) matching Parent App Digital Gate Pass."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

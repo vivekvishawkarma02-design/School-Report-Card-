@@ -196,6 +196,13 @@ fun SuiteCommunityAndUtilitiesCard(
                     onClick = onOpenTeacherQuiz,
                     modifier = Modifier.testTag("suite_hub_quiz_chip")
                 )
+                GlassChip(
+                    label = if (isHindi) "ERP टूल्स" else "ERP Studio",
+                    selected = false,
+                    leadingIcon = Icons.Default.Build,
+                    onClick = { activeModalTab = 7 },
+                    modifier = Modifier.testTag("suite_hub_erp_studio_chip")
+                )
             }
         }
     }
@@ -281,6 +288,7 @@ private fun SuiteCommunityAndAiModal(
     var toolOptionsRaw by remember { mutableStateOf("") }
     var toolAudienceFilter by remember { mutableStateOf<SuiteTargetAudience?>(null) }
     var inboxFilter by remember { mutableIntStateOf(0) }
+    var inboxSearchQuery by remember { mutableStateOf("") }
 
     LaunchedEffect(orgId, uiState.isOnline) {
         if (orgId.isNotBlank() && uiState.isOnline) {
@@ -317,7 +325,7 @@ private fun SuiteCommunityAndAiModal(
     }
 
     val tabLabels = listOf(
-        "Messenger", "AI Helper", "Calls & Live Class", "Pay & QR", "Owner Access", "Suite Tools", "Inbox Desk"
+        "Messenger", "AI Helper", "Calls & Live Class", "Pay & QR", "Owner Access", "Suite Tools", "Inbox Desk", "ERP Studio"
     )
 
     GlassDialog(
@@ -1154,22 +1162,30 @@ private fun SuiteCommunityAndAiModal(
                     }
                 }
 
-                else -> {
+                6 -> {
                     val isIncomingSender: (SuiteCommunityPost) -> Boolean = { p ->
                         p.authorRole.equals("Parent", ignoreCase = true) ||
                             p.authorRole.equals("Driver", ignoreCase = true) ||
                             (!p.message.startsWith("[Approved") &&
+                                !p.message.startsWith("[Declined") &&
                                 !p.message.startsWith("[Reviewing") &&
                                 !p.message.startsWith("[Fee Desk") &&
+                                !p.message.startsWith("[Fee Follow") &&
                                 !p.message.startsWith("[Backup") &&
                                 !p.message.startsWith("[Parents Notified") &&
                                 !p.message.startsWith("[Resolved"))
                     }
+                    val q = inboxSearchQuery.trim()
+                    val matchesInboxQuery: (SuiteCommunityPost) -> Boolean = { p ->
+                        q.isBlank() || p.message.contains(q, ignoreCase = true) ||
+                            p.authorName.contains(q, ignoreCase = true) ||
+                            p.groupTag.contains(q, ignoreCase = true)
+                    }
                     val parentPosts = posts.filter {
-                        it.channel == SuiteCommunityChannel.PARENT_DESK && isIncomingSender(it)
+                        it.channel == SuiteCommunityChannel.PARENT_DESK && isIncomingSender(it) && matchesInboxQuery(it)
                     }
                     val driverPosts = posts.filter {
-                        it.channel == SuiteCommunityChannel.TRANSPORT_DISPATCH && isIncomingSender(it)
+                        it.channel == SuiteCommunityChannel.TRANSPORT_DISPATCH && isIncomingSender(it) && matchesInboxQuery(it)
                     }
                     val allDeskPosts = (parentPosts + driverPosts).sortedByDescending { it.createdAtMs }
                     val shownInboxPosts = when (inboxFilter) {
@@ -1177,6 +1193,12 @@ private fun SuiteCommunityAndAiModal(
                         2 -> driverPosts.sortedByDescending { it.createdAtMs }
                         else -> allDeskPosts
                     }
+                    GlassTextField(
+                        value = inboxSearchQuery,
+                        onValueChange = { inboxSearchQuery = it.take(40) },
+                        label = if (isHindi) "इनबॉक्स खोजें (नाम / संदेश / बैच)" else "Search inbox (author / message / tag)",
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     Text(
                         text = if (isHindi) {
                             "एकीकृत ऑफ़िस इनबॉक्स — अभिभावक फ़ीडबैक व ड्राइवर अलर्ट"
@@ -1258,7 +1280,7 @@ private fun SuiteCommunityAndAiModal(
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     val actions = if (isParentPost) {
-                                        listOf("Approved", "Reviewing", "Fee Desk Checked")
+                                        listOf("Approved", "Declined", "Reviewing", "Fee Desk Checked", "Fee Follow-Up")
                                     } else {
                                         listOf("Backup Dispatched", "Parents Notified", "Resolved")
                                     }
@@ -1293,6 +1315,23 @@ private fun SuiteCommunityAndAiModal(
                             }
                         }
                     }
+                }
+
+                else -> {
+                    SuiteErpCommandStudioTab(
+                        uiState = uiState,
+                        env = env,
+                        orgId = orgId,
+                        schoolDocId = schoolDocId,
+                        schoolName = schoolName,
+                        actorName = actorName,
+                        offlinePrefs = offlinePrefs,
+                        liveSyncRepo = liveSyncRepo,
+                        coroutineScope = coroutineScope,
+                        existingResources = studyResources,
+                        onResourcesUpdated = { studyResources = it },
+                        isHindi = isHindi,
+                    )
                 }
             }
         }
