@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.cloud.AcademicDepthPrefsStore
+import com.example.data.cloud.OfflinePrefsStore
 import com.example.data.cloud.SuiteLiveSyncRepository
 import com.example.domain.InstitutionEnvironment
 import com.example.domain.InstitutionEnvironmentResolver
@@ -74,7 +75,7 @@ internal fun rememberActiveInstitutionEnvironment(
         val localOverride = depthPrefs.getInstitutionEnvironmentOverride(
             orgId = uiState.activeOrgId,
             schoolDocId = uiState.activeSchoolDocId
-        )
+        ) ?: OfflinePrefsStore(context).loadOrgEnvironmentPref(uiState.activeOrgId)
         val cloudOverride = InstitutionEnvironment.fromWire(cloudSchool?.institutionEnvironment)
         InstitutionEnvironmentResolver.resolve(localOverride ?: cloudOverride, templateKeys)
     }
@@ -145,17 +146,17 @@ fun InstitutionModeAndBatchCard(
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(
-                        imageVector = if (currentEnv == InstitutionEnvironment.COACHING) {
-                            Icons.Default.AutoAwesome
-                        } else {
-                            Icons.Default.School
+                        imageVector = when (currentEnv) {
+                            InstitutionEnvironment.COACHING -> Icons.Default.AutoAwesome
+                            InstitutionEnvironment.ACADEMY -> Icons.Default.MenuBook
+                            InstitutionEnvironment.SCHOOL -> Icons.Default.School
                         },
                         contentDescription = null,
                         tint = colors.primaryAccent
                     )
                     AdaptiveTitleText(
                         text = if (isHindi) {
-                            "${if (currentEnv == InstitutionEnvironment.COACHING) "कोचिंग" else "स्कूल"} मोड और ${terms.groupSectionLabelHi}"
+                            "${currentEnv.labelHi} और ${terms.groupSectionLabelHi}"
                         } else {
                             "${currentEnv.labelEn} · ${terms.groupSectionLabelEn}"
                         },
@@ -215,14 +216,18 @@ fun InstitutionModeAndBatchCard(
             ) { env ->
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = if (env == InstitutionEnvironment.COACHING) {
-                            if (isHindi) {
+                        text = when (env) {
+                            InstitutionEnvironment.COACHING -> if (isHindi) {
                                 "बैच, टेस्ट सीरीज़, फ़ैकल्टी स्लॉट और छात्र ग्रुपिंग एक जगह देखें।"
                             } else {
                                 "Organised by coaching tracks, morning/evening batches, and test-series performance."
                             }
-                        } else {
-                            if (isHindi) {
+                            InstitutionEnvironment.ACADEMY -> if (isHindi) {
+                                "प्रोग्राम, सेमेस्टर डिवीज़न, प्रैक्टिकल लैब और शैक्षणिक मूल्यांकन सक्रिय हैं।"
+                            } else {
+                                "Academic wings, semesters, practical assessments, and modular schedules active."
+                            }
+                            InstitutionEnvironment.SCHOOL -> if (isHindi) {
                                 "K-12 कक्षाएँ, सेक्शन, हाउस/क्लब और वार्षिक रिपोर्ट कार्ड वर्कफ़्लो सक्रिय है।"
                             } else {
                                 "K-12 workspace active with class groups, sections, houses/clubs, and report cards."
@@ -291,7 +296,11 @@ fun InstitutionModeAndBatchCard(
                         GlassChip(
                             label = if (isHindi) "${terms.campusSingularHi} सेटअप" else "${terms.campusSingularEn} Setup",
                             selected = false,
-                            leadingIcon = if (env == InstitutionEnvironment.COACHING) Icons.Default.MenuBook else Icons.Default.AccountBalance,
+                            leadingIcon = when (env) {
+                                InstitutionEnvironment.COACHING -> Icons.Default.MenuBook
+                                InstitutionEnvironment.ACADEMY -> Icons.Default.AutoAwesome
+                                InstitutionEnvironment.SCHOOL -> Icons.Default.AccountBalance
+                            },
                             onClick = onOpenStructureSetup
                         )
                     }

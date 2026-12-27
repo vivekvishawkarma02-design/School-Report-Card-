@@ -331,6 +331,7 @@ internal class OrgAuthAndMembershipRepository(
 
             val (defaultGroups, defaultClasses) = when (firstTemplateSource) {
                 com.example.data.SchoolTemplateSource.CoachingTemplate -> OrgCloudRepository.buildCoachingTemplateStructures()
+                com.example.data.SchoolTemplateSource.AcademyTemplate -> OrgCloudRepository.buildAcademyTemplateStructures()
                 com.example.data.SchoolTemplateSource.K12Template -> OrgCloudRepository.buildK12TemplateStructures()
                 else -> OrgCloudRepository.buildDefaultTemplateStructures()
             }
@@ -398,10 +399,10 @@ internal class OrgAuthAndMembershipRepository(
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 )
-                val initialEnv = if (firstTemplateSource == com.example.data.SchoolTemplateSource.CoachingTemplate) {
-                    "coaching"
-                } else {
-                    "school"
+                val initialEnv = when (firstTemplateSource) {
+                    com.example.data.SchoolTemplateSource.CoachingTemplate,
+                    com.example.data.SchoolTemplateSource.AcademyTemplate -> "coaching"
+                    else -> "school"
                 }
                 tx.set(
                     schoolRef,

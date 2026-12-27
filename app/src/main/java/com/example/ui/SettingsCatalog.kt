@@ -789,6 +789,22 @@ object SettingsCatalog {
             canEdit = { true }
         ),
         SettingsEntryMeta(
+            id = "suite_ui_pattern",
+            group = SettingsGroupId.APPEARANCE_LANGUAGE,
+            titleEn = "Suite UI Pattern (Aurora Glass, Clean Paper, Royal Campus)",
+            titleHi = "सुइट UI पैटर्न (ऑरोरा ग्लास, क्लीन पेपर, रॉयल कैंपस)",
+            helperEn = "Customize the shared card framing & look synced across Main, Parent, and Transport.",
+            helperHi = "मेन, पैरेंट और ट्रांसपोर्ट ऐप्स में दिखने वाले साझा कार्ड पैटर्न को चुनें।",
+            keywordsEn = "ui pattern theme aurora glass clean paper royal campus customization style",
+            keywordsHi = "पैटर्न थीम ऑरोरा ग्लास क्लीन पेपर रॉयल कैंपस स्टाइल कस्टमाइज़ेशन",
+            controllingModule = null,
+            testTag = "settings_entry_suite_ui_pattern",
+            icon = Icons.Default.Palette,
+            action = SettingsJumpAction.OPEN_GROUP_PAGE,
+            canAccess = { true },
+            canEdit = { true }
+        ),
+        SettingsEntryMeta(
             id = "app_display_language",
             group = SettingsGroupId.APPEARANCE_LANGUAGE,
             titleEn = "App Display Language (Hindi / English Labels)",

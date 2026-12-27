@@ -720,6 +720,7 @@ internal fun FeeCollectAndAccountContent(
                         onQueueWhatsAppPrompt = { pendingWhatsAppSentPrompt = it },
                         schoolDocId = schoolDocId,
                         studentDocId = uiState.studentDocIdFor(currentStudent.id),
+                        orgId = uiState.activeOrgId,
                         certificates = uiState.schoolCertificates,
                         tcIndex = tcIndex,
                         isHindi = uiState.phase10HindiLabels,

@@ -139,6 +139,68 @@ internal fun SettingsAppearanceLanguageGroupContent(
         isHindi = hi
     )
 
+    val orgId = uiState.activeOrgId
+    val modulePrefs = remember(context) { OfflinePrefsStore(context) }
+    var activeModules by remember(orgId) {
+        mutableStateOf(modulePrefs.loadOrgModuleToggles(orgId))
+    }
+    GlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("settings_module_toggles_card"),
+        intensity = GlassIntensity.Regular
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            AdaptiveTitleText(
+                text = if (hi) "मॉड्यूल कस्टमाइज़ेशन (${activeModules.size}/${com.example.domain.SuiteFeatureModule.entries.size})" else "Custom Active Suite Modules (${activeModules.size}/${com.example.domain.SuiteFeatureModule.entries.size})",
+                style = MaterialTheme.typography.titleSmall,
+                color = AppTheme.colors.primaryAccent
+            )
+            Text(
+                text = if (hi) {
+                    "अपने स्कूल, एकेडमिक या कोचिंग के अनुसार सक्रिय मॉड्यूल चुनें।"
+                } else {
+                    "Enable or customize modules tailored for your School, Coaching, or Academic setup."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = AppTheme.colors.textSecondary
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                com.example.domain.SuiteFeatureModule.entries.forEach { mod ->
+                    val enabled = mod in activeModules
+                    GlassChip(
+                        label = if (hi) mod.labelHi else mod.labelEn,
+                        selected = enabled,
+                        onClick = {
+                            val updated = if (enabled && activeModules.size > 1) {
+                                activeModules - mod
+                            } else {
+                                activeModules + mod
+                            }
+                            activeModules = updated
+                            modulePrefs.saveOrgModuleToggles(orgId, updated)
+                            val curPolicy = modulePrefs.loadOwnerSuiteControlPolicy(orgId)
+                            modulePrefs.saveOwnerSuiteControlPolicy(
+                                orgId,
+                                curPolicy.copy(
+                                    allowParentOnlineFeeGateway = com.example.domain.SuiteFeatureModule.FEES_UPI in updated,
+                                    allowParentVideoPtm = com.example.domain.SuiteFeatureModule.CALLS_LIVE_CLASS in updated,
+                                    allowParentCommunityAccess = com.example.domain.SuiteFeatureModule.MESSENGER_SOCIAL in updated,
+                                    allowTransportCommunityChat = com.example.domain.SuiteFeatureModule.TRANSPORT_SHUTTLE in updated,
+                                    studyToolsEnabled = com.example.domain.SuiteFeatureModule.HOMEWORK_DPP in updated
+                                )
+                            )
+                        },
+                        modifier = Modifier.testTag("settings_module_chip_${mod.wireKey}")
+                    )
+                }
+            }
+        }
+    }
+
     SectionHeader(
         title = if (hi) "ऐप प्रदर्शन भाषा" else "App Display Language",
         subtitle = if (hi) {

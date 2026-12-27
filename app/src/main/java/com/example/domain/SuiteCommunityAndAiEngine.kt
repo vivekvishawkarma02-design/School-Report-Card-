@@ -205,19 +205,120 @@ data class SuiteCommunityPost(
     val message: String,
     val likesCount: Int = 0,
     val isCrossSchool: Boolean = false,
-    val createdAtLabel: String = "Today"
+    val createdAtLabel: String = "Today",
+    val createdAtMs: Long = System.currentTimeMillis()
 )
+
+enum class SuiteCallMode(
+    val wirePrefix: String,
+    val labelEn: String,
+    val labelHi: String
+) {
+    VIDEO_CALL("[Video Call]", "Video Call", "वीडियो कॉल"),
+    AUDIO_CALL("[Audio Call]", "Audio Call", "ऑडियो कॉल"),
+    LIVE_CLASS("[Live Class]", "Live Class", "लाइव क्लास");
+
+    companion object {
+        fun detectFromTopic(topic: String): SuiteCallMode = when {
+            topic.contains("[Audio Call]", ignoreCase = true) -> AUDIO_CALL
+            topic.contains("[Live Class]", ignoreCase = true) -> LIVE_CLASS
+            else -> VIDEO_CALL
+        }
+    }
+}
 
 // =============================================================================
 // 3. VIDEO CALL ROOM PLANNER & ON-DEVICE SCHOOL AI ASSISTANT
 // =============================================================================
 
 object VideoCallRoomPlanner {
+    val socialHashtags: List<String> = listOf(
+        "#Academic", "#CoachingRank", "#DPP", "#Sports", "#PTM", "#BusAlert"
+    )
+
     fun buildMeetRoomUrl(orgCode: String, roomTopic: String): Pair<String, String> {
         val cleanOrg = orgCode.replace(Regex("[^A-Za-z0-9]"), "").ifBlank { "CAMPUS" }.take(10)
         val cleanTopic = roomTopic.replace(Regex("[^A-Za-z0-9]"), "").ifBlank { "LiveSession" }.take(16)
         val roomCode = "${cleanOrg}_${cleanTopic}_${(System.currentTimeMillis() / 1000L) % 10000}"
         return roomCode to "https://meet.jit.si/StudySuite_$roomCode"
+    }
+
+    fun buildTypedRoom(orgCode: String, mode: SuiteCallMode, rawTopic: String): Triple<String, String, String> {
+        val displayTopic = "${mode.wirePrefix} ${rawTopic.trim().ifBlank { mode.labelEn }}".take(96)
+        val prefixTag = when (mode) {
+            SuiteCallMode.AUDIO_CALL -> "Audio"
+            SuiteCallMode.LIVE_CLASS -> "Class"
+            SuiteCallMode.VIDEO_CALL -> "Video"
+        }
+        val (roomCode, cleanUrl) = buildMeetRoomUrl(orgCode, "${prefixTag}_${rawTopic.trim()}")
+        return Triple(displayTopic, roomCode, cleanUrl)
+    }
+
+    fun resolveLaunchUri(joinUrl: String, topic: String): String {
+        val clean = joinUrl.trim()
+        if (SuiteCallMode.detectFromTopic(topic) == SuiteCallMode.AUDIO_CALL && !clean.contains("#")) {
+            return "$clean#config.startWithVideoMuted=true&config.prejoinPageEnabled=false"
+        }
+        return clean
+    }
+
+    fun buildExamScheduleCircularDraft(
+        env: InstitutionEnvironment,
+        schoolName: String,
+        examTitles: List<String>
+    ): Triple<String, String, String> {
+        val label = when (env) {
+            InstitutionEnvironment.COACHING -> "Mock Test & Rank Series Schedule"
+            InstitutionEnvironment.ACADEMY -> "Academic Term Evaluation Schedule"
+            InstitutionEnvironment.SCHOOL -> "School Assessment Timetable"
+        }
+        val listed = examTitles.distinct().take(4).joinToString("; ").ifBlank { "Upcoming Term / Weekly Assessments" }
+        return Triple(
+            "$label - $schoolName".take(80),
+            if (env == InstitutionEnvironment.COACHING) "Batch Test Series" else "All Classes",
+            "Updated exam schedule published: $listed. Check timetable and admit card rules in your Parent App."
+        )
+    }
+
+    fun buildFeeReminderCircularDraft(
+        schoolName: String,
+        totalDuesRs: Int,
+        studentsWithDues: Int,
+        upiVpa: String
+    ): Triple<String, String, String> {
+        val vpaNote = if (upiVpa.isNotBlank()) "Official Campus UPI: $upiVpa." else "Generate official receipt from school desk or Parent App."
+        return Triple(
+            "Fee & Installment Notice - $schoolName".take(80),
+            "Accounts & Fee Desk",
+            "Fee reminder for $studentsWithDues student account(s) (Pending Rs. $totalDuesRs). $vpaNote View itemized fee ledger in Fees tab."
+        )
+    }
+
+    fun buildDocumentChecklistCircularDraft(
+        env: InstitutionEnvironment,
+        schoolName: String
+    ): Triple<String, String, String> {
+        val docList = if (env == InstitutionEnvironment.COACHING) {
+            "Aadhaar Copy, Passport Photo, Previous Marksheet, Target Exam Roll Form"
+        } else {
+            "Birth Certificate, Transfer Certificate (TC), Aadhaar ID, Passport Photos, Previous Report Card"
+        }
+        return Triple(
+            "Document Verification Checklist".take(80),
+            "Admissions Office",
+            "Please keep verified copies submitted at $schoolName office: $docList."
+        )
+    }
+
+    fun buildRouteChecklistCircularDraft(
+        routesSummary: List<String>
+    ): Triple<String, String, String> {
+        val routeText = routesSummary.take(4).joinToString(" | ").ifBlank { "Active Campus Routes" }
+        return Triple(
+            "Daily Shuttle Verification Checklist",
+            routeText.take(60),
+            "Check brakes & tyre pressure, Verify first-aid kit, Keep GPS trip live across stops ($routeText), Confirm drop headcount."
+        )
     }
 }
 
@@ -232,7 +333,11 @@ object LocalSchoolAiAssistant {
         pendingDuesRupees: Int
     ): String {
         val q = query.trim().lowercase(Locale.ROOT)
-        val unitWord = if (environment == InstitutionEnvironment.COACHING) "batches" else "classes"
+        val unitWord = when (environment) {
+            InstitutionEnvironment.COACHING -> "batches"
+            InstitutionEnvironment.ACADEMY -> "programs"
+            InstitutionEnvironment.SCHOOL -> "classes"
+        }
         return when {
             q.isBlank() ->
                 "Ask me about students, fee dues, $unitWord, coaching mode, video calls, UPI fee slips, or offline quiz!"

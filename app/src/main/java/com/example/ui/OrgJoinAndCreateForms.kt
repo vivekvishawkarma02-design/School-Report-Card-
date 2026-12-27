@@ -49,7 +49,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
+import com.example.domain.InstitutionEnvironment
+import com.example.domain.SuiteFeatureModule
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.ui.designsystem.AdaptiveTitleText
@@ -116,6 +117,19 @@ fun CreateOrganisationScreen(
         schoolEmail: String,
         schoolLogoBase64: String,
         institutionEnvironment: InstitutionEnvironment
+    ) -> Unit)? = null,
+    onSubmitWithConfig: ((
+        orgName: String,
+        orgCode: String,
+        contactMobile: String,
+        contactEmail: String,
+        schoolName: String,
+        schoolAddress: String,
+        schoolMobile: String,
+        schoolEmail: String,
+        schoolLogoBase64: String,
+        institutionEnvironment: InstitutionEnvironment,
+        enabledModules: Set<SuiteFeatureModule>
     ) -> Unit)? = null
 ) {
     BackHandler(onBack = onBack)
@@ -125,6 +139,9 @@ fun CreateOrganisationScreen(
 
     var orgName by remember { mutableStateOf("") }
     var institutionEnvironment by remember { mutableStateOf(InstitutionEnvironment.SCHOOL) }
+    var enabledModules by remember {
+        mutableStateOf(SuiteFeatureModule.defaultModulesFor(InstitutionEnvironment.SCHOOL))
+    }
     var fallbackGeneratedCode by remember { mutableStateOf("") }
     var contactMobile by remember { mutableStateOf("") }
     var contactEmail by remember { mutableStateOf(defaultEmail) }
@@ -270,10 +287,13 @@ fun CreateOrganisationScreen(
                             color = colors.primaryAccent
                         )
                         Text(
-                            text = if (institutionEnvironment == InstitutionEnvironment.COACHING) {
-                                "Tailored for Coaching Centres & Academies: batches, JEE/NEET/competitive tracks, and test series."
-                            } else {
-                                "Tailored for K-12 Schools: classes, sections, houses/clubs, and report cards."
+                            text = when (institutionEnvironment) {
+                                InstitutionEnvironment.COACHING ->
+                                    "Tailored for Coaching Centres: batches, JEE/NEET/competitive tracks, test series ranks, DPP & installment fees."
+                                InstitutionEnvironment.ACADEMY ->
+                                    "Tailored for Academic Institutes: programs, semester divisions, lab evaluations, transcripts & modular schedules."
+                                InstitutionEnvironment.SCHOOL ->
+                                    "Tailored for K-12 Schools: classes, sections, houses/clubs, attendance & official report cards."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary
@@ -285,9 +305,37 @@ fun CreateOrganisationScreen(
                             InstitutionEnvironment.entries.forEach { env ->
                                 FilterChip(
                                     selected = institutionEnvironment == env,
-                                    onClick = { institutionEnvironment = env },
+                                    onClick = {
+                                        institutionEnvironment = env
+                                        enabledModules = SuiteFeatureModule.defaultModulesFor(env)
+                                    },
                                     label = { Text(env.labelEn) },
                                     modifier = Modifier.testTag("create_org_env_${env.wireValue}")
+                                )
+                            }
+                        }
+                        Text(
+                            text = "Customize Active Modules (${enabledModules.size}/${SuiteFeatureModule.entries.size}):",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.primaryAccent
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            SuiteFeatureModule.entries.forEach { mod ->
+                                val isOn = mod in enabledModules
+                                FilterChip(
+                                    selected = isOn,
+                                    onClick = {
+                                        enabledModules = if (isOn && enabledModules.size > 1) {
+                                            enabledModules - mod
+                                        } else {
+                                            enabledModules + mod
+                                        }
+                                    },
+                                    label = { Text(mod.labelEn) },
+                                    modifier = Modifier.testTag("create_org_mod_${mod.wireKey}")
                                 )
                             }
                         }
@@ -411,33 +459,38 @@ fun CreateOrganisationScreen(
                 // Section 2: First School / Coaching Details
                 GlassCard(modifier = Modifier.fillMaxWidth().calmEnterOnce(index = 1)) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        val isCoachingEnv = institutionEnvironment == InstitutionEnvironment.COACHING
+                        val envTitle = when (institutionEnvironment) {
+                            InstitutionEnvironment.COACHING -> "2. First Coaching Centre Details"
+                            InstitutionEnvironment.ACADEMY -> "2. First Academic Institute Details"
+                            InstitutionEnvironment.SCHOOL -> "2. First School Details"
+                        }
+                        val envDesc = when (institutionEnvironment) {
+                            InstitutionEnvironment.COACHING -> "Seeds Foundation, JEE, NEET & Test-Series batches automatically. Add more branches anytime."
+                            InstitutionEnvironment.ACADEMY -> "Seeds Junior/Senior Academic Wings & Practical Labs automatically. Add campuses anytime."
+                            InstitutionEnvironment.SCHOOL -> "You can add more schools anytime later from the Schools screen."
+                        }
                         AdaptiveTitleText(
-                            text = if (isCoachingEnv) "2. First Coaching Centre Details" else "2. First School Details",
+                            text = envTitle,
                             style = MaterialTheme.typography.titleMedium,
                             color = colors.primaryAccent
                         )
                         Text(
-                            text = if (isCoachingEnv) {
-                                "Seeds Foundation, JEE, NEET & Test-Series batches automatically. Add more branches anytime."
-                            } else {
-                                "You can add more schools anytime later from the Schools screen."
-                            },
+                            text = envDesc,
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary
                         )
                         GlassTextField(
                             value = schoolName,
                             onValueChange = { schoolName = it.take(120) },
-                            label = if (isCoachingEnv) "Coaching / Institute Name *" else "School Name *",
-                            placeholder = if (isCoachingEnv) "e.g. Zenith Career Academy" else "e.g. Your School Name",
+                            label = if (institutionEnvironment == InstitutionEnvironment.SCHOOL) "School Name *" else "Campus / Institute Name *",
+                            placeholder = if (institutionEnvironment == InstitutionEnvironment.SCHOOL) "e.g. Your School Name" else "e.g. Zenith Career Academy",
                             singleLine = true,
                             modifier = Modifier.testTag("create_org_school_name_input")
                         )
                         GlassTextField(
                             value = schoolAddress,
                             onValueChange = { schoolAddress = it.take(300) },
-                            label = if (isCoachingEnv) "Centre Address" else "School Address",
+                            label = if (institutionEnvironment == InstitutionEnvironment.SCHOOL) "School Address" else "Campus / Centre Address",
                             singleLine = false,
                             maxLines = 2
                         )
@@ -518,7 +571,21 @@ fun CreateOrganisationScreen(
                 GlassButton(
                     text = if (state.isSubmitting) "Creating Organisation…" else "Create Organisation & Enter App",
                     onClick = {
-                        if (onSubmitWithEnvironment != null) {
+                        if (onSubmitWithConfig != null) {
+                            onSubmitWithConfig(
+                                orgName,
+                                reservedStorageId,
+                                contactMobile,
+                                contactEmail,
+                                schoolName,
+                                schoolAddress,
+                                schoolMobile,
+                                schoolEmail,
+                                schoolLogoBase64,
+                                institutionEnvironment,
+                                enabledModules
+                            )
+                        } else if (onSubmitWithEnvironment != null) {
                             onSubmitWithEnvironment(
                                 orgName,
                                 reservedStorageId,

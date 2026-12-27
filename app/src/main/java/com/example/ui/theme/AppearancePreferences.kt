@@ -140,6 +140,7 @@ class AppearancePrefsStore(
         }
 
         val vibrationFeedback: Boolean = prefs.getBoolean(KEY_VIBRATION_FEEDBACK, true)
+        val uiPattern = SuiteUiPattern.fromWire(prefs.getString(KEY_UI_PATTERN, null))
 
         if (needsWrite) {
             editor.apply()
@@ -151,7 +152,8 @@ class AppearancePrefsStore(
             defaultLiquidGlass = capability.defaultLiquidGlass,
             isBlurSupportedByDevice = capability.blurSupportedByDevice,
             isLowRamDevice = capability.isLowRamDevice,
-            vibrationFeedback = vibrationFeedback
+            vibrationFeedback = vibrationFeedback,
+            uiPattern = uiPattern
         )
     }
 

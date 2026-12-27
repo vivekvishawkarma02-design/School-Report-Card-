@@ -199,9 +199,14 @@ internal class SchoolsCloudRepository(
                 }
                 SchoolTemplateSource.DefaultTemplate -> OrgCloudRepository.buildDefaultTemplateStructures()
                 SchoolTemplateSource.K12Template -> OrgCloudRepository.buildK12TemplateStructures()
+                SchoolTemplateSource.AcademyTemplate -> OrgCloudRepository.buildAcademyTemplateStructures()
                 SchoolTemplateSource.CoachingTemplate -> OrgCloudRepository.buildCoachingTemplateStructures()
             }
-            val initialEnv = if (templateSource == SchoolTemplateSource.CoachingTemplate) "coaching" else "school"
+            val initialEnv = when (templateSource) {
+                SchoolTemplateSource.CoachingTemplate,
+                SchoolTemplateSource.AcademyTemplate -> "coaching"
+                else -> "school"
+            }
             val payload = mapOf(
                 "schoolKey" to schoolDocId,
                 "name" to cleanName.take(120),

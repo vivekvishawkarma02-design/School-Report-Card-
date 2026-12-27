@@ -1096,7 +1096,8 @@ class OfflinePrefsStore(context: Context) {
                             message = msg,
                             likesCount = obj.optInt("likesCount", 0),
                             isCrossSchool = obj.optBoolean("isCrossSchool", false),
-                            createdAtLabel = obj.optString("createdAtLabel", "Today")
+                            createdAtLabel = obj.optString("createdAtLabel", "Today"),
+                            createdAtMs = obj.optLong("createdAtMs", 0L)
                         )
                     )
                 }
@@ -1120,10 +1121,32 @@ class OfflinePrefsStore(context: Context) {
                     put("likesCount", post.likesCount)
                     put("isCrossSchool", post.isCrossSchool)
                     put("createdAtLabel", post.createdAtLabel)
+                    put("createdAtMs", post.createdAtMs)
                 }
             )
         }
         prefs.edit().putString(keyCommunityPosts(orgId), arr.toString()).apply()
+    }
+
+    fun loadOrgModuleToggles(orgId: String): Set<com.example.domain.SuiteFeatureModule> {
+        val raw = prefs.getString(keyOrgModuleToggles(orgId), null)
+        return com.example.domain.SuiteFeatureModule.parse(raw)
+    }
+
+    fun saveOrgModuleToggles(orgId: String, modules: Set<com.example.domain.SuiteFeatureModule>) {
+        prefs.edit().putString(
+            keyOrgModuleToggles(orgId),
+            com.example.domain.SuiteFeatureModule.serialize(modules)
+        ).apply()
+    }
+
+    fun loadOrgEnvironmentPref(orgId: String): com.example.domain.InstitutionEnvironment? =
+        com.example.domain.InstitutionEnvironment.fromWire(
+            prefs.getString(keyOrgEnvironmentPref(orgId), null)
+        )
+
+    fun saveOrgEnvironmentPref(orgId: String, env: com.example.domain.InstitutionEnvironment) {
+        prefs.edit().putString(keyOrgEnvironmentPref(orgId), env.wireValue).apply()
     }
 
     fun loadStudyResources(orgId: String): List<SuiteStudyResource> {
@@ -1649,6 +1672,10 @@ class OfflinePrefsStore(context: Context) {
         "suite_study_resources_${orgId.ifBlank { "default" }}"
     private fun keyVideoRooms(orgId: String) =
         "suite_video_rooms_${orgId.ifBlank { "default" }}"
+    private fun keyOrgModuleToggles(orgId: String) =
+        "suite_org_modules_${orgId.ifBlank { "default" }}"
+    private fun keyOrgEnvironmentPref(orgId: String) =
+        "suite_org_env_${orgId.ifBlank { "default" }}"
 
     companion object {
         private const val PREFS_NAME = "school_report_offline_sync_prefs"

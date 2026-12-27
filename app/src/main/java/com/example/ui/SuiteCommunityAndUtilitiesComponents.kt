@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.VideoCall
@@ -47,8 +48,10 @@ import com.example.data.cloud.OfflinePrefsStore
 import com.example.data.cloud.SuiteLiveSyncRepository
 import com.example.domain.LocalSchoolAiAssistant
 import com.example.domain.OwnerSuiteControlPolicy
+import com.example.domain.SuiteCallMode
 import com.example.domain.SuiteCommunityChannel
 import com.example.domain.SuiteCommunityPost
+import com.example.domain.SuiteFeatureModule
 import com.example.domain.SuiteStudyResource
 import com.example.domain.SuiteStudyResourceKind
 import com.example.domain.SuiteTargetAudience
@@ -72,6 +75,7 @@ import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.feedback.LocalFeedbackController
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.LocalAppearanceController
+import com.example.util.CompactQrEncoder
 import java.util.UUID
 
 /**
@@ -91,6 +95,16 @@ fun SuiteCommunityAndUtilitiesCard(
     modifier: Modifier = Modifier
 ) {
     var activeModalTab by remember { mutableStateOf<Int?>(null) }
+    val hubContext = LocalContext.current
+    val hubPrefs = remember(hubContext) { OfflinePrefsStore(hubContext) }
+    val orgIdHub = uiState.activeOrgId
+    val hubPosts = remember(hubContext, orgIdHub, activeModalTab) { hubPrefs.loadCommunityPosts(orgIdHub) }
+    val hubRooms = remember(hubContext, orgIdHub, activeModalTab) { hubPrefs.loadVideoRooms(orgIdHub) }
+    val activeRoomsCount = hubRooms.count { it.active }
+    val incomingDeskCount = hubPosts.count {
+        (it.channel == SuiteCommunityChannel.PARENT_DESK || it.channel == SuiteCommunityChannel.TRANSPORT_DISPATCH) &&
+            (it.authorRole.equals("Parent", ignoreCase = true) || it.authorRole.equals("Driver", ignoreCase = true))
+    }
 
     GlassCard(
         modifier = modifier
@@ -105,16 +119,16 @@ fun SuiteCommunityAndUtilitiesCard(
             ) {
                 Icon(Icons.Default.Forum, contentDescription = null, tint = AppTheme.colors.primaryAccent)
                 AdaptiveTitleText(
-                    text = if (isHindi) "कम्युनिटी चैट, AI सहायक, वीडियो कॉल व क्विज़" else "Community Groups, AI Helper, Video & Quiz Hub",
+                    text = if (isHindi) "यूनिवर्सल मैसेंजर, AI, लाइव कॉल व क्विज़ हब" else "Universal Messenger, AI, Live Class & Quiz Hub",
                     style = MaterialTheme.typography.titleSmall,
                     color = AppTheme.colors.primaryAccent
                 )
             }
             Text(
                 text = if (isHindi) {
-                    "कक्षा/बैच ग्रुप, अंतर-स्कूल संवाद, AI सहायक, वीडियो कॉल और स्वामी द्वारा नियंत्रित ऐप एक्सेस।"
+                    "WhatsApp ग्रुप चैट, सोशल फ़ीड, ऑडियो व वीडियो कॉल, लाइव क्लास, UPI क्यूआर और ऑफ़िस इनबॉक्स।"
                 } else {
-                    "Class/batch groups, inter-school Q&A, local AI helper, instant video PTM/classes, UPI checkout & Owner app controls."
+                    "School & batch groups, Twitter-style social feed, audio/video calls, live classes, UPI QR & Owner controls · Active rooms: $activeRoomsCount · Inbox: $incomingDeskCount."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = AppTheme.colors.textSecondary
@@ -125,7 +139,7 @@ fun SuiteCommunityAndUtilitiesCard(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 GlassChip(
-                    label = if (isHindi) "ग्रुप चैट" else "Group Chat",
+                    label = if (isHindi) "मैसेंजर व फ़ीड" else "Messenger & Feed",
                     selected = false,
                     leadingIcon = Icons.Default.Forum,
                     onClick = { activeModalTab = 0 },
@@ -139,7 +153,7 @@ fun SuiteCommunityAndUtilitiesCard(
                     modifier = Modifier.testTag("suite_hub_ai_chip")
                 )
                 GlassChip(
-                    label = if (isHindi) "वीडियो कॉल" else "Video Call",
+                    label = if (isHindi) "कॉल व लाइव क्लास" else "Calls & Live Class",
                     selected = false,
                     leadingIcon = Icons.Default.VideoCall,
                     onClick = { activeModalTab = 2 },
@@ -153,7 +167,7 @@ fun SuiteCommunityAndUtilitiesCard(
                     modifier = Modifier.testTag("suite_hub_pay_chip")
                 )
                 GlassChip(
-                    label = if (isHindi) "ऑफ़िस इनबॉक्स" else "Inbox Desk",
+                    label = if (isHindi) "ऑफ़िस इनबॉक्स · $incomingDeskCount" else "Inbox Desk ($incomingDeskCount)",
                     selected = false,
                     leadingIcon = Icons.Default.Forum,
                     onClick = { activeModalTab = 6 },
@@ -225,11 +239,17 @@ private fun SuiteCommunityAndAiModal(
 
     var selectedChannel by remember { mutableStateOf(SuiteCommunityChannel.CAMPUS_ANNOUNCEMENTS) }
     var newMessageText by remember { mutableStateOf("") }
+    val schoolClassesForHub = remember(uiState.schoolClasses, uiState.activeSchool.id) {
+        uiState.schoolClasses.filter { it.schoolId == uiState.activeSchool.id }
+    }
+    val homeKpiSnapshot = remember(uiState) { uiState.buildHomeDailyWorkSnapshot().kpi }
     var selectedGroupTag by remember {
         mutableStateOf(
-            uiState.schoolClasses.firstOrNull { it.schoolId == uiState.activeSchool.id }?.name ?: "General"
+            schoolClassesForHub.firstOrNull()?.name ?: "General"
         )
     }
+    var replyTargetAuthor by remember { mutableStateOf("") }
+    var selectedSocialHashtag by remember { mutableStateOf("") }
 
     var aiQuery by remember { mutableStateOf("") }
     var aiReply by remember {
@@ -239,16 +259,19 @@ private fun SuiteCommunityAndAiModal(
                 environment = env,
                 schoolName = schoolName,
                 studentCount = uiState.allStudents.count { it.schoolId == uiState.activeSchool.id },
-                classCount = uiState.schoolClasses.count { it.schoolId == uiState.activeSchool.id },
+                classCount = schoolClassesForHub.size,
                 receiptCount = uiState.feeReceipts.size,
-                pendingDuesRupees = 0
+                pendingDuesRupees = homeKpiSnapshot.totalDuesRs
             )
         )
     }
 
+    var callMode by remember { mutableStateOf(SuiteCallMode.VIDEO_CALL) }
     var videoTopic by remember { mutableStateOf("PTM & Live Class") }
     var videoTargetRole by remember { mutableStateOf("ALL") }
     var generatedRoom by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var showHubUpiModal by remember { mutableStateOf(false) }
+    var selectedQrStudentIdx by remember { mutableIntStateOf(0) }
 
     var toolKind by remember { mutableStateOf(SuiteStudyResourceKind.STUDY_CARD) }
     var toolAudience by remember { mutableStateOf(SuiteTargetAudience.PARENT) }
@@ -294,7 +317,7 @@ private fun SuiteCommunityAndAiModal(
     }
 
     val tabLabels = listOf(
-        "Community", "AI Helper", "Video Call", "Pay Gateway", "Owner Access", "Suite Tools", "Inbox Desk"
+        "Messenger", "AI Helper", "Calls & Live Class", "Pay & QR", "Owner Access", "Suite Tools", "Inbox Desk"
     )
 
     GlassDialog(
@@ -340,8 +363,50 @@ private fun SuiteCommunityAndAiModal(
                         }
                     }
 
-                    val channelPosts = posts.filter { it.channel == selectedChannel }
-                    channelPosts.takeLast(6).forEach { post ->
+                    val groupTagChoices = remember(schoolClassesForHub) {
+                        buildList {
+                            add("General")
+                            add("DM:AllParents")
+                            add("DM:Drivers")
+                            schoolClassesForHub.take(6).forEach { add(it.name) }
+                        }.distinct()
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        groupTagChoices.forEach { tag ->
+                            GlassChip(
+                                label = tag,
+                                selected = selectedGroupTag == tag,
+                                onClick = { selectedGroupTag = tag }
+                            )
+                        }
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        VideoCallRoomPlanner.socialHashtags.forEach { hash ->
+                            GlassChip(
+                                label = hash,
+                                selected = selectedSocialHashtag == hash,
+                                onClick = {
+                                    selectedSocialHashtag = if (selectedSocialHashtag == hash) "" else hash
+                                }
+                            )
+                        }
+                    }
+
+                    val channelPosts = posts
+                        .filter { it.channel == selectedChannel }
+                        .filter {
+                            selectedSocialHashtag.isBlank() ||
+                                it.message.contains(selectedSocialHashtag, ignoreCase = true) ||
+                                it.groupTag.contains(selectedSocialHashtag, ignoreCase = true)
+                        }
+                        .sortedByDescending { it.createdAtMs }
+                    channelPosts.take(8).forEach { post ->
                         Surface(
                             shape = MaterialTheme.shapes.medium,
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
@@ -361,6 +426,16 @@ private fun SuiteCommunityAndAiModal(
                                     )
                                     Text(text = post.message, style = MaterialTheme.typography.bodySmall)
                                 }
+                                GlassChip(
+                                    label = if (isHindi) "जवाब" else "Reply",
+                                    selected = false,
+                                    onClick = {
+                                        replyTargetAuthor = post.authorName
+                                        if (!newMessageText.startsWith("@")) {
+                                            newMessageText = "@${post.authorName} "
+                                        }
+                                    }
+                                )
                                 IconButton(onClick = {
                                     val updated = posts.map {
                                         if (it.id == post.id) it.copy(likesCount = it.likesCount + 1) else it
@@ -374,6 +449,21 @@ private fun SuiteCommunityAndAiModal(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(Icons.Default.ThumbUp, contentDescription = "Like")
                                         Text("${post.likesCount}", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                                if (uiState.isOwner || uiState.isAdmin) {
+                                    IconButton(onClick = {
+                                        val remaining = posts.filterNot { it.id == post.id }
+                                        posts = remaining
+                                        offlinePrefs.saveCommunityPosts(orgId, remaining)
+                                        coroutineScope.launch {
+                                            liveSyncRepo.deleteCommunityPost(orgId, post.id, post.isCrossSchool)
+                                        }
+                                    }) {
+                                        Icon(
+                                            imageVector = Icons.Default.DeleteOutline,
+                                            contentDescription = if (isHindi) "हटाएँ" else "Delete"
+                                        )
                                     }
                                 }
                             }
@@ -405,7 +495,7 @@ private fun SuiteCommunityAndAiModal(
                         }
                         GlassTextField(
                             value = newMessageText,
-                            onValueChange = { newMessageText = it.take(240) },
+                            onValueChange = { newMessageText = it.take(700) },
                             label = "Post to ${selectedChannel.titleEn} ($selectedGroupTag)",
                             singleLine = false,
                             maxLines = 2
@@ -415,19 +505,22 @@ private fun SuiteCommunityAndAiModal(
                             leadingIcon = Icons.AutoMirrored.Filled.Send,
                             onClick = {
                                 if (newMessageText.isNotBlank()) {
+                                    val tagSuffix = selectedSocialHashtag.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
                                     val added = SuiteCommunityPost(
                                         id = UUID.randomUUID().toString().take(8),
                                         channel = selectedChannel,
                                         groupTag = selectedGroupTag,
                                         authorName = uiState.accessProfile?.role?.name ?: "OWNER",
                                         authorRole = if (uiState.isOwner) "Owner" else "Staff",
-                                        message = newMessageText.trim(),
-                                        isCrossSchool = selectedChannel == SuiteCommunityChannel.CROSS_SCHOOL_NETWORK
+                                        message = (newMessageText.trim() + tagSuffix).take(780),
+                                        isCrossSchool = selectedChannel == SuiteCommunityChannel.CROSS_SCHOOL_NETWORK,
+                                        createdAtMs = System.currentTimeMillis()
                                     )
-                                    val updated = posts + added
+                                    val updated = listOf(added) + posts
                                     posts = updated
                                     offlinePrefs.saveCommunityPosts(orgId, updated)
                                     newMessageText = ""
+                                    replyTargetAuthor = ""
                                     coroutineScope.launch {
                                         liveSyncRepo.publishCommunityPost(orgId, schoolName, added).onSuccess {
                                             cloudSyncedLabel = true
@@ -461,9 +554,9 @@ private fun SuiteCommunityAndAiModal(
                                 environment = env,
                                 schoolName = schoolName,
                                 studentCount = uiState.allStudents.count { it.schoolId == uiState.activeSchool.id },
-                                classCount = uiState.schoolClasses.count { it.schoolId == uiState.activeSchool.id },
+                                classCount = schoolClassesForHub.size,
                                 receiptCount = uiState.feeReceipts.size,
-                                pendingDuesRupees = 0
+                                pendingDuesRupees = homeKpiSnapshot.totalDuesRs
                             )
                         },
                         modifier = Modifier.fillMaxWidth()
@@ -472,10 +565,22 @@ private fun SuiteCommunityAndAiModal(
                 }
 
                 2 -> {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        SuiteCallMode.entries.forEach { cm ->
+                            GlassChip(
+                                label = if (isHindi) cm.labelHi else cm.labelEn,
+                                selected = callMode == cm,
+                                onClick = { callMode = cm }
+                            )
+                        }
+                    }
                     GlassTextField(
                         value = videoTopic,
                         onValueChange = { videoTopic = it.take(40) },
-                        label = "Room / Batch / PTM Topic",
+                        label = "Room / Batch / Audio / Live Class Topic",
                         singleLine = true
                     )
                     FlowRow(
@@ -491,19 +596,21 @@ private fun SuiteCommunityAndAiModal(
                         }
                     }
                     GlassButton(
-                        text = if (isHindi) "लाइव वीडियो रूम बनाएँ" else "Create & Broadcast Video Room",
+                        text = if (isHindi) "लाइव कॉल या क्लास शुरू करें" else "Launch ${callMode.labelEn} Room",
                         leadingIcon = Icons.Default.VideoCall,
                         onClick = {
-                            val pair = VideoCallRoomPlanner.buildMeetRoomUrl(
-                                uiState.activeOrg?.code ?: "CAMPUS",
-                                videoTopic
+                            val (typedTopic, roomCode, cleanUrl) = VideoCallRoomPlanner.buildTypedRoom(
+                                orgCode = uiState.activeOrg?.code ?: "CAMPUS",
+                                mode = callMode,
+                                rawTopic = videoTopic
                             )
-                            generatedRoom = pair
+                            val launchUrl = VideoCallRoomPlanner.resolveLaunchUri(cleanUrl, typedTopic)
+                            generatedRoom = roomCode to launchUrl
                             val localRoom = SuiteVideoRoomRecord(
-                                id = pair.first,
-                                topic = videoTopic.ifBlank { "Live Class / PTM" },
-                                roomCode = pair.first,
-                                joinUrl = pair.second,
+                                id = roomCode,
+                                topic = typedTopic,
+                                roomCode = roomCode,
+                                joinUrl = cleanUrl,
                                 targetRole = videoTargetRole,
                                 createdByName = actorName,
                                 active = true,
@@ -516,12 +623,12 @@ private fun SuiteCommunityAndAiModal(
                                 liveSyncRepo.createAndPublishVideoRoom(
                                     orgId = orgId,
                                     orgCode = uiState.activeOrg?.code ?: "CAMPUS",
-                                    topic = videoTopic,
+                                    topic = typedTopic,
                                     targetRole = videoTargetRole,
                                     actorName = actorName
                                 ).onSuccess {
                                     cloudSyncedLabel = true
-                                    feedback.showSuccess("Video room synced live to $videoTargetRole apps")
+                                    feedback.showSuccess("${callMode.labelEn} room synced live to $videoTargetRole apps")
                                 }
                             }
                         },
@@ -530,10 +637,10 @@ private fun SuiteCommunityAndAiModal(
                     generatedRoom?.let { (roomCode, url) ->
                         StatusMessageBox(
                             tone = StatusMessageTone.SUCCESS,
-                            message = "Room $roomCode live for $videoTargetRole! Parent PTM Access: ${if (policy.allowParentVideoPtm) "Enabled" else "Owner Restricted"}"
+                            message = "Room $roomCode live for $videoTargetRole! Parent Call/Class Access: ${if (policy.allowParentVideoPtm) "Enabled" else "Owner Restricted"}"
                         )
                         GlassButton(
-                            text = "Launch Encrypted Video Room",
+                            text = "Join ${callMode.labelEn} in Browser",
                             variant = GlassButtonVariant.Secondary,
                             onClick = {
                                 runCatching {
@@ -548,11 +655,11 @@ private fun SuiteCommunityAndAiModal(
                     if (videoRooms.isNotEmpty()) {
                         HorizontalDivider()
                         Text(
-                            text = "Recent Live Rooms (${videoRooms.size})",
+                            text = "Active & Recent Sessions (${videoRooms.size})",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold
                         )
-                        videoRooms.take(3).forEach { r ->
+                        videoRooms.take(5).forEach { r ->
                             Surface(
                                 shape = MaterialTheme.shapes.small,
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
@@ -561,23 +668,43 @@ private fun SuiteCommunityAndAiModal(
                                 Row(
                                     modifier = Modifier.padding(8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(text = "${r.topic} (${r.targetRole})", style = MaterialTheme.typography.labelMedium)
+                                        Text(
+                                            text = "${r.topic} · ${r.targetRole} · ${if (r.active) "LIVE" else "Ended"}",
+                                            style = MaterialTheme.typography.labelMedium
+                                        )
                                         Text(text = r.roomCode, style = MaterialTheme.typography.labelSmall, color = AppTheme.colors.textSecondary)
                                     }
-                                    GlassChip(
-                                        label = "Join",
-                                        selected = true,
-                                        onClick = {
-                                            runCatching {
-                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(r.joinUrl)))
-                                            }.onFailure {
-                                                feedback.showError("No browser installed")
+                                    if (r.active) {
+                                        GlassChip(
+                                            label = "Join",
+                                            selected = true,
+                                            onClick = {
+                                                val targetUri = VideoCallRoomPlanner.resolveLaunchUri(r.joinUrl, r.topic)
+                                                runCatching {
+                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(targetUri)))
+                                                }.onFailure {
+                                                    feedback.showError("No browser installed")
+                                                }
                                             }
+                                        )
+                                        if (uiState.isOwner || uiState.isAdmin) {
+                                            GlassChip(
+                                                label = "End",
+                                                selected = false,
+                                                onClick = {
+                                                    val next = videoRooms.map { if (it.id == r.id) it.copy(active = false) else it }
+                                                    videoRooms = next
+                                                    offlinePrefs.saveVideoRooms(orgId, next)
+                                                    coroutineScope.launch {
+                                                        liveSyncRepo.deactivateVideoRoom(orgId, r.id)
+                                                    }
+                                                }
+                                            )
                                         }
-                                    )
+                                    }
                                 }
                             }
                         }
@@ -586,27 +713,57 @@ private fun SuiteCommunityAndAiModal(
 
                 3 -> {
                     val upi = offlinePrefs.loadUpiPaymentConfig(orgId, schoolDocId)
+                    val slipDesign = offlinePrefs.loadFeeSlipDesignSettings(orgId, schoolDocId)
+                    val activeStudents = remember(uiState.sessionStudents) { uiState.sessionStudents.take(5) }
+                    val pickedStudent = activeStudents.getOrNull(selectedQrStudentIdx)
+                    val sampleAmount = if (homeKpiSnapshot.totalDuesRs > 0) homeKpiSnapshot.totalDuesRs.coerceAtMost(50000) else 1500
                     StatusMessageBox(
                         tone = if (upi.isValidForQr) StatusMessageTone.SUCCESS else StatusMessageTone.INFO,
                         message = if (upi.isValidForQr) {
-                            "UPI Checkout Active: ${upi.normalizedVpa} (${upi.payeeName.ifBlank { schoolName }}). All generated fee slips include scan-to-pay QR."
+                            "UPI Checkout Active: ${upi.normalizedVpa} · Template: ${slipDesign.template.labelEn} · Pending School Dues: Rs. ${homeKpiSnapshot.totalDuesRs} (${homeKpiSnapshot.studentsWithDuesCount} students)."
                         } else {
-                            "Configure your School UPI VPA under Settings -> Fees to activate live UPI QR slips & instant receipt generation."
+                            "Configure your School UPI VPA below or under Settings -> Fees to activate live UPI QR slips (Pending Dues: Rs. ${homeKpiSnapshot.totalDuesRs})."
                         }
                     )
-                    if (upi.isValidForQr) {
-                        val sampleUri = UpiPaymentEngine.buildUpiPayUri(
-                            config = upi,
-                            amountRupees = 1500,
-                            schoolNameFallback = schoolName,
-                            studentAdmNo = "TEST-001"
-                        ).orEmpty()
-                        Text(
-                            text = "Sample Gateway Payload: $sampleUri",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = AppTheme.colors.textSecondary
-                        )
+                    if (activeStudents.isNotEmpty()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            activeStudents.forEachIndexed { idx, stu ->
+                                GlassChip(
+                                    label = "${stu.name.take(14)} (${stu.admNo})",
+                                    selected = selectedQrStudentIdx == idx,
+                                    onClick = { selectedQrStudentIdx = idx }
+                                )
+                            }
+                        }
                     }
+                    if (upi.isValidForQr) {
+                        val qrPayloadUri = UpiPaymentEngine.buildUpiPayUri(
+                            config = upi,
+                            amountRupees = sampleAmount,
+                            schoolNameFallback = schoolName,
+                            studentAdmNo = pickedStudent?.admNo ?: "CAMPUS"
+                        ).orEmpty()
+                        val qrMatrix = remember(qrPayloadUri) {
+                            if (qrPayloadUri.isNotBlank()) CompactQrEncoder.encodeText(qrPayloadUri) else null
+                        }
+                        if (qrMatrix != null) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                QrCodeCanvasBox(matrix = qrMatrix, boxSize = 156.dp)
+                            }
+                        }
+                    }
+                    GlassButton(
+                        text = if (isHindi) "UPI क्यूआर सेटअप व पेमेंट कार्ड खोलें" else "Configure & Share Interactive UPI QR",
+                        leadingIcon = Icons.Default.QrCode2,
+                        onClick = { showHubUpiModal = true },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
 
                 4 -> {
@@ -767,6 +924,70 @@ private fun SuiteCommunityAndAiModal(
                                 toolOptionsRaw = "Acknowledged, Need Assistance"
                             }
                         )
+                        GlassChip(
+                            label = if (isHindi) "लाइव परीक्षा सूचना" else "Live Exam Draft",
+                            selected = false,
+                            onClick = {
+                                val examTitles = uiState.examSchedules
+                                    .filter { it.schoolId == uiState.activeSchool.id }
+                                    .map { it.title }
+                                val (tTitle, tSubj, tBody) = VideoCallRoomPlanner.buildExamScheduleCircularDraft(env, schoolName, examTitles)
+                                toolKind = SuiteStudyResourceKind.STUDY_CARD
+                                toolAudience = SuiteTargetAudience.PARENT
+                                toolTitle = tTitle
+                                toolSubjectOrRoute = tSubj
+                                toolBody = tBody
+                                toolOptionsRaw = ""
+                            }
+                        )
+                        GlassChip(
+                            label = if (isHindi) "लाइव बकाया सूचना" else "Live Fee Draft",
+                            selected = false,
+                            onClick = {
+                                val vpa = offlinePrefs.loadUpiPaymentConfig(orgId, schoolDocId).normalizedVpa
+                                val (tTitle, tSubj, tBody) = VideoCallRoomPlanner.buildFeeReminderCircularDraft(
+                                    schoolName = schoolName,
+                                    totalDuesRs = homeKpiSnapshot.totalDuesRs,
+                                    studentsWithDues = homeKpiSnapshot.studentsWithDuesCount,
+                                    upiVpa = vpa
+                                )
+                                toolKind = SuiteStudyResourceKind.STUDY_CARD
+                                toolAudience = SuiteTargetAudience.PARENT
+                                toolTitle = tTitle
+                                toolSubjectOrRoute = tSubj
+                                toolBody = tBody
+                                toolOptionsRaw = ""
+                            }
+                        )
+                        GlassChip(
+                            label = if (isHindi) "दस्तावेज़ जाँच" else "Docs Checklist",
+                            selected = false,
+                            onClick = {
+                                val (tTitle, tSubj, tBody) = VideoCallRoomPlanner.buildDocumentChecklistCircularDraft(env, schoolName)
+                                toolKind = SuiteStudyResourceKind.STUDY_CARD
+                                toolAudience = SuiteTargetAudience.PARENT
+                                toolTitle = tTitle
+                                toolSubjectOrRoute = tSubj
+                                toolBody = tBody
+                                toolOptionsRaw = ""
+                            }
+                        )
+                        GlassChip(
+                            label = if (isHindi) "लाइव बस रूट" else "Live Bus Routes",
+                            selected = false,
+                            onClick = {
+                                val routeLabels = uiState.transportRoutes
+                                    .filter { it.schoolId == uiState.activeSchool.id && it.active }
+                                    .map { "${it.routeName} (${it.vehicleNumber.ifBlank { "Bus" }})" }
+                                val (tTitle, tSubj, tBody) = VideoCallRoomPlanner.buildRouteChecklistCircularDraft(routeLabels)
+                                toolKind = SuiteStudyResourceKind.ROUTE_CHECKLIST
+                                toolAudience = SuiteTargetAudience.TRANSPORT
+                                toolTitle = tTitle
+                                toolSubjectOrRoute = tSubj
+                                toolBody = tBody
+                                toolOptionsRaw = ""
+                            }
+                        )
                     }
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -818,7 +1039,7 @@ private fun SuiteCommunityAndAiModal(
                     )
                     GlassTextField(
                         value = toolBody,
-                        onValueChange = { toolBody = it.take(400) },
+                        onValueChange = { toolBody = it.take(900) },
                         label = if (toolKind == SuiteStudyResourceKind.ROUTE_CHECKLIST) "Checklist steps (comma or line separated)" else "Card Explanation / Question",
                         singleLine = false,
                         maxLines = 3
@@ -934,12 +1155,26 @@ private fun SuiteCommunityAndAiModal(
                 }
 
                 else -> {
-                    val parentPosts = posts.filter { it.channel == SuiteCommunityChannel.PARENT_DESK }
-                    val driverPosts = posts.filter { it.channel == SuiteCommunityChannel.TRANSPORT_DISPATCH }
-                    val allDeskPosts = (parentPosts + driverPosts).asReversed()
+                    val isIncomingSender: (SuiteCommunityPost) -> Boolean = { p ->
+                        p.authorRole.equals("Parent", ignoreCase = true) ||
+                            p.authorRole.equals("Driver", ignoreCase = true) ||
+                            (!p.message.startsWith("[Approved") &&
+                                !p.message.startsWith("[Reviewing") &&
+                                !p.message.startsWith("[Fee Desk") &&
+                                !p.message.startsWith("[Backup") &&
+                                !p.message.startsWith("[Parents Notified") &&
+                                !p.message.startsWith("[Resolved"))
+                    }
+                    val parentPosts = posts.filter {
+                        it.channel == SuiteCommunityChannel.PARENT_DESK && isIncomingSender(it)
+                    }
+                    val driverPosts = posts.filter {
+                        it.channel == SuiteCommunityChannel.TRANSPORT_DISPATCH && isIncomingSender(it)
+                    }
+                    val allDeskPosts = (parentPosts + driverPosts).sortedByDescending { it.createdAtMs }
                     val shownInboxPosts = when (inboxFilter) {
-                        1 -> parentPosts.asReversed()
-                        2 -> driverPosts.asReversed()
+                        1 -> parentPosts.sortedByDescending { it.createdAtMs }
+                        2 -> driverPosts.sortedByDescending { it.createdAtMs }
                         else -> allDeskPosts
                     }
                     Text(
@@ -981,6 +1216,12 @@ private fun SuiteCommunityAndAiModal(
                     }
                     shownInboxPosts.take(8).forEach { post ->
                         val isParentPost = post.channel == SuiteCommunityChannel.PARENT_DESK
+                        val hasOfficeReply = posts.any { r ->
+                            r.id != post.id &&
+                                r.channel == post.channel &&
+                                !isIncomingSender(r) &&
+                                (r.message.contains(post.message.take(22)) || r.groupTag == post.groupTag)
+                        }
                         Surface(
                             shape = MaterialTheme.shapes.small,
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
@@ -990,12 +1231,27 @@ private fun SuiteCommunityAndAiModal(
                                 modifier = Modifier.padding(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Text(
-                                    text = "${post.authorName} · ${post.channel.titleEn} · ${post.groupTag}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = AppTheme.colors.primaryAccent,
-                                    fontWeight = FontWeight.Bold
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "${post.authorName} · ${post.channel.titleEn} · ${post.groupTag}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = AppTheme.colors.primaryAccent,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    StatusChip(
+                                        text = if (hasOfficeReply) {
+                                            if (isHindi) "उत्तरित" else "Replied ✓"
+                                        } else {
+                                            if (isHindi) "लंबित" else "Pending"
+                                        },
+                                        tone = if (hasOfficeReply) StatusTone.SUCCESS else StatusTone.WARNING
+                                    )
+                                }
                                 Text(text = post.message, style = MaterialTheme.typography.bodySmall)
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1020,9 +1276,10 @@ private fun SuiteCommunityAndAiModal(
                                                     message = "[$replyStatus] Re: ${post.message.take(70)}",
                                                     likesCount = 1,
                                                     isCrossSchool = false,
-                                                    createdAtLabel = "Just now"
+                                                    createdAtLabel = "Just now",
+                                                    createdAtMs = System.currentTimeMillis()
                                                 )
-                                                val nextPosts = posts + officeReply
+                                                val nextPosts = listOf(officeReply) + posts
                                                 posts = nextPosts
                                                 offlinePrefs.saveCommunityPosts(orgId, nextPosts)
                                                 coroutineScope.launch {
@@ -1039,6 +1296,22 @@ private fun SuiteCommunityAndAiModal(
                 }
             }
         }
+    }
+
+    if (showHubUpiModal) {
+        val activeStu = uiState.sessionStudents.getOrNull(selectedQrStudentIdx)
+        SchoolUpiPaymentDialog(
+            orgId = orgId,
+            schoolDocId = schoolDocId,
+            schoolName = schoolName,
+            offlinePrefs = offlinePrefs,
+            studentName = activeStu?.name.orEmpty(),
+            studentAdmNo = activeStu?.admNo.orEmpty(),
+            amountRupees = homeKpiSnapshot.totalDuesRs.coerceAtLeast(0),
+            canConfigureUpi = uiState.isOwner || uiState.isAdmin,
+            isHindi = isHindi,
+            onDismiss = { showHubUpiModal = false }
+        )
     }
 }
 

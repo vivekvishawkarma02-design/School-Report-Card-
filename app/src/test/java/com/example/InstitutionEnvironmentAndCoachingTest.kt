@@ -85,4 +85,27 @@ class InstitutionEnvironmentAndCoachingTest {
         assertEquals(2, summaries[0].studentCount)
         assertEquals(1, summaries[1].studentCount)
     }
+
+    @Test
+    fun `academy environment resolves from academy template keys and supports module customization`() {
+        assertEquals(
+            InstitutionEnvironment.ACADEMY,
+            InstitutionEnvironmentResolver.resolve(null, listOf("academy_junior", "academy_senior"))
+        )
+        assertEquals(
+            InstitutionEnvironment.ACADEMY,
+            InstitutionEnvironmentResolver.resolve(InstitutionEnvironment.COACHING, listOf("academy_junior"))
+        )
+        val (groups, classes) = OrgCloudRepository.buildAcademyTemplateStructures()
+        assertTrue(groups.all { it.templateKey.startsWith("academy_") })
+        assertTrue(classes.any { it.name.contains("Academy", ignoreCase = true) })
+
+        val serialized = com.example.domain.SuiteFeatureModule.serialize(
+            setOf(com.example.domain.SuiteFeatureModule.MARKS_EXAMS, com.example.domain.SuiteFeatureModule.FEES_UPI)
+        )
+        val parsed = com.example.domain.SuiteFeatureModule.parse(serialized)
+        assertEquals(2, parsed.size)
+        assertTrue(com.example.domain.SuiteFeatureModule.MARKS_EXAMS in parsed)
+        assertTrue(com.example.domain.SuiteFeatureModule.FEES_UPI in parsed)
+    }
 }

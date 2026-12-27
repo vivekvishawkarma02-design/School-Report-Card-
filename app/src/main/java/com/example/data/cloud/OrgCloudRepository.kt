@@ -502,6 +502,9 @@ class OrgCloudRepository(
         fun buildCoachingTemplateStructures(): Pair<List<CloudClassGroupItem>, List<CloudSchoolClassItem>> =
             buildTemplateStructures(com.example.domain.CoachingTemplate.allCoachingBatchGroups)
 
+        fun buildAcademyTemplateStructures(): Pair<List<CloudClassGroupItem>, List<CloudSchoolClassItem>> =
+            buildTemplateStructures(com.example.domain.AcademyTemplate.allAcademyGroups)
+
         private fun buildTemplateStructures(
             templateGroups: List<com.example.domain.DefaultGroupTemplate>
         ): Pair<List<CloudClassGroupItem>, List<CloudSchoolClassItem>> {

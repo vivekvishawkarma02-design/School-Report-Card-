@@ -455,6 +455,7 @@ class OrgSessionViewModel(
         firstSchoolEmail: String,
         firstSchoolLogoBase64: String,
         institutionEnvironment: com.example.domain.InstitutionEnvironment = com.example.domain.InstitutionEnvironment.SCHOOL,
+        enabledModules: Set<com.example.domain.SuiteFeatureModule> = com.example.domain.SuiteFeatureModule.entries.toSet(),
         onCreated: () -> Unit
     ) {
         viewModelScope.launch {
@@ -476,10 +477,13 @@ class OrgSessionViewModel(
                     firstSchoolMobile = firstSchoolMobile,
                     firstSchoolEmail = firstSchoolEmail,
                     firstSchoolLogoBase64 = firstSchoolLogoBase64,
-                    firstTemplateSource = if (institutionEnvironment == com.example.domain.InstitutionEnvironment.COACHING) {
-                        com.example.data.SchoolTemplateSource.CoachingTemplate
-                    } else {
-                        com.example.data.SchoolTemplateSource.DefaultTemplate
+                    firstTemplateSource = when (institutionEnvironment) {
+                        com.example.domain.InstitutionEnvironment.COACHING ->
+                            com.example.data.SchoolTemplateSource.CoachingTemplate
+                        com.example.domain.InstitutionEnvironment.ACADEMY ->
+                            com.example.data.SchoolTemplateSource.AcademyTemplate
+                        com.example.domain.InstitutionEnvironment.SCHOOL ->
+                            com.example.data.SchoolTemplateSource.DefaultTemplate
                     }
                 )
                 if (result.isSuccess) {
@@ -499,6 +503,19 @@ class OrgSessionViewModel(
 
             if (createdMembership != null) {
                 offlinePrefs.setLastSelectedOrgId(currentUserId, createdMembership.orgId)
+                offlinePrefs.saveOrgEnvironmentPref(createdMembership.orgId, institutionEnvironment)
+                offlinePrefs.saveOrgModuleToggles(createdMembership.orgId, enabledModules)
+                val basePolicy = offlinePrefs.loadOwnerSuiteControlPolicy(createdMembership.orgId)
+                offlinePrefs.saveOwnerSuiteControlPolicy(
+                    createdMembership.orgId,
+                    basePolicy.copy(
+                        allowParentOnlineFeeGateway = com.example.domain.SuiteFeatureModule.FEES_UPI in enabledModules,
+                        allowParentVideoPtm = com.example.domain.SuiteFeatureModule.CALLS_LIVE_CLASS in enabledModules,
+                        allowParentCommunityAccess = com.example.domain.SuiteFeatureModule.MESSENGER_SOCIAL in enabledModules,
+                        allowTransportCommunityChat = com.example.domain.SuiteFeatureModule.TRANSPORT_SHUTTLE in enabledModules,
+                        studyToolsEnabled = com.example.domain.SuiteFeatureModule.HOMEWORK_DPP in enabledModules
+                    )
+                )
                 val shouldPromptUpload = _state.value.localMigrationSummary.hasDataToUpload
                 _state.update {
                     it.copy(

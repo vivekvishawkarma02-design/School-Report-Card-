@@ -133,7 +133,8 @@ class SuiteLiveSyncRepository(
                     message = msg,
                     likesCount = (doc.getLong("likesCount") ?: 0L).toInt().coerceAtLeast(0),
                     isCrossSchool = doc.getBoolean("isCrossSchool") ?: false,
-                    createdAtLabel = "Live"
+                    createdAtLabel = "Live",
+                    createdAtMs = (doc.getLong("createdAtMs") ?: 0L).coerceAtLeast(0L)
                 )
             }
             val crossPosts = if (includeCrossSchoolForum) {
@@ -153,7 +154,8 @@ class SuiteLiveSyncRepository(
                                 message = msg,
                                 likesCount = (doc.getLong("likesCount") ?: 0L).toInt().coerceAtLeast(0),
                                 isCrossSchool = true,
-                                createdAtLabel = "Forum"
+                                createdAtLabel = "Forum",
+                                createdAtMs = (doc.getLong("createdAtMs") ?: 0L).coerceAtLeast(0L)
                             )
                         }
                 }.getOrDefault(emptyList())
@@ -241,6 +243,30 @@ class SuiteLiveSyncRepository(
                 runCatching {
                     db.collection("crossSchoolPosts").document(postId).update(updateMap).await()
                 }
+            }
+            Result.success(Unit)
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (t: Throwable) {
+            Result.failure(t)
+        }
+    }
+
+    suspend fun deleteCommunityPost(
+        orgId: String,
+        postId: String,
+        isCrossSchoolGlobal: Boolean
+    ): Result<Unit> {
+        val cleanId = postId.trim()
+        if (cleanId.isBlank() || currentUid.isBlank()) return Result.success(Unit)
+        return try {
+            val db = dbProvider()
+            if (isCrossSchoolGlobal) {
+                db.collection("crossSchoolPosts").document(cleanId).delete().await()
+            } else if (orgId.isNotBlank()) {
+                db.collection("organisations").document(orgId)
+                    .collection("communityPosts").document(cleanId)
+                    .delete().await()
             }
             Result.success(Unit)
         } catch (ce: CancellationException) {
@@ -432,12 +458,36 @@ class SuiteLiveSyncRepository(
         }
     }
 
+    suspend fun deactivateVideoRoom(orgId: String, roomId: String): Result<Unit> {
+        val cleanId = roomId.trim()
+        if (orgId.isBlank() || cleanId.isBlank() || currentUid.isBlank()) return Result.success(Unit)
+        return try {
+            dbProvider().collection("organisations").document(orgId)
+                .collection("videoRooms").document(cleanId)
+                .update(
+                    mapOf(
+                        "active" to false,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            Result.success(Unit)
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (t: Throwable) {
+            Result.failure(t)
+        }
+    }
+
     suspend fun syncSchoolInstitutionEnvironment(
         orgId: String,
         schoolDocId: String,
         environmentWire: String
     ): Result<Unit> {
-        val env = environmentWire.trim().lowercase()
+        val env = when (environmentWire.trim().lowercase()) {
+            "academy", "academic", "coaching" -> "coaching"
+            "school" -> "school"
+            else -> ""
+        }
         if (orgId.isBlank() || schoolDocId.isBlank() || (env != "school" && env != "coaching") || currentUid.isBlank()) {
             return Result.success(Unit)
         }

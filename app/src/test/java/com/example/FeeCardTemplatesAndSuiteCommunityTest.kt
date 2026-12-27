@@ -257,4 +257,28 @@ class FeeCardTemplatesAndSuiteCommunityTest {
         assertEquals("td_1", deskItems.first().id)
         assertEquals("pd_1", deskItems.last().id)
     }
+
+    @Test
+    fun `AppearancePrefsStore preserves UI pattern across cold restart and Audio or LiveClass room URIs stay rule-safe`() {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        val firstStore = com.example.ui.theme.AppearancePrefsStore(context)
+        firstStore.setUiPattern(SuiteUiPattern.ROYAL_CAMPUS)
+
+        val coldRestartStore = com.example.ui.theme.AppearancePrefsStore(context)
+        assertEquals(SuiteUiPattern.ROYAL_CAMPUS, coldRestartStore.settings.value.uiPattern)
+
+        val (_, code, firestoreSafeUrl) = VideoCallRoomPlanner.buildTypedRoom(
+            orgCode = "APEX01",
+            mode = com.example.domain.SuiteCallMode.AUDIO_CALL,
+            rawTopic = "Morning Doubt Line"
+        )
+        assertTrue(code.isNotBlank())
+        assertTrue(firestoreSafeUrl.matches(Regex("^https://meet\\.jit\\.si/[A-Za-z0-9_\\-]+$")))
+        val launchUri = VideoCallRoomPlanner.resolveLaunchUri(firestoreSafeUrl, "[Audio Call] Morning Doubt Line")
+        assertTrue(launchUri.contains("startWithVideoMuted=true"))
+
+        val (_, _, feeBody) = VideoCallRoomPlanner.buildFeeReminderCircularDraft("Apex Public", 12500, 5, "apex@upi")
+        assertTrue(feeBody.contains("12500"))
+        assertTrue(feeBody.contains("apex@upi"))
+    }
 }

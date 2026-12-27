@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Sms
@@ -38,7 +39,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,6 +55,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.StudentEntity
+import com.example.data.cloud.OfflinePrefsStore
 import com.example.domain.FeeCellState
 import com.example.domain.FeeHeadType
 import com.example.domain.FeeMessageType
@@ -112,6 +117,7 @@ internal fun StudentFeeAccountSummaryCard(
     onQueueWhatsAppPrompt: (Triple<String, FeeMessageType, String>) -> Unit,
     schoolDocId: String = "",
     studentDocId: String = "",
+    orgId: String = "",
     certificates: List<SchoolCertificateRecord> = emptyList(),
     tcIndex: StudentLifecycle.TcIssuedIndex? = null,
     isHindi: Boolean = false,
@@ -120,6 +126,8 @@ internal fun StudentFeeAccountSummaryCard(
     onShareWhatsApp: ((WhatsAppShareRequest) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val offlinePrefs = remember(context) { OfflinePrefsStore(context.applicationContext) }
+    var showUpiQrDialog by remember { mutableStateOf(false) }
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
     val radii = AppTheme.radii
@@ -323,6 +331,14 @@ internal fun StudentFeeAccountSummaryCard(
                         testTag = "fee_student_dues_slip_pdf_button"
                     ),
                     AdaptiveActionItem(
+                        id = "dues_upi_qr",
+                        label = if (isHindi) "UPI क्यूआर" else "UPI QR",
+                        icon = Icons.Default.QrCode2,
+                        onClick = { showUpiQrDialog = true },
+                        variant = GlassButtonVariant.Secondary,
+                        testTag = "fee_student_upi_qr_button"
+                    ),
+                    AdaptiveActionItem(
                         id = "dues_sms",
                         label = "SMS Dues",
                         icon = Icons.Default.Sms,
@@ -384,6 +400,21 @@ internal fun StudentFeeAccountSummaryCard(
             )
         }
     )
+
+    if (showUpiQrDialog) {
+        SchoolUpiPaymentDialog(
+            orgId = orgId,
+            schoolDocId = schoolDocId,
+            schoolName = schoolName,
+            offlinePrefs = offlinePrefs,
+            studentName = currentStudent.name,
+            studentAdmNo = currentStudent.admNo,
+            amountRupees = account.totalRemainingDue,
+            canConfigureUpi = true,
+            isHindi = isHindi,
+            onDismiss = { showUpiQrDialog = false }
+        )
+    }
 }
 
 @Composable
