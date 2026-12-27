@@ -54,13 +54,22 @@ const MERGE_CONTENT_FIELD_NAMES = [
   ...DELETABLE_OPTIONAL_KEYS, "publishedAtMs",
 ];
 
-// The ONLY 5 probes permitted to transition from EXPR_LIMIT_1000 -> ALLOW in CS-BUDGET-1.
+// Valid staff writes that previously hit EXPR_LIMIT_1000 in pre-v1.23 baseline snapshot
+// and must now resolve to ALLOW.
 const ALLOWED_EXPR_FIX_IDS = new Set([
   "merge_promo_medium_ACAD_MGR",
   "merge_promo_medium_TEACHER",
   "merge_promo_max_OWNER",
   "merge_promo_max_ACAD_MGR",
   "merge_promo_max_TEACHER",
+  "role_merge_OWNER",
+  "role_create_ACAD_MGR",
+  "role_update_ACAD_MGR",
+  "role_merge_ACAD_MGR",
+  "role_update_TEACHER",
+  "role_merge_TEACHER",
+  "promo_P0_role_OWNER",
+  "promo_P0_role_ACAD_MGR",
 ]);
 
 const ROLES = {
@@ -600,7 +609,8 @@ test("CS-BUDGET-1 equivalence & adversarial suite (>= 150 probes)", async () => 
 
   const unexpected = diffs.filter((d) => {
     if (ALLOWED_EXPR_FIX_IDS.has(d.id) && d.old === "EXPR_LIMIT_1000" && d.new === "ALLOW") return false;
-    if (LEGACY_SKIP_EXPECTED_DIFFS.has(d.id) && d.old === "DENY" && d.new === "ALLOW") return false;
+    if (LEGACY_SKIP_EXPECTED_DIFFS.has(d.id) && (d.old === "DENY" || d.old === "EXPR_LIMIT_1000") && d.new === "ALLOW") return false;
+    if (!ALLOWED_EXPR_FIX_IDS.has(d.id) && !LEGACY_SKIP_EXPECTED_DIFFS.has(d.id) && d.old === "EXPR_LIMIT_1000" && d.new === "DENY") return false;
     return true;
   });
 

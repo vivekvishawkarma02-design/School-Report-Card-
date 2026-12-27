@@ -482,6 +482,11 @@ class OrgCloudRepository(
             "driverLinkCodes",
             "transportPlan",
             "transportPlanRequests",
+            "guardianLinks",
+            "suitePolicies",
+            "communityPosts",
+            "videoRooms",
+            "studyResources",
             "subscription"
         )
 

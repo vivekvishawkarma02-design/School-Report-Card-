@@ -486,13 +486,8 @@ function createFirestoreSuiteSyncStore(): SuiteSyncDataStore {
         String(d.status || "").toLowerCase() === "active";
     },
     async hasLinkedGuardianChild(orgId: string, uid: string): Promise<boolean> {
-      const q = await db
-        .collectionGroup("childSummaries")
-        .where("orgId", "==", orgId)
-        .where("guardianUids", "array-contains", uid)
-        .limit(1)
-        .get();
-      return !q.empty;
+      const snap = await db.doc(`organisations/${orgId}/guardianLinks/${uid}`).get();
+      return snap.exists && snap.data()?.active === true;
     },
     async upsertGuardianLink(orgId: string, uid: string): Promise<void> {
       await db.doc(`organisations/${orgId}/guardianLinks/${uid}`).set(
