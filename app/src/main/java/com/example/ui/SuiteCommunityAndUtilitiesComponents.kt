@@ -316,7 +316,7 @@ private fun SuiteCommunityAndAiModal(
                                         id = UUID.randomUUID().toString().take(8),
                                         channel = selectedChannel,
                                         groupTag = selectedGroupTag,
-                                        authorName = uiState.activeMemberRole.name,
+                                        authorName = uiState.accessProfile?.role?.name ?: "OWNER",
                                         authorRole = if (uiState.isOwner) "Owner" else "Staff",
                                         message = newMessageText.trim(),
                                         isCrossSchool = selectedChannel == SuiteCommunityChannel.CROSS_SCHOOL_NETWORK
