@@ -456,7 +456,7 @@ internal fun SuiteErpCommandStudioTab(
                         onResourcesUpdated(updated)
                         offlinePrefs.saveStudyResources(orgId, updated)
                         coroutineScope.launch {
-                            liveSyncRepo.publishStudyResource(orgId, schoolName, resource)
+                            liveSyncRepo.publishStudyResource(orgId, resource)
                             feedback.showSuccess(
                                 if (isHindi) "PTM स्लॉट सूचना Parent App के लिए प्रकाशित हुई!" else "PTM schedule published to Parent App!"
                             )
