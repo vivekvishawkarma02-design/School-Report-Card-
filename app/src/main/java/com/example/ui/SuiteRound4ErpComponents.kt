@@ -386,7 +386,7 @@ internal fun SuiteErpCommandStudioTab(
                 GlassTextField(
                     value = ptmDateIso,
                     onValueChange = { ptmDateIso = it.take(16) },
-                    label = if (isHindi) "PTM तिथि (YYYY-MM-DD)" else "PTM Date (YYYY-MM-DD)",
+                    label = if (isHindi) "PTM बैठक तिथि" else "PTM Meeting Date",
                     modifier = Modifier.fillMaxWidth(),
                 )
                 GlassTextField(
