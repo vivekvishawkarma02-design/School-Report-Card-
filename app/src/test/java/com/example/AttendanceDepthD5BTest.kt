@@ -5,6 +5,7 @@ import com.example.data.cloud.AcademicDepthFlagValues
 import com.example.data.cloud.AcademicDepthFlags
 import com.example.domain.AcademicAttendanceDepthEngine
 import com.example.domain.BusClassMismatchKind
+import com.example.domain.CalendarHoliday
 import com.example.domain.ChildBusBoardingSnapshot
 import com.example.domain.ChildBusStatusContract
 import com.example.domain.SchoolCalendarConfig
@@ -39,13 +40,25 @@ class AttendanceDepthD5BTest {
         val calendar = SchoolCalendarConfig(
             schoolId = "sch_1",
             session = "2026-27",
-            holidayDates = setOf("2026-07-11") // 2nd Saturday holiday; 2026-07-12 is Sunday
+            holidays = listOf(
+                CalendarHoliday(
+                    id = "hol_1",
+                    name = "2nd Saturday",
+                    startDate = "2026-07-11"
+                )
+            )
         )
         val stu = StudentEntity(
             id = 1L,
             schoolId = 10L,
             session = "2026-27",
+            admNo = "A01",
             name = "Rohan",
+            fatherName = "Father",
+            motherName = "Mother",
+            dob = "2015-01-01",
+            mobile = "9999999999",
+            address = "Lucknow",
             className = "5th",
             section = "B",
             rollNo = 3,
@@ -92,9 +105,9 @@ class AttendanceDepthD5BTest {
 
     @Test
     fun `detects classroom absent vs bus boarded and class present vs bus not boarded mismatches`() {
-        val stu1 = StudentEntity(id = 1L, schoolId = 10L, session = "2026-27", name = "A", className = "5th", section = "A", rollNo = 1, usesTransport = true)
-        val stu2 = StudentEntity(id = 2L, schoolId = 10L, session = "2026-27", name = "B", className = "5th", section = "A", rollNo = 2, usesTransport = true)
-        val stu3 = StudentEntity(id = 3L, schoolId = 10L, session = "2026-27", name = "C", className = "5th", section = "A", rollNo = 3, usesTransport = false)
+        val stu1 = StudentEntity(id = 1L, schoolId = 10L, session = "2026-27", admNo = "A1", name = "A", fatherName = "F1", motherName = "M1", dob = "2015-01-01", mobile = "9999999991", address = "Addr1", className = "5th", section = "A", rollNo = 1, usesTransport = true)
+        val stu2 = StudentEntity(id = 2L, schoolId = 10L, session = "2026-27", admNo = "A2", name = "B", fatherName = "F2", motherName = "M2", dob = "2015-01-02", mobile = "9999999992", address = "Addr2", className = "5th", section = "A", rollNo = 2, usesTransport = true)
+        val stu3 = StudentEntity(id = 3L, schoolId = 10L, session = "2026-27", admNo = "A3", name = "C", fatherName = "F3", motherName = "M3", dob = "2015-01-03", mobile = "9999999993", address = "Addr3", className = "5th", section = "A", rollNo = 3, usesTransport = false)
         val resolver: (StudentEntity) -> String = { "stu_${it.id}" }
 
         val sheet = StudentAttendanceSheet(

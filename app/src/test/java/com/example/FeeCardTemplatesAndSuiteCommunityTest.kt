@@ -71,12 +71,21 @@ class FeeCardTemplatesAndSuiteCommunityTest {
             session = "2026-27",
             admNo = "ADM-10",
             name = "Aarav Sharma",
+            fatherName = "Rajesh Sharma",
+            motherName = "Sunita Sharma",
+            dob = "2014-05-12",
+            mobile = "9999999990",
+            address = "Lucknow",
             className = "Class 10",
             section = "A",
             rollNo = 1
         )
         val row = StudentDuesListRow(
+            schoolDocId = "sch_1",
+            schoolName = school.name,
+            studentDocId = "stu_10",
             student = stu,
+            dueBreakdowns = emptyList(),
             dueMonths = listOf("APR", "MAY"),
             dueByHead = mapOf(FeeHeadType.TUITION to 2400),
             totalDueAmount = 2400,
