@@ -5,6 +5,12 @@ import android.os.SystemClock
 import com.example.domain.AcademicGradingStructureConfig
 import com.example.domain.AdsPolicyEngine
 import com.example.domain.AuthMethod
+import com.example.domain.FeeCardTemplate
+import com.example.domain.FeeSlipAccentPreset
+import com.example.domain.FeeSlipDesignSettings
+import com.example.domain.OwnerSuiteControlPolicy
+import com.example.domain.SuiteCommunityChannel
+import com.example.domain.SuiteCommunityPost
 import com.example.domain.ExamPublishLockRecord
 import com.example.domain.ExamTermWeightRule
 import com.example.domain.ExamUnlockAuditEntry
@@ -990,6 +996,154 @@ class OfflinePrefsStore(context: Context) {
     private fun keyUpiConfig(orgId: String, schoolDocId: String) =
         "upi_pay_cfg_${orgId.ifBlank { "default" }}_${schoolDocId.ifBlank { "default" }}"
 
+    fun loadFeeSlipDesignSettings(orgId: String, schoolDocId: String): FeeSlipDesignSettings {
+        val raw = prefs.getString(keyFeeSlipDesign(orgId, schoolDocId), null) ?: return FeeSlipDesignSettings()
+        return try {
+            val obj = JSONObject(raw)
+            FeeSlipDesignSettings(
+                template = FeeCardTemplate.fromWire(obj.optString("template")),
+                accentPreset = FeeSlipAccentPreset.fromWire(obj.optString("accentPreset")),
+                showLateFineBreakdown = obj.optBoolean("showLateFineBreakdown", true),
+                showPendingMonthsBadge = obj.optBoolean("showPendingMonthsBadge", true),
+                showUpiQrOnSlip = obj.optBoolean("showUpiQrOnSlip", true),
+                showOnlineGatewayBadge = obj.optBoolean("showOnlineGatewayBadge", true),
+                showVerifyCode = obj.optBoolean("showVerifyCode", true),
+                customHeaderTitle = obj.optString("customHeaderTitle", ""),
+                customFooterNote = obj.optString("customFooterNote", "")
+            )
+        } catch (_: Exception) {
+            FeeSlipDesignSettings()
+        }
+    }
+
+    fun saveFeeSlipDesignSettings(orgId: String, schoolDocId: String, settings: FeeSlipDesignSettings) {
+        val obj = JSONObject().apply {
+            put("template", settings.template.wireValue)
+            put("accentPreset", settings.accentPreset.wireValue)
+            put("showLateFineBreakdown", settings.showLateFineBreakdown)
+            put("showPendingMonthsBadge", settings.showPendingMonthsBadge)
+            put("showUpiQrOnSlip", settings.showUpiQrOnSlip)
+            put("showOnlineGatewayBadge", settings.showOnlineGatewayBadge)
+            put("showVerifyCode", settings.showVerifyCode)
+            put("customHeaderTitle", settings.customHeaderTitle.trim().take(60))
+            put("customFooterNote", settings.customFooterNote.trim().take(120))
+        }
+        prefs.edit().putString(keyFeeSlipDesign(orgId, schoolDocId), obj.toString()).apply()
+    }
+
+    fun loadOwnerSuiteControlPolicy(orgId: String): OwnerSuiteControlPolicy {
+        val raw = prefs.getString(keyOwnerControlPolicy(orgId), null) ?: return OwnerSuiteControlPolicy()
+        return try {
+            val obj = JSONObject(raw)
+            OwnerSuiteControlPolicy(
+                allowTeachersCommunityPost = obj.optBoolean("allowTeachersCommunityPost", true),
+                allowCrossSchoolNetwork = obj.optBoolean("allowCrossSchoolNetwork", true),
+                allowParentCommunityAccess = obj.optBoolean("allowParentCommunityAccess", true),
+                allowParentVideoPtm = obj.optBoolean("allowParentVideoPtm", true),
+                allowParentOnlineFeeGateway = obj.optBoolean("allowParentOnlineFeeGateway", true),
+                allowParentOfflineChess = obj.optBoolean("allowParentOfflineChess", true),
+                allowParentChildWiki = obj.optBoolean("allowParentChildWiki", true),
+                allowTransportCommunityChat = obj.optBoolean("allowTransportCommunityChat", true),
+                allowTransportOfflineGame = obj.optBoolean("allowTransportOfflineGame", true)
+            )
+        } catch (_: Exception) {
+            OwnerSuiteControlPolicy()
+        }
+    }
+
+    fun saveOwnerSuiteControlPolicy(orgId: String, policy: OwnerSuiteControlPolicy) {
+        val obj = JSONObject().apply {
+            put("allowTeachersCommunityPost", policy.allowTeachersCommunityPost)
+            put("allowCrossSchoolNetwork", policy.allowCrossSchoolNetwork)
+            put("allowParentCommunityAccess", policy.allowParentCommunityAccess)
+            put("allowParentVideoPtm", policy.allowParentVideoPtm)
+            put("allowParentOnlineFeeGateway", policy.allowParentOnlineFeeGateway)
+            put("allowParentOfflineChess", policy.allowParentOfflineChess)
+            put("allowParentChildWiki", policy.allowParentChildWiki)
+            put("allowTransportCommunityChat", policy.allowTransportCommunityChat)
+            put("allowTransportOfflineGame", policy.allowTransportOfflineGame)
+        }
+        prefs.edit().putString(keyOwnerControlPolicy(orgId), obj.toString()).apply()
+    }
+
+    fun loadCommunityPosts(orgId: String): List<SuiteCommunityPost> {
+        val raw = prefs.getString(keyCommunityPosts(orgId), null) ?: return defaultCommunityPosts()
+        return try {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val msg = obj.optString("message").trim()
+                    if (msg.isBlank()) continue
+                    add(
+                        SuiteCommunityPost(
+                            id = obj.optString("id"),
+                            channel = SuiteCommunityChannel.fromWire(obj.optString("channel")),
+                            groupTag = obj.optString("groupTag", "General"),
+                            authorName = obj.optString("authorName", "Campus Member"),
+                            authorRole = obj.optString("authorRole", "Staff"),
+                            message = msg,
+                            likesCount = obj.optInt("likesCount", 0),
+                            isCrossSchool = obj.optBoolean("isCrossSchool", false),
+                            createdAtLabel = obj.optString("createdAtLabel", "Today")
+                        )
+                    )
+                }
+            }.ifEmpty { defaultCommunityPosts() }
+        } catch (_: Exception) {
+            defaultCommunityPosts()
+        }
+    }
+
+    fun saveCommunityPosts(orgId: String, posts: List<SuiteCommunityPost>) {
+        val arr = JSONArray()
+        posts.take(40).forEach { post ->
+            arr.put(
+                JSONObject().apply {
+                    put("id", post.id)
+                    put("channel", post.channel.wireValue)
+                    put("groupTag", post.groupTag)
+                    put("authorName", post.authorName)
+                    put("authorRole", post.authorRole)
+                    put("message", post.message)
+                    put("likesCount", post.likesCount)
+                    put("isCrossSchool", post.isCrossSchool)
+                    put("createdAtLabel", post.createdAtLabel)
+                }
+            )
+        }
+        prefs.edit().putString(keyCommunityPosts(orgId), arr.toString()).apply()
+    }
+
+    fun getTeacherQuizBestScore(): Int = prefs.getInt(KEY_TEACHER_QUIZ_BEST, 0)
+
+    fun saveTeacherQuizBestScore(score: Int) {
+        val cur = getTeacherQuizBestScore()
+        if (score > cur) prefs.edit().putInt(KEY_TEACHER_QUIZ_BEST, score).apply()
+    }
+
+    private fun defaultCommunityPosts(): List<SuiteCommunityPost> = listOf(
+        SuiteCommunityPost(
+            id = "seed_1",
+            channel = SuiteCommunityChannel.CAMPUS_ANNOUNCEMENTS,
+            groupTag = "All Campus",
+            authorName = "Principal Desk",
+            authorRole = "Owner",
+            message = "Weekly test marks & homework updates are live for Parent & Coaching portals.",
+            likesCount = 3
+        ),
+        SuiteCommunityPost(
+            id = "seed_2",
+            channel = SuiteCommunityChannel.CROSS_SCHOOL_NETWORK,
+            groupTag = "Educators Forum",
+            authorName = "Academic Coordinator",
+            authorRole = "Admin",
+            message = "Sharing NEP 2020 competency rubric templates across partner schools & coaching academies.",
+            likesCount = 5,
+            isCrossSchool = true
+        )
+    )
+
     fun loadStudentGroupings(orgId: String, schoolDocId: String): Map<String, StudentGroupingRecord> {
         val raw = prefs.getString(keyStudentGroupings(orgId, schoolDocId), null) ?: return emptyMap()
         return try {
@@ -1345,6 +1499,12 @@ class OfflinePrefsStore(context: Context) {
     private fun keyOrgSubPlan(orgId: String) = "p16a_org_sub_plan_$orgId"
     private fun keyOrgSubExpiresAt(orgId: String) = "p16a_org_sub_exp_$orgId"
     private fun keyOrgPlanDoc(orgId: String) = "n7_org_plan_doc_$orgId"
+    private fun keyFeeSlipDesign(orgId: String, schoolDocId: String) =
+        "fee_slip_design_${orgId.ifBlank { "default" }}_${schoolDocId.ifBlank { "default" }}"
+    private fun keyOwnerControlPolicy(orgId: String) =
+        "owner_suite_control_policy_${orgId.ifBlank { "default" }}"
+    private fun keyCommunityPosts(orgId: String) =
+        "suite_community_posts_${orgId.ifBlank { "default" }}"
 
     companion object {
         private const val PREFS_NAME = "school_report_offline_sync_prefs"
@@ -1372,6 +1532,7 @@ class OfflinePrefsStore(context: Context) {
         private const val KEY_APP_LOCK_GRACE_SECONDS = "q1b_app_lock_grace_seconds"
         private const val KEY_CRASH_REPORTING_ENABLED = "q1b_crash_reporting_enabled"
         private const val KEY_SCREENSHOT_PROTECTION_ENABLED = "m16_screenshot_protection_enabled"
+        private const val KEY_TEACHER_QUIZ_BEST = "teacher_offline_quiz_best_score"
         const val DEFAULT_APP_LOCK_GRACE_SECONDS = 30
 
         private val _screenshotProtectionState = MutableStateFlow(false)

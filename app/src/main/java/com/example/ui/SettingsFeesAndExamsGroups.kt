@@ -179,6 +179,12 @@ internal fun SettingsFeesMoneyTransportGroupContent(
     )
 
     if (uiState.canViewFees || uiState.isOwner) {
+        SettingsFeeCardTemplateCard(
+            orgId = uiState.activeOrgId,
+            schoolDocId = uiState.activeSchoolDocId,
+            canEdit = uiState.canEdit(AppModule.FEES) || uiState.isOwner,
+            isHindi = hi
+        )
         GlassCard(
             modifier = Modifier.fillMaxWidth(),
             intensity = GlassIntensity.Subtle

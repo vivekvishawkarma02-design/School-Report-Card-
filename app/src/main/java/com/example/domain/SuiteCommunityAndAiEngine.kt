@@ -1,0 +1,164 @@
+package com.example.domain
+
+import java.util.Locale
+
+// =============================================================================
+// 1. TEACHER OFFLINE QUIZ & PEDAGOGY CHALLENGE ENGINE
+// =============================================================================
+
+data class TeacherQuizQuestion(
+    val id: String,
+    val category: String,
+    val prompt: String,
+    val options: List<String>,
+    val correctIndex: Int,
+    val explanation: String
+)
+
+object TeacherOfflineQuizEngine {
+    val questionBank: List<TeacherQuizQuestion> = listOf(
+        TeacherQuizQuestion(
+            id = "q_nep_5334",
+            category = "NEP 2020",
+            prompt = "Under NEP 2020, what is the curricular structure replacing 10+2?",
+            options = listOf("5+3+3+4", "6+3+3", "4+4+4", "5+4+3"),
+            correctIndex = 0,
+            explanation = "5+3+3+4 covers Foundational (5), Preparatory (3), Middle (3), and Secondary (4)."
+        ),
+        TeacherQuizQuestion(
+            id = "q_formative",
+            category = "Pedagogy",
+            prompt = "Which assessment type gives continuous feedback DURING a lesson rather than only at term-end?",
+            options = listOf("Summative", "Formative", "Diagnostic only", "Rank-order"),
+            correctIndex = 1,
+            explanation = "Formative assessments monitor learning in real time so instruction can adapt immediately."
+        ),
+        TeacherQuizQuestion(
+            id = "q_bloom_top",
+            category = "Bloom's Taxonomy",
+            prompt = "In revised Bloom's Taxonomy, which cognitive level represents the highest order skill?",
+            options = listOf("Analyzing", "Applying", "Creating", "Understanding"),
+            correctIndex = 2,
+            explanation = "Creating (designing, inventing, constructing original work) sits at the top of revised Bloom's Taxonomy."
+        ),
+        TeacherQuizQuestion(
+            id = "q_mental_math",
+            category = "Quick Numeracy",
+            prompt = "A batch scores 420 out of 500 in Mock Test 4. What is the percentage score?",
+            options = listOf("82%", "84%", "86%", "88%"),
+            correctIndex = 1,
+            explanation = "420 / 500 = 84 / 100 = 84%."
+        ),
+        TeacherQuizQuestion(
+            id = "q_coaching_retention",
+            category = "Batch Coaching",
+            prompt = "Which study interval technique boosts long-term recall best before board or competitive exams?",
+            options = listOf("All-night cramming", "Passive re-reading", "Spaced repetition + active recall", "Copying notes verbatim"),
+            correctIndex = 2,
+            explanation = "Active recall combined with spaced intervals cements memory pathways far better than passive review."
+        ),
+        TeacherQuizQuestion(
+            id = "q_inclusive",
+            category = "Classroom",
+            prompt = "When two students struggle with multi-step word problems offline, what is the best first intervention?",
+            options = listOf("Scaffold steps visually & model one example", "Skip word problems", "Give double homework", "Compare marks aloud"),
+            correctIndex = 0,
+            explanation = "Visual scaffolding and worked examples build conceptual mastery without shaming learners."
+        )
+    )
+
+    fun evaluateScore(answers: Map<String, Int>): Pair<Int, Int> {
+        val total = questionBank.size
+        val correct = questionBank.count { q -> answers[q.id] == q.correctIndex }
+        return correct to total
+    }
+}
+
+// =============================================================================
+// 2. OWNER GRANULAR SUITE ACCESS MATRIX & COMMUNITY HUB ENGINE
+// =============================================================================
+
+data class OwnerSuiteControlPolicy(
+    val allowTeachersCommunityPost: Boolean = true,
+    val allowCrossSchoolNetwork: Boolean = true,
+    val allowParentCommunityAccess: Boolean = true,
+    val allowParentVideoPtm: Boolean = true,
+    val allowParentOnlineFeeGateway: Boolean = true,
+    val allowParentOfflineChess: Boolean = true,
+    val allowParentChildWiki: Boolean = true,
+    val allowTransportCommunityChat: Boolean = true,
+    val allowTransportOfflineGame: Boolean = true
+)
+
+enum class SuiteCommunityChannel(
+    val wireValue: String,
+    val titleEn: String,
+    val titleHi: String
+) {
+    CAMPUS_ANNOUNCEMENTS("campus", "Campus & Staff", "कैंपस व स्टाफ़"),
+    BATCH_OR_CLASS_GROUP("group", "Class / Batch Groups", "कक्षा / बैच ग्रुप"),
+    PARENT_DESK("parents", "Parent Desk Q&A", "अभिभावक डेस्क"),
+    TRANSPORT_DISPATCH("transport", "Transport Dispatch", "ट्रांसपोर्ट डिस्पैच"),
+    CROSS_SCHOOL_NETWORK("network", "Inter-School Forum", "अंतर-विद्यालय फ़ोरम");
+
+    companion object {
+        fun fromWire(raw: String?): SuiteCommunityChannel =
+            entries.firstOrNull { it.wireValue.equals(raw?.trim(), ignoreCase = true) } ?: CAMPUS_ANNOUNCEMENTS
+    }
+}
+
+data class SuiteCommunityPost(
+    val id: String,
+    val channel: SuiteCommunityChannel,
+    val groupTag: String,
+    val authorName: String,
+    val authorRole: String,
+    val message: String,
+    val likesCount: Int = 0,
+    val isCrossSchool: Boolean = false,
+    val createdAtLabel: String = "Today"
+)
+
+// =============================================================================
+// 3. VIDEO CALL ROOM PLANNER & ON-DEVICE SCHOOL AI ASSISTANT
+// =============================================================================
+
+object VideoCallRoomPlanner {
+    fun buildMeetRoomUrl(orgCode: String, roomTopic: String): Pair<String, String> {
+        val cleanOrg = orgCode.replace(Regex("[^A-Za-z0-9]"), "").ifBlank { "CAMPUS" }.take(10)
+        val cleanTopic = roomTopic.replace(Regex("[^A-Za-z0-9]"), "").ifBlank { "LiveSession" }.take(16)
+        val roomCode = "${cleanOrg}_${cleanTopic}_${(System.currentTimeMillis() / 1000L) % 10000}"
+        return roomCode to "https://meet.jit.si/StudySuite_$roomCode"
+    }
+}
+
+object LocalSchoolAiAssistant {
+    fun answerQuery(
+        query: String,
+        environment: InstitutionEnvironment,
+        schoolName: String,
+        studentCount: Int,
+        classCount: Int,
+        receiptCount: Int,
+        pendingDuesRupees: Int
+    ): String {
+        val q = query.trim().lowercase(Locale.ROOT)
+        val unitWord = if (environment == InstitutionEnvironment.COACHING) "batches" else "classes"
+        return when {
+            q.isBlank() ->
+                "Ask me about students, fee dues, $unitWord, coaching mode, video calls, UPI fee slips, or offline quiz!"
+            q.contains("fee") || q.contains("due") || q.contains("upi") || q.contains("pay") || q.contains("फ़ीस") ->
+                "$schoolName has $receiptCount recorded receipts and approx. Rs. $pendingDuesRupees total pending dues. Configure UPI ID & 4 visual Fee Slip templates under Settings -> Fees, Cash Book & Transport."
+            q.contains("coaching") || q.contains("batch") || q.contains("कोचिंग") || q.contains("बैच") ->
+                "Active mode: ${environment.labelEn} across $classCount $unitWord ($studentCount students). Switch anytime from Home -> Mode & Batch Hub or Org Setup."
+            q.contains("video") || q.contains("call") || q.contains("live") || q.contains("meet") ->
+                "Use the Video Call Desk tab to generate an encrypted class/PTM room link and control Parent/Transport access via Owner Controls."
+            q.contains("student") || q.contains("class") || q.contains("छात्र") || q.contains("कक्षा") ->
+                "Total active learners: $studentCount across $classCount $unitWord in $schoolName. Open Quick Desk to inspect attendance, marks, and receipts in one view."
+            q.contains("offline") || q.contains("quiz") || q.contains("chess") || q.contains("game") ->
+                "When internet disconnects, Firebase sync pauses safely to preserve battery. Teachers can play the Pedagogy Quiz, Parents get Offline Chess + Child Wiki, and Drivers get Route Puzzle."
+            else ->
+                "Summary for $schoolName (${environment.labelEn}): $studentCount students across $classCount $unitWord, $receiptCount receipts, Rs. $pendingDuesRupees pending dues. Ask about fees, batches, AI helper, or video PTM!"
+        }
+    }
+}

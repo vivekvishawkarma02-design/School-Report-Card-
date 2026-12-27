@@ -167,6 +167,7 @@ fun SchoolViewModel.generateFeeDemandSlips4UpPdfPreview(
     } else {
         null
     }
+    val savedSlipDesign = offlinePrefs.loadFeeSlipDesignSettings(orgId, schoolDocId)
     launchDocumentPdfJob(
         title = if (isHindi) "4-अप डिमांड स्लिप • $filterTitle (${rows.size})" else "4-up Demand Slips • $filterTitle (${rows.size})",
         sizeLabel = "A4 4-up"
@@ -182,7 +183,8 @@ fun SchoolViewModel.generateFeeDemandSlips4UpPdfPreview(
                 isHindi = isHindi,
                 upiConfig = savedUpiCfg,
                 orgId = orgId,
-                schoolDocId = schoolDocId
+                schoolDocId = schoolDocId,
+                designSettings = savedSlipDesign
             ),
             canExport = true
         ) ?: error("Demand slip PDF export failed")

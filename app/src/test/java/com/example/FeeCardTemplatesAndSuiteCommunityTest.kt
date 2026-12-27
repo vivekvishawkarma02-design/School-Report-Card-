@@ -1,0 +1,138 @@
+package com.example
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import com.example.data.SchoolEntity
+import com.example.data.StudentEntity
+import com.example.data.cloud.OfflinePrefsStore
+import com.example.domain.FeeCardTemplate
+import com.example.domain.FeeHeadType
+import com.example.domain.FeeSlipAccentPreset
+import com.example.domain.FeeSlipDesignSettings
+import com.example.domain.InstitutionEnvironment
+import com.example.domain.LocalSchoolAiAssistant
+import com.example.domain.OwnerSuiteControlPolicy
+import com.example.domain.StudentDuesListRow
+import com.example.domain.SuiteCommunityChannel
+import com.example.domain.SuiteCommunityPost
+import com.example.domain.TeacherOfflineQuizEngine
+import com.example.domain.VideoCallRoomPlanner
+import com.example.util.FeeDemandSlipPdfGenerator
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class FeeCardTemplatesAndSuiteCommunityTest {
+
+    @Test
+    fun `OfflinePrefsStore persists fee slip template customization and owner control policy`() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = OfflinePrefsStore(ctx)
+
+        val design = FeeSlipDesignSettings(
+            template = FeeCardTemplate.DIGITAL_GATEWAY_CARD,
+            accentPreset = FeeSlipAccentPreset.EMERALD_TEAL,
+            showLateFineBreakdown = false,
+            customHeaderTitle = "Coaching Fee Card",
+            customFooterNote = "Pay via UPI or desk."
+        )
+        prefs.saveFeeSlipDesignSettings("org_t", "sch_t", design)
+        val loadedDesign = prefs.loadFeeSlipDesignSettings("org_t", "sch_t")
+        assertEquals(FeeCardTemplate.DIGITAL_GATEWAY_CARD, loadedDesign.template)
+        assertEquals(FeeSlipAccentPreset.EMERALD_TEAL, loadedDesign.accentPreset)
+        assertFalse(loadedDesign.showLateFineBreakdown)
+        assertEquals("Coaching Fee Card", loadedDesign.customHeaderTitle)
+
+        val policy = OwnerSuiteControlPolicy(
+            allowTeachersCommunityPost = false,
+            allowParentVideoPtm = true,
+            allowParentOfflineChess = true
+        )
+        prefs.saveOwnerSuiteControlPolicy("org_t", policy)
+        val loadedPolicy = prefs.loadOwnerSuiteControlPolicy("org_t")
+        assertFalse(loadedPolicy.allowTeachersCommunityPost)
+        assertTrue(loadedPolicy.allowParentVideoPtm)
+    }
+
+    @Test
+    fun `FeeDemandSlipPdfGenerator exports cleanly for all 4 FeeCardTemplate variants`() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val school = SchoolEntity(id = 1L, name = "Apex Test Institute", address = "Lucknow", mobile = "9999999999")
+        val stu = StudentEntity(
+            id = 10L,
+            schoolId = 1L,
+            session = "2026-27",
+            admNo = "ADM-10",
+            name = "Aarav Sharma",
+            className = "Class 10",
+            section = "A",
+            rollNo = 1
+        )
+        val row = StudentDuesListRow(
+            student = stu,
+            dueMonths = listOf("APR", "MAY"),
+            dueByHead = mapOf(FeeHeadType.TUITION to 2400),
+            totalDueAmount = 2400,
+            lateFineAmount = 100,
+            totalWithLateFineAmount = 2500
+        )
+
+        FeeCardTemplate.entries.forEach { tpl ->
+            val file = FeeDemandSlipPdfGenerator.generate(
+                context = ctx,
+                request = FeeDemandSlipPdfGenerator.Request(
+                    school = school,
+                    session = "2026-27",
+                    asOfDateIso = "2026-12-26",
+                    rows = listOf(row),
+                    designSettings = FeeSlipDesignSettings(template = tpl)
+                ),
+                canExport = true
+            )
+            assertNotNull("Expected slip PDF for $tpl", file)
+            assertTrue(file!!.exists() && file.length() > 100L)
+        }
+    }
+
+    @Test
+    fun `TeacherOfflineQuizEngine AI Assistant and VideoCallRoomPlanner behave deterministically`() {
+        val allRight = TeacherOfflineQuizEngine.questionBank.associate { it.id to it.correctIndex }
+        val (correct, total) = TeacherOfflineQuizEngine.evaluateScore(allRight)
+        assertEquals(total, correct)
+
+        val feeAnswer = LocalSchoolAiAssistant.answerQuery(
+            query = "How much fee due and UPI?",
+            environment = InstitutionEnvironment.COACHING,
+            schoolName = "Apex Coaching",
+            studentCount = 45,
+            classCount = 4,
+            receiptCount = 20,
+            pendingDuesRupees = 12000
+        )
+        assertTrue(feeAnswer.contains("12000") && feeAnswer.contains("UPI"))
+
+        val (code, url) = VideoCallRoomPlanner.buildMeetRoomUrl("ORG-1234", "Doubt Class")
+        assertTrue(code.contains("ORG1234"))
+        assertTrue(url.startsWith("https://meet.jit.si/StudySuite_"))
+
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = OfflinePrefsStore(ctx)
+        val post = SuiteCommunityPost(
+            id = "p1",
+            channel = SuiteCommunityChannel.BATCH_OR_CLASS_GROUP,
+            groupTag = "JEE Batch",
+            authorName = "Faculty",
+            authorRole = "Teacher",
+            message = "Mock Test 3 solution uploaded."
+        )
+        prefs.saveCommunityPosts("org_t", listOf(post))
+        assertEquals("p1", prefs.loadCommunityPosts("org_t").first().id)
+    }
+}

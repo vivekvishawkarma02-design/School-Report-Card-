@@ -256,6 +256,7 @@ fun DashboardScreen(
     var isRefreshing by remember { mutableStateOf(false) }
     var showUpdatedJustNow by remember { mutableStateOf(false) }
     var showQuickDeskDialog by remember { mutableStateOf(false) }
+    var showTeacherQuizDialog by remember { mutableStateOf(false) }
     var quickDeskInitialStudent by remember { mutableStateOf<StudentEntity?>(null) }
     val offlinePrefs = remember(context) { com.example.data.cloud.OfflinePrefsStore(context.applicationContext) }
     val coroutineScope = rememberCoroutineScope()
@@ -497,6 +498,13 @@ fun DashboardScreen(
                                 isHindi = isHindi
                             )
                         }
+                        item(key = "home_offline_teacher_quiz_card") {
+                            OfflineTeacherQuizPauseCard(
+                                isOffline = true,
+                                isHindi = isHindi,
+                                onPlayQuizClick = { showTeacherQuizDialog = true }
+                            )
+                        }
                     }
 
                     // 2. TOP SEARCH BOX (Debounced local-first search using N4 EntityLookup + recent searches)
@@ -536,6 +544,15 @@ fun DashboardScreen(
                             onOpenMarksOrTests = onNavigateToMarks,
                             onOpenFees = { onOpenFeeManagementTab(0, null) },
                             onOpenStudents = onNavigateToStudents
+                        )
+                    }
+
+                    // 2C. COMMUNITY CHAT, AI HELPER, VIDEO ROOM, PAY QR & OWNER ACCESS HUB
+                    item(key = "home_suite_community_ai_hub") {
+                        SuiteCommunityAndUtilitiesCard(
+                            uiState = uiState,
+                            isHindi = isHindi,
+                            onOpenTeacherQuiz = { showTeacherQuizDialog = true }
                         )
                     }
 
@@ -932,6 +949,13 @@ fun DashboardScreen(
                 onOpenTransport = onNavigateToTransport,
                 onOpenGatePass = onNavigateToGatePass,
                 onDismiss = { showQuickDeskDialog = false }
+            )
+        }
+
+        if (showTeacherQuizDialog) {
+            TeacherOfflineQuizDialog(
+                isHindi = isHindi,
+                onDismiss = { showTeacherQuizDialog = false }
             )
         }
         }

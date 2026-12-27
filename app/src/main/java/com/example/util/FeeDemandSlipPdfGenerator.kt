@@ -8,6 +8,8 @@ import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
 import com.example.data.SchoolEntity
 import com.example.domain.DocumentVerifyEngine
+import com.example.domain.FeeCardTemplate
+import com.example.domain.FeeSlipDesignSettings
 import com.example.domain.StudentDuesListRow
 import com.example.domain.UpiPaymentConfig
 import com.example.domain.UpiPaymentEngine
@@ -50,7 +52,8 @@ object FeeDemandSlipPdfGenerator {
         val isHindi: Boolean = false,
         val upiConfig: UpiPaymentConfig? = null,
         val orgId: String = "",
-        val schoolDocId: String = ""
+        val schoolDocId: String = "",
+        val designSettings: FeeSlipDesignSettings = FeeSlipDesignSettings()
     )
 
     fun generate(
@@ -68,21 +71,29 @@ object FeeDemandSlipPdfGenerator {
         val file = File(targetDir, "Fee_Demand_Slips_4up_${request.session}_$stamp.pdf")
 
         // Pre-allocate paints once and reuse across all 1,500–3,000 slips to avoid GC pressure.
-        val upiConfig = request.upiConfig?.takeIf {
-            com.example.data.cloud.LaunchSuiteFeatureFlags.isUpiSlipQrEnabled() && it.isValidForQr
-        }
+        val design = request.designSettings
+        val (accR, accG, accB) = design.accentPreset.colorRgb
+        val (tR, tG, tB) = design.accentPreset.tintRgb
+        val activeInk = if (design.template == FeeCardTemplate.COMPACT_MINIMAL) INK_PRIMARY else Color.rgb(accR, accG, accB)
+        val activeTint = if (design.template == FeeCardTemplate.COMPACT_MINIMAL) Color.WHITE else Color.rgb(tR, tG, tB)
+        val upiConfig = if (design.showUpiQrOnSlip) {
+            request.upiConfig?.takeIf {
+                com.example.data.cloud.LaunchSuiteFeatureFlags.isUpiSlipQrEnabled() && it.isValidForQr
+            }
+        } else null
         val verifyOrgId = request.orgId
         val verifySchoolDocId = request.schoolDocId
-        val schoolPaint = PdfTypographyAndMoneyHelper.paint(context, 9.5f, bold = true, color = INK_PRIMARY, align = Paint.Align.CENTER)
+        val schoolPaint = PdfTypographyAndMoneyHelper.paint(context, 9.5f, bold = true, color = activeInk, align = Paint.Align.CENTER)
         val addrPaint = PdfTypographyAndMoneyHelper.paint(context, 6.6f, bold = false, color = INK_SECONDARY, align = Paint.Align.CENTER)
-        val titlePaint = PdfTypographyAndMoneyHelper.paint(context, 8.0f, bold = true, color = INK_PRIMARY, align = Paint.Align.CENTER)
+        val titlePaint = PdfTypographyAndMoneyHelper.paint(context, 8.0f, bold = true, color = if (design.template == FeeCardTemplate.MODERN_BAND) Color.WHITE else activeInk, align = Paint.Align.CENTER)
         val labelPaint = PdfTypographyAndMoneyHelper.paint(context, 7.2f, bold = false, color = INK_PRIMARY)
         val labelBoldPaint = PdfTypographyAndMoneyHelper.paint(context, 7.3f, bold = true, color = INK_PRIMARY)
         val numPaint = PdfTypographyAndMoneyHelper.paint(context, 7.2f, bold = false, color = INK_PRIMARY, align = Paint.Align.RIGHT)
-        val numBoldPaint = PdfTypographyAndMoneyHelper.paint(context, 7.8f, bold = true, color = INK_PRIMARY, align = Paint.Align.RIGHT)
+        val numBoldPaint = PdfTypographyAndMoneyHelper.paint(context, 7.8f, bold = true, color = activeInk, align = Paint.Align.RIGHT)
         val metaPaint = PdfTypographyAndMoneyHelper.paint(context, 6.6f, bold = false, color = INK_SECONDARY)
-        val borderPaint = Paint().apply { color = BORDER_COLOR; strokeWidth = 0.8f; style = Paint.Style.STROKE }
-        val tintPaint = Paint().apply { color = TINT_BG; style = Paint.Style.FILL }
+        val borderPaint = Paint().apply { color = if (design.template == FeeCardTemplate.COMPACT_MINIMAL) INK_PRIMARY else BORDER_COLOR; strokeWidth = 0.8f; style = Paint.Style.STROKE }
+        val tintPaint = Paint().apply { color = activeTint; style = Paint.Style.FILL }
+        val modernBandPaint = Paint().apply { color = activeInk; style = Paint.Style.FILL }
         val cutPaint = Paint().apply {
             color = CUT_COLOR
             strokeWidth = 0.6f
@@ -153,10 +164,12 @@ object FeeDemandSlipPdfGenerator {
                             metaPaint = metaPaint,
                             borderPaint = borderPaint,
                             tintPaint = tintPaint,
+                            modernBandPaint = modernBandPaint,
                             dividerPaint = dividerPaint,
                             upiConfig = upiConfig,
                             orgId = verifyOrgId,
-                            schoolDocId = verifySchoolDocId
+                            schoolDocId = verifySchoolDocId,
+                            designSettings = design
                         )
                         rowIndex++
                     }
@@ -193,10 +206,12 @@ object FeeDemandSlipPdfGenerator {
         metaPaint: Paint,
         borderPaint: Paint,
         tintPaint: Paint,
+        modernBandPaint: Paint,
         dividerPaint: Paint,
         upiConfig: UpiPaymentConfig? = null,
         orgId: String = "",
-        schoolDocId: String = ""
+        schoolDocId: String = "",
+        designSettings: FeeSlipDesignSettings = FeeSlipDesignSettings()
     ) {
         val right = left + SLIP_W
         val bottom = top + SLIP_H
@@ -204,18 +219,35 @@ object FeeDemandSlipPdfGenerator {
         val innerW = SLIP_W - 2f * pad
         val cx = left + SLIP_W / 2f
 
-        // Outer box & header tint
+        // Outer box & header tint matching selected FeeCardTemplate
         canvas.drawRect(left, top, right, bottom, borderPaint)
-        canvas.drawRect(left, top, right, top + 46f, tintPaint)
-        canvas.drawLine(left, top + 46f, right, top + 46f, dividerPaint)
+        when (designSettings.template) {
+            FeeCardTemplate.MODERN_BAND -> {
+                canvas.drawRect(left, top, right, top + 28f, tintPaint)
+                canvas.drawRect(left, top + 28f, right, top + 46f, modernBandPaint)
+            }
+            FeeCardTemplate.COMPACT_MINIMAL -> {
+                canvas.drawLine(left, top + 46f, right, top + 46f, borderPaint)
+            }
+            FeeCardTemplate.DIGITAL_GATEWAY_CARD -> {
+                canvas.drawRect(left, top, right, top + 46f, tintPaint)
+                canvas.drawRect(left, top, left + 4f, bottom, modernBandPaint)
+            }
+            FeeCardTemplate.CLASSIC_CHALLAN -> {
+                canvas.drawRect(left, top, right, top + 46f, tintPaint)
+                canvas.drawLine(left, top + 46f, right, top + 46f, dividerPaint)
+            }
+        }
 
         // School header (never hardcoded)
         canvas.drawText(PdfTypographyAndMoneyHelper.fitText(schoolName, schoolPaint, innerW), cx, top + 14f, schoolPaint)
         if (schoolSub.isNotEmpty()) {
             canvas.drawText(PdfTypographyAndMoneyHelper.fitText(schoolSub, addrPaint, innerW), cx, top + 24f, addrPaint)
         }
-        val title = if (isHindi) "फीस डिमांड स्लिप / चालान ($session)" else "FEE DEMAND SLIP / CHALLAN ($session)"
-        canvas.drawText(title, cx, top + 39f, titlePaint)
+        val defaultTitle = if (isHindi) "फीस डिमांड स्लिप / चालान ($session)" else "FEE DEMAND SLIP / CHALLAN ($session)"
+        val customHdr = designSettings.customHeaderTitle.trim()
+        val title = if (customHdr.isNotEmpty()) "$customHdr ($session)" else defaultTitle
+        canvas.drawText(PdfTypographyAndMoneyHelper.fitText(title, titlePaint, innerW), cx, top + 39f, titlePaint)
 
         // Student block (strictly isolated to `row`)
         var y = top + 58f
@@ -288,7 +320,7 @@ object FeeDemandSlipPdfGenerator {
             canvas.drawText(PdfTypographyAndMoneyHelper.money(overflowSum), right - pad - 4f, y + 10.5f, numPaint)
             y += 14f
         }
-        if (row.lateFineAmount > 0) {
+        if (designSettings.showLateFineBreakdown && row.lateFineAmount > 0) {
             canvas.drawLine(left + pad, y + 14f, right - pad, y + 14f, dividerPaint)
             canvas.drawText(if (isHindi) "विलंब शुल्क (अनुमानित)" else "Late Fine (Est.)", left + pad + 4f, y + 10.5f, labelPaint)
             canvas.drawText(PdfTypographyAndMoneyHelper.money(row.lateFineAmount), right - pad - 4f, y + 10.5f, numPaint)
@@ -313,7 +345,7 @@ object FeeDemandSlipPdfGenerator {
             )
         } else null
         val qrMatrix = qrUri?.let { CompactQrEncoder.encodeText(it) }
-        val verifyCode = if (orgId.isNotBlank()) {
+        val verifyCode = if (designSettings.showVerifyCode && orgId.isNotBlank()) {
             DocumentVerifyEngine.computeVerifyCode(
                 orgId = orgId,
                 schoolDocId = schoolDocId,
@@ -345,10 +377,13 @@ object FeeDemandSlipPdfGenerator {
                 )
             }
         } else {
-            val note = if (isHindi) {
-                "कृपया समय पर कार्यालय में शुल्क जमा कर रसीद प्राप्त करें।"
-            } else {
-                "Please deposit at school office & collect official receipt."
+            val customFoot = designSettings.customFooterNote.trim()
+            val note = customFoot.ifBlank {
+                if (isHindi) {
+                    "कृपया समय पर कार्यालय में शुल्क जमा कर रसीद प्राप्त करें।"
+                } else {
+                    "Please deposit at school office & collect official receipt."
+                }
             }
             canvas.drawText(PdfTypographyAndMoneyHelper.fitText(note, metaPaint, innerW), left + pad, bottom - 28f, metaPaint)
             if (verifyCode.isNotBlank()) {
