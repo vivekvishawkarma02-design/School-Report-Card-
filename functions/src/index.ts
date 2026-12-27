@@ -21,6 +21,11 @@ import {
   SubscriptionDataStore,
   verifyPurchaseCore,
 } from "./subscriptionLogic";
+import {
+  registerParentSuiteAccessCore,
+  SuiteSyncDataStore,
+  verifyOnlineFeeGatewayIntentCore,
+} from "./suiteSyncLogic";
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -464,5 +469,87 @@ export const admobRewardedSsv = onRequest({ region: REGION }, async (req, res) =
       message: err instanceof Error ? err.message : String(err),
     });
     res.status(500).json({ ok: false, outcome: "internal_error" });
+  }
+});
+
+function createFirestoreSuiteSyncStore(): SuiteSyncDataStore {
+  return {
+    async isActiveOrgMember(orgId: string, uid: string): Promise<boolean> {
+      const snap = await db.doc(`organisations/${orgId}/members/${uid}`).get();
+      return snap.exists && String(snap.data()?.status || "").toLowerCase() === "active";
+    },
+    async isActiveOrgOwner(orgId: string, uid: string): Promise<boolean> {
+      const snap = await db.doc(`organisations/${orgId}/members/${uid}`).get();
+      if (!snap.exists) return false;
+      const d = snap.data() || {};
+      return String(d.role || "").toUpperCase() === "OWNER" &&
+        String(d.status || "").toLowerCase() === "active";
+    },
+    async hasLinkedGuardianChild(orgId: string, uid: string): Promise<boolean> {
+      const q = await db
+        .collectionGroup("childSummaries")
+        .where("orgId", "==", orgId)
+        .where("guardianUids", "array-contains", uid)
+        .limit(1)
+        .get();
+      return !q.empty;
+    },
+    async upsertGuardianLink(orgId: string, uid: string): Promise<void> {
+      await db.doc(`organisations/${orgId}/guardianLinks/${uid}`).set(
+        {
+          uid,
+          orgId,
+          active: true,
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+    },
+    async saveGatewayIntent(params): Promise<void> {
+      await db.doc(`organisations/${params.orgId}/cashBookAuditLogs/pay_${params.referenceId}`).set(
+        {
+          orgId: params.orgId,
+          studentId: params.studentId,
+          referenceId: params.referenceId,
+          amountPaise: params.amountPaise,
+          payerUid: params.payerUid,
+          upiUri: params.upiUri,
+          recordedAtMs: params.recordedAtMs,
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+    },
+  };
+}
+
+export const registerParentSuiteAccess = onCall({ region: REGION }, async (request) => {
+  try {
+    const callerUid = request.auth?.uid || "";
+    const data = (request.data || {}) as Record<string, unknown>;
+    const orgId = typeof data.orgId === "string" ? data.orgId : "";
+    return await registerParentSuiteAccessCore(createFirestoreSuiteSyncStore(), {
+      callerUid,
+      orgId,
+    });
+  } catch (err) {
+    throw mapErrorToHttps(err);
+  }
+});
+
+export const verifyOnlineFeeGatewayIntent = onCall({ region: REGION }, async (request) => {
+  try {
+    const callerUid = request.auth?.uid || "";
+    const data = (request.data || {}) as Record<string, unknown>;
+    return await verifyOnlineFeeGatewayIntentCore(createFirestoreSuiteSyncStore(), {
+      callerUid,
+      orgId: typeof data.orgId === "string" ? data.orgId : "",
+      studentId: typeof data.studentId === "string" ? data.studentId : "",
+      referenceId: typeof data.referenceId === "string" ? data.referenceId : "",
+      amountPaise: Number(data.amountPaise || 0),
+      upiUri: typeof data.upiUri === "string" ? data.upiUri : "",
+    });
+  } catch (err) {
+    throw mapErrorToHttps(err);
   }
 });

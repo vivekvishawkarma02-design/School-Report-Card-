@@ -201,6 +201,7 @@ internal class SchoolsCloudRepository(
                 SchoolTemplateSource.K12Template -> OrgCloudRepository.buildK12TemplateStructures()
                 SchoolTemplateSource.CoachingTemplate -> OrgCloudRepository.buildCoachingTemplateStructures()
             }
+            val initialEnv = if (templateSource == SchoolTemplateSource.CoachingTemplate) "coaching" else "school"
             val payload = mapOf(
                 "schoolKey" to schoolDocId,
                 "name" to cleanName.take(120),
@@ -211,6 +212,7 @@ internal class SchoolsCloudRepository(
                 "active" to active,
                 "classGroups" to groups.map { it.toMap() },
                 "classes" to classes.map { it.toMap() },
+                "institutionEnvironment" to initialEnv,
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp()
             )
@@ -239,7 +241,7 @@ internal class SchoolsCloudRepository(
         val path = "organisations/$orgId/schools/${record.docId}"
         return try {
             sync.requireUid()
-            val payload = mapOf(
+            val payload = linkedMapOf<String, Any>(
                 "name" to record.name.trim().take(120),
                 "address" to record.address.trim().take(300),
                 "mobile" to record.mobile.trim().take(40),
@@ -249,7 +251,12 @@ internal class SchoolsCloudRepository(
                 "classGroups" to record.classGroups.map { it.toMap() },
                 "classes" to record.classes.map { it.toMap() },
                 "updatedAt" to FieldValue.serverTimestamp()
-            )
+            ).apply {
+                val env = record.institutionEnvironment.trim().lowercase()
+                if (env == "school" || env == "coaching") {
+                    put("institutionEnvironment", env)
+                }
+            }
             val ref = sync.db.collection("organisations").document(orgId)
                 .collection("schools").document(record.docId)
             val task = ref.update(payload)
@@ -531,7 +538,8 @@ internal class SchoolsCloudRepository(
             classTeacherNamesBySection = parsedCtMap,
             autoFillReportAttendance = doc.getBoolean("autoFillReportAttendance") ?: false,
             classTeacherAttendanceEditDaysBack = (doc.getLong("classTeacherAttendanceEditDaysBack") ?: 7L).toInt().coerceIn(0, 365),
-            renameAliases = parsedAliases
+            renameAliases = parsedAliases,
+            institutionEnvironment = doc.getString("institutionEnvironment").orEmpty().trim()
         )
     }
 }

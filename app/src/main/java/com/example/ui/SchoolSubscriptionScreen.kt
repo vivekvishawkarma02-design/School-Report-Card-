@@ -566,6 +566,36 @@ fun SchoolSubscriptionScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                     // 6. Manage Subscription & Restore Purchase Actions
+                    GlassCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("suite_plan_features_card"),
+                        intensity = com.example.ui.designsystem.GlassIntensity.Subtle
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = p10Label(
+                                    isHindi,
+                                    "सूट में शामिल क्रॉस-ऐप सुविधाएँ",
+                                    "Included Across Main, Parent & Transport Suite"
+                                ),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.primaryAccent
+                            )
+                            Text(
+                                text = p10Label(
+                                    isHindi,
+                                    "• 13 भारतीय भाषाएँ, स्कूल और कोचिंग दोहरी प्रणाली, 4 कस्टम फ़ीस कार्ड टेम्पलेट और UPI QR रसीद\n• लाइव वीडियो कक्षा रूम, क्रॉस-स्कूल समुदाय, पैरेंट स्टडी टूल व ड्राइवर रूट चेकलिस्ट सिंक",
+                                    "• 13 Indian languages, School & Coaching dual mode, 4 custom Fee Card templates & UPI QR slips\n• Live Video PTM rooms, Cross-School forum, Parent Study flashcards & Driver pre-trip checklists"
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary
+                            )
+                        }
+                    }
+
+                    // 7. Manage Subscription & Restore Purchase Actions
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(10.dp)

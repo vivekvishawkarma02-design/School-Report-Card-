@@ -14,9 +14,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.VideoCall
 import androidx.compose.material3.HorizontalDivider
@@ -27,10 +29,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,12 +43,19 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.cloud.OfflinePrefsStore
+import com.example.data.cloud.SuiteLiveSyncRepository
 import com.example.domain.LocalSchoolAiAssistant
 import com.example.domain.OwnerSuiteControlPolicy
 import com.example.domain.SuiteCommunityChannel
 import com.example.domain.SuiteCommunityPost
+import com.example.domain.SuiteStudyResource
+import com.example.domain.SuiteStudyResourceKind
+import com.example.domain.SuiteTargetAudience
+import com.example.domain.SuiteUiPattern
+import com.example.domain.SuiteVideoRoomRecord
 import com.example.domain.UpiPaymentEngine
 import com.example.domain.VideoCallRoomPlanner
+import kotlinx.coroutines.launch
 import com.example.ui.design.StatusChip
 import com.example.ui.design.StatusTone
 import com.example.ui.designsystem.AdaptiveTitleText
@@ -59,6 +70,7 @@ import com.example.ui.designsystem.StatusMessageBox
 import com.example.ui.designsystem.StatusMessageTone
 import com.example.ui.feedback.LocalFeedbackController
 import com.example.ui.theme.AppTheme
+import com.example.ui.theme.LocalAppearanceController
 import java.util.UUID
 
 /**
@@ -139,6 +151,13 @@ fun SuiteCommunityAndUtilitiesCard(
                     onClick = { activeModalTab = 3 },
                     modifier = Modifier.testTag("suite_hub_pay_chip")
                 )
+                GlassChip(
+                    label = if (isHindi) "स्टडी व रूट टूल" else "Suite Tools",
+                    selected = false,
+                    leadingIcon = Icons.Default.Build,
+                    onClick = { activeModalTab = 5 },
+                    modifier = Modifier.testTag("suite_hub_tools_chip")
+                )
                 if (uiState.isOwner) {
                     GlassChip(
                         label = if (isHindi) "स्वामी नियंत्रण" else "Owner Access",
@@ -179,15 +198,23 @@ private fun SuiteCommunityAndAiModal(
 ) {
     val context = LocalContext.current
     val offlinePrefs = remember(context) { OfflinePrefsStore(context) }
+    val liveSyncRepo = remember { SuiteLiveSyncRepository() }
+    val coroutineScope = rememberCoroutineScope()
     val feedback = LocalFeedbackController.current
+    val appearanceController = LocalAppearanceController.current
     val env = rememberActiveInstitutionEnvironment(uiState)
     val orgId = uiState.activeOrgId
     val schoolDocId = uiState.activeSchoolDocId
     val schoolName = uiState.activeSchool.name.ifBlank { "Campus" }
+    val actorName = uiState.accessProfile?.role?.name ?: "OWNER"
 
     var selectedTab by remember { mutableIntStateOf(initialTab) }
     var policy by remember(orgId) { mutableStateOf(offlinePrefs.loadOwnerSuiteControlPolicy(orgId)) }
     var posts by remember(orgId) { mutableStateOf(offlinePrefs.loadCommunityPosts(orgId)) }
+    var studyResources by remember(orgId) { mutableStateOf(offlinePrefs.loadStudyResources(orgId)) }
+    var videoRooms by remember(orgId) { mutableStateOf(offlinePrefs.loadVideoRooms(orgId)) }
+    var cloudSyncedLabel by remember { mutableStateOf(false) }
+
     var selectedChannel by remember { mutableStateOf(SuiteCommunityChannel.CAMPUS_ANNOUNCEMENTS) }
     var newMessageText by remember { mutableStateOf("") }
     var selectedGroupTag by remember {
@@ -212,10 +239,51 @@ private fun SuiteCommunityAndAiModal(
     }
 
     var videoTopic by remember { mutableStateOf("PTM & Live Class") }
+    var videoTargetRole by remember { mutableStateOf("ALL") }
     var generatedRoom by remember { mutableStateOf<Pair<String, String>?>(null) }
 
+    var toolKind by remember { mutableStateOf(SuiteStudyResourceKind.STUDY_CARD) }
+    var toolTitle by remember { mutableStateOf("") }
+    var toolSubjectOrRoute by remember { mutableStateOf(selectedGroupTag) }
+    var toolBody by remember { mutableStateOf("") }
+    var toolOptionsRaw by remember { mutableStateOf("") }
+
+    LaunchedEffect(orgId, uiState.isOnline) {
+        if (orgId.isNotBlank() && uiState.isOnline) {
+            var syncedAny = false
+            liveSyncRepo.fetchSuitePolicy(orgId).onSuccess { remotePolicy ->
+                policy = remotePolicy
+                offlinePrefs.saveOwnerSuiteControlPolicy(orgId, remotePolicy)
+                appearanceController?.setUiPattern(remotePolicy.uiPattern)
+                syncedAny = true
+            }
+            liveSyncRepo.fetchCommunityPosts(orgId, policy.allowCrossSchoolNetwork).onSuccess { remotePosts ->
+                if (remotePosts.isNotEmpty()) {
+                    posts = remotePosts
+                    offlinePrefs.saveCommunityPosts(orgId, remotePosts)
+                }
+                syncedAny = true
+            }
+            liveSyncRepo.fetchStudyResources(orgId).onSuccess { remoteRes ->
+                if (remoteRes.isNotEmpty()) {
+                    studyResources = remoteRes
+                    offlinePrefs.saveStudyResources(orgId, remoteRes)
+                }
+                syncedAny = true
+            }
+            liveSyncRepo.fetchVideoRooms(orgId).onSuccess { remoteRooms ->
+                if (remoteRooms.isNotEmpty()) {
+                    videoRooms = remoteRooms
+                    offlinePrefs.saveVideoRooms(orgId, remoteRooms)
+                }
+                syncedAny = true
+            }
+            cloudSyncedLabel = syncedAny
+        }
+    }
+
     val tabLabels = listOf(
-        "Community", "AI Helper", "Video Call", "Pay Gateway", "Owner Access"
+        "Community", "AI Helper", "Video Call", "Pay Gateway", "Owner Access", "Suite Tools"
     )
 
     GlassDialog(
@@ -288,6 +356,9 @@ private fun SuiteCommunityAndAiModal(
                                     }
                                     posts = updated
                                     offlinePrefs.saveCommunityPosts(orgId, updated)
+                                    coroutineScope.launch {
+                                        liveSyncRepo.likeCommunityPost(orgId, post.id, post.isCrossSchool)
+                                    }
                                 }) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(Icons.Default.ThumbUp, contentDescription = "Like")
@@ -325,6 +396,11 @@ private fun SuiteCommunityAndAiModal(
                                     posts = updated
                                     offlinePrefs.saveCommunityPosts(orgId, updated)
                                     newMessageText = ""
+                                    coroutineScope.launch {
+                                        liveSyncRepo.publishCommunityPost(orgId, schoolName, added).onSuccess {
+                                            cloudSyncedLabel = true
+                                        }
+                                    }
                                 }
                             },
                             modifier = Modifier.fillMaxWidth()
@@ -370,21 +446,59 @@ private fun SuiteCommunityAndAiModal(
                         label = "Room / Batch / PTM Topic",
                         singleLine = true
                     )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf("ALL", "PARENT", "TRANSPORT", "TEACHER").forEach { role ->
+                            GlassChip(
+                                label = role,
+                                selected = videoTargetRole == role,
+                                onClick = { videoTargetRole = role }
+                            )
+                        }
+                    }
                     GlassButton(
-                        text = if (isHindi) "सुरक्षित वीडियो रूम बनाएँ" else "Create Video Call Room",
+                        text = if (isHindi) "लाइव वीडियो रूम बनाएँ" else "Create & Broadcast Video Room",
                         leadingIcon = Icons.Default.VideoCall,
                         onClick = {
-                            generatedRoom = VideoCallRoomPlanner.buildMeetRoomUrl(
+                            val pair = VideoCallRoomPlanner.buildMeetRoomUrl(
                                 uiState.activeOrg?.code ?: "CAMPUS",
                                 videoTopic
                             )
+                            generatedRoom = pair
+                            val localRoom = SuiteVideoRoomRecord(
+                                id = pair.first,
+                                topic = videoTopic.ifBlank { "Live Class / PTM" },
+                                roomCode = pair.first,
+                                joinUrl = pair.second,
+                                targetRole = videoTargetRole,
+                                createdByName = actorName,
+                                active = true,
+                                createdAtMs = System.currentTimeMillis()
+                            )
+                            val updatedRooms = (listOf(localRoom) + videoRooms).distinctBy { it.roomCode }.take(10)
+                            videoRooms = updatedRooms
+                            offlinePrefs.saveVideoRooms(orgId, updatedRooms)
+                            coroutineScope.launch {
+                                liveSyncRepo.createAndPublishVideoRoom(
+                                    orgId = orgId,
+                                    orgCode = uiState.activeOrg?.code ?: "CAMPUS",
+                                    topic = videoTopic,
+                                    targetRole = videoTargetRole,
+                                    actorName = actorName
+                                ).onSuccess {
+                                    cloudSyncedLabel = true
+                                    feedback.showSuccess("Video room synced live to $videoTargetRole apps")
+                                }
+                            }
                         },
                         modifier = Modifier.fillMaxWidth()
                     )
                     generatedRoom?.let { (roomCode, url) ->
                         StatusMessageBox(
                             tone = StatusMessageTone.SUCCESS,
-                            message = "Room $roomCode ready! Parent PTM Access: ${if (policy.allowParentVideoPtm) "Enabled" else "Owner Restricted"}"
+                            message = "Room $roomCode live for $videoTargetRole! Parent PTM Access: ${if (policy.allowParentVideoPtm) "Enabled" else "Owner Restricted"}"
                         )
                         GlassButton(
                             text = "Launch Encrypted Video Room",
@@ -398,6 +512,43 @@ private fun SuiteCommunityAndAiModal(
                             },
                             modifier = Modifier.fillMaxWidth()
                         )
+                    }
+                    if (videoRooms.isNotEmpty()) {
+                        HorizontalDivider()
+                        Text(
+                            text = "Recent Live Rooms (${videoRooms.size})",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        videoRooms.take(3).forEach { r ->
+                            Surface(
+                                shape = MaterialTheme.shapes.small,
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(text = "${r.topic} (${r.targetRole})", style = MaterialTheme.typography.labelMedium)
+                                        Text(text = r.roomCode, style = MaterialTheme.typography.labelSmall, color = AppTheme.colors.textSecondary)
+                                    }
+                                    GlassChip(
+                                        label = "Join",
+                                        selected = true,
+                                        onClick = {
+                                            runCatching {
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(r.joinUrl)))
+                                            }.onFailure {
+                                                feedback.showError("No browser installed")
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -427,40 +578,192 @@ private fun SuiteCommunityAndAiModal(
                 }
 
                 4 -> {
+                    val persistPolicy: (OwnerSuiteControlPolicy) -> Unit = { updatedPolicy ->
+                        policy = updatedPolicy
+                        offlinePrefs.saveOwnerSuiteControlPolicy(orgId, updatedPolicy)
+                        coroutineScope.launch {
+                            liveSyncRepo.saveSuitePolicy(orgId, updatedPolicy, actorName).onSuccess {
+                                cloudSyncedLabel = true
+                            }
+                        }
+                    }
                     Text(
                         text = "Configure cross-app feature access for Teachers, Parents & Transport:",
                         style = MaterialTheme.typography.bodySmall,
                         color = AppTheme.colors.textSecondary
                     )
                     OwnerPolicyToggleRow("Teachers can post in Community", policy.allowTeachersCommunityPost) {
-                        policy = policy.copy(allowTeachersCommunityPost = it)
-                        offlinePrefs.saveOwnerSuiteControlPolicy(orgId, policy)
+                        persistPolicy(policy.copy(allowTeachersCommunityPost = it))
                     }
                     OwnerPolicyToggleRow("Cross-School Educators Forum", policy.allowCrossSchoolNetwork) {
-                        policy = policy.copy(allowCrossSchoolNetwork = it)
-                        offlinePrefs.saveOwnerSuiteControlPolicy(orgId, policy)
+                        persistPolicy(policy.copy(allowCrossSchoolNetwork = it))
                     }
                     OwnerPolicyToggleRow("Parent App: Video PTM Access", policy.allowParentVideoPtm) {
-                        policy = policy.copy(allowParentVideoPtm = it)
-                        offlinePrefs.saveOwnerSuiteControlPolicy(orgId, policy)
+                        persistPolicy(policy.copy(allowParentVideoPtm = it))
                     }
                     OwnerPolicyToggleRow("Parent App: Online Fee QR & Checkout", policy.allowParentOnlineFeeGateway) {
-                        policy = policy.copy(allowParentOnlineFeeGateway = it)
-                        offlinePrefs.saveOwnerSuiteControlPolicy(orgId, policy)
+                        persistPolicy(policy.copy(allowParentOnlineFeeGateway = it))
                     }
                     OwnerPolicyToggleRow("Parent App: Offline Chess & Child Wiki", policy.allowParentOfflineChess) {
-                        policy = policy.copy(allowParentOfflineChess = it, allowParentChildWiki = it)
-                        offlinePrefs.saveOwnerSuiteControlPolicy(orgId, policy)
+                        persistPolicy(policy.copy(allowParentOfflineChess = it, allowParentChildWiki = it))
+                    }
+                    OwnerPolicyToggleRow("Suite Tools: Study Flashcards, Quizzes & Route Checklists", policy.studyToolsEnabled) {
+                        persistPolicy(policy.copy(studyToolsEnabled = it))
                     }
                     OwnerPolicyToggleRow("Transport App: Dispatch Chat & Route Game", policy.allowTransportCommunityChat) {
-                        policy = policy.copy(allowTransportCommunityChat = it, allowTransportOfflineGame = it)
-                        offlinePrefs.saveOwnerSuiteControlPolicy(orgId, policy)
+                        persistPolicy(policy.copy(allowTransportCommunityChat = it, allowTransportOfflineGame = it))
                     }
+                    Text(
+                        text = if (isHindi) "सूट UI पैटर्न" else "Suite UI Pattern",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        SuiteUiPattern.entries.forEach { pattern ->
+                            GlassChip(
+                                label = if (isHindi) pattern.labelHi else pattern.labelEn,
+                                selected = policy.uiPattern == pattern,
+                                onClick = {
+                                    appearanceController?.setUiPattern(pattern)
+                                    persistPolicy(policy.copy(uiPattern = pattern))
+                                }
+                            )
+                        }
+                    }
+                    GlassTextField(
+                        value = policy.announcementBanner,
+                        onValueChange = { text -> policy = policy.copy(announcementBanner = text.take(180)) },
+                        label = "Live Campus Banner (shown on Parent & Transport)",
+                        singleLine = true
+                    )
+                    GlassButton(
+                        text = if (isHindi) "नीतियाँ लाइव सिंक करें" else "Sync Policy & Banner Live",
+                        leadingIcon = Icons.Default.Sync,
+                        onClick = {
+                            persistPolicy(policy)
+                            feedback.showSuccess("Owner policy synced across Main, Parent & Transport")
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     StatusChip(
-                        label = "Saved locally · Backend sync staged for rules review",
-                        tone = StatusTone.INFO,
+                        label = if (cloudSyncedLabel) {
+                            "Live Firestore Sync Active"
+                        } else {
+                            "Saved locally · Syncs automatically online"
+                        },
+                        tone = if (cloudSyncedLabel) StatusTone.SUCCESS else StatusTone.INFO,
                         isHindi = isHindi
                     )
+                }
+
+                5 -> {
+                    Text(
+                        text = "Publish interactive Flashcards, Quizzes, Polls (Parent App) or Pre-Trip Checklists (Transport App):",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = AppTheme.colors.textSecondary
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        SuiteStudyResourceKind.entries.forEach { k ->
+                            GlassChip(
+                                label = if (isHindi) k.labelHi else k.labelEn,
+                                selected = toolKind == k,
+                                onClick = { toolKind = k }
+                            )
+                        }
+                    }
+                    GlassTextField(
+                        value = toolTitle,
+                        onValueChange = { toolTitle = it.take(80) },
+                        label = if (toolKind == SuiteStudyResourceKind.ROUTE_CHECKLIST) "Checklist / Directive Title" else "Topic Title",
+                        singleLine = true
+                    )
+                    GlassTextField(
+                        value = toolSubjectOrRoute,
+                        onValueChange = { toolSubjectOrRoute = it.take(60) },
+                        label = if (toolKind == SuiteStudyResourceKind.ROUTE_CHECKLIST) "Target Bus Route (e.g. Route 1)" else "Subject / Class / Batch",
+                        singleLine = true
+                    )
+                    GlassTextField(
+                        value = toolBody,
+                        onValueChange = { toolBody = it.take(400) },
+                        label = if (toolKind == SuiteStudyResourceKind.ROUTE_CHECKLIST) "Checklist steps (comma or line separated)" else "Card Explanation / Question",
+                        singleLine = false,
+                        maxLines = 3
+                    )
+                    if (toolKind == SuiteStudyResourceKind.QUIZ_PACK || toolKind == SuiteStudyResourceKind.POLL) {
+                        GlassTextField(
+                            value = toolOptionsRaw,
+                            onValueChange = { toolOptionsRaw = it.take(180) },
+                            label = "Options comma-separated (e.g. Option A, Option B, Option C)",
+                            singleLine = true
+                        )
+                    }
+                    GlassButton(
+                        text = if (isHindi) "ऐप्स पर प्रकाशित करें" else "Publish to Connected Apps",
+                        leadingIcon = Icons.Default.Build,
+                        onClick = {
+                            if (toolTitle.isNotBlank() && toolBody.isNotBlank()) {
+                                val targetAudience = if (toolKind == SuiteStudyResourceKind.ROUTE_CHECKLIST) {
+                                    SuiteTargetAudience.TRANSPORT
+                                } else {
+                                    SuiteTargetAudience.PARENT
+                                }
+                                val parsedOptions = toolOptionsRaw.split(",")
+                                    .map { it.trim() }
+                                    .filter { it.isNotEmpty() }
+                                    .take(6)
+                                val created = SuiteStudyResource(
+                                    id = UUID.randomUUID().toString().take(8),
+                                    kind = toolKind,
+                                    title = toolTitle.trim(),
+                                    subjectOrRoute = toolSubjectOrRoute.trim().ifBlank { "General" },
+                                    targetAudience = targetAudience,
+                                    body = toolBody.trim(),
+                                    quizOptions = parsedOptions,
+                                    correctOptionIdx = if (toolKind == SuiteStudyResourceKind.QUIZ_PACK && parsedOptions.isNotEmpty()) 0 else -1,
+                                    createdByName = actorName,
+                                    createdAtMs = System.currentTimeMillis()
+                                )
+                                val updatedList = (listOf(created) + studyResources).take(30)
+                                studyResources = updatedList
+                                offlinePrefs.saveStudyResources(orgId, updatedList)
+                                toolTitle = ""
+                                toolBody = ""
+                                toolOptionsRaw = ""
+                                coroutineScope.launch {
+                                    liveSyncRepo.publishStudyResource(orgId, created).onSuccess {
+                                        cloudSyncedLabel = true
+                                        feedback.showSuccess("Published to ${targetAudience.labelEn}!")
+                                    }
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    studyResources.take(4).forEach { item ->
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "${item.kind.labelEn} · ${item.targetAudience.labelEn} (${item.subjectOrRoute})",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = AppTheme.colors.primaryAccent,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(text = item.title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                Text(text = item.body, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
                 }
             }
         }

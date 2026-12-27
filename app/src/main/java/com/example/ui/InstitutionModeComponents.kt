@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,8 +40,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.cloud.AcademicDepthPrefsStore
+import com.example.data.cloud.SuiteLiveSyncRepository
 import com.example.domain.InstitutionEnvironment
 import com.example.domain.InstitutionEnvironmentResolver
+import kotlinx.coroutines.launch
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
@@ -60,12 +63,19 @@ internal fun rememberActiveInstitutionEnvironment(
             .filter { it.schoolId == activeSchoolId }
             .map { it.templateKey }
     }
-    return remember(uiState.activeOrgId, uiState.activeSchoolDocId, templateKeys, refreshNonce) {
+    return remember(
+        uiState.activeOrgId,
+        uiState.activeSchoolDocId,
+        uiState.activeCloudSchool?.institutionEnvironment,
+        templateKeys,
+        refreshNonce
+    ) {
         val localOverride = depthPrefs.getInstitutionEnvironmentOverride(
             orgId = uiState.activeOrgId,
             schoolDocId = uiState.activeSchoolDocId
         )
-        InstitutionEnvironmentResolver.resolve(localOverride, templateKeys)
+        val cloudOverride = InstitutionEnvironment.fromWire(uiState.activeCloudSchool?.institutionEnvironment)
+        InstitutionEnvironmentResolver.resolve(localOverride ?: cloudOverride, templateKeys)
     }
 }
 
@@ -89,6 +99,8 @@ fun InstitutionModeAndBatchCard(
     val context = LocalContext.current
     val colors = AppTheme.colors
     val depthPrefs = remember(context) { AcademicDepthPrefsStore(context) }
+    val liveSyncRepo = remember { SuiteLiveSyncRepository() }
+    val coroutineScope = rememberCoroutineScope()
     var refreshNonce by remember { mutableIntStateOf(0) }
     val currentEnv = rememberActiveInstitutionEnvironment(uiState, refreshNonce)
     val terms = remember(currentEnv) { InstitutionEnvironmentResolver.terminology(currentEnv) }
@@ -182,6 +194,13 @@ fun InstitutionModeAndBatchCard(
                                 environment = mode
                             )
                             refreshNonce++
+                            coroutineScope.launch {
+                                liveSyncRepo.syncSchoolInstitutionEnvironment(
+                                    orgId = uiState.activeOrgId,
+                                    schoolDocId = uiState.activeSchoolDocId,
+                                    environmentWire = mode.wireValue
+                                )
+                            }
                         },
                         modifier = Modifier.testTag("institution_mode_chip_${mode.wireValue}")
                     )

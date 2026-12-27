@@ -135,11 +135,11 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Set up Temurin Java 21 (required by Firestore emulator)
+      - name: Set up Temurin Java 25 (required by cloud-firestore-emulator)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Download Firestore emulator & run static rules guards
         shell: bash

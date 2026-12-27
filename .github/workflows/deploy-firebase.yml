@@ -29,6 +29,12 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Set up Temurin Java 25 (required by cloud-firestore-emulator)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
       - name: Validate required GitHub configuration
         env:
           SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}

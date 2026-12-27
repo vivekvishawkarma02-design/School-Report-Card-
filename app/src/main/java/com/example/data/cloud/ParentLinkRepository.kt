@@ -90,6 +90,9 @@ class ParentLinkRepository(
             ?.mapNotNull { (it as? String)?.trim()?.takeIf(String::isNotEmpty) }
             ?.distinct()
             .orEmpty()
+        if (guardians.isNotEmpty()) {
+            syncGuardianLinks(orgId = orgId, guardianUids = guardians, active = true)
+        }
         val summaryExists = summarySnap.exists()
         val summaryStatus = summarySnap.getString("status").orEmpty().ifBlank { ChildSummaryContract.STATUS_ACTIVE }
         val readOnlyUntilMs = summarySnap.getLong("readOnlyUntilMs") ?: 0L
@@ -272,6 +275,48 @@ class ParentLinkRepository(
     }
 
     /**
+     * Best-effort sync of `organisations/{orgId}/guardianLinks/{guardianUid}` so Firestore rules
+     * allow verified guardians to participate in live community posts, PTM video rooms, and study resources.
+     */
+    suspend fun syncGuardianLinks(
+        orgId: String,
+        guardianUids: List<String>,
+        active: Boolean = true
+    ) {
+        if (orgId.isBlank() || guardianUids.isEmpty()) return
+        val db = runCatching { dbProvider() }.getOrNull() ?: return
+        guardianUids.distinct().forEach { uid ->
+            syncGuardianLink(orgId = orgId, guardianUid = uid, active = active, dbOverride = db)
+        }
+    }
+
+    private suspend fun syncGuardianLink(
+        orgId: String,
+        guardianUid: String,
+        active: Boolean,
+        dbOverride: FirebaseFirestore? = null
+    ) {
+        val cleanUid = guardianUid.trim()
+        if (orgId.isBlank() || cleanUid.isBlank()) return
+        runCatching {
+            val db = dbOverride ?: dbProvider()
+            db.collection("organisations")
+                .document(orgId)
+                .collection("guardianLinks")
+                .document(cleanUid)
+                .set(
+                    mapOf(
+                        "uid" to cleanUid,
+                        "orgId" to orgId,
+                        "active" to active,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                .await()
+        }
+    }
+
+    /**
      * Revokes an existing link code immediately (`revoked = true`, `usesLeft = 0`).
      */
     suspend fun revokeLinkCode(
@@ -385,6 +430,18 @@ class ParentLinkRepository(
                 )
                 .await()
             WriteMeter.recordWrite(ChildSummaryPublisher.COLLECTION_LABEL, 1)
+            runCatching {
+                val remaining = db.collection("organisations")
+                    .document(orgId)
+                    .collection("childSummaries")
+                    .whereArrayContains("guardianUids", cleanUid)
+                    .limit(1)
+                    .get()
+                    .await()
+                if (remaining.isEmpty) {
+                    syncGuardianLink(orgId = orgId, guardianUid = cleanUid, active = false, dbOverride = db)
+                }
+            }
             Result.success(Unit)
         } catch (ce: CancellationException) {
             throw ce
@@ -462,6 +519,18 @@ class ParentLinkRepository(
                 docRef.update(minimalLeftUpdate).await()
             }
             WriteMeter.recordWrite(ChildSummaryPublisher.COLLECTION_LABEL, 1)
+            runCatching {
+                val remaining = db.collection("organisations")
+                    .document(orgId)
+                    .collection("childSummaries")
+                    .whereArrayContains("guardianUids", cleanUid)
+                    .limit(1)
+                    .get()
+                    .await()
+                if (remaining.isEmpty) {
+                    syncGuardianLink(orgId = orgId, guardianUid = cleanUid, active = false, dbOverride = db)
+                }
+            }
             Result.success(Unit)
         } catch (ce: CancellationException) {
             throw ce

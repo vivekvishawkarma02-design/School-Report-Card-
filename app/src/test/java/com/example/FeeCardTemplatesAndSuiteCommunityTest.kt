@@ -15,6 +15,11 @@ import com.example.domain.OwnerSuiteControlPolicy
 import com.example.domain.StudentDuesListRow
 import com.example.domain.SuiteCommunityChannel
 import com.example.domain.SuiteCommunityPost
+import com.example.domain.SuiteStudyResource
+import com.example.domain.SuiteStudyResourceKind
+import com.example.domain.SuiteTargetAudience
+import com.example.domain.SuiteUiPattern
+import com.example.domain.SuiteVideoRoomRecord
 import com.example.domain.TeacherOfflineQuizEngine
 import com.example.domain.VideoCallRoomPlanner
 import com.example.util.FeeDemandSlipPdfGenerator
@@ -145,5 +150,41 @@ class FeeCardTemplatesAndSuiteCommunityTest {
         )
         prefs.saveCommunityPosts("org_t", listOf(post))
         assertEquals("p1", prefs.loadCommunityPosts("org_t").first().id)
+
+        val extendedPolicy = OwnerSuiteControlPolicy(
+            studyToolsEnabled = false,
+            uiPattern = SuiteUiPattern.ROYAL_CAMPUS,
+            announcementBanner = "Annual Science Fair Friday"
+        )
+        prefs.saveOwnerSuiteControlPolicy("org_p2", extendedPolicy)
+        val reloaded = prefs.loadOwnerSuiteControlPolicy("org_p2")
+        assertFalse(reloaded.studyToolsEnabled)
+        assertEquals(SuiteUiPattern.ROYAL_CAMPUS, reloaded.uiPattern)
+        assertEquals("Annual Science Fair Friday", reloaded.announcementBanner)
+
+        val studyRes = SuiteStudyResource(
+            id = "res_1",
+            kind = SuiteStudyResourceKind.QUIZ_PACK,
+            title = "Motion Quiz",
+            subjectOrRoute = "Physics",
+            targetAudience = SuiteTargetAudience.PARENT,
+            body = "What is SI unit of Force?",
+            quizOptions = listOf("Newton", "Joule", "Watt"),
+            correctOptionIdx = 0
+        )
+        prefs.saveStudyResources("org_p2", listOf(studyRes))
+        val loadedRes = prefs.loadStudyResources("org_p2")
+        assertEquals("res_1", loadedRes.first().id)
+        assertEquals(SuiteTargetAudience.PARENT, loadedRes.first().targetAudience)
+
+        val room = SuiteVideoRoomRecord(
+            id = "rm_1",
+            topic = "Parent PTM",
+            roomCode = "ORG_PTM_12",
+            joinUrl = "https://meet.jit.si/StudySuite_ORG_PTM_12",
+            targetRole = "PARENT"
+        )
+        prefs.saveVideoRooms("org_p2", listOf(room))
+        assertEquals("rm_1", prefs.loadVideoRooms("org_p2").first().id)
     }
 }

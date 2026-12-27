@@ -398,6 +398,11 @@ internal class OrgAuthAndMembershipRepository(
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 )
+                val initialEnv = if (firstTemplateSource == com.example.data.SchoolTemplateSource.CoachingTemplate) {
+                    "coaching"
+                } else {
+                    "school"
+                }
                 tx.set(
                     schoolRef,
                     mapOf(
@@ -410,6 +415,7 @@ internal class OrgAuthAndMembershipRepository(
                         "active" to true,
                         "classGroups" to defaultGroups.map { it.toMap() },
                         "classes" to defaultClasses.map { it.toMap() },
+                        "institutionEnvironment" to initialEnv,
                         "createdAt" to FieldValue.serverTimestamp(),
                         "updatedAt" to FieldValue.serverTimestamp()
                     )

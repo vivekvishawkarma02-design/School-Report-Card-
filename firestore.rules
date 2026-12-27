@@ -730,7 +730,7 @@ service cloud.firestore {
         (L(d) || e0(d) || v4(a, b, c));
     }
         function A5(a, b) {
-      return a.size() == 11 + i5(a, 'printClassTeacherNameOnReports', 'checkReportCardsReadyBeforeBatch', 'openExamsForTeachers', 'classTeacherNamesBySection', 'autoFillReportAttendance') + g7(a, 'classTeacherAttendanceEditDaysBack', 'renameAliases') &&
+      return a.size() == 11 + i5(a, 'printClassTeacherNameOnReports', 'checkReportCardsReadyBeforeBatch', 'openExamsForTeachers', 'classTeacherNamesBySection', 'autoFillReportAttendance') + j8(a, 'classTeacherAttendanceEditDaysBack', 'renameAliases', 'institutionEnvironment') &&
         a.schoolKey == b && b8(a.name) && d8(a, 'mobile', 40, 'email', 160, 'address', 300) &&
         M(a.logoBase64, 220000) &&
         s(a.active) && t(a.classGroups, 30) && t(a.classes, 60) &&
@@ -738,6 +738,7 @@ service cloud.firestore {
         (R(a, 'openExamsForTeachers') || a4(a.openExamsForTeachers, 4)) &&
         (R(a, 'classTeacherNamesBySection') || b1(a.classTeacherNamesBySection, 120)) &&
         (R(a, 'renameAliases') || t(a.renameAliases, 200)) &&
+        (R(a, 'institutionEnvironment') || a.institutionEnvironment in ['school', 'coaching']) &&
         b5(a, 'classTeacherAttendanceEditDaysBack', 0, 365) && c0(a);
     }
         function r8(a, b, c) {
@@ -750,11 +751,12 @@ service cloud.firestore {
           F()
             ? ((p1(O)) || a6(O, 'settings'))
             : (c2('schoolKey') && c3() && d5(O, S) && (
-                (Q(O) && y(['classGroups', 'classes', 'renameAliases'])) ||
+                (Q(O) && y(['classGroups', 'classes', 'renameAliases', 'institutionEnvironment'])) ||
                 (a6(O, 'settings') && y([
                   'name', 'address', 'mobile', 'email', 'logoBase64', 'active', 'classGroups', 'classes',
                   'printClassTeacherNameOnReports', 'checkReportCardsReadyBeforeBatch', 'openExamsForTeachers',
-                  'classTeacherNamesBySection', 'autoFillReportAttendance', 'classTeacherAttendanceEditDaysBack'
+                  'classTeacherNamesBySection', 'autoFillReportAttendance', 'classTeacherAttendanceEditDaysBack',
+                  'institutionEnvironment'
                 ])) ||
                 (a6(O, 'teachers') && y(['classTeacherNamesBySection']))
               ))
@@ -2540,11 +2542,91 @@ service cloud.firestore {
         allow delete: if c4(O, S);
       }
 
+      match /guardianLinks/{I} {
+        allow get: if B(I) && (G(I) || e4(O));
+        allow list: if e4(O);
+        allow create, update: if B(I) && (Q(O) || r(O, 'students')) &&
+          U(A(), 4) && A().uid == I && A().orgId == O && s(A().active) && b6(A());
+        allow delete: if B(I) && (G(I) || u(O));
       }
 
-    
+      match /suitePolicies/{I} {
+        function sp0(a) {
+          return U(a, 16) &&
+            g5(a, 'allowTeachersCommunityPost', 'allowCrossSchoolNetwork') &&
+            g5(a, 'allowParentCommunityAccess', 'allowParentVideoPtm') &&
+            g5(a, 'allowParentOnlineFeeGateway', 'allowParentOfflineChess') &&
+            g5(a, 'allowParentChildWiki', 'allowTransportCommunityChat') &&
+            g5(a, 'allowTransportOfflineGame', 'studyToolsEnabled') &&
+            a.uiPattern in ['AURORA_GLASS', 'CLEAN_PAPER', 'ROYAL_CAMPUS'] &&
+            M(a.announcementBanner, 280) && b8(a.updatedByName) && n0(a);
+        }
 
-    match /{P=**}/childSummaries/{I} {
+        allow get: if a9() && I == 'default';
+        allow list: if e4(O);
+        allow create, update: if B(I) && I == 'default' && Q(O) && sp0(A());
+        allow delete: if u(O) && I == 'default';
+      }
+
+      match /communityPosts/{I} {
+        function cp0(o) {
+          return e4(o) || (a9() && exists(f0(o, 'guardianLinks', p())));
+        }
+        function cp1(a) {
+          return U(a, 11) &&
+            a.channel in ['campus', 'group', 'parents', 'transport', 'network'] &&
+            H(a.groupTag, 1, 60) && H(a.authorName, 1, 80) &&
+            a.authorRole in ['Owner', 'Admin', 'Teacher', 'Parent', 'Driver', 'Staff'] &&
+            G(a.authorUid) && H(a.message, 1, 800) && N(a.likesCount) &&
+            s(a.isCrossSchool) && N(a.createdAtMs) && c0(a);
+        }
+
+        allow get, list: if cp0(O);
+        allow create: if B(I) && cp0(O) && cp1(A());
+        allow update: if B(I) && cp0(O) && c8(['likesCount', 'updatedAt']) && N(A().likesCount) && b6(A());
+        allow delete: if B(I) && (u(O) || Q(O) || (cp0(O) && G(E().authorUid)));
+      }
+
+      match /videoRooms/{I} {
+        function vr0(o) {
+          return e4(o) || (a9() && exists(f0(o, 'guardianLinks', p())));
+        }
+        function vr1(a) {
+          return U(a, 10) &&
+            H(a.topic, 1, 100) && H(a.roomCode, 3, 40) &&
+            H(a.joinUrl, 20, 200) && a.joinUrl.matches('^https://meet\\.jit\\.si/[A-Za-z0-9_\\-]+$') &&
+            a.targetRole in ['ALL', 'PARENT', 'TRANSPORT', 'TEACHER'] &&
+            G(a.createdByUid) && b8(a.createdByName) && s(a.active) &&
+            N(a.createdAtMs) && c0(a);
+        }
+
+        allow get, list: if vr0(O);
+        allow create: if B(I) && e4(O) && vr1(A());
+        allow update: if B(I) && (Q(O) || (e4(O) && G(E().createdByUid))) && c8(['active', 'updatedAt']) && s(A().active) && b6(A());
+        allow delete: if B(I) && (Q(O) || u(O));
+      }
+
+      match /studyResources/{I} {
+        function sr0(o) {
+          return e4(o) || (a9() && exists(f0(o, 'guardianLinks', p())));
+        }
+        function sr1(a) {
+          return U(a, 12) &&
+            a.kind in ['STUDY_CARD', 'QUIZ_PACK', 'POLL', 'ROUTE_CHECKLIST'] &&
+            b8(a.title) && g3(a.subjectOrRoute) &&
+            a.targetAudience in ['PARENT', 'TRANSPORT', 'ALL'] &&
+            H(a.body, 1, 1000) && t(a.quizOptions, 6) &&
+            T(a.correctOptionIdx, -1, 5) &&
+            G(a.createdByUid) && b8(a.createdByName) &&
+            N(a.createdAtMs) && c0(a);
+        }
+
+        allow get, list: if sr0(O);
+        allow create, update: if B(I) && e4(O) && (Q(O) || r(O, 'classDiary') || r(O, 'transport') || r(O, 'marks')) && sr1(A());
+        allow delete: if B(I) && (Q(O) || u(O));
+      }
+
+      }
       allow get: if r9(E());
       allow list: if a9() && p() in E().guardianUids;
     }
@@ -2589,6 +2671,19 @@ service cloud.firestore {
       allow list: if false;
       allow create, update: if v6() && I == 'adsConfig' && z4(A());
       allow delete: if v6() && I == 'adsConfig';
+    }
+
+    match /crossSchoolPosts/{I} {
+      function cs0(a) {
+        return U(a, 9) &&
+          z(a.orgId) && b8(a.schoolName) && G(a.authorUid) && b8(a.authorName) &&
+          H(a.message, 1, 800) && N(a.likesCount) && N(a.createdAtMs) && c0(a);
+      }
+
+      allow get, list: if a9();
+      allow create: if B(I) && cs0(A()) && exists(/databases/$(database)/documents/organisations/$(A().orgId)/members/$(p()));
+      allow update: if B(I) && a9() && c8(['likesCount', 'updatedAt']) && N(A().likesCount) && b6(A());
+      allow delete: if B(I) && (G(E().authorUid) || (exists(/databases/$(database)/documents/organisations/$(E().orgId)/members/$(p())) && get(/databases/$(database)/documents/organisations/$(E().orgId)/members/$(p())).data.role == 'OWNER'));
     }
   }
 }

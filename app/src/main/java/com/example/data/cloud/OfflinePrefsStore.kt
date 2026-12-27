@@ -11,6 +11,11 @@ import com.example.domain.FeeSlipDesignSettings
 import com.example.domain.OwnerSuiteControlPolicy
 import com.example.domain.SuiteCommunityChannel
 import com.example.domain.SuiteCommunityPost
+import com.example.domain.SuiteStudyResource
+import com.example.domain.SuiteStudyResourceKind
+import com.example.domain.SuiteTargetAudience
+import com.example.domain.SuiteUiPattern
+import com.example.domain.SuiteVideoRoomRecord
 import com.example.domain.ExamPublishLockRecord
 import com.example.domain.ExamTermWeightRule
 import com.example.domain.ExamUnlockAuditEntry
@@ -1044,7 +1049,10 @@ class OfflinePrefsStore(context: Context) {
                 allowParentOfflineChess = obj.optBoolean("allowParentOfflineChess", true),
                 allowParentChildWiki = obj.optBoolean("allowParentChildWiki", true),
                 allowTransportCommunityChat = obj.optBoolean("allowTransportCommunityChat", true),
-                allowTransportOfflineGame = obj.optBoolean("allowTransportOfflineGame", true)
+                allowTransportOfflineGame = obj.optBoolean("allowTransportOfflineGame", true),
+                studyToolsEnabled = obj.optBoolean("studyToolsEnabled", true),
+                uiPattern = SuiteUiPattern.fromWire(obj.optString("uiPattern")),
+                announcementBanner = obj.optString("announcementBanner", "")
             )
         } catch (_: Exception) {
             OwnerSuiteControlPolicy()
@@ -1062,6 +1070,9 @@ class OfflinePrefsStore(context: Context) {
             put("allowParentChildWiki", policy.allowParentChildWiki)
             put("allowTransportCommunityChat", policy.allowTransportCommunityChat)
             put("allowTransportOfflineGame", policy.allowTransportOfflineGame)
+            put("studyToolsEnabled", policy.studyToolsEnabled)
+            put("uiPattern", policy.uiPattern.wireValue)
+            put("announcementBanner", policy.announcementBanner.trim().take(280))
         }
         prefs.edit().putString(keyOwnerControlPolicy(orgId), obj.toString()).apply()
     }
@@ -1114,6 +1125,135 @@ class OfflinePrefsStore(context: Context) {
         }
         prefs.edit().putString(keyCommunityPosts(orgId), arr.toString()).apply()
     }
+
+    fun loadStudyResources(orgId: String): List<SuiteStudyResource> {
+        val raw = prefs.getString(keyStudyResources(orgId), null) ?: return defaultStudyResources()
+        return try {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val title = obj.optString("title").trim()
+                    val body = obj.optString("body").trim()
+                    if (title.isBlank() || body.isBlank()) continue
+                    val optsArr = obj.optJSONArray("quizOptions")
+                    val opts = buildList {
+                        if (optsArr != null) {
+                            for (j in 0 until optsArr.length()) {
+                                val v = optsArr.optString(j).trim()
+                                if (v.isNotBlank()) add(v)
+                            }
+                        }
+                    }
+                    add(
+                        SuiteStudyResource(
+                            id = obj.optString("id"),
+                            kind = SuiteStudyResourceKind.fromWire(obj.optString("kind")),
+                            title = title,
+                            subjectOrRoute = obj.optString("subjectOrRoute", "General"),
+                            targetAudience = SuiteTargetAudience.fromWire(obj.optString("targetAudience")),
+                            body = body,
+                            quizOptions = opts,
+                            correctOptionIdx = obj.optInt("correctOptionIdx", -1),
+                            createdByName = obj.optString("createdByName", "Principal Desk"),
+                            createdAtMs = obj.optLong("createdAtMs", 0L)
+                        )
+                    )
+                }
+            }.ifEmpty { defaultStudyResources() }
+        } catch (_: Exception) {
+            defaultStudyResources()
+        }
+    }
+
+    fun saveStudyResources(orgId: String, resources: List<SuiteStudyResource>) {
+        val arr = JSONArray()
+        resources.take(30).forEach { res ->
+            arr.put(
+                JSONObject().apply {
+                    put("id", res.id)
+                    put("kind", res.kind.wireValue)
+                    put("title", res.title)
+                    put("subjectOrRoute", res.subjectOrRoute)
+                    put("targetAudience", res.targetAudience.wireValue)
+                    put("body", res.body)
+                    put("quizOptions", JSONArray(res.quizOptions.take(6)))
+                    put("correctOptionIdx", res.correctOptionIdx)
+                    put("createdByName", res.createdByName)
+                    put("createdAtMs", res.createdAtMs)
+                }
+            )
+        }
+        prefs.edit().putString(keyStudyResources(orgId), arr.toString()).apply()
+    }
+
+    fun loadVideoRooms(orgId: String): List<SuiteVideoRoomRecord> {
+        val raw = prefs.getString(keyVideoRooms(orgId), null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val url = obj.optString("joinUrl").trim()
+                    if (url.isBlank()) continue
+                    add(
+                        SuiteVideoRoomRecord(
+                            id = obj.optString("id"),
+                            topic = obj.optString("topic", "Live PTM"),
+                            roomCode = obj.optString("roomCode"),
+                            joinUrl = url,
+                            targetRole = obj.optString("targetRole", "ALL"),
+                            createdByName = obj.optString("createdByName", "Principal Desk"),
+                            active = obj.optBoolean("active", true),
+                            createdAtMs = obj.optLong("createdAtMs", 0L)
+                        )
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun saveVideoRooms(orgId: String, rooms: List<SuiteVideoRoomRecord>) {
+        val arr = JSONArray()
+        rooms.take(15).forEach { r ->
+            arr.put(
+                JSONObject().apply {
+                    put("id", r.id)
+                    put("topic", r.topic)
+                    put("roomCode", r.roomCode)
+                    put("joinUrl", r.joinUrl)
+                    put("targetRole", r.targetRole)
+                    put("createdByName", r.createdByName)
+                    put("active", r.active)
+                    put("createdAtMs", r.createdAtMs)
+                }
+            )
+        }
+        prefs.edit().putString(keyVideoRooms(orgId), arr.toString()).apply()
+    }
+
+    private fun defaultStudyResources(): List<SuiteStudyResource> = listOf(
+        SuiteStudyResource(
+            id = "seed_card_1",
+            kind = SuiteStudyResourceKind.STUDY_CARD,
+            title = "Active Recall Daily Tip",
+            subjectOrRoute = "Science & Math",
+            targetAudience = SuiteTargetAudience.PARENT,
+            body = "Ask your child to explain 1 concept learned today in their own words for 3 minutes before written homework.",
+            createdByName = "Academic Coordinator"
+        ),
+        SuiteStudyResource(
+            id = "seed_route_1",
+            kind = SuiteStudyResourceKind.ROUTE_CHECKLIST,
+            title = "Pre-Trip 4-Point Safety Verification",
+            subjectOrRoute = "All Bus Routes",
+            targetAudience = SuiteTargetAudience.TRANSPORT,
+            body = "1) Check Brakes & Tyres 2) Verify First-Aid Kit & Fire Extinguisher 3) Confirm GPS & Clean Windshield 4) Lock Emergency Exit Check.",
+            createdByName = "Transport Coordinator"
+        )
+    )
 
     fun getTeacherQuizBestScore(): Int = prefs.getInt(KEY_TEACHER_QUIZ_BEST, 0)
 
@@ -1505,6 +1645,10 @@ class OfflinePrefsStore(context: Context) {
         "owner_suite_control_policy_${orgId.ifBlank { "default" }}"
     private fun keyCommunityPosts(orgId: String) =
         "suite_community_posts_${orgId.ifBlank { "default" }}"
+    private fun keyStudyResources(orgId: String) =
+        "suite_study_resources_${orgId.ifBlank { "default" }}"
+    private fun keyVideoRooms(orgId: String) =
+        "suite_video_rooms_${orgId.ifBlank { "default" }}"
 
     companion object {
         private const val PREFS_NAME = "school_report_offline_sync_prefs"

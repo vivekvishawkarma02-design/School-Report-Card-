@@ -52,8 +52,12 @@ import com.example.data.cloud.AcademicDepthPrefsStore
 import com.example.data.cloud.LocalMigrationSummary
 import com.example.data.cloud.OfflinePrefsStore
 import com.example.data.cloud.RegionalLanguageFlags
+import com.example.data.cloud.SuiteLiveSyncRepository
 import com.example.domain.AppModule
 import com.example.domain.RegionalLanguageRegistry
+import com.example.domain.SuiteUiPattern
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.GlassButton
 import com.example.ui.designsystem.GlassButtonVariant
@@ -117,6 +121,21 @@ internal fun SettingsAppearanceLanguageGroupContent(
         settings = appearanceSettings,
         onDarkModeChange = appearanceController::setDarkMode,
         onLiquidGlassChange = appearanceController::setLiquidGlass,
+        isHindi = hi
+    )
+
+    SuiteUiPatternSelectorCard(
+        activePattern = appearanceSettings.uiPattern,
+        onSelectPattern = { chosen ->
+            appearanceController.setUiPattern(chosen)
+            val prefs = OfflinePrefsStore(context)
+            val cur = prefs.loadOwnerSuiteControlPolicy(uiState.activeOrgId)
+            val nextPolicy = cur.copy(uiPattern = chosen)
+            prefs.saveOwnerSuiteControlPolicy(uiState.activeOrgId, nextPolicy)
+        },
+        orgId = uiState.activeOrgId,
+        isOwner = uiState.isOwner,
+        actorName = uiState.accessProfile?.role?.name ?: "OWNER",
         isHindi = hi
     )
 

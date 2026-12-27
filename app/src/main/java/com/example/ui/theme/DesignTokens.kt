@@ -7,6 +7,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.domain.SuiteUiPattern
 
 /**
  * Consistent spacing scale on the 4dp grid: 4 / 8 / 12 / 16 / 24 dp.
@@ -105,7 +106,8 @@ data class AppSemanticColors(
 data class GlassStyleConfig(
     val liquidGlass: Boolean = true,
     val blurSupportedByDevice: Boolean = true,
-    val isLowRamDevice: Boolean = false
+    val isLowRamDevice: Boolean = false,
+    val uiPattern: SuiteUiPattern = SuiteUiPattern.AURORA_GLASS
 ) {
     /** True when translucent liquid-glass styling is active. */
     val glassEnabled: Boolean get() = liquidGlass
@@ -182,12 +184,38 @@ fun darkAppSemanticColors(): AppSemanticColors = AppSemanticColors(
     backdropOrbSecondary = GlassOrbSecondaryDark
 )
 
+fun radiiForPattern(pattern: SuiteUiPattern): AppRadii = when (pattern) {
+    SuiteUiPattern.AURORA_GLASS -> AppRadii()
+    SuiteUiPattern.CLEAN_PAPER -> AppRadii(xs = 4.dp, sm = 6.dp, md = 10.dp, lg = 12.dp, xl = 16.dp, pill = 999.dp)
+    SuiteUiPattern.ROYAL_CAMPUS -> AppRadii(xs = 6.dp, sm = 8.dp, md = 12.dp, lg = 16.dp, xl = 20.dp, pill = 999.dp)
+}
+
+fun semanticColorsForPattern(dark: Boolean, pattern: SuiteUiPattern): AppSemanticColors {
+    val base = if (dark) darkAppSemanticColors() else lightAppSemanticColors()
+    return when (pattern) {
+        SuiteUiPattern.AURORA_GLASS -> base
+        SuiteUiPattern.CLEAN_PAPER -> base.copy(
+            glassTintSubtle = base.solidSubtleSurface,
+            glassTint = base.solidSurface,
+            glassTintElevated = base.solidSurface,
+            glassBorder = if (dark) Color(0xFF475569) else Color(0xFF94A3B8),
+            solidBorder = if (dark) Color(0xFF475569) else Color(0xFF94A3B8)
+        )
+        SuiteUiPattern.ROYAL_CAMPUS -> base.copy(
+            primaryAccent = if (dark) Color(0xFF7CB2FF) else Color(0xFF15437D),
+            glassBorder = if (dark) Color(0xFFD9B25F) else Color(0xFFB48228),
+            solidBorder = if (dark) Color(0xFFD9B25F) else Color(0xFFB48228)
+        )
+    }
+}
+
 val LocalAppSpacing = staticCompositionLocalOf { AppSpacing() }
 val LocalAppRadii = staticCompositionLocalOf { AppRadii() }
 val LocalAppElevation = staticCompositionLocalOf { AppElevation() }
 val LocalAppBlurTokens = staticCompositionLocalOf { AppBlurTokens() }
 val LocalAppSemanticColors = staticCompositionLocalOf { lightAppSemanticColors() }
 val LocalGlassStyle = staticCompositionLocalOf { GlassStyleConfig() }
+val LocalSuiteUiPattern = staticCompositionLocalOf { SuiteUiPattern.AURORA_GLASS }
 
 /**
  * Convenience accessor for all Task D1 design tokens inside any Composable.
