@@ -1163,7 +1163,7 @@ service cloud.firestore {
         (C == 'promotionRecords' && d4(O, 'sessionPromotion', 'students', 'studentRegister')) ||
         (C in ['bulkImportLogs', 'backupExportLogs'] && Q(O)) ||
         (C == 'classDiaryHistory' && w8(O, J()));
-        allow create, update: if C != 'childSummaries' && (C == 'transportRoutes'
+        allow create, update: if C != 'childSummaries' && C != 'busSummaries' && (C == 'transportRoutes'
           ? M3(O, I)
           : (E9(O, C, I) || (F() && (C in ['feeAuditLogs', 'stockTransactions', 'salaryAuditLogs', 'bulkImportLogs', 'backupExportLogs', 'classDiaryHistory']) && E8(O, C, I))));
         allow delete: if (C in ['studentRemarkCategories', 'stockSettings', 'transportSettings', 'cashBookSettings', 'cashBookDayClosings', 'enquirySettings', 'feeAuditLogs', 'stockTransactions'] && u(O)) ||
