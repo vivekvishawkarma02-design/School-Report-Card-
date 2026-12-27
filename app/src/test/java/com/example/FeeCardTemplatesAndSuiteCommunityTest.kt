@@ -222,7 +222,7 @@ class FeeCardTemplatesAndSuiteCommunityTest {
             createdAtMs = 1798360000000L
         )
         prefs.saveStudyResources(orgId, listOf(circular))
-        val loadedResources = prefs.getStudyResources(orgId)
+        val loadedResources = prefs.loadStudyResources(orgId)
         assertEquals(1, loadedResources.size)
         assertEquals(SuiteTargetAudience.ALL, loadedResources.first().targetAudience)
         assertEquals(SuiteTargetAudience.ALL, SuiteTargetAudience.fromWire("ALL"))
@@ -250,7 +250,7 @@ class FeeCardTemplatesAndSuiteCommunityTest {
             createdAtLabel = "Just now"
         )
         prefs.saveCommunityPosts(orgId, listOf(parentPost, driverAlert))
-        val deskItems = prefs.getCommunityPosts(orgId).filter {
+        val deskItems = prefs.loadCommunityPosts(orgId).filter {
             it.channel == SuiteCommunityChannel.PARENT_DESK || it.channel == SuiteCommunityChannel.TRANSPORT_DISPATCH
         }.asReversed()
         assertEquals(2, deskItems.size)
