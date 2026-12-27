@@ -34,6 +34,7 @@ import com.example.data.cloud.SuiteLiveSyncRepository
 import com.example.domain.FeeReportsAndQueueEngine
 import com.example.domain.InstitutionEnvironment
 import com.example.domain.LeaveSubDateUtils
+import com.example.domain.PhoneNormalizer
 import com.example.domain.PhoneValidationResult
 import com.example.domain.SuiteErpInsightsEngine
 import com.example.domain.SuiteStudyResource
@@ -83,7 +84,7 @@ internal fun SuiteErpCommandStudioTab(
         }
     }
     val upiId = remember(orgId, schoolDocId, offlinePrefs) {
-        offlinePrefs.loadUpiPaymentConfig(orgId, schoolDocId).upiId
+        offlinePrefs.loadUpiPaymentConfig(orgId, schoolDocId).vpa
     }
 
     val duesRows = remember(
@@ -255,13 +256,13 @@ internal fun SuiteErpCommandStudioTab(
                                         runCatching { context.startActivity(Intent.createChooser(intent, null)) }
                                     },
                                 )
-                                val waCheck = FeeReportsAndQueueEngine.normalizeIndianMobile(row.student.mobile)
+                                val waCheck = PhoneNormalizer.normalizeIndianMobile(row.student.mobile)
                                 if (waCheck is PhoneValidationResult.Valid && waCheck.waMeDigits.isNotBlank()) {
                                     GlassChip(
                                         label = "WhatsApp",
                                         selected = false,
                                         onClick = {
-                                            val waUrl = FeeReportsAndQueueEngine.buildWaMeLink(waCheck.waMeDigits, msg)
+                                            val waUrl = PhoneNormalizer.buildWaMeLink(waCheck.waMeDigits, msg)
                                             runCatching {
                                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(waUrl)))
                                             }
