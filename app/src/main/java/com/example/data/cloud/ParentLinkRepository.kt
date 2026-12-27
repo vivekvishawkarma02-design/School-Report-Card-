@@ -519,18 +519,6 @@ class ParentLinkRepository(
                 docRef.update(minimalLeftUpdate).await()
             }
             WriteMeter.recordWrite(ChildSummaryPublisher.COLLECTION_LABEL, 1)
-            runCatching {
-                val remaining = db.collection("organisations")
-                    .document(orgId)
-                    .collection("childSummaries")
-                    .whereArrayContains("guardianUids", cleanUid)
-                    .limit(1)
-                    .get()
-                    .await()
-                if (remaining.isEmpty) {
-                    syncGuardianLink(orgId = orgId, guardianUid = cleanUid, active = false, dbOverride = db)
-                }
-            }
             Result.success(Unit)
         } catch (ce: CancellationException) {
             throw ce

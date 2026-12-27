@@ -2626,7 +2626,9 @@ service cloud.firestore {
         allow delete: if B(I) && (Q(O) || u(O));
       }
 
-      }
+    }
+
+    match /{P=**}/childSummaries/{I} {
       allow get: if r9(E());
       allow list: if a9() && p() in E().guardianUids;
     }

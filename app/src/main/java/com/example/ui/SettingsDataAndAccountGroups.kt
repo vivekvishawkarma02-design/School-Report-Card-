@@ -246,6 +246,88 @@ internal fun SettingsAppearanceLanguageGroupContent(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun SuiteUiPatternSelectorCard(
+    activePattern: SuiteUiPattern,
+    onSelectPattern: (SuiteUiPattern) -> Unit,
+    orgId: String,
+    isOwner: Boolean,
+    actorName: String,
+    isHindi: Boolean
+) {
+    val colors = AppTheme.colors
+    val feedback = LocalFeedbackController.current
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val offlinePrefs = remember(context) { OfflinePrefsStore(context) }
+    val liveSync = remember { SuiteLiveSyncRepository() }
+
+    GlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("settings_suite_ui_pattern_card"),
+        intensity = GlassIntensity.Regular
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = if (isHindi) "सूट UI स्टाइल पैटर्न" else "Suite UI Pattern",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = colors.primaryAccent
+            )
+            Text(
+                text = if (isHindi) {
+                    "सभी स्क्रीन और कार्ड के लिए तीन स्टाइल विकल्पों में से चुनें।"
+                } else {
+                    "Pick from 3 visual layout patterns for cards and borders across the app."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SuiteUiPattern.entries.forEach { pattern ->
+                    val selected = activePattern == pattern
+                    GlassChip(
+                        label = if (isHindi) pattern.labelHi else pattern.labelEn,
+                        selected = selected,
+                        leadingIcon = if (selected) Icons.Default.Check else null,
+                        onClick = { onSelectPattern(pattern) },
+                        modifier = Modifier.testTag("suite_ui_pattern_chip_${pattern.wireValue}")
+                    )
+                }
+            }
+            Text(
+                text = if (isHindi) activePattern.subtitleHi else activePattern.subtitleEn,
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.textSecondary
+            )
+            if (isOwner && orgId.isNotBlank()) {
+                GlassButton(
+                    text = if (isHindi) "अन्य ऐप्स पर पैटर्न सिंक करें" else "Broadcast Pattern to Parent & Transport",
+                    variant = GlassButtonVariant.Secondary,
+                    onClick = {
+                        val policy = offlinePrefs.loadOwnerSuiteControlPolicy(orgId)
+                            .copy(uiPattern = activePattern)
+                        offlinePrefs.saveOwnerSuiteControlPolicy(orgId, policy)
+                        scope.launch {
+                            liveSync.saveSuitePolicy(orgId, policy, actorName).onSuccess {
+                                feedback.showSuccess(
+                                    if (isHindi) "UI पैटर्न लाइव सिंक हो गया।" else "UI pattern synced across connected apps."
+                                )
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+}
+
 // =============================================================================
 // GROUP 8: DATA, BACKUP & ACCOUNT
 // =============================================================================

@@ -63,10 +63,11 @@ internal fun rememberActiveInstitutionEnvironment(
             .filter { it.schoolId == activeSchoolId }
             .map { it.templateKey }
     }
+    val cloudSchool = uiState.schoolRecordsByDocId[uiState.activeSchoolDocId]
     return remember(
         uiState.activeOrgId,
         uiState.activeSchoolDocId,
-        uiState.activeCloudSchool?.institutionEnvironment,
+        cloudSchool?.institutionEnvironment,
         templateKeys,
         refreshNonce
     ) {
@@ -74,7 +75,7 @@ internal fun rememberActiveInstitutionEnvironment(
             orgId = uiState.activeOrgId,
             schoolDocId = uiState.activeSchoolDocId
         )
-        val cloudOverride = InstitutionEnvironment.fromWire(uiState.activeCloudSchool?.institutionEnvironment)
+        val cloudOverride = InstitutionEnvironment.fromWire(cloudSchool?.institutionEnvironment)
         InstitutionEnvironmentResolver.resolve(localOverride ?: cloudOverride, templateKeys)
     }
 }
