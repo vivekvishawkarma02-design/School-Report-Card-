@@ -1129,6 +1129,7 @@ internal fun FeeCollectAndAccountContent(
             receipt = activePreviewReceipt,
             schoolName = uiState.activeSchool.name,
             isHindi = uiState.phase10HindiLabels,
+            orgId = uiState.activeOrgId,
             onPrintPdf = { onGenerateFeeReceiptPdf(activePreviewReceipt) },
             onDismiss = { previewReceiptTarget = null }
         )

@@ -193,8 +193,8 @@ fun SalaryScreen(
                                         "मासिक वेतन (${monthlyRecordsForMonth.size})",
                                         "Monthly Sheet (${monthlyRecordsForMonth.size})"
                                     ),
-                                    maxLines = 1,
-                                    softWrap = false,
+                                    maxLines = 2,
+                                    softWrap = true,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             },
@@ -214,8 +214,8 @@ fun SalaryScreen(
                                         "स्टाफ सेटअप (${profilesForSchool.size})",
                                         "Staff Setup (${profilesForSchool.size})"
                                     ),
-                                    maxLines = 1,
-                                    softWrap = false,
+                                    maxLines = 2,
+                                    softWrap = true,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             },
@@ -236,8 +236,8 @@ fun SalaryScreen(
                                         "अग्रिम / लोन ($activeAdvCount)",
                                         "Advances ($activeAdvCount)"
                                     ),
-                                    maxLines = 1,
-                                    softWrap = false,
+                                    maxLines = 2,
+                                    softWrap = true,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             },
@@ -253,8 +253,8 @@ fun SalaryScreen(
                             text = {
                                 Text(
                                     text = p10Label(isHindi, "नियम व लॉग", "Rules & Audit"),
-                                    maxLines = 1,
-                                    softWrap = false,
+                                    maxLines = 2,
+                                    softWrap = true,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             },

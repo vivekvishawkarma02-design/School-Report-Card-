@@ -306,7 +306,7 @@ object SuiteErpInsightsEngine {
         )
     }
 
-    private val refPattern = Regex("""\[Ref:([A-Za-z0-9_-]{4,16})\]""", RegexOption.IGNORE_CASE)
+    internal val refPattern = Regex("""\[Ref:([A-Za-z0-9_-]{4,16})\]""", RegexOption.IGNORE_CASE)
 
     /**
      * Pairs incoming Parent/Driver desk posts with Office replies deterministically:

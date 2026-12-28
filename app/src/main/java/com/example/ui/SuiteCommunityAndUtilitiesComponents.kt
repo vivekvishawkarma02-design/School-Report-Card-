@@ -245,6 +245,9 @@ private fun SuiteCommunityAndAiModal(
     var studyResources by remember(orgId) { mutableStateOf(offlinePrefs.loadStudyResources(orgId)) }
     var videoRooms by remember(orgId) { mutableStateOf(offlinePrefs.loadVideoRooms(orgId)) }
     var cloudSyncedLabel by remember { mutableStateOf(false) }
+    var isSyncing by remember { mutableStateOf(false) }
+    var lastSyncError by remember { mutableStateOf<String?>(null) }
+    var syncNonce by remember { mutableIntStateOf(0) }
 
     var selectedChannel by remember { mutableStateOf(SuiteCommunityChannel.CAMPUS_ANNOUNCEMENTS) }
     var newMessageText by remember { mutableStateOf("") }
@@ -292,53 +295,108 @@ private fun SuiteCommunityAndAiModal(
     var inboxFilter by remember { mutableIntStateOf(0) }
     var inboxSearchQuery by remember { mutableStateOf("") }
 
-    LaunchedEffect(orgId, uiState.isOnline) {
+    LaunchedEffect(orgId, uiState.isOnline, syncNonce) {
         if (orgId.isNotBlank() && uiState.isOnline) {
+            isSyncing = true
+            lastSyncError = null
             var syncedAny = false
+            var firstErr: String? = null
             liveSyncRepo.fetchSuitePolicy(orgId).onSuccess { remotePolicy ->
                 policy = remotePolicy
                 offlinePrefs.saveOwnerSuiteControlPolicy(orgId, remotePolicy)
                 appearanceController?.setUiPattern(remotePolicy.uiPattern)
                 syncedAny = true
-            }
+            }.onFailure { if (firstErr == null) firstErr = it.message }
             liveSyncRepo.fetchCommunityPosts(orgId, policy.allowCrossSchoolNetwork).onSuccess { remotePosts ->
                 if (remotePosts.isNotEmpty()) {
                     posts = remotePosts
                     offlinePrefs.saveCommunityPosts(orgId, remotePosts)
                 }
                 syncedAny = true
-            }
+            }.onFailure { if (firstErr == null) firstErr = it.message }
             liveSyncRepo.fetchStudyResources(orgId).onSuccess { remoteRes ->
                 if (remoteRes.isNotEmpty()) {
                     studyResources = remoteRes
                     offlinePrefs.saveStudyResources(orgId, remoteRes)
                 }
                 syncedAny = true
-            }
+            }.onFailure { if (firstErr == null) firstErr = it.message }
             liveSyncRepo.fetchVideoRooms(orgId).onSuccess { remoteRooms ->
                 if (remoteRooms.isNotEmpty()) {
                     videoRooms = remoteRooms
                     offlinePrefs.saveVideoRooms(orgId, remoteRooms)
                 }
                 syncedAny = true
-            }
+            }.onFailure { if (firstErr == null) firstErr = it.message }
             cloudSyncedLabel = syncedAny
+            if (!syncedAny && firstErr != null) {
+                lastSyncError = firstErr
+            }
+            isSyncing = false
         }
     }
 
-    val tabLabels = listOf(
-        "Messenger", "AI Helper", "Calls & Live Class", "Pay & QR", "Owner Access", "Suite Tools", "Inbox Desk", "ERP Studio"
-    )
+    val tabLabels = if (isHindi) {
+        listOf(
+            "मैसेंजर", "AI सहायक", "कॉल व क्लास", "UPI व QR", "स्वामी नियंत्रण", "सूट टूल्स", "इनबॉक्स डेस्क", "ERP स्टूडियो"
+        )
+    } else {
+        listOf(
+            "Messenger", "AI Helper", "Calls & Live Class", "Pay & QR", "Owner Access", "Suite Tools", "Inbox Desk", "ERP Studio"
+        )
+    }
 
     GlassDialog(
         onDismissRequest = onDismiss,
-        title = tabLabels.getOrElse(selectedTab) { "Suite Hub" },
+        title = tabLabels.getOrElse(selectedTab) { if (isHindi) "सूट हब" else "Suite Hub" },
         confirmLabel = if (isHindi) "बंद करें" else "Done",
         onConfirm = onDismiss,
         dismissLabel = null,
         onDismiss = null
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                StatusChip(
+                    label = when {
+                        !uiState.isOnline -> if (isHindi) "ऑफ़लाइन मोड" else "Offline Cache"
+                        isSyncing -> if (isHindi) "सिंक हो रहा है..." else "Syncing..."
+                        cloudSyncedLabel -> if (isHindi) "क्लाउड सिंक पूर्ण" else "Cloud Synced"
+                        else -> if (isHindi) "स्थानीय डेटा" else "Local Cache"
+                    },
+                    tone = when {
+                        !uiState.isOnline -> StatusTone.WARNING
+                        cloudSyncedLabel -> StatusTone.SUCCESS
+                        else -> StatusTone.INFO
+                    }
+                )
+                IconButton(
+                    onClick = { if (uiState.isOnline && !isSyncing) syncNonce += 1 },
+                    enabled = uiState.isOnline && !isSyncing,
+                    modifier = Modifier.testTag("suite_hub_sync_refresh_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Sync,
+                        contentDescription = if (isHindi) "क्लाउड डेटा रिफ़्रेश करें" else "Refresh cloud sync"
+                    )
+                }
+            }
+            if (isSyncing) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+            if (!uiState.isOnline || lastSyncError != null) {
+                StatusMessageBox(
+                    tone = StatusMessageTone.Warning,
+                    message = if (!uiState.isOnline) {
+                        if (isHindi) "इंटरनेट बंद है — स्थानीय डेटा दिख रहा है। बदलाव ऑनलाइन होने पर सिंक होंगे।" else "Offline — showing cached local data. Reconnect to sync updates."
+                    } else {
+                        if (isHindi) "सिंक त्रुटि: ${lastSyncError.orEmpty()}" else "Sync notice: ${lastSyncError.orEmpty()}"
+                    }
+                )
+            }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -491,9 +549,9 @@ private fun SuiteCommunityAndAiModal(
                             selectedChannel == SuiteCommunityChannel.TRANSPORT_DISPATCH
                         ) {
                             val quickReplies = if (selectedChannel == SuiteCommunityChannel.PARENT_DESK) {
-                                listOf("Noted by Office ✓", "Approved ✓", "Fee Desk Updated", "Kindly Visit Campus Desk")
+                                listOf("[Noted by Office] Noted", "[Approved] Request approved", "[Fee Desk Updated] Ledger checked", "[Reviewing] Kindly visit campus desk")
                             } else {
-                                listOf("Noted by Desk ✓", "Parents Notified", "Check Vehicle Log", "Alternate Van Sent")
+                                listOf("[Noted by Desk] Received", "[Parents Notified] Alert shared", "[Reviewing] Check vehicle log", "[Backup Dispatched] Alternate van sent")
                             }
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1123,10 +1181,18 @@ private fun SuiteCommunityAndAiModal(
                                 toolBody = ""
                                 toolOptionsRaw = ""
                                 coroutineScope.launch {
-                                    liveSyncRepo.publishStudyResource(orgId, created).onSuccess {
-                                        cloudSyncedLabel = true
-                                        feedback.showSuccess("Published to ${targetAudience.labelEn}!")
-                                    }
+                                    liveSyncRepo.publishStudyResource(orgId, created)
+                                        .onSuccess {
+                                            cloudSyncedLabel = true
+                                            feedback.showSuccess(
+                                                if (isHindi) "${targetAudience.labelHi} पर प्रकाशित किया गया!" else "Published to ${targetAudience.labelEn}!"
+                                            )
+                                        }
+                                        .onFailure { err ->
+                                            feedback.showError(
+                                                if (isHindi) "क्लाउड प्रकाशन विफल: ${err.message ?: "ऑफ़लाइन"}" else "Cloud publish failed: ${err.message ?: "Offline"}"
+                                            )
+                                        }
                                 }
                             }
                         },
@@ -1208,6 +1274,7 @@ private fun SuiteCommunityAndAiModal(
                                 !p.message.startsWith("[Reviewing") &&
                                 !p.message.startsWith("[Fee Desk") &&
                                 !p.message.startsWith("[Fee Follow") &&
+                                !p.message.startsWith("[Noted") &&
                                 !p.message.startsWith("[Backup") &&
                                 !p.message.startsWith("[Parents Notified") &&
                                 !p.message.startsWith("[Resolved"))
@@ -1299,7 +1366,7 @@ private fun SuiteCommunityAndAiModal(
                         val matchedReplies = matchedRepliesByPostId[post.id].orEmpty()
                         val hasOfficeReply = matchedReplies.isNotEmpty()
                         val incomingRef = remember(post.message, post.id) {
-                            Regex("""\[Ref:([A-Za-z0-9_-]{4,16})\]""", RegexOption.IGNORE_CASE)
+                            SuiteErpInsightsEngine.refPattern
                                 .find(post.message)?.groupValues?.getOrNull(1)
                                 ?: post.id.take(8)
                         }
@@ -1372,7 +1439,16 @@ private fun SuiteCommunityAndAiModal(
                                                 offlinePrefs.saveCommunityPosts(orgId, nextPosts)
                                                 coroutineScope.launch {
                                                     liveSyncRepo.publishCommunityPost(orgId, schoolName, officeReply)
-                                                    feedback.showSuccess("Office reply ($replyStatus) synced!")
+                                                        .onSuccess {
+                                                            feedback.showSuccess(
+                                                                if (isHindi) "कार्यालय उत्तर ($replyStatus) सिंक हुआ!" else "Office reply ($replyStatus) synced!"
+                                                            )
+                                                        }
+                                                        .onFailure { err ->
+                                                            feedback.showError(
+                                                                if (isHindi) "उत्तर सिंक विफल: ${err.message ?: "ऑफ़लाइन"}" else "Reply sync failed: ${err.message ?: "Offline"}"
+                                                            )
+                                                        }
                                                 }
                                             }
                                         )
@@ -1396,6 +1472,7 @@ private fun SuiteCommunityAndAiModal(
                         coroutineScope = coroutineScope,
                         existingResources = studyResources,
                         onResourcesUpdated = { studyResources = it },
+                        livePosts = posts,
                         isHindi = isHindi,
                     )
                 }

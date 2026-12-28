@@ -75,6 +75,7 @@ internal fun SuiteErpCommandStudioTab(
     existingResources: List<SuiteStudyResource>,
     onResourcesUpdated: (List<SuiteStudyResource>) -> Unit,
     isHindi: Boolean,
+    livePosts: List<com.example.domain.SuiteCommunityPost>? = null,
 ) {
     val context = LocalContext.current
     val feedback = LocalFeedbackController.current
@@ -163,13 +164,14 @@ internal fun SuiteErpCommandStudioTab(
         uiState.cashBookAuditLogs,
         uiState.feeReceipts,
         orgId,
-        offlinePrefs
+        offlinePrefs,
+        livePosts
     ) {
         SuiteErpInsightsEngine.matchPaymentIntentsToStudents(
             students = activeStudents,
             studentDocIdByLongId = uiState.studentDocIdByLongId,
             auditLogs = uiState.cashBookAuditLogs,
-            posts = offlinePrefs.loadCommunityPosts(orgId),
+            posts = livePosts ?: offlinePrefs.loadCommunityPosts(orgId),
             receipts = uiState.feeReceipts
         )
     }
@@ -319,15 +321,52 @@ internal fun SuiteErpCommandStudioTab(
                                         style = MaterialTheme.typography.labelSmall,
                                         modifier = Modifier.weight(1f).padding(end = 6.dp)
                                     )
-                                    StatusChip(
-                                        label = if (proof.verifiedInLedger) {
-                                            if (isHindi) "मिलान ✓" else "Matched ✓"
-                                        } else {
-                                            if (isHindi) "सत्यापित करें" else "Verify"
-                                        },
-                                        tone = if (proof.verifiedInLedger) StatusTone.SUCCESS else StatusTone.WARNING,
-                                        leadingIcon = if (proof.verifiedInLedger) Icons.Default.CheckCircle else null
-                                    )
+                                    if (proof.verifiedInLedger) {
+                                        StatusChip(
+                                            label = if (isHindi) "मिलान ✓" else "Matched ✓",
+                                            tone = StatusTone.SUCCESS,
+                                            leadingIcon = Icons.Default.CheckCircle
+                                        )
+                                    } else {
+                                        GlassChip(
+                                            label = if (isHindi) "सत्यापित करें" else "Verify",
+                                            selected = false,
+                                            onClick = {
+                                                val matchedStu = activeStudents.firstOrNull {
+                                                    it.name.equals(proof.studentName, ignoreCase = true) ||
+                                                        (proof.studentId.isNotBlank() && it.admNo.equals(proof.studentId, ignoreCase = true))
+                                                }
+                                                val stuDocId = matchedStu?.let { uiState.studentDocIdByLongId[it.id] }.orEmpty()
+                                                val amountPaise = proof.amountRupees.coerceAtLeast(1) * 100L
+                                                val cleanVpa = upiId.trim()
+                                                if (stuDocId.isBlank() || cleanVpa.isBlank()) {
+                                                    feedback.showError(
+                                                        if (isHindi) "सत्यापन से पहले छात्र मिलान और स्कूल UPI आईडी सेट करें।" else "Link student and configure school UPI ID before verifying."
+                                                    )
+                                                } else {
+                                                    val upiUri = "upi://pay?pa=$cleanVpa&am=${proof.amountRupees.coerceAtLeast(1)}&tn=${proof.refId}"
+                                                    coroutineScope.launch {
+                                                        liveSyncRepo.verifyOnlineFeeGatewayIntent(
+                                                            orgId = orgId,
+                                                            studentId = stuDocId,
+                                                            referenceId = proof.refId,
+                                                            amountPaise = amountPaise,
+                                                            upiUri = upiUri
+                                                        ).onSuccess { resultStatus ->
+                                                            feedback.showSuccess(
+                                                                if (isHindi) "गेटवे सत्यापन: $resultStatus" else "Gateway verification: $resultStatus"
+                                                            )
+                                                        }.onFailure { err ->
+                                                            feedback.showError(
+                                                                if (isHindi) "सत्यापन लंबित: ${err.message ?: "ऑफ़लाइन"}" else "Verify failed: ${err.message ?: "Offline"}"
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            modifier = Modifier.testTag("erp_verify_proof_btn_${proof.refId}")
+                                        )
+                                    }
                                 }
                             }
                         }

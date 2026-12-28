@@ -47,7 +47,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,11 +61,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.cloud.OfflinePrefsStore
+import com.example.data.cloud.SuiteLiveSyncRepository
 import com.example.domain.ClassDiaryEntryRecord
 import com.example.domain.DiaryAndBirthdayEngine
 import com.example.domain.LeaveSubDateUtils
 import com.example.domain.OnlineClassLinkHelper
+import com.example.domain.SuiteStudyResource
+import com.example.domain.SuiteStudyResourceKind
+import com.example.domain.SuiteTargetAudience
 import com.example.domain.WhatsAppMessageType
+import java.util.UUID
 import com.example.util.WhatsAppIntentLauncher
 import com.example.ui.design.DesignTokens
 import com.example.ui.design.InfoCard
@@ -110,6 +118,9 @@ fun ClassDiaryScreen(
     val context = LocalContext.current
     val hi = uiState.phase10HindiLabels
     val waController = rememberWhatsAppShareController(uiState, viewModel)
+    val coroutineScope = rememberCoroutineScope()
+    val offlinePrefs = remember(context) { OfflinePrefsStore(context) }
+    val liveSyncRepo = remember { SuiteLiveSyncRepository() }
     val colors = AppTheme.colors
     val spacing = AppTheme.spacing
 
@@ -867,7 +878,42 @@ fun ClassDiaryScreen(
                                 meetLinkText = OnlineClassLinkHelper.extractMeetingUrl(entry.note).orEmpty()
                                 photoBase64 = entry.photoBase64
                             },
-                            onDeleteEntry = { entryPendingDelete = it }
+                            onDeleteEntry = { entryPendingDelete = it },
+                            onPublishToParentApp = if (uiState.activeOrgId.isNotBlank()) {
+                                { entry ->
+                                    val classTag = listOf(entry.className, entry.section).filter { it.isNotBlank() }.joinToString("-").ifBlank { "General" }
+                                    val resource = SuiteStudyResource(
+                                        id = UUID.randomUUID().toString().take(8),
+                                        kind = SuiteStudyResourceKind.STUDY_CARD,
+                                        title = "${entry.subjectName} — $selectedDateIso",
+                                        subjectOrRoute = classTag,
+                                        targetAudience = SuiteTargetAudience.PARENT,
+                                        body = buildString {
+                                            append(entry.homework.trim())
+                                            if (entry.classwork.isNotBlank()) append("\nClasswork: ${entry.classwork.trim()}")
+                                        }.take(450),
+                                        quizOptions = emptyList(),
+                                        correctOptionIdx = -1,
+                                        createdByName = entry.authorName.ifBlank { "Teacher" },
+                                        createdAtMs = System.currentTimeMillis()
+                                    )
+                                    val updated = (listOf(resource) + offlinePrefs.loadStudyResources(uiState.activeOrgId)).take(30)
+                                    offlinePrefs.saveStudyResources(uiState.activeOrgId, updated)
+                                    coroutineScope.launch {
+                                        liveSyncRepo.publishStudyResource(uiState.activeOrgId, resource)
+                                            .onSuccess {
+                                                viewModel.feedbackController.showSuccess(
+                                                    p10Label(hi, "होमवर्क अभिभावक ऐप पर प्रकाशित हुआ!", "Homework published to Parent App!")
+                                                )
+                                            }
+                                            .onFailure { err ->
+                                                viewModel.feedbackController.showError(
+                                                    p10Label(hi, "प्रकाशन विफल: ${err.message ?: "ऑफ़लाइन"}", "Publish failed: ${err.message ?: "Offline"}")
+                                                )
+                                            }
+                                    }
+                                }
+                            } else null
                         )
                     }
 

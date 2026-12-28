@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -69,7 +70,8 @@ internal fun LazyListScope.classDiaryEntriesSection(
     canEditOrDelete: (ClassDiaryEntryRecord) -> Boolean,
     onZoomPhoto: (String) -> Unit,
     onEditEntry: (ClassDiaryEntryRecord) -> Unit,
-    onDeleteEntry: (ClassDiaryEntryRecord) -> Unit
+    onDeleteEntry: (ClassDiaryEntryRecord) -> Unit,
+    onPublishToParentApp: ((ClassDiaryEntryRecord) -> Unit)? = null
 ) {
     item {
         AdaptiveTitleText(
@@ -243,25 +245,42 @@ internal fun LazyListScope.classDiaryEntriesSection(
                 }
             }
 
-            if (canModify) {
+            if (canModify || onPublishToParentApp != null) {
                 AdaptiveActionRow(
-                    actions = listOf(
-                        AdaptiveActionItem(
-                            id = "diary_edit_$subjSlug",
-                            label = p10Label(hi, "बदलें", "Edit"),
-                            icon = Icons.Default.Edit,
-                            testTag = "diary_edit_btn_$subjSlug",
-                            onClick = { onEditEntry(entry) }
-                        ),
-                        AdaptiveActionItem(
-                            id = "diary_del_$subjSlug",
-                            label = p10Label(hi, "हटाएँ", "Delete"),
-                            icon = Icons.Default.Delete,
-                            isDestructive = true,
-                            testTag = "diary_delete_btn_$subjSlug",
-                            onClick = { onDeleteEntry(entry) }
-                        )
-                    ),
+                    actions = buildList {
+                        if (onPublishToParentApp != null && entry.homework.isNotBlank()) {
+                            add(
+                                AdaptiveActionItem(
+                                    id = "diary_publish_$subjSlug",
+                                    label = p10Label(hi, "अभिभावक ऐप पर भेजें", "Publish to Parent"),
+                                    icon = Icons.Default.Send,
+                                    testTag = "diary_publish_parent_btn_$subjSlug",
+                                    onClick = { onPublishToParentApp(entry) }
+                                )
+                            )
+                        }
+                        if (canModify) {
+                            add(
+                                AdaptiveActionItem(
+                                    id = "diary_edit_$subjSlug",
+                                    label = p10Label(hi, "बदलें", "Edit"),
+                                    icon = Icons.Default.Edit,
+                                    testTag = "diary_edit_btn_$subjSlug",
+                                    onClick = { onEditEntry(entry) }
+                                )
+                            )
+                            add(
+                                AdaptiveActionItem(
+                                    id = "diary_del_$subjSlug",
+                                    label = p10Label(hi, "हटाएँ", "Delete"),
+                                    icon = Icons.Default.Delete,
+                                    isDestructive = true,
+                                    testTag = "diary_delete_btn_$subjSlug",
+                                    onClick = { onDeleteEntry(entry) }
+                                )
+                            )
+                        }
+                    },
                     collapseToOverflowWhenTight = false
                 )
             }

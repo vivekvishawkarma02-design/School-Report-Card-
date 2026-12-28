@@ -500,16 +500,16 @@ fun DailyAttendanceTab(
                                     text = selectedDateIso,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    softWrap = false
+                                    maxLines = 2,
+                                    softWrap = true
                                 )
                                 if (selectedDateIso != todayIso) {
                                     Text(
                                         text = p10Label(isHindi, "आज पर जाएँ", "Jump to Today"),
                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                         color = MaterialTheme.colorScheme.primary,
-                                        maxLines = 1,
-                                        softWrap = false,
+                                        maxLines = 2,
+                                        softWrap = true,
                                         modifier = Modifier.clickable { onSelectDateIso(todayIso) }
                                     )
                                 }

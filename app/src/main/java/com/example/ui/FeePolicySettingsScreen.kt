@@ -144,8 +144,13 @@ fun FeePolicySettingsScreen(
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
+                val env = rememberActiveInstitutionEnvironment(uiState)
                 GlassTopBar(
-                    title = if (hi) "फ़ीस नियम" else "Fee Rules",
+                    title = if (env == InstitutionEnvironment.SCHOOL) {
+                        if (hi) "फ़ीस नियम" else "Fee Rules"
+                    } else {
+                        if (hi) "बैच फ़ीस नियम" else "Batch Fee Rules"
+                    },
                     subtitle = if (hi) {
                         "$schoolDisplayName • संस्करण ${savedPolicy.policyRevision}"
                     } else {

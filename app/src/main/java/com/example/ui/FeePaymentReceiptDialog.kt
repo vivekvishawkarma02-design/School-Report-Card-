@@ -890,9 +890,24 @@ internal fun FeeReceiptPreviewBottomSheet(
     receipt: FeeReceiptRecord,
     schoolName: String,
     isHindi: Boolean = false,
+    orgId: String = "",
     onPrintPdf: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val verifyCode = remember(orgId, receipt) {
+        if (orgId.isBlank() || receipt.isCancelled) {
+            null
+        } else {
+            com.example.domain.DocumentVerifyEngine.computeVerifyCode(
+                orgId = orgId,
+                schoolDocId = receipt.schoolId,
+                docType = com.example.domain.VerifyDocType.FEE_RECEIPT,
+                referenceNumber = receipt.receiptNumber,
+                admNo = receipt.studentAdmNo,
+                amountRupees = receipt.amountPaid
+            )
+        }
+    }
     AppBottomSheet(
         onDismissRequest = onDismiss,
         title = p10Label(
@@ -1005,6 +1020,15 @@ internal fun FeeReceiptPreviewBottomSheet(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            verifyCode?.let { code ->
+                StatusChip(
+                    label = p10Label(isHindi, "सत्यापन कोड: $code", "Verify Code: $code"),
+                    tone = StatusTone.INFO,
+                    leadingIcon = Icons.Default.QrCode2,
+                    isHindi = isHindi,
+                    modifier = Modifier.testTag("fee_receipt_verify_code_chip")
+                )
+            }
         }
     }
 }

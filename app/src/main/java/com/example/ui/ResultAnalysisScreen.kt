@@ -291,8 +291,13 @@ fun ResultAnalysisScreen(
 
     GlassBackdropCanvas {
         Column(modifier = Modifier.fillMaxSize()) {
+            val env = rememberActiveInstitutionEnvironment(uiState)
             GlassTopBar(
-                title = p10Label(hi, "रिज़ल्ट विश्लेषण", "Result Analysis"),
+                title = if (env == InstitutionEnvironment.SCHOOL) {
+                    p10Label(hi, "रिज़ल्ट विश्लेषण", "Result Analysis")
+                } else {
+                    if (hi) "${env.labelHi} टेस्ट विश्लेषण" else "Test Series Analysis"
+                },
                 subtitle = "$selectedSession • ${if (hi) selectedExam.labelHi else selectedExam.labelEn}",
                 onNavigationClick = onBack,
                 backTestTag = "phase17_back_btn",

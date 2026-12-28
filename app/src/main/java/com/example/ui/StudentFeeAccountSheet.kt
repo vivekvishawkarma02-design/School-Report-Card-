@@ -532,7 +532,7 @@ internal fun MonthlyFeeGridCard(
                                         color = colors.textSecondary
                                     )
                                 }
-                                Box(modifier = Modifier.width(136.dp)) {
+                                Box(modifier = Modifier.width(if (useStackedCards) 112.dp else 136.dp)) {
                                     FeeGridTickableCell(
                                         cell = prevCell,
                                         isTicked = prevCell.cellKey in tickedCellKeys,
@@ -583,7 +583,7 @@ internal fun MonthlyFeeGridCard(
                                     color = colors.textSecondary
                                 )
                             }
-                            Box(modifier = Modifier.width(136.dp)) {
+                            Box(modifier = Modifier.width(if (useStackedCards) 112.dp else 136.dp)) {
                                 FeeGridTickableCell(
                                     cell = stockCell,
                                     isTicked = stockCell.cellKey in tickedCellKeys,
