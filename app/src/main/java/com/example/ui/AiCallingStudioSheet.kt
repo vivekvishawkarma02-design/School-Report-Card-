@@ -40,6 +40,7 @@ import com.example.data.AiConnectorPrefsStore
 import com.example.data.AiErpConnectorClient
 import com.example.domain.AiCallingAndSubscriptionEngine
 import com.example.domain.AiCallingProvider
+import com.example.domain.AiFeeDueQueueItem
 import com.example.domain.FeedbackEffectSpec
 import com.example.domain.FeedbackEffectsCatalog
 import com.example.ui.designsystem.GlassButton
@@ -55,6 +56,7 @@ import java.util.Locale
 fun AiCallingStudioSheet(
     schoolName: String,
     isHindi: Boolean,
+    dueQueue: List<AiFeeDueQueueItem> = emptyList(),
     onTriggerEffect: (FeedbackEffectSpec) -> Unit = {},
     onDismiss: () -> Unit
 ) {
@@ -228,6 +230,27 @@ fun AiCallingStudioSheet(
                     },
                     style = MaterialTheme.typography.bodySmall
                 )
+            }
+            if (dueQueue.isNotEmpty()) {
+                Text(
+                    text = if (isHindi) "असली बकाया फ़ीस छात्र (${dueQueue.size})" else "Real Fee-Due Queue (${dueQueue.size})",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    dueQueue.take(8).forEach { item ->
+                        FilterChip(
+                            selected = sampleStudent == item.studentName && sampleDueInr == item.balanceDueInr.toString(),
+                            onClick = {
+                                sampleStudent = item.studentName
+                                sampleDueInr = item.balanceDueInr.toString()
+                                dueDateText = item.receiptDateIso
+                            },
+                            label = { Text("${item.studentName} · ₹${item.balanceDueInr}") },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        )
+                    }
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 GlassTextField(value = sampleStudent, onValueChange = { sampleStudent = it }, label = if (isHindi) "छात्र नाम" else "Student", modifier = Modifier.weight(1f))

@@ -502,7 +502,7 @@ fun GlassDialog(
                                         .testTag(confirmTestTag)
                                 )
                                 TextButton(
-                                    onClick = { dismissAction?.invoke() },
+                                    onClick = { dismissAction() },
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .heightIn(min = 48.dp)
@@ -528,7 +528,7 @@ fun GlassDialog(
                             ) {
                                 if (hasDismiss) {
                                     TextButton(
-                                        onClick = { dismissAction?.invoke() },
+                                        onClick = { dismissAction() },
                                         modifier = Modifier
                                             .heightIn(min = 48.dp)
                                             .testTag(dismissTestTag)

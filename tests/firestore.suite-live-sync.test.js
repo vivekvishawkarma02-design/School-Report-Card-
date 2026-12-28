@@ -342,4 +342,15 @@ test("guardianLinks self-link with proofChildKey is DENIED (must use registerPar
       updatedAt: FieldValue.serverTimestamp(),
     })
   );
+
+  // Disabled guardianLinks (active: false) MUST be DENIED across communityPosts, videoRooms & studyResources
+  await assertFails(
+    strangerDb.doc(`organisations/${ORG_ID}/communityPosts/p_disabled_chk`).get()
+  );
+  await assertFails(
+    strangerDb.doc(`organisations/${ORG_ID}/videoRooms/v_disabled_chk`).get()
+  );
+  await assertFails(
+    strangerDb.doc(`organisations/${ORG_ID}/studyResources/s_disabled_chk`).get()
+  );
 });

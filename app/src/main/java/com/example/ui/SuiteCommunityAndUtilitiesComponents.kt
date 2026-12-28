@@ -258,10 +258,44 @@ fun SuiteCommunityAndUtilitiesCard(
 
     if (showErp2026Studio) {
         val activeSchool = uiState.schools.firstOrNull { it.id == uiState.filter.schoolId } ?: uiState.schools.firstOrNull()
+        val calNow = remember {
+            val c = java.util.Calendar.getInstance()
+            String.format(
+                java.util.Locale.US,
+                "%04d-%02d-%02d",
+                c.get(java.util.Calendar.YEAR),
+                c.get(java.util.Calendar.MONTH) + 1,
+                c.get(java.util.Calendar.DAY_OF_MONTH)
+            )
+        }
+        val realTeacherSlots = remember(uiState.teachers, uiState.teacherLeaves, uiState.substitutions, uiState.timetableCells, calNow) {
+            com.example.domain.RealDataErpAdapters.buildTeacherAvailabilitySlots(
+                teachers = uiState.teachers,
+                leaves = uiState.teacherLeaves,
+                substitutions = uiState.substitutions,
+                timetableCells = uiState.timetableCells,
+                isoDate = calNow
+            )
+        }
+        val realRiskAlerts = remember(uiState.allStudents, uiState.studentDocIdByLongId, uiState.studentAttendanceSheets, uiState.feeReceipts) {
+            com.example.domain.RealDataErpAdapters.buildStudentRiskAlerts(
+                students = uiState.allStudents,
+                studentDocIdByLongId = uiState.studentDocIdByLongId,
+                attendanceSheets = uiState.studentAttendanceSheets,
+                feeReceipts = uiState.feeReceipts,
+                nowMs = System.currentTimeMillis()
+            )
+        }
+        val realApaarRows = remember(uiState.allStudents) {
+            com.example.domain.RealDataErpAdapters.buildApaarSeedRows(uiState.allStudents)
+        }
         IndianErp2026StudioSheet(
             schoolName = activeSchool?.name?.ifBlank { "My School" } ?: "My School",
             sessionLabel = uiState.filter.session.ifBlank { "2026-2027" },
             isHindi = isHindi,
+            realTeacherSlots = realTeacherSlots,
+            realRiskAlerts = realRiskAlerts,
+            realApaarRows = realApaarRows,
             onTriggerEffect = { activeFeedbackEffect = it },
             onDismiss = { showErp2026Studio = false }
         )
@@ -281,9 +315,13 @@ fun SuiteCommunityAndUtilitiesCard(
 
     if (showAiCallingStudio) {
         val activeSchool = uiState.schools.firstOrNull { it.id == uiState.filter.schoolId } ?: uiState.schools.firstOrNull()
+        val dueQueue = remember(uiState.feeReceipts) {
+            com.example.domain.RealDataErpAdapters.buildAiFeeDueQueue(uiState.feeReceipts)
+        }
         AiCallingStudioSheet(
             schoolName = activeSchool?.name?.ifBlank { "My School" } ?: "My School",
             isHindi = isHindi,
+            dueQueue = dueQueue,
             onTriggerEffect = { activeFeedbackEffect = it },
             onDismiss = { showAiCallingStudio = false }
         )
@@ -291,17 +329,22 @@ fun SuiteCommunityAndUtilitiesCard(
 
     if (showLocalArchiveSheet) {
         val activeSchool = uiState.schools.firstOrNull { it.id == uiState.filter.schoolId } ?: uiState.schools.firstOrNull()
-        val archiveSeeds = remember(uiState.allStudents, uiState.activeOrgId) {
-            uiState.allStudents.take(40).map { s ->
-                com.example.domain.LocalArchiveRecord(
-                    id = s.id.toString(),
-                    category = "STUDENT",
-                    title = s.name,
-                    subtitle = "${s.className} ${s.section} · Roll ${s.rollNo}".trim(),
-                    amountInr = 0,
-                    recordedAtMs = System.currentTimeMillis()
-                )
-            }
+        val archiveSeeds = remember(
+            uiState.allStudents,
+            uiState.feeReceipts,
+            uiState.studentAttendanceSheets,
+            uiState.allMarks,
+            uiState.gatePasses,
+            uiState.activeOrgId
+        ) {
+            com.example.domain.RealDataErpAdapters.buildLocalArchiveRecords(
+                students = uiState.allStudents,
+                feeReceipts = uiState.feeReceipts,
+                attendanceSheets = uiState.studentAttendanceSheets,
+                marks = uiState.allMarks,
+                gatePasses = uiState.gatePasses,
+                nowMs = System.currentTimeMillis()
+            )
         }
         LocalArchive3YrSheet(
             orgId = uiState.activeOrgId,

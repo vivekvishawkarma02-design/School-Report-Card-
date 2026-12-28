@@ -47,6 +47,7 @@ import com.example.domain.FeedbackEffectSpec
 import com.example.domain.FeedbackEffectsCatalog
 import com.example.domain.HolisticProgressInput
 import com.example.domain.IndianErp2026ModulesEngine
+import com.example.domain.StudentRiskAlert
 import com.example.domain.StudentRiskInput
 import com.example.domain.TeacherAvailabilitySlot
 import com.example.ui.designsystem.GlassButton
@@ -62,6 +63,9 @@ fun IndianErp2026StudioSheet(
     schoolName: String,
     sessionLabel: String,
     isHindi: Boolean,
+    realTeacherSlots: List<TeacherAvailabilitySlot> = emptyList(),
+    realRiskAlerts: List<StudentRiskAlert> = emptyList(),
+    realApaarRows: List<ApaarUdiseRow> = emptyList(),
     onTriggerEffect: (FeedbackEffectSpec) -> Unit = {},
     onDismiss: () -> Unit
 ) {
@@ -121,6 +125,21 @@ fun IndianErp2026StudioSheet(
                 0 -> {
                     val row = ApaarUdiseRow("S1", studentName, className, apaarInput, penInput, consentChecked)
                     val validation = IndianErp2026ModulesEngine.validateApaarAndPen(row)
+                    if (realApaarRows.isNotEmpty()) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            realApaarRows.take(6).forEach { candidate ->
+                                FilterChip(
+                                    selected = studentName == candidate.studentName,
+                                    onClick = {
+                                        studentName = candidate.studentName
+                                        className = candidate.className
+                                    },
+                                    label = { Text(candidate.studentName) },
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                )
+                            }
+                        }
+                    }
                     GlassTextField(value = studentName, onValueChange = { studentName = it }, label = if (isHindi) "छात्र नाम" else "Student Name")
                     GlassTextField(value = className, onValueChange = { className = it }, label = if (isHindi) "कक्षा" else "Class")
                     GlassTextField(value = apaarInput, onValueChange = { apaarInput = it.filter(Char::isDigit).take(12) }, label = "APAAR ID (12 Digits)")
@@ -204,17 +223,20 @@ fun IndianErp2026StudioSheet(
                         text = if (isHindi) "सर्वश्रेष्ठ प्रॉक्सी सुझाएं" else "Recommend Fairest Proxy",
                         leadingIcon = Icons.Default.SwapHoriz,
                         onClick = {
-                            val sampleSlots = listOf(
-                                TeacherAvailabilitySlot("Priya Sharma", "Math", isAbsent = false, isBusyThisPeriod = false, proxiesAssignedToday = 1),
-                                TeacherAvailabilitySlot("Aman Verma", "Science", isAbsent = false, isBusyThisPeriod = false, proxiesAssignedToday = 0),
-                                TeacherAvailabilitySlot("Kiran Patel", "Math", isAbsent = true, isBusyThisPeriod = false, proxiesAssignedToday = 0),
-                                TeacherAvailabilitySlot("Neha Gupta", "Math", isAbsent = false, isBusyThisPeriod = false, proxiesAssignedToday = 0)
-                            )
-                            val pick = IndianErp2026ModulesEngine.recommendProxyTeacher(reqSubject, sampleSlots)
+                            val slotsToUse = realTeacherSlots.ifEmpty {
+                                listOf(
+                                    TeacherAvailabilitySlot("Priya Sharma", "Math", isAbsent = false, isBusyThisPeriod = false, proxiesAssignedToday = 1),
+                                    TeacherAvailabilitySlot("Aman Verma", "Science", isAbsent = false, isBusyThisPeriod = false, proxiesAssignedToday = 0),
+                                    TeacherAvailabilitySlot("Kiran Patel", "Math", isAbsent = true, isBusyThisPeriod = false, proxiesAssignedToday = 0),
+                                    TeacherAvailabilitySlot("Neha Gupta", "Math", isAbsent = false, isBusyThisPeriod = false, proxiesAssignedToday = 0)
+                                )
+                            }
+                            val pick = IndianErp2026ModulesEngine.recommendProxyTeacher(reqSubject, slotsToUse)
+                            val sourceTag = if (realTeacherSlots.isNotEmpty()) "Live Roster" else "Sample Roster"
                             proxyNotice = if (pick != null) {
-                                "Recommended: ${pick.teacherName} (${pick.subjectSpecialty}, today's proxies: ${pick.proxiesAssignedToday})"
+                                "[$sourceTag] Recommended: ${pick.teacherName} (${pick.subjectSpecialty.ifBlank { "General" }}, today's proxies: ${pick.proxiesAssignedToday})"
                             } else {
-                                "No free teacher available for this period."
+                                "[$sourceTag] No free teacher available for this period."
                             }
                             onTriggerEffect(FeedbackEffectsCatalog.find("TIMETABLE", "GENERATED"))
                         },
@@ -267,6 +289,28 @@ fun IndianErp2026StudioSheet(
                             overdueFeeDays = overdueDays.toIntOrNull() ?: 0
                         )
                     )
+                    if (realRiskAlerts.isNotEmpty()) {
+                        Text(
+                            text = if (isHindi) "सक्रिय छात्र जोखिम (${realRiskAlerts.size})" else "Live Student Risk Alerts (${realRiskAlerts.size})",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        realRiskAlerts.take(5).forEach { liveAlert ->
+                            val rList = if (isHindi) liveAlert.reasonsHi else liveAlert.reasonsEn
+                            Surface(
+                                shape = MaterialTheme.shapes.small,
+                                color = if (liveAlert.severity == "HIGH") MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = "${liveAlert.severity} · ${liveAlert.studentName} — ${rList.joinToString(" · ")}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.padding(8.dp)
+                                )
+                            }
+                        }
+                        HorizontalDivider()
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                         GlassTextField(value = attPct, onValueChange = { attPct = it.filter(Char::isDigit).take(3) }, label = "Att%", modifier = Modifier.weight(1f))
                         GlassTextField(value = priorScore, onValueChange = { priorScore = it.filter(Char::isDigit).take(3) }, label = "Prev%", modifier = Modifier.weight(1f))

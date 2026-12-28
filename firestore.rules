@@ -2574,7 +2574,7 @@ service cloud.firestore {
 
       match /communityPosts/{I} {
         function cp0(o) {
-          return e4(o) || (a9() && exists(f0(o, 'guardianLinks', p())));
+          return e4(o) || (a9() && exists(f0(o, 'guardianLinks', p())) && get(f0(o, 'guardianLinks', p())).data.active == true);
         }
         function cp1(a) {
           return U(a, 11) &&
@@ -2593,7 +2593,7 @@ service cloud.firestore {
 
       match /videoRooms/{I} {
         function vr0(o) {
-          return e4(o) || (a9() && exists(f0(o, 'guardianLinks', p())));
+          return e4(o) || (a9() && exists(f0(o, 'guardianLinks', p())) && get(f0(o, 'guardianLinks', p())).data.active == true);
         }
         function vr1(a) {
           return U(a, 10) &&
@@ -2612,7 +2612,7 @@ service cloud.firestore {
 
       match /studyResources/{I} {
         function sr0(o) {
-          return e4(o) || (a9() && exists(f0(o, 'guardianLinks', p())));
+          return e4(o) || (a9() && exists(f0(o, 'guardianLinks', p())) && get(f0(o, 'guardianLinks', p())).data.active == true);
         }
         function sr1(a) {
           return U(a, 12) &&
