@@ -126,8 +126,17 @@ fun SchoolSubscriptionScreen(
         )
     }
     var pendingConfirmEvaluation by remember { mutableStateOf<PlanSwitchEvaluation?>(null) }
+    var showAiCallingAddonSheet by remember { mutableStateOf(false) }
 
     val scrollBottomPadding = com.example.ui.designsystem.rememberScrollBottomPadding()
+
+    if (showAiCallingAddonSheet) {
+        AiCallingStudioSheet(
+            schoolName = activeSchoolName.ifBlank { orgName.ifBlank { "My School" } },
+            isHindi = isHindi,
+            onDismiss = { showAiCallingAddonSheet = false }
+        )
+    }
 
     val isPaidOrTrial = planStatus.state == SchoolPlanState.TRIAL_7D ||
         planStatus.currentPlan != SchoolPlanTier.AARAMBH ||
@@ -586,11 +595,31 @@ fun SchoolSubscriptionScreen(
                             Text(
                                 text = p10Label(
                                     isHindi,
-                                    "• 13 भारतीय भाषाएँ, स्कूल और कोचिंग दोहरी प्रणाली, 4 कस्टम फ़ीस कार्ड टेम्पलेट और UPI QR रसीद\n• लाइव वीडियो कक्षा रूम, क्रॉस-स्कूल समुदाय, पैरेंट स्टडी टूल व ड्राइवर रूट चेकलिस्ट सिंक",
-                                    "• 13 Indian languages, School & Coaching dual mode, 4 custom Fee Card templates & UPI QR slips\n• Live Video PTM rooms, Cross-School forum, Parent Study flashcards & Driver pre-trip checklists"
+                                    "• 10 एकीकृत थीम्स, 13 भारतीय भाषाएँ, 520 फीडबैक इफेक्ट्स, स्लाइड चैट व AI पेपर स्टूडियो (A4 1-up/2-up)\n• 3-वर्षीय लोकल .srcarchive बैकअप एडिटर, APAAR/UDISE+, NEP 360° HPC, स्मार्ट प्रॉक्सी व लाइव वीडियो रूम",
+                                    "• 10 unified themes, 13 Indian languages, 520 feedback effects, Slide Chat & AI Paper Studio (A4 1-up/2-up)\n• 3-year local .srcarchive backup editor, APAAR/UDISE+, NEP 360° HPC, Smart Proxy & Live Video rooms"
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary
+                            )
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            val baseCalling = com.example.domain.AiCallingAndSubscriptionEngine.computeSubscriptionQuote(0)
+                            val plusOneSlab = com.example.domain.AiCallingAndSubscriptionEngine.computeSubscriptionQuote(1)
+                            Text(
+                                text = p10Label(
+                                    isHindi,
+                                    "AI फ़ीस कॉलिंग ऐड-ऑन: ₹${baseCalling.monthlyPriceInr}/माह (${baseCalling.minDailyCalls}–${baseCalling.maxDailyCalls} कॉल/दिन) · प्रत्येक अतिरिक्त +10 कॉल/दिन स्लैब: +₹${com.example.domain.AiCallingAndSubscriptionEngine.EXTRA_SLAB_PRICE_INR}/माह (उदा. ₹${plusOneSlab.monthlyPriceInr}/माह → ${plusOneSlab.minDailyCalls}–${plusOneSlab.maxDailyCalls} कॉल/दिन)।",
+                                    "AI Fee Calling Add-On: ₹${baseCalling.monthlyPriceInr}/mo (${baseCalling.minDailyCalls}–${baseCalling.maxDailyCalls} calls/day) · Each extra +10 calls/day slab: +₹${com.example.domain.AiCallingAndSubscriptionEngine.EXTRA_SLAB_PRICE_INR}/mo (e.g. ₹${plusOneSlab.monthlyPriceInr}/mo → ${plusOneSlab.minDailyCalls}–${plusOneSlab.maxDailyCalls} calls/day)."
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textPrimary
+                            )
+                            SecondaryButton(
+                                text = p10Label(isHindi, "AI कॉलिंग स्लैब व कैलकुलेटर खोलें", "Configure AI Calling Slabs & Cost"),
+                                onClick = { showAiCallingAddonSheet = true },
+                                isHindi = isHindi,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("subscription_ai_calling_addon_button")
                             )
                         }
                     }
