@@ -111,4 +111,22 @@ class SuiteErpInsightsEngineTest {
         assertEquals("Physics", snap.weakestSubject?.subjectName)
         assertEquals("Asha", snap.toppers.first().studentName)
     }
+
+    @Test
+    fun suiteHealthSummaryComputesBoundedPercentagesSafely() {
+        val zero = SuiteErpInsightsEngine.computeSuiteHealthSummary(0, 0, 0, 0)
+        assertEquals(100, zero.collectionRatePct)
+        assertEquals(100, zero.healthyAttendancePct)
+        assertEquals(0, zero.marksCoveragePct)
+
+        val real = SuiteErpInsightsEngine.computeSuiteHealthSummary(
+            totalStudents = 10,
+            studentsWithDuesCount = 3,
+            attendanceRiskCount = 2,
+            scoredStudentsCount = 8,
+        )
+        assertEquals(70, real.collectionRatePct)
+        assertEquals(80, real.healthyAttendancePct)
+        assertEquals(80, real.marksCoveragePct)
+    }
 }

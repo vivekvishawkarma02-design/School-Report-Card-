@@ -962,7 +962,10 @@ internal fun FeeReceiptPreviewBottomSheet(
                     Text(
                         text = p10Label(isHindi, "छूट", "Concession"),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp)
                     )
                     Text(
                         text = "- ${formatIndianRupees(receipt.concessionAmount)}",
@@ -980,7 +983,10 @@ internal fun FeeReceiptPreviewBottomSheet(
                 Text(
                     text = p10Label(isHindi, "कुल भुगतान", "Total Paid"),
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp)
                 )
                 Text(
                     text = formatIndianRupees(receipt.amountPaid),

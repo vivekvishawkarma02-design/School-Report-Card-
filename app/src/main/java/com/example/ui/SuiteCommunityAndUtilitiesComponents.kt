@@ -678,44 +678,49 @@ private fun SuiteCommunityAndAiModal(
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "${r.topic} · ${r.targetRole} · ${if (r.active) "LIVE" else "Ended"}",
-                                            style = MaterialTheme.typography.labelMedium
-                                        )
-                                        Text(text = r.roomCode, style = MaterialTheme.typography.labelSmall, color = AppTheme.colors.textSecondary)
-                                    }
+                                    Text(
+                                        text = "${r.topic} · ${r.targetRole} · ${if (r.active) "LIVE" else "Ended"}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(text = r.roomCode, style = MaterialTheme.typography.labelSmall, color = AppTheme.colors.textSecondary)
                                     if (r.active) {
-                                        GlassChip(
-                                            label = "Join",
-                                            selected = true,
-                                            onClick = {
-                                                val targetUri = VideoCallRoomPlanner.resolveLaunchUri(r.joinUrl, r.topic)
-                                                runCatching {
-                                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(targetUri)))
-                                                }.onFailure {
-                                                    feedback.showError("No browser installed")
-                                                }
-                                            }
-                                        )
-                                        if (uiState.isOwner || uiState.isAdmin) {
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
                                             GlassChip(
-                                                label = "End",
-                                                selected = false,
+                                                label = "Join",
+                                                selected = true,
                                                 onClick = {
-                                                    val next = videoRooms.map { if (it.id == r.id) it.copy(active = false) else it }
-                                                    videoRooms = next
-                                                    offlinePrefs.saveVideoRooms(orgId, next)
-                                                    coroutineScope.launch {
-                                                        liveSyncRepo.deactivateVideoRoom(orgId, r.id)
+                                                    val targetUri = VideoCallRoomPlanner.resolveLaunchUri(r.joinUrl, r.topic)
+                                                    runCatching {
+                                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(targetUri)))
+                                                    }.onFailure {
+                                                        feedback.showError("No browser installed")
                                                     }
                                                 }
                                             )
+                                            if (uiState.isOwner || uiState.isAdmin) {
+                                                GlassChip(
+                                                    label = "End",
+                                                    selected = false,
+                                                    onClick = {
+                                                        val next = videoRooms.map { if (it.id == r.id) it.copy(active = false) else it }
+                                                        videoRooms = next
+                                                        offlinePrefs.saveVideoRooms(orgId, next)
+                                                        coroutineScope.launch {
+                                                            liveSyncRepo.deactivateVideoRoom(orgId, r.id)
+                                                        }
+                                                    }
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -832,6 +837,28 @@ private fun SuiteCommunityAndAiModal(
                                     appearanceController?.setUiPattern(pattern)
                                     persistPolicy(policy.copy(uiPattern = pattern))
                                 }
+                            )
+                        }
+                    }
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = if (isHindi) policy.uiPattern.labelHi else policy.uiPattern.labelEn,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = AppTheme.colors.primaryAccent
+                            )
+                            Text(
+                                text = if (isHindi) policy.uiPattern.subtitleHi else policy.uiPattern.subtitleEn,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = AppTheme.colors.textSecondary
                             )
                         }
                     }

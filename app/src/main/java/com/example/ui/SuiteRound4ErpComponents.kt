@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -159,6 +160,64 @@ internal fun SuiteErpCommandStudioTab(
             .testTag("suite_erp_command_studio"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        val duesStudentCount = remember(duesRows) { duesRows.map { it.student.id }.toSet().size }
+        val healthSummary = remember(
+            activeStudents.size,
+            duesStudentCount,
+            attendanceRisks.size,
+            testSnapshot.totalStudentsScored
+        ) {
+            SuiteErpInsightsEngine.computeSuiteHealthSummary(
+                totalStudents = activeStudents.size,
+                studentsWithDuesCount = duesStudentCount,
+                attendanceRiskCount = attendanceRisks.size,
+                scoredStudentsCount = testSnapshot.totalStudentsScored,
+            )
+        }
+        Surface(
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("suite_erp_health_snapshot_card"),
+        ) {
+            Column(
+                modifier = Modifier.padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = if (isHindi) "${env.labelHi} स्वास्थ्य सारांश" else "${env.labelEn} Health Snapshot",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 6.dp),
+                    )
+                    StatusChip(
+                        label = "${activeStudents.size} ${if (isHindi) "छात्र" else "Students"}",
+                        tone = StatusTone.INFO,
+                    )
+                }
+                SuiteErpHealthMeterRow(
+                    label = if (isHindi) "शुल्क स्थिति स्पष्ट" else "Fee Accounts Clear",
+                    percent = healthSummary.collectionRatePct,
+                )
+                SuiteErpHealthMeterRow(
+                    label = if (isHindi) "नियमित उपस्थिति" else "Healthy Attendance",
+                    percent = healthSummary.healthyAttendancePct,
+                )
+                SuiteErpHealthMeterRow(
+                    label = if (isHindi) "परीक्षा अंक कवरेज" else "Exam Marks Coverage",
+                    percent = healthSummary.marksCoveragePct,
+                )
+            }
+        }
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -520,5 +579,39 @@ internal fun SuiteErpCommandStudioTab(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SuiteErpHealthMeterRow(
+    label: String,
+    percent: Int,
+) {
+    val safePct = percent.coerceIn(0, 100)
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 6.dp),
+            )
+            Text(
+                text = "$safePct%",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        LinearProgressIndicator(
+            progress = { safePct / 100f },
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }

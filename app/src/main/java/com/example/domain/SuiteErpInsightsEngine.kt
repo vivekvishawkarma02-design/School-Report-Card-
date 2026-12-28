@@ -37,6 +37,12 @@ data class QuickTestSeriesSnapshot(
     val toppers: List<QuickTopperEntry>
 )
 
+data class SuiteHealthSummary(
+    val collectionRatePct: Int,
+    val healthyAttendancePct: Int,
+    val marksCoveragePct: Int
+)
+
 /**
  * Pure-Kotlin ERP insights engine powering Main App's Round 4 ERP Command Studio:
  * - Attendance Risk Radar (<75% critical, <85% watchlist)
@@ -254,4 +260,22 @@ object SuiteErpInsightsEngine {
             }
         }
     }.trim()
+
+    fun computeSuiteHealthSummary(
+        totalStudents: Int,
+        studentsWithDuesCount: Int,
+        attendanceRiskCount: Int,
+        scoredStudentsCount: Int
+    ): SuiteHealthSummary {
+        val safeTotal = totalStudents.coerceAtLeast(0)
+        if (safeTotal == 0) return SuiteHealthSummary(100, 100, 0)
+        val duesClearPct = (((safeTotal - studentsWithDuesCount).coerceIn(0, safeTotal)) * 100.0 / safeTotal).toInt().coerceIn(0, 100)
+        val attHealthyPct = (((safeTotal - attendanceRiskCount).coerceIn(0, safeTotal)) * 100.0 / safeTotal).toInt().coerceIn(0, 100)
+        val marksPct = ((scoredStudentsCount.coerceIn(0, safeTotal)) * 100.0 / safeTotal).toInt().coerceIn(0, 100)
+        return SuiteHealthSummary(
+            collectionRatePct = duesClearPct,
+            healthyAttendancePct = attHealthyPct,
+            marksCoveragePct = marksPct
+        )
+    }
 }

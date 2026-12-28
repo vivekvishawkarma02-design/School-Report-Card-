@@ -209,7 +209,12 @@ fun FeePolicySettingsScreen(
                                 Text(
                                     text = if (hi) "सामान्य फ़ीस नीति" else "General Policy Settings",
                                     style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 2,
+                                    softWrap = true,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 8.dp)
                                 )
                                 StatusChip(
                                     text = if (draftPolicy.isAllOff) {
