@@ -19,6 +19,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -119,5 +120,116 @@ class UniversalSuiteFeaturesTest {
 
         assertFalse(ArchivePurgeGateState(backupExported = true, checksumVerified = true, typedPhrase = "wrong", ownerFinalConfirmed = true).canPruneCloud)
         assertTrue(ArchivePurgeGateState(backupExported = true, checksumVerified = true, typedPhrase = "ARCHIVE DELETE", ownerFinalConfirmed = true).canPruneCloud)
+    }
+
+    @Test
+    fun `no GlassSheet or GlassDialog nests verticalScroll or LazyColumn inside content lambda`() {
+        val appRoot = listOf(File("."), File("app")).firstOrNull {
+            File(it, "src/main/java/com/example/ui").exists()
+        } ?: error("Could not locate app/src/main/java/com/example/ui from ${File(".").absolutePath}")
+
+        val uiRoot = File(appRoot, "src/main/java/com/example/ui")
+        val wrappers = listOf("GlassSheet", "GlassDialog", "AppDialog", "AppBottomSheet")
+        val scrollerRegex = Regex("""\.verticalScroll\s*\(|\bLazyColumn\s*\(""")
+        val violations = mutableListOf<String>()
+
+        uiRoot.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .forEach { file ->
+                if (file.name == "GlassOverlays.kt" || file.name == "AppDialogsAndSheets.kt") return@forEach
+                val text = file.readText()
+                wrappers.forEach { wrapper ->
+                    val callRegex = Regex("""(?<!fun )\b$wrapper\s*\(""")
+                    callRegex.findAll(text).forEach { match ->
+                        val bodyRange = findTrailingLambdaBody(text, match.range.last) ?: return@forEach
+                        val body = text.substring(bodyRange.first, bodyRange.last)
+                        scrollerRegex.findAll(body).forEach { hit ->
+                            val line = text.substring(0, bodyRange.first + hit.range.first).count { it == '\n' } + 1
+                            violations += "${file.name}:$line nests ${hit.value.trim()} inside $wrapper"
+                        }
+                    }
+                }
+            }
+
+        assertTrue(
+            "Nested vertical scroller inside modal wrapper detected:\n${violations.joinToString("\n")}",
+            violations.isEmpty()
+        )
+    }
+
+    private fun findTrailingLambdaBody(text: String, openParenIdx: Int): IntRange? {
+        var i = openParenIdx
+        val n = text.length
+        var depth = 0
+        var inStr: Char? = null
+        while (i < n) {
+            val c = text[i]
+            if (inStr != null) {
+                if (c == '\\') {
+                    i += 2
+                    continue
+                }
+                if (c == inStr) inStr = null
+            } else {
+                when {
+                    c == '"' || c == '\'' -> inStr = c
+                    c == '/' && i + 1 < n && text[i + 1] == '/' -> {
+                        val nl = text.indexOf('\n', i)
+                        i = if (nl == -1) n else nl + 1
+                        continue
+                    }
+                    c == '/' && i + 1 < n && text[i + 1] == '*' -> {
+                        val end = text.indexOf("*/", i + 2)
+                        i = if (end == -1) n else end + 2
+                        continue
+                    }
+                    c == '(' -> depth++
+                    c == ')' -> {
+                        depth--
+                        if (depth == 0) {
+                            i++
+                            break
+                        }
+                    }
+                }
+            }
+            i++
+        }
+        while (i < n && text[i].isWhitespace()) i++
+        if (i >= n || text[i] != '{') return null
+        val start = i
+        depth = 0
+        inStr = null
+        while (i < n) {
+            val c = text[i]
+            if (inStr != null) {
+                if (c == '\\') {
+                    i += 2
+                    continue
+                }
+                if (c == inStr) inStr = null
+            } else {
+                when {
+                    c == '"' || c == '\'' -> inStr = c
+                    c == '/' && i + 1 < n && text[i + 1] == '/' -> {
+                        val nl = text.indexOf('\n', i)
+                        i = if (nl == -1) n else nl + 1
+                        continue
+                    }
+                    c == '/' && i + 1 < n && text[i + 1] == '*' -> {
+                        val end = text.indexOf("*/", i + 2)
+                        i = if (end == -1) n else end + 2
+                        continue
+                    }
+                    c == '{' -> depth++
+                    c == '}' -> {
+                        depth--
+                        if (depth == 0) return start..(i + 1)
+                    }
+                }
+            }
+            i++
+        }
+        return null
     }
 }
