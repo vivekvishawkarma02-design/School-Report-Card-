@@ -87,7 +87,7 @@ fun GlassSurface(
     val glass = AppTheme.glass
     val blurActive = isGlassBlurActive(glass)
 
-    val surfaceFill = tintOverride ?: if (glass.glassEnabled && glass.uiPattern != com.example.domain.SuiteUiPattern.CLEAN_PAPER) {
+    val surfaceFill = tintOverride ?: if (glass.glassEnabled && glass.uiPattern.isGlass) {
         when (intensity) {
             GlassIntensity.Subtle -> colors.glassTintSubtle
             GlassIntensity.Regular -> colors.glassTint
@@ -101,12 +101,8 @@ fun GlassSurface(
         }
     }
 
-    val strokeWidth = when (glass.uiPattern) {
-        com.example.domain.SuiteUiPattern.ROYAL_CAMPUS -> 1.5.dp
-        com.example.domain.SuiteUiPattern.CLEAN_PAPER -> 1.25.dp
-        com.example.domain.SuiteUiPattern.AURORA_GLASS -> 1.dp
-    }
-    val borderStroke = borderOverride ?: if (glass.glassEnabled && glass.uiPattern != com.example.domain.SuiteUiPattern.CLEAN_PAPER) {
+    val strokeWidth = glass.uiPattern.borderWidthDp.dp
+    val borderStroke = borderOverride ?: if (glass.glassEnabled && glass.uiPattern.isGlass) {
         BorderStroke(strokeWidth, colors.glassBorder)
     } else {
         BorderStroke(strokeWidth, colors.solidBorder)

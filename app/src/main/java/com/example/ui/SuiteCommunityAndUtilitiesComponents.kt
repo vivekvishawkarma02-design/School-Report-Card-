@@ -97,6 +97,11 @@ fun SuiteCommunityAndUtilitiesCard(
     modifier: Modifier = Modifier
 ) {
     var activeModalTab by remember { mutableStateOf<Int?>(null) }
+    var showAiPaperStudio by remember { mutableStateOf(false) }
+    var showAiCallingStudio by remember { mutableStateOf(false) }
+    var showLocalArchiveSheet by remember { mutableStateOf(false) }
+    var showSlideChatDrawer by remember { mutableStateOf(false) }
+    var activeFeedbackEffect by remember { mutableStateOf<com.example.domain.FeedbackEffectSpec?>(null) }
     val hubContext = LocalContext.current
     val hubPrefs = remember(hubContext) { OfflinePrefsStore(hubContext) }
     val orgIdHub = uiState.activeOrgId
@@ -205,9 +210,127 @@ fun SuiteCommunityAndUtilitiesCard(
                     onClick = { activeModalTab = 7 },
                     modifier = Modifier.testTag("suite_hub_erp_studio_chip")
                 )
+                GlassChip(
+                    label = if (isHindi) "स्लाइड चैट" else "Slide Chat",
+                    selected = false,
+                    leadingIcon = Icons.Default.Forum,
+                    onClick = { showSlideChatDrawer = true },
+                    modifier = Modifier.testTag("suite_hub_slide_chat_chip")
+                )
+                GlassChip(
+                    label = if (isHindi) "AI पेपर स्टूडियो (A4)" else "AI Paper Studio (A4)",
+                    selected = false,
+                    leadingIcon = Icons.Default.AutoAwesome,
+                    onClick = { showAiPaperStudio = true },
+                    modifier = Modifier.testTag("suite_hub_ai_paper_studio_chip")
+                )
+                GlassChip(
+                    label = if (isHindi) "AI कॉलिंग (₹2,000+)" else "AI Calling (₹2,000+)",
+                    selected = false,
+                    leadingIcon = Icons.Default.VideoCall,
+                    onClick = { showAiCallingStudio = true },
+                    modifier = Modifier.testTag("suite_hub_ai_calling_chip")
+                )
+                GlassChip(
+                    label = if (isHindi) "3-वर्षीय लोकल बैकअप" else "3-Yr Archive & Editor",
+                    selected = false,
+                    leadingIcon = Icons.Default.Build,
+                    onClick = { showLocalArchiveSheet = true },
+                    modifier = Modifier.testTag("suite_hub_local_archive_chip")
+                )
             }
         }
     }
+
+    if (showAiPaperStudio) {
+        val activeSchool = uiState.schools.firstOrNull { it.id == uiState.filter.schoolId } ?: uiState.schools.firstOrNull()
+        AiConnectorAndPaperStudioSheet(
+            schoolName = activeSchool?.name?.ifBlank { "My School" } ?: "My School",
+            schoolAddress = activeSchool?.address.orEmpty(),
+            sessionLabel = uiState.filter.session.ifBlank { "2026-2027" },
+            isHindi = isHindi,
+            onTriggerEffect = { activeFeedbackEffect = it },
+            onDismiss = { showAiPaperStudio = false }
+        )
+    }
+
+    if (showAiCallingStudio) {
+        val activeSchool = uiState.schools.firstOrNull { it.id == uiState.filter.schoolId } ?: uiState.schools.firstOrNull()
+        AiCallingStudioSheet(
+            schoolName = activeSchool?.name?.ifBlank { "My School" } ?: "My School",
+            isHindi = isHindi,
+            onTriggerEffect = { activeFeedbackEffect = it },
+            onDismiss = { showAiCallingStudio = false }
+        )
+    }
+
+    if (showLocalArchiveSheet) {
+        val activeSchool = uiState.schools.firstOrNull { it.id == uiState.filter.schoolId } ?: uiState.schools.firstOrNull()
+        val archiveSeeds = remember(uiState.allStudents, uiState.activeOrgId) {
+            uiState.allStudents.take(40).map { s ->
+                com.example.domain.LocalArchiveRecord(
+                    id = s.id.toString(),
+                    category = "STUDENT",
+                    title = s.name,
+                    subtitle = "${s.className} ${s.section} · Roll ${s.rollNo}".trim(),
+                    amountInr = 0,
+                    recordedAtMs = System.currentTimeMillis()
+                )
+            }
+        }
+        LocalArchive3YrSheet(
+            orgId = uiState.activeOrgId,
+            schoolName = activeSchool?.name?.ifBlank { "My School" } ?: "My School",
+            seedRecords = archiveSeeds,
+            isHindi = isHindi,
+            onTriggerEffect = { activeFeedbackEffect = it },
+            onDismiss = { showLocalArchiveSheet = false }
+        )
+    }
+
+    com.example.ui.designsystem.SlideChatDrawerOverlay(
+        visible = showSlideChatDrawer,
+        title = if (isHindi) "कैंपस स्लाइड चैट" else "Campus Slide Chat",
+        isHindi = isHindi,
+        onDismiss = { showSlideChatDrawer = false }
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (hubPosts.isEmpty()) {
+                Text(
+                    text = if (isHindi) "अभी कोई संदेश नहीं — 'मैसेंजर व फ़ीड' से बातचीत शुरू करें।" else "No messages yet — open Messenger & Feed to post.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AppTheme.colors.textSecondary
+                )
+            } else {
+                hubPosts.take(12).forEach { post ->
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("${post.authorName} · ${post.authorRole}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                            Text(post.message, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+            GlassButton(
+                text = if (isHindi) "पूरा मैसेंजर खोलें" else "Open Full Messenger",
+                onClick = {
+                    showSlideChatDrawer = false
+                    activeModalTab = 0
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+
+    com.example.ui.designsystem.FeedbackBurstOverlay(
+        effect = activeFeedbackEffect,
+        isHindi = isHindi,
+        onFinished = { activeFeedbackEffect = null }
+    )
 
     activeModalTab?.let { initialTab ->
         SuiteCommunityAndAiModal(

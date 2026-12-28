@@ -177,7 +177,7 @@ fun HomeTopBarCard(
         subtitle = subtitle,
         isHindi = isHindi,
         onSelectSchool = onSelectSchool,
-        onToggleLanguage = onToggleHindiLabels,
+        onToggleLanguage = null,
         planStatus = planStatus,
         isOwner = isOwner,
         onOpenSubscriptionScreen = onOpenSubscriptionScreen,

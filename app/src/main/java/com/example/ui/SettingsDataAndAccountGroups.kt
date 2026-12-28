@@ -245,62 +245,22 @@ internal fun SettingsAppearanceLanguageGroupContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                GlassChip(
-                    label = "English",
-                    selected = !uiState.phase10HindiLabels && (!visionFlags.regionalLanguagesEnabled || selectedLangCode == "en"),
-                    leadingIcon = if (!uiState.phase10HindiLabels && (!visionFlags.regionalLanguagesEnabled || selectedLangCode == "en")) Icons.Default.Check else null,
-                    onClick = {
-                        if (visionFlags.regionalLanguagesEnabled) {
-                            selectedLangCode = "en"
-                            depthPrefs.setSelectedLanguageCode("en")
-                            RegionalLanguageRegistry.setActiveLanguageCode("en")
-                        }
-                        if (uiState.phase10HindiLabels) {
-                            viewModel?.toggleHindiLabels()
-                        }
-                    },
-                    modifier = Modifier.testTag("settings_language_chip_en")
-                )
-                GlassChip(
-                    label = "हिंदी",
-                    selected = uiState.phase10HindiLabels || (visionFlags.regionalLanguagesEnabled && selectedLangCode == "hi"),
-                    leadingIcon = if (uiState.phase10HindiLabels || (visionFlags.regionalLanguagesEnabled && selectedLangCode == "hi")) Icons.Default.Check else null,
-                    onClick = {
-                        if (visionFlags.regionalLanguagesEnabled) {
-                            selectedLangCode = "hi"
-                            depthPrefs.setSelectedLanguageCode("hi")
-                            RegionalLanguageRegistry.setActiveLanguageCode("hi")
-                        }
-                        if (!uiState.phase10HindiLabels) {
-                            viewModel?.toggleHindiLabels()
-                        }
-                    },
-                    modifier = Modifier.testTag("settings_language_chip_hi")
-                )
-            }
-
-            if (visionFlags.regionalLanguagesEnabled) {
-                HorizontalDivider()
-                RegionalLanguagePickerSection(
-                    selectedCode = selectedLangCode,
-                    isHindiFallback = uiState.phase10HindiLabels,
-                    onSelectLanguage = { code ->
-                        val norm = RegionalLanguageRegistry.normalizeCode(code)
-                        selectedLangCode = norm
-                        depthPrefs.setSelectedLanguageCode(norm)
-                        RegionalLanguageRegistry.setActiveLanguageCode(norm)
-                        if (norm == "hi" && !uiState.phase10HindiLabels) {
-                            viewModel?.toggleHindiLabels()
-                        } else if (norm == "en" && uiState.phase10HindiLabels) {
-                            viewModel?.toggleHindiLabels()
-                        }
+            // Unified 13-language selector (English + Hindi + 11 Indian regional languages in one place)
+            RegionalLanguagePickerSection(
+                selectedCode = if (uiState.phase10HindiLabels && selectedLangCode == "en") "hi" else selectedLangCode,
+                isHindiFallback = uiState.phase10HindiLabels,
+                onSelectLanguage = { code ->
+                    val norm = RegionalLanguageRegistry.normalizeCode(code)
+                    selectedLangCode = norm
+                    depthPrefs.setSelectedLanguageCode(norm)
+                    RegionalLanguageRegistry.setActiveLanguageCode(norm)
+                    if (norm == "hi" && !uiState.phase10HindiLabels) {
+                        viewModel?.toggleHindiLabels()
+                    } else if (norm != "hi" && uiState.phase10HindiLabels) {
+                        viewModel?.toggleHindiLabels()
                     }
-                )
-            }
+                }
+            )
         }
     }
 
@@ -352,9 +312,9 @@ internal fun SuiteUiPatternSelectorCard(
             )
             Text(
                 text = if (isHindi) {
-                    "सभी स्क्रीन और कार्ड के लिए तीन स्टाइल विकल्पों में से चुनें।"
+                    "सभी स्क्रीन और कार्ड के लिए 10 प्रीमियम थीम पैटर्न में से चुनें।"
                 } else {
-                    "Pick from 3 visual layout patterns for cards and borders across the app."
+                    "Pick from 10 unified themes for cards, borders & radius across all 3 apps."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary

@@ -184,36 +184,35 @@ fun darkAppSemanticColors(): AppSemanticColors = AppSemanticColors(
     backdropOrbSecondary = GlassOrbSecondaryDark
 )
 
-fun radiiForPattern(pattern: SuiteUiPattern): AppRadii = when (pattern) {
-    SuiteUiPattern.AURORA_GLASS -> AppRadii()
-    SuiteUiPattern.CLEAN_PAPER -> AppRadii(xs = 4.dp, sm = 6.dp, md = 10.dp, lg = 12.dp, xl = 16.dp, pill = 999.dp)
-    SuiteUiPattern.ROYAL_CAMPUS -> AppRadii(xs = 6.dp, sm = 8.dp, md = 12.dp, lg = 16.dp, xl = 20.dp, pill = 999.dp)
+fun radiiForPattern(pattern: SuiteUiPattern): AppRadii {
+    val r = pattern.cardRadiusDp
+    return AppRadii(
+        xs = (r / 3).coerceAtLeast(4).dp,
+        sm = (r / 2).coerceAtLeast(6).dp,
+        md = (r - 4).coerceAtLeast(8).dp,
+        lg = r.dp,
+        xl = (r + 6).dp,
+        pill = 999.dp
+    )
 }
 
 fun semanticColorsForPattern(dark: Boolean, pattern: SuiteUiPattern): AppSemanticColors {
     val base = if (dark) darkAppSemanticColors() else lightAppSemanticColors()
-    return when (pattern) {
-        SuiteUiPattern.AURORA_GLASS -> base
-        SuiteUiPattern.CLEAN_PAPER -> base.copy(
-            glassTintSubtle = if (dark) Color(0xFF162032) else Color(0xFFF8FAFC),
-            glassTint = if (dark) Color(0xFF0F172A) else Color(0xFFFFFFFF),
-            glassTintElevated = if (dark) Color(0xFF1E293B) else Color(0xFFFFFFFF),
-            solidSurface = if (dark) Color(0xFF0F172A) else Color(0xFFFFFFFF),
-            solidSubtleSurface = if (dark) Color(0xFF162032) else Color(0xFFF8FAFC),
-            glassBorder = if (dark) Color(0xFF475569) else Color(0xFF94A3B8),
-            solidBorder = if (dark) Color(0xFF475569) else Color(0xFF94A3B8)
-        )
-        SuiteUiPattern.ROYAL_CAMPUS -> base.copy(
-            primaryAccent = if (dark) Color(0xFF7CB2FF) else Color(0xFF15437D),
-            glassTintSubtle = if (dark) Color(0xE018223A) else Color(0xEBFDF9EE),
-            glassTint = if (dark) Color(0xEC141D33) else Color(0xF5FFFCF3),
-            glassTintElevated = if (dark) Color(0xF51A2540) else Color(0xFFFFFDF7),
-            solidSurface = if (dark) Color(0xFF141D33) else Color(0xFFFFFCF3),
-            solidSubtleSurface = if (dark) Color(0xFF1A2540) else Color(0xFFF8F1DE),
-            glassBorder = if (dark) Color(0xFFD9B25F) else Color(0xFFB48228),
-            solidBorder = if (dark) Color(0xFFD9B25F) else Color(0xFFB48228)
-        )
-    }
+    if (pattern == SuiteUiPattern.AURORA_GLASS) return base
+    val surface = Color(if (dark) pattern.darkSurfaceHex else pattern.lightSurfaceHex)
+    val subtle = Color(if (dark) pattern.darkSubtleHex else pattern.lightSubtleHex)
+    val border = Color(if (dark) pattern.darkBorderHex else pattern.lightBorderHex)
+    val primary = Color(if (dark) pattern.darkPrimaryHex else pattern.lightPrimaryHex)
+    return base.copy(
+        primaryAccent = primary,
+        glassTintSubtle = subtle,
+        glassTint = surface,
+        glassTintElevated = surface,
+        solidSurface = surface,
+        solidSubtleSurface = subtle,
+        glassBorder = border,
+        solidBorder = border
+    )
 }
 
 val LocalAppSpacing = staticCompositionLocalOf { AppSpacing() }

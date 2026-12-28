@@ -83,28 +83,139 @@ enum class SuiteUiPattern(
     val labelEn: String,
     val labelHi: String,
     val subtitleEn: String,
-    val subtitleHi: String
+    val subtitleHi: String,
+    val cardRadiusDp: Int,
+    val borderWidthDp: Float,
+    val isGlass: Boolean,
+    val isPlayful: Boolean,
+    val lightPrimaryHex: Long,
+    val darkPrimaryHex: Long,
+    val lightSurfaceHex: Long,
+    val darkSurfaceHex: Long,
+    val lightSubtleHex: Long,
+    val darkSubtleHex: Long,
+    val lightBorderHex: Long,
+    val darkBorderHex: Long
 ) {
     AURORA_GLASS(
         wireValue = "AURORA_GLASS",
         labelEn = "Aurora Glass",
         labelHi = "ऑरोरा ग्लास",
-        subtitleEn = "Translucent Apple-style frosted depth & pill surfaces",
-        subtitleHi = "हल्का ग्लास और मुलायम पिल डिज़ाइन"
+        subtitleEn = "Frosted translucent glass depth & smooth pill cards",
+        subtitleHi = "हल्का ग्लास और मुलायम पिल डिज़ाइन",
+        cardRadiusDp = 18, borderWidthDp = 1.0f, isGlass = true, isPlayful = false,
+        lightPrimaryHex = 0xFF0066FF, darkPrimaryHex = 0xFF60A5FA,
+        lightSurfaceHex = 0xF0FFFFFF, darkSurfaceHex = 0xE6141B2D,
+        lightSubtleHex = 0xDCF1F5F9, darkSubtleHex = 0xD81E293B,
+        lightBorderHex = 0x8094A3B8, darkBorderHex = 0x6664748B
     ),
     CLEAN_PAPER(
         wireValue = "CLEAN_PAPER",
         labelEn = "Clean Paper",
         labelHi = "क्लीन पेपर",
-        subtitleEn = "Ultra-crisp editorial monochrome card contrast",
-        subtitleHi = "साफ़ और उच्च-कंट्रास्ट रीडिंग कार्ड"
+        subtitleEn = "Ultra-crisp editorial monochrome ledger contrast",
+        subtitleHi = "साफ़ और उच्च-कंट्रास्ट रीडिंग कार्ड",
+        cardRadiusDp = 10, borderWidthDp = 1.25f, isGlass = false, isPlayful = false,
+        lightPrimaryHex = 0xFF0F172A, darkPrimaryHex = 0xFFE2E8F0,
+        lightSurfaceHex = 0xFFFFFFFF, darkSurfaceHex = 0xFF0F172A,
+        lightSubtleHex = 0xFFF8FAFC, darkSubtleHex = 0xFF162032,
+        lightBorderHex = 0xFF94A3B8, darkBorderHex = 0xFF475569
     ),
     ROYAL_CAMPUS(
         wireValue = "ROYAL_CAMPUS",
         labelEn = "Royal Campus",
         labelHi = "रॉयल कैंपस",
-        subtitleEn = "Warm gold-trimmed institutional border cards",
-        subtitleHi = "गोल्ड बॉर्डर और क्लासिक कैंपस थीम"
+        subtitleEn = "Navy prestige with warm gold-trimmed borders",
+        subtitleHi = "गोल्ड बॉर्डर और क्लासिक कैंपस थीम",
+        cardRadiusDp = 14, borderWidthDp = 1.5f, isGlass = false, isPlayful = false,
+        lightPrimaryHex = 0xFF15437D, darkPrimaryHex = 0xFFD9B25F,
+        lightSurfaceHex = 0xFFFFFCF3, darkSurfaceHex = 0xFF141D33,
+        lightSubtleHex = 0xFFF8F1DE, darkSubtleHex = 0xFF1A2540,
+        lightBorderHex = 0xFFB48228, darkBorderHex = 0xFFD9B25F
+    ),
+    CARTOON_POP(
+        wireValue = "CARTOON_POP",
+        labelEn = "Cartoon Pop",
+        labelHi = "कार्टून पॉप",
+        subtitleEn = "Playful rounded comic cards with bold vibrant outlines",
+        subtitleHi = "चंचल गोल कार्ड और रंगीन कॉमिक आउटलाइन",
+        cardRadiusDp = 24, borderWidthDp = 2.5f, isGlass = false, isPlayful = true,
+        lightPrimaryHex = 0xFF7C3AED, darkPrimaryHex = 0xFFF472B6,
+        lightSurfaceHex = 0xFFFFFBEB, darkSurfaceHex = 0xFF1E1B4B,
+        lightSubtleHex = 0xFFFEF3C7, darkSubtleHex = 0xFF2E2A6E,
+        lightBorderHex = 0xFF1E1B4B, darkBorderHex = 0xFFFDE047
+    ),
+    EMERALD_SCHOLAR(
+        wireValue = "EMERALD_SCHOLAR",
+        labelEn = "Emerald Scholar",
+        labelHi = "एमरल्ड स्कॉलर",
+        subtitleEn = "Calm botanical green & ivory academic palette",
+        subtitleHi = "शांत हरित और आइवरी शैक्षणिक थीम",
+        cardRadiusDp = 16, borderWidthDp = 1.25f, isGlass = false, isPlayful = false,
+        lightPrimaryHex = 0xFF047857, darkPrimaryHex = 0xFF34D399,
+        lightSurfaceHex = 0xFFF2FBF7, darkSurfaceHex = 0xFF0B221B,
+        lightSubtleHex = 0xFFE2F5EC, darkSubtleHex = 0xFF123026,
+        lightBorderHex = 0xFF10B981, darkBorderHex = 0xFF059669
+    ),
+    SUNSET_TERRACOTTA(
+        wireValue = "SUNSET_TERRACOTTA",
+        labelEn = "Sunset Terracotta",
+        labelHi = "सनसेट टेराकोटा",
+        subtitleEn = "Warm saffron, sandstone & clay Indian tones",
+        subtitleHi = "गर्म केसरिया और मिट्टी के सुंदर रंग",
+        cardRadiusDp = 18, borderWidthDp = 1.25f, isGlass = false, isPlayful = false,
+        lightPrimaryHex = 0xFFC2410C, darkPrimaryHex = 0xFFFB923C,
+        lightSurfaceHex = 0xFFFFF7ED, darkSurfaceHex = 0xFF291A14,
+        lightSubtleHex = 0xFFFFEDD5, darkSubtleHex = 0xFF3B231A,
+        lightBorderHex = 0xFFEA580C, darkBorderHex = 0xFFF97316
+    ),
+    MIDNIGHT_CYBER(
+        wireValue = "MIDNIGHT_CYBER",
+        labelEn = "Midnight Cyber",
+        labelHi = "मिडनाइट साइबर",
+        subtitleEn = "Deep obsidian & crisp electric cyan futuristic accents",
+        subtitleHi = "गहरा ओब्सीडियन और इलेक्ट्रिक स्यान फ़्यूचरिस्टिक लुक",
+        cardRadiusDp = 12, borderWidthDp = 1.5f, isGlass = true, isPlayful = false,
+        lightPrimaryHex = 0xFF0891B2, darkPrimaryHex = 0xFF22D3EE,
+        lightSurfaceHex = 0xFFECFEFF, darkSurfaceHex = 0xFF0B1220,
+        lightSubtleHex = 0xFFCFFAFE, darkSubtleHex = 0xFF111C33,
+        lightBorderHex = 0xFF06B6D4, darkBorderHex = 0xFF22D3EE
+    ),
+    PASTEL_CLOUD(
+        wireValue = "PASTEL_CLOUD",
+        labelEn = "Pastel Cloud",
+        labelHi = "पेस्टल क्लाउड",
+        subtitleEn = "Airy lavender, soft sky & cloud-pill comfort",
+        subtitleHi = "हल्का लैवेंडर और मुलायम बादल जैसा एहसास",
+        cardRadiusDp = 22, borderWidthDp = 1.0f, isGlass = true, isPlayful = true,
+        lightPrimaryHex = 0xFF6D28D9, darkPrimaryHex = 0xFFC4B5FD,
+        lightSurfaceHex = 0xFFF5F3FF, darkSurfaceHex = 0xFF1D1830,
+        lightSubtleHex = 0xFFEDE9FE, darkSubtleHex = 0xFF2A2246,
+        lightBorderHex = 0xFFA78BFA, darkBorderHex = 0xFF8B5CF6
+    ),
+    CLASSIC_SLATE(
+        wireValue = "CLASSIC_SLATE",
+        labelEn = "Classic Slate",
+        labelHi = "क्लासिक स्लेट",
+        subtitleEn = "Executive graphite & cool steel precision",
+        subtitleHi = "पेशेवर ग्रेफ़ाइट और स्टील ब्लू फिनिश",
+        cardRadiusDp = 10, borderWidthDp = 1.0f, isGlass = false, isPlayful = false,
+        lightPrimaryHex = 0xFF334155, darkPrimaryHex = 0xFF94A3B8,
+        lightSurfaceHex = 0xFFF8FAFC, darkSurfaceHex = 0xFF1E293B,
+        lightSubtleHex = 0xFFF1F5F9, darkSubtleHex = 0xFF273449,
+        lightBorderHex = 0xFF64748B, darkBorderHex = 0xFF475569
+    ),
+    WARM_PARCHMENT(
+        wireValue = "WARM_PARCHMENT",
+        labelEn = "Warm Parchment",
+        labelHi = "वॉर्म पार्चमेंट",
+        subtitleEn = "Eye-friendly sepia vintage library comfort",
+        subtitleHi = "आँखों के लिए आरामदायक सेपिया लाइब्रेरी लुक",
+        cardRadiusDp = 14, borderWidthDp = 1.5f, isGlass = false, isPlayful = false,
+        lightPrimaryHex = 0xFF92400E, darkPrimaryHex = 0xFFF59E0B,
+        lightSurfaceHex = 0xFFFDF6E3, darkSurfaceHex = 0xFF261F17,
+        lightSubtleHex = 0xFFF5E8C7, darkSubtleHex = 0xFF33291E,
+        lightBorderHex = 0xFFB45309, darkBorderHex = 0xFFD97706
     );
 
     companion object {

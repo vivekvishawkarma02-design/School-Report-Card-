@@ -128,25 +128,19 @@ fun SchoolAppTheme(
     )
     val baseScheme = if (resolvedDark) DarkColorScheme else LightColorScheme
     val colorScheme = remember(baseScheme, resolvedDark, resolvedPattern) {
-        when (resolvedPattern) {
-            SuiteUiPattern.AURORA_GLASS -> baseScheme
-            SuiteUiPattern.CLEAN_PAPER -> if (resolvedDark) {
-                baseScheme.copy(
-                    background = baseScheme.surface,
-                    surfaceVariant = baseScheme.surfaceContainerHigh
-                )
-            } else {
-                baseScheme.copy(
-                    background = Color.White,
-                    surface = Color.White,
-                    surfaceVariant = GlassSolidSubtleLight,
-                    outlineVariant = GlassOutlineLight
-                )
-            }
-            SuiteUiPattern.ROYAL_CAMPUS -> baseScheme.copy(
-                background = baseScheme.primaryContainer.copy(alpha = if (resolvedDark) 0.16f else 0.12f),
-                surfaceVariant = baseScheme.primaryContainer.copy(alpha = if (resolvedDark) 0.34f else 0.24f),
-                outlineVariant = baseScheme.primary.copy(alpha = 0.28f)
+        if (resolvedPattern == SuiteUiPattern.AURORA_GLASS) {
+            baseScheme
+        } else {
+            val accent = Color(if (resolvedDark) resolvedPattern.darkPrimaryHex else resolvedPattern.lightPrimaryHex)
+            val surf = Color(if (resolvedDark) resolvedPattern.darkSurfaceHex else resolvedPattern.lightSurfaceHex)
+            val subtle = Color(if (resolvedDark) resolvedPattern.darkSubtleHex else resolvedPattern.lightSubtleHex)
+            val border = Color(if (resolvedDark) resolvedPattern.darkBorderHex else resolvedPattern.lightBorderHex)
+            baseScheme.copy(
+                primary = accent,
+                background = subtle,
+                surface = surf,
+                surfaceVariant = subtle,
+                outlineVariant = border.copy(alpha = 0.55f)
             )
         }
     }
