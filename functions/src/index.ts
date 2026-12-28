@@ -486,8 +486,29 @@ function createFirestoreSuiteSyncStore(): SuiteSyncDataStore {
         String(d.status || "").toLowerCase() === "active";
     },
     async hasLinkedGuardianChild(orgId: string, uid: string): Promise<boolean> {
-      const snap = await db.doc(`organisations/${orgId}/guardianLinks/${uid}`).get();
-      return snap.exists && snap.data()?.active === true;
+      const nowMs = Date.now();
+      const snap = await db
+        .collection(`organisations/${orgId}/childSummaries`)
+        .where("guardianUids", "array-contains", uid)
+        .limit(10)
+        .get();
+      return snap.docs.some((doc) => {
+        const d = doc.data() || {};
+        const status = String(d.status || "").toUpperCase();
+        const readOnlyUntilMs = Number(d.readOnlyUntilMs || 0);
+        return status === "ACTIVE" || (status === "LEFT" && readOnlyUntilMs >= nowMs);
+      });
+    },
+    async hasLinkedGuardianStudent(orgId: string, uid: string, studentId: string): Promise<boolean> {
+      const nowMs = Date.now();
+      const snap = await db.doc(`organisations/${orgId}/childSummaries/${studentId}`).get();
+      if (!snap.exists) return false;
+      const d = snap.data() || {};
+      const guardianUids = Array.isArray(d.guardianUids) ? d.guardianUids : [];
+      if (!guardianUids.includes(uid)) return false;
+      const status = String(d.status || "").toUpperCase();
+      const readOnlyUntilMs = Number(d.readOnlyUntilMs || 0);
+      return status === "ACTIVE" || (status === "LEFT" && readOnlyUntilMs >= nowMs);
     },
     async upsertGuardianLink(orgId: string, uid: string): Promise<void> {
       await db.doc(`organisations/${orgId}/guardianLinks/${uid}`).set(

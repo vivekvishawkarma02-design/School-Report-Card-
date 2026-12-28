@@ -322,15 +322,20 @@ internal fun SuiteErpCommandStudioTab(
                                         style = MaterialTheme.typography.labelSmall,
                                         modifier = Modifier.weight(1f).padding(end = 6.dp)
                                     )
-                                    if (proof.verifiedInLedger || proof.refId in verifiedProofRefs) {
+                                    if (proof.verifiedInLedger) {
                                         StatusChip(
                                             label = if (isHindi) "मिलान ✓" else "Matched ✓",
                                             tone = StatusTone.SUCCESS,
                                             leadingIcon = Icons.Default.CheckCircle
                                         )
+                                    } else if (proof.refId in verifiedProofRefs) {
+                                        StatusChip(
+                                            label = if (isHindi) "दर्ज (पुष्टि नहीं)" else "Recorded",
+                                            tone = StatusTone.INFO
+                                        )
                                     } else {
                                         GlassChip(
-                                            label = if (isHindi) "सत्यापित करें" else "Verify",
+                                            label = if (isHindi) "दर्ज करें" else "Record",
                                             selected = false,
                                             onClick = {
                                                 val matchedStu = activeStudents.firstOrNull {
@@ -344,7 +349,7 @@ internal fun SuiteErpCommandStudioTab(
                                                         if (isHindi) "प्रमाण संदेश में सही राशि (₹) नहीं मिली — मैनुअल फ़ीस डेस्क से दर्ज करें।" else "No valid rupee amount found in proof — record manually via Fee Desk."
                                                     )
                                                     stuDocId.isBlank() || !com.example.domain.UpiPaymentEngine.isValidUpiVpa(cleanVpa) -> feedback.showError(
-                                                        if (isHindi) "सत्यापन से पहले छात्र मिलान और मान्य स्कूल UPI आईडी सेट करें।" else "Link student and configure a valid school UPI ID before verifying."
+                                                        if (isHindi) "दर्ज करने से पहले छात्र मिलान और मान्य स्कूल UPI आईडी सेट करें।" else "Link student and configure a valid school UPI ID before recording."
                                                     )
                                                     else -> {
                                                         val amountPaise = proof.amountRupees * 100L
@@ -360,11 +365,11 @@ internal fun SuiteErpCommandStudioTab(
                                                             ).onSuccess { resultStatus ->
                                                                 verifiedProofRefs = verifiedProofRefs + proof.refId
                                                                 feedback.showSuccess(
-                                                                    if (isHindi) "गेटवे सत्यापन: $resultStatus" else "Gateway verification: $resultStatus"
+                                                                    if (isHindi) "सूचना दर्ज ($resultStatus) — यह बैंक से भुगतान की पुष्टि नहीं है।" else "Recorded ($resultStatus) — this is not bank payment confirmation."
                                                                 )
                                                             }.onFailure { err ->
                                                                 feedback.showError(
-                                                                    if (isHindi) "सत्यापन लंबित: ${err.message ?: "ऑफ़लाइन"}" else "Verify failed: ${err.message ?: "Offline"}"
+                                                                    if (isHindi) "दर्ज नहीं हो सका: ${err.message ?: "ऑफ़लाइन"}" else "Record failed: ${err.message ?: "Offline"}"
                                                                 )
                                                             }
                                                         }

@@ -2549,13 +2549,8 @@ service cloud.firestore {
       match /guardianLinks/{I} {
         allow get: if B(I) && (G(I) || e4(O));
         allow list: if e4(O);
-        allow create, update: if B(I) && (
-          ((Q(O) || r(O, 'students')) && U(A(), 4) && A().uid == I && A().orgId == O && s(A().active) && b6(A())) ||
-          (G(I) && U(A(), 5) && A().uid == I && A().orgId == O && A().active == true && b6(A()) &&
-            z(A().proofChildKey) &&
-            exists(/databases/$(database)/documents/organisations/$(O)/childSummaries/$(A().proofChildKey)) &&
-            r9(get(/databases/$(database)/documents/organisations/$(O)/childSummaries/$(A().proofChildKey)).data))
-        );
+        allow create, update: if B(I) &&
+          (Q(O) || r(O, 'students')) && U(A(), 4) && A().uid == I && A().orgId == O && s(A().active) && b6(A());
         allow delete: if B(I) && (G(I) || u(O));
       }
 

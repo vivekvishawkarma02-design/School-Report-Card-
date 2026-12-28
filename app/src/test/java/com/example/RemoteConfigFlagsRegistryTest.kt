@@ -172,15 +172,14 @@ class RemoteConfigFlagsRegistryTest {
         AcademicDepthFlags.resetForTest()
         assertTrue(AcademicDepthFlags.isGradingStructureEnabled())
 
-        assertTrue(RegionalLanguageFlagPolicy.DEFAULT_REGIONAL_LANGUAGES_ENABLED)
+        assertFalse(RegionalLanguageFlagPolicy.DEFAULT_REGIONAL_LANGUAGES_ENABLED)
         assertTrue(RegionalLanguageFlagPolicy.DEFAULT_BEGINNER_GUIDE_V2_ENABLED)
         val regDefaults = RegionalLanguageFlagPolicy.defaultsMap()
         assertEquals(2, regDefaults.size)
-        for ((key, value) in regDefaults) {
-            assertEquals("Vision flag '$key' MUST default to true", true, value)
-        }
+        assertEquals(false, regDefaults[RegionalLanguageFlagPolicy.KEY_REGIONAL_LANGUAGES_ENABLED])
+        assertEquals(true, regDefaults[RegionalLanguageFlagPolicy.KEY_BEGINNER_GUIDE_V2_ENABLED])
         RegionalLanguageFlags.resetForTest()
-        assertTrue(RegionalLanguageFlags.isRegionalLanguagesEnabled())
+        assertFalse(RegionalLanguageFlags.isRegionalLanguagesEnabled())
         assertTrue(RegionalLanguageFlags.isBeginnerGuideV2Enabled())
         RegionalLanguageFlags.setForTest(
             RegionalLanguageFlagValues(

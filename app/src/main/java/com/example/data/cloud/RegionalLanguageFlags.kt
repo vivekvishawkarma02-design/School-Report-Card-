@@ -13,7 +13,7 @@ object RegionalLanguageFlagPolicy {
     const val KEY_REGIONAL_LANGUAGES_ENABLED = "regional_languages_enabled"
     const val KEY_BEGINNER_GUIDE_V2_ENABLED = "beginner_guide_v2_enabled"
 
-    const val DEFAULT_REGIONAL_LANGUAGES_ENABLED = true
+    const val DEFAULT_REGIONAL_LANGUAGES_ENABLED = false
     const val DEFAULT_BEGINNER_GUIDE_V2_ENABLED = true
 
     fun defaultsMap(): Map<String, Any> = mapOf(

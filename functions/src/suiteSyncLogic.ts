@@ -8,6 +8,7 @@ export const ALLOWED_UI_PATTERNS = new Set([
 
 export interface SuiteSyncDataStore {
   hasLinkedGuardianChild(orgId: string, uid: string): Promise<boolean>;
+  hasLinkedGuardianStudent(orgId: string, uid: string, studentId: string): Promise<boolean>;
   isActiveOrgMember(orgId: string, uid: string): Promise<boolean>;
   isActiveOrgOwner(orgId: string, uid: string): Promise<boolean>;
   upsertGuardianLink(orgId: string, uid: string): Promise<void>;
@@ -81,6 +82,12 @@ export async function verifyOnlineFeeGatewayIntentCore(
       "orgId, studentId, and referenceId are required."
     );
   }
+  if (!/^[A-Za-z0-9_-]{3,80}$/.test(referenceId)) {
+    throw new DomainFunctionError(
+      "invalid-argument",
+      "Invalid payment reference format."
+    );
+  }
   if (!Number.isFinite(amountPaise) || amountPaise <= 0 || amountPaise > 100_000_000) {
     throw new DomainFunctionError("invalid-argument", "Invalid fee payment amount.");
   }
@@ -88,14 +95,15 @@ export async function verifyOnlineFeeGatewayIntentCore(
     throw new DomainFunctionError("invalid-argument", "UPI checkout URI must start with upi://pay?.");
   }
 
-  const allowed =
-    (await store.isActiveOrgMember(orgId, uid)) ||
-    (await store.hasLinkedGuardianChild(orgId, uid));
-  if (!allowed) {
-    throw new DomainFunctionError(
-      "permission-denied",
-      "Caller is not authorized for this organisation."
-    );
+  const isMember = await store.isActiveOrgMember(orgId, uid);
+  if (!isMember) {
+    const linkedToStudent = await store.hasLinkedGuardianStudent(orgId, uid, studentId);
+    if (!linkedToStudent) {
+      throw new DomainFunctionError(
+        "permission-denied",
+        "Caller is not authorized for this student."
+      );
+    }
   }
 
   await store.saveGatewayIntent({

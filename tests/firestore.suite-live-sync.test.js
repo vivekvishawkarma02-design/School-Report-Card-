@@ -293,3 +293,53 @@ test("communityPosts, videoRooms, studyResources, and crossSchoolPosts enforce p
     })
   );
 });
+
+test("guardianLinks self-link with proofChildKey is DENIED (must use registerParentSuiteAccess)", async () => {
+  const existingChildKey = "child_sec1_existing";
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(`organisations/${ORG_ID}/childSummaries/${existingChildKey}`).set({
+      orgId: ORG_ID,
+      childKey: existingChildKey,
+      schoolId: SCHOOL_ID,
+      status: "ACTIVE",
+      guardianUids: [PARENT_UID],
+      updatedAtMs: Date.now(),
+    });
+  });
+
+  const strangerDb = testEnv.authenticatedContext(STRANGER_UID).firestore();
+  const parentDb = testEnv.authenticatedContext(PARENT_UID).firestore();
+  const ownerDb = testEnv.authenticatedContext(OWNER_UID).firestore();
+
+  // Random uid knowing an existing childKey cannot self-link via client write
+  await assertFails(
+    strangerDb.doc(`organisations/${ORG_ID}/guardianLinks/${STRANGER_UID}`).set({
+      uid: STRANGER_UID,
+      orgId: ORG_ID,
+      active: true,
+      proofChildKey: existingChildKey,
+      updatedAt: FieldValue.serverTimestamp(),
+    })
+  );
+
+  // Even an already-linked guardian cannot self-link/re-enable via client write
+  await assertFails(
+    parentDb.doc(`organisations/${ORG_ID}/guardianLinks/${PARENT_UID}`).set({
+      uid: PARENT_UID,
+      orgId: ORG_ID,
+      active: true,
+      proofChildKey: existingChildKey,
+      updatedAt: FieldValue.serverTimestamp(),
+    })
+  );
+
+  // Authorized staff write (4 fields, no proofChildKey) remains allowed
+  await assertSucceeds(
+    ownerDb.doc(`organisations/${ORG_ID}/guardianLinks/${STRANGER_UID}`).set({
+      uid: STRANGER_UID,
+      orgId: ORG_ID,
+      active: false,
+      updatedAt: FieldValue.serverTimestamp(),
+    })
+  );
+});
