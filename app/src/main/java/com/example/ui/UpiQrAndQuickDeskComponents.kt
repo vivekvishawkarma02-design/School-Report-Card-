@@ -1,5 +1,6 @@
 package com.example.ui
 
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -14,12 +15,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DirectionsBus
+import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.LocalLibrary
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
@@ -37,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -521,7 +526,28 @@ fun StudentQuickDeskDialog(
                             it.borrowerId == stuDocKey && it.isOpen
                         }
                     }
+                    val attendancePct = remember(stuDocKey, uiState.studentAttendanceSheets, schoolDocId, session) {
+                        val sheets = uiState.studentAttendanceSheets.filter {
+                            (schoolDocId.isBlank() || it.schoolId == schoolDocId) &&
+                                (session.isBlank() || it.session.equals(session, ignoreCase = true))
+                        }
+                        var weighted = 0.0
+                        var totalDays = 0
+                        sheets.forEach { sheet ->
+                            sheet.entries[stuDocKey]?.let { entry ->
+                                weighted += entry.status.weight
+                                totalDays += 1
+                            }
+                        }
+                        if (totalDays > 0) ((weighted / totalDays.toDouble()) * 100.0).toInt().coerceIn(0, 100) else null
+                    }
+                    val examAvgPct = remember(st.id, uiState.allMarks) {
+                        val vals = uiState.allMarks.filter { it.studentId == st.id }
+                            .mapNotNull { it.rawValue.trim().toDoubleOrNull()?.takeIf { v -> v.isFinite() && v >= 0.0 } }
+                        if (vals.isNotEmpty()) (vals.sum() / vals.size.toDouble()).toInt().coerceIn(0, 100) else null
+                    }
                     val grouping = groupings[stuDocKey] ?: StudentGroupingRecord(studentKey = stuDocKey)
+                    val quickContext = LocalContext.current
 
                     GlassSurface(
                         shape = RoundedCornerShape(radii.md),
@@ -578,6 +604,22 @@ fun StudentQuickDeskDialog(
                                     leadingIcon = Icons.Default.LocalLibrary,
                                     isHindi = isHindi
                                 )
+                                if (attendancePct != null) {
+                                    StatusChip(
+                                        label = p10Label(isHindi, "उपस्थिति: $attendancePct%", "Att: $attendancePct%"),
+                                        tone = if (attendancePct >= 75) StatusTone.SUCCESS else StatusTone.WARNING,
+                                        leadingIcon = Icons.Default.EventAvailable,
+                                        isHindi = isHindi
+                                    )
+                                }
+                                if (examAvgPct != null) {
+                                    StatusChip(
+                                        label = p10Label(isHindi, "अंक औसत: $examAvgPct%", "Marks Avg: $examAvgPct%"),
+                                        tone = if (examAvgPct >= 60) StatusTone.SUCCESS else StatusTone.INFO,
+                                        leadingIcon = Icons.Default.School,
+                                        isHindi = isHindi
+                                    )
+                                }
                             }
 
                             if (launchFlags.housesClubsEnabled) {
@@ -647,6 +689,31 @@ fun StudentQuickDeskDialog(
                             text = p10Label(isHindi, "पूरी प्रोफ़ाइल", "Full Profile"),
                             variant = GlassButtonVariant.Secondary,
                             onClick = { onDismiss(); onOpenStudentProfile(st) }
+                        )
+                        GlassButton(
+                            text = p10Label(isHindi, "सारांश भेजें", "Share Summary"),
+                            leadingIcon = Icons.Default.Share,
+                            variant = GlassButtonVariant.Secondary,
+                            onClick = {
+                                val summaryText = buildString {
+                                    appendLine("${st.name} (${st.className}-${st.section}, Roll ${st.rollNo})")
+                                    if (st.admNo.isNotBlank()) appendLine("Adm No: ${st.admNo}")
+                                    attendancePct?.let { appendLine("Attendance: $it%") }
+                                    examAvgPct?.let { appendLine("Marks Avg: $it%") }
+                                    appendLine(
+                                        if (feeAccount.totalRemainingDue > 0) "Fee Due: ${formatIndianRupees(feeAccount.totalRemainingDue)}"
+                                        else "Fees: Clear"
+                                    )
+                                    appendLine("Bus: ${if (st.usesTransport) st.transportRouteName.ifBlank { "Active" } else "Not subscribed"}")
+                                }.trim()
+                                val intent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_SUBJECT, "Student Progress - ${st.name}")
+                                    putExtra(Intent.EXTRA_TEXT, summaryText)
+                                }
+                                runCatching { quickContext.startActivity(Intent.createChooser(intent, null)) }
+                            },
+                            modifier = Modifier.testTag("quick_desk_share_btn")
                         )
                         if (uiState.canViewTransport) {
                             GlassButton(

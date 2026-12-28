@@ -510,32 +510,35 @@ class SuiteLiveSyncRepository(
 
     suspend fun verifyOnlineFeeGatewayIntent(
         orgId: String,
-        schoolId: String,
         studentId: String,
-        receiptNumber: String,
-        amountRupees: Double,
-        upiVpa: String,
-        gatewayRef: String
+        referenceId: String,
+        amountPaise: Long,
+        upiUri: String
     ): Result<String> {
         if (orgId.isBlank() || currentUid.isBlank()) {
             return Result.failure(IllegalStateException("Sign in to verify gateway payment."))
         }
+        val cleanStudentId = studentId.trim()
+        val cleanRef = referenceId.trim()
+        val cleanUri = upiUri.trim()
+        if (cleanStudentId.isEmpty() || cleanRef.isEmpty() || amountPaise <= 0L || !cleanUri.startsWith("upi://pay?")) {
+            return Result.failure(IllegalArgumentException("Invalid gateway payment parameters."))
+        }
         return try {
             val payload = hashMapOf<String, Any>(
-                "orgId" to orgId,
-                "schoolId" to schoolId,
-                "studentId" to studentId,
-                "receiptNumber" to receiptNumber,
-                "amountRupees" to amountRupees,
-                "upiVpa" to upiVpa,
-                "gatewayRef" to gatewayRef
+                "orgId" to orgId.trim(),
+                "studentId" to cleanStudentId,
+                "referenceId" to cleanRef,
+                "amountPaise" to amountPaise,
+                "upiUri" to cleanUri.take(320)
             )
             val result = FirebaseFunctions.getInstance(BillingConstants.FUNCTIONS_REGION)
                 .getHttpsCallable("verifyOnlineFeeGatewayIntent")
                 .call(payload).await()
             val map = result.data as? Map<*, *>
-            val token = (map?.get("verificationToken") as? String).orEmpty()
-            Result.success(token)
+            val status = (map?.get("status") as? String).orEmpty().ifBlank { "RECORDED" }
+            val ref = (map?.get("referenceId") as? String).orEmpty().ifBlank { cleanRef }
+            Result.success("$status:$ref")
         } catch (ce: CancellationException) {
             throw ce
         } catch (t: Throwable) {

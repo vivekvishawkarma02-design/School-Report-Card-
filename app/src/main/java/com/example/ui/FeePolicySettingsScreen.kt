@@ -2,6 +2,7 @@ package com.example.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -37,10 +38,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.data.StudentEntity
 import com.example.domain.FeeHeadType
 import com.example.domain.FeePolicyConfig
@@ -546,27 +550,49 @@ fun FeePolicySettingsScreen(
                                 modifier = Modifier.testTag("fee_policy_try_amount_input")
                             )
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    GlassTextField(
-                                        value = tryDueDateIso,
-                                        onValueChange = { tryDueDateIso = it.trim() },
-                                        label = if (hi) "नियत तिथि" else "Due Date",
-                                        placeholder = if (hi) "उदा. 2026-07-10" else "e.g. 2026-07-10",
-                                        modifier = Modifier.testTag("fee_policy_try_due_date_input")
-                                    )
-                                }
-                                Column(modifier = Modifier.weight(1f)) {
-                                    GlassTextField(
-                                        value = tryAsOfDateIso,
-                                        onValueChange = { tryAsOfDateIso = it.trim() },
-                                        label = if (hi) "भुगतान तिथि" else "Pay Date",
-                                        placeholder = if (hi) "उदा. 2026-07-15" else "e.g. 2026-07-15",
-                                        modifier = Modifier.testTag("fee_policy_try_pay_date_input")
-                                    )
+                            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                val tightDates = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
+                                if (tightDates) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        GlassTextField(
+                                            value = tryDueDateIso,
+                                            onValueChange = { tryDueDateIso = it.trim() },
+                                            label = if (hi) "नियत तिथि" else "Due Date",
+                                            placeholder = if (hi) "उदा. 2026-07-10" else "e.g. 2026-07-10",
+                                            modifier = Modifier.fillMaxWidth().testTag("fee_policy_try_due_date_input")
+                                        )
+                                        GlassTextField(
+                                            value = tryAsOfDateIso,
+                                            onValueChange = { tryAsOfDateIso = it.trim() },
+                                            label = if (hi) "भुगतान तिथि" else "Pay Date",
+                                            placeholder = if (hi) "उदा. 2026-07-15" else "e.g. 2026-07-15",
+                                            modifier = Modifier.fillMaxWidth().testTag("fee_policy_try_pay_date_input")
+                                        )
+                                    }
+                                } else {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            GlassTextField(
+                                                value = tryDueDateIso,
+                                                onValueChange = { tryDueDateIso = it.trim() },
+                                                label = if (hi) "नियत तिथि" else "Due Date",
+                                                placeholder = if (hi) "उदा. 2026-07-10" else "e.g. 2026-07-10",
+                                                modifier = Modifier.testTag("fee_policy_try_due_date_input")
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            GlassTextField(
+                                                value = tryAsOfDateIso,
+                                                onValueChange = { tryAsOfDateIso = it.trim() },
+                                                label = if (hi) "भुगतान तिथि" else "Pay Date",
+                                                placeholder = if (hi) "उदा. 2026-07-15" else "e.g. 2026-07-15",
+                                                modifier = Modifier.testTag("fee_policy_try_pay_date_input")
+                                            )
+                                        }
+                                    }
                                 }
                             }
 
@@ -913,22 +939,49 @@ private fun PreviewSummaryRow(
     valueColor: Color = AppTheme.colors.textPrimary,
     isBold: Boolean = false
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            style = if (isBold) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodySmall,
-            fontWeight = if (isBold) FontWeight.Bold else FontWeight.Normal,
-            color = AppTheme.colors.textSecondary
-        )
-        Text(
-            text = value,
-            style = if (isBold) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
-            fontWeight = if (isBold) FontWeight.Bold else FontWeight.SemiBold,
-            color = valueColor
-        )
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
+        if (tight) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = label,
+                    style = if (isBold) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodySmall,
+                    fontWeight = if (isBold) FontWeight.Bold else FontWeight.Normal,
+                    color = AppTheme.colors.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = value,
+                    style = if (isBold) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (isBold) FontWeight.Bold else FontWeight.SemiBold,
+                    color = valueColor,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = label,
+                    style = if (isBold) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodySmall,
+                    fontWeight = if (isBold) FontWeight.Bold else FontWeight.Normal,
+                    color = AppTheme.colors.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp)
+                )
+                Text(
+                    text = value,
+                    style = if (isBold) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (isBold) FontWeight.Bold else FontWeight.SemiBold,
+                    color = valueColor
+                )
+            }
+        }
     }
 }

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.VideoCall
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -51,6 +52,7 @@ import com.example.domain.OwnerSuiteControlPolicy
 import com.example.domain.SuiteCallMode
 import com.example.domain.SuiteCommunityChannel
 import com.example.domain.SuiteCommunityPost
+import com.example.domain.SuiteErpInsightsEngine
 import com.example.domain.SuiteFeatureModule
 import com.example.domain.SuiteStudyResource
 import com.example.domain.SuiteStudyResourceKind
@@ -126,7 +128,7 @@ fun SuiteCommunityAndUtilitiesCard(
             }
             Text(
                 text = if (isHindi) {
-                    "WhatsApp ग्रुप चैट, सोशल फ़ीड, ऑडियो व वीडियो कॉल, लाइव क्लास, UPI क्यूआर और ऑफ़िस इनबॉक्स।"
+                    "WhatsApp ग्रुप चैट, सोशल फ़ीड, ऑडियो व वीडियो कॉल, लाइव क्लास, UPI क्यूआर और ऑफ़िस इनबॉक्स · सक्रिय चैट: $activeRoomsCount · इनबॉक्स: $incomingDeskCount."
                 } else {
                     "School & batch groups, Twitter-style social feed, audio/video calls, live classes, UPI QR & Owner controls · Active rooms: $activeRoomsCount · Inbox: $incomingDeskCount."
                 },
@@ -1162,7 +1164,7 @@ private fun SuiteCommunityAndAiModal(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Column(
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(1f).padding(end = 6.dp),
                                     verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
                                     Text(
@@ -1195,6 +1197,9 @@ private fun SuiteCommunityAndAiModal(
                 }
 
                 6 -> {
+                    val matchedRepliesByPostId = remember(posts) {
+                        SuiteErpInsightsEngine.correlateGrievanceThreads(posts)
+                    }
                     val isIncomingSender: (SuiteCommunityPost) -> Boolean = { p ->
                         p.authorRole.equals("Parent", ignoreCase = true) ||
                             p.authorRole.equals("Driver", ignoreCase = true) ||
@@ -1220,6 +1225,10 @@ private fun SuiteCommunityAndAiModal(
                         it.channel == SuiteCommunityChannel.TRANSPORT_DISPATCH && isIncomingSender(it) && matchesInboxQuery(it)
                     }
                     val allDeskPosts = (parentPosts + driverPosts).sortedByDescending { it.createdAtMs }
+                    val repliedDeskCount = allDeskPosts.count { matchedRepliesByPostId[it.id]?.isNotEmpty() == true }
+                    val resolutionRatio = if (allDeskPosts.isNotEmpty()) {
+                        (repliedDeskCount.toFloat() / allDeskPosts.size.toFloat()).coerceIn(0f, 1f)
+                    } else 0f
                     val shownInboxPosts = when (inboxFilter) {
                         1 -> parentPosts.sortedByDescending { it.createdAtMs }
                         2 -> driverPosts.sortedByDescending { it.createdAtMs }
@@ -1241,6 +1250,23 @@ private fun SuiteCommunityAndAiModal(
                         fontWeight = FontWeight.Bold,
                         color = AppTheme.colors.primaryAccent
                     )
+                    if (allDeskPosts.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = if (isHindi) {
+                                    "निपटान प्रगति: $repliedDeskCount / ${allDeskPosts.size} उत्तरित"
+                                } else {
+                                    "Office Resolution: $repliedDeskCount / ${allDeskPosts.size} replied"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            LinearProgressIndicator(
+                                progress = { resolutionRatio },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -1270,11 +1296,12 @@ private fun SuiteCommunityAndAiModal(
                     }
                     shownInboxPosts.take(8).forEach { post ->
                         val isParentPost = post.channel == SuiteCommunityChannel.PARENT_DESK
-                        val hasOfficeReply = posts.any { r ->
-                            r.id != post.id &&
-                                r.channel == post.channel &&
-                                !isIncomingSender(r) &&
-                                (r.message.contains(post.message.take(22)) || r.groupTag == post.groupTag)
+                        val matchedReplies = matchedRepliesByPostId[post.id].orEmpty()
+                        val hasOfficeReply = matchedReplies.isNotEmpty()
+                        val incomingRef = remember(post.message, post.id) {
+                            Regex("""\[Ref:([A-Za-z0-9_-]{4,16})\]""", RegexOption.IGNORE_CASE)
+                                .find(post.message)?.groupValues?.getOrNull(1)
+                                ?: post.id.take(8)
                         }
                         Surface(
                             shape = MaterialTheme.shapes.small,
@@ -1295,7 +1322,7 @@ private fun SuiteCommunityAndAiModal(
                                         style = MaterialTheme.typography.labelSmall,
                                         color = AppTheme.colors.primaryAccent,
                                         fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.weight(1f).padding(end = 6.dp)
                                     )
                                     StatusChip(
                                         label = if (hasOfficeReply) {
@@ -1307,6 +1334,13 @@ private fun SuiteCommunityAndAiModal(
                                     )
                                 }
                                 Text(text = post.message, style = MaterialTheme.typography.bodySmall)
+                                matchedReplies.lastOrNull()?.let { latestReply ->
+                                    Text(
+                                        text = "${latestReply.authorName}: ${latestReply.message}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = AppTheme.colors.positiveAmount
+                                    )
+                                }
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -1327,7 +1361,7 @@ private fun SuiteCommunityAndAiModal(
                                                     groupTag = post.groupTag,
                                                     authorName = "$actorName (Office)",
                                                     authorRole = "Office",
-                                                    message = "[$replyStatus] Re: ${post.message.take(70)}",
+                                                    message = "[$replyStatus] [Ref:$incomingRef] Re: ${post.message.take(60)}",
                                                     likesCount = 1,
                                                     isCrossSchool = false,
                                                     createdAtLabel = "Just now",
@@ -1397,7 +1431,13 @@ private fun OwnerPolicyToggleRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(text = label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 6.dp)
+        )
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

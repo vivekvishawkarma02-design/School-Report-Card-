@@ -171,7 +171,11 @@ internal fun OptionalItemsAndCustomChargesSection(
                             Text(
                                 text = sel.catalogueItem.name,
                                 fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.weight(1f)
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = spacing.xs)
                             )
                             GlassChip(
                                 label = sel.monthCode,

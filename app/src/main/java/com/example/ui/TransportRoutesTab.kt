@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -52,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.StudentEntity
 import com.example.domain.BusSummaryContract
 import com.example.domain.FeeStructureConfig
+import com.example.domain.SuiteErpInsightsEngine
 import com.example.domain.TransportDeleteCheckResult
 import com.example.domain.TransportEngine
 import com.example.domain.TransportMigrationItem
@@ -135,6 +137,51 @@ internal fun TransportRoutesTab(
                         isHindi = isHindi,
                         onOpenChoosePlan = onOpenChoosePlan
                     )
+                }
+            }
+
+            if (schoolSummary.routeSummaries.isNotEmpty()) {
+                item(key = "transport_fleet_health_summary") {
+                    val fleetHealth = remember(schoolSummary) {
+                        SuiteErpInsightsEngine.computeFleetHealthSummary(schoolSummary)
+                    }
+                    val capRatio = if (fleetHealth.totalCapacity > 0) {
+                        (fleetHealth.totalSeatsUsed.toFloat() / fleetHealth.totalCapacity.toFloat()).coerceIn(0f, 1f)
+                    } else 0f
+                    GlassCard(
+                        intensity = GlassIntensity.Regular,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("transport_fleet_health_card")
+                    ) {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                        ) {
+                            AdaptiveTitleText(
+                                text = p10Label(isHindi, "फ़्लीट स्वास्थ्य सारांश", "Fleet Health Summary"),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.primaryAccent
+                            )
+                            StatusChip(
+                                label = p10Label(
+                                    isHindi,
+                                    "सक्रिय ${fleetHealth.activeRoutes}/${fleetHealth.totalRoutes} • उपयोग ${fleetHealth.occupancyPercent}%",
+                                    "Active ${fleetHealth.activeRoutes}/${fleetHealth.totalRoutes} • ${fleetHealth.occupancyPercent}% Fill"
+                                ),
+                                tone = if (fleetHealth.overCapacityCount > 0) StatusTone.WARNING else StatusTone.SUCCESS,
+                                isHindi = isHindi
+                            )
+                        }
+                        LinearProgressIndicator(
+                            progress = { capRatio },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = if (fleetHealth.overCapacityCount > 0) colors.negativeAmount else colors.primaryAccent,
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                    }
                 }
             }
 
@@ -434,6 +481,16 @@ private fun TransportRouteCard(
                 label = "${summary.seatsUsed}/${route.seatCapacity}",
                 tone = if (summary.isOverCapacity) StatusTone.ERROR else StatusTone.SUCCESS,
                 isHindi = isHindi
+            )
+        }
+
+        if (route.seatCapacity > 0) {
+            val seatFill = (summary.seatsUsed.toFloat() / route.seatCapacity.toFloat()).coerceIn(0f, 1f)
+            LinearProgressIndicator(
+                progress = { seatFill },
+                modifier = Modifier.fillMaxWidth(),
+                color = if (summary.isOverCapacity) colors.negativeAmount else colors.positiveAmount,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant
             )
         }
 

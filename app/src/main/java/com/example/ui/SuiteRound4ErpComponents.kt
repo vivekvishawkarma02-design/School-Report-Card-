@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
@@ -46,6 +49,7 @@ import com.example.ui.design.StatusTone
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.feedback.LocalFeedbackController
+import com.example.util.CompactQrEncoder
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -76,6 +80,9 @@ internal fun SuiteErpCommandStudioTab(
     val feedback = LocalFeedbackController.current
     var section by remember { mutableIntStateOf(0) }
     var minDueBucket by remember { mutableIntStateOf(1) }
+    var feesSearchQuery by remember { mutableStateOf("") }
+    var riskSearchQuery by remember { mutableStateOf("") }
+    var gateSearchQuery by remember { mutableStateOf("") }
 
     val todayIso = remember { LeaveSubDateUtils.todayIso() }
     val activeStudents = remember(uiState.allStudents, uiState.activeSchool.id, uiState.filter.session) {
@@ -146,6 +153,25 @@ internal fun SuiteErpCommandStudioTab(
 
     val testSnapshot = remember(activeStudents, uiState.allMarks) {
         SuiteErpInsightsEngine.computeQuickTestSeriesSnapshot(activeStudents, uiState.allMarks)
+    }
+    val scoreBands = remember(activeStudents, uiState.allMarks) {
+        SuiteErpInsightsEngine.computeScoreBandDistribution(activeStudents, uiState.allMarks)
+    }
+    val paymentProofs = remember(
+        activeStudents,
+        uiState.studentDocIdByLongId,
+        uiState.cashBookAuditLogs,
+        uiState.feeReceipts,
+        orgId,
+        offlinePrefs
+    ) {
+        SuiteErpInsightsEngine.matchPaymentIntentsToStudents(
+            students = activeStudents,
+            studentDocIdByLongId = uiState.studentDocIdByLongId,
+            auditLogs = uiState.cashBookAuditLogs,
+            posts = offlinePrefs.loadCommunityPosts(orgId),
+            receipts = uiState.feeReceipts
+        )
     }
 
     var ptmDateIso by remember { mutableStateOf(todayIso) }
@@ -241,7 +267,72 @@ internal fun SuiteErpCommandStudioTab(
 
         when (section) {
             0 -> {
-                val totalRecoverable = duesRows.sumOf { it.totalDueAmount }
+                val filteredDues = duesRows.filter { row ->
+                    val q = feesSearchQuery.trim()
+                    q.isBlank() ||
+                        row.student.name.contains(q, ignoreCase = true) ||
+                        row.student.admNo.contains(q, ignoreCase = true)
+                }
+                val totalRecoverable = filteredDues.sumOf { it.totalDueAmount }
+                GlassTextField(
+                    value = feesSearchQuery,
+                    onValueChange = { feesSearchQuery = it.take(40) },
+                    label = if (isHindi) "छात्र या प्रवेश नं. खोजें" else "Search defaulter (name / adm no.)",
+                    leadingIcon = { androidx.compose.material3.Icon(Icons.Default.Search, contentDescription = null) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (paymentProofs.isNotEmpty()) {
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("erp_upi_proof_queue_card")
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (isHindi) "ऑनलाइन UPI भुगतान प्रमाण कतार (${paymentProofs.size})" else "Online UPI Payment Proofs (${paymentProofs.size})",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.weight(1f).padding(end = 6.dp)
+                                )
+                                androidx.compose.material3.Icon(Icons.Default.Payments, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            }
+                            paymentProofs.take(4).forEach { proof ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "${proof.studentName} · #${proof.refId}${if (proof.amountRupees > 0) " · ₹${proof.amountRupees}" else ""}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        modifier = Modifier.weight(1f).padding(end = 6.dp)
+                                    )
+                                    StatusChip(
+                                        label = if (proof.verifiedInLedger) {
+                                            if (isHindi) "मिलान ✓" else "Matched ✓"
+                                        } else {
+                                            if (isHindi) "सत्यापित करें" else "Verify"
+                                        },
+                                        tone = if (proof.verifiedInLedger) StatusTone.SUCCESS else StatusTone.WARNING,
+                                        leadingIcon = if (proof.verifiedInLedger) Icons.Default.CheckCircle else null
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -258,14 +349,14 @@ internal fun SuiteErpCommandStudioTab(
                         tone = if (totalRecoverable > 0) StatusTone.WARNING else StatusTone.SUCCESS,
                     )
                 }
-                if (duesRows.isEmpty()) {
+                if (filteredDues.isEmpty()) {
                     Text(
                         text = if (isHindi) "इस फ़िल्टर में कोई बकाया छात्र नहीं मिला।" else "No students with pending dues match this filter.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                duesRows.take(8).forEach { row ->
+                filteredDues.take(8).forEach { row ->
                     val classLabel = listOf(row.student.className, row.student.section).filter { it.isNotBlank() }.joinToString("-")
                     val msg = SuiteErpInsightsEngine.buildFeeReminderMessage(
                         schoolName = schoolName,
@@ -335,14 +426,28 @@ internal fun SuiteErpCommandStudioTab(
             }
 
             1 -> {
-                if (attendanceRisks.isEmpty()) {
+                val filteredRisks = attendanceRisks.filter { risk ->
+                    val q = riskSearchQuery.trim()
+                    q.isBlank() ||
+                        risk.studentName.contains(q, ignoreCase = true) ||
+                        risk.classLabel.contains(q, ignoreCase = true)
+                }
+                GlassTextField(
+                    value = riskSearchQuery,
+                    onValueChange = { riskSearchQuery = it.take(40) },
+                    label = if (isHindi) "छात्र या कक्षा खोजें" else "Filter risk list (student / class)",
+                    leadingIcon = { androidx.compose.material3.Icon(Icons.Default.Search, contentDescription = null) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (filteredRisks.isEmpty()) {
                     Text(
                         text = if (isHindi) "सभी अंकित छात्र 85% या अधिक उपस्थिति पर हैं।" else "No attendance risk alerts yet (all marked students >= 85% or sheets not synced).",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                attendanceRisks.take(8).forEach { risk ->
+                filteredRisks.take(8).forEach { risk ->
                     Surface(
                         shape = MaterialTheme.shapes.small,
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
@@ -361,7 +466,7 @@ internal fun SuiteErpCommandStudioTab(
                                     text = "${risk.studentName} (${risk.classLabel})",
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier.weight(1f).padding(end = 6.dp),
                                 )
                                 StatusChip(
                                     label = "${"%.1f".format(risk.percentage)}%",
@@ -372,6 +477,10 @@ internal fun SuiteErpCommandStudioTab(
                                     },
                                 )
                             }
+                            LinearProgressIndicator(
+                                progress = { (risk.percentage.toFloat() / 100f).coerceIn(0f, 1f) },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                             GlassChip(
                                 label = if (isHindi) "अभिभावक सूचना भेजें" else "Share Advisory",
                                 selected = false,
@@ -410,6 +519,34 @@ internal fun SuiteErpCommandStudioTab(
                             StatusChip(
                                 label = if (isHindi) "फोकस: ${w.subjectName}" else "Weakest: ${w.subjectName}",
                                 tone = StatusTone.WARNING,
+                            )
+                        }
+                    }
+                    if (testSnapshot.subjects.isNotEmpty()) {
+                        Text(
+                            text = if (isHindi) "विषय-वार औसत प्रदर्शन" else "Subject-Wise Average Performance",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        testSnapshot.subjects.take(8).forEach { subj ->
+                            SuiteErpHealthMeterRow(
+                                label = "${subj.subjectName} (${subj.entriesCount})",
+                                percent = subj.averageRawScore.toInt().coerceIn(0, 100),
+                            )
+                        }
+                    }
+                    if (scoreBands.any { it.count > 0 }) {
+                        Text(
+                            text = if (isHindi) "अंक बैंड वितरण" else "Score Band Distribution",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        scoreBands.forEach { band ->
+                            SuiteErpHealthMeterRow(
+                                label = "${if (isHindi) band.labelHi else band.labelEn} · ${band.count}",
+                                percent = band.sharePercent,
                             )
                         }
                     }
@@ -525,9 +662,21 @@ internal fun SuiteErpCommandStudioTab(
             }
 
             else -> {
-                if (activeStudents.isEmpty()) {
+                val filteredGateStudents = activeStudents.filter { stu ->
+                    val q = gateSearchQuery.trim()
+                    q.isBlank() || stu.name.contains(q, ignoreCase = true) || stu.admNo.contains(q, ignoreCase = true)
+                }
+                GlassTextField(
+                    value = gateSearchQuery,
+                    onValueChange = { gateSearchQuery = it.take(40) },
+                    label = if (isHindi) "गेट पास छात्र खोजें" else "Search Gate Pass student",
+                    leadingIcon = { androidx.compose.material3.Icon(Icons.Default.Search, contentDescription = null) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (filteredGateStudents.isEmpty()) {
                     Text(
-                        text = if (isHindi) "गेट पास सत्यापन के लिए कोई छात्र नहीं है।" else "Add students first to verify daily Campus Gate Passes.",
+                        text = if (isHindi) "गेट पास सत्यापन के लिए कोई छात्र नहीं है।" else "No matching students found for Campus Gate Passes.",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 } else {
@@ -535,7 +684,7 @@ internal fun SuiteErpCommandStudioTab(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        activeStudents.take(6).forEachIndexed { idx, stu ->
+                        filteredGateStudents.take(6).forEachIndexed { idx, stu ->
                             GlassChip(
                                 label = stu.name.substringBefore(" "),
                                 selected = selectedPassStudentIdx == idx,
@@ -543,19 +692,26 @@ internal fun SuiteErpCommandStudioTab(
                             )
                         }
                     }
-                    val stu = activeStudents.getOrNull(selectedPassStudentIdx) ?: activeStudents.first()
+                    val stu = filteredGateStudents.getOrNull(selectedPassStudentIdx) ?: filteredGateStudents.first()
                     val key = stu.admNo.ifBlank { stu.id.toString() }
                     val gateCode = SuiteErpInsightsEngine.buildCampusGatePassCode(key, todayIso)
+                    val qrMatrix = remember(gateCode, key, todayIso) {
+                        CompactQrEncoder.encodeText("CAMPUS-GP|$todayIso|$key|$gateCode")
+                    }
                     Surface(
                         shape = MaterialTheme.shapes.small,
                         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("erp_gate_pass_qr_card"),
                     ) {
                         Column(
                             modifier = Modifier.padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Row(
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
@@ -564,15 +720,35 @@ internal fun SuiteErpCommandStudioTab(
                                     text = "$gateCode · ${stu.name}",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            qrMatrix?.let { matrix ->
+                                QrCodeCanvasBox(
+                                    matrix = matrix,
+                                    boxSize = 136.dp,
                                 )
                             }
                             Text(
                                 text = if (isHindi) {
                                     "आज ($todayIso) का सत्यापन कोड जो Parent App डिजिटल पास से मेल खाता है।"
                                 } else {
-                                    "Daily verification code ($todayIso) matching Parent App Digital Gate Pass."
+                                    "Daily verification QR & code ($todayIso) matching Parent App Digital Gate Pass."
                                 },
                                 style = MaterialTheme.typography.bodySmall,
+                            )
+                            GlassChip(
+                                label = if (isHindi) "गेट पास शेयर करें" else "Share Gate Pass",
+                                selected = false,
+                                leadingIcon = Icons.Default.Share,
+                                onClick = {
+                                    val passText = "$schoolName Gate Pass ($todayIso)\nStudent: ${stu.name} ($key)\nCode: $gateCode"
+                                    val intent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_TEXT, passText)
+                                    }
+                                    runCatching { context.startActivity(Intent.createChooser(intent, null)) }
+                                },
                             )
                         }
                     }

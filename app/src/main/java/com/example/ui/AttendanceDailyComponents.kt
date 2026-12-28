@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.StudentEntity
@@ -260,8 +261,9 @@ private fun AttendanceCountTile(
                     isHindi = isHindi
                 ),
                 color = palette.content,
-                maxLines = 1,
-                softWrap = false,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                softWrap = true,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -378,111 +380,135 @@ internal fun StudentAttendanceRowCard(
                 StudentAttendanceStatus.ABSENT,
                 StudentAttendanceStatus.LEAVE
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                quickStatuses.forEach { targetStatus ->
-                    val isSelected = entry.status == targetStatus
-                    val palette = semanticColorsFor(statusToneFor(targetStatus))
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
+                val quickRowContent: @Composable (Modifier) -> Unit = { rowMod ->
+                    Row(
+                        modifier = rowMod,
+                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        quickStatuses.forEach { targetStatus ->
+                            val isSelected = entry.status == targetStatus
+                            val palette = semanticColorsFor(statusToneFor(targetStatus))
+                            Surface(
+                                shape = RoundedCornerShape(DesignTokens.Radius.button),
+                                color = if (isSelected) palette.solid else palette.container.copy(alpha = 0.55f),
+                                border = BorderStroke(
+                                    width = if (isSelected) 1.5.dp else 1.dp,
+                                    color = if (isSelected) palette.solid else palette.border
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = DesignTokens.Spacing.minTouchTarget)
+                                    .semantics {
+                                        selected = isSelected
+                                        contentDescription = "${student.name}, ${statusLabelBilingual(targetStatus, isHindi)}"
+                                    }
+                                    .clickable(enabled = canEdit, role = Role.RadioButton) {
+                                        if (hapticsEnabled) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        }
+                                        onSetStatus(targetStatus)
+                                    }
+                                    .testTag("att_quick_${targetStatus.code}_${student.rollNo}")
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 6.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = statusIconFor(targetStatus),
+                                        contentDescription = null,
+                                        tint = if (isSelected) palette.onSolid else palette.content,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(
+                                        text = targetStatus.code,
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = if (isSelected) palette.onSolid else palette.content,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                val cyclePillContent: @Composable (Modifier) -> Unit = { pillMod ->
                     Surface(
                         shape = RoundedCornerShape(DesignTokens.Radius.button),
-                        color = if (isSelected) palette.solid else palette.container.copy(alpha = 0.55f),
-                        border = BorderStroke(
-                            width = if (isSelected) 1.5.dp else 1.dp,
-                            color = if (isSelected) palette.solid else palette.border
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
+                        color = activePalette.container,
+                        border = BorderStroke(1.dp, activePalette.border),
+                        modifier = pillMod
                             .heightIn(min = DesignTokens.Spacing.minTouchTarget)
                             .semantics {
-                                selected = isSelected
-                                contentDescription = "${student.name}, ${statusLabelBilingual(targetStatus, isHindi)}"
+                                contentDescription = p10Label(
+                                    isHindi,
+                                    "स्थिति बदलें: ${statusLabelBilingual(entry.status, true)}",
+                                    "Cycle or edit status: ${entry.status.label}"
+                                )
                             }
-                            .clickable(enabled = canEdit, role = Role.RadioButton) {
+                            .clickable(enabled = canEdit, role = Role.Button) {
                                 if (hapticsEnabled) {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 }
-                                onSetStatus(targetStatus)
+                                onCycleStatus()
                             }
-                            .testTag("att_quick_${targetStatus.code}_${student.rollNo}")
+                            .testTag("status_pill_roll_${student.rollNo}")
                     ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 6.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center
                         ) {
                             Icon(
-                                imageVector = statusIconFor(targetStatus),
+                                imageVector = if (entry.status == StudentAttendanceStatus.LATE || entry.status == StudentAttendanceStatus.HALF_DAY) {
+                                    statusIconFor(entry.status)
+                                } else {
+                                    Icons.Filled.MoreHoriz
+                                },
                                 contentDescription = null,
-                                tint = if (isSelected) palette.onSolid else palette.content,
+                                tint = activePalette.content,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(Modifier.width(4.dp))
                             Text(
-                                text = targetStatus.code,
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                color = if (isSelected) palette.onSolid else palette.content,
-                                maxLines = 1
+                                text = if (entry.status == StudentAttendanceStatus.LATE || entry.status == StudentAttendanceStatus.HALF_DAY) {
+                                    "${entry.status.code} • ${statusLabelBilingual(entry.status, isHindi)}"
+                                } else {
+                                    statusLabelBilingual(entry.status, isHindi)
+                                },
+                                style = DesignTokens.Type.scaledTextStyle(
+                                    MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    isHindi = isHindi
+                                ),
+                                color = activePalette.content,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
                 }
-
-                // Cycle / Late / Half-Day / Reason status pill (preserves legacy status_pill_roll_* tag)
-                Surface(
-                    shape = RoundedCornerShape(DesignTokens.Radius.button),
-                    color = activePalette.container,
-                    border = BorderStroke(1.dp, activePalette.border),
-                    modifier = Modifier
-                        .heightIn(min = DesignTokens.Spacing.minTouchTarget)
-                        .semantics {
-                            contentDescription = p10Label(
-                                isHindi,
-                                "स्थिति बदलें: ${statusLabelBilingual(entry.status, true)}",
-                                "Cycle or edit status: ${entry.status.label}"
-                            )
-                        }
-                        .clickable(enabled = canEdit, role = Role.Button) {
-                            if (hapticsEnabled) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            }
-                            onCycleStatus()
-                        }
-                        .testTag("status_pill_roll_${student.rollNo}")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                if (tight) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
                     ) {
-                        Icon(
-                            imageVector = if (entry.status == StudentAttendanceStatus.LATE || entry.status == StudentAttendanceStatus.HALF_DAY) {
-                                statusIconFor(entry.status)
-                            } else {
-                                Icons.Filled.MoreHoriz
-                            },
-                            contentDescription = null,
-                            tint = activePalette.content,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = if (entry.status == StudentAttendanceStatus.LATE || entry.status == StudentAttendanceStatus.HALF_DAY) {
-                                "${entry.status.code} • ${statusLabelBilingual(entry.status, isHindi)}"
-                            } else {
-                                statusLabelBilingual(entry.status, isHindi)
-                            },
-                            style = DesignTokens.Type.scaledTextStyle(
-                                MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                isHindi = isHindi
-                            ),
-                            color = activePalette.content,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        quickRowContent(Modifier.fillMaxWidth())
+                        cyclePillContent(Modifier.fillMaxWidth())
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        quickRowContent(Modifier.weight(1f))
+                        cyclePillContent(Modifier)
                     }
                 }
             }

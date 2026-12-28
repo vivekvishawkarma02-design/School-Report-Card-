@@ -263,7 +263,7 @@ fun StudentSummaryDashboardCard(
             Surface(
                 shape = RoundedCornerShape(AppTheme.radii.sm),
                 color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.widthIn(max = 128.dp)
+                modifier = Modifier.widthIn(max = 104.dp)
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -311,8 +311,8 @@ fun StudentSummaryDashboardCard(
                     text = metaText,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 2
                 )
             }
         }
@@ -340,8 +340,8 @@ fun StudentSummaryDashboardCard(
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = statusFg,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 2
                 )
             }
         }
@@ -433,8 +433,8 @@ private fun StudentQuickNavChip(
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = tint,
-                maxLines = 1,
-                softWrap = false,
+                maxLines = 2,
+                softWrap = true,
                 overflow = TextOverflow.Ellipsis
             )
         }

@@ -1,6 +1,7 @@
 package com.example.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -30,10 +31,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.domain.ConcessionPolicySpec
 import com.example.domain.ConcessionTypeSpec
 import com.example.domain.DiscountStackingMode
@@ -237,29 +240,53 @@ internal fun LateFinePolicyEditorDialog(
             modifier = Modifier.testTag("late_fine_rate_input")
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                GlassTextField(
-                    value = dueDayText,
-                    onValueChange = { dueDayText = it.filter(Char::isDigit).take(2); errorMsg = null },
-                    label = if (isHindi) "मासिक नियत दिन (1–28)" else "Monthly due day (1–28)",
-                    placeholder = "e.g. 10",
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.testTag("late_fine_due_day_input")
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                GlassTextField(
-                    value = graceDaysText,
-                    onValueChange = { graceDaysText = it.filter(Char::isDigit).take(3); errorMsg = null },
-                    label = if (isHindi) "छूट के दिन" else "Grace days",
-                    placeholder = if (isHindi) "उदा. 5" else "e.g. 5",
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.testTag("late_fine_grace_days_input")
-                )
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val tightFields = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
+            if (tightFields) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GlassTextField(
+                        value = dueDayText,
+                        onValueChange = { dueDayText = it.filter(Char::isDigit).take(2); errorMsg = null },
+                        label = if (isHindi) "मासिक नियत दिन (1–28)" else "Monthly due day (1–28)",
+                        placeholder = "e.g. 10",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth().testTag("late_fine_due_day_input")
+                    )
+                    GlassTextField(
+                        value = graceDaysText,
+                        onValueChange = { graceDaysText = it.filter(Char::isDigit).take(3); errorMsg = null },
+                        label = if (isHindi) "छूट के दिन" else "Grace days",
+                        placeholder = if (isHindi) "उदा. 5" else "e.g. 5",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth().testTag("late_fine_grace_days_input")
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        GlassTextField(
+                            value = dueDayText,
+                            onValueChange = { dueDayText = it.filter(Char::isDigit).take(2); errorMsg = null },
+                            label = if (isHindi) "मासिक नियत दिन (1–28)" else "Monthly due day (1–28)",
+                            placeholder = "e.g. 10",
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.testTag("late_fine_due_day_input")
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        GlassTextField(
+                            value = graceDaysText,
+                            onValueChange = { graceDaysText = it.filter(Char::isDigit).take(3); errorMsg = null },
+                            label = if (isHindi) "छूट के दिन" else "Grace days",
+                            placeholder = if (isHindi) "उदा. 5" else "e.g. 5",
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.testTag("late_fine_grace_days_input")
+                        )
+                    }
+                }
             }
         }
 
@@ -330,7 +357,8 @@ internal fun LateFinePolicyEditorDialog(
             )
             Text(
                 text = if (isHindi) "प्रबंधक या व्यवस्थापक कारण सहित विलंब शुल्क माफ़ कर सकते हैं" else "Owner / Admin can waive fine with reason",
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f)
             )
         }
         Row(
@@ -343,7 +371,8 @@ internal fun LateFinePolicyEditorDialog(
             )
             Text(
                 text = if (isHindi) "फ़ीस क्लर्क को भी माफ़ करने की अनुमति दें" else "Allow Fee Editors to waive fine at counter",
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f)
             )
         }
         Row(
@@ -356,7 +385,8 @@ internal fun LateFinePolicyEditorDialog(
             )
             Text(
                 text = if (isHindi) "स्कूल अवकाश कैलेंडर के दिन गिनती से बाहर रखें" else "Exclude school calendar holidays when counting days",
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f)
             )
         }
     }

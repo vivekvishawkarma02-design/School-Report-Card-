@@ -3,11 +3,21 @@ package com.example
 import com.example.data.MarkEntity
 import com.example.data.StudentEntity
 import com.example.domain.AttendanceRiskRow
+import com.example.domain.CashBookAuditLogRecord
+import com.example.domain.FeeReceiptRecord
+import com.example.domain.FeeReceiptStatus
+import com.example.domain.PaymentMode
 import com.example.domain.StudentAttendanceEntry
 import com.example.domain.StudentAttendanceSheet
 import com.example.domain.StudentAttendanceStatus
+import com.example.domain.SuiteCommunityChannel
+import com.example.domain.SuiteCommunityPost
 import com.example.domain.SuiteErpInsightsEngine
+import com.example.domain.TransportRouteRecord
+import com.example.domain.TransportRouteSummary
+import com.example.domain.TransportSchoolSummary
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -128,5 +138,131 @@ class SuiteErpInsightsEngineTest {
         assertEquals(70, real.collectionRatePct)
         assertEquals(80, real.healthyAttendancePct)
         assertEquals(80, real.marksCoveragePct)
+    }
+
+    @Test
+    fun correlateGrievanceThreadsMatchesRefWithoutFalsePositiveAcrossSameTag() {
+        val req1 = SuiteCommunityPost(
+            id = "p1",
+            channel = SuiteCommunityChannel.PARENT_DESK,
+            groupTag = "Leave Request",
+            authorName = "Aarav Parent",
+            authorRole = "Parent",
+            message = "[Leave Request] [Ref:AB12CD] Fever leave 2 days.",
+            createdAtMs = 1000L,
+        )
+        val req2 = SuiteCommunityPost(
+            id = "p2",
+            channel = SuiteCommunityChannel.PARENT_DESK,
+            groupTag = "Leave Request",
+            authorName = "Kabir Parent",
+            authorRole = "Parent",
+            message = "[Leave Request] [Ref:ZZ9988] Family function travel.",
+            createdAtMs = 2000L,
+        )
+        val replyTo1 = SuiteCommunityPost(
+            id = "r1",
+            channel = SuiteCommunityChannel.PARENT_DESK,
+            groupTag = "Leave Request",
+            authorName = "Principal (Office)",
+            authorRole = "Office",
+            message = "[Approved] [Ref:AB12CD] Granted.",
+            createdAtMs = 3000L,
+        )
+        val map = SuiteErpInsightsEngine.correlateGrievanceThreads(listOf(req1, req2, replyTo1))
+        assertEquals(1, map["p1"]?.size ?: 0)
+        assertTrue(map["p2"].isNullOrEmpty())
+    }
+
+    @Test
+    fun scoreBandsAndPaymentProofsAndFleetHealthComputeAccurately() {
+        val students = listOf(student(1, "Aarav"), student(2, "Diya"), student(3, "Riya"))
+        val marks = listOf(
+            MarkEntity(1, "Maths", "UT1", "92"),
+            MarkEntity(2, "Maths", "UT1", "68"),
+            MarkEntity(3, "Maths", "UT1", "34"),
+        )
+        val bands = SuiteErpInsightsEngine.computeScoreBandDistribution(students, marks)
+        assertEquals(4, bands.size)
+        assertEquals(1, bands[0].count) // 80%+
+        assertEquals(1, bands[1].count) // 60-79%
+        assertEquals(0, bands[2].count) // 40-59%
+        assertEquals(1, bands[3].count) // <40%
+
+        val auditLog = CashBookAuditLogRecord(
+            id = "pay_UTR9911",
+            schoolId = "sch1",
+            action = "UPI_INTENT",
+            targetId = "s1",
+            dateIso = "2026-12-28",
+            amount = 2500,
+            reason = "Fee Intent",
+            summary = "UPI transfer for Aarav",
+            actorUid = "uid_parent",
+            actorName = "Aarav Parent",
+            clientCreatedAtMs = 5000L,
+        )
+        val receipt = FeeReceiptRecord(
+            id = "rcpt_1",
+            schoolId = "sch1",
+            session = "2026-27",
+            receiptNumber = "RCP-101",
+            deviceNodeCode = "D1",
+            sequenceNo = 1,
+            receiptDateIso = "2026-12-28",
+            studentId = "s2",
+            studentName = "Diya",
+            studentAdmNo = "ADM2",
+            fatherName = "Parent 2",
+            className = "10",
+            section = "A",
+            rollNo = 2,
+            lineItems = emptyList(),
+            totalBeforeConcession = 1000,
+            concessionMode = com.example.domain.ConcessionMode.NONE,
+            concessionScope = com.example.domain.ConcessionScope.WHOLE_RECEIPT,
+            netPayableAmount = 1000,
+            amountPaid = 1000,
+            balanceDueOnReceipt = 0,
+            paymentMode = PaymentMode.UPI,
+            paymentNote = "Verified offline",
+            receivedByUid = "u1",
+            receivedByName = "Clerk",
+            issuedAtMs = 6000L,
+        )
+        val proofs = SuiteErpInsightsEngine.matchPaymentIntentsToStudents(
+            students = students,
+            studentDocIdByLongId = mapOf(1L to "s1", 2L to "s2"),
+            auditLogs = listOf(auditLog),
+            posts = emptyList(),
+            receipts = listOf(receipt),
+        )
+        assertEquals(1, proofs.size)
+        assertEquals("UTR9911", proofs[0].refId)
+        assertEquals("Aarav", proofs[0].studentName)
+        assertFalse(proofs[0].verifiedInLedger)
+
+        val fleet = SuiteErpInsightsEngine.computeFleetHealthSummary(
+            TransportSchoolSummary(
+                routeSummaries = listOf(
+                    TransportRouteSummary(
+                        route = TransportRouteRecord(id = "r1", schoolId = "sch1", routeName = "North", seatCapacity = 40, active = true),
+                        assignedStudents = listOf(student(1, "Aarav")),
+                        seatsUsed = 30,
+                        seatsRemaining = 10,
+                        isOverCapacity = false,
+                        expectedMonthlyIncomeRs = 15000,
+                    ),
+                ),
+                unassignedTransportStudents = listOf(student(2, "Diya")),
+                totalTransportStudents = 31,
+                totalSeatsUsed = 30,
+                totalCapacity = 40,
+                totalExpectedMonthlyIncomeRs = 15000,
+            ),
+        )
+        assertEquals(1, fleet.activeRoutes)
+        assertEquals(75, fleet.occupancyPercent)
+        assertEquals(1, fleet.unassignedCount)
     }
 }

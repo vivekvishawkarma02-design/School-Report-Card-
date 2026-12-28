@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
@@ -204,10 +205,10 @@ fun TermAttendanceSummaryTab(
                 }
 
                 InfoCard(modifier = Modifier.staggerEnterOnce(index = idx, key = "ts_${st.id}_$selectedTerm")) {
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
+                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs)
                     ) {
                         ProgressRing(
                             progress = (comp.attendancePercent.toFloat() / 100f).coerceIn(0f, 1f),
@@ -217,12 +218,17 @@ fun TermAttendanceSummaryTab(
                             tone = ringTone,
                             isHindi = isHindi
                         )
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .padding(end = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
                             Text(
                                 text = "Roll ${st.rollNo} • ${st.name}",
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(

@@ -43,6 +43,33 @@ data class SuiteHealthSummary(
     val marksCoveragePct: Int
 )
 
+data class ScoreBandBucket(
+    val labelEn: String,
+    val labelHi: String,
+    val count: Int,
+    val sharePercent: Int
+)
+
+data class PendingPaymentProofMatch(
+    val refId: String,
+    val studentId: String,
+    val studentName: String,
+    val classLabel: String,
+    val amountRupees: Int,
+    val dateLabel: String,
+    val verifiedInLedger: Boolean
+)
+
+data class FleetHealthSummary(
+    val activeRoutes: Int,
+    val totalRoutes: Int,
+    val totalSeatsUsed: Int,
+    val totalCapacity: Int,
+    val overCapacityCount: Int,
+    val unassignedCount: Int,
+    val occupancyPercent: Int
+)
+
 /**
  * Pure-Kotlin ERP insights engine powering Main App's Round 4 ERP Command Studio:
  * - Attendance Risk Radar (<75% critical, <85% watchlist)
@@ -276,6 +303,179 @@ object SuiteErpInsightsEngine {
             collectionRatePct = duesClearPct,
             healthyAttendancePct = attHealthyPct,
             marksCoveragePct = marksPct
+        )
+    }
+
+    private val refPattern = Regex("""\[Ref:([A-Za-z0-9_-]{4,16})\]""", RegexOption.IGNORE_CASE)
+
+    /**
+     * Pairs incoming Parent/Driver desk posts with Office replies deterministically:
+     * matches explicit `[Ref:<code>]` tags first, then explicit `"Re: <prefix>"` quotes or exact id match,
+     * eliminating false positives from unrelated posts sharing the same `groupTag`.
+     */
+    fun correlateGrievanceThreads(posts: List<SuiteCommunityPost>): Map<String, List<SuiteCommunityPost>> {
+        if (posts.isEmpty()) return emptyMap()
+        val isReply: (SuiteCommunityPost) -> Boolean = { p ->
+            !p.authorRole.equals("Parent", ignoreCase = true) &&
+                !p.authorRole.equals("Driver", ignoreCase = true) &&
+                (p.authorRole.equals("Office", ignoreCase = true) ||
+                    p.authorRole.equals("Admin", ignoreCase = true) ||
+                    p.authorRole.equals("Teacher", ignoreCase = true) ||
+                    p.message.startsWith("["))
+        }
+        val incoming = posts.filter { !isReply(it) }
+        val replies = posts.filter { isReply(it) }.sortedBy { it.createdAtMs }
+        val out = mutableMapOf<String, MutableList<SuiteCommunityPost>>()
+
+        for (post in incoming) {
+            val postRef = refPattern.find(post.message)?.groupValues?.getOrNull(1)?.trim().orEmpty()
+            val snippet = post.message.replace(refPattern, "").trim().take(24)
+            val matched = replies.filter { rep ->
+                rep.id != post.id && rep.channel == post.channel && run {
+                    val repRef = refPattern.find(rep.message)?.groupValues?.getOrNull(1)?.trim().orEmpty()
+                    when {
+                        postRef.isNotEmpty() && repRef.isNotEmpty() -> repRef.equals(postRef, ignoreCase = true)
+                        repRef.equals(post.id, ignoreCase = true) -> true
+                        snippet.length >= 10 && rep.message.contains(snippet, ignoreCase = true) -> true
+                        else -> false
+                    }
+                }
+            }
+            if (matched.isNotEmpty()) {
+                out[post.id] = matched.toMutableList()
+            }
+        }
+        return out
+    }
+
+    fun computeScoreBandDistribution(
+        students: List<StudentEntity>,
+        marks: List<MarkEntity>
+    ): List<ScoreBandBucket> {
+        val labels = listOf(
+            "80%+ Top" to "80%+ उत्कृष्ट",
+            "60-79% Strong" to "60-79% अच्छा",
+            "40-59% Pass" to "40-59% औसत",
+            "<40% Focus" to "<40% सुधार"
+        )
+        if (students.isEmpty() || marks.isEmpty()) {
+            return labels.map { (en, hi) -> ScoreBandBucket(en, hi, 0, 0) }
+        }
+        val validIds = students.map { it.id }.toSet()
+        val totals = mutableMapOf<Long, Pair<Double, Int>>()
+        for (m in marks) {
+            if (m.studentId !in validIds) continue
+            val v = m.rawValue.trim().toDoubleOrNull() ?: continue
+            if (!v.isFinite() || v < 0.0) continue
+            val cur = totals[m.studentId] ?: (0.0 to 0)
+            totals[m.studentId] = (cur.first + v) to (cur.second + 1)
+        }
+        if (totals.isEmpty()) {
+            return labels.map { (en, hi) -> ScoreBandBucket(en, hi, 0, 0) }
+        }
+        val counts = IntArray(4)
+        for ((_, pair) in totals) {
+            val avg = pair.first / pair.second.toDouble()
+            when {
+                avg >= 80.0 -> counts[0]++
+                avg >= 60.0 -> counts[1]++
+                avg >= 40.0 -> counts[2]++
+                else -> counts[3]++
+            }
+        }
+        val totalScored = totals.size.coerceAtLeast(1)
+        return labels.mapIndexed { idx, (en, hi) ->
+            ScoreBandBucket(
+                labelEn = en,
+                labelHi = hi,
+                count = counts[idx],
+                sharePercent = ((counts[idx] * 100.0) / totalScored).toInt().coerceIn(0, 100)
+            )
+        }
+    }
+
+    fun matchPaymentIntentsToStudents(
+        students: List<StudentEntity>,
+        studentDocIdByLongId: Map<Long, String>,
+        auditLogs: List<CashBookAuditLogRecord>,
+        posts: List<SuiteCommunityPost>,
+        receipts: List<FeeReceiptRecord>
+    ): List<PendingPaymentProofMatch> {
+        val byDocId = studentDocIdByLongId.entries.associate { (k, v) -> v to k }
+        val stuById = students.associateBy { it.id }
+        val activeReceipts = receipts.filter { it.status != FeeReceiptStatus.CANCELLED }
+        val results = mutableListOf<PendingPaymentProofMatch>()
+        val seenRefs = mutableSetOf<String>()
+
+        for (log in auditLogs) {
+            val isGatewayIntent = log.id.startsWith("pay_", ignoreCase = true) ||
+                log.action.contains("UPI", ignoreCase = true) ||
+                log.action.contains("GATEWAY", ignoreCase = true)
+            if (!isGatewayIntent) continue
+            val refId = log.id.removePrefix("pay_").ifBlank { log.targetId.ifBlank { log.id } }
+            if (!seenRefs.add(refId)) continue
+            val stu = byDocId[log.targetId]?.let { stuById[it] }
+                ?: students.firstOrNull { it.admNo.equals(log.targetId, ignoreCase = true) || log.summary.contains(it.name, ignoreCase = true) }
+            val classLabel = stu?.let { listOf(it.className, it.section).filter { s -> s.isNotBlank() }.joinToString("-") }.orEmpty()
+            val matchedReceipt = activeReceipts.any { r ->
+                r.paymentNote.contains(refId, ignoreCase = true) || r.receiptNumber.equals(refId, ignoreCase = true)
+            }
+            results += PendingPaymentProofMatch(
+                refId = refId,
+                studentId = stu?.admNo?.ifBlank { stu.id.toString() } ?: log.targetId,
+                studentName = stu?.name ?: log.actorName.ifBlank { "Parent Payment" },
+                classLabel = classLabel,
+                amountRupees = log.amount.coerceAtLeast(0),
+                dateLabel = log.dateIso,
+                verifiedInLedger = matchedReceipt
+            )
+        }
+
+        val amountRegex = Regex("""(?:₹|Rs\.?\s*)(\d[\d,]{1,7})""", RegexOption.IGNORE_CASE)
+        for (p in posts) {
+            if (p.channel != SuiteCommunityChannel.PARENT_DESK) continue
+            val isFeePost = p.groupTag.contains("Fee", ignoreCase = true) ||
+                p.message.contains("UTR", ignoreCase = true) ||
+                p.message.contains("UPI", ignoreCase = true) ||
+                p.message.contains("receipt", ignoreCase = true) ||
+                p.message.contains("₹")
+            if (!isFeePost || p.message.startsWith("[")) continue
+            val ref = refPattern.find(p.message)?.groupValues?.getOrNull(1) ?: p.id
+            if (!seenRefs.add(ref)) continue
+            val stu = students.firstOrNull {
+                p.message.contains(it.name, ignoreCase = true) || p.authorName.contains(it.name, ignoreCase = true)
+            }
+            val parsedAmt = amountRegex.find(p.message)?.groupValues?.getOrNull(1)?.replace(",", "")?.toIntOrNull() ?: 0
+            val matchedReceipt = activeReceipts.any { r ->
+                r.paymentNote.contains(ref, ignoreCase = true) || (stu != null && r.studentId == (studentDocIdByLongId[stu.id] ?: ""))
+            }
+            results += PendingPaymentProofMatch(
+                refId = ref,
+                studentId = stu?.admNo?.ifBlank { stu.id.toString() }.orEmpty(),
+                studentName = stu?.name ?: p.authorName,
+                classLabel = stu?.let { listOf(it.className, it.section).filter { s -> s.isNotBlank() }.joinToString("-") }.orEmpty(),
+                amountRupees = parsedAmt,
+                dateLabel = p.createdAtLabel,
+                verifiedInLedger = matchedReceipt
+            )
+        }
+
+        return results.sortedBy { it.verifiedInLedger }
+    }
+
+    fun computeFleetHealthSummary(summary: TransportSchoolSummary): FleetHealthSummary {
+        val activeRoutes = summary.routeSummaries.count { it.route.active }
+        val overCap = summary.routeSummaries.count { it.isOverCapacity }
+        val cap = summary.totalCapacity.coerceAtLeast(0)
+        val occPct = if (cap > 0) ((summary.totalSeatsUsed * 100.0) / cap).toInt().coerceIn(0, 200) else 0
+        return FleetHealthSummary(
+            activeRoutes = activeRoutes,
+            totalRoutes = summary.routeSummaries.size,
+            totalSeatsUsed = summary.totalSeatsUsed,
+            totalCapacity = cap,
+            overCapacityCount = overCap,
+            unassignedCount = summary.unassignedTransportStudents.size,
+            occupancyPercent = occPct
         )
     }
 }

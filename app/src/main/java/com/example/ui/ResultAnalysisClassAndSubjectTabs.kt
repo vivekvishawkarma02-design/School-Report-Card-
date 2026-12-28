@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,6 +57,7 @@ import com.example.ui.design.StatCard
 import com.example.ui.design.StatusChip
 import com.example.ui.design.StatusTone
 import com.example.ui.design.semanticColorsFor
+import com.example.ui.designsystem.AdaptiveLayoutRules
 import com.example.ui.designsystem.GlassChip
 import com.example.ui.designsystem.GlassTextField
 import com.example.ui.designsystem.StatusMessageBox
@@ -123,53 +125,81 @@ internal fun OverviewTabContent(
 
         item {
             InfoCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.lg)
-                ) {
-                    ProgressRing(
-                        progress = (ov.passPercent.toFloat() / 100f).coerceIn(0f, 1f),
-                        label = "${ReportCalculations.formatPercent(ov.passPercent)}%",
-                        subLabel = p10Label(hi, "पास", "Pass"),
-                        tone = passTone,
-                        size = 84.dp,
-                        strokeWidth = 8.dp,
-                        isHindi = hi
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = p10Label(hi, "पास प्रतिशत", "Pass Rate"),
-                            style = DesignTokens.Type.scaledTextStyle(
-                                MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                isHindi = hi
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            StatusChip(
-                                label = p10Label(hi, "पास ${ov.passCount}", "Pass ${ov.passCount}"),
-                                tone = StatusTone.SUCCESS,
-                                isHindi = hi
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, fontScale)
+                    val summaryContent: @Composable (Modifier) -> Unit = { mod ->
+                        Column(
+                            modifier = mod,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = p10Label(hi, "पास प्रतिशत", "Pass Rate"),
+                                style = DesignTokens.Type.scaledTextStyle(
+                                    MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    isHindi = hi
+                                ),
+                                color = MaterialTheme.colorScheme.onSurface
                             )
-                            StatusChip(
-                                label = p10Label(hi, "फेल ${ov.failCount}", "Fail ${ov.failCount}"),
-                                tone = if (ov.failCount > 0) StatusTone.ERROR else StatusTone.NEUTRAL,
-                                isHindi = hi
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                StatusChip(
+                                    label = p10Label(hi, "पास ${ov.passCount}", "Pass ${ov.passCount}"),
+                                    tone = StatusTone.SUCCESS,
+                                    isHindi = hi
+                                )
+                                StatusChip(
+                                    label = p10Label(hi, "फेल ${ov.failCount}", "Fail ${ov.failCount}"),
+                                    tone = if (ov.failCount > 0) StatusTone.ERROR else StatusTone.NEUTRAL,
+                                    isHindi = hi
+                                )
+                            }
+                            Text(
+                                text = p10Label(
+                                    hi,
+                                    "उपस्थित: ${ov.appearedCount}/${ov.totalStudents} • बाकी: ${ov.pendingCount}",
+                                    "Appeared: ${ov.appearedCount}/${ov.totalStudents} • Pending: ${ov.pendingCount}"
+                                ),
+                                style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),
+                                color = colors.textSecondary
                             )
                         }
-                        Text(
-                            text = p10Label(
-                                hi,
-                                "उपस्थित: ${ov.appearedCount}/${ov.totalStudents} • बाकी: ${ov.pendingCount}",
-                                "Appeared: ${ov.appearedCount}/${ov.totalStudents} • Pending: ${ov.pendingCount}"
-                            ),
-                            style = DesignTokens.Type.scaledTextStyle(MaterialTheme.typography.bodySmall, isHindi = hi),
-                            color = colors.textSecondary
-                        )
+                    }
+                    if (tight) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            ProgressRing(
+                                progress = (ov.passPercent.toFloat() / 100f).coerceIn(0f, 1f),
+                                label = "${ReportCalculations.formatPercent(ov.passPercent)}%",
+                                subLabel = p10Label(hi, "पास", "Pass"),
+                                tone = passTone,
+                                size = 84.dp,
+                                strokeWidth = 8.dp,
+                                isHindi = hi
+                            )
+                            summaryContent(Modifier.fillMaxWidth())
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.lg)
+                        ) {
+                            ProgressRing(
+                                progress = (ov.passPercent.toFloat() / 100f).coerceIn(0f, 1f),
+                                label = "${ReportCalculations.formatPercent(ov.passPercent)}%",
+                                subLabel = p10Label(hi, "पास", "Pass"),
+                                tone = passTone,
+                                size = 84.dp,
+                                strokeWidth = 8.dp,
+                                isHindi = hi
+                            )
+                            summaryContent(Modifier.weight(1f))
+                        }
                     }
                 }
             }
@@ -305,7 +335,9 @@ internal fun OverviewTabContent(
                                 text = "${bucket.count} (${ReportCalculations.formatPercent(bucket.percentOfAppeared)}%)",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = colors.textPrimary,
-                                modifier = Modifier.width(84.dp)
+                                modifier = Modifier.widthIn(min = 56.dp, max = 76.dp),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -478,9 +510,9 @@ internal fun ToppersTabContent(
                             }
                         }
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
                                     text = entry.student.name,
@@ -489,9 +521,9 @@ internal fun ToppersTabContent(
                                         isHindi = hi
                                     ),
                                     color = colors.textPrimary,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false)
+                                    modifier = Modifier.padding(end = 4.dp)
                                 )
                                 if (entry.isTied) {
                                     StatusChip(
@@ -793,17 +825,17 @@ internal fun ComparisonTabContent(
             items(bundle.comparisonRows, key = { it.groupKey }) { row ->
                 InfoCard {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
                                 text = row.label,
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.textPrimary,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.padding(end = 8.dp)
                             )
                             Text(
                                 text = p10Label(

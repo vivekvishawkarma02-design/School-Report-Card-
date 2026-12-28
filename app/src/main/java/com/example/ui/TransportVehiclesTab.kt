@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -540,30 +541,48 @@ internal fun TransportVehiclesTab(
                         HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.55f))
                         monthlyReport.vehicleRows.forEach { row ->
                             val rowPos = row.profitOrLossRs >= 0
-                            Row(
+                            val grossBase = maxOf(row.collectedIncomeRs + row.duesRs, row.expenseRs, 1)
+                            val collectedFraction = (row.collectedIncomeRs.toFloat() / grossBase.toFloat()).coerceIn(0f, 1f)
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 3.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                    .padding(vertical = 4.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f, fill = false)
+                                            .padding(end = 8.dp)
+                                    ) {
+                                        Text(
+                                            "${row.routeName} (${row.vehicleNumber})",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = colors.textPrimary,
+                                            maxLines = 2
+                                        )
+                                        Text(
+                                            "${p10Label(isHindi, "जमा", "Collected")} ${formatIndianRupees(row.collectedIncomeRs)} (${p10Label(isHindi, "बकाया", "Due")} ${formatIndianRupees(row.duesRs)}) • ${p10Label(isHindi, "खर्च", "Exp")} ${formatIndianRupees(row.expenseRs)}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = colors.textSecondary
+                                        )
+                                    }
                                     Text(
-                                        "${row.routeName} (${row.vehicleNumber})",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = colors.textPrimary
-                                    )
-                                    Text(
-                                        "${p10Label(isHindi, "जमा", "Collected")} ${formatIndianRupees(row.collectedIncomeRs)} (${p10Label(isHindi, "बकाया", "Due")} ${formatIndianRupees(row.duesRs)}) • ${p10Label(isHindi, "खर्च", "Exp")} ${formatIndianRupees(row.expenseRs)}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = colors.textSecondary
+                                        text = if (rowPos) "+${formatIndianRupees(row.profitOrLossRs)}" else "-${formatIndianRupees(-row.profitOrLossRs)}",
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (rowPos) colors.positiveAmount else colors.negativeAmount
                                     )
                                 }
-                                Text(
-                                    text = if (rowPos) "+${formatIndianRupees(row.profitOrLossRs)}" else "-${formatIndianRupees(-row.profitOrLossRs)}",
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (rowPos) colors.positiveAmount else colors.negativeAmount
+                                LinearProgressIndicator(
+                                    progress = { collectedFraction },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = if (rowPos) colors.positiveAmount else colors.negativeAmount,
+                                    trackColor = MaterialTheme.colorScheme.surfaceVariant
                                 )
                             }
                             HorizontalDivider(color = colors.solidBorder.copy(alpha = 0.4f))

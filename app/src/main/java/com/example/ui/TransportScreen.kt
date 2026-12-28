@@ -654,7 +654,7 @@ private fun SummaryKpiCell(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = AppTheme.colors.textSecondary,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
         Text(
@@ -662,8 +662,8 @@ private fun SummaryKpiCell(
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = valueColor,
-            maxLines = 1,
-            softWrap = false,
+            maxLines = 2,
+            softWrap = true,
             overflow = TextOverflow.Ellipsis
         )
     }

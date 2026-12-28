@@ -185,28 +185,54 @@ fun AttendanceReportsTab(
     ) {
         // Summary KPI Strip
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
-            ) {
-                StatCard(
-                    value = animSectionCount.toString(),
-                    label = p10Label(isHindi, "अनुभाग छात्र", "Section Students"),
-                    trendText = "${p10Label(isHindi, "कक्षा", "Class")} $selectedClassName-$normSec",
-                    trendTone = StatusTone.INFO,
-                    icon = Icons.Filled.Groups,
-                    isHindi = isHindi,
-                    modifier = Modifier.weight(1f)
-                )
-                StatCard(
-                    value = animLowCount.toString(),
-                    label = p10Label(isHindi, "< $lowThreshold% उपस्थिति", "Below $lowThreshold%"),
-                    trendText = if (lowRows.isEmpty()) p10Label(isHindi, "सब ठीक", "On track") else p10Label(isHindi, "ध्यान दें", "Review"),
-                    trendTone = if (lowRows.isEmpty()) StatusTone.SUCCESS else StatusTone.ERROR,
-                    icon = Icons.Filled.WarningAmber,
-                    isHindi = isHindi,
-                    modifier = Modifier.weight(1f)
-                )
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val tight = AdaptiveLayoutRules.isTightLayout(maxWidth, LocalDensity.current.fontScale)
+                if (tight) {
+                    Column(verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)) {
+                        StatCard(
+                            value = animSectionCount.toString(),
+                            label = p10Label(isHindi, "अनुभाग छात्र", "Section Students"),
+                            trendText = "${p10Label(isHindi, "कक्षा", "Class")} $selectedClassName-$normSec",
+                            trendTone = StatusTone.INFO,
+                            icon = Icons.Filled.Groups,
+                            isHindi = isHindi,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        StatCard(
+                            value = animLowCount.toString(),
+                            label = p10Label(isHindi, "< $lowThreshold% उपस्थिति", "Below $lowThreshold%"),
+                            trendText = if (lowRows.isEmpty()) p10Label(isHindi, "सब ठीक", "On track") else p10Label(isHindi, "ध्यान दें", "Review"),
+                            trendTone = if (lowRows.isEmpty()) StatusTone.SUCCESS else StatusTone.ERROR,
+                            icon = Icons.Filled.WarningAmber,
+                            isHindi = isHindi,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
+                    ) {
+                        StatCard(
+                            value = animSectionCount.toString(),
+                            label = p10Label(isHindi, "अनुभाग छात्र", "Section Students"),
+                            trendText = "${p10Label(isHindi, "कक्षा", "Class")} $selectedClassName-$normSec",
+                            trendTone = StatusTone.INFO,
+                            icon = Icons.Filled.Groups,
+                            isHindi = isHindi,
+                            modifier = Modifier.weight(1f)
+                        )
+                        StatCard(
+                            value = animLowCount.toString(),
+                            label = p10Label(isHindi, "< $lowThreshold% उपस्थिति", "Below $lowThreshold%"),
+                            trendText = if (lowRows.isEmpty()) p10Label(isHindi, "सब ठीक", "On track") else p10Label(isHindi, "ध्यान दें", "Review"),
+                            trendTone = if (lowRows.isEmpty()) StatusTone.SUCCESS else StatusTone.ERROR,
+                            icon = Icons.Filled.WarningAmber,
+                            isHindi = isHindi,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
             }
         }
 
@@ -550,17 +576,21 @@ fun AttendanceReportsTab(
                                 .padding(vertical = 4.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Row(
+                            FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f, fill = false)
+                                        .padding(end = 8.dp)
+                                ) {
                                     Text(
                                         text = "${row.student.className}-${row.student.section} • Roll ${row.student.rollNo} • ${row.student.name}",
                                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                                         color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
