@@ -11,6 +11,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -18,7 +21,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -147,7 +150,11 @@ fun FeedbackHost(
             },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
+                .windowInsetsPadding(
+                    WindowInsets.navigationBars
+                        .union(WindowInsets.displayCutout)
+                        .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                )
                 .imePadding()
                 .padding(
                     start = DesignTokens.Spacing.lg,
@@ -195,74 +202,86 @@ private fun TopFeedbackBanner(
             .semantics { liveRegion = liveMode }
             .testTag("feedback_host_banner_${message.kind.name.lowercase()}")
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = DesignTokens.Spacing.md, vertical = DesignTokens.Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            when (message.kind) {
-                FeedbackKind.SUCCESS -> AnimatedSuccessCheckIcon(
-                    messageId = message.id,
-                    tint = palette.content
-                )
-                FeedbackKind.ERROR -> Icon(
-                    imageVector = Icons.Default.ErrorOutline,
-                    contentDescription = null,
-                    tint = palette.content,
-                    modifier = Modifier.size(22.dp)
-                )
-                FeedbackKind.INFO, FeedbackKind.UNDO -> Icon(
-                    imageVector = Icons.Default.Info,
-                    contentDescription = null,
-                    tint = palette.content,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
+            ) {
+                when (message.kind) {
+                    FeedbackKind.SUCCESS -> AnimatedSuccessCheckIcon(
+                        messageId = message.id,
+                        tint = palette.content
+                    )
+                    FeedbackKind.ERROR -> Icon(
+                        imageVector = Icons.Default.ErrorOutline,
+                        contentDescription = null,
+                        tint = palette.content,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    FeedbackKind.INFO, FeedbackKind.UNDO -> Icon(
+                        imageVector = Icons.Default.Info,
+                        contentDescription = null,
+                        tint = palette.content,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
 
-            Text(
-                text = message.text,
-                style = DesignTokens.Type.scaledTextStyle(
-                    MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                    isHindi = isHindi
-                ),
-                color = palette.content,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
+                Text(
+                    text = message.text,
+                    style = DesignTokens.Type.scaledTextStyle(
+                        MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                        isHindi = isHindi
+                    ),
+                    color = palette.content,
+                    maxLines = 4,
+                    softWrap = true,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .size(DesignTokens.Spacing.minTouchTarget)
+                        .testTag("feedback_host_dismiss_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = if (isHindi) "बंद करें" else "Dismiss",
+                        tint = palette.content,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
 
             if (message.kind == FeedbackKind.ERROR && message.onAction != null) {
-                TextActionButton(
-                    text = message.actionLabel ?: if (isHindi) "पुनः प्रयास" else "Retry",
-                    onClick = {
-                        val action = message.onAction
-                        onDismiss()
-                        action.invoke()
-                    },
-                    isHindi = isHindi,
-                    modifier = Modifier.testTag("feedback_host_retry_button")
-                )
-            }
-
-            IconButton(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .size(DesignTokens.Spacing.minTouchTarget)
-                    .testTag("feedback_host_dismiss_button")
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = if (isHindi) "बंद करें" else "Dismiss",
-                    tint = palette.content,
-                    modifier = Modifier.size(18.dp)
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextActionButton(
+                        text = message.actionLabel ?: if (isHindi) "पुनः प्रयास" else "Retry",
+                        onClick = {
+                            val action = message.onAction
+                            onDismiss()
+                            action.invoke()
+                        },
+                        isHindi = isHindi,
+                        modifier = Modifier.testTag("feedback_host_retry_button")
+                    )
+                }
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BottomUndoBar(
     message: FeedbackMessage,
@@ -280,12 +299,12 @@ private fun BottomUndoBar(
             .semantics { liveRegion = LiveRegionMode.Polite }
             .testTag("feedback_host_undo_bar")
     ) {
-        Row(
+        FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = DesignTokens.Spacing.lg, vertical = DesignTokens.Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
                 text = message.text,
@@ -294,9 +313,12 @@ private fun BottomUndoBar(
                     isHindi = isHindi
                 ),
                 color = MaterialTheme.colorScheme.inverseOnSurface,
-                maxLines = 2,
+                maxLines = 3,
+                softWrap = true,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .align(Alignment.CenterVertically)
+                    .padding(end = DesignTokens.Spacing.sm)
             )
             TextActionButton(
                 text = message.actionLabel ?: if (isHindi) "वापस लें" else "Undo",
@@ -306,7 +328,9 @@ private fun BottomUndoBar(
                     action?.invoke()
                 },
                 isHindi = isHindi,
-                modifier = Modifier.testTag("feedback_host_undo_button")
+                modifier = Modifier
+                    .align(Alignment.CenterVertically)
+                    .testTag("feedback_host_undo_button")
             )
         }
     }

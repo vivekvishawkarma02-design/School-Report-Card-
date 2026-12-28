@@ -371,8 +371,9 @@ private fun LeaveCountChip(label: String, bg: Color, fg: Color) {
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = fg,
-            maxLines = 1,
-            softWrap = false,
+            maxLines = 2,
+            softWrap = true,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
         )
     }
@@ -688,8 +689,8 @@ private fun QuickActionPillButton(
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = fg,
-                maxLines = 1,
-                softWrap = false,
+                maxLines = 2,
+                softWrap = true,
                 overflow = TextOverflow.Ellipsis
             )
         }

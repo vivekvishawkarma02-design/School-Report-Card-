@@ -392,4 +392,55 @@ class AppFeedbackSystemTest {
         assertFalse(capUserOff.liquidGlassEnabled)
         assertFalse(capUserOff.backdropBlurActive)
     }
+
+    @Test
+    fun narrow320dpAtFontScale2_0FeedbackBannerAndActionStayInsideRootBounds() {
+        val testScope = TestScope()
+        val controller = FeedbackController(scope = testScope)
+        controller.showError(
+            message = "यह एक अत्यंत लंबा त्रुटि संदेश है ताकि 320dp स्क्रीन और दोगुने फ़ॉन्ट स्केल पर भी कोई बटन या टेक्स्ट स्क्रीन से बाहर न कटे।",
+            actionLabel = "पुनः प्रयास करें",
+            onAction = {}
+        )
+
+        composeTestRule.setContent {
+            val baseDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(
+                    density = baseDensity.density,
+                    fontScale = 2.0f
+                )
+            ) {
+                SchoolAppTheme(reduceMotion = true) {
+                    Box(modifier = Modifier.width(320.dp)) {
+                        AppFeedbackHost(
+                            controller = controller,
+                            isHindi = true
+                        ) {
+                            Box(modifier = Modifier.fillMaxSize())
+                        }
+                    }
+                }
+            }
+        }
+
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("feedback_banner").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("feedback_retry_button").assertIsDisplayed()
+
+        val bannerBounds = composeTestRule.onNodeWithTag("feedback_banner").getUnclippedBoundsInRoot()
+        val retryBounds = composeTestRule.onNodeWithTag("feedback_retry_button").getUnclippedBoundsInRoot()
+        assertTrue(
+            "Banner must stay inside 320dp root width (${bannerBounds.left}..${bannerBounds.right})",
+            bannerBounds.left >= 0.dp && bannerBounds.right <= 320.dp
+        )
+        assertTrue(
+            "Retry action button must stay inside 320dp root width (${retryBounds.left}..${retryBounds.right})",
+            retryBounds.left >= 0.dp && retryBounds.right <= 320.dp
+        )
+        assertTrue(
+            "Action button stacked cleanly on narrow screen should expand banner vertically (${bannerBounds.height})",
+            bannerBounds.height >= 96.dp
+        )
+    }
 }

@@ -420,58 +420,63 @@ private fun SuiteCommunityAndAiModal(
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Row(
-                                modifier = Modifier.padding(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        text = "${post.authorName} · ${post.authorRole} (${post.groupTag})",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = AppTheme.colors.primaryAccent,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(text = post.message, style = MaterialTheme.typography.bodySmall)
-                                }
-                                GlassChip(
-                                    label = if (isHindi) "जवाब" else "Reply",
-                                    selected = false,
-                                    onClick = {
-                                        replyTargetAuthor = post.authorName
-                                        if (!newMessageText.startsWith("@")) {
-                                            newMessageText = "@${post.authorName} "
-                                        }
-                                    }
+                                Text(
+                                    text = "${post.authorName} · ${post.authorRole} (${post.groupTag})",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = AppTheme.colors.primaryAccent,
+                                    fontWeight = FontWeight.Bold
                                 )
-                                IconButton(onClick = {
-                                    val updated = posts.map {
-                                        if (it.id == post.id) it.copy(likesCount = it.likesCount + 1) else it
-                                    }
-                                    posts = updated
-                                    offlinePrefs.saveCommunityPosts(orgId, updated)
-                                    coroutineScope.launch {
-                                        liveSyncRepo.likeCommunityPost(orgId, post.id, post.isCrossSchool)
-                                    }
-                                }) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Default.ThumbUp, contentDescription = "Like")
-                                        Text("${post.likesCount}", style = MaterialTheme.typography.labelSmall)
-                                    }
-                                }
-                                if (uiState.isOwner || uiState.isAdmin) {
-                                    IconButton(onClick = {
-                                        val remaining = posts.filterNot { it.id == post.id }
-                                        posts = remaining
-                                        offlinePrefs.saveCommunityPosts(orgId, remaining)
-                                        coroutineScope.launch {
-                                            liveSyncRepo.deleteCommunityPost(orgId, post.id, post.isCrossSchool)
+                                Text(text = post.message, style = MaterialTheme.typography.bodySmall)
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    GlassChip(
+                                        label = if (isHindi) "जवाब" else "Reply",
+                                        selected = false,
+                                        onClick = {
+                                            replyTargetAuthor = post.authorName
+                                            if (!newMessageText.startsWith("@")) {
+                                                newMessageText = "@${post.authorName} "
+                                            }
                                         }
-                                    }) {
-                                        Icon(
-                                            imageVector = Icons.Default.DeleteOutline,
-                                            contentDescription = if (isHindi) "हटाएँ" else "Delete"
-                                        )
+                                    )
+                                    GlassChip(
+                                        label = "${post.likesCount}",
+                                        selected = false,
+                                        leadingIcon = Icons.Default.ThumbUp,
+                                        onClick = {
+                                            val updated = posts.map {
+                                                if (it.id == post.id) it.copy(likesCount = it.likesCount + 1) else it
+                                            }
+                                            posts = updated
+                                            offlinePrefs.saveCommunityPosts(orgId, updated)
+                                            coroutineScope.launch {
+                                                liveSyncRepo.likeCommunityPost(orgId, post.id, post.isCrossSchool)
+                                            }
+                                        }
+                                    )
+                                    if (uiState.isOwner || uiState.isAdmin) {
+                                        IconButton(onClick = {
+                                            val remaining = posts.filterNot { it.id == post.id }
+                                            posts = remaining
+                                            offlinePrefs.saveCommunityPosts(orgId, remaining)
+                                            coroutineScope.launch {
+                                                liveSyncRepo.deleteCommunityPost(orgId, post.id, post.isCrossSchool)
+                                            }
+                                        }) {
+                                            Icon(
+                                                imageVector = Icons.Default.DeleteOutline,
+                                                contentDescription = if (isHindi) "हटाएँ" else "Delete"
+                                            )
+                                        }
                                     }
                                 }
                             }

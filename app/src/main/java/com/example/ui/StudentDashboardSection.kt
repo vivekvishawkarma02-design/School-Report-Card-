@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -261,7 +262,8 @@ fun StudentSummaryDashboardCard(
             // Class & Section Pill Badge
             Surface(
                 shape = RoundedCornerShape(AppTheme.radii.sm),
-                color = MaterialTheme.colorScheme.primaryContainer
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.widthIn(max = 128.dp)
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -272,15 +274,17 @@ fun StudentSummaryDashboardCard(
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        maxLines = 1,
-                        softWrap = false
+                        maxLines = 2,
+                        softWrap = true,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "Roll ${st.rollNo}",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.primaryAccent,
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = true,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }

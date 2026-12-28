@@ -70,6 +70,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
@@ -874,62 +875,77 @@ private fun FeedbackTopBannerCard(
         tonalElevation = DesignTokens.Elevation.floatingActionBar,
         shadowElevation = DesignTokens.Elevation.floatingActionBar
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = borderColor,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                color = contentColor,
-                softWrap = true,
-                modifier = Modifier.weight(1f)
-            )
-            if (item.onAction != null) {
-                val actionText = item.actionLabel?.resolveComposable() ?: retryDefaultLabel
-                Spacer(modifier = Modifier.width(6.dp))
-                TextButton(
-                    onClick = {
-                        val action = item.onAction
-                        onDismiss()
-                        action.invoke()
-                    },
-                    modifier = Modifier
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                        .let { mod ->
-                            if (item.isRetryAction) {
-                                mod.testTag("feedback_retry_button")
-                            } else {
-                                mod
-                            }
-                        },
-                    colors = ButtonDefaults.textButtonColors(contentColor = contentColor)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = borderColor,
+                    modifier = Modifier.size(24.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    color = contentColor,
+                    maxLines = 4,
+                    softWrap = true,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                 ) {
-                    Text(
-                        text = actionText,
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        softWrap = true
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = dismissLabel,
+                        tint = contentColor
                     )
                 }
             }
-            IconButton(
-                onClick = onDismiss,
-                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = dismissLabel,
-                    tint = contentColor
-                )
+            if (item.onAction != null) {
+                val actionText = item.actionLabel?.resolveComposable() ?: retryDefaultLabel
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(end = 8.dp),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(
+                        onClick = {
+                            val action = item.onAction
+                            onDismiss()
+                            action.invoke()
+                        },
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .let { mod ->
+                                if (item.isRetryAction) {
+                                    mod.testTag("feedback_retry_button")
+                                } else {
+                                    mod
+                                }
+                            },
+                        colors = ButtonDefaults.textButtonColors(contentColor = contentColor)
+                    ) {
+                        Text(
+                            text = actionText,
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            maxLines = 2,
+                            softWrap = true,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
         }
     }
