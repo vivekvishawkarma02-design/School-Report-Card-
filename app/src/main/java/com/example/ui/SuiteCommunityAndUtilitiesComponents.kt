@@ -389,7 +389,7 @@ private fun SuiteCommunityAndAiModal(
             }
             if (!uiState.isOnline || lastSyncError != null) {
                 StatusMessageBox(
-                    tone = StatusMessageTone.Warning,
+                    tone = StatusMessageTone.WARNING,
                     message = if (!uiState.isOnline) {
                         if (isHindi) "इंटरनेट बंद है — स्थानीय डेटा दिख रहा है। बदलाव ऑनलाइन होने पर सिंक होंगे।" else "Offline — showing cached local data. Reconnect to sync updates."
                     } else {
@@ -1184,8 +1184,13 @@ private fun SuiteCommunityAndAiModal(
                                     liveSyncRepo.publishStudyResource(orgId, created)
                                         .onSuccess {
                                             cloudSyncedLabel = true
+                                            val audLabelHi = when (targetAudience) {
+                                                SuiteTargetAudience.ALL -> "सभी ऐप्स"
+                                                SuiteTargetAudience.PARENT -> "अभिभावक ऐप"
+                                                SuiteTargetAudience.TRANSPORT -> "ट्रांसपोर्ट ऐप"
+                                            }
                                             feedback.showSuccess(
-                                                if (isHindi) "${targetAudience.labelHi} पर प्रकाशित किया गया!" else "Published to ${targetAudience.labelEn}!"
+                                                if (isHindi) "$audLabelHi पर प्रकाशित किया गया!" else "Published to ${targetAudience.labelEn}!"
                                             )
                                         }
                                         .onFailure { err ->

@@ -43,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.cloud.AcademicDepthFlags
 import com.example.data.cloud.AcademicDepthPrefsStore
 import com.example.domain.ClassComparisonMode
+import com.example.domain.InstitutionEnvironment
 import com.example.domain.ResultAnalysisBundle
 import com.example.domain.ResultAnalysisEngine
 import com.example.domain.ResultAnalysisExamFilter

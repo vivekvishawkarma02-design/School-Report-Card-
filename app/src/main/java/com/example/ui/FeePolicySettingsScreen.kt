@@ -51,6 +51,7 @@ import com.example.domain.FeePolicyConfig
 import com.example.domain.FeePolicyEngine
 import com.example.domain.FeePolicyInputLine
 import com.example.domain.FeeRoundingMode
+import com.example.domain.InstitutionEnvironment
 import com.example.domain.LeaveSubDateUtils
 import com.example.domain.OneTimeStudentApplicability
 import com.example.domain.StudentFeeOverride
