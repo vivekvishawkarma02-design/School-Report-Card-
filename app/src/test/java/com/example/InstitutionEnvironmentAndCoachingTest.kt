@@ -2,13 +2,20 @@ package com.example
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import com.example.data.cloud.AcademicDepthPrefsStore
 import com.example.data.cloud.OrgCloudRepository
 import com.example.domain.CoachingTemplate
 import com.example.domain.InstitutionEnvironment
 import com.example.domain.InstitutionEnvironmentResolver
+import com.example.ui.InstitutionModeAndBatchCard
+import com.example.ui.SchoolUiState
+import com.example.ui.theme.SchoolAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -17,6 +24,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class InstitutionEnvironmentAndCoachingTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
 
     @Test
     fun `resolver prefers explicit override and otherwise detects coaching template keys`() {
@@ -107,5 +117,21 @@ class InstitutionEnvironmentAndCoachingTest {
         assertEquals(2, parsed.size)
         assertTrue(com.example.domain.SuiteFeatureModule.MARKS_EXAMS in parsed)
         assertTrue(com.example.domain.SuiteFeatureModule.FEES_UPI in parsed)
+    }
+
+    @Test
+    fun `InstitutionModeAndBatchCard auto-selects mode and omits manual switcher chips from UI`() {
+        composeRule.setContent {
+            SchoolAppTheme {
+                InstitutionModeAndBatchCard(
+                    uiState = SchoolUiState(),
+                    isHindi = false
+                )
+            }
+        }
+        composeRule.onNodeWithTag("institution_mode_batch_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("institution_mode_chip_school").assertDoesNotExist()
+        composeRule.onNodeWithTag("institution_mode_chip_academy").assertDoesNotExist()
+        composeRule.onNodeWithTag("institution_mode_chip_coaching").assertDoesNotExist()
     }
 }

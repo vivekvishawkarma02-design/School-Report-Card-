@@ -500,6 +500,7 @@ private fun SchoolListCard(
 private enum class SchoolTemplateChoice {
     DEFAULT,
     K12,
+    ACADEMY,
     COACHING,
     COPY
 }
@@ -562,6 +563,7 @@ internal fun SchoolFormDialog(
             if (existing == null) {
                 val templateSource = when (templateChoice) {
                     SchoolTemplateChoice.K12 -> SchoolTemplateSource.K12Template
+                    SchoolTemplateChoice.ACADEMY -> SchoolTemplateSource.AcademyTemplate
                     SchoolTemplateChoice.COACHING -> SchoolTemplateSource.CoachingTemplate
                     SchoolTemplateChoice.COPY -> if (copySourceSchoolId > 0L) {
                         SchoolTemplateSource.CopyFromSchool(copySourceSchoolId)
@@ -743,6 +745,33 @@ internal fun SchoolFormDialog(
                     )
                     Text(
                         "Adds 9th–10th (6) & 11th–12th (6 subjects)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textSecondary
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable { templateChoice = SchoolTemplateChoice.ACADEMY }
+                    .testTag("school_template_academy_option"),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(
+                    selected = templateChoice == SchoolTemplateChoice.ACADEMY,
+                    onClick = { templateChoice = SchoolTemplateChoice.ACADEMY }
+                )
+                Column {
+                    Text(
+                        "Academic Institute",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.textPrimary
+                    )
+                    Text(
+                        "Seeds Junior/Senior Wings & Practical Labs",
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textSecondary
                     )

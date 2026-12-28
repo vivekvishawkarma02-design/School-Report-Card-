@@ -55,7 +55,7 @@ class SuiteLiveSyncRepository(
                     allowParentOfflineChess = snap.getBoolean("allowParentOfflineChess") ?: true,
                     allowParentChildWiki = snap.getBoolean("allowParentChildWiki") ?: true,
                     allowTransportCommunityChat = snap.getBoolean("allowTransportCommunityChat") ?: true,
-                    allowTransportOfflineGame = snap.getBoolean("allowTransportOfflineGame") ?: true,
+                    allowTransportOfflineGame = snap.getBoolean("allowTransportOfflineGame") ?: false,
                     studyToolsEnabled = snap.getBoolean("studyToolsEnabled") ?: true,
                     uiPattern = SuiteUiPattern.fromWire(snap.getString("uiPattern")),
                     announcementBanner = snap.getString("announcementBanner").orEmpty()

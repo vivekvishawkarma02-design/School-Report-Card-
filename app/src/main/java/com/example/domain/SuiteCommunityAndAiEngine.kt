@@ -3,79 +3,7 @@ package com.example.domain
 import java.util.Locale
 
 // =============================================================================
-// 1. TEACHER OFFLINE QUIZ & PEDAGOGY CHALLENGE ENGINE
-// =============================================================================
-
-data class TeacherQuizQuestion(
-    val id: String,
-    val category: String,
-    val prompt: String,
-    val options: List<String>,
-    val correctIndex: Int,
-    val explanation: String
-)
-
-object TeacherOfflineQuizEngine {
-    val questionBank: List<TeacherQuizQuestion> = listOf(
-        TeacherQuizQuestion(
-            id = "q_nep_5334",
-            category = "NEP 2020",
-            prompt = "Under NEP 2020, what is the curricular structure replacing 10+2?",
-            options = listOf("5+3+3+4", "6+3+3", "4+4+4", "5+4+3"),
-            correctIndex = 0,
-            explanation = "5+3+3+4 covers Foundational (5), Preparatory (3), Middle (3), and Secondary (4)."
-        ),
-        TeacherQuizQuestion(
-            id = "q_formative",
-            category = "Pedagogy",
-            prompt = "Which assessment type gives continuous feedback DURING a lesson rather than only at term-end?",
-            options = listOf("Summative", "Formative", "Diagnostic only", "Rank-order"),
-            correctIndex = 1,
-            explanation = "Formative assessments monitor learning in real time so instruction can adapt immediately."
-        ),
-        TeacherQuizQuestion(
-            id = "q_bloom_top",
-            category = "Bloom's Taxonomy",
-            prompt = "In revised Bloom's Taxonomy, which cognitive level represents the highest order skill?",
-            options = listOf("Analyzing", "Applying", "Creating", "Understanding"),
-            correctIndex = 2,
-            explanation = "Creating (designing, inventing, constructing original work) sits at the top of revised Bloom's Taxonomy."
-        ),
-        TeacherQuizQuestion(
-            id = "q_mental_math",
-            category = "Quick Numeracy",
-            prompt = "A batch scores 420 out of 500 in Mock Test 4. What is the percentage score?",
-            options = listOf("82%", "84%", "86%", "88%"),
-            correctIndex = 1,
-            explanation = "420 / 500 = 84 / 100 = 84%."
-        ),
-        TeacherQuizQuestion(
-            id = "q_coaching_retention",
-            category = "Batch Coaching",
-            prompt = "Which study interval technique boosts long-term recall best before board or competitive exams?",
-            options = listOf("All-night cramming", "Passive re-reading", "Spaced repetition + active recall", "Copying notes verbatim"),
-            correctIndex = 2,
-            explanation = "Active recall combined with spaced intervals cements memory pathways far better than passive review."
-        ),
-        TeacherQuizQuestion(
-            id = "q_inclusive",
-            category = "Classroom",
-            prompt = "When two students struggle with multi-step word problems offline, what is the best first intervention?",
-            options = listOf("Scaffold steps visually & model one example", "Skip word problems", "Give double homework", "Compare marks aloud"),
-            correctIndex = 0,
-            explanation = "Visual scaffolding and worked examples build conceptual mastery without shaming learners."
-        )
-    )
-
-    fun evaluateScore(answers: Map<String, Int>): Pair<Int, Int> {
-        val total = questionBank.size
-        val correct = questionBank.count { q -> answers[q.id] == q.correctIndex }
-        return correct to total
-    }
-}
-
-// =============================================================================
-// 2. OWNER GRANULAR SUITE ACCESS MATRIX & COMMUNITY HUB ENGINE
+// OWNER GRANULAR SUITE ACCESS MATRIX & COMMUNITY HUB ENGINE
 // =============================================================================
 
 enum class SuiteUiPattern(
@@ -233,7 +161,7 @@ data class OwnerSuiteControlPolicy(
     val allowParentOfflineChess: Boolean = true,
     val allowParentChildWiki: Boolean = true,
     val allowTransportCommunityChat: Boolean = true,
-    val allowTransportOfflineGame: Boolean = true,
+    val allowTransportOfflineGame: Boolean = false,
     val studyToolsEnabled: Boolean = true,
     val uiPattern: SuiteUiPattern = SuiteUiPattern.AURORA_GLASS,
     val announcementBanner: String = ""

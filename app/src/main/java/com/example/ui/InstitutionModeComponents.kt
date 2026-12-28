@@ -1,9 +1,5 @@
 package com.example.ui
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,7 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Payments
@@ -27,11 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,12 +30,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.data.cloud.AcademicDepthPrefsStore
 import com.example.data.cloud.OfflinePrefsStore
-import com.example.data.cloud.SuiteLiveSyncRepository
 import com.example.domain.InstitutionEnvironment
 import com.example.domain.InstitutionEnvironmentResolver
-import kotlinx.coroutines.launch
 import com.example.ui.designsystem.AdaptiveTitleText
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassChip
@@ -57,7 +45,6 @@ internal fun rememberActiveInstitutionEnvironment(
     refreshNonce: Int = 0
 ): InstitutionEnvironment {
     val context = LocalContext.current
-    val depthPrefs = remember(context) { AcademicDepthPrefsStore(context) }
     val activeSchoolId = uiState.activeSchool.id
     val templateKeys = remember(uiState.classGroups, activeSchoolId) {
         uiState.classGroups
@@ -72,20 +59,33 @@ internal fun rememberActiveInstitutionEnvironment(
         templateKeys,
         refreshNonce
     ) {
-        val localOverride = depthPrefs.getInstitutionEnvironmentOverride(
-            orgId = uiState.activeOrgId,
-            schoolDocId = uiState.activeSchoolDocId
-        ) ?: OfflinePrefsStore(context).loadOrgEnvironmentPref(uiState.activeOrgId)
         val cloudOverride = InstitutionEnvironment.fromWire(cloudSchool?.institutionEnvironment)
-        InstitutionEnvironmentResolver.resolve(localOverride ?: cloudOverride, templateKeys)
+        val hasStandardSchoolKeys = templateKeys.any { key ->
+            key.equals("PRE_PRIMARY", ignoreCase = true) ||
+                key.equals("PRIMARY", ignoreCase = true) ||
+                key.equals("MIDDLE", ignoreCase = true) ||
+                key.startsWith("k12_", ignoreCase = true)
+        }
+        val orgCreationPref = OfflinePrefsStore(context).loadOrgEnvironmentPref(uiState.activeOrgId)
+        val effectiveOverride = when {
+            cloudOverride == InstitutionEnvironment.SCHOOL -> InstitutionEnvironment.SCHOOL
+            cloudOverride != null -> {
+                if (cloudOverride == InstitutionEnvironment.COACHING && orgCreationPref == InstitutionEnvironment.ACADEMY) {
+                    InstitutionEnvironment.ACADEMY
+                } else {
+                    cloudOverride
+                }
+            }
+            hasStandardSchoolKeys -> null
+            else -> orgCreationPref
+        }
+        InstitutionEnvironmentResolver.resolve(effectiveOverride, templateKeys)
     }
 }
 
 /**
- * Shared Environment Switcher & Grouping Hub for School (K-12) vs Coaching / Academy mode.
- * Stores explicit overrides locally via [AcademicDepthPrefsStore] and infers coaching templates
- * automatically from classGroup `templateKey` prefixes ("coaching_*") without requiring extra
- * Firestore document fields.
+ * Auto-Selected Environment Summary & Grouping Hub for School (K-12) vs Academic Institute vs Coaching mode.
+ * Resolves automatically from the organisation/campus setup without manual dashboard mode-switcher buttons.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -98,13 +98,8 @@ fun InstitutionModeAndBatchCard(
     onOpenStudents: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
     val colors = AppTheme.colors
-    val depthPrefs = remember(context) { AcademicDepthPrefsStore(context) }
-    val liveSyncRepo = remember { SuiteLiveSyncRepository() }
-    val coroutineScope = rememberCoroutineScope()
-    var refreshNonce by remember { mutableIntStateOf(0) }
-    val currentEnv = rememberActiveInstitutionEnvironment(uiState, refreshNonce)
+    val currentEnv = rememberActiveInstitutionEnvironment(uiState)
     val terms = remember(currentEnv) { InstitutionEnvironmentResolver.terminology(currentEnv) }
 
     val activeSchoolId = uiState.activeSchool.id
@@ -179,131 +174,95 @@ fun InstitutionModeAndBatchCard(
                 }
             }
 
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                InstitutionEnvironment.entries.forEach { mode ->
-                    val selected = currentEnv == mode
-                    GlassChip(
-                        label = if (isHindi) mode.labelHi else mode.labelEn,
-                        selected = selected,
-                        leadingIcon = if (selected) Icons.Default.Check else null,
-                        onClick = {
-                            depthPrefs.setInstitutionEnvironmentOverride(
-                                orgId = uiState.activeOrgId,
-                                schoolDocId = uiState.activeSchoolDocId,
-                                environment = mode
-                            )
-                            refreshNonce++
-                            coroutineScope.launch {
-                                liveSyncRepo.syncSchoolInstitutionEnvironment(
-                                    orgId = uiState.activeOrgId,
-                                    schoolDocId = uiState.activeSchoolDocId,
-                                    environmentWire = mode.wireValue
-                                )
-                            }
-                        },
-                        modifier = Modifier.testTag("institution_mode_chip_${mode.wireValue}")
-                    )
-                }
-            }
-
-            AnimatedContent(
-                targetState = currentEnv,
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
-                label = "institution_mode_grouping"
-            ) { env ->
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = when (env) {
-                            InstitutionEnvironment.COACHING -> if (isHindi) {
-                                "बैच, टेस्ट सीरीज़, फ़ैकल्टी स्लॉट और छात्र ग्रुपिंग एक जगह देखें।"
-                            } else {
-                                "Organised by coaching tracks, morning/evening batches, and test-series performance."
-                            }
-                            InstitutionEnvironment.ACADEMY -> if (isHindi) {
-                                "प्रोग्राम, सेमेस्टर डिवीज़न, प्रैक्टिकल लैब और शैक्षणिक मूल्यांकन सक्रिय हैं।"
-                            } else {
-                                "Academic wings, semesters, practical assessments, and modular schedules active."
-                            }
-                            InstitutionEnvironment.SCHOOL -> if (isHindi) {
-                                "K-12 कक्षाएँ, सेक्शन, हाउस/क्लब और वार्षिक रिपोर्ट कार्ड वर्कफ़्लो सक्रिय है।"
-                            } else {
-                                "K-12 workspace active with class groups, sections, houses/clubs, and report cards."
-                            }
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary
-                    )
-
-                    if (summaries.isNotEmpty()) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            summaries.take(4).forEach { summary ->
-                                Surface(
-                                    shape = RoundedCornerShape(AppTheme.radii.md),
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                                ) {
-                                    Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
-                                        Text(
-                                            text = summary.groupName,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = colors.textPrimary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = if (isHindi) {
-                                                "${summary.unitNames.size} ${terms.unitPluralHi} · ${summary.studentCount} छात्र"
-                                            } else {
-                                                "${summary.unitNames.size} ${terms.unitPluralEn.lowercase()} · ${summary.studentCount} enrolled"
-                                            },
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = colors.textSecondary
-                                        )
-                                    }
-                                }
-                            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = when (currentEnv) {
+                        InstitutionEnvironment.COACHING -> if (isHindi) {
+                            "बैच, टेस्ट सीरीज़, फ़ैकल्टी स्लॉट और छात्र ग्रुपिंग एक जगह देखें।"
+                        } else {
+                            "Organised by coaching tracks, morning/evening batches, and test-series performance."
                         }
-                    }
+                        InstitutionEnvironment.ACADEMY -> if (isHindi) {
+                            "प्रोग्राम, सेमेस्टर डिवीज़न, प्रैक्टिकल लैब और शैक्षणिक मूल्यांकन सक्रिय हैं।"
+                        } else {
+                            "Academic wings, semesters, practical assessments, and modular schedules active."
+                        }
+                        InstitutionEnvironment.SCHOOL -> if (isHindi) {
+                            "K-12 कक्षाएँ, सेक्शन, हाउस/क्लब और वार्षिक रिपोर्ट कार्ड वर्कफ़्लो सक्रिय है।"
+                        } else {
+                            "K-12 workspace active with class groups, sections, houses/clubs, and report cards."
+                        }
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary
+                )
 
+                if (summaries.isNotEmpty()) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        GlassChip(
-                            label = if (isHindi) terms.unitPluralHi else terms.unitPluralEn,
-                            selected = false,
-                            leadingIcon = Icons.Default.Groups,
-                            onClick = onOpenStudents
-                        )
-                        GlassChip(
-                            label = if (isHindi) terms.assessmentLabelHi else terms.assessmentLabelEn,
-                            selected = false,
-                            leadingIcon = Icons.Default.Quiz,
-                            onClick = onOpenMarksOrTests
-                        )
-                        GlassChip(
-                            label = if (isHindi) "फ़ीस व रसीद" else "Fee Plans",
-                            selected = false,
-                            leadingIcon = Icons.Default.Payments,
-                            onClick = onOpenFees
-                        )
-                        GlassChip(
-                            label = if (isHindi) "${terms.campusSingularHi} सेटअप" else "${terms.campusSingularEn} Setup",
-                            selected = false,
-                            leadingIcon = when (env) {
-                                InstitutionEnvironment.COACHING -> Icons.Default.MenuBook
-                                InstitutionEnvironment.ACADEMY -> Icons.Default.AutoAwesome
-                                InstitutionEnvironment.SCHOOL -> Icons.Default.AccountBalance
-                            },
-                            onClick = onOpenStructureSetup
-                        )
+                        summaries.take(4).forEach { summary ->
+                            Surface(
+                                shape = RoundedCornerShape(AppTheme.radii.md),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                            ) {
+                                Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                                    Text(
+                                        text = summary.groupName,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = if (isHindi) {
+                                            "${summary.unitNames.size} ${terms.unitPluralHi} · ${summary.studentCount} छात्र"
+                                        } else {
+                                            "${summary.unitNames.size} ${terms.unitPluralEn.lowercase()} · ${summary.studentCount} enrolled"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.textSecondary
+                                    )
+                                }
+                            }
+                        }
                     }
+                }
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    GlassChip(
+                        label = if (isHindi) terms.unitPluralHi else terms.unitPluralEn,
+                        selected = false,
+                        leadingIcon = Icons.Default.Groups,
+                        onClick = onOpenStudents
+                    )
+                    GlassChip(
+                        label = if (isHindi) terms.assessmentLabelHi else terms.assessmentLabelEn,
+                        selected = false,
+                        leadingIcon = Icons.Default.Quiz,
+                        onClick = onOpenMarksOrTests
+                    )
+                    GlassChip(
+                        label = if (isHindi) "फ़ीस व रसीद" else "Fee Plans",
+                        selected = false,
+                        leadingIcon = Icons.Default.Payments,
+                        onClick = onOpenFees
+                    )
+                    GlassChip(
+                        label = if (isHindi) "${terms.campusSingularHi} सेटअप" else "${terms.campusSingularEn} Setup",
+                        selected = false,
+                        leadingIcon = when (currentEnv) {
+                            InstitutionEnvironment.COACHING -> Icons.Default.MenuBook
+                            InstitutionEnvironment.ACADEMY -> Icons.Default.AutoAwesome
+                            InstitutionEnvironment.SCHOOL -> Icons.Default.AccountBalance
+                        },
+                        onClick = onOpenStructureSetup
+                    )
                 }
             }
         }

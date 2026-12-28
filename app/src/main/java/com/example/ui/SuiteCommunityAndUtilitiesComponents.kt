@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.ThumbUp
@@ -93,7 +92,6 @@ import java.util.UUID
 fun SuiteCommunityAndUtilitiesCard(
     uiState: SchoolUiState,
     isHindi: Boolean,
-    onOpenTeacherQuiz: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var activeModalTab by remember { mutableStateOf<Int?>(null) }
@@ -133,7 +131,7 @@ fun SuiteCommunityAndUtilitiesCard(
             ) {
                 Icon(Icons.Default.Forum, contentDescription = null, tint = AppTheme.colors.primaryAccent)
                 AdaptiveTitleText(
-                    text = if (isHindi) "यूनिवर्सल मैसेंजर, AI, लाइव कॉल व क्विज़ हब" else "Universal Messenger, AI, Live Class & Quiz Hub",
+                    text = if (isHindi) "यूनिवर्सल मैसेंजर, AI व लाइव कॉल हब" else "Universal Messenger, AI & Live Class Hub",
                     style = MaterialTheme.typography.titleSmall,
                     color = AppTheme.colors.primaryAccent
                 )
@@ -203,13 +201,6 @@ fun SuiteCommunityAndUtilitiesCard(
                         modifier = Modifier.testTag("suite_hub_owner_chip")
                     )
                 }
-                GlassChip(
-                    label = if (isHindi) "टीचर क्विज़" else "Teacher Quiz",
-                    selected = false,
-                    leadingIcon = Icons.Default.Psychology,
-                    onClick = onOpenTeacherQuiz,
-                    modifier = Modifier.testTag("suite_hub_quiz_chip")
-                )
                 GlassChip(
                     label = if (isHindi) "ERP टूल्स" else "ERP Studio",
                     selected = false,
@@ -1097,10 +1088,10 @@ private fun SuiteCommunityAndAiModal(
                         persistPolicy(policy.copy(studyToolsEnabled = it), false)
                     }
                     OwnerPolicyToggleRow(
-                        if (isHindi) "ट्रांसपोर्ट ऐप: डिस्पैच चैट व गेम" else "Transport App: Dispatch Chat & Route Game",
+                        if (isHindi) "ट्रांसपोर्ट ऐप: डिस्पैच चैट" else "Transport App: Dispatch Chat",
                         policy.allowTransportCommunityChat
                     ) {
-                        persistPolicy(policy.copy(allowTransportCommunityChat = it, allowTransportOfflineGame = it), false)
+                        persistPolicy(policy.copy(allowTransportCommunityChat = it, allowTransportOfflineGame = false), false)
                     }
                     Text(
                         text = if (isHindi) "सूट UI पैटर्न" else "Suite UI Pattern",

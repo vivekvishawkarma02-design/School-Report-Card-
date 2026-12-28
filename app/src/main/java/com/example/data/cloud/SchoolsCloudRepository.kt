@@ -205,6 +205,15 @@ internal class SchoolsCloudRepository(
             val initialEnv = when (templateSource) {
                 SchoolTemplateSource.CoachingTemplate,
                 SchoolTemplateSource.AcademyTemplate -> "coaching"
+                is SchoolTemplateSource.CopyFromSchool -> {
+                    val source = existingSchools.firstOrNull { it.stableId == templateSource.sourceSchoolId }
+                    val sourceEnv = source?.institutionEnvironment?.trim()?.lowercase()
+                    val hasCoachingKeys = groups.any {
+                        it.templateKey.startsWith("academy_", ignoreCase = true) ||
+                            it.templateKey.startsWith("coaching_", ignoreCase = true)
+                    }
+                    if (sourceEnv == "coaching" || hasCoachingKeys) "coaching" else "school"
+                }
                 else -> "school"
             }
             val payload = mapOf(

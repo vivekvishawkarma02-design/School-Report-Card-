@@ -155,7 +155,7 @@ class ReportCardRepository(
         when (templateSource) {
             is SchoolTemplateSource.DefaultTemplate -> AppDatabase.seedDefaultTemplateForSchool(dao, newId)
             is SchoolTemplateSource.K12Template -> AppDatabase.seedK12TemplateForSchool(dao, newId)
-            is SchoolTemplateSource.AcademyTemplate -> AppDatabase.seedDefaultTemplateForSchool(dao, newId)
+            is SchoolTemplateSource.AcademyTemplate -> AppDatabase.seedAcademyTemplateForSchool(dao, newId)
             is SchoolTemplateSource.CoachingTemplate -> AppDatabase.seedCoachingTemplateForSchool(dao, newId)
             is SchoolTemplateSource.CopyFromSchool -> AppDatabase.copyStructureFromSchool(dao, templateSource.sourceSchoolId, newId)
         }

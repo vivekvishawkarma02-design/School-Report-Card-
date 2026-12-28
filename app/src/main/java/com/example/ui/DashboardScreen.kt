@@ -256,7 +256,6 @@ fun DashboardScreen(
     var isRefreshing by remember { mutableStateOf(false) }
     var showUpdatedJustNow by remember { mutableStateOf(false) }
     var showQuickDeskDialog by remember { mutableStateOf(false) }
-    var showTeacherQuizDialog by remember { mutableStateOf(false) }
     var quickDeskInitialStudent by remember { mutableStateOf<StudentEntity?>(null) }
     val offlinePrefs = remember(context) { com.example.data.cloud.OfflinePrefsStore(context.applicationContext) }
     val coroutineScope = rememberCoroutineScope()
@@ -852,16 +851,6 @@ fun DashboardScreen(
                         }
                     }
 
-                    if (!uiState.isOnline) {
-                        item(key = "home_offline_teacher_quiz_card") {
-                            OfflineTeacherQuizPauseCard(
-                                isOffline = true,
-                                isHindi = isHindi,
-                                onPlayQuizClick = { showTeacherQuizDialog = true }
-                            )
-                        }
-                    }
-
                     if (snapshot.roleMode != HomeRoleMode.NO_ACCESS) {
                         item(key = "home_institution_mode_hub") {
                             InstitutionModeAndBatchCard(
@@ -877,8 +866,7 @@ fun DashboardScreen(
                         item(key = "home_suite_community_ai_hub") {
                             SuiteCommunityAndUtilitiesCard(
                                 uiState = uiState,
-                                isHindi = isHindi,
-                                onOpenTeacherQuiz = { showTeacherQuizDialog = true }
+                                isHindi = isHindi
                             )
                         }
 
@@ -950,13 +938,6 @@ fun DashboardScreen(
                 onOpenTransport = onNavigateToTransport,
                 onOpenGatePass = onNavigateToGatePass,
                 onDismiss = { showQuickDeskDialog = false }
-            )
-        }
-
-        if (showTeacherQuizDialog) {
-            TeacherOfflineQuizDialog(
-                isHindi = isHindi,
-                onDismiss = { showTeacherQuizDialog = false }
             )
         }
         }

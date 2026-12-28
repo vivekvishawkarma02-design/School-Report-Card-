@@ -20,7 +20,6 @@ import com.example.domain.SuiteStudyResourceKind
 import com.example.domain.SuiteTargetAudience
 import com.example.domain.SuiteUiPattern
 import com.example.domain.SuiteVideoRoomRecord
-import com.example.domain.TeacherOfflineQuizEngine
 import com.example.domain.VideoCallRoomPlanner
 import com.example.ui.theme.radiiForPattern
 import com.example.ui.theme.semanticColorsForPattern
@@ -121,11 +120,7 @@ class FeeCardTemplatesAndSuiteCommunityTest {
     }
 
     @Test
-    fun `TeacherOfflineQuizEngine AI Assistant and VideoCallRoomPlanner behave deterministically`() {
-        val allRight = TeacherOfflineQuizEngine.questionBank.associate { it.id to it.correctIndex }
-        val (correct, total) = TeacherOfflineQuizEngine.evaluateScore(allRight)
-        assertEquals(total, correct)
-
+    fun `AI Assistant and VideoCallRoomPlanner behave deterministically`() {
         val feeAnswer = LocalSchoolAiAssistant.answerQuery(
             query = "How much fee due and UPI?",
             environment = InstitutionEnvironment.COACHING,

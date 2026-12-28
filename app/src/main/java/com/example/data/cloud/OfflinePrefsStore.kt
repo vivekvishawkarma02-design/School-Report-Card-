@@ -1049,7 +1049,7 @@ class OfflinePrefsStore(context: Context) {
                 allowParentOfflineChess = obj.optBoolean("allowParentOfflineChess", true),
                 allowParentChildWiki = obj.optBoolean("allowParentChildWiki", true),
                 allowTransportCommunityChat = obj.optBoolean("allowTransportCommunityChat", true),
-                allowTransportOfflineGame = obj.optBoolean("allowTransportOfflineGame", true),
+                allowTransportOfflineGame = obj.optBoolean("allowTransportOfflineGame", false),
                 studyToolsEnabled = obj.optBoolean("studyToolsEnabled", true),
                 uiPattern = SuiteUiPattern.fromWire(obj.optString("uiPattern")),
                 announcementBanner = obj.optString("announcementBanner", "")
@@ -1277,13 +1277,6 @@ class OfflinePrefsStore(context: Context) {
             createdByName = "Transport Coordinator"
         )
     )
-
-    fun getTeacherQuizBestScore(): Int = prefs.getInt(KEY_TEACHER_QUIZ_BEST, 0)
-
-    fun saveTeacherQuizBestScore(score: Int) {
-        val cur = getTeacherQuizBestScore()
-        if (score > cur) prefs.edit().putInt(KEY_TEACHER_QUIZ_BEST, score).apply()
-    }
 
     private fun defaultCommunityPosts(): List<SuiteCommunityPost> = listOf(
         SuiteCommunityPost(
@@ -1703,7 +1696,6 @@ class OfflinePrefsStore(context: Context) {
         private const val KEY_APP_LOCK_GRACE_SECONDS = "q1b_app_lock_grace_seconds"
         private const val KEY_CRASH_REPORTING_ENABLED = "q1b_crash_reporting_enabled"
         private const val KEY_SCREENSHOT_PROTECTION_ENABLED = "m16_screenshot_protection_enabled"
-        private const val KEY_TEACHER_QUIZ_BEST = "teacher_offline_quiz_best_score"
         const val DEFAULT_APP_LOCK_GRACE_SECONDS = 30
 
         private val _screenshotProtectionState = MutableStateFlow(false)
