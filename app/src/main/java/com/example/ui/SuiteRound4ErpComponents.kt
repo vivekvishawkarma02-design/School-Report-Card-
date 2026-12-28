@@ -278,7 +278,7 @@ internal fun SuiteErpCommandStudioTab(
                     value = feesSearchQuery,
                     onValueChange = { feesSearchQuery = it.take(40) },
                     label = if (isHindi) "छात्र या प्रवेश नं. खोजें" else "Search defaulter (name / adm no.)",
-                    leadingIcon = { androidx.compose.material3.Icon(Icons.Default.Search, contentDescription = null) },
+                    leadingIcon = Icons.Default.Search,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -436,7 +436,7 @@ internal fun SuiteErpCommandStudioTab(
                     value = riskSearchQuery,
                     onValueChange = { riskSearchQuery = it.take(40) },
                     label = if (isHindi) "छात्र या कक्षा खोजें" else "Filter risk list (student / class)",
-                    leadingIcon = { androidx.compose.material3.Icon(Icons.Default.Search, contentDescription = null) },
+                    leadingIcon = Icons.Default.Search,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -670,7 +670,7 @@ internal fun SuiteErpCommandStudioTab(
                     value = gateSearchQuery,
                     onValueChange = { gateSearchQuery = it.take(40) },
                     label = if (isHindi) "गेट पास छात्र खोजें" else "Search Gate Pass student",
-                    leadingIcon = { androidx.compose.material3.Icon(Icons.Default.Search, contentDescription = null) },
+                    leadingIcon = Icons.Default.Search,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )

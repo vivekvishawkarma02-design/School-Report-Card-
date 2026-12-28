@@ -66,6 +66,7 @@ import com.example.ui.designsystem.rememberScrollBottomPadding
 import com.example.ui.theme.AppTheme
 import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun OverviewTabContent(
     bundle: ResultAnalysisBundle,
