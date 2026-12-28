@@ -595,7 +595,7 @@ fun SchoolSubscriptionScreen(
                             Text(
                                 text = p10Label(
                                     isHindi,
-                                    "• 10 एकीकृत थीम्स, 13 भारतीय भाषाएँ, 520 फीडबैक इफेक्ट्स, स्लाइड चैट व AI पेपर स्टूडियो (A4 1-up/2-up)\n• 3-वर्षीय लोकल .srcarchive बैकअप एडिटर, APAAR/UDISE+, NEP 360° HPC, स्मार्ट प्रॉक्सी व लाइव वीडियो रूम",
+                                    "• 10 एकीकृत थीम्स, 13 भारतीय भाषाएँ, 520 फीडबैक इफेक्ट्स, स्लाइड चैट व AI पेपर स्टूडियो — A4 एक व दो पेपर प्रति पेज\n• 3-वर्षीय लोकल .srcarchive बैकअप एडिटर, APAAR/UDISE+, NEP 360° HPC, स्मार्ट प्रॉक्सी व लाइव वीडियो रूम",
                                     "• 10 unified themes, 13 Indian languages, 520 feedback effects, Slide Chat & AI Paper Studio (A4 1-up/2-up)\n• 3-year local .srcarchive backup editor, APAAR/UDISE+, NEP 360° HPC, Smart Proxy & Live Video rooms"
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
@@ -603,12 +603,11 @@ fun SchoolSubscriptionScreen(
                             )
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             val baseCalling = com.example.domain.AiCallingAndSubscriptionEngine.computeSubscriptionQuote(0)
-                            val plusOneSlab = com.example.domain.AiCallingAndSubscriptionEngine.computeSubscriptionQuote(1)
                             Text(
                                 text = p10Label(
                                     isHindi,
-                                    "AI फ़ीस कॉलिंग ऐड-ऑन: ₹${baseCalling.monthlyPriceInr}/माह (${baseCalling.minDailyCalls}–${baseCalling.maxDailyCalls} कॉल/दिन) · प्रत्येक अतिरिक्त +10 कॉल/दिन स्लैब: +₹${com.example.domain.AiCallingAndSubscriptionEngine.EXTRA_SLAB_PRICE_INR}/माह (उदा. ₹${plusOneSlab.monthlyPriceInr}/माह → ${plusOneSlab.minDailyCalls}–${plusOneSlab.maxDailyCalls} कॉल/दिन)।",
-                                    "AI Fee Calling Add-On: ₹${baseCalling.monthlyPriceInr}/mo (${baseCalling.minDailyCalls}–${baseCalling.maxDailyCalls} calls/day) · Each extra +10 calls/day slab: +₹${com.example.domain.AiCallingAndSubscriptionEngine.EXTRA_SLAB_PRICE_INR}/mo (e.g. ₹${plusOneSlab.monthlyPriceInr}/mo → ${plusOneSlab.minDailyCalls}–${plusOneSlab.maxDailyCalls} calls/day)."
+                                    "AI फ़ीस कॉलिंग ऐड-ऑन: ₹${baseCalling.monthlyPriceInr}/माह (${baseCalling.minDailyCalls}–${baseCalling.maxDailyCalls} कॉल/दिन) · प्रत्येक अतिरिक्त +10 कॉल/दिन स्लैब: +₹${com.example.domain.AiCallingAndSubscriptionEngine.EXTRA_SLAB_PRICE_INR}/माह।",
+                                    "AI Fee Calling Add-On: ₹${baseCalling.monthlyPriceInr}/mo (${baseCalling.minDailyCalls}–${baseCalling.maxDailyCalls} calls/day) · Each extra +10 calls/day slab: +₹${com.example.domain.AiCallingAndSubscriptionEngine.EXTRA_SLAB_PRICE_INR}/mo."
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textPrimary

@@ -230,7 +230,7 @@ fun IndianErp2026StudioSheet(
                 3 -> {
                     GlassTextField(value = gateStudent, onValueChange = { gateStudent = it }, label = if (isHindi) "छात्र नाम" else "Student Name")
                     Text(
-                        text = if (isHindi) "मौजूदा Gate Pass मॉड्यूल के लिए सुरक्षित 6-अंकीय OTP जनरेटर (SecureRandom)।" else "SecureRandom 6-digit early-exit OTP helper complementing existing GatePassRecord storage.",
+                        text = if (isHindi) "मौजूदा गेट पास मॉड्यूल के लिए सुरक्षित 6-अंकीय OTP जनरेटर।" else "SecureRandom 6-digit early-exit OTP helper complementing existing GatePassRecord storage.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

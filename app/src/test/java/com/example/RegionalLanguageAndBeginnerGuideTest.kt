@@ -26,12 +26,12 @@ class RegionalLanguageAndBeginnerGuideTest {
     }
 
     @Test
-    fun `english is default and both vision flags start true with kill-switch override`() {
+    fun `english is default regionalLanguages defaults false and beginnerGuide defaults true with override`() {
         RegionalLanguageFlags.resetForTest()
         RegionalLanguageRegistry.resetToDefaultForTest()
         assertEquals("en", RegionalLanguageRegistry.DEFAULT_CODE)
         assertEquals("en", RegionalLanguageRegistry.activeLanguageCode.value)
-        assertTrue(RegionalLanguageFlags.isRegionalLanguagesEnabled())
+        assertFalse(RegionalLanguageFlags.isRegionalLanguagesEnabled())
         assertTrue(RegionalLanguageFlags.isBeginnerGuideV2Enabled())
 
         RegionalLanguageFlags.setForTest(

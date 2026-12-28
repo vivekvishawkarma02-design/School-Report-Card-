@@ -118,7 +118,7 @@ fun FeedbackBurstOverlay(
         }
 
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             color = c1.copy(alpha = 0.95f * fade),
             tonalElevation = 6.dp,
             modifier = Modifier

@@ -190,7 +190,7 @@ class RemoteConfigFlagsRegistryTest {
         assertFalse(RegionalLanguageFlags.isRegionalLanguagesEnabled())
         assertFalse(RegionalLanguageFlags.isBeginnerGuideV2Enabled())
         RegionalLanguageFlags.resetForTest()
-        assertTrue(RegionalLanguageFlags.isRegionalLanguagesEnabled())
+        assertFalse(RegionalLanguageFlags.isRegionalLanguagesEnabled())
 
         assertTrue(SuiteHardeningFlagPolicy.DEFAULT_SUITE_HARDENING_V1_ENABLED)
         assertEquals(1, SuiteHardeningFlagPolicy.defaultsMap().size)

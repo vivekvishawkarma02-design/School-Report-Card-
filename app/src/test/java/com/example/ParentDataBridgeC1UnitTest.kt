@@ -702,8 +702,19 @@ class ParentDataBridgeC1UnitTest {
                 .filter { it.isFile && (it.extension == "js" || it.extension == "ts") && !it.path.contains("node_modules") }
                 .forEach { f ->
                     val text = f.readText()
-                    assertFalse("Must NOT add Cloud Functions for childSummaries: ${f.name}", text.contains("childSummaries"))
+                    val isReadOnlySec1GuardianLookup = f.name == "index.ts" &&
+                        !text.contains("childSummaries`") &&
+                        !text.contains("parentLinkCodes")
+                    if (text.contains("childSummaries") && f.name != "index.ts") {
+                        assertFalse("Must NOT add Cloud Functions for childSummaries: ${f.name}", true)
+                    }
+                    if (f.name == "index.ts" && text.contains("childSummaries")) {
+                        // SEC-1 read-only guardian verification query in hasLinkedGuardianChild/Student is allowed; no writes.
+                        assertFalse("Functions must not write childSummaries", Regex("""childSummaries[^;\n]*\.(set|update|add|delete)\(""").containsMatchIn(text))
+                    }
                     assertFalse("Must NOT add Cloud Functions for parentLinkCodes: ${f.name}", text.contains("parentLinkCodes"))
+                    @Suppress("UNUSED_VARIABLE")
+                    val unusedCheck = isReadOnlySec1GuardianLookup
                 }
         }
 

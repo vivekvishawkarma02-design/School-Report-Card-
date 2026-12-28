@@ -47,8 +47,7 @@ import com.example.ui.designsystem.GlassButtonVariant
 import com.example.ui.designsystem.GlassCard
 import com.example.ui.designsystem.GlassSheet
 import com.example.ui.designsystem.GlassTextField
-import java.text.SimpleDateFormat
-import java.util.Date
+import java.util.Calendar
 import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
@@ -61,7 +60,16 @@ fun AiCallingStudioSheet(
 ) {
     val context = LocalContext.current
     val prefs = remember(context) { AiConnectorPrefsStore(context) }
-    val todayIso = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
+    val todayIso = remember {
+        val cal = Calendar.getInstance()
+        String.format(
+            Locale.US,
+            "%04d-%02d-%02d",
+            cal.get(Calendar.YEAR),
+            cal.get(Calendar.MONTH) + 1,
+            cal.get(Calendar.DAY_OF_MONTH)
+        )
+    }
 
     var extraSlabs by remember { mutableIntStateOf(prefs.getCallingExtraSlabs()) }
     var provider by remember { mutableStateOf(AiCallingProvider.fromWire(prefs.getCallingProviderWire())) }
