@@ -399,8 +399,7 @@ class AppFeedbackSystemTest {
         val controller = FeedbackController(scope = testScope)
         controller.showError(
             message = "यह एक अत्यंत लंबा त्रुटि संदेश है ताकि 320dp स्क्रीन और दोगुने फ़ॉन्ट स्केल पर भी कोई बटन या टेक्स्ट स्क्रीन से बाहर न कटे।",
-            actionLabel = "पुनः प्रयास करें",
-            onAction = {}
+            retry = {}
         )
 
         composeTestRule.setContent {
