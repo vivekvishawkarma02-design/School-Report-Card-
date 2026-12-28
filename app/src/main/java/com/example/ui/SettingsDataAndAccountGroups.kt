@@ -199,7 +199,7 @@ internal fun SettingsAppearanceLanguageGroupContent(
                                 val actor = uiState.accessProfile?.role?.name ?: "OWNER"
                                 moduleSyncScope.launch {
                                     moduleSyncRepo.saveSuitePolicy(orgId, syncedPolicy, actor).onFailure { err ->
-                                        viewModel.feedbackController.showError(
+                                        viewModel?.feedbackController?.showError(
                                             if (hi) "मॉड्यूल नीति सिंक विफल: ${err.message ?: "ऑफ़लाइन"}" else "Module policy sync failed: ${err.message ?: "Offline"}"
                                         )
                                     }
