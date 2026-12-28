@@ -51,13 +51,16 @@ class MainRound9AuditFixesTest {
             lineItems = emptyList(),
             totalBeforeConcession = 1000,
             concessionMode = ConcessionMode.NONE,
-            concessionScope = ConcessionScope.ENTIRE_RECEIPT,
+            concessionScope = ConcessionScope.WHOLE_RECEIPT,
+            netPayableAmount = 1000,
             amountPaid = 1000,
+            balanceDueOnReceipt = 0,
             paymentMode = PaymentMode.CASH,
             paymentNote = "April tuition cash",
             receivedByUid = "u1",
             receivedByName = "Clerk",
-            status = FeeReceiptStatus.ACTIVE
+            issuedAtMs = 1_700_000_000_000L,
+            status = FeeReceiptStatus.ISSUED
         )
         val newProof = SuiteCommunityPost(
             id = "p_new",
