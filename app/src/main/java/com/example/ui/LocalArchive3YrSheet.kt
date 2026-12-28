@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -55,7 +56,7 @@ import com.example.ui.designsystem.GlassTextField
  * Supports USB pendrive / phone storage .srcarchive / .json files via SAF OpenDocument / CreateDocument,
  * SHA-256 verification, inline editing, and 3-step Owner confirmation before cloud pruning.
  */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun LocalArchive3YrSheet(
     orgId: String,
