@@ -84,6 +84,7 @@ internal fun SuiteErpCommandStudioTab(
     var feesSearchQuery by remember { mutableStateOf("") }
     var riskSearchQuery by remember { mutableStateOf("") }
     var gateSearchQuery by remember { mutableStateOf("") }
+    var verifiedProofRefs by remember(orgId) { mutableStateOf<Set<String>>(emptySet()) }
 
     val todayIso = remember { LeaveSubDateUtils.todayIso() }
     val activeStudents = remember(uiState.allStudents, uiState.activeSchool.id, uiState.filter.session) {
@@ -321,7 +322,7 @@ internal fun SuiteErpCommandStudioTab(
                                         style = MaterialTheme.typography.labelSmall,
                                         modifier = Modifier.weight(1f).padding(end = 6.dp)
                                     )
-                                    if (proof.verifiedInLedger) {
+                                    if (proof.verifiedInLedger || proof.refId in verifiedProofRefs) {
                                         StatusChip(
                                             label = if (isHindi) "मिलान ✓" else "Matched ✓",
                                             tone = StatusTone.SUCCESS,
@@ -337,29 +338,35 @@ internal fun SuiteErpCommandStudioTab(
                                                         (proof.studentId.isNotBlank() && it.admNo.equals(proof.studentId, ignoreCase = true))
                                                 }
                                                 val stuDocId = matchedStu?.let { uiState.studentDocIdByLongId[it.id] }.orEmpty()
-                                                val amountPaise = proof.amountRupees.coerceAtLeast(1) * 100L
                                                 val cleanVpa = upiId.trim()
-                                                if (stuDocId.isBlank() || cleanVpa.isBlank()) {
-                                                    feedback.showError(
-                                                        if (isHindi) "सत्यापन से पहले छात्र मिलान और स्कूल UPI आईडी सेट करें।" else "Link student and configure school UPI ID before verifying."
+                                                when {
+                                                    proof.amountRupees <= 0 -> feedback.showError(
+                                                        if (isHindi) "प्रमाण संदेश में सही राशि (₹) नहीं मिली — मैनुअल फ़ीस डेस्क से दर्ज करें।" else "No valid rupee amount found in proof — record manually via Fee Desk."
                                                     )
-                                                } else {
-                                                    val upiUri = "upi://pay?pa=$cleanVpa&am=${proof.amountRupees.coerceAtLeast(1)}&tn=${proof.refId}"
-                                                    coroutineScope.launch {
-                                                        liveSyncRepo.verifyOnlineFeeGatewayIntent(
-                                                            orgId = orgId,
-                                                            studentId = stuDocId,
-                                                            referenceId = proof.refId,
-                                                            amountPaise = amountPaise,
-                                                            upiUri = upiUri
-                                                        ).onSuccess { resultStatus ->
-                                                            feedback.showSuccess(
-                                                                if (isHindi) "गेटवे सत्यापन: $resultStatus" else "Gateway verification: $resultStatus"
-                                                            )
-                                                        }.onFailure { err ->
-                                                            feedback.showError(
-                                                                if (isHindi) "सत्यापन लंबित: ${err.message ?: "ऑफ़लाइन"}" else "Verify failed: ${err.message ?: "Offline"}"
-                                                            )
+                                                    stuDocId.isBlank() || !com.example.domain.UpiPaymentEngine.isValidUpiVpa(cleanVpa) -> feedback.showError(
+                                                        if (isHindi) "सत्यापन से पहले छात्र मिलान और मान्य स्कूल UPI आईडी सेट करें।" else "Link student and configure a valid school UPI ID before verifying."
+                                                    )
+                                                    else -> {
+                                                        val amountPaise = proof.amountRupees * 100L
+                                                        val encodedRef = android.net.Uri.encode(proof.refId)
+                                                        val upiUri = "upi://pay?pa=${android.net.Uri.encode(cleanVpa)}&am=${proof.amountRupees}&tn=$encodedRef"
+                                                        coroutineScope.launch {
+                                                            liveSyncRepo.verifyOnlineFeeGatewayIntent(
+                                                                orgId = orgId,
+                                                                studentId = stuDocId,
+                                                                referenceId = proof.refId,
+                                                                amountPaise = amountPaise,
+                                                                upiUri = upiUri
+                                                            ).onSuccess { resultStatus ->
+                                                                verifiedProofRefs = verifiedProofRefs + proof.refId
+                                                                feedback.showSuccess(
+                                                                    if (isHindi) "गेटवे सत्यापन: $resultStatus" else "Gateway verification: $resultStatus"
+                                                                )
+                                                            }.onFailure { err ->
+                                                                feedback.showError(
+                                                                    if (isHindi) "सत्यापन लंबित: ${err.message ?: "ऑफ़लाइन"}" else "Verify failed: ${err.message ?: "Offline"}"
+                                                                )
+                                                            }
                                                         }
                                                     }
                                                 }
@@ -692,9 +699,16 @@ internal fun SuiteErpCommandStudioTab(
                         offlinePrefs.saveStudyResources(orgId, updated)
                         coroutineScope.launch {
                             liveSyncRepo.publishStudyResource(orgId, resource)
-                            feedback.showSuccess(
-                                if (isHindi) "PTM स्लॉट सूचना Parent App के लिए प्रकाशित हुई!" else "PTM schedule published to Parent App!"
-                            )
+                                .onSuccess {
+                                    feedback.showSuccess(
+                                        if (isHindi) "PTM स्लॉट सूचना Parent App के लिए प्रकाशित हुई!" else "PTM schedule published to Parent App!"
+                                    )
+                                }
+                                .onFailure { err ->
+                                    feedback.showError(
+                                        if (isHindi) "प्रकाशन विफल: ${err.message ?: "ऑफ़लाइन"}" else "Publish failed: ${err.message ?: "Offline"}"
+                                    )
+                                }
                         }
                     },
                 )
@@ -707,7 +721,10 @@ internal fun SuiteErpCommandStudioTab(
                 }
                 GlassTextField(
                     value = gateSearchQuery,
-                    onValueChange = { gateSearchQuery = it.take(40) },
+                    onValueChange = {
+                        gateSearchQuery = it.take(40)
+                        selectedPassStudentIdx = 0
+                    },
                     label = if (isHindi) "गेट पास छात्र खोजें" else "Search Gate Pass student",
                     leadingIcon = Icons.Default.Search,
                     singleLine = true,

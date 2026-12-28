@@ -33,7 +33,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -141,6 +143,8 @@ internal fun SettingsAppearanceLanguageGroupContent(
 
     val orgId = uiState.activeOrgId
     val modulePrefs = remember(context) { OfflinePrefsStore(context) }
+    val moduleSyncScope = rememberCoroutineScope()
+    val moduleSyncRepo = remember { com.example.data.cloud.SuiteLiveSyncRepository() }
     var activeModules by remember(orgId) {
         mutableStateOf(modulePrefs.loadOrgModuleToggles(orgId))
     }
@@ -183,16 +187,24 @@ internal fun SettingsAppearanceLanguageGroupContent(
                             activeModules = updated
                             modulePrefs.saveOrgModuleToggles(orgId, updated)
                             val curPolicy = modulePrefs.loadOwnerSuiteControlPolicy(orgId)
-                            modulePrefs.saveOwnerSuiteControlPolicy(
-                                orgId,
-                                curPolicy.copy(
-                                    allowParentOnlineFeeGateway = com.example.domain.SuiteFeatureModule.FEES_UPI in updated,
-                                    allowParentVideoPtm = com.example.domain.SuiteFeatureModule.CALLS_LIVE_CLASS in updated,
-                                    allowParentCommunityAccess = com.example.domain.SuiteFeatureModule.MESSENGER_SOCIAL in updated,
-                                    allowTransportCommunityChat = com.example.domain.SuiteFeatureModule.TRANSPORT_SHUTTLE in updated,
-                                    studyToolsEnabled = com.example.domain.SuiteFeatureModule.HOMEWORK_DPP in updated
-                                )
+                            val syncedPolicy = curPolicy.copy(
+                                allowParentOnlineFeeGateway = com.example.domain.SuiteFeatureModule.FEES_UPI in updated,
+                                allowParentVideoPtm = com.example.domain.SuiteFeatureModule.CALLS_LIVE_CLASS in updated,
+                                allowParentCommunityAccess = com.example.domain.SuiteFeatureModule.MESSENGER_SOCIAL in updated,
+                                allowTransportCommunityChat = com.example.domain.SuiteFeatureModule.TRANSPORT_SHUTTLE in updated,
+                                studyToolsEnabled = com.example.domain.SuiteFeatureModule.HOMEWORK_DPP in updated
                             )
+                            modulePrefs.saveOwnerSuiteControlPolicy(orgId, syncedPolicy)
+                            if (orgId.isNotBlank() && uiState.isOwner) {
+                                val actor = uiState.accessProfile?.role?.name ?: "OWNER"
+                                moduleSyncScope.launch {
+                                    moduleSyncRepo.saveSuitePolicy(orgId, syncedPolicy, actor).onFailure { err ->
+                                        viewModel.feedbackController.showError(
+                                            if (hi) "मॉड्यूल नीति सिंक विफल: ${err.message ?: "ऑफ़लाइन"}" else "Module policy sync failed: ${err.message ?: "Offline"}"
+                                        )
+                                    }
+                                }
+                            }
                         },
                         modifier = Modifier.testTag("settings_module_chip_${mod.wireKey}")
                     )

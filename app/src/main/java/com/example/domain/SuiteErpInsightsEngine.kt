@@ -447,7 +447,7 @@ object SuiteErpInsightsEngine {
             }
             val parsedAmt = amountRegex.find(p.message)?.groupValues?.getOrNull(1)?.replace(",", "")?.toIntOrNull() ?: 0
             val matchedReceipt = activeReceipts.any { r ->
-                r.paymentNote.contains(ref, ignoreCase = true) || (stu != null && r.studentId == (studentDocIdByLongId[stu.id] ?: ""))
+                r.paymentNote.contains(ref, ignoreCase = true) || r.receiptNumber.equals(ref, ignoreCase = true)
             }
             results += PendingPaymentProofMatch(
                 refId = ref,

@@ -347,7 +347,8 @@ private fun ClosingLineRow(label: String, value: String, color: Color, bold: Boo
             fontWeight = FontWeight.Bold,
             color = color,
             maxLines = 1,
-            softWrap = false
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

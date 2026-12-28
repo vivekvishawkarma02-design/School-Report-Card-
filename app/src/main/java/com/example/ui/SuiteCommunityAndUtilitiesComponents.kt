@@ -308,24 +308,18 @@ private fun SuiteCommunityAndAiModal(
                 syncedAny = true
             }.onFailure { if (firstErr == null) firstErr = it.message }
             liveSyncRepo.fetchCommunityPosts(orgId, policy.allowCrossSchoolNetwork).onSuccess { remotePosts ->
-                if (remotePosts.isNotEmpty()) {
-                    posts = remotePosts
-                    offlinePrefs.saveCommunityPosts(orgId, remotePosts)
-                }
+                posts = remotePosts
+                offlinePrefs.saveCommunityPosts(orgId, remotePosts)
                 syncedAny = true
             }.onFailure { if (firstErr == null) firstErr = it.message }
             liveSyncRepo.fetchStudyResources(orgId).onSuccess { remoteRes ->
-                if (remoteRes.isNotEmpty()) {
-                    studyResources = remoteRes
-                    offlinePrefs.saveStudyResources(orgId, remoteRes)
-                }
+                studyResources = remoteRes
+                offlinePrefs.saveStudyResources(orgId, remoteRes)
                 syncedAny = true
             }.onFailure { if (firstErr == null) firstErr = it.message }
             liveSyncRepo.fetchVideoRooms(orgId).onSuccess { remoteRooms ->
-                if (remoteRooms.isNotEmpty()) {
-                    videoRooms = remoteRooms
-                    offlinePrefs.saveVideoRooms(orgId, remoteRooms)
-                }
+                videoRooms = remoteRooms
+                offlinePrefs.saveVideoRooms(orgId, remoteRooms)
                 syncedAny = true
             }.onFailure { if (firstErr == null) firstErr = it.message }
             cloudSyncedLabel = syncedAny
@@ -845,40 +839,76 @@ private fun SuiteCommunityAndAiModal(
                 }
 
                 4 -> {
-                    val persistPolicy: (OwnerSuiteControlPolicy) -> Unit = { updatedPolicy ->
+                    val persistPolicy: (OwnerSuiteControlPolicy, Boolean) -> Unit = { updatedPolicy, notify ->
                         policy = updatedPolicy
                         offlinePrefs.saveOwnerSuiteControlPolicy(orgId, updatedPolicy)
                         coroutineScope.launch {
-                            liveSyncRepo.saveSuitePolicy(orgId, updatedPolicy, actorName).onSuccess {
-                                cloudSyncedLabel = true
-                            }
+                            liveSyncRepo.saveSuitePolicy(orgId, updatedPolicy, actorName)
+                                .onSuccess {
+                                    cloudSyncedLabel = true
+                                    if (notify) {
+                                        feedback.showSuccess(
+                                            if (isHindi) "नीतियाँ मेन, अभिभावक व ट्रांसपोर्ट पर सिंक हुईं।" else "Owner policy synced across Main, Parent & Transport."
+                                        )
+                                    }
+                                }
+                                .onFailure { err ->
+                                    feedback.showError(
+                                        if (isHindi) "नीति सिंक विफल: ${err.message ?: "ऑफ़लाइन"}" else "Policy sync failed: ${err.message ?: "Offline"}"
+                                    )
+                                }
                         }
                     }
                     Text(
-                        text = "Configure cross-app feature access for Teachers, Parents & Transport:",
+                        text = if (isHindi) {
+                            "शिक्षक, अभिभावक व ट्रांसपोर्ट के लिए क्रॉस-ऐप सुविधाएँ नियंत्रित करें:"
+                        } else {
+                            "Configure cross-app feature access for Teachers, Parents & Transport:"
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = AppTheme.colors.textSecondary
                     )
-                    OwnerPolicyToggleRow("Teachers can post in Community", policy.allowTeachersCommunityPost) {
-                        persistPolicy(policy.copy(allowTeachersCommunityPost = it))
+                    OwnerPolicyToggleRow(
+                        if (isHindi) "शिक्षक कम्युनिटी में पोस्ट कर सकते हैं" else "Teachers can post in Community",
+                        policy.allowTeachersCommunityPost
+                    ) {
+                        persistPolicy(policy.copy(allowTeachersCommunityPost = it), false)
                     }
-                    OwnerPolicyToggleRow("Cross-School Educators Forum", policy.allowCrossSchoolNetwork) {
-                        persistPolicy(policy.copy(allowCrossSchoolNetwork = it))
+                    OwnerPolicyToggleRow(
+                        if (isHindi) "क्रॉस-स्कूल शिक्षक फ़ोरम" else "Cross-School Educators Forum",
+                        policy.allowCrossSchoolNetwork
+                    ) {
+                        persistPolicy(policy.copy(allowCrossSchoolNetwork = it), false)
                     }
-                    OwnerPolicyToggleRow("Parent App: Video PTM Access", policy.allowParentVideoPtm) {
-                        persistPolicy(policy.copy(allowParentVideoPtm = it))
+                    OwnerPolicyToggleRow(
+                        if (isHindi) "अभिभावक ऐप: वीडियो PTM" else "Parent App: Video PTM Access",
+                        policy.allowParentVideoPtm
+                    ) {
+                        persistPolicy(policy.copy(allowParentVideoPtm = it), false)
                     }
-                    OwnerPolicyToggleRow("Parent App: Online Fee QR & Checkout", policy.allowParentOnlineFeeGateway) {
-                        persistPolicy(policy.copy(allowParentOnlineFeeGateway = it))
+                    OwnerPolicyToggleRow(
+                        if (isHindi) "अभिभावक ऐप: ऑनलाइन फ़ीस QR" else "Parent App: Online Fee QR & Checkout",
+                        policy.allowParentOnlineFeeGateway
+                    ) {
+                        persistPolicy(policy.copy(allowParentOnlineFeeGateway = it), false)
                     }
-                    OwnerPolicyToggleRow("Parent App: Offline Chess & Child Wiki", policy.allowParentOfflineChess) {
-                        persistPolicy(policy.copy(allowParentOfflineChess = it, allowParentChildWiki = it))
+                    OwnerPolicyToggleRow(
+                        if (isHindi) "अभिभावक ऐप: शतरंज व विकि" else "Parent App: Offline Chess & Child Wiki",
+                        policy.allowParentOfflineChess
+                    ) {
+                        persistPolicy(policy.copy(allowParentOfflineChess = it, allowParentChildWiki = it), false)
                     }
-                    OwnerPolicyToggleRow("Suite Tools: Study Flashcards, Quizzes & Route Checklists", policy.studyToolsEnabled) {
-                        persistPolicy(policy.copy(studyToolsEnabled = it))
+                    OwnerPolicyToggleRow(
+                        if (isHindi) "सूट टूल्स: फ़्लैशकार्ड, क्विज़ व चेकलिस्ट" else "Suite Tools: Study Flashcards, Quizzes & Route Checklists",
+                        policy.studyToolsEnabled
+                    ) {
+                        persistPolicy(policy.copy(studyToolsEnabled = it), false)
                     }
-                    OwnerPolicyToggleRow("Transport App: Dispatch Chat & Route Game", policy.allowTransportCommunityChat) {
-                        persistPolicy(policy.copy(allowTransportCommunityChat = it, allowTransportOfflineGame = it))
+                    OwnerPolicyToggleRow(
+                        if (isHindi) "ट्रांसपोर्ट ऐप: डिस्पैच चैट व गेम" else "Transport App: Dispatch Chat & Route Game",
+                        policy.allowTransportCommunityChat
+                    ) {
+                        persistPolicy(policy.copy(allowTransportCommunityChat = it, allowTransportOfflineGame = it), false)
                     }
                     Text(
                         text = if (isHindi) "सूट UI पैटर्न" else "Suite UI Pattern",
@@ -895,7 +925,7 @@ private fun SuiteCommunityAndAiModal(
                                 selected = policy.uiPattern == pattern,
                                 onClick = {
                                     appearanceController?.setUiPattern(pattern)
-                                    persistPolicy(policy.copy(uiPattern = pattern))
+                                    persistPolicy(policy.copy(uiPattern = pattern), false)
                                 }
                             )
                         }
@@ -931,17 +961,14 @@ private fun SuiteCommunityAndAiModal(
                     GlassButton(
                         text = if (isHindi) "नीतियाँ लाइव सिंक करें" else "Sync Policy & Banner Live",
                         leadingIcon = Icons.Default.Sync,
-                        onClick = {
-                            persistPolicy(policy)
-                            feedback.showSuccess("Owner policy synced across Main, Parent & Transport")
-                        },
+                        onClick = { persistPolicy(policy, true) },
                         modifier = Modifier.fillMaxWidth()
                     )
                     StatusChip(
                         label = if (cloudSyncedLabel) {
-                            "Live Firestore Sync Active"
+                            if (isHindi) "लाइव Firestore सिंक सक्रिय" else "Live Firestore Sync Active"
                         } else {
-                            "Saved locally · Syncs automatically online"
+                            if (isHindi) "स्थानीय रूप से सहेजा गया · ऑनलाइन होने पर सिंक होगा" else "Saved locally · Syncs automatically online"
                         },
                         tone = if (cloudSyncedLabel) StatusTone.SUCCESS else StatusTone.INFO,
                         isHindi = isHindi

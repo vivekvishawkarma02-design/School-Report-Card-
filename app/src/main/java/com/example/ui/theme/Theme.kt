@@ -126,7 +126,30 @@ fun SchoolAppTheme(
         overrideReduceMotion = reduceMotion,
         isLowRamDevice = capability.isLowRamDevice
     )
-    val colorScheme = if (resolvedDark) DarkColorScheme else LightColorScheme
+    val baseScheme = if (resolvedDark) DarkColorScheme else LightColorScheme
+    val colorScheme = remember(baseScheme, resolvedDark, resolvedPattern) {
+        when (resolvedPattern) {
+            SuiteUiPattern.AURORA_GLASS -> baseScheme
+            SuiteUiPattern.CLEAN_PAPER -> if (resolvedDark) {
+                baseScheme.copy(
+                    background = baseScheme.surface,
+                    surfaceVariant = baseScheme.surfaceContainerHigh
+                )
+            } else {
+                baseScheme.copy(
+                    background = Color.White,
+                    surface = Color.White,
+                    surfaceVariant = GlassSolidSubtleLight,
+                    outlineVariant = GlassOutlineLight
+                )
+            }
+            SuiteUiPattern.ROYAL_CAMPUS -> baseScheme.copy(
+                background = baseScheme.primaryContainer.copy(alpha = if (resolvedDark) 0.16f else 0.12f),
+                surfaceVariant = baseScheme.primaryContainer.copy(alpha = if (resolvedDark) 0.34f else 0.24f),
+                outlineVariant = baseScheme.primary.copy(alpha = 0.28f)
+            )
+        }
+    }
 
     CompositionLocalProvider(
         LocalAppSpacing provides AppSpacing(),

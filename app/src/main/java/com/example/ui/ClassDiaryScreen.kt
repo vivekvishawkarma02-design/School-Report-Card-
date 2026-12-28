@@ -881,36 +881,46 @@ fun ClassDiaryScreen(
                             onDeleteEntry = { entryPendingDelete = it },
                             onPublishToParentApp = if (uiState.activeOrgId.isNotBlank()) {
                                 { entry ->
-                                    val classTag = listOf(entry.className, entry.section).filter { it.isNotBlank() }.joinToString("-").ifBlank { "General" }
-                                    val resource = SuiteStudyResource(
-                                        id = UUID.randomUUID().toString().take(8),
-                                        kind = SuiteStudyResourceKind.STUDY_CARD,
-                                        title = "${entry.subjectName} — $selectedDateIso",
-                                        subjectOrRoute = classTag,
-                                        targetAudience = SuiteTargetAudience.PARENT,
-                                        body = buildString {
-                                            append(entry.homework.trim())
-                                            if (entry.classwork.isNotBlank()) append("\nClasswork: ${entry.classwork.trim()}")
-                                        }.take(450),
-                                        quizOptions = emptyList(),
-                                        correctOptionIdx = -1,
-                                        createdByName = entry.authorName.ifBlank { "Teacher" },
-                                        createdAtMs = System.currentTimeMillis()
-                                    )
-                                    val updated = (listOf(resource) + offlinePrefs.loadStudyResources(uiState.activeOrgId)).take(30)
-                                    offlinePrefs.saveStudyResources(uiState.activeOrgId, updated)
-                                    coroutineScope.launch {
-                                        liveSyncRepo.publishStudyResource(uiState.activeOrgId, resource)
-                                            .onSuccess {
-                                                viewModel.feedbackController.showSuccess(
-                                                    p10Label(hi, "होमवर्क अभिभावक ऐप पर प्रकाशित हुआ!", "Homework published to Parent App!")
-                                                )
-                                            }
-                                            .onFailure { err ->
-                                                viewModel.feedbackController.showError(
-                                                    p10Label(hi, "प्रकाशन विफल: ${err.message ?: "ऑफ़लाइन"}", "Publish failed: ${err.message ?: "Offline"}")
-                                                )
-                                            }
+                                    val bodyText = buildString {
+                                        if (entry.homework.isNotBlank()) append(entry.homework.trim())
+                                        if (entry.classwork.isNotBlank()) {
+                                            if (isNotEmpty()) append("\n")
+                                            append("Classwork: ${entry.classwork.trim()}")
+                                        }
+                                    }.trim().take(450)
+                                    if (bodyText.isBlank()) {
+                                        viewModel.feedbackController.showError(
+                                            p10Label(hi, "प्रकाशित करने से पहले गृहकार्य या कक्षा कार्य लिखें।", "Add homework or classwork before publishing.")
+                                        )
+                                    } else {
+                                        val classTag = listOf(entry.className, entry.section).filter { it.isNotBlank() }.joinToString("-").ifBlank { "General" }
+                                        val resource = SuiteStudyResource(
+                                            id = UUID.randomUUID().toString().take(8),
+                                            kind = SuiteStudyResourceKind.STUDY_CARD,
+                                            title = "${entry.subjectName} — ${entry.dateIso.ifBlank { selectedDateIso }}",
+                                            subjectOrRoute = classTag,
+                                            targetAudience = SuiteTargetAudience.PARENT,
+                                            body = bodyText,
+                                            quizOptions = emptyList(),
+                                            correctOptionIdx = -1,
+                                            createdByName = entry.authorName.ifBlank { "Teacher" },
+                                            createdAtMs = System.currentTimeMillis()
+                                        )
+                                        val updated = (listOf(resource) + offlinePrefs.loadStudyResources(uiState.activeOrgId)).take(30)
+                                        offlinePrefs.saveStudyResources(uiState.activeOrgId, updated)
+                                        coroutineScope.launch {
+                                            liveSyncRepo.publishStudyResource(uiState.activeOrgId, resource)
+                                                .onSuccess {
+                                                    viewModel.feedbackController.showSuccess(
+                                                        p10Label(hi, "होमवर्क अभिभावक ऐप पर प्रकाशित हुआ!", "Homework published to Parent App!")
+                                                    )
+                                                }
+                                                .onFailure { err ->
+                                                    viewModel.feedbackController.showError(
+                                                        p10Label(hi, "प्रकाशन विफल: ${err.message ?: "ऑफ़लाइन"}", "Publish failed: ${err.message ?: "Offline"}")
+                                                    )
+                                                }
+                                        }
                                     }
                                 }
                             } else null

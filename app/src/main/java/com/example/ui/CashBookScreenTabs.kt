@@ -335,7 +335,8 @@ internal fun CashBookTodayTab(
                                 fontWeight = FontWeight.Bold,
                                 color = colors.positiveAmount,
                                 maxLines = 1,
-                                softWrap = false
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -623,7 +624,8 @@ internal fun CashBookMonthTab(
                             fontWeight = FontWeight.Bold,
                             color = colors.negativeAmount,
                             maxLines = 1,
-                            softWrap = false
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     LinearProgressIndicator(
@@ -737,7 +739,8 @@ internal fun CashBookEntryCard(
                 color = if (entry.isCancelled) colors.textSecondary else accent,
                 textDecoration = if (entry.isCancelled) TextDecoration.LineThrough else TextDecoration.None,
                 maxLines = 1,
-                softWrap = false
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
         }
 
