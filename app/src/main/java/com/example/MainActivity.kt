@@ -2,6 +2,7 @@ package com.example
 
 import android.content.Intent
 import android.graphics.drawable.ColorDrawable
+import android.net.Uri
 import android.os.Bundle
 import android.view.Window
 import android.view.WindowManager
@@ -34,6 +35,7 @@ import com.example.util.CrashReporter
 import com.example.util.StartupSafetyManager
 
 val LocalAppLockController = staticCompositionLocalOf<AppLockController?> { null }
+val LocalIncomingArchiveUri = staticCompositionLocalOf<Uri?> { null }
 
 /**
  * Applies or clears [WindowManager.LayoutParams.FLAG_SECURE] on [window].
@@ -64,6 +66,26 @@ fun applyOpaqueWindowBackground(window: Window?, isDarkTheme: Boolean) {
 }
 
 class MainActivity : FragmentActivity() {
+
+    private val incomingArchiveUriState = androidx.compose.runtime.mutableStateOf<Uri?>(null)
+
+    private fun captureIncomingArchiveIntent(intent: Intent?) {
+        val data = intent?.data ?: return
+        val action = intent.action
+        val looksLikeArchive = action == Intent.ACTION_VIEW &&
+            (data.toString().endsWith(".srcarchive", ignoreCase = true) ||
+                intent.type?.contains("json", ignoreCase = true) == true ||
+                data.lastPathSegment?.endsWith(".srcarchive", ignoreCase = true) == true)
+        if (looksLikeArchive) {
+            incomingArchiveUriState.value = data
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        captureIncomingArchiveIntent(intent)
+    }
 
     override fun startActivity(intent: Intent?, options: Bundle?) {
         val action = intent?.action ?: "start_activity"
@@ -105,6 +127,7 @@ class MainActivity : FragmentActivity() {
             com.example.data.cloud.AcademicDepthPrefsStore(applicationContext).getSelectedLanguageCode()
         )
         super.onCreate(savedInstanceState)
+        captureIncomingArchiveIntent(intent)
 
         val initialAppearanceStore = AppearancePrefsStore(applicationContext)
         val initialAppLockController = AppLockController(
@@ -200,7 +223,8 @@ class MainActivity : FragmentActivity() {
 
             CompositionLocalProvider(
                 LocalAppearanceController provides appearanceStore,
-                LocalAppLockController provides appLockController
+                LocalAppLockController provides appLockController,
+                LocalIncomingArchiveUri provides incomingArchiveUriState.value
             ) {
                 SchoolAppTheme(
                     darkTheme = appearanceSettings.darkMode,

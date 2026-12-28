@@ -100,7 +100,14 @@ fun SuiteCommunityAndUtilitiesCard(
     var showAiPaperStudio by remember { mutableStateOf(false) }
     var showAiCallingStudio by remember { mutableStateOf(false) }
     var showLocalArchiveSheet by remember { mutableStateOf(false) }
+    var showErp2026Studio by remember { mutableStateOf(false) }
     var showSlideChatDrawer by remember { mutableStateOf(false) }
+    val incomingArchiveUri = com.example.LocalIncomingArchiveUri.current
+    androidx.compose.runtime.LaunchedEffect(incomingArchiveUri) {
+        if (incomingArchiveUri != null) {
+            showLocalArchiveSheet = true
+        }
+    }
     var activeFeedbackEffect by remember { mutableStateOf<com.example.domain.FeedbackEffectSpec?>(null) }
     val hubContext = LocalContext.current
     val hubPrefs = remember(hubContext) { OfflinePrefsStore(hubContext) }
@@ -238,8 +245,26 @@ fun SuiteCommunityAndUtilitiesCard(
                     onClick = { showLocalArchiveSheet = true },
                     modifier = Modifier.testTag("suite_hub_local_archive_chip")
                 )
+                GlassChip(
+                    label = if (isHindi) "ERP 2026 (APAAR/HPC)" else "ERP 2026 (APAAR/HPC)",
+                    selected = false,
+                    leadingIcon = Icons.Default.AutoAwesome,
+                    onClick = { showErp2026Studio = true },
+                    modifier = Modifier.testTag("suite_hub_erp_2026_chip")
+                )
             }
         }
+    }
+
+    if (showErp2026Studio) {
+        val activeSchool = uiState.schools.firstOrNull { it.id == uiState.filter.schoolId } ?: uiState.schools.firstOrNull()
+        IndianErp2026StudioSheet(
+            schoolName = activeSchool?.name?.ifBlank { "My School" } ?: "My School",
+            sessionLabel = uiState.filter.session.ifBlank { "2026-2027" },
+            isHindi = isHindi,
+            onTriggerEffect = { activeFeedbackEffect = it },
+            onDismiss = { showErp2026Studio = false }
+        )
     }
 
     if (showAiPaperStudio) {
@@ -282,6 +307,7 @@ fun SuiteCommunityAndUtilitiesCard(
             orgId = uiState.activeOrgId,
             schoolName = activeSchool?.name?.ifBlank { "My School" } ?: "My School",
             seedRecords = archiveSeeds,
+            incomingFileUri = incomingArchiveUri,
             isHindi = isHindi,
             onTriggerEffect = { activeFeedbackEffect = it },
             onDismiss = { showLocalArchiveSheet = false }

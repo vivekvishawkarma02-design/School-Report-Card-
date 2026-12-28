@@ -575,6 +575,7 @@ object GoogleAuthHelper {
                 com.example.util.MaskedErrorLog.clear(context.applicationContext)
                 OfflinePrefsStore(context.applicationContext).clearAll()
                 AcademicDepthPrefsStore(context.applicationContext).clearAll()
+                com.example.data.AiConnectorPrefsStore(context.applicationContext).clearSecretsOnSignOut()
                 withContext(Dispatchers.IO) {
                     AppDatabase.clearAllTablesIfPresent(context.applicationContext)
                 }

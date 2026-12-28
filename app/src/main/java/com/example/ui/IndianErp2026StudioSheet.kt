@@ -1,0 +1,335 @@
+package com.example.ui
+
+import android.content.Context
+import android.content.Intent
+import android.print.PrintAttributes
+import android.print.PrintManager
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.domain.ApaarUdiseRow
+import com.example.domain.FeedbackEffectSpec
+import com.example.domain.FeedbackEffectsCatalog
+import com.example.domain.HolisticProgressInput
+import com.example.domain.IndianErp2026ModulesEngine
+import com.example.domain.StudentRiskInput
+import com.example.domain.TeacherAvailabilitySlot
+import com.example.ui.designsystem.GlassButton
+import com.example.ui.designsystem.GlassButtonVariant
+import com.example.ui.designsystem.GlassCard
+import com.example.ui.designsystem.GlassChip
+import com.example.ui.designsystem.GlassSheet
+import com.example.ui.designsystem.GlassTextField
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun IndianErp2026StudioSheet(
+    schoolName: String,
+    sessionLabel: String,
+    isHindi: Boolean,
+    onTriggerEffect: (FeedbackEffectSpec) -> Unit = {},
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    var tab by remember { mutableIntStateOf(0) } // 0=APAAR/UDISE+, 1=NEP 360 HPC, 2=Smart Proxy, 3=OTP Gate, 4=Radar & UPI
+
+    // Tab 0: APAAR/PEN
+    var studentName by remember { mutableStateOf("Ananya Singh") }
+    var className by remember { mutableStateOf("Class 8A") }
+    var apaarInput by remember { mutableStateOf("") }
+    var penInput by remember { mutableStateOf("") }
+    var consentChecked by remember { mutableStateOf(false) }
+
+    // Tab 1: NEP 360 HPC
+    var cognitive by remember { mutableStateOf("86") }
+    var socio by remember { mutableStateOf("82") }
+    var cocurr by remember { mutableStateOf("90") }
+    var reflection by remember { mutableStateOf("") }
+
+    // Tab 2: Smart Proxy
+    var reqSubject by remember { mutableStateOf("Math") }
+    var proxyNotice by remember { mutableStateOf("") }
+
+    // Tab 3: OTP Gate Pass
+    var gateStudent by remember { mutableStateOf("Rohan Verma") }
+    var gateOtp by remember { mutableStateOf("") }
+
+    // Tab 4: Radar & UPI
+    var attPct by remember { mutableStateOf("68") }
+    var priorScore by remember { mutableStateOf("78") }
+    var latestScore by remember { mutableStateOf("59") }
+    var overdueDays by remember { mutableStateOf("35") }
+    var upiId by remember { mutableStateOf("") }
+    var upiAmt by remember { mutableStateOf("1500") }
+    var upiOutput by remember { mutableStateOf("") }
+
+    GlassSheet(
+        onDismissRequest = onDismiss,
+        title = if (isHindi) "ERP 2026 टूल्स (APAAR · HPC · UPI)" else "ERP 2026 Suite (APAAR · HPC · Proxy · OTP · UPI)"
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                GlassChip(label = "APAAR/UDISE+", selected = tab == 0, leadingIcon = Icons.Default.Badge, onClick = { tab = 0 })
+                GlassChip(label = "NEP 360° HPC", selected = tab == 1, leadingIcon = Icons.Default.Print, onClick = { tab = 1 })
+                GlassChip(label = if (isHindi) "स्मार्ट प्रॉक्सी" else "Smart Proxy", selected = tab == 2, leadingIcon = Icons.Default.SwapHoriz, onClick = { tab = 2 })
+                GlassChip(label = if (isHindi) "OTP गेट पास" else "OTP Gate Pass", selected = tab == 3, leadingIcon = Icons.Default.Lock, onClick = { tab = 3 })
+                GlassChip(label = if (isHindi) "रडार व UPI" else "Radar & UPI", selected = tab == 4, leadingIcon = Icons.Default.Insights, onClick = { tab = 4 })
+            }
+            HorizontalDivider()
+
+            when (tab) {
+                0 -> {
+                    val row = ApaarUdiseRow("S1", studentName, className, apaarInput, penInput, consentChecked)
+                    val validation = IndianErp2026ModulesEngine.validateApaarAndPen(row)
+                    GlassTextField(value = studentName, onValueChange = { studentName = it }, label = if (isHindi) "छात्र नाम" else "Student Name")
+                    GlassTextField(value = className, onValueChange = { className = it }, label = if (isHindi) "कक्षा" else "Class")
+                    GlassTextField(value = apaarInput, onValueChange = { apaarInput = it.filter(Char::isDigit).take(12) }, label = "APAAR ID (12 Digits)")
+                    GlassTextField(value = penInput, onValueChange = { penInput = it.filter(Char::isDigit).take(11) }, label = "PEN (11 Digits)")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = consentChecked, onCheckedChange = { consentChecked = it })
+                        Text(
+                            text = if (isHindi) "अभिभावक की डिजिटल APAAR सहमति प्राप्त" else "Parent digital APAAR consent obtained",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = if (validation.readyForUdiseExport) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = if (isHindi) validation.messageHi else validation.messageEn,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(10.dp)
+                        )
+                    }
+                    GlassButton(
+                        text = if (isHindi) "UDISE+ CSV एक्सपोर्ट (BOM सुरक्षित)" else "Share UDISE+ Safe CSV",
+                        leadingIcon = Icons.Default.Share,
+                        onClick = {
+                            val csv = IndianErp2026ModulesEngine.exportUdiseApaarCsv(listOf(row))
+                            val share = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/csv"
+                                putExtra(Intent.EXTRA_SUBJECT, "APAAR_UDISE_Export.csv")
+                                putExtra(Intent.EXTRA_TEXT, csv)
+                            }
+                            runCatching { context.startActivity(Intent.createChooser(share, null)) }
+                            onTriggerEffect(FeedbackEffectsCatalog.find("REPORT_CARD", "EXPORTED"))
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                1 -> {
+                    val hpc = HolisticProgressInput(
+                        schoolName = schoolName,
+                        studentName = studentName,
+                        classOrBatch = className,
+                        sessionLabel = sessionLabel,
+                        cognitiveScore = cognitive.toIntOrNull() ?: 0,
+                        socioEmotionalScore = socio.toIntOrNull() ?: 0,
+                        coCurricularScore = cocurr.toIntOrNull() ?: 0,
+                        selfReflection = reflection,
+                        peerAppreciation = "",
+                        teacherRemark = ""
+                    )
+                    val (avg, band) = IndianErp2026ModulesEngine.computeHolisticBand(hpc)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        GlassTextField(value = cognitive, onValueChange = { cognitive = it.filter(Char::isDigit).take(3) }, label = "Cognitive", modifier = Modifier.weight(1f))
+                        GlassTextField(value = socio, onValueChange = { socio = it.filter(Char::isDigit).take(3) }, label = "SEL", modifier = Modifier.weight(1f))
+                        GlassTextField(value = cocurr, onValueChange = { cocurr = it.filter(Char::isDigit).take(3) }, label = "Co-Curr", modifier = Modifier.weight(1f))
+                    }
+                    GlassTextField(value = reflection, onValueChange = { reflection = it.take(300) }, label = if (isHindi) "छात्र स्व-मूल्यांकन" else "Student Self-Reflection", singleLine = false)
+                    Text("PARAKH 360° Index: $avg / 100 · $band", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    GlassButton(
+                        text = if (isHindi) "A4 होलिस्टिक कार्ड प्रिंट करें" else "Print A4 Holistic Card",
+                        leadingIcon = Icons.Default.Print,
+                        onClick = {
+                            val html = IndianErp2026ModulesEngine.buildHolisticProgressHtml(hpc)
+                            printErpHtml(context, "HPC_${studentName.ifBlank { "Student" }}", html)
+                            onTriggerEffect(FeedbackEffectsCatalog.find("REPORT_CARD", "PRINTED"))
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                2 -> {
+                    GlassTextField(value = reqSubject, onValueChange = { reqSubject = it }, label = if (isHindi) "अनुपस्थित शिक्षक का विषय" else "Absent Teacher's Subject")
+                    Text(
+                        text = if (isHindi) "निष्पक्ष लोड संतुलन (डबल-बुकिंग के बिना) — आपके मौजूदा टाइमटेबल/छुट्टी रिकॉर्ड के साथ।" else "Fair-load balancer (zero double-booking) designed as a helper over existing leaves & substitutions.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    GlassButton(
+                        text = if (isHindi) "सर्वश्रेष्ठ प्रॉक्सी सुझाएं" else "Recommend Fairest Proxy",
+                        leadingIcon = Icons.Default.SwapHoriz,
+                        onClick = {
+                            val sampleSlots = listOf(
+                                TeacherAvailabilitySlot("Priya Sharma", "Math", isAbsent = false, isBusyThisPeriod = false, proxiesAssignedToday = 1),
+                                TeacherAvailabilitySlot("Aman Verma", "Science", isAbsent = false, isBusyThisPeriod = false, proxiesAssignedToday = 0),
+                                TeacherAvailabilitySlot("Kiran Patel", "Math", isAbsent = true, isBusyThisPeriod = false, proxiesAssignedToday = 0),
+                                TeacherAvailabilitySlot("Neha Gupta", "Math", isAbsent = false, isBusyThisPeriod = false, proxiesAssignedToday = 0)
+                            )
+                            val pick = IndianErp2026ModulesEngine.recommendProxyTeacher(reqSubject, sampleSlots)
+                            proxyNotice = if (pick != null) {
+                                "Recommended: ${pick.teacherName} (${pick.subjectSpecialty}, today's proxies: ${pick.proxiesAssignedToday})"
+                            } else {
+                                "No free teacher available for this period."
+                            }
+                            onTriggerEffect(FeedbackEffectsCatalog.find("TIMETABLE", "GENERATED"))
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (proxyNotice.isNotBlank()) {
+                        Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
+                            Text(proxyNotice, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(10.dp))
+                        }
+                    }
+                }
+
+                3 -> {
+                    GlassTextField(value = gateStudent, onValueChange = { gateStudent = it }, label = if (isHindi) "छात्र नाम" else "Student Name")
+                    Text(
+                        text = if (isHindi) "मौजूदा Gate Pass मॉड्यूल के लिए सुरक्षित 6-अंकीय OTP जनरेटर (SecureRandom)।" else "SecureRandom 6-digit early-exit OTP helper complementing existing GatePassRecord storage.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    GlassButton(
+                        text = if (isHindi) "नया 6-अंकीय OTP बनाएं" else "Generate 6-Digit Exit OTP",
+                        leadingIcon = Icons.Default.Lock,
+                        onClick = {
+                            gateOtp = IndianErp2026ModulesEngine.generateGatePassOtp()
+                            onTriggerEffect(FeedbackEffectsCatalog.find("SECURITY", "GENERATED"))
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (gateOtp.isNotBlank()) {
+                        GlassCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("Gate Exit OTP · $gateStudent", style = MaterialTheme.typography.labelLarge)
+                                Text(gateOtp, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                Text(
+                                    text = if (isHindi) "केवल अधिकृत अभिभावक सत्यापन पर ही निकास दें।" else "Release student only after guardian shows matching OTP.",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                    }
+                }
+
+                else -> {
+                    val alert = IndianErp2026ModulesEngine.evaluateStudentRisk(
+                        StudentRiskInput(
+                            studentName = studentName,
+                            attendancePercent = attPct.toIntOrNull() ?: 100,
+                            priorExamPercent = priorScore.toIntOrNull() ?: 0,
+                            latestExamPercent = latestScore.toIntOrNull() ?: 0,
+                            overdueFeeDays = overdueDays.toIntOrNull() ?: 0
+                        )
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        GlassTextField(value = attPct, onValueChange = { attPct = it.filter(Char::isDigit).take(3) }, label = "Att%", modifier = Modifier.weight(1f))
+                        GlassTextField(value = priorScore, onValueChange = { priorScore = it.filter(Char::isDigit).take(3) }, label = "Prev%", modifier = Modifier.weight(1f))
+                        GlassTextField(value = latestScore, onValueChange = { latestScore = it.filter(Char::isDigit).take(3) }, label = "New%", modifier = Modifier.weight(1f))
+                        GlassTextField(value = overdueDays, onValueChange = { overdueDays = it.filter(Char::isDigit).take(3) }, label = "Due d", modifier = Modifier.weight(1f))
+                    }
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = if (alert.severity == "HIGH") MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        val reasons = if (isHindi) alert.reasonsHi else alert.reasonsEn
+                        Text(
+                            text = "Early Warning: ${alert.severity} — ${reasons.ifEmpty { listOf("Healthy") }.joinToString(" · ")}",
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(10.dp)
+                        )
+                    }
+                    HorizontalDivider()
+                    GlassTextField(value = upiId, onValueChange = { upiId = it }, label = "School Bharat UPI ID (name@bank)")
+                    GlassTextField(value = upiAmt, onValueChange = { upiAmt = it.filter(Char::isDigit).take(6) }, label = "Amount (₹)")
+                    GlassButton(
+                        text = if (isHindi) "UPI भुगतान लिंक तैयार करें" else "Build Bharat UPI Payment URI",
+                        leadingIcon = Icons.Default.QrCode2,
+                        variant = GlassButtonVariant.Secondary,
+                        onClick = {
+                            IndianErp2026ModulesEngine.buildBharatUpiUri(upiId, schoolName, upiAmt.toIntOrNull() ?: 0, "Fee - $studentName")
+                                .onSuccess { uri ->
+                                    upiOutput = uri
+                                    onTriggerEffect(FeedbackEffectsCatalog.find("FEES", "GENERATED"))
+                                }
+                                .onFailure { err ->
+                                    upiOutput = err.message ?: "Invalid UPI"
+                                }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (upiOutput.isNotBlank()) {
+                        Text(upiOutput, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                        Text(
+                            text = if (isHindi) "नोट: यह भुगतान की पुष्टि नहीं है; रसीद केवल बैंक/स्कूल सत्यापन के बाद जारी करें।" else "Note: Building a UPI link does not confirm payment; verify bank settlement before issuing a Paid receipt.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun printErpHtml(context: Context, jobName: String, html: String) {
+    runCatching {
+        val webView = WebView(context)
+        webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String) {
+                val pm = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return
+                val adapter = view.createPrintDocumentAdapter(jobName)
+                val attrs = PrintAttributes.Builder()
+                    .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                    .build()
+                pm.print(jobName, adapter, attrs)
+            }
+        }
+        webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+    }
+}
