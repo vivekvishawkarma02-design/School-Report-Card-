@@ -393,7 +393,12 @@ fun AiConnectorAndPaperStudioSheet(
                         onClick = {
                             val html = AiErpConnectorEngine.buildA4PrintHtml(currentRequest, paperOutput)
                             printHtmlViaAndroid(context, "${examModule.wireValue}_${subject.ifBlank { "Paper" }}", html, printLayout == PaperPrintLayout.TWO_PER_A4)
-                            statusMessage = if (isHindi) "प्रिंट प्रीव्यू खुल रहा है (${printLayout.labelHi})।" else "Opening A4 Print Preview (${printLayout.labelEn})."
+                            statusMessage = suiteUiFmt(
+                                isHindi,
+                                "प्रिंट प्रीव्यू खुल रहा है ({0})।",
+                                "Opening A4 Print Preview ({0}).",
+                                suiteUiStr(isHindi, printLayout.labelHi, printLayout.labelEn)
+                            )
                             onTriggerEffect(FeedbackEffectsCatalog.find("EXAM_PAPER", "PRINTED"))
                         },
                         modifier = Modifier.fillMaxWidth()

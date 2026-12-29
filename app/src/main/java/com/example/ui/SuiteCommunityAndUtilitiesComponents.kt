@@ -1035,7 +1035,7 @@ private fun SuiteCommunityAndAiModal(
                                 }
                                 .onFailure { err ->
                                     feedback.showError(
-                                        if (isHindi) "नीति सिंक विफल: ${err.message ?: "ऑफ़लाइन"}" else "Policy sync failed: ${err.message ?: "Offline"}"
+                                        suiteUiFmt(isHindi, "नीति सिंक विफल: {0}", "Policy sync failed: {0}", err.message ?: suiteUiStr(isHindi, "ऑफ़लाइन", "Offline"))
                                     )
                                 }
                         }
@@ -1323,7 +1323,7 @@ private fun SuiteCommunityAndAiModal(
                                 SuiteTargetAudience.TRANSPORT -> "ट्रांसपोर्ट ऐप"
                             }
                             GlassChip(
-                                label = if (isHindi) "लक्ष्य: $audLabelHi" else "To: ${aud.labelEn}",
+                                label = suiteUiFmt(isHindi, "लक्ष्य: {0}", "To: {0}", suiteUiStr(isHindi, audLabelHi, aud.labelEn)),
                                 selected = toolAudience == aud,
                                 onClick = { toolAudience = aud }
                             )
@@ -1394,12 +1394,12 @@ private fun SuiteCommunityAndAiModal(
                                                 SuiteTargetAudience.TRANSPORT -> "ट्रांसपोर्ट ऐप"
                                             }
                                             feedback.showSuccess(
-                                                if (isHindi) "$audLabelHi पर प्रकाशित किया गया!" else "Published to ${targetAudience.labelEn}!"
+                                                suiteUiFmt(isHindi, "{0} पर प्रकाशित किया गया!", "Published to {0}!", suiteUiStr(isHindi, audLabelHi, targetAudience.labelEn))
                                             )
                                         }
                                         .onFailure { err ->
                                             feedback.showError(
-                                                if (isHindi) "क्लाउड प्रकाशन विफल: ${err.message ?: "ऑफ़लाइन"}" else "Cloud publish failed: ${err.message ?: "Offline"}"
+                                                suiteUiFmt(isHindi, "क्लाउड प्रकाशन विफल: {0}", "Cloud publish failed: {0}", err.message ?: suiteUiStr(isHindi, "ऑफ़लाइन", "Offline"))
                                             )
                                         }
                                 }
@@ -1647,7 +1647,7 @@ private fun SuiteCommunityAndAiModal(
                                                         }
                                                         .onFailure { err ->
                                                             feedback.showError(
-                                                                if (isHindi) "उत्तर सिंक विफल: ${err.message ?: "ऑफ़लाइन"}" else "Reply sync failed: ${err.message ?: "Offline"}"
+                                                                suiteUiFmt(isHindi, "उत्तर सिंक विफल: {0}", "Reply sync failed: {0}", err.message ?: suiteUiStr(isHindi, "ऑफ़लाइन", "Offline"))
                                                             )
                                                         }
                                                 }
