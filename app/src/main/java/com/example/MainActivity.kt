@@ -1,6 +1,7 @@
 package com.example
 
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.drawable.ColorDrawable
@@ -239,7 +240,11 @@ class MainActivity : FragmentActivity() {
                     setLocale(loc)
                     setLayoutDirection(loc)
                 }
-                baseContext.createConfigurationContext(cfg) to cfg
+                val res = baseContext.createConfigurationContext(cfg).resources
+                val wrapped: Context = object : ContextWrapper(baseContext) {
+                    override fun getResources() = res
+                }
+                wrapped to cfg
             }
             val layoutDirection = if (activeLangCode == "ur") LayoutDirection.Rtl else LayoutDirection.Ltr
 

@@ -240,7 +240,9 @@ class StudentInfoCompleteInfoTabAndUdiseExportRobolectricTest {
         composeRule.onNodeWithTag("udise_export_root").assertIsDisplayed()
 
         // Tap Fix on flagged student -> triggers deep-link callback
-        composeRule.onNodeWithTag("udise_fix_ADM-101").performScrollTo().performClick()
+        composeRule.onNodeWithTag("udise_export_list")
+            .performScrollToNode(androidx.compose.ui.test.hasTestTag("udise_fix_ADM-101"))
+        composeRule.onNodeWithTag("udise_fix_ADM-101").performClick()
         composeRule.waitForIdle()
         assertEquals(incompleteStudent.id, fixedStudent?.id)
 
