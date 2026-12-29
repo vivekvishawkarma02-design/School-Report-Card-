@@ -144,6 +144,7 @@ fun SuiteCommunityAndUtilitiesCard(
                 color = AppTheme.colors.textSecondary
             )
 
+            var showMoreTools by remember { mutableStateOf(false) }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -169,26 +170,21 @@ fun SuiteCommunityAndUtilitiesCard(
                     onClick = { activeModalTab = 2 },
                     modifier = Modifier.testTag("suite_hub_video_chip")
                 )
-                GlassChip(
-                    label = suiteUiStr(isHindi, "ऑनलाइन फ़ीस QR", "Online Pay & QR"),
-                    selected = false,
-                    leadingIcon = Icons.Default.Payments,
-                    onClick = { activeModalTab = 3 },
-                    modifier = Modifier.testTag("suite_hub_pay_chip")
-                )
+                if (uiState.canViewFees) {
+                    GlassChip(
+                        label = suiteUiStr(isHindi, "ऑनलाइन फ़ीस QR", "Online Pay & QR"),
+                        selected = false,
+                        leadingIcon = Icons.Default.Payments,
+                        onClick = { activeModalTab = 3 },
+                        modifier = Modifier.testTag("suite_hub_pay_chip")
+                    )
+                }
                 GlassChip(
                     label = suiteUiFmt(isHindi, "ऑफ़िस इनबॉक्स · {0}", "Inbox Desk ({0})", incomingDeskCount),
                     selected = false,
                     leadingIcon = Icons.Default.Forum,
                     onClick = { activeModalTab = 6 },
                     modifier = Modifier.testTag("suite_hub_inbox_chip")
-                )
-                GlassChip(
-                    label = suiteUiStr(isHindi, "स्टडी व रूट टूल", "Suite Tools"),
-                    selected = false,
-                    leadingIcon = Icons.Default.Build,
-                    onClick = { activeModalTab = 5 },
-                    modifier = Modifier.testTag("suite_hub_tools_chip")
                 )
                 if (uiState.isOwner) {
                     GlassChip(
@@ -200,47 +196,55 @@ fun SuiteCommunityAndUtilitiesCard(
                     )
                 }
                 GlassChip(
-                    label = suiteUiStr(isHindi, "ERP टूल्स", "ERP Studio"),
-                    selected = false,
+                    label = if (showMoreTools) {
+                        suiteUiStr(isHindi, "कम टूल दिखाएँ", "Fewer tools")
+                    } else {
+                        suiteUiStr(isHindi, "और टूल", "More tools")
+                    },
+                    selected = showMoreTools,
                     leadingIcon = Icons.Default.Build,
-                    onClick = { activeModalTab = 7 },
-                    modifier = Modifier.testTag("suite_hub_erp_studio_chip")
+                    onClick = { showMoreTools = !showMoreTools },
+                    modifier = Modifier.testTag("suite_hub_more_tools_chip")
                 )
-                GlassChip(
-                    label = suiteUiStr(isHindi, "स्लाइड चैट", "Slide Chat"),
-                    selected = false,
-                    leadingIcon = Icons.Default.Forum,
-                    onClick = { showSlideChatDrawer = true },
-                    modifier = Modifier.testTag("suite_hub_slide_chat_chip")
-                )
-                GlassChip(
-                    label = suiteUiStr(isHindi, "AI पेपर स्टूडियो (A4)", "AI Paper Studio (A4)"),
-                    selected = false,
-                    leadingIcon = Icons.Default.AutoAwesome,
-                    onClick = { showAiPaperStudio = true },
-                    modifier = Modifier.testTag("suite_hub_ai_paper_studio_chip")
-                )
-                GlassChip(
-                    label = suiteUiStr(isHindi, "AI कॉलिंग (₹2,000+)", "AI Calling (₹2,000+)"),
-                    selected = false,
-                    leadingIcon = Icons.Default.VideoCall,
-                    onClick = { showAiCallingStudio = true },
-                    modifier = Modifier.testTag("suite_hub_ai_calling_chip")
-                )
-                GlassChip(
-                    label = suiteUiStr(isHindi, "3-वर्षीय लोकल बैकअप", "3-Yr Archive & Editor"),
-                    selected = false,
-                    leadingIcon = Icons.Default.Build,
-                    onClick = { showLocalArchiveSheet = true },
-                    modifier = Modifier.testTag("suite_hub_local_archive_chip")
-                )
-                GlassChip(
-                    label = suiteUiStr(isHindi, "ERP 2026 (APAAR/HPC)", "ERP 2026 (APAAR/HPC)"),
-                    selected = false,
-                    leadingIcon = Icons.Default.AutoAwesome,
-                    onClick = { showErp2026Studio = true },
-                    modifier = Modifier.testTag("suite_hub_erp_2026_chip")
-                )
+                if (showMoreTools) {
+                    GlassChip(
+                        label = suiteUiStr(isHindi, "स्टडी व रूट टूल", "Suite Tools"),
+                        selected = false,
+                        leadingIcon = Icons.Default.Build,
+                        onClick = { activeModalTab = 5 },
+                        modifier = Modifier.testTag("suite_hub_tools_chip")
+                    )
+                    GlassChip(
+                        label = suiteUiStr(isHindi, "AI पेपर स्टूडियो (A4)", "AI Paper Studio (A4)"),
+                        selected = false,
+                        leadingIcon = Icons.Default.AutoAwesome,
+                        onClick = { showAiPaperStudio = true },
+                        modifier = Modifier.testTag("suite_hub_ai_paper_studio_chip")
+                    )
+                    if (uiState.isOwner || uiState.isAdmin) {
+                        GlassChip(
+                            label = suiteUiStr(isHindi, "ERP टूल्स", "ERP Studio"),
+                            selected = false,
+                            leadingIcon = Icons.Default.Build,
+                            onClick = { activeModalTab = 7 },
+                            modifier = Modifier.testTag("suite_hub_erp_studio_chip")
+                        )
+                        GlassChip(
+                            label = suiteUiStr(isHindi, "3-वर्षीय लोकल बैकअप", "3-Yr Archive & Editor"),
+                            selected = false,
+                            leadingIcon = Icons.Default.Build,
+                            onClick = { showLocalArchiveSheet = true },
+                            modifier = Modifier.testTag("suite_hub_local_archive_chip")
+                        )
+                        GlassChip(
+                            label = suiteUiStr(isHindi, "ERP 2026 (APAAR/HPC)", "ERP 2026 (APAAR/HPC)"),
+                            selected = false,
+                            leadingIcon = Icons.Default.AutoAwesome,
+                            onClick = { showErp2026Studio = true },
+                            modifier = Modifier.testTag("suite_hub_erp_2026_chip")
+                        )
+                    }
+                }
             }
         }
     }
@@ -1088,47 +1092,14 @@ private fun SuiteCommunityAndAiModal(
                         persistPolicy(policy.copy(allowTransportCommunityChat = it, allowTransportOfflineGame = false), false)
                     }
                     Text(
-                        text = suiteUiStr(isHindi, "सूट UI पैटर्न", "Suite UI Pattern"),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold
+                        text = suiteUiStr(
+                            isHindi,
+                            "UI थीम बदलने के लिए सेटिंग्स → दिखावट और भाषा खोलें (वर्तमान: ${policy.uiPattern.labelHi})।",
+                            "Change the shared UI theme from Settings → Appearance & Language (current: ${policy.uiPattern.labelEn})."
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = AppTheme.colors.textSecondary
                     )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        SuiteUiPattern.flagshipPatterns.forEach { pattern ->
-                            GlassChip(
-                                label = suiteUiStr(isHindi, pattern.labelHi, pattern.labelEn),
-                                selected = policy.uiPattern == pattern,
-                                onClick = {
-                                    appearanceController?.setUiPattern(pattern)
-                                    persistPolicy(policy.copy(uiPattern = pattern), false)
-                                }
-                            )
-                        }
-                    }
-                    Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = suiteUiStr(isHindi, policy.uiPattern.labelHi, policy.uiPattern.labelEn),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = AppTheme.colors.primaryAccent
-                            )
-                            Text(
-                                text = suiteUiStr(isHindi, policy.uiPattern.subtitleHi, policy.uiPattern.subtitleEn),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = AppTheme.colors.textSecondary
-                            )
-                        }
-                    }
                     GlassTextField(
                         value = policy.announcementBanner,
                         onValueChange = { text -> policy = policy.copy(announcementBanner = text.take(180)) },

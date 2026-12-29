@@ -275,8 +275,8 @@ fun AiConnectorAndPaperStudioSheet(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         GlassTextField(value = maxMarksText, onValueChange = { maxMarksText = it.filter(Char::isDigit).take(3) }, label = suiteUiStr(isHindi, "पूर्णांक", "Max Marks"), modifier = Modifier.weight(1f))
                         GlassTextField(value = durationText, onValueChange = { durationText = it.filter(Char::isDigit).take(3) }, label = suiteUiStr(isHindi, "समय (मि.)", "Minutes"), modifier = Modifier.weight(1f))
-                        GlassTextField(value = schoolLogoLabel, onValueChange = { schoolLogoLabel = it.take(4) }, label = "Logo", modifier = Modifier.weight(0.7f))
                     }
+                    GlassTextField(value = schoolLogoLabel, onValueChange = { schoolLogoLabel = it.take(4) }, label = suiteUiStr(isHindi, "लोगो अक्षर (अधिकतम 4)", "Logo Monogram (max 4)"), modifier = Modifier.fillMaxWidth())
                     Text(
                         text = suiteUiStr(isHindi, "AI कार्य चुनें", "AI Paper Action"),
                         style = MaterialTheme.typography.labelLarge,
@@ -318,9 +318,13 @@ fun AiConnectorAndPaperStudioSheet(
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         GlassButton(
-                            text = if (isBusy) "Working..." else "${provider.displayName.substringBefore(" ")} Run",
+                            text = if (isBusy) suiteUiStr(isHindi, "कार्य जारी…", "Working...") else "${provider.displayName.substringBefore(" ")} Run",
                             leadingIcon = Icons.Default.AutoAwesome,
                             enabled = !isBusy,
                             onClick = {
@@ -347,8 +351,7 @@ fun AiConnectorAndPaperStudioSheet(
                                         isBusy = false
                                     }
                                 }
-                            },
-                            modifier = Modifier.weight(1f)
+                            }
                         )
                         GlassButton(
                             text = suiteUiStr(isHindi, "प्रॉम्प्ट कॉपी", "Copy Prompt"),

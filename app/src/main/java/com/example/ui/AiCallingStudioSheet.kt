@@ -252,7 +252,11 @@ fun AiCallingStudioSheet(
             if (notice.isNotBlank()) {
                 Text(text = notice, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 GlassButton(
                     text = suiteUiStr(isHindi, "प्रदाता सहेजें", "Save Provider"),
                     variant = GlassButtonVariant.Secondary,
@@ -277,8 +281,7 @@ fun AiCallingStudioSheet(
                             suiteUiStr(isHindi, "रिमाइंडर कॉल कोटा में दर्ज हुई।", "Reminder call logged against today's quota.")
                         }
                         onTriggerEffect(FeedbackEffectsCatalog.find("AI_CALLING", "SENT"))
-                    },
-                    modifier = Modifier.weight(1f)
+                    }
                 )
             }
         }

@@ -38,6 +38,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.domain.FeedbackEffectSpec
@@ -118,6 +119,7 @@ fun FeedbackBurstOverlay(
             }
         }
 
+        val burstTextColor = if (c1.luminance() > 0.5f) com.example.ui.theme.AppTheme.colors.textPrimary else Color.White
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
             color = c1.copy(alpha = 0.95f * fade),
@@ -130,7 +132,7 @@ fun FeedbackBurstOverlay(
                 text = suiteUiStr(isHindi, effect.labelHi, effect.labelEn),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = burstTextColor,
                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
             )
         }
@@ -156,7 +158,7 @@ fun SlideChatDrawerOverlay(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.42f))
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.42f))
                 .clickable(onClick = onDismiss)
         )
     }
@@ -167,10 +169,9 @@ fun SlideChatDrawerOverlay(
             enter = slideInHorizontally(tween(240)) { fullWidth -> fullWidth },
             exit = slideOutHorizontally(tween(200)) { fullWidth -> fullWidth }
         ) {
-            Surface(
+            GlassSurface(
                 shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 8.dp,
+                intensity = GlassIntensity.Prominent,
                 modifier = Modifier
                     .fillMaxHeight()
                     .fillMaxWidth(0.88f)
