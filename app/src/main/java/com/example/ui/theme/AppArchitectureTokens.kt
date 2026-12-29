@@ -1041,7 +1041,7 @@ fun colorSchemeForArchitecture(spec: ThemeArchitectureSpec, dark: Boolean): Colo
             secondaryContainer = p.secondaryContainer,
             onSecondaryContainer = p.onSecondaryContainer,
             tertiary = p.tertiary,
-            onTertiary = DarkOnTertiary,
+            onTertiary = Color(0xFF3E2900),
             background = p.background,
             onBackground = p.textPrimary,
             surface = p.surface,
@@ -1050,10 +1050,10 @@ fun colorSchemeForArchitecture(spec: ThemeArchitectureSpec, dark: Boolean): Colo
             onSurfaceVariant = p.textSecondary,
             outline = p.border,
             outlineVariant = p.border.copy(alpha = 0.45f),
-            error = DarkError,
-            onError = DarkOnError,
-            errorContainer = DarkErrorContainer,
-            onErrorContainer = DarkOnErrorContainer
+            error = NegativeAmountTextDark,
+            onError = NegativeAmountOnSolidDark,
+            errorContainer = NegativeAmountContainerDark,
+            onErrorContainer = Color(0xFFFFDAD6)
         )
     } else {
         lightColorScheme(
@@ -1066,7 +1066,7 @@ fun colorSchemeForArchitecture(spec: ThemeArchitectureSpec, dark: Boolean): Colo
             secondaryContainer = p.secondaryContainer,
             onSecondaryContainer = p.onSecondaryContainer,
             tertiary = p.tertiary,
-            onTertiary = LightOnTertiary,
+            onTertiary = Color.White,
             background = p.background,
             onBackground = p.textPrimary,
             surface = p.surface,
@@ -1075,10 +1075,10 @@ fun colorSchemeForArchitecture(spec: ThemeArchitectureSpec, dark: Boolean): Colo
             onSurfaceVariant = p.textSecondary,
             outline = p.border,
             outlineVariant = p.border.copy(alpha = 0.45f),
-            error = LightError,
-            onError = LightOnError,
-            errorContainer = LightErrorContainer,
-            onErrorContainer = LightOnErrorContainer
+            error = NegativeAmountTextLight,
+            onError = NegativeAmountOnSolidLight,
+            errorContainer = NegativeAmountContainerLight,
+            onErrorContainer = NegativeAmountTextLight
         )
     }
 }
