@@ -191,7 +191,13 @@ fun DuplicateStudentWarningDialog(
                         horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                         verticalArrangement = Arrangement.spacedBy(spacing.xs)
                     ) {
-                        val reasons = suiteUiStr(isHindi, match.reasonsHi, match.reasonsEn)
+                        val reasons = if (match.reasonsHi.size == match.reasonsEn.size) {
+                            match.reasonsEn.mapIndexed { i, en -> suiteUiStr(isHindi, match.reasonsHi[i], en) }
+                        } else if (isHindi) {
+                            match.reasonsHi
+                        } else {
+                            match.reasonsEn
+                        }
                         reasons.forEach { reason ->
                             GlassChip(
                                 label = reason,

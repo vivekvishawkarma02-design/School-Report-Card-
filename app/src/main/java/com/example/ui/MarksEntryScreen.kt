@@ -863,7 +863,7 @@ fun MarksEntryScreen(
                     lockRevision += 1
                     null
                 } else {
-                    suiteUiStr(isHindi, res.errorHi, res.errorEn)
+                    suiteUiStr(isHindi, res.errorHi.orEmpty(), res.errorEn.orEmpty()).ifBlank { null }
                 }
             }
         )

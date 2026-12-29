@@ -294,7 +294,13 @@ fun IndianErp2026StudioSheet(
                             fontWeight = FontWeight.SemiBold
                         )
                         realRiskAlerts.take(5).forEach { liveAlert ->
-                            val rList = suiteUiStr(isHindi, liveAlert.reasonsHi, liveAlert.reasonsEn)
+                            val rList = if (liveAlert.reasonsHi.size == liveAlert.reasonsEn.size) {
+                                liveAlert.reasonsEn.mapIndexed { i, en -> suiteUiStr(isHindi, liveAlert.reasonsHi[i], en) }
+                            } else if (isHindi) {
+                                liveAlert.reasonsHi
+                            } else {
+                                liveAlert.reasonsEn
+                            }
                             Surface(
                                 shape = MaterialTheme.shapes.small,
                                 color = if (liveAlert.severity == "HIGH") MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
@@ -320,7 +326,13 @@ fun IndianErp2026StudioSheet(
                         color = if (alert.severity == "HIGH") MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        val reasons = suiteUiStr(isHindi, alert.reasonsHi, alert.reasonsEn)
+                        val reasons = if (alert.reasonsHi.size == alert.reasonsEn.size) {
+                            alert.reasonsEn.mapIndexed { i, en -> suiteUiStr(isHindi, alert.reasonsHi[i], en) }
+                        } else if (isHindi) {
+                            alert.reasonsHi
+                        } else {
+                            alert.reasonsEn
+                        }
                         Text(
                             text = "Early Warning: ${alert.severity} — ${reasons.ifEmpty { listOf("Healthy") }.joinToString(" · ")}",
                             style = MaterialTheme.typography.labelLarge,

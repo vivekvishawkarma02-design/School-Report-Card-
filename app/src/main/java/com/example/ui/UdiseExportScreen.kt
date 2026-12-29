@@ -668,7 +668,14 @@ private fun UdiseValidationIssueRow(
 ) {
     val colors = AppTheme.colors
     val student = issue.student
-    val reasonsText = (suiteUiStr(isHindi, issue.reasonsHi, issue.reasonsEn)).joinToString(" • ")
+    val reasonsList = if (issue.reasonsHi.size == issue.reasonsEn.size) {
+        issue.reasonsEn.mapIndexed { i, en -> suiteUiStr(isHindi, issue.reasonsHi[i], en) }
+    } else if (isHindi) {
+        issue.reasonsHi
+    } else {
+        issue.reasonsEn
+    }
+    val reasonsText = reasonsList.joinToString(" • ")
     val studentKey = student.admNo.ifBlank { student.id.toString() }
 
     GlassCard(intensity = GlassIntensity.Subtle) {

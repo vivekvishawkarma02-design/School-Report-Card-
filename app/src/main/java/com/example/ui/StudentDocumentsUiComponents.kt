@@ -446,7 +446,7 @@ internal fun StudentDocumentEntryEditDialog(
         onConfirm = {
             val validation = StudentDocumentEngine.validateNoteShort(noteShort)
             if (!validation.isValid) {
-                errorMsg = suiteUiStr(isHindi, validation.errorHi, validation.errorEn)
+                errorMsg = suiteUiStr(isHindi, validation.errorHi.orEmpty(), validation.errorEn.orEmpty()).ifBlank { null }
                 return@GlassDialog
             }
             onSave(
@@ -833,7 +833,7 @@ fun StudentDocumentBulkUpdateDialog(
             }
             val valRes = StudentDocumentEngine.validateNoteShort(noteShort)
             if (!valRes.isValid) {
-                errorMsg = suiteUiStr(isHindi, valRes.errorHi, valRes.errorEn)
+                errorMsg = suiteUiStr(isHindi, valRes.errorHi.orEmpty(), valRes.errorEn.orEmpty()).ifBlank { null }
                 return@GlassDialog
             }
             onApply(

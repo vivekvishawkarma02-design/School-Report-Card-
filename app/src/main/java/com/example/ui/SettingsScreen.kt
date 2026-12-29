@@ -180,7 +180,7 @@ fun SettingsScreen(
                 navigationContentDescription = suiteUiStr(hi, "वापस", "Back"),
                 applyStatusBarInsets = false,
                 actions = {
-                    SyncStatusChip(syncUiState = SyncUiState(status = uiState.syncStatus), isHindi = hi)
+                    SyncStatusChip(syncUiState = com.example.domain.SyncUiState(status = uiState.syncStatus), isHindi = hi)
                 }
             )
 
