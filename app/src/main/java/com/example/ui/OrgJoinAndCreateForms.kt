@@ -807,7 +807,11 @@ fun JoinOrganisationScreen(
                             when (val lookup = state.joinLookupState) {
                                 JoinOrgLookupState.Idle -> {
                                     Text(
-                                        text = "Ask your school Owner for the Organisation Code. For privacy, only the organisation name is displayed before approval.",
+                                        text = com.example.domain.i18n.suiteUiStr(
+                                            resolvedIsHindi,
+                                            "अपने स्कूल मालिक से संगठन कोड पूछें। गोपनीयता के लिए मंज़ूरी से पहले केवल संगठन का नाम दिखेगा।",
+                                            "Ask your school Owner for the Organisation Code. For privacy, only the organisation name is displayed before approval."
+                                        ),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colors.textSecondary
                                     )
