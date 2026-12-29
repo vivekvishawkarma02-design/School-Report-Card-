@@ -5,6 +5,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -33,9 +45,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import com.example.domain.AppModule
 import com.example.domain.i18n.suiteUiStr
-import com.example.ui.design.ActionCard
+import com.example.ui.designsystem.GlassCard
+import com.example.ui.designsystem.GlassChip
+import com.example.ui.designsystem.GlassIntensity
+import com.example.ui.designsystem.SectionHeader
+import com.example.ui.theme.AppTheme
 import com.example.ui.design.DesignTokens
-import com.example.ui.design.SectionHeader
 
 private data class HomeModuleTile(
     val id: String,
@@ -193,16 +208,30 @@ fun HomeModuleLauncherCard(
 
     if (groups.isEmpty()) return
 
+    var expanded by remember { mutableStateOf(false) }
+    val totalModules = remember(groups) { groups.sumOf { it.tiles.size } }
+
     Column(
         modifier = modifier
             .fillMaxWidth()
             .testTag("home_grouped_module_launcher"),
         verticalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
     ) {
+        SectionHeader(
+            title = suiteUiStr(isHindi, "सभी मॉड्यूल ($totalModules)", "All Modules ($totalModules)"),
+            actionLabel = if (expanded) {
+                suiteUiStr(isHindi, "छुपाएँ", "Hide")
+            } else {
+                suiteUiStr(isHindi, "खोलें", "Browse")
+            },
+            onAction = { expanded = !expanded },
+            modifier = Modifier.testTag("home_modules_toggle_chip")
+        )
+        if (!expanded) return@Column
+
         groups.forEach { group ->
             SectionHeader(
                 title = suiteUiStr(isHindi, group.titleHi, group.titleEn),
-                isHindi = isHindi,
                 modifier = Modifier.testTag("home_section_${group.id}")
             )
             group.tiles.chunked(2).forEach { rowTiles ->
@@ -211,15 +240,34 @@ fun HomeModuleLauncherCard(
                     horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.sm)
                 ) {
                     rowTiles.forEach { tile ->
-                        ActionCard(
-                            title = suiteUiStr(isHindi, tile.titleHi, tile.titleEn),
-                            icon = tile.icon,
+                        GlassCard(
+                            intensity = GlassIntensity.Subtle,
                             onClick = tile.onClick,
-                            isHindi = isHindi,
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("home_module_${tile.id}")
-                        )
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(DesignTokens.Spacing.xs),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = tile.icon,
+                                    contentDescription = null,
+                                    tint = AppTheme.colors.primaryAccent
+                                )
+                                Text(
+                                    text = suiteUiStr(isHindi, tile.titleHi, tile.titleEn),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = AppTheme.colors.textPrimary,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
                     }
                     if (rowTiles.size == 1) {
                         Spacer(Modifier.weight(1f))
