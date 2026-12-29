@@ -344,7 +344,7 @@ private fun AuthenticatedSessionHost(
 
     if (appLockState.isLocked) {
         val isHindiLock = remember(offlinePrefs, appLockState) {
-            offlinePrefs.getHindiLabelsEnabled(true)
+            offlinePrefs.getHindiLabelsEnabled()
         }
         val fragmentActivity = hostActivity as? androidx.fragment.app.FragmentActivity
         com.example.ui.feedback.AppFeedbackHost(
@@ -611,7 +611,7 @@ private fun AuthenticatedSessionHost(
                 }
             },
             isHindi = remember(offlinePrefs, showDeleteAccountDialog) {
-                offlinePrefs.getHindiLabelsEnabled(true)
+                offlinePrefs.getHindiLabelsEnabled()
             }
         )
     }

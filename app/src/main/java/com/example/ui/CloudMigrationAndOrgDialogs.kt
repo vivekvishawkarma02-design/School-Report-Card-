@@ -901,11 +901,12 @@ fun DeleteAccountDialog(
         StatusMessageBox(
             tone = StatusMessageTone.DANGER,
             title = suiteUiStr(isHindi, "क्या तुरंत डिलीट हो जाएगा:", "What WILL be deleted immediately:"),
-            message = if (isHindi) {
-                "• आपका Firebase लॉगिन (${userEmail.ifBlank { "वर्तमान उपयोगकर्ता" }}) और प्रोफ़ाइल\n• सभी संस्थान सदस्यताएँ, भूमिका अनुमतियाँ, शिक्षक स्कोप और लंबित अनुरोध\n• इस फ़ोन में सहेजा गया ऑफ़लाइन कैश और प्राथमिकताएँ"
-            } else {
-                "• Your Firebase sign-in login (${userEmail.ifBlank { "current user" }}) and user profile\n• All organisation memberships, role permissions, teacher scopes & pending join requests\n• Local offline cache and preferences stored on this phone"
-            },
+            message = suiteUiFmt(
+                isHindi,
+                "• आपका Firebase लॉगिन ({0}) और प्रोफ़ाइल\n• सभी संस्थान सदस्यताएँ, भूमिका अनुमतियाँ, शिक्षक स्कोप और लंबित अनुरोध\n• इस फ़ोन में सहेजा गया ऑफ़लाइन कैश और प्राथमिकताएँ",
+                "• Your Firebase sign-in login ({0}) and user profile\n• All organisation memberships, role permissions, teacher scopes & pending join requests\n• Local offline cache and preferences stored on this phone",
+                userEmail.ifBlank { suiteUiStr(isHindi, "वर्तमान उपयोगकर्ता", "current user") }
+            ),
             modifier = Modifier.testTag("delete_account_will_delete_box")
         )
 

@@ -706,12 +706,12 @@ fun AppFeedbackHost(
         Box(modifier = modifier.fillMaxSize()) {
             content()
 
-            // 1. Top non-stacking Banner overlay (safe from status bar / notch)
+            // 1. Bottom non-stacking Banner overlay (never overlaps top bars or tab strips)
             val enterTransition = if (reduceMotion) {
                 EnterTransition.None
             } else {
                 slideInVertically(
-                    initialOffsetY = { -it },
+                    initialOffsetY = { it },
                     animationSpec = tween(
                         durationMillis = com.example.ui.design.DesignTokens.Motion.STANDARD_MS,
                         easing = com.example.ui.design.DesignTokens.Motion.enterEasing
@@ -722,7 +722,7 @@ fun AppFeedbackHost(
                 ExitTransition.None
             } else {
                 slideOutVertically(
-                    targetOffsetY = { -it },
+                    targetOffsetY = { it },
                     animationSpec = tween(
                         durationMillis = com.example.ui.design.DesignTokens.Motion.MICRO_MS,
                         easing = com.example.ui.design.DesignTokens.Motion.exitEasing
@@ -732,11 +732,11 @@ fun AppFeedbackHost(
 
             Box(
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
+                    .align(Alignment.BottomCenter)
                     .windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
                     )
-                    .padding(start = 12.dp, top = 72.dp, end = 12.dp, bottom = 92.dp)
+                    .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 96.dp)
                     .widthIn(max = 560.dp)
                     .fillMaxWidth()
             ) {
