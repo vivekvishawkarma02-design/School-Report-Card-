@@ -142,7 +142,7 @@ internal fun SuiteLangPack_mr_6(): Map<String, String> = mapOf(
     "Driver link check|||ड्राइवर-लिंक जाँच" to "ड्रायव्हर लिंक तपासणी",
     "Driver link code revoked.|||लिंक कोड रद्द किया गया।" to "ड्रायव्हर लिंक कोड रद्द केला.",
     "Driver link|||ड्राइवर लिंक" to "ड्रायव्हर लिंक",
-    "Driver/Helper can only use the School Transport app.|||ड्राइवर/हेल्पर केवल School Transport ऐप का उपयोग कर सकते हैं।" to "ड्रायव्हर/मदतनीस केवळ School Transport अॅप वापरू शकतात.",
+    "Driver/Helper can only use the School Transport app.|||ड्राइवर/हेल्पर केवल School Transport ऐप का उपयोग कर सकते हैं।" to "ड्रायव्हर/मदतनीस केवळ School Transport ॲप वापरू शकतात.",
     "Driver|||ड्राइवर" to "चालक",
     "Drop ₹|||ड्रॉप ₹" to "ड्रॉप ₹",
     "Dry-run queued (add BYOP key for live carrier calls).|||सिमुलेशन दर्ज (असली कॉल के लिए BYOP API key जोड़ें)।" to "ड्राय-रन रांगेत टाकले (थेट कॅरियर कॉलसाठी BYOP की जोडा).",

@@ -171,38 +171,6 @@ internal fun SettingsFeesMoneyTransportGroupContent(
             canEdit = uiState.canEdit(AppModule.FEES) || uiState.isOwner,
             isHindi = hi
         )
-        GlassCard(
-            modifier = Modifier.fillMaxWidth(),
-            intensity = GlassIntensity.Subtle
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = suiteUiStr(hi, "एकीकृत व्हाट्सएप टेम्पलेट (स्वामी)", "Unified WhatsApp Templates (Owner)"),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = suiteUiStr(hi, "शुल्क, रसीद, परिवहन, अनुपस्थिति, मार्कशीट, डायरी, जन्मदिन, पूछताछ व पीटीएम के सभी 10 टेम्पलेट यहीं संपादित करें।", "Edit all 10 Hindi/English WhatsApp templates (Fee, Receipt, Transport, Absent, Result, Diary, Birthday, Enquiry, PTM, Notice)."),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                GlassButton(
-                    text = if (uiState.isOwner) {
-                        suiteUiStr(hi, "व्हाट्सएप टेम्पलेट संपादित करें", "Edit WhatsApp Templates")
-                    } else {
-                        suiteUiStr(hi, "व्हाट्सएप टेम्पलेट देखें", "View WhatsApp Templates")
-                    },
-                    onClick = { showTemplatesDialog = true },
-                    variant = GlassButtonVariant.Secondary,
-                    leadingIcon = Icons.Default.Edit,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .testTag("settings_open_owner_whatsapp_templates_button")
-                )
-            }
-        }
     }
 
     if (showTemplatesDialog) {

@@ -586,19 +586,6 @@ fun DashboardScreen(
                                         onEditClick = { showEditShortcutsDialog = true }
                                     )
                                 }
-                                if (showOnboardingChecklist) {
-                                    item(key = "home_onboarding_checklist") {
-                                        HomeOnboardingChecklistCard(
-                                            state = onboardingChecklist,
-                                            isHindi = isHindi,
-                                            onStepClick = handleOnboardingChecklistStepClick,
-                                            onDismiss = {
-                                                isOnboardingChecklistDismissed = true
-                                                prefsStore.setOnboardingChecklistDismissed(orgIdKey, schoolDocIdKey, true)
-                                            }
-                                        )
-                                    }
-                                }
                             } else {
                                 if (showCompactGuide) {
                                     item(key = "home_compact_setup_guide") {
@@ -640,20 +627,6 @@ fun DashboardScreen(
                                         onShortcutClick = handleShortcutClick,
                                         onEditClick = { showEditShortcutsDialog = true }
                                     )
-                                }
-
-                                if (showOnboardingChecklist) {
-                                    item(key = "home_onboarding_checklist") {
-                                        HomeOnboardingChecklistCard(
-                                            state = onboardingChecklist,
-                                            isHindi = isHindi,
-                                            onStepClick = handleOnboardingChecklistStepClick,
-                                            onDismiss = {
-                                                isOnboardingChecklistDismissed = true
-                                                prefsStore.setOnboardingChecklistDismissed(orgIdKey, schoolDocIdKey, true)
-                                            }
-                                        )
-                                    }
                                 }
 
                                 // Needs Attention (hides section and shows calm "All caught up" when empty)

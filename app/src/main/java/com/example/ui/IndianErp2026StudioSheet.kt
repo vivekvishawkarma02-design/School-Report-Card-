@@ -72,34 +72,34 @@ fun IndianErp2026StudioSheet(
     val context = LocalContext.current
     var tab by remember { mutableIntStateOf(0) } // 0=APAAR/UDISE+, 1=NEP 360 HPC, 2=Smart Proxy, 3=OTP Gate, 4=Radar & UPI
 
-    // Tab 0: APAAR/PEN
-    var studentName by remember { mutableStateOf("Ananya Singh") }
-    var className by remember { mutableStateOf("Class 8A") }
+    // Tab 0: APAAR/PEN (start from real synced student when available, never fictional names)
+    var studentName by remember(realApaarRows) { mutableStateOf(realApaarRows.firstOrNull()?.studentName.orEmpty()) }
+    var className by remember(realApaarRows) { mutableStateOf(realApaarRows.firstOrNull()?.className.orEmpty()) }
     var apaarInput by remember { mutableStateOf("") }
     var penInput by remember { mutableStateOf("") }
     var consentChecked by remember { mutableStateOf(false) }
 
     // Tab 1: NEP 360 HPC
-    var cognitive by remember { mutableStateOf("86") }
-    var socio by remember { mutableStateOf("82") }
-    var cocurr by remember { mutableStateOf("90") }
+    var cognitive by remember { mutableStateOf("") }
+    var socio by remember { mutableStateOf("") }
+    var cocurr by remember { mutableStateOf("") }
     var reflection by remember { mutableStateOf("") }
 
     // Tab 2: Smart Proxy
-    var reqSubject by remember { mutableStateOf("Math") }
+    var reqSubject by remember { mutableStateOf("") }
     var proxyNotice by remember { mutableStateOf("") }
 
     // Tab 3: OTP Gate Pass
-    var gateStudent by remember { mutableStateOf("Rohan Verma") }
+    var gateStudent by remember(realApaarRows) { mutableStateOf(realApaarRows.firstOrNull()?.studentName.orEmpty()) }
     var gateOtp by remember { mutableStateOf("") }
 
     // Tab 4: Radar & UPI
-    var attPct by remember { mutableStateOf("68") }
-    var priorScore by remember { mutableStateOf("78") }
-    var latestScore by remember { mutableStateOf("59") }
-    var overdueDays by remember { mutableStateOf("35") }
+    var attPct by remember { mutableStateOf("") }
+    var priorScore by remember { mutableStateOf("") }
+    var latestScore by remember { mutableStateOf("") }
+    var overdueDays by remember { mutableStateOf("") }
     var upiId by remember { mutableStateOf("") }
-    var upiAmt by remember { mutableStateOf("1500") }
+    var upiAmt by remember { mutableStateOf("") }
     var upiOutput by remember { mutableStateOf("") }
 
     GlassSheet(
@@ -221,22 +221,28 @@ fun IndianErp2026StudioSheet(
                         text = suiteUiStr(isHindi, "सर्वश्रेष्ठ प्रॉक्सी सुझाएं", "Recommend Fairest Proxy"),
                         leadingIcon = Icons.Default.SwapHoriz,
                         onClick = {
-                            val slotsToUse = realTeacherSlots.ifEmpty {
-                                listOf(
-                                    TeacherAvailabilitySlot("Priya Sharma", "Math", isAbsent = false, isBusyThisPeriod = false, proxiesAssignedToday = 1),
-                                    TeacherAvailabilitySlot("Aman Verma", "Science", isAbsent = false, isBusyThisPeriod = false, proxiesAssignedToday = 0),
-                                    TeacherAvailabilitySlot("Kiran Patel", "Math", isAbsent = true, isBusyThisPeriod = false, proxiesAssignedToday = 0),
-                                    TeacherAvailabilitySlot("Neha Gupta", "Math", isAbsent = false, isBusyThisPeriod = false, proxiesAssignedToday = 0)
+                            if (realTeacherSlots.isEmpty()) {
+                                proxyNotice = suiteUiStr(
+                                    isHindi,
+                                    "अभी शिक्षक व टाइमटेबल डेटा सिंक नहीं हुआ है। कृपया पहले शिक्षक जोड़ें।",
+                                    "No teachers or timetable synced yet. Add teachers first to recommend a fair proxy."
                                 )
-                            }
-                            val pick = IndianErp2026ModulesEngine.recommendProxyTeacher(reqSubject, slotsToUse)
-                            val sourceTag = if (realTeacherSlots.isNotEmpty()) "Live Roster" else "Sample Roster"
-                            proxyNotice = if (pick != null) {
-                                "[$sourceTag] Recommended: ${pick.teacherName} (${pick.subjectSpecialty.ifBlank { "General" }}, today's proxies: ${pick.proxiesAssignedToday})"
                             } else {
-                                "[$sourceTag] No free teacher available for this period."
+                                val pick = IndianErp2026ModulesEngine.recommendProxyTeacher(reqSubject, realTeacherSlots)
+                                proxyNotice = if (pick != null) {
+                                    suiteUiFmt(
+                                        isHindi,
+                                        "सुझाया गया प्रॉक्सी: {0} ({1}, आज की प्रॉक्सी: {2})",
+                                        "Recommended proxy: {0} ({1}, today's proxies: {2})",
+                                        pick.teacherName,
+                                        pick.subjectSpecialty.ifBlank { suiteUiStr(isHindi, "सामान्य", "General") },
+                                        pick.proxiesAssignedToday
+                                    )
+                                } else {
+                                    suiteUiStr(isHindi, "इस पीरियड में कोई खाली शिक्षक उपलब्ध नहीं है।", "No free teacher available for this period.")
+                                }
+                                onTriggerEffect(FeedbackEffectsCatalog.find("TIMETABLE", "GENERATED"))
                             }
-                            onTriggerEffect(FeedbackEffectsCatalog.find("TIMETABLE", "GENERATED"))
                         },
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -315,11 +321,15 @@ fun IndianErp2026StudioSheet(
                         }
                         HorizontalDivider()
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                        GlassTextField(value = attPct, onValueChange = { attPct = it.filter(Char::isDigit).take(3) }, label = "Att%", modifier = Modifier.weight(1f))
-                        GlassTextField(value = priorScore, onValueChange = { priorScore = it.filter(Char::isDigit).take(3) }, label = "Prev%", modifier = Modifier.weight(1f))
-                        GlassTextField(value = latestScore, onValueChange = { latestScore = it.filter(Char::isDigit).take(3) }, label = "New%", modifier = Modifier.weight(1f))
-                        GlassTextField(value = overdueDays, onValueChange = { overdueDays = it.filter(Char::isDigit).take(3) }, label = "Due d", modifier = Modifier.weight(1f))
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            GlassTextField(value = attPct, onValueChange = { attPct = it.filter(Char::isDigit).take(3) }, label = suiteUiStr(isHindi, "उपस्थिति %", "Att %"), modifier = Modifier.weight(1f))
+                            GlassTextField(value = priorScore, onValueChange = { priorScore = it.filter(Char::isDigit).take(3) }, label = suiteUiStr(isHindi, "पिछला %", "Prev %"), modifier = Modifier.weight(1f))
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            GlassTextField(value = latestScore, onValueChange = { latestScore = it.filter(Char::isDigit).take(3) }, label = suiteUiStr(isHindi, "नया %", "New %"), modifier = Modifier.weight(1f))
+                            GlassTextField(value = overdueDays, onValueChange = { overdueDays = it.filter(Char::isDigit).take(3) }, label = suiteUiStr(isHindi, "बकाया दिन", "Due days"), modifier = Modifier.weight(1f))
+                        }
                     }
                     Surface(
                         shape = MaterialTheme.shapes.small,

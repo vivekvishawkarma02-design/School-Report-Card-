@@ -114,11 +114,6 @@ internal fun SettingsAppearanceLanguageGroupContent(
         subtitle = suiteUiStr(hi, "डार्क मोड और लिक्विड ग्लास को तुरंत चालू या बंद करें।", "Toggle Dark mode and Liquid glass surfaces instantly.")
     )
 
-    InstitutionModeAndBatchCard(
-        uiState = uiState,
-        isHindi = hi
-    )
-
     AppearanceSettingsCard(
         settings = appearanceSettings,
         onDarkModeChange = appearanceController::setDarkMode,
@@ -944,9 +939,7 @@ internal fun SettingsDataBackupAccountGroupContent(
         versionCode = BuildConfig.VERSION_CODE,
         onOpenLegalDoc = onOpenLegalDoc,
         isHindi = isHindi,
-        onOpenParentLinkCheck = if (isOwnerOrAdminForParentCheck) {
-            { showParentLinkSelfTestDialog = true }
-        } else null
+        onOpenParentLinkCheck = null
     )
 
     if (showParentLinkSelfTestDialog) {

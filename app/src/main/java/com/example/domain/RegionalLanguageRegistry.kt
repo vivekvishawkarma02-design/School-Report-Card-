@@ -101,7 +101,7 @@ object RegionalLanguageRegistry {
         RegionalStringKey.DISPLAY_LANGUAGE_TITLE to mapOf(
             "en" to "App Display Language",
             "hi" to "ऐप प्रदर्शन भाषा",
-            "mr" to "अॅप प्रदर्शन भाषा",
+            "mr" to "ॲप प्रदर्शन भाषा",
             "gu" to "એપ પ્રદર્શન ભાષા",
             "bn" to "অ্যাপ প্রদর্শন ভাষা",
             "ta" to "பயன்பாட்டு காட்சி மொழி",

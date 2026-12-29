@@ -79,9 +79,9 @@ fun AiCallingStudioSheet(
     var apiKeyDraft by remember { mutableStateOf(prefs.getCallingApiKey()) }
     var dltConsentChecked by remember { mutableStateOf(false) }
     var usedToday by remember { mutableIntStateOf(prefs.getCallsUsedToday(todayIso)) }
-    var sampleStudent by remember { mutableStateOf("Rohan Verma") }
-    var sampleDueInr by remember { mutableStateOf("1500") }
-    var dueDateText by remember { mutableStateOf("05 Jan") }
+    var sampleStudent by remember { mutableStateOf("") }
+    var sampleDueInr by remember { mutableStateOf("") }
+    var dueDateText by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf("") }
 
     val quote = AiCallingAndSubscriptionEngine.computeSubscriptionQuote(extraSlabs)

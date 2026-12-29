@@ -10,6 +10,8 @@ import android.os.Bundle
 import android.view.Window
 import android.view.WindowManager
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -17,10 +19,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.fragment.app.FragmentActivity
 import java.util.Locale
@@ -263,7 +269,14 @@ class MainActivity : FragmentActivity() {
                     uiPattern = appearanceSettings.uiPattern
                 ) {
                     key(activeLangCode) {
-                        SchoolReportCardApp()
+                        @OptIn(ExperimentalComposeUiApi::class)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .semantics { testTagsAsResourceId = true }
+                        ) {
+                            SchoolReportCardApp()
+                        }
                     }
                 }
             }

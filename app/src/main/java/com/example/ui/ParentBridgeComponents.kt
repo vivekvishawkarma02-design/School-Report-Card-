@@ -486,11 +486,12 @@ fun StudentProfileParentAppCardContent(
 
                 if (!isStudentActive && linkState.readOnlyUntilMs > 0L) {
                     GlassChip(
-                        label = if (isHindi) {
-                            "रीड-ओनली अंतिम तिथि: ${formatEpochDateLabel(linkState.readOnlyUntilMs, true)}"
-                        } else {
-                            "Read-only until ${formatEpochDateLabel(linkState.readOnlyUntilMs, false)}"
-                        },
+                        label = suiteUiFmt(
+                            isHindi,
+                            "रीड-ओनली अंतिम तिथि: {0}",
+                            "Read-only until {0}",
+                            formatEpochDateLabel(linkState.readOnlyUntilMs, isHindi)
+                        ),
                         selected = false,
                         onClick = {},
                         modifier = Modifier.testTag("parent_app_readonly_until_chip")

@@ -14,7 +14,11 @@ on:
       timeout:
         description: "Robo crawl timeout (e.g. 5m, 10m)"
         required: false
-        default: "5m"
+        default: "10m"
+      account_mode:
+        description: "Login mode: auto_google (built-in Cloud Test Lab Google), demo_1 (ROBO_TEST_EMAIL/PASSWORD secret), demo_2 (ROBO_TEST_EMAIL_2/PASSWORD_2 secret), none"
+        required: false
+        default: "auto_google"
       fetch_gcs_path:
         description: "Optional gs:// bucket path to fetch screenshots/logs from an existing run (0 Test Lab quota used)"
         required: false
@@ -78,7 +82,12 @@ jobs:
           PROJECT_ID: ${{ steps.check_secrets.outputs.project_id }}
           LOCALE: ${{ inputs.locale || 'hi_IN' }}
           DEVICE_MODEL: ${{ inputs.device_model || 'auto' }}
-          TIMEOUT: ${{ inputs.timeout || '5m' }}
+          TIMEOUT: ${{ inputs.timeout || '10m' }}
+          ACCOUNT_MODE: ${{ inputs.account_mode || 'auto_google' }}
+          ROBO_EMAIL_1: ${{ secrets.ROBO_TEST_EMAIL }}
+          ROBO_PASS_1: ${{ secrets.ROBO_TEST_PASSWORD }}
+          ROBO_EMAIL_2: ${{ secrets.ROBO_TEST_EMAIL_2 }}
+          ROBO_PASS_2: ${{ secrets.ROBO_TEST_PASSWORD_2 }}
         run: |
           set -o pipefail
           set +e
@@ -125,13 +134,28 @@ jobs:
           if [[ -n "${MODEL_VER}" ]]; then
             DEVICE_ARG="model=${MODEL_ID},version=${MODEL_VER},locale=${LOCALE},orientation=portrait"
           fi
-          echo "Running Firebase Test Lab Robo test on project=${PROJECT_ID}, device=${DEVICE_ARG}, timeout=${TIMEOUT}"
+          DIRECTIVE_ARGS=()
+          if [[ "${ACCOUNT_MODE}" == "demo_1" && -n "${ROBO_EMAIL_1:-}" && -n "${ROBO_PASS_1:-}" ]]; then
+            echo "Using demo_1 secret credentials for Robo directives (values masked)."
+            DIRECTIVE_ARGS+=(--robo-directives "text:auth_email_input=${ROBO_EMAIL_1},text:auth_password_input=${ROBO_PASS_1},click:email_auth_submit_button=")
+          elif [[ "${ACCOUNT_MODE}" == "demo_2" && -n "${ROBO_EMAIL_2:-}" && -n "${ROBO_PASS_2:-}" ]]; then
+            echo "Using demo_2 secret credentials for Robo directives (values masked)."
+            DIRECTIVE_ARGS+=(--robo-directives "text:auth_email_input=${ROBO_EMAIL_2},text:auth_password_input=${ROBO_PASS_2},click:email_auth_submit_button=")
+          elif [[ "${ACCOUNT_MODE}" == "auto_google" ]]; then
+            echo "Using built-in Cloud Test Lab Google account + auto-filling Create Organisation form."
+            DIRECTIVE_ARGS+=(--robo-directives "text:create_org_name_input=Demo Test Org,text:create_org_school_name_input=Demo Public School,click:create_org_submit_button=")
+          elif [[ "${ACCOUNT_MODE}" != "none" ]]; then
+            echo "::warning::account_mode=${ACCOUNT_MODE} requested but matching GitHub Secrets are missing; proceeding with default Robo crawl."
+          fi
+
+          echo "Running Firebase Test Lab Robo test on project=${PROJECT_ID}, device=${DEVICE_ARG}, timeout=${TIMEOUT}, mode=${ACCOUNT_MODE}"
           gcloud firebase test android run \
             --type=robo \
             --project="${PROJECT_ID}" \
             --app=downloaded-apk/app-debug.apk \
             --device="${DEVICE_ARG}" \
             --timeout="${TIMEOUT}" \
+            "${DIRECTIVE_ARGS[@]}" \
             2>&1 | tee robo-output.log
           ROBO_EXIT=$?
           set -e
