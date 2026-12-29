@@ -1,0 +1,112 @@
+name: Firebase Test Lab Robo Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      locale:
+        description: "Device locale (e.g. hi_IN, en_IN, mr_IN, ta_IN, bn_IN, ur_IN)"
+        required: false
+        default: "hi_IN"
+      device_model:
+        description: "Firebase Test Lab virtual device model (e.g. MediumPhone, Pixel2)"
+        required: false
+        default: "MediumPhone"
+      timeout:
+        description: "Robo crawl timeout (e.g. 5m, 10m)"
+        required: false
+        default: "5m"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  robo-test:
+    name: Run Firebase Test Lab Robo Crawl
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check required Firebase Test Lab secrets
+        id: check_secrets
+        shell: bash
+        env:
+          PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${PROJECT_ID:-}" || -z "${SA_JSON:-}" ]]; then
+            echo "::error::Missing FIREBASE_PROJECT_ID or FIREBASE_SERVICE_ACCOUNT_JSON repository secret."
+            echo "Add both secrets under Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          echo "project_id=${PROJECT_ID}" >> "${GITHUB_OUTPUT}"
+
+      - name: Download latest app-debug-apk artifact from Build workflow
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          RUN_ID="$(gh run list -R "${GITHUB_REPOSITORY}" --workflow="build-apk.yml" --branch main --status success --limit 1 --json databaseId -q '.[0].databaseId')"
+          if [[ -z "${RUN_ID}" ]]; then
+            echo "::error::No successful build-apk.yml run found on main. Run 'Build and Publish Debug APK' first."
+            exit 1
+          fi
+          echo "Downloading app-debug-apk from build run ${RUN_ID}..."
+          mkdir -p downloaded-apk
+          gh run download "${RUN_ID}" -R "${GITHUB_REPOSITORY}" -n app-debug-apk -D downloaded-apk
+          ls -lh downloaded-apk/app-debug.apk
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+
+      - name: Set up Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Check available virtual device & run Robo test
+        shell: bash
+        env:
+          PROJECT_ID: ${{ steps.check_secrets.outputs.project_id }}
+          LOCALE: ${{ inputs.locale || 'hi_IN' }}
+          DEVICE_MODEL: ${{ inputs.device_model || 'MediumPhone' }}
+          TIMEOUT: ${{ inputs.timeout || '5m' }}
+        run: |
+          set -o pipefail
+          set +e
+          echo "Running Firebase Test Lab Robo test on project=${PROJECT_ID}, model=${DEVICE_MODEL}, locale=${LOCALE}, timeout=${TIMEOUT}"
+          gcloud firebase test android run \
+            --type=robo \
+            --project="${PROJECT_ID}" \
+            --app=downloaded-apk/app-debug.apk \
+            --device="model=${DEVICE_MODEL},locale=${LOCALE},orientation=portrait" \
+            --timeout="${TIMEOUT}" \
+            2>&1 | tee robo-output.log
+          ROBO_EXIT=$?
+          set -e
+
+          {
+            echo "## Firebase Test Lab Robo Test Summary"
+            echo "- **Device:** \`${DEVICE_MODEL}\` (\`${LOCALE}\`, portrait)"
+            echo "- **Timeout:** \`${TIMEOUT}\`"
+            echo "- **Exit code:** \`${ROBO_EXIT}\`"
+            echo ""
+            echo "### Console Output Highlights"
+            echo '```'
+            tail -n 60 robo-output.log
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+          if [[ "${ROBO_EXIT}" -ne 0 ]]; then
+            echo "::warning::If this failed with PERMISSION_DENIED or API disabled, enable Cloud Testing API & Cloud Tool Results API in Google Cloud Console and grant the service account 'Firebase Test Lab Admin' + 'Storage Admin' (Spark free plan allows 10 virtual / 5 physical tests per day)."
+          fi
+          exit "${ROBO_EXIT}"
+
+      - name: Upload Robo test log summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: robo-test-log
+          path: robo-output.log
+          if-no-files-found: ignore

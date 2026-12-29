@@ -105,10 +105,6 @@ fun HelpAndLegalScreen(
                 )
             }
 
-            item(key = "help_chatbot_card") {
-                SupportFaqChatbotCard(isHindi = isHindi)
-            }
-
             item(key = "help_contact_card") {
                 InfoCard(
                     modifier = Modifier
@@ -152,6 +148,10 @@ fun HelpAndLegalScreen(
                         )
                     }
                 }
+            }
+
+            item(key = "help_chatbot_card") {
+                SupportFaqChatbotCard(isHindi = isHindi)
             }
 
             item(key = "help_report_problem_card") {
