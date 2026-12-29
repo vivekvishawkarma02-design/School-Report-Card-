@@ -15,6 +15,10 @@ on:
         description: "Robo crawl timeout (e.g. 5m, 10m)"
         required: false
         default: "5m"
+      fetch_gcs_path:
+        description: "Optional gs:// bucket path to fetch screenshots/logs from an existing run (0 Test Lab quota used)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -42,6 +46,7 @@ jobs:
           echo "project_id=${PROJECT_ID}" >> "${GITHUB_OUTPUT}"
 
       - name: Download latest app-debug-apk artifact from Build workflow
+        if: ${{ inputs.fetch_gcs_path == '' }}
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -66,6 +71,8 @@ jobs:
         uses: google-github-actions/setup-gcloud@v2
 
       - name: Check available virtual device & run Robo test
+        if: ${{ inputs.fetch_gcs_path == '' }}
+        id: run_robo
         shell: bash
         env:
           PROJECT_ID: ${{ steps.check_secrets.outputs.project_id }}
@@ -144,12 +151,43 @@ jobs:
           if [[ "${ROBO_EXIT}" -ne 0 ]]; then
             echo "::warning::If this failed with PERMISSION_DENIED or API disabled, enable Cloud Testing API & Cloud Tool Results API in Google Cloud Console and grant the service account 'Firebase Test Lab Admin' + 'Storage Admin' (Spark free plan allows 10 virtual / 5 physical tests per day)."
           fi
+          GCS_URL="$(python3 - <<'PY'
+          import re, pathlib
+          txt = pathlib.Path("robo-output.log").read_text(encoding="utf-8", errors="replace")
+          m = re.search(r"storage/browser/([^\]\s]+)", txt)
+          print(f"gs://{m.group(1).rstrip('/')}/" if m else "")
+          PY
+          )"
+          echo "gcs_path=${GCS_URL}" >> "${GITHUB_OUTPUT}"
           exit "${ROBO_EXIT}"
+
+      - name: Download Robo screenshots, logcat & crawl artifacts from GCS
+        if: always()
+        shell: bash
+        env:
+          FETCH_PATH: ${{ inputs.fetch_gcs_path }}
+          RUN_GCS_PATH: ${{ steps.run_robo.outputs.gcs_path }}
+        run: |
+          set -euo pipefail
+          TARGET="${FETCH_PATH:-${RUN_GCS_PATH:-}}"
+          if [[ -z "${TARGET}" ]]; then
+            echo "No GCS results path available; skipping artifact download."
+            exit 0
+          fi
+          mkdir -p robo-artifacts
+          echo "Listing ${TARGET} ..."
+          gcloud storage ls -r "${TARGET}**" > robo-artifacts/gcs-listing.txt || true
+          cat robo-artifacts/gcs-listing.txt | head -n 120 || true
+          echo "Downloading screenshots, logs, XML & JSON (excluding large video/APK files)..."
+          gcloud storage cp -r "${TARGET}**" robo-artifacts/ --exclude='.*\.(mp4|apk)$' || true
+          find robo-artifacts -type f | sort | head -n 120
 
       - name: Upload Robo test log summary
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: robo-test-log
-          path: robo-output.log
+          path: |
+            robo-output.log
+            robo-artifacts
           if-no-files-found: ignore
